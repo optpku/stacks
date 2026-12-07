@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.CategoryTheory.Homology.PageTower
+public import ReasLib.CategoryTheory.Homology.PageTower.Hom
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -14,7 +8,7 @@ public import Mathlib.Tactic.CrossRefAttribute
 
 The pagewise and subquotient constructions attached to a `HomologyPageTower` preserve
 isomorphisms.  This module contains only the transport instances; the data and naturality owners
-remain in `PageTower` so clients can import exactly the layer they need.
+remain in `PageTower.Hom` so clients can import exactly the layer they need.
 -/
 
 @[expose] public section

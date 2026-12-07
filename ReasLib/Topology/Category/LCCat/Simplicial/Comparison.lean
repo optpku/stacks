@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Category.LCCat.Simplicial.OpensOver
@@ -25,9 +19,7 @@ namespace LCCat
 
 variable {U : SimplicialObject LCCat.{u}} {X : LCCat.{u}}
 variable (a : U ⟶ (SimplicialObject.const LCCat.{u}).obj X)
-variable [HasWeakSheafify (qcTopology.over X) (Type u)]
 variable [HasSheafify (sliceTotalTopology qcTopology U) (Type u)]
-variable [∀ P : (Opens X.obj)ᵒᵖ ⥤ Type u, (opensOver X).op.HasLeftKanExtension P]
 variable [∀ P : (zariskiSite (forgetToTop.obj U))ᵒᵖ ⥤ Type u,
   (qcOpensOverTotal U).op.HasLeftKanExtension P]
 variable [∀ P : (sliceTotalSite U)ᵒᵖ ⥤ Type u,

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
@@ -53,19 +47,21 @@ theorem etaleLefschetzNumber_eq {C : SchemeOverField k} [Curve C] (φ : C ⟶ C)
         LinearMap.trace (ZMod m) _ (etaleHq_constantZModMap φ.left m i) :=
   sorry
 
-/-- On a smooth projective curve, constant `ZMod (ℓ ^ n)`-coefficient étale
-cohomology is free when `ℓ` is prime and invertible in the ground field. -/
-instance instModuleFree_etaleHq_constantZMod {C : SchemeOverField k} [Curve C]
-    [Smooth C.hom] [Projective C.hom] {ℓ n i : ℕ} [Fact ℓ.Prime]
-    [Fact (IsUnit (ℓ : k))] :
+/-- On a smooth projective curve over an algebraically closed field, constant
+`ZMod (ℓ ^ n)`-coefficient étale cohomology is free when `ℓ` is prime and
+invertible in the ground field. -/
+instance instModuleFree_etaleHq_constantZMod {k : Type u} [Field k] [IsAlgClosed k]
+    {C : SchemeOverField k} [Curve C] [Smooth C.hom] [Projective C.hom]
+    {ℓ n i : ℕ} [Fact ℓ.Prime] [Fact (IsUnit (ℓ : k))] :
     Module.Free (ZMod (ℓ ^ n)) (etaleHq_constantZMod C.left (ℓ ^ n) i) :=
   sorry
 
-/-- On a smooth projective curve, constant `ZMod (ℓ ^ n)`-coefficient étale
-cohomology is finite when `ℓ` is prime and invertible in the ground field. -/
-instance instModuleFinite_etaleHq_constantZMod {C : SchemeOverField k} [Curve C]
-    [Smooth C.hom] [Projective C.hom] {ℓ n i : ℕ} [Fact ℓ.Prime]
-    [Fact (IsUnit (ℓ : k))] :
+/-- On a smooth projective curve over an algebraically closed field, constant
+`ZMod (ℓ ^ n)`-coefficient étale cohomology is finite when `ℓ` is prime and
+invertible in the ground field. -/
+instance instModuleFinite_etaleHq_constantZMod {k : Type u} [Field k] [IsAlgClosed k]
+    {C : SchemeOverField k} [Curve C] [Smooth C.hom] [Projective C.hom]
+    {ℓ n i : ℕ} [Fact ℓ.Prime] [Fact (IsUnit (ℓ : k))] :
     Module.Finite (ZMod (ℓ ^ n)) (etaleHq_constantZMod C.left (ℓ ^ n) i) :=
   sorry
 

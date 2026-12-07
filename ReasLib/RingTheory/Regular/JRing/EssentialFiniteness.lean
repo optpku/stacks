@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.EssentialFiniteness
@@ -27,7 +21,16 @@ namespace IsJ2Ring
 theorem of_finiteType
     (R : Type u) {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
     [IsJ2Ring.{u, w} R] [Algebra.FiniteType R S] :
-    IsJ2Ring.{v, w} S := sorry
+    IsJ2Ring.{v, w} S := by
+  haveI := Algebra.FiniteType.isNoetherianRing R S
+  constructor
+  intro A _ _ _
+  letI : Algebra R A := (algebraMap S A).comp (algebraMap R S) |>.toAlgebra
+  letI : IsScalarTower R S A := IsScalarTower.of_algebraMap_eq' rfl
+  letI : Algebra.FiniteType R A :=
+    Algebra.FiniteType.trans (inferInstance : Algebra.FiniteType R S)
+      (inferInstance : Algebra.FiniteType S A)
+  exact IsJ2Ring.isJ1Ring_of_finiteType_anyUniverse (R := R)
 
 /-- Essentially finite type algebras over `J-2` rings are `J-2`. -/
 @[stacks 07PJ "essentially finite type extensions"]

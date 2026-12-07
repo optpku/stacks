@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.LocalizedModule.Away.Iterated
@@ -211,7 +205,22 @@ module as the localization at the combined denominator submonoid. -/
 theorem mulMk_isLocalizedModule (a b : R) (M : Type v)
     [AddCommMonoid M] [Module R M] :
     IsLocalizedModule (Submonoid.powers b ⊔ Submonoid.powers a)
-      (LocalizedModule.mkLinearMap (Submonoid.powers (a * b)) M) := sorry
+      (LocalizedModule.mkLinearMap (Submonoid.powers (a * b)) M) := by
+  apply IsLocalizedModule.of_exists_mul_mem (Submonoid.powers (a * b))
+    (Submonoid.powers b ⊔ Submonoid.powers a)
+  · apply Submonoid.powers_le.mpr
+    exact (Submonoid.powers b ⊔ Submonoid.powers a).mul_mem
+      (Submonoid.mem_sup_right (Submonoid.mem_powers a))
+      (Submonoid.mem_sup_left (Submonoid.mem_powers b))
+  · intro x
+    obtain ⟨y, hy, z, hz, hyz⟩ := Submonoid.mem_sup.mp x.2
+    obtain ⟨n, rfl⟩ := hy
+    obtain ⟨m, rfl⟩ := hz
+    refine ⟨a ^ n * b ^ m, ?_⟩
+    rw [← hyz]
+    refine ⟨n + m, ?_⟩
+    simp only [mul_pow, pow_add]
+    ac_rfl
 
 /-- The canonical base-ring-linear equivalence from successive principal
 localizations first at `a` and then at `b` to localization at `a * b`. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.InternalHom.AffineComparison
@@ -69,8 +63,8 @@ noncomputable abbrev affineInternalHomCohomologyBasisSheaf
   BasisSiteSheaf.restrict (principalOpenFunctor_isBasis A)
     (affineInternalHomCohomologySheaf H K L n)
 
-/-- Evaluation of affine internal-Hom cohomology on `D(f)` is isomorphic to
-`Ext^n_{A_f}(K ⊗ᴸ A_f, L ⊗ᴸ A_f)`. -/
+/-- Under the finiteness hypotheses from the affine internal-Hom comparison, evaluation on `D(f)`
+is isomorphic to `Ext^n_{A_f}(K ⊗ᴸ A_f, L ⊗ᴸ A_f)`. -/
 theorem affineInternalHomCohomologyBasisSheaf_obj_isomorphic_affineExt
     {A : Type u} [CommRing A]
     [KFlat.HomotopyTensorDescends (Spec (CommRingCat.of A)).toRingedSpace]
@@ -78,7 +72,8 @@ theorem affineInternalHomCohomologyBasisSheaf_obj_isomorphic_affineExt
     [KFlat.IsLocalization (Spec (CommRingCat.of A)).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Spec (CommRingCat.of A)).toRingedSpace))
-    (K L : DerivedCategory (ModuleCat.{u} A)) (n : ℤ) (f : A) :
+    (K L : DerivedCategory (ModuleCat.{u} A)) (n : ℤ) (f : A)
+    (hKL : (K.IsPseudoCoherent ∧ DerivedCategory.IsBoundedBelow L) ∨ K.IsPerfect) :
     IsIsomorphic
       ((affineInternalHomCohomologyBasisSheaf H K L n).1.obj
         (op (affinePrincipalBasisOpen f) :

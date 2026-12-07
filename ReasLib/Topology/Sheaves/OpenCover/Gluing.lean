@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sheaves.Functors
@@ -238,7 +232,10 @@ theorem id_comm (A : Gluing (C := C) U) :
       (restrictToPairLeft (C := C) (U i) (U j)).map (𝟙 (A.localSheaf i)) ≫
           (A.overlapIso i j).hom =
         (A.overlapIso i j).hom ≫
-          (restrictToPairRight (C := C) (U i) (U j)).map (𝟙 (A.localSheaf j)) := sorry
+          (restrictToPairRight (C := C) (U i) (U j)).map (𝟙 (A.localSheaf j)) := by
+  intro i j
+  change (𝟙 _ ≫ (A.overlapIso i j).hom) = (A.overlapIso i j).hom ≫ 𝟙 _
+  exact (Category.id_comp _).trans (Category.comp_id _).symm
 
 /-- The identity morphism of gluing data. -/
 def id (A : Gluing (C := C) U) : Hom A A where
@@ -247,7 +244,9 @@ def id (A : Gluing (C := C) U) : Hom A A where
 
 /-- Morphisms of gluing data are determined by their local components. -/
 @[ext] theorem hom_ext {A B : Gluing (C := C) U} {f g : Hom A B}
-    (h : ∀ i, f.hom i = g.hom i) : f = g := sorry
+    (h : ∀ i, f.hom i = g.hom i) : f = g := by
+  apply Hom.ext
+  exact funext h
 
 /-- Componentwise composition preserves overlap compatibility. -/
 theorem comp_comm {A B D : Gluing (C := C) U} (f : Hom A B) (g : Hom B D) :
@@ -255,7 +254,10 @@ theorem comp_comm {A B D : Gluing (C := C) U} (f : Hom A B) (g : Hom B D) :
       (restrictToPairLeft (C := C) (U i) (U j)).map (f.hom i ≫ g.hom i) ≫
           (D.overlapIso i j).hom =
         (A.overlapIso i j).hom ≫
-          (restrictToPairRight (C := C) (U i) (U j)).map (f.hom j ≫ g.hom j) := sorry
+          (restrictToPairRight (C := C) (U i) (U j)).map (f.hom j ≫ g.hom j) := by
+  intro i j
+  rw [Functor.map_comp, Functor.map_comp, Category.assoc, g.comm i j,
+    ← Category.assoc, f.comm i j, Category.assoc]
 
 /-- Composition of morphisms of gluing data. -/
 def comp {A B D : Gluing (C := C) U} (f : Hom A B) (g : Hom B D) : Hom A D where
@@ -264,16 +266,25 @@ def comp {A B D : Gluing (C := C) U} (f : Hom A B) (g : Hom B D) : Hom A D where
 
 /-- Left identity for gluing morphisms. -/
 theorem id_comp {A B : Gluing (C := C) U} (f : Hom A B) :
-    comp (id A) f = f := sorry
+    comp (id A) f = f := by
+  apply hom_ext
+  intro i
+  exact Category.id_comp (f.hom i)
 
 /-- Right identity for gluing morphisms. -/
 theorem comp_id {A B : Gluing (C := C) U} (f : Hom A B) :
-    comp f (id B) = f := sorry
+    comp f (id B) = f := by
+  apply hom_ext
+  intro i
+  exact Category.comp_id (f.hom i)
 
 /-- Associativity of gluing morphism composition. -/
 theorem assoc {A B D E : Gluing (C := C) U}
     (f : Hom A B) (g : Hom B D) (h : Hom D E) :
-    comp (comp f g) h = comp f (comp g h) := sorry
+    comp (comp f g) h = comp f (comp g h) := by
+  apply hom_ext
+  intro i
+  exact Category.assoc (f.hom i) (g.hom i) (h.hom i)
 
 /-- Gluing data on an open family form a category. -/
 instance : Category (Gluing (C := C) U) where
@@ -287,14 +298,15 @@ instance : Category (Gluing (C := C) U) where
 /-- The local component of the identity morphism of gluing data is an identity morphism. -/
 @[simp]
 theorem id_hom (A : Gluing (C := C) U) (i : ι) :
-    (𝟙 A : A ⟶ A).hom i = 𝟙 _ := sorry
+    (𝟙 A : A ⟶ A).hom i = 𝟙 _ := rfl
 
 /-- The local component of a composite of gluing morphisms is the composite of the local
 components. -/
 @[simp, reassoc]
 theorem comp_hom {A B D : Gluing (C := C) U} (f : A ⟶ B) (g : B ⟶ D) (i : ι) :
-    (f ≫ g).hom i = f.hom i ≫ g.hom i := sorry
+    (f ≫ g).hom i = f.hom i ≫ g.hom i := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Apply a coefficient functor which preserves sheaves on every open subspace to a gluing datum.
 This is the coefficient-change owner for open-cover descent data; special cases such as forgetting
 algebraic structure should use this construction. -/
@@ -309,7 +321,24 @@ noncomputable def map
   overlapIso i j :=
     (sheafCompose (Opens.grothendieckTopology (space (U i ⊓ U j))) F).mapIso
       (data.overlapIso i j)
-  cocycle := sorry
+  cocycle := by
+    intro i j k
+    apply CategoryTheory.Sheaf.hom_ext
+    apply NatTrans.ext
+    funext V
+    have h := congrArg (fun f ↦ F.map (f.hom.app V)) (data.cocycle i j k)
+    simpa [restrictToOpen, restrictToPairLeft, restrictToPairRight,
+      restrictToTripleFirst, restrictToTripleSecond, restrictToTripleThird,
+      restrictOverlapToTripleLeft, restrictOverlapToTripleCenter,
+      restrictOverlapToTripleOuter, sheafPullback, Topology.IsOpenEmbedding.sheafPullback,
+      TopCat.Sheaf.comp_app, TopCat.Sheaf.id_app,
+      tripleOverlapHom12, tripleOverlapHom23, tripleOverlapHom13,
+      restrictToTripleFirstViaLeftIso, restrictToTripleSecondViaLeftIso,
+      restrictToTripleSecondViaCenterIso, restrictToTripleThirdViaCenterIso,
+      restrictToTripleFirstViaOuterIso, restrictToTripleThirdViaOuterIso,
+      sheafPullbackCompIso, Functor.sheafPushforwardContinuousComp',
+      Functor.sheafPushforwardContinuousComp, Functor.sheafPushforwardContinuousIso,
+      Functor.sheafPushforwardContinuousNatTrans, eqToHom_map, Functor.map_comp, Category.assoc] using h
 
 /-- Coefficient change commutes with selecting the local sheaf on a member of the open family. -/
 @[simp]
@@ -320,7 +349,7 @@ theorem map_localSheaf
     (data : Gluing (C := C) U) (i : ι) :
     (map F data).localSheaf i =
       (sheafCompose (Opens.grothendieckTopology (space (U i))) F).obj
-        (data.localSheaf i) := sorry
+        (data.localSheaf i) := rfl
 
 /-- Coefficient change applies `sheafCompose` to each prescribed overlap isomorphism. -/
 @[simp]
@@ -331,8 +360,9 @@ theorem map_overlapIso
     (data : Gluing (C := C) U) (i j : ι) :
     (map F data).overlapIso i j =
       (sheafCompose (Opens.grothendieckTopology (space (U i ⊓ U j))) F).mapIso
-        (data.overlapIso i j) := sorry
+        (data.overlapIso i j) := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Apply coefficient change to a morphism of gluing data. -/
 noncomputable def mapHom
     {D : Type z} [Category.{u} D] (F : C ⥤ D)
@@ -342,7 +372,15 @@ noncomputable def mapHom
     map F A ⟶ map F B where
   hom i :=
     (sheafCompose (Opens.grothendieckTopology (space (U i))) F).map (f.hom i)
-  comm := sorry
+  comm := by
+    intro i j
+    apply CategoryTheory.Sheaf.hom_ext
+    apply NatTrans.ext
+    funext V
+    have h := congrArg (fun g ↦ F.map (g.hom.app V)) (f.comm i j)
+    simpa [map, restrictToOpen, restrictToPairLeft, restrictToPairRight,
+      sheafPullback, Topology.IsOpenEmbedding.sheafPullback,
+      TopCat.Sheaf.comp_app, Functor.map_comp] using h
 
 /-- Coefficient change applies `sheafCompose` componentwise to a gluing morphism. -/
 @[simp]
@@ -352,7 +390,7 @@ theorem mapHom_hom
       (Opens.grothendieckTopology (space V)).HasSheafCompose F]
     {A B : Gluing (C := C) U} (f : A ⟶ B) (i : ι) :
     (mapHom F f).hom i =
-      (sheafCompose (Opens.grothendieckTopology (space (U i))) F).map (f.hom i) := sorry
+      (sheafCompose (Opens.grothendieckTopology (space (U i))) F).map (f.hom i) := rfl
 
 /-- The functor on gluing-data categories induced by a coefficient functor which preserves sheaves
 on every open subspace. -/
@@ -363,8 +401,14 @@ noncomputable def mapFunctor
     Gluing (C := C) U ⥤ Gluing (C := D) U where
   obj := map F
   map := mapHom F
-  map_id := sorry
-  map_comp := sorry
+  map_id A := by
+    apply hom_ext
+    intro i
+    exact (sheafCompose (Opens.grothendieckTopology (space (U i))) F).map_id _
+  map_comp f g := by
+    apply hom_ext
+    intro i
+    exact (sheafCompose (Opens.grothendieckTopology (space (U i))) F).map_comp _ _
 
 /-- The object part of `mapFunctor` is coefficient change of gluing data. -/
 @[simp]
@@ -373,7 +417,7 @@ theorem mapFunctor_obj
     [∀ V : Opens X,
       (Opens.grothendieckTopology (space V)).HasSheafCompose F]
     (data : Gluing (C := C) U) :
-    (mapFunctor F).obj data = map F data := sorry
+    (mapFunctor F).obj data = map F data := rfl
 
 /-- The morphism part of `mapFunctor` is componentwise coefficient change. -/
 @[simp]
@@ -382,7 +426,7 @@ theorem mapFunctor_map
     [∀ V : Opens X,
       (Opens.grothendieckTopology (space V)).HasSheafCompose F]
     {A B : Gluing (C := C) U} (f : A ⟶ B) :
-    (mapFunctor F).map f = mapHom F f := sorry
+    (mapFunctor F).map f = mapHom F f := rfl
 
 end Gluing
 
@@ -428,11 +472,29 @@ noncomputable def overlapIsoOfSheaf (U : ι → Opens X) (i j : ι)
   ((globalRestrictionToPairViaLeftIso (C := C) (U i) (U j)).app F).symm ≪≫
     (globalRestrictionToPairViaRightIso (C := C) (U i) (U j)).app F
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical overlap isomorphisms of a global sheaf satisfy the cocycle condition. -/
 theorem overlapIsoOfSheaf_cocycle (U : ι → Opens X) (F : TopCat.Sheaf C X) :
     CocycleCondition (C := C) U
       (fun i ↦ (restrictToOpen (C := C) (U i)).obj F)
-      (fun i j ↦ overlapIsoOfSheaf U i j F) := sorry
+      (fun i j ↦ overlapIsoOfSheaf U i j F) := by
+  intro i j k
+  apply CategoryTheory.Sheaf.hom_ext
+  apply NatTrans.ext
+  funext V
+  simp [restrictToOpen, restrictToPairLeft, restrictToPairRight,
+      restrictToTripleFirst, restrictToTripleSecond, restrictToTripleThird,
+      restrictOverlapToTripleLeft, restrictOverlapToTripleCenter,
+      restrictOverlapToTripleOuter, sheafPullback, Topology.IsOpenEmbedding.sheafPullback,
+      TopCat.Sheaf.comp_app, tripleOverlapHom12, tripleOverlapHom23, tripleOverlapHom13,
+    overlapIsoOfSheaf, globalRestrictionToPairViaLeftIso,
+    globalRestrictionToPairViaRightIso, sheafPullbackCompInclusionIso,
+    restrictToTripleFirstViaLeftIso, restrictToTripleSecondViaLeftIso,
+      restrictToTripleSecondViaCenterIso, restrictToTripleThirdViaCenterIso,
+      restrictToTripleFirstViaOuterIso, restrictToTripleThirdViaOuterIso,
+      sheafPullbackCompIso, Functor.sheafPushforwardContinuousComp',
+      Functor.sheafPushforwardContinuousComp, Functor.sheafPushforwardContinuousIso,
+      Functor.sheafPushforwardContinuousNatTrans, eqToHom_map, Category.assoc]
 
 /-- The gluing datum obtained by restricting a global sheaf to an arbitrary open family. -/
 noncomputable def ofSheaf (U : ι → Opens X) (F : TopCat.Sheaf C X) : Gluing (C := C) U where
@@ -440,10 +502,27 @@ noncomputable def ofSheaf (U : ι → Opens X) (F : TopCat.Sheaf C X) : Gluing (
   overlapIso i j := overlapIsoOfSheaf U i j F
   cocycle := overlapIsoOfSheaf_cocycle U F
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical gluing datum obtained by restriction is realized by the sheaf from which it
 was constructed. -/
 theorem ofSheaf_realizes (U : ι → Opens X) (F : TopCat.Sheaf C X) :
-    (ofSheaf U F).Realizes F := sorry
+    (ofSheaf U F).Realizes F := by
+  refine ⟨fun i ↦ Iso.refl _, ?_⟩
+  intro i j
+  let L := restrictToPairLeft (C := C) (U i) (U j)
+  let R := restrictToPairRight (C := C) (U i) (U j)
+  let e := (globalRestrictionToPairViaLeftIso (C := C) (U i) (U j)).app F
+  let e' := (globalRestrictionToPairViaRightIso (C := C) (U i) (U j)).app F
+  change (e.hom ≫ L.map (𝟙 _)) ≫ (e.inv ≫ e'.hom) = e'.hom ≫ R.map (𝟙 _)
+  calc
+    _ = e.hom ≫ (e.inv ≫ e'.hom) :=
+      congrArg (fun k ↦ k ≫ (e.inv ≫ e'.hom))
+        ((congrArg (fun k ↦ e.hom ≫ k) (L.map_id _)).trans
+          (Category.comp_id e.hom))
+    _ = e'.hom := e.hom_inv_id_assoc e'.hom
+    _ = e'.hom ≫ R.map (𝟙 _) :=
+      ((congrArg (fun k ↦ e'.hom ≫ k) (R.map_id _)).trans
+        (Category.comp_id e'.hom)).symm
 
 /-- Restriction of a global morphism is compatible with canonical overlap isomorphisms. -/
 @[reassoc]
@@ -454,7 +533,19 @@ theorem ofSheafMap_comm (U : ι → Opens X) {F G : TopCat.Sheaf C X} (eta : F �
           (overlapIsoOfSheaf U i j G).hom =
         (overlapIsoOfSheaf U i j F).hom ≫
           (restrictToPairRight (C := C) (U i) (U j)).map
-            ((restrictToOpen (C := C) (U j)).map eta) := sorry
+            ((restrictToOpen (C := C) (U j)).map eta) := by
+  intro i j
+  change ((restrictToOpen (C := C) (U i) ⋙ restrictToPairLeft (C := C) (U i) (U j)).map
+      eta) ≫ (globalRestrictionToPairViaLeftIso (C := C) (U i) (U j)).inv.app G ≫
+      (globalRestrictionToPairViaRightIso (C := C) (U i) (U j)).hom.app G =
+    ((globalRestrictionToPairViaLeftIso (C := C) (U i) (U j)).inv.app F ≫
+      (globalRestrictionToPairViaRightIso (C := C) (U i) (U j)).hom.app F) ≫
+      (restrictToOpen (C := C) (U j) ⋙ restrictToPairRight (C := C) (U i) (U j)).map eta
+  rw [← Category.assoc,
+    (globalRestrictionToPairViaLeftIso (C := C) (U i) (U j)).inv.naturality eta,
+    Category.assoc,
+    (globalRestrictionToPairViaRightIso (C := C) (U i) (U j)).hom.naturality eta,
+    Category.assoc]
 
 /-- A global sheaf morphism restricts to a gluing morphism. -/
 def ofSheafMap (U : ι → Opens X) {F G : TopCat.Sheaf C X} (eta : F ⟶ G) :
@@ -466,16 +557,22 @@ def ofSheafMap (U : ι → Opens X) {F G : TopCat.Sheaf C X} (eta : F ⟶ G) :
 restriction to that chart. -/
 @[simp]
 theorem ofSheafMap_hom (U : ι → Opens X) {F G : TopCat.Sheaf C X} (eta : F ⟶ G) (i : ι) :
-    (ofSheafMap U eta).hom i = (restrictToOpen (C := C) (U i)).map eta := sorry
+    (ofSheafMap U eta).hom i = (restrictToOpen (C := C) (U i)).map eta := rfl
 
 /-- Restriction preserves identity morphisms. -/
 theorem ofSheafMap_id (U : ι → Opens X) (F : TopCat.Sheaf C X) :
-    ofSheafMap U (𝟙 F) = 𝟙 (ofSheaf U F) := sorry
+    ofSheafMap U (𝟙 F) = 𝟙 (ofSheaf U F) := by
+  apply hom_ext
+  intro i
+  exact (restrictToOpen (C := C) (U i)).map_id F
 
 /-- Restriction preserves compositions of morphisms. -/
 theorem ofSheafMap_comp (U : ι → Opens X)
     {F G H : TopCat.Sheaf C X} (eta : F ⟶ G) (theta : G ⟶ H) :
-    ofSheafMap U (eta ≫ theta) = comp (ofSheafMap U eta) (ofSheafMap U theta) := sorry
+    ofSheafMap U (eta ≫ theta) = comp (ofSheafMap U eta) (ofSheafMap U theta) := by
+  apply hom_ext
+  intro i
+  exact (restrictToOpen (C := C) (U i)).map_comp eta theta
 
 /-- Restriction from global sheaves to gluing data on an arbitrary open family. -/
 noncomputable def ofSheafFunctor (U : ι → Opens X) :
@@ -506,6 +603,105 @@ theorem isBasis_range_chartOpen (U : ι → Opens X) (hU : IsOpenCover U) :
   · rw [chartOpen, TopologicalSpace.Opens.functor_map_eq_inf]
     exact inf_le_left
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Local components on two charts agree over the same ambient open, up to the canonical
+section transports. -/
+private theorem canonicalLocalHom_app_heq {F G : TopCat.Sheaf C X}
+    (f : Gluing.ofSheaf U F ⟶ Gluing.ofSheaf U G)
+    {W : Opens X} {i j : ι} (hWi : W ≤ U i) (hWj : W ≤ U j) :
+    (f.hom i).hom.app (Opposite.op (subspaceOpenOfLE hWi)) ≍
+      (f.hom j).hom.app (Opposite.op (subspaceOpenOfLE hWj)) := by
+  have h := congrArg
+    (fun g ↦ g.hom.app (Opposite.op (subspaceOpenOfLE (le_inf hWi hWj))))
+    (f.comm i j)
+  let Q := subspaceOpenOfLE (le_inf hWi hWj)
+  let eL := eqToIso (openEmbeddingFunctor_comp_inclusion
+    (inf_le_left : U i ⊓ U j ≤ U i))
+  let eR := eqToIso (openEmbeddingFunctor_comp_inclusion
+    (inf_le_right : U i ⊓ U j ≤ U j))
+  change
+    (f.hom i).hom.app (Opposite.op
+        ((homOfLE_isOpenEmbedding (inf_le_left : U i ⊓ U j ≤ U i)).functor.obj Q)) ≫
+      ((𝟙 _ ≫ G.presheaf.map (eL.inv.app Q).op) ≫
+        (G.presheaf.map (eR.hom.app Q).op ≫ 𝟙 _)) =
+    ((𝟙 _ ≫ F.presheaf.map (eL.inv.app Q).op) ≫
+        (F.presheaf.map (eR.hom.app Q).op ≫ 𝟙 _)) ≫
+      (f.hom j).hom.app (Opposite.op
+        ((homOfLE_isOpenEmbedding (inf_le_right : U i ⊓ U j ≤ U j)).functor.obj Q)) at h
+  have hh := heq_of_eq h
+  simp only [eL, eR, Q, eqToIso.hom, eqToIso.inv, eqToHom_app,
+    eqToHom_op, eqToHom_map, Category.id_comp, Category.comp_id,
+    eqToHom_trans, comp_eqToHom_heq_iff, heq_eqToHom_comp_iff] at hh
+  have hL : (f.hom i).hom.app (Opposite.op
+      ((homOfLE_isOpenEmbedding (inf_le_left : U i ⊓ U j ≤ U i)).functor.obj Q)) ≍
+      (f.hom i).hom.app (Opposite.op (subspaceOpenOfLE hWi)) := by
+    congr 1
+    exact congrArg Opposite.op
+      (homOfLE_functor_obj_subspaceOpenOfLE (le_inf hWi hWj) inf_le_left)
+  have hR : (f.hom j).hom.app (Opposite.op
+      ((homOfLE_isOpenEmbedding (inf_le_right : U i ⊓ U j ≤ U j)).functor.obj Q)) ≍
+      (f.hom j).hom.app (Opposite.op (subspaceOpenOfLE hWj)) := by
+    congr 1
+    exact congrArg Opposite.op
+      (homOfLE_functor_obj_subspaceOpenOfLE (le_inf hWi hWj) inf_le_right)
+  exact hL.symm.trans (hh.trans hR)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Compatible local morphisms are natural on the category of chart opens. -/
+private theorem chartBasisHom_naturality (U : ι → Opens X) {F G : TopCat.Sheaf C X}
+    (f : Gluing.ofSheaf U F ⟶ Gluing.ofSheaf U G)
+    {p q : (InducedCategory (Opens X) (Gluing.chartOpen U))ᵒᵖ} (g : p ⟶ q) :
+    ((inducedFunctor (Gluing.chartOpen U)).op ⋙ F.presheaf).map g ≫
+        (f.hom q.unop.1).hom.app (Opposite.op q.unop.2) =
+      (f.hom p.unop.1).hom.app (Opposite.op p.unop.2) ≫
+        ((inducedFunctor (Gluing.chartOpen U)).op ⋙ G.presheaf).map g := by
+  let W := Gluing.chartOpen U q.unop
+  let s := (inducedFunctor (Gluing.chartOpen U)).map g.unop
+  have hPi : Gluing.chartOpen U p.unop ≤ U p.unop.1 := by
+    rintro x ⟨y, hy, rfl⟩
+    exact y.2
+  have hWi : W ≤ U p.unop.1 := s.le.trans hPi
+  have hWj : W ≤ U q.unop.1 := by
+    rintro x ⟨y, hy, rfl⟩
+    exact y.2
+  let V := subspaceOpenOfLE hWi
+  have hrep : subspaceOpenOfLE hWj = q.unop.2 := by
+    apply (U q.unop.1).isOpenEmbedding.functor_obj_injective
+    exact subspaceOpenOfLE_image_eq hWj
+  have hc : (f.hom p.unop.1).hom.app (Opposite.op V) ≍
+      (f.hom q.unop.1).hom.app (Opposite.op q.unop.2) := by
+    have hq : (f.hom q.unop.1).hom.app (Opposite.op (subspaceOpenOfLE hWj)) ≍
+        (f.hom q.unop.1).hom.app (Opposite.op q.unop.2) := by
+      congr 1
+      exact congrArg Opposite.op hrep
+    exact (canonicalLocalHom_app_heq f hWi hWj).trans hq
+  let e := subspaceOpenOfLE_image_eq hWi
+  let eF := congrArg (fun T ↦ F.presheaf.obj (Opposite.op T)) e
+  let eG := congrArg (fun T ↦ G.presheaf.obj (Opposite.op T)) e
+  have hi : (f.hom p.unop.1).hom.app (Opposite.op V) =
+      eqToHom eF ≫ (f.hom q.unop.1).hom.app (Opposite.op q.unop.2) ≫
+        eqToHom eG.symm := (conj_eqToHom_iff_heq _ _ eF eG).2 hc
+  let r : V ⟶ p.unop.2 := CategoryTheory.homOfLE (by
+    intro x hx
+    exact (mem_subspaceOpen_iff p.unop.2 x).2 (s.le hx))
+  have hm : (U p.unop.1).isOpenEmbedding.functor.map r = eqToHom e ≫ s :=
+    Subsingleton.elim _ _
+  have hn := (f.hom p.unop.1).hom.naturality r.op
+  change F.presheaf.map ((U p.unop.1).isOpenEmbedding.functor.map r).op ≫
+      (f.hom p.unop.1).hom.app (Opposite.op V) =
+    (f.hom p.unop.1).hom.app (Opposite.op p.unop.2) ≫
+      G.presheaf.map ((U p.unop.1).isOpenEmbedding.functor.map r).op at hn
+  rw [hm] at hn
+  simp only [op_comp, Functor.map_comp, eqToHom_op, eqToHom_map] at hn
+  rw [hi] at hn
+  change F.presheaf.map s.op ≫
+      (f.hom q.unop.1).hom.app (Opposite.op q.unop.2) =
+    (f.hom p.unop.1).hom.app (Opposite.op p.unop.2) ≫ G.presheaf.map s.op
+  apply (cancel_mono (eqToHom eG.symm)).mp
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp] at hn
+  simpa only [Category.assoc] using hn
+
 /-- The local components of a morphism of canonical gluing data, read on the chart-open basis of
 the ambient space. The component at the chart open of `V ⊆ U i` is the component at `V` of the
 local morphism on `U i`. -/
@@ -514,7 +710,9 @@ noncomputable def chartBasisHom (U : ι → Opens X) {F G : TopCat.Sheaf C X}
     (inducedFunctor (chartOpen U)).op ⋙ F.presheaf ⟶
       (inducedFunctor (chartOpen U)).op ⋙ G.presheaf where
   app p := (f.hom p.unop.1).hom.app (Opposite.op p.unop.2)
-  naturality := sorry
+  naturality := by
+    intro p q g
+    exact chartBasisHom_naturality U f g
 
 /-- Glue a morphism of canonical gluing data over an open cover to a global sheaf morphism
 (Stacks 04TN). The gluing is mathlib's extension of morphisms from the chart-open basis,
@@ -540,8 +738,18 @@ additional descent hypotheses and is supplied separately by the algebraic basis 
 noncomputable def ofSheafFunctorFullyFaithful (U : ι → Opens X) (hU : IsOpenCover U) :
     (ofSheafFunctor (C := C) U).FullyFaithful where
   preimage f := glueHom U hU f
-  map_preimage := sorry
-  preimage_map := sorry
+  map_preimage f := by
+    apply hom_ext
+    intro i
+    apply CategoryTheory.Sheaf.hom_ext
+    apply NatTrans.ext
+    funext V
+    exact glueHom_app_chartOpen U hU f i V.unop
+  preimage_map f := by
+    apply CategoryTheory.Sheaf.hom_ext
+    apply TopCat.Sheaf.hom_ext _ _ (isBasis_range_chartOpen U hU)
+    intro p
+    exact glueHom_app_chartOpen U hU ((ofSheafFunctor (C := C) U).map f) p.1 p.2
 
 /-- The preimage of the fully faithful restriction functor is the glued morphism. -/
 @[simp]
@@ -565,7 +773,7 @@ noncomputable def ofSheafFunctorHomEquiv
 @[simp]
 theorem ofSheafFunctorHomEquiv_apply
     (U : ι → Opens X) (hU : IsOpenCover U) (F G : TopCat.Sheaf C X) (f : F ⟶ G) :
-    ofSheafFunctorHomEquiv U hU F G f = ofSheafMap U f := sorry
+    ofSheafFunctorHomEquiv U hU F G f = ofSheafMap U f := rfl
 
 /-- The global morphism reconstructed from a morphism of canonical gluing data restricts to its
 specified local component on every member of the open cover. -/
@@ -574,7 +782,9 @@ theorem ofSheafFunctorHomEquiv_symm_apply_hom
     (U : ι → Opens X) (hU : IsOpenCover U) (F G : TopCat.Sheaf C X)
     (f : ofSheaf U F ⟶ ofSheaf U G) (i : ι) :
     (restrictToOpen (C := C) (U i)).map
-        ((ofSheafFunctorHomEquiv U hU F G).symm f) = f.hom i := sorry
+        ((ofSheafFunctorHomEquiv U hU F G).symm f) = f.hom i := by
+  exact congrArg (fun g ↦ g.hom i)
+    ((ofSheafFunctorHomEquiv U hU F G).apply_symm_apply f)
 
 end Gluing
 

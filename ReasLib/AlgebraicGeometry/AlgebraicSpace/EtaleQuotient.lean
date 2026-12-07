@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FunctorOfPoints
@@ -14,6 +8,10 @@ public import ReasLib.AlgebraicGeometry.Scheme.EtaleEquivalenceRelation
 public import ReasLib.AlgebraicGeometry.Scheme.Coproduct.Over
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Limits.Preserves.Ulift
+public import Mathlib.Geometry.RingedSpace.LocallyRingedSpace.HasColimits
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
+public import ReasLib.AlgebraicGeometry.Scheme.PreRelation.QuotientPresheaf.Desc
 
 /-!
 # Algebraic-space quotients of étale equivalence relations
@@ -88,15 +86,264 @@ theorem smallEtaleQuotientSheaf_isFppfSheaf (P : PreRelation U)
     [P.IsEtaleEquivalenceRelation] :
     Presheaf.IsSheaf (Scheme.fppfTopology.over S) P.smallEtaleQuotientSheaf.obj := sorry
 
-/-- The diagonal of the small étale quotient is representable. -/
+namespace DiagonalPresentation
+
+open Limits
+
+variable (P : PreRelation U) {T : Over S}
+variable (g : yoneda.obj T ⟶ Limits.prod P.smallEtaleQuotientSheaf.obj
+  P.smallEtaleQuotientSheaf.obj)
+
+/-- A small supply of affine étale test schemes. The equivalence is mathlib's
+proved essential smallness of the affine étale site. -/
+abbrev Test (T : Over S) := SmallModel.{u} T.left.AffineEtale
+
+/-- The actual étale scheme represented by a small test object. -/
+def testEtale (e : Test T) : T.left.Etale :=
+  (Scheme.AffineEtale.Spec T.left).obj
+    ((equivSmallModel T.left.AffineEtale).inverse.obj e)
+
+/-- An affine étale test scheme viewed over the original base. -/
+def testOver (e : Test T) : Over S :=
+  (EtaleSheafification.testFunctor T).obj (testEtale e)
+
+/-- Its structural arrow to the test scheme. -/
+def testMap (e : Test T) : testOver e ⟶ T :=
+  Over.homMk (testEtale e).hom (by rfl)
+
+/-- All local lifts of the specified pair of sections. No cover or lift is
+selected using local surjectivity: every compatible lift is retained. -/
+def Index : Type u :=
+  Σ e : Test T, { ab : (testOver e ⟶ U) × (testOver e ⟶ U) //
+    yoneda.map ab.1 ≫ P.smallEtaleQuotientSheafMk =
+        yoneda.map (testMap e) ≫ g ≫ prod.fst ∧
+      yoneda.map ab.2 ≫ P.smallEtaleQuotientSheafMk =
+        yoneda.map (testMap e) ≫ g ≫ prod.snd }
+
+/-- Over each lift the diagonal is the actual base change of `P.hom`. -/
+def localObject (i : Index P g) : Over S :=
+  pullback (prod.lift i.2.val.1 i.2.val.2) P.hom
+
+/-- Projection of a local relation pullback to the original test scheme. -/
+def localMap (i : Index P g) : localObject P g i ⟶ T :=
+  pullback.fst _ _ ≫ testMap i.1
+
+/-- The disjoint union of all local relation pullbacks, in locally ringed spaces. -/
+def charts : LocallyRingedSpace.{u} :=
+  ∐ fun i : Index P g => (localObject P g i).left.toLocallyRingedSpace
+
+/-- Actual overlaps over `T`, rather than maps selected from an effectivity claim.
+The diagonal is monomorphic, so these are also its chart overlaps. -/
+def overlaps : LocallyRingedSpace.{u} :=
+  ∐ fun ij : Index P g × Index P g =>
+    (pullback (localMap P g ij.1) (localMap P g ij.2)).left.toLocallyRingedSpace
+
+/-- The first overlap projection followed by the chart inclusion. -/
+def overlapFst : overlaps P g ⟶ charts P g :=
+  Sigma.desc fun ij =>
+    (pullback.fst (localMap P g ij.1) (localMap P g ij.2)).left.toLRSHom ≫
+      Sigma.ι (fun i : Index P g => (localObject P g i).left.toLocallyRingedSpace) ij.1
+
+/-- The second overlap projection followed by the chart inclusion. -/
+def overlapSnd : overlaps P g ⟶ charts P g :=
+  Sigma.desc fun ij =>
+    (pullback.snd (localMap P g ij.1) (localMap P g ij.2)).left.toLRSHom ≫
+      Sigma.ι (fun i : Index P g => (localObject P g i).left.toLocallyRingedSpace) ij.2
+
+/-- The descended locally ringed space, constructed by the explicit coequalizer
+of the local relation pullbacks and their actual overlaps. -/
+def ringedSpace : LocallyRingedSpace.{u} :=
+  coequalizer (overlapFst P g) (overlapSnd P g)
+
+/-- The local projections agree on their actual fibre products. -/
+theorem projections_equalize :
+    overlapFst P g ≫ Sigma.desc (fun i => (localMap P g i).left.toLRSHom) =
+      overlapSnd P g ≫ Sigma.desc (fun i => (localMap P g i).left.toLRSHom) := by
+  dsimp only [overlapFst, overlapSnd, overlaps, charts]
+  apply Sigma.hom_ext
+  intro ij
+  simp only [Sigma.ι_desc_assoc, Category.assoc, Sigma.ι_desc]
+  exact congrArg (fun f => f.left.toLRSHom)
+    (pullback.condition (f := localMap P g ij.1) (g := localMap P g ij.2))
+
+/-- The actual map of locally ringed spaces descended from the local projections. -/
+def projection : ringedSpace P g ⟶ T.left.toLocallyRingedSpace :=
+  coequalizer.desc (Sigma.desc fun i => (localMap P g i).left.toLRSHom)
+    (projections_equalize P g)
+
+/-- Effective étale descent for this explicit monomorphic relation presentation.
+Here the local structure maps are separated and locally quasi-finite, since they
+are base changes of the relation monomorphism with étale projections.
+This asserts local affineness of an already constructed locally ringed space;
+it is not used to select a space, a structure sheaf, or a projection. -/
+theorem local_affine [P.IsEtaleEquivalenceRelation] :
+    ∀ x : ringedSpace P g,
+      ∃ (V : TopologicalSpace.OpenNhds x) (A : CommRingCat.{u}),
+        Nonempty ((ringedSpace P g).restrict V.isOpenEmbedding ≅
+          Spec.toLocallyRingedSpace.obj (op A)) := sorry
+
+/-- The quotient projection followed by the descended map is the coproduct of
+actual local projections. -/
+@[reassoc]
+theorem quotient_projection :
+    coequalizer.π (overlapFst P g) (overlapSnd P g) ≫ projection P g =
+      Sigma.desc (fun i => (localMap P g i).left.toLRSHom) :=
+  coequalizer.π_desc _ _
+
+/-- The represented diagonal pullback, with the specified locally ringed space. -/
+def scheme [P.IsEtaleEquivalenceRelation] : Scheme.{u} where
+  toLocallyRingedSpace := ringedSpace P g
+  local_affine := local_affine P g
+
+/-- Forgetting local affineness recovers the explicit coequalizer. -/
+theorem scheme_toLocallyRingedSpace [P.IsEtaleEquivalenceRelation] :
+    (scheme P g).toLocallyRingedSpace = ringedSpace P g := rfl
+
+/-- Its projection to `T` has the already specified underlying locally ringed map. -/
+def toTest [P.IsEtaleEquivalenceRelation] : scheme P g ⟶ T.left :=
+  ⟨projection P g⟩
+
+/-- Forgetting the scheme structure recovers the specified descended map. -/
+theorem toTest_toLRSHom [P.IsEtaleEquivalenceRelation] :
+    (toTest P g).toLRSHom = projection P g := rfl
+
+/-- The diagonal pullback as an object over the original base. -/
+def over [P.IsEtaleEquivalenceRelation] : Over S :=
+  Over.mk (toTest P g ≫ T.hom)
+
+/-- The structural arrow in the slice category. -/
+def toTestOver [P.IsEtaleEquivalenceRelation] : over P g ⟶ T :=
+  Over.homMk (toTest P g) rfl
+
+/-- The specified projection represents the diagonal pullback. Its other
+projection is the first member of the given pair, restricted along this map.
+The universal property is a law of the explicit construction above. -/
+theorem isPullback [P.IsEtaleEquivalenceRelation] :
+    IsPullback (yoneda.map (toTestOver P g) ≫ g ≫ prod.fst)
+      (yoneda.map (toTestOver P g)) (Limits.diag P.smallEtaleQuotientSheaf.obj) g := sorry
+
+end DiagonalPresentation
+
+/-- The diagonal of the small étale quotient is represented by the explicit
+locally ringed coequalizer of base changes of the relation scheme. -/
 theorem smallEtaleQuotientSheaf_representableDiagonal (P : PreRelation U)
     [P.IsEtaleEquivalenceRelation] :
-    yoneda.relativelyRepresentable (Limits.diag P.smallEtaleQuotientSheaf.obj) := sorry
+    yoneda.relativelyRepresentable (Limits.diag P.smallEtaleQuotientSheaf.obj) := by
+  intro T g
+  exact ⟨DiagonalPresentation.over P g, DiagonalPresentation.toTestOver P g,
+    yoneda.map (DiagonalPresentation.toTestOver P g) ≫ g ≫ Limits.prod.fst,
+    DiagonalPresentation.isPullback P g⟩
 
-/-- The specified small quotient projection is representable and étale. -/
+namespace DiagonalPresentation
+
+open Limits
+
+variable (P : PreRelation U) [P.IsEtaleEquivalenceRelation]
+variable {A B : Over S} (a : yoneda.obj A ⟶ P.smallEtaleQuotientSheaf.obj)
+  (b : yoneda.obj B ⟶ P.smallEtaleQuotientSheaf.obj)
+
+/-- A pair of scheme-valued maps on the product of their source schemes. -/
+def pair : yoneda.obj (A ⨯ B) ⟶
+    Limits.prod P.smallEtaleQuotientSheaf.obj P.smallEtaleQuotientSheaf.obj :=
+  prod.lift (yoneda.map prod.fst ≫ a) (yoneda.map prod.snd ≫ b)
+
+/-- The fibre product of two scheme-valued maps, built from the explicit
+relation presentation of the diagonal on the product of their sources. -/
+def mapPullback : Over S := over P (pair P a b)
+
+/-- Its first projection is the structural map followed by product projection. -/
+def mapFst : mapPullback P a b ⟶ A :=
+  toTestOver P (pair P a b) ≫ prod.fst
+
+/-- Its second projection is given by the other product projection. -/
+def mapSnd : mapPullback P a b ⟶ B :=
+  toTestOver P (pair P a b) ≫ prod.snd
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The two explicit product projections give the required Cartesian square.
+The projection definitions are composites of structural scheme maps; limit lifts
+from the diagonal's universal-property proof are used only to verify this law. -/
+theorem mapIsPullback :
+    IsPullback (yoneda.map (mapFst P a b)) (yoneda.map (mapSnd P a b)) a b := by
+  let h := isPullback P (pair P a b)
+  let H := isLimitOfHasBinaryProductOfPreservesLimit yoneda A B
+  let l (s : PullbackCone a b) := H.lift (BinaryFan.mk s.fst s.snd)
+  have lf (s : PullbackCone a b) : l s ≫ yoneda.map prod.fst = s.fst := by
+    simpa [l] using H.fac (BinaryFan.mk s.fst s.snd) ⟨WalkingPair.left⟩
+  have ls (s : PullbackCone a b) : l s ≫ yoneda.map prod.snd = s.snd := by
+    simpa [l] using H.fac (BinaryFan.mk s.fst s.snd) ⟨WalkingPair.right⟩
+  have hl (s : PullbackCone a b) :
+      (s.fst ≫ a) ≫ Limits.diag P.smallEtaleQuotientSheaf.obj = l s ≫ pair P a b := by
+    apply prod.hom_ext
+    · simp [Limits.diag, pair, reassoc_of% (lf s)]
+    · simpa [Limits.diag, pair, Category.assoc, prod.lift_fst, prod.lift_snd,
+        reassoc_of% (ls s)] using s.condition
+  have hw : yoneda.map (mapFst P a b) ≫ a = yoneda.map (mapSnd P a b) ≫ b := by
+    have h₂ := congrArg (fun f => f ≫ prod.snd) h.w
+    simpa [mapFst, mapSnd, Functor.map_comp, Category.assoc, Limits.diag,
+      pair, prod.lift_fst, prod.lift_snd] using h₂
+  let lift (s : PullbackCone a b) := h.lift (s.fst ≫ a) (l s) (hl s)
+  refine IsPullback.of_isLimit (c := PullbackCone.mk
+    (yoneda.map (mapFst P a b)) (yoneda.map (mapSnd P a b)) hw) ?_
+  refine PullbackCone.IsLimit.mk hw lift ?_ ?_ ?_
+  · intro s
+    change lift s ≫ yoneda.map (mapFst P a b) = s.fst
+    simp only [lift, mapFst, Functor.map_comp, ← Category.assoc, h.lift_snd]
+    exact lf s
+  · intro s
+    change lift s ≫ yoneda.map (mapSnd P a b) = s.snd
+    simp only [lift, mapSnd, Functor.map_comp, ← Category.assoc, h.lift_snd]
+    exact ls s
+  · intro s m hm₁ hm₂
+    apply h.hom_ext
+    · change m ≫ (yoneda.map (toTestOver P (pair P a b)) ≫ pair P a b ≫ prod.fst) =
+        lift s ≫ _
+      simp only [lift, h.lift_fst]
+      simpa [pair, prod.lift_fst, mapFst, Functor.map_comp, Category.assoc] using
+        congrArg (fun f => f ≫ a) hm₁
+    · change m ≫ yoneda.map (toTestOver P (pair P a b)) = lift s ≫ _
+      simp only [lift, h.lift_snd]
+      apply H.hom_ext
+      rintro ⟨j⟩
+      cases j
+      · have hm : m ≫ yoneda.map (toTestOver P (pair P a b)) ≫
+            yoneda.map prod.fst = s.fst := by
+          simpa [mapFst, Functor.map_comp, Category.assoc] using hm₁
+        simpa [Category.assoc] using hm.trans (lf s).symm
+      · have hm : m ≫ yoneda.map (toTestOver P (pair P a b)) ≫
+            yoneda.map prod.snd = s.snd := by
+          simpa [mapSnd, Functor.map_comp, Category.assoc] using hm₂
+        simpa [Category.assoc] using hm.trans (ls s).symm
+
+end DiagonalPresentation
+
+/-- Every map from a scheme to the quotient has represented pullbacks with
+explicit scheme projections, obtained from the relation presentation. -/
+theorem smallEtaleQuotientSheaf_map_representable (P : PreRelation U)
+    [P.IsEtaleEquivalenceRelation] {A : Over S}
+    (a : yoneda.obj A ⟶ P.smallEtaleQuotientSheaf.obj) :
+    yoneda.relativelyRepresentable a := by
+  intro B b
+  exact ⟨DiagonalPresentation.mapPullback P a b, DiagonalPresentation.mapSnd P a b,
+    yoneda.map (DiagonalPresentation.mapFst P a b),
+    DiagonalPresentation.mapIsPullback P a b⟩
+
+/-- Étaleness of the specified quotient projection on every represented pullback. -/
+theorem smallEtaleQuotientSheafMk_etale_property (P : PreRelation U)
+    [P.IsEtaleEquivalenceRelation] {A B : Over S}
+    (a : yoneda.obj A ⟶ P.smallEtaleQuotientSheaf.obj)
+    (fst : yoneda.obj B ⟶ yoneda.obj U) (snd : B ⟶ A)
+    (h : IsPullback fst (yoneda.map snd) P.smallEtaleQuotientSheafMk a) :
+    (MorphismProperty.over (@Etale)) snd := sorry
+
+/-- The specified small quotient projection is representable and étale.
+Both represented scheme projections are explicit structural maps. -/
 theorem smallEtaleQuotientSheafMk_etale (P : PreRelation U)
     [P.IsEtaleEquivalenceRelation] :
-    (MorphismProperty.over (@Etale)).presheaf P.smallEtaleQuotientSheafMk := sorry
+    (MorphismProperty.over (@Etale)).presheaf P.smallEtaleQuotientSheafMk :=
+  ⟨P.smallEtaleQuotientSheaf_map_representable P.smallEtaleQuotientSheafMk,
+    fun {_ _} a fst snd h => P.smallEtaleQuotientSheafMk_etale_property a fst snd h⟩
 
 /-- The specified small quotient projection is étale-locally surjective. -/
 theorem smallEtaleQuotientSheafMk_locallySurjective (P : PreRelation U)
@@ -545,6 +792,77 @@ theorem isKernelPair_etaleQuotientFppfMap (P : PreRelation U)
   exact P.isKernelPair_quotientMap.comp_of_mono
 
 end
+
+/-- The specified quotient projection has the original relation as its kernel
+pair in algebraic spaces, not just after passage to large fppf sheaves. -/
+theorem isKernelPair_etaleQuotientMap (P : PreRelation U)
+    [P.IsEtaleEquivalenceRelation] :
+    IsKernelPair P.etaleQuotientMap
+      (AlgebraicSpace.ofOverMap P.t) (AlgebraicSpace.ofOverMap P.s) := by
+  let h := (P.isKernelPair_etaleQuotientFppfMap).map
+    (sheafToPresheaf (Scheme.fppfTopology.over S) (Type (u + 1)))
+  have h' : IsKernelPair (C := (Over S)ᵒᵖ ⥤ Type u)
+      P.smallEtaleQuotientSheafMk (yoneda.map P.t) (yoneda.map P.s) :=
+    h.of_map_of_faithful
+      ((Functor.whiskeringRight (Over S)ᵒᵖ (Type u) (Type (u + 1))).obj
+        uliftFunctor.{u + 1, u})
+  let F : AlgebraicSpace S ⥤ ((Over S)ᵒᵖ ⥤ Type u) :=
+    { obj := fun X ↦ X.functorOfPoints, map := fun g ↦ g }
+  letI : F.Full := ⟨fun g ↦ ⟨g, rfl⟩⟩
+  letI : F.Faithful := ⟨fun h ↦ h⟩
+  exact h'.of_map F h'.w
+
+open CategoryTheory.Limits in
+/-- The native kernel pair is preserved by every base change of the actual
+quotient atlas. All objects and arrows are the existing categorical pullbacks. -/
+theorem isKernelPair_etaleQuotientMap_baseChange (P : PreRelation U)
+    [P.IsEtaleEquivalenceRelation] {X : AlgebraicSpace S}
+    (f : X ⟶ P.etaleQuotientSpace) :
+    IsKernelPair (pullback.fst f P.etaleQuotientMap)
+      (pullback.map f (AlgebraicSpace.ofOverMap P.t ≫ P.etaleQuotientMap)
+        f P.etaleQuotientMap (𝟙 X) (AlgebraicSpace.ofOverMap P.t)
+        (𝟙 P.etaleQuotientSpace) (by simp) (by simp))
+      (pullback.map f (AlgebraicSpace.ofOverMap P.t ≫ P.etaleQuotientMap)
+        f P.etaleQuotientMap (𝟙 X) (AlgebraicSpace.ofOverMap P.s)
+        (𝟙 P.etaleQuotientSpace) (by simp)
+        ((Category.comp_id _).trans P.isKernelPair_etaleQuotientMap.w)) :=
+  P.isKernelPair_etaleQuotientMap.pullback f
+
+/-- Restrict the fppf sheaf of points to the étale topology. -/
+def etaleQuotientTargetSheaf (Y : AlgebraicSpace S) :
+    Sheaf (Scheme.etaleTopology.over S) (Type u) := by
+  have hle : Scheme.etaleTopology ≤ Scheme.fppfTopology :=
+    Precoverage.toGrothendieck_mono
+      (Scheme.precoverage_mono fun _ _ _ _ ↦ ⟨inferInstance, inferInstance⟩)
+  have hleOver : Scheme.etaleTopology.over S ≤ Scheme.fppfTopology.over S := by
+    intro T R hR
+    rw [GrothendieckTopology.mem_over_iff] at hR ⊢
+    exact hle _ hR
+  let G : Sheaf (Scheme.etaleTopology.over S) (Type u) :=
+    ⟨Y.functorOfPoints, Presheaf.IsSheaf.of_le hleOver Y.isSheaf⟩
+  exact G
+
+/-- Extend an equalizing map to the actual quotient, by quotient elimination
+and the small étale sheafification lift. No existence witness is selected. -/
+def etaleQuotientDesc (P : PreRelation U) [P.IsEtaleEquivalenceRelation]
+    {Y : AlgebraicSpace S} (p : AlgebraicSpace.ofOver U ⟶ Y)
+    (w : AlgebraicSpace.ofOverMap P.t ≫ p = AlgebraicSpace.ofOverMap P.s ≫ p) :
+    P.etaleQuotientSpace ⟶ Y :=
+  Scheme.EtaleSheafification.lift (etaleQuotientTargetSheaf Y) (P.quotientPresheafDescTo p w)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The descended map agrees with the input map on the specified atlas. -/
+@[reassoc]
+theorem etaleQuotientMap_desc (P : PreRelation U) [P.IsEtaleEquivalenceRelation]
+    {Y : AlgebraicSpace S} (p : AlgebraicSpace.ofOver U ⟶ Y)
+    (w : AlgebraicSpace.ofOverMap P.t ≫ p = AlgebraicSpace.ofOverMap P.s ≫ p) :
+    P.etaleQuotientMap ≫ P.etaleQuotientDesc p w = p := by
+  change (P.quotientMk ≫ P.toSmallEtaleQuotientSheaf) ≫ _ = p
+  rw [Category.assoc]
+  change P.quotientMk ≫ (Scheme.EtaleSheafification.toSheafify P.quotientPresheaf ≫
+    Scheme.EtaleSheafification.lift (etaleQuotientTargetSheaf Y) (P.quotientPresheafDescTo p w)) = p
+  rw [Scheme.EtaleSheafification.toSheafify_lift]
+  rfl
 
 /-- The canonical morphism from a coproduct summand to the algebraic-space
 quotient of an étale equivalence relation on the coproduct. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
@@ -80,6 +74,46 @@ instance etaleLocalizationFunctor_sheafPullbackConstruction_preservesFiniteLimit
   sorry
 
 
+/-- Restriction along the specified forward localization functor preserves finite
+limits: after forgetting to presheaves it is precomposition, whose limits are pointwise. -/
+instance etaleLocalizationFunctor_restriction_preservesFiniteLimits
+    {Y : AlgebraicSpace S} {U : Over S} (e : ofOver U ⟶ Y) [Etale e] :
+    PreservesFiniteLimits
+      ((etaleLocalizationFunctor e).sheafPushforwardContinuous (Type u)
+        (smallEtaleTopology (ofOver U))
+        ((smallEtaleTopology Y).over (smallEtaleSite.mk e (hφ := inferInstance)))) where
+  preservesFiniteLimits I _ _ := by
+    let F := (etaleLocalizationFunctor e).sheafPushforwardContinuous (Type u)
+      (smallEtaleTopology (ofOver U))
+      ((smallEtaleTopology Y).over (smallEtaleSite.mk e (hφ := inferInstance)))
+    let G := sheafToPresheaf (smallEtaleTopology (ofOver U)) (Type u)
+    letI : PreservesLimitsOfShape I (F ⋙ G) := by
+      change PreservesLimitsOfShape I
+        (sheafToPresheaf ((smallEtaleTopology Y).over (smallEtaleSite.mk e (hφ := inferInstance))) (Type u) ⋙
+          (Functor.whiskeringLeft _ _ _).obj (etaleLocalizationFunctor e).op)
+      infer_instance
+    exact preservesLimitsOfShape_of_reflects_of_preserves F G
+
+/-- Restriction along the specified inverse localization functor preserves finite
+limits, again by the pointwise limits of presheaves. -/
+instance etaleLocalizationInverse_restriction_preservesFiniteLimits
+    {Y : AlgebraicSpace S} {U : Over S} (e : ofOver U ⟶ Y) [Etale e] :
+    PreservesFiniteLimits
+      ((etaleLocalizationInverse e).sheafPushforwardContinuous (Type u)
+        ((smallEtaleTopology Y).over (smallEtaleSite.mk e (hφ := inferInstance)))
+        (smallEtaleTopology (ofOver U))) where
+  preservesFiniteLimits I _ _ := by
+    let F := (etaleLocalizationInverse e).sheafPushforwardContinuous (Type u)
+      ((smallEtaleTopology Y).over (smallEtaleSite.mk e (hφ := inferInstance)))
+      (smallEtaleTopology (ofOver U))
+    let G := sheafToPresheaf ((smallEtaleTopology Y).over (smallEtaleSite.mk e (hφ := inferInstance))) (Type u)
+    letI : PreservesLimitsOfShape I (F ⋙ G) := by
+      change PreservesLimitsOfShape I
+        (sheafToPresheaf (smallEtaleTopology (ofOver U)) (Type u) ⋙
+          (Functor.whiskeringLeft _ _ _).obj (etaleLocalizationInverse e).op)
+      infer_instance
+    exact preservesLimitsOfShape_of_reflects_of_preserves F G
+
 /-- The type-valued morphism of topoi presented by the forward étale localization
 identification. -/
 def etaleLocalizationIso_hom_morphismOfTopoi {Y : AlgebraicSpace S} {U : Over S}
@@ -89,17 +123,18 @@ def etaleLocalizationIso_hom_morphismOfTopoi {Y : AlgebraicSpace S} {U : Over S}
       (smallEtaleTopology (ofOver U)) where
   inverseImageFunctor :=
     LeftExactFunctor.of
-      (Functor.sheafPullbackConstruction.sheafPullback (etaleLocalizationInverse e) (Type u)
-        ((smallEtaleTopology Y).over (smallEtaleSite.mk e))
-        (smallEtaleTopology (ofOver U)))
+      ((etaleLocalizationFunctor e).sheafPushforwardContinuous (Type u)
+        (smallEtaleTopology (ofOver U))
+        ((smallEtaleTopology Y).over (smallEtaleSite.mk e)))
   pushforward :=
     (etaleLocalizationInverse e).sheafPushforwardContinuous (Type u)
       ((smallEtaleTopology Y).over (smallEtaleSite.mk e))
       (smallEtaleTopology (ofOver U))
   adjunction :=
-    Functor.sheafPullbackConstruction.sheafAdjunctionContinuous (etaleLocalizationInverse e)
-      (Type u) ((smallEtaleTopology Y).over (smallEtaleSite.mk e))
-      (smallEtaleTopology (ofOver U))
+    Adjunction.sheafPushforwardContinuous
+      (F := etaleLocalizationFunctor e) (G := etaleLocalizationInverse e)
+      (etaleLocalizationEquivalence e).toAdjunction (E := Type u) (smallEtaleTopology (ofOver U))
+      ((smallEtaleTopology Y).over (smallEtaleSite.mk e))
 
 /-- Coefficient-forgetful comparison for the forward étale localization identification. -/
 def etaleLocalizationIso_hom_forgetIso {Y : AlgebraicSpace S} {U : Over S}
@@ -156,17 +191,18 @@ def etaleLocalizationIso_inv_morphismOfTopoi {Y : AlgebraicSpace S} {U : Over S}
       ((smallEtaleTopology Y).over (smallEtaleSite.mk e)) where
   inverseImageFunctor :=
     LeftExactFunctor.of
-      (Functor.sheafPullbackConstruction.sheafPullback (etaleLocalizationFunctor e) (Type u)
-        (smallEtaleTopology (ofOver U))
-        ((smallEtaleTopology Y).over (smallEtaleSite.mk e)))
+      ((etaleLocalizationInverse e).sheafPushforwardContinuous (Type u)
+        ((smallEtaleTopology Y).over (smallEtaleSite.mk e))
+        (smallEtaleTopology (ofOver U)))
   pushforward :=
     (etaleLocalizationFunctor e).sheafPushforwardContinuous (Type u)
       (smallEtaleTopology (ofOver U))
       ((smallEtaleTopology Y).over (smallEtaleSite.mk e))
   adjunction :=
-    Functor.sheafPullbackConstruction.sheafAdjunctionContinuous (etaleLocalizationFunctor e)
-      (Type u) (smallEtaleTopology (ofOver U))
-      ((smallEtaleTopology Y).over (smallEtaleSite.mk e))
+    Adjunction.sheafPushforwardContinuous
+      (F := etaleLocalizationInverse e) (G := etaleLocalizationFunctor e)
+      (etaleLocalizationEquivalence e).symm.toAdjunction (E := Type u) ((smallEtaleTopology Y).over (smallEtaleSite.mk e))
+      (smallEtaleTopology (ofOver U))
 
 /-- Coefficient-forgetful comparison for the inverse étale localization identification. -/
 def etaleLocalizationIso_inv_forgetIso {Y : AlgebraicSpace S} {U : Over S}

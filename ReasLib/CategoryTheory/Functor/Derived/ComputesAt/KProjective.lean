@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.KProjective.Localization
+public import ReasLib.CategoryTheory.Functor.Derived.ComputesAt.Comparison
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.CategoryTheory.Functor.Derived.ComputesAt.FullyFaithful
 
@@ -35,6 +30,28 @@ every functor out of the homotopy category, with respect to quasi-isomorphisms. 
 noncomputable instance computesAt
     (F : HomotopyCategory 𝒜 (up ℤ) ⥤ 𝒟') (P : CochainComplex 𝒜 ℤ) [P.IsKProjective] :
     LeftDerived.ComputesAt F (HomotopyCategory.quasiIso 𝒜 (up ℤ))
-      ((HomotopyCategory.quotient 𝒜 (up ℤ)).obj P) := sorry
+      ((HomotopyCategory.quotient 𝒜 (up ℤ)).obj P) := by
+  let Q := HomotopyCategory.quotient 𝒜 (up ℤ)
+  let S := HomotopyCategory.quasiIso 𝒜 (up ℤ)
+  letI : S.Q.IsLocalization S := inferInstance
+  exact LeftDerived.IdentityDenominator.computesAt
+    (F := F) (S := S) (X := Q.obj P)
+    (CochainComplex.IsKProjective.fullyFaithfulFrom S.Q P)
+
+/-- A K-projective input computes the actual counit of a pointwise left-derived model.
+This proof compares its limit cone with the initial identity denominator. -/
+theorem isIso_app
+    (F : HomotopyCategory 𝒜 (up ℤ) ⥤ 𝒟')
+    [F.HasPointwiseLeftDerivedFunctor (HomotopyCategory.quasiIso 𝒜 (up ℤ))]
+    {E : Type*} [Category* E]
+    (Q : HomotopyCategory 𝒜 (up ℤ) ⥤ E)
+    [Q.IsLocalization (HomotopyCategory.quasiIso 𝒜 (up ℤ))]
+    (LF : E ⥤ 𝒟') (α : Q ⋙ LF ⟶ F)
+    (hLF : LF.IsLeftDerivedFunctor α (HomotopyCategory.quasiIso 𝒜 (up ℤ)))
+    (P : CochainComplex 𝒜 ℤ) [P.IsKProjective] :
+    IsIso (α.app ((HomotopyCategory.quotient 𝒜 (up ℤ)).obj P)) :=
+  (LeftDerived.DefinedAt.computesAt_iff_isIso_app_of_hasPointwise F
+    (HomotopyCategory.quasiIso 𝒜 (up ℤ)) Q LF α _
+    (computesAt F P).toDefinedAt hLF).mp (computesAt F P)
 
 end CategoryTheory.Functor.KProjective

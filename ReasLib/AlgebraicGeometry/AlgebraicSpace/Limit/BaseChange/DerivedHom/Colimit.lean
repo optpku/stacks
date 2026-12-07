@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Limit.BaseChange.DerivedHom
@@ -29,7 +23,7 @@ noncomputable section
 
 universe u
 
-namespace AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit
+namespace AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit
 
 variable {I : Type u} [Preorder I] [Nonempty I] [IsDirected I (· ≤ ·)]
 variable {S : Scheme.{u}} {D : OrderDual I ⥤ AlgebraicSpace S}
@@ -42,7 +36,7 @@ canonical cocone of derived Hom types is colimiting when the source is pseudo-co
 the target has quasi-coherent cohomology and locally finite Tor dimension relative to the
 base. -/
 theorem homDiagram_isColimit_exists
-    (s : QcqsAffineLimit D) (X₀ : AlgebraicSpace S)
+    (s : AbsolutelyQcqsAffineLimit D) (X₀ : AlgebraicSpace S)
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     [Flat x₀] [FinitePresentation x₀]
     (K₀ L₀ : ModuleDerived X₀)
@@ -51,4 +45,4 @@ theorem homDiagram_isColimit_exists
     (hL₀tor : ModuleDerived.locallyFiniteTorDimensionOver x₀ L₀) :
     Nonempty (IsColimit (s.homDiagram x₀ K₀ L₀).cocone) := sorry
 
-end AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit
+end AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit

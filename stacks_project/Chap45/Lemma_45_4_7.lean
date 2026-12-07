@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 import StacksCheckRecall
 public import ReasLib.AlgebraicGeometry.ChowMotive.ProjectiveLine
 
@@ -22,5 +18,6 @@ is isomorphic to the biproduct of the tensor unit and its Tate twist by `-1`. -/
 #check (ChowMotive.ProjectiveLine.decomposition :
   {k : Type u} → [Field k] →
     ChowMotive.h (ProjectiveSpace.schemeOver k 1) ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) ⊞
+      𝟙_ (CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k)) ⊞
         ChowMotive.tateTwist (SchemeOverField.point k) (-1))

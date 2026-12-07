@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.IdealPower.Filtration
@@ -113,6 +107,32 @@ theorem positiveDerivedSystem_transitionMap (I : X.IdealSheafData)
     OrderDualInverseSystem.transitionMap (positiveDerivedSystem I K) h =
       DerivedCategory.Q.map
         (HomologicalComplex.Filtered.Stage.comparison (filtered I K) (pnatCast_le h)) := rfl
+
+/-- The actual stage inclusion becomes an isomorphism after restricting each term
+along the prescribed open immersion. -/
+theorem stage_inclusion_restrict_isIso {U : Scheme.{u}}
+    (j : U ⟶ X) [IsOpenImmersion j]
+    (I : X.IdealSheafData) (hI : I.openComplement = j.opensRange)
+    (K : CochainComplex X.Modules ℤ) [∀ i, (K.X i).IsQuasicoherent] (n : ℕ) :
+    IsIso (((restrictFunctor j).mapHomologicalComplex (ComplexShape.up ℤ)).map
+      (HomologicalComplex.Filtered.Stage.inclusion (filtered I K) (n : ℤ))) := by
+  let a := ((restrictFunctor j).mapHomologicalComplex (ComplexShape.up ℤ)).map
+    (HomologicalComplex.Filtered.Stage.inclusion (filtered I K) (n : ℤ))
+  letI : ∀ i, IsIso (a.f i) := fun i ↦
+    idealPowerProduct_restrict_arrow_isIso j I hI (K.X i) n
+  exact HomologicalComplex.Hom.isIso_of_components a
+
+/-- Positive stage transitions commute with the actual inclusions into the original complex. -/
+theorem positiveCochainSystem_map_comp_inclusion (I : X.IdealSheafData)
+    (K : CochainComplex X.Modules ℤ) {m n : OrderDual ℕ+} (f : m ⟶ n) :
+    (positiveCochainSystem I K).map f ≫
+        HomologicalComplex.Filtered.Stage.inclusion (filtered I K)
+          (((OrderDual.ofDual n : ℕ+) : ℕ) : ℤ) =
+      HomologicalComplex.Filtered.Stage.inclusion (filtered I K)
+        (((OrderDual.ofDual m : ℕ+) : ℕ) : ℤ) := by
+  apply HomologicalComplex.hom_ext
+  intro i
+  exact ((filtered I K).X i).filtration.inclusion_arrow (pnatCast_le f.le)
 
 end AlgebraicGeometry.Scheme.Modules.IdealPowerComplex
 

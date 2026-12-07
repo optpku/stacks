@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
@@ -27,49 +21,42 @@ universe u v w
 namespace AlgebraicGeometry.GeneralLinear
 
 /-- The polynomial ring on the entries of an `ι × ι` matrix over `R`. -/
-@[stacks 01KX "general-linear polynomial coordinate ring"]
 abbrev polynomialRing (R : Type u) [CommRing R] (ι : Type w) :=
   MvPolynomial (ι × ι) R
 
 /-- The generic `ι × ι` matrix over its polynomial coordinate ring. -/
-@[stacks 01KX "generic matrix"]
 noncomputable abbrev genericMatrix (R : Type u) [CommRing R] (ι : Type w) :
     Matrix ι ι (polynomialRing R ι) :=
   Matrix.mvPolynomialX ι ι R
 
 /-- The coordinate in row `i` and column `j` of the generic matrix. -/
-@[stacks 01KX "generic matrix coordinate"]
 abbrev coordinate (R : Type u) [CommRing R] (ι : Type w) (i j : ι) :
     polynomialRing R ι :=
   MvPolynomial.X (i, j)
 
 /-- The entries of the generic matrix are its polynomial coordinates. -/
 @[simp]
-abbrev genericMatrix_apply (R : Type u) [CommRing R] (ι : Type w) (i j : ι) :
+theorem genericMatrix_apply (R : Type u) [CommRing R] (ι : Type w) (i j : ι) :
     genericMatrix R ι i j = coordinate R ι i j :=
   Matrix.mvPolynomialX_apply ι ι R i j
 
 /-- The determinant of the generic matrix. -/
-@[stacks 01KX "generic matrix determinant"]
 noncomputable abbrev determinant (R : Type u) [CommRing R] (ι : Type w)
     [Fintype ι] [DecidableEq ι] : polynomialRing R ι :=
   Matrix.det (genericMatrix R ι)
 
 /-- The affine coordinate ring `R[xᵢⱼ, 1 / det(xᵢⱼ)]` representing invertible `ι × ι`
 matrices. -/
-@[stacks 01KX "general linear coordinate ring"]
 noncomputable abbrev coordinateRing (R : Type u) [CommRing R] (ι : Type w)
     [Fintype ι] [DecidableEq ι] :=
   Localization.Away (determinant R ι)
 
 /-- A generic matrix coordinate after localizing at the determinant. -/
-@[stacks 01KX "localized generic matrix coordinate"]
 noncomputable abbrev localizedCoordinate (R : Type u) [CommRing R] (ι : Type w)
     [Fintype ι] [DecidableEq ι] (i j : ι) : coordinateRing R ι :=
   algebraMap (polynomialRing R ι) (coordinateRing R ι) (coordinate R ι i j)
 
 /-- The generic matrix after localizing all its entries at the determinant. -/
-@[stacks 01KX "localized generic matrix"]
 noncomputable abbrev localizedGenericMatrix (R : Type u) [CommRing R] (ι : Type w)
     [Fintype ι] [DecidableEq ι] : Matrix ι ι (coordinateRing R ι) :=
   (genericMatrix R ι).map (algebraMap (polynomialRing R ι) (coordinateRing R ι))
@@ -96,27 +83,24 @@ theorem det_localizedGenericMatrix_isUnit (R : Type u) [CommRing R] (ι : Type w
   exact IsLocalization.Away.algebraMap_isUnit (determinant R ι)
 
 /-- The canonical inverse of the localized generic determinant. -/
-@[stacks 01KX "inverse generic determinant"]
 noncomputable abbrev localizedDeterminantInverse (R : Type u) [CommRing R] (ι : Type w)
     [Fintype ι] [DecidableEq ι] : coordinateRing R ι :=
   IsLocalization.Away.invSelf (determinant R ι)
 
 /-- The localized generic determinant multiplied by its canonical inverse is one. -/
-@[simp, stacks 01KX "inverse generic determinant law"]
-abbrev localizedDeterminant_mul_inverse (R : Type u) [CommRing R] (ι : Type w)
+@[simp]
+theorem localizedDeterminant_mul_inverse (R : Type u) [CommRing R] (ι : Type w)
     [Fintype ι] [DecidableEq ι] :
     algebraMap (polynomialRing R ι) (coordinateRing R ι) (determinant R ι) *
       localizedDeterminantInverse R ι = 1 :=
   IsLocalization.Away.mul_invSelf (determinant R ι)
 
 /-- The canonical nonsingular inverse of the localized generic matrix. -/
-@[stacks 01KX "inverse localized generic matrix"]
 noncomputable abbrev localizedGenericMatrixInverse (R : Type u) [CommRing R] (ι : Type w)
     [Fintype ι] [DecidableEq ι] : Matrix ι ι (coordinateRing R ι) :=
   (localizedGenericMatrix R ι)⁻¹
 
 /-- The universal invertible `ι × ι` matrix over the general-linear coordinate ring. -/
-@[stacks 01KX "universal general linear matrix"]
 noncomputable def universalMatrix (R : Type u) [CommRing R] (ι : Type w)
     [Fintype ι] [DecidableEq ι] : Matrix.GeneralLinearGroup ι (coordinateRing R ι) :=
   Matrix.GeneralLinearGroup.mk'' (localizedGenericMatrix R ι)
@@ -129,21 +113,20 @@ theorem universalMatrix_apply (R : Type u) [CommRing R] (ι : Type w)
     universalMatrix R ι i j = localizedCoordinate R ι i j := rfl
 
 /-- The localized generic matrix multiplied by its canonical inverse is the identity matrix. -/
-@[simp, stacks 01KX "localized generic matrix right inverse"]
-abbrev localizedGenericMatrix_mul_inverse (R : Type u) [CommRing R] (ι : Type w)
+@[simp]
+theorem localizedGenericMatrix_mul_inverse (R : Type u) [CommRing R] (ι : Type w)
     [Fintype ι] [DecidableEq ι] :
     localizedGenericMatrix R ι * localizedGenericMatrixInverse R ι = 1 :=
   (universalMatrix R ι).val_inv
 
 /-- The canonical inverse multiplied by the localized generic matrix is the identity matrix. -/
-@[simp, stacks 01KX "localized generic matrix left inverse"]
-abbrev localizedGenericMatrix_inverse_mul (R : Type u) [CommRing R] (ι : Type w)
+@[simp]
+theorem localizedGenericMatrix_inverse_mul (R : Type u) [CommRing R] (ι : Type w)
     [Fintype ι] [DecidableEq ι] :
     localizedGenericMatrixInverse R ι * localizedGenericMatrix R ι = 1 :=
   (universalMatrix R ι).inv_val
 
 /-- Evaluate the polynomial matrix-coordinate ring along a base map and an invertible matrix. -/
-@[stacks 01KX "polynomial matrix evaluation"]
 def matrixEval {R : Type u} [CommRing R] {A : Type v} [CommRing A]
     (ι : Type w) [Fintype ι] [DecidableEq ι]
     (φ : R →+* A) (M : Matrix.GeneralLinearGroup ι A) : polynomialRing R ι →+* A :=
@@ -180,7 +163,6 @@ namespace CoordinateRing
 
 /-- The canonical localization map determined by an invertible matrix. Its denominator unit is
 the explicit unit `Matrix.GeneralLinearGroup.det M`. -/
-@[stacks 01KX "matrix evaluation on the general linear coordinate ring"]
 noncomputable def homOfMatrix {R : Type u} [CommRing R]
     {A : Type v} [CommRing A] (ι : Type w) [Fintype ι] [DecidableEq ι]
     (φ : R →+* A) (M : Matrix.GeneralLinearGroup ι A) : coordinateRing R ι →+* A :=
@@ -219,7 +201,6 @@ theorem homOfMatrix_comp_algebraMap {R : Type u} [CommRing R]
     (MvPolynomial.eval₂Hom_C _ _ r)
 
 /-- Apply a coordinate-ring homomorphism entrywise to the universal matrix. -/
-@[stacks 01KX "matrix of a general-linear coordinate-ring homomorphism"]
 noncomputable def matrixOfHom {R : Type u} [CommRing R]
     {A : Type v} [CommRing A] (ι : Type w) [Fintype ι] [DecidableEq ι]
     (ψ : coordinateRing R ι →+* A) : Matrix.GeneralLinearGroup ι A :=
@@ -278,7 +259,6 @@ theorem homEquiv_left_inv {R : Type u} [CommRing R]
 
 /-- Base-compatible maps from the general-linear coordinate ring are canonically equivalent to
 invertible matrices. -/
-@[stacks 01KX "general linear coordinate-ring functor of points"]
 noncomputable def homEquiv {R : Type u} [CommRing R]
     {A : Type v} [CommRing A] (ι : Type w) [Fintype ι] [DecidableEq ι]
     (φ : R →+* A) :
@@ -290,23 +270,12 @@ noncomputable def homEquiv {R : Type u} [CommRing R]
   left_inv := homEquiv_left_inv ι φ
   right_inv := matrixOfHom_homOfMatrix ι φ
 
-/-- General-linear coordinate-ring maps over `φ`, evaluated on the universal matrix. -/
-@[stacks 01KX "matrix of a base-compatible coordinate-ring homomorphism"]
-noncomputable abbrev matrixOfHomOver {R : Type u} [CommRing R]
-    {A : Type v} [CommRing A] (ι : Type w) [Fintype ι] [DecidableEq ι]
-    (φ : R →+* A) :
-    { ψ : coordinateRing R ι →+* A //
-      ψ.comp (algebraMap R (coordinateRing R ι)) = φ } →
-      Matrix.GeneralLinearGroup ι A :=
-  homEquiv ι φ
-
 /-- Evaluation on the universal matrix bijects base-compatible coordinate-ring maps with
 invertible matrices. -/
-@[stacks 01KX "general linear functor of points"]
-abbrev matrixOfHomOver_bijective {R : Type u} [CommRing R]
+theorem matrixOfHomOver_bijective {R : Type u} [CommRing R]
     {A : Type v} [CommRing A] (ι : Type w) [Fintype ι] [DecidableEq ι]
     (φ : R →+* A) :
-    Function.Bijective (matrixOfHomOver ι φ) :=
+    Function.Bijective (homEquiv ι φ) :=
   (homEquiv ι φ).bijective
 
 /-- Every invertible matrix has a unique base-compatible coordinate-ring map evaluating to it. -/
@@ -325,7 +294,6 @@ theorem existsUnique_hom {R : Type u} [CommRing R]
     _ = homOfMatrix ι φ M := by rw [hψ.1, hψ.2]
 
 /-- Apply an algebra homomorphism entrywise to the universal matrix. -/
-@[stacks 01KX "matrix of a general-linear algebra homomorphism"]
 noncomputable abbrev matrixOfAlgHom {R : Type u} [CommRing R]
     {A : Type v} [CommRing A] [Algebra R A] (ι : Type w)
     [Fintype ι] [DecidableEq ι] (ψ : coordinateRing R ι →ₐ[R] A) :
@@ -341,7 +309,6 @@ theorem homOfMatrix_commutes {R : Type u} [CommRing R]
   exact RingHom.congr_fun (homOfMatrix_comp_algebraMap ι (algebraMap R A) M) r
 
 /-- The canonical `R`-algebra homomorphism determined by an invertible matrix. -/
-@[stacks 01KX "algebra-valued general-linear point"]
 noncomputable def algHomOfMatrix {R : Type u} [CommRing R]
     {A : Type v} [CommRing A] [Algebra R A] (ι : Type w)
     [Fintype ι] [DecidableEq ι] (M : Matrix.GeneralLinearGroup ι A) :
@@ -373,7 +340,6 @@ theorem matrixOfAlgHom_algHomOfMatrix {R : Type u} [CommRing R]
 
 /-- Algebra maps from the general-linear coordinate ring are canonically equivalent to
 invertible matrices. -/
-@[stacks 01KX "general linear algebra-valued points"]
 noncomputable def algHomEquiv {R : Type u} [CommRing R]
     {A : Type v} [CommRing A] [Algebra R A] (ι : Type w)
     [Fintype ι] [DecidableEq ι] :
@@ -385,8 +351,7 @@ noncomputable def algHomEquiv {R : Type u} [CommRing R]
 
 /-- Evaluation on the universal matrix bijects coordinate-ring algebra maps with invertible
 matrices. -/
-@[stacks 01KX "general linear algebra-valued points"]
-abbrev matrixOfAlgHom_bijective (R : Type u) [CommRing R]
+theorem matrixOfAlgHom_bijective (R : Type u) [CommRing R]
     (A : Type v) [CommRing A] [Algebra R A] (ι : Type w)
     [Fintype ι] [DecidableEq ι] :
     Function.Bijective

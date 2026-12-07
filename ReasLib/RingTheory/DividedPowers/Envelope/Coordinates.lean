@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DividedPowers.Envelope.Differential
@@ -21,6 +15,7 @@ noncomputable section
 
 open scoped TensorProduct
 open KaehlerDifferential.DeRham
+open CategoryTheory
 
 universe u
 
@@ -96,9 +91,87 @@ abbrev completedRing (p : ℕ) := AdicCompletion (AdicCompletion.principalIdeal 
 abbrev completedForms (p : ℕ) :=
   AdicCompletion (AdicCompletion.principalIdeal E.D p) (forms E)
 
-/-- A completed coordinate is the continuous extension of an algebraic basis coordinate. -/
+/-- The formal coordinate module is the completion of the algebraic direct sum.
+Its elements may have infinite support, but have finite support at every adic level. -/
+abbrev completedCoordinates (p : ℕ) :=
+  AdicCompletion (AdicCompletion.principalIdeal E.D p) (ι →₀ E.D)
+
+/-- The completed polynomial basis, expressed as an equivalence with the completed
+direct sum rather than an ordinary basis over the completed ring. -/
+def completedBasis (p : ℕ) :
+    completedForms E p ≃ₗ[completedRing E p] completedCoordinates E p :=
+  AdicCompletion.congr (AdicCompletion.principalIdeal E.D p) (basis E hE).repr
+
+/-- A completed coordinate is evaluation on the formal completed coordinate module. -/
 def completedCoord (p : ℕ) (i : ι) : completedForms E p →ₗ[completedRing E p] completedRing E p :=
-  AdicCompletion.map (AdicCompletion.principalIdeal E.D p) ((basis E hE).coord i)
+  (AdicCompletion.map (AdicCompletion.principalIdeal E.D p) (Finsupp.lapply i)).comp
+    (completedBasis E hE p).toLinearMap
+
+/-- The owner-based coordinate is the continuous extension of the algebraic coordinate. -/
+theorem completedCoord_eq_map (p : ℕ) (i : ι) :
+    completedCoord E hE p i =
+      AdicCompletion.map (AdicCompletion.principalIdeal E.D p) ((basis E hE).coord i) := by
+  exact AdicCompletion.map_comp (AdicCompletion.principalIdeal E.D p)
+    (basis E hE).repr.toLinearMap (Finsupp.lapply i)
+
+/-- Coordinate reduction kills the defining power submodule of the direct sum. -/
+theorem coordinateReduction_pow_le_ker (p n : ℕ) :
+    (AdicCompletion.principalIdeal E.D p) ^ n • (⊤ : Submodule E.D (ι →₀ E.D)) ≤
+      LinearMap.ker (Finsupp.mapRange.linearMap
+        ((AdicCompletion.principalIdeal E.D p ^ n • (⊤ : Submodule E.D E.D)).mkQ)) := by
+  intro x hx
+  apply Finsupp.ext
+  intro i
+  change Submodule.Quotient.mk (x i) = 0
+  apply (Submodule.Quotient.mk_eq_zero _).mpr
+  have hmap : Submodule.map (Finsupp.lapply i : (ι →₀ E.D) →ₗ[E.D] E.D)
+      (AdicCompletion.principalIdeal E.D p ^ n • ⊤) ≤
+      AdicCompletion.principalIdeal E.D p ^ n • ⊤ := by
+    rw [Submodule.map_smul'']
+    exact smul_mono_right _ le_top
+  exact hmap ⟨x, hx, rfl⟩
+
+/-- Reduction of direct-sum coordinates at a fixed power of `p`. This is an
+explicit quotient map; no representative is selected to produce its data. -/
+def coordinateReduction (p n : ℕ) :
+    ((ι →₀ E.D) ⧸ (AdicCompletion.principalIdeal E.D p ^ n •
+      (⊤ : Submodule E.D (ι →₀ E.D)))) →ₗ[E.D]
+      (ι →₀ (E.D ⧸ (AdicCompletion.principalIdeal E.D p ^ n •
+        (⊤ : Submodule E.D E.D)))) :=
+  (AdicCompletion.principalIdeal E.D p ^ n • (⊤ : Submodule E.D (ι →₀ E.D))).liftQ
+    (Finsupp.mapRange.linearMap
+      ((AdicCompletion.principalIdeal E.D p ^ n • (⊤ : Submodule E.D E.D)).mkQ))
+    (coordinateReduction_pow_le_ker E p n)
+
+/-- Every completed form has an actual finitely supported vector of residues
+at each `p`-power level, without a finiteness assumption on the variables. -/
+def completedResidues (p n : ℕ) (ω : completedForms E p) :
+    ι →₀ (E.D ⧸ (AdicCompletion.principalIdeal E.D p ^ n •
+      (⊤ : Submodule E.D E.D))) :=
+  coordinateReduction E p n
+    (AdicCompletion.eval (AdicCompletion.principalIdeal E.D p) (ι →₀ E.D) n
+      (completedBasis E hE p ω))
+
+/-- The residue vector consists of the reductions of the formal completed coordinates. -/
+theorem completedResidues_apply (p n : ℕ) (ω : completedForms E p) (i : ι) :
+    completedResidues E hE p n ω i =
+      AdicCompletion.eval (AdicCompletion.principalIdeal E.D p) E.D n
+        (completedCoord E hE p i ω) := by
+  change coordinateReduction E p n ((completedBasis E hE p ω).val n) i =
+    (Finsupp.lapply i : (ι →₀ E.D) →ₗ[E.D] E.D).reduceModIdeal
+      (AdicCompletion.principalIdeal E.D p ^ n) ((completedBasis E hE p ω).val n)
+  induction (completedBasis E hE p ω).val n using Quotient.inductionOn' with
+  | h x => rfl
+
+/-- Only finitely many completed coordinates survive at any fixed `p`-power level. -/
+theorem completedCoord_finiteSupport (p n : ℕ) (ω : completedForms E p) :
+    Set.Finite {i | AdicCompletion.eval (AdicCompletion.principalIdeal E.D p) E.D n
+      (completedCoord E hE p i ω) ≠ 0} := by
+  apply (completedResidues E hE p n ω).support.finite_toSet.subset
+  intro i hi
+  change i ∈ (completedResidues E hE p n ω).support
+  apply Finsupp.mem_support_iff.mpr
+  rwa [completedResidues_apply]
 
 /-- The differential of a polynomial variable in the completed envelope forms. -/
 def dX (p : ℕ) (i : ι) : completedForms E p :=
@@ -106,6 +179,17 @@ def dX (p : ℕ) (i : ι) : completedForms E p :=
     (dividedPowerDifferentialDerivation
       (E.toD.comp (algebraMap A (MvPolynomial ι A))) E.D.dividedPowers
       (E.toD (MvPolynomial.X i)))
+
+/-- A variable differential has its expected single coordinate in the completed direct sum. -/
+theorem completedBasis_dX (p : ℕ) (i : ι) :
+    completedBasis E hE p (dX E p i) =
+      AdicCompletion.of (AdicCompletion.principalIdeal E.D p) (ι →₀ E.D)
+        (Finsupp.single i 1) := by
+  change AdicCompletion.map (AdicCompletion.principalIdeal E.D p)
+    (basis E hE).repr.toLinearMap (dX E p i) = _
+  rw [dX, AdicCompletion.map_of, ← basis_apply E hE i]
+  exact congrArg (AdicCompletion.of (AdicCompletion.principalIdeal E.D p) (ι →₀ E.D))
+    ((basis E hE).repr_self i)
 
 /-- Completed coordinates evaluate variable differentials as Kronecker deltas. -/
 theorem completedCoord_dX (p : ℕ) (i : ι) :
@@ -170,12 +254,47 @@ def completedFormsComparisonLinear : completedForms E p →ₗ[completedRing E p
 theorem completedFormsComparison_bijective :
     Function.Bijective (completedFormsComparison E hE p N hN) := sorry
 
+/-- The canonical morphism in `ModuleCat` associated to the completed comparison.
+
+This is the same map as `completedFormsComparisonLinear`; the categorical wrapper
+is used so that its inverse is obtained from a named `IsIso` fact rather than by
+constructing an unrelated equivalence. -/
+def completedFormsComparisonHom :
+    ModuleCat.of (completedRing E p) (completedForms E p) ⟶
+      ModuleCat.of (completedRing E p)
+        (AdicCompletion (AdicCompletion.principalIdeal (completedRing E p) p)
+          (completedEnvelopeForms E p N hN)) :=
+  ModuleCat.ofHom (completedFormsComparisonLinear E hE p N hN)
+
+/-- The canonical completed comparison is an isomorphism in `ModuleCat`.
+
+The underlying bijectivity theorem is the named compatibility debt for the
+completion construction; no new inverse data is introduced here. -/
+theorem completedFormsComparisonHom_isIso :
+    IsIso (completedFormsComparisonHom E hE p N hN) := by
+  apply (ConcreteCategory.isIso_iff_bijective
+    (completedFormsComparisonHom E hE p N hN)).2
+  exact completedFormsComparison_bijective E hE p N hN
+
 /-- The canonical linear equivalence of the two completed differential models. -/
 def completedFormsEquiv : completedForms E p ≃ₗ[completedRing E p]
     AdicCompletion (AdicCompletion.principalIdeal (completedRing E p) p)
       (completedEnvelopeForms E p N hN) :=
-  LinearEquiv.ofBijective (completedFormsComparisonLinear E hE p N hN)
-    (completedFormsComparison_bijective E hE p N hN)
+  letI := completedFormsComparisonHom_isIso E hE p N hN
+  (CategoryTheory.asIso (completedFormsComparisonHom E hE p N hN)).toLinearEquiv
+
+@[simp]
+theorem completedFormsEquiv_apply (ω : completedForms E p) :
+    completedFormsEquiv E hE p N hN ω =
+      completedFormsComparisonLinear E hE p N hN ω := rfl
+
+/-- The inverse completed comparison, obtained from the named categorical
+isomorphism of the canonical comparison map. -/
+def completedFormsComparisonInverse :
+    AdicCompletion (AdicCompletion.principalIdeal (completedRing E p) p)
+        (completedEnvelopeForms E p N hN) →ₗ[completedRing E p] completedForms E p :=
+  letI := completedFormsComparisonHom_isIso E hE p N hN
+  (CategoryTheory.inv (completedFormsComparisonHom E hE p N hN)).hom
 
 /-- The completed comparison takes the continuous universal derivative to the completed
 divided-power derivative of the completed ring. -/
@@ -191,5 +310,20 @@ theorem completedFormsComparison_derivation (r : completedRing E p) :
         (completedEnvelopeForms E p N hN)
         (dividedPowerDifferentialDerivation (completedBaseMap E p)
           (completedDividedPowers E p N hN) r) := sorry
+
+/-- The derivation calculation in the completed model, stated for the canonical
+linear comparison used for transport. -/
+theorem completedFormsComparisonLinear_derivation (r : completedRing E p) :
+    letI := baseAlgebra E
+    completedFormsComparisonLinear E hE p N hN
+        (AdicCompletion.completeAddMap E.D E.D p
+          (dividedPowerDifferentialDerivation
+            (E.toD.comp (algebraMap A (MvPolynomial ι A)))
+            E.D.dividedPowers).toLinearMap.toAddMonoidHom r) =
+      AdicCompletion.of (AdicCompletion.principalIdeal (completedRing E p) p)
+        (completedEnvelopeForms E p N hN)
+        (dividedPowerDifferentialDerivation (completedBaseMap E p)
+          (completedDividedPowers E p N hN) r) := by
+  exact completedFormsComparison_derivation E hE p N hN r
 
 end DividedPowerEnvelope.Coordinates

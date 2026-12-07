@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -21,13 +15,6 @@ universe u
 namespace AlgebraicGeometry.PuncturedSpectrum
 
 open Scheme Scheme.ModuleDerived.DerivedCompletion
-
-/-- Cohomology of the ordinary direct image of the restriction to `V`, retaining
-an ideal argument for compatibility with the degree-zero section construction. -/
-noncomputable abbrev neighborhoodCohomology
-    {A : Type u} [CommRing A] [IsLocalRing A] (I : Ideal A)
-    (M : (scheme A).Modules) (V : (scheme A).Opens) (i : ℕ) : ModuleCat.{u} A :=
-  directImageCohomology M V i
 
 /- Theorem 52.11.2: cohomology stabilizes uniformly on sufficiently small neighborhoods
 of the closed fiber under the stated vanishing and depth conditions. -/

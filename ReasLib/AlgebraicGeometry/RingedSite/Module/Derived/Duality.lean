@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Localization
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Tensor.InternalHom
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Tensor.Unit
 public import ReasLib.CategoryTheory.Monoidal.Closed.Duality
 public import ReasLib.CategoryTheory.Monoidal.Closed.TensorInternalHom
 import Mathlib.Tactic.CrossRefAttribute
@@ -37,19 +33,50 @@ namespace SheafOfModules.RingedSite
 section
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+variable [J.HasSheafCompose (forget₂ CommRingCat.{max u v} RingCat.{max u v})]
+variable [HasWeakSheafify J AddCommGrpCat.{max u v}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{max u v}]
+variable [UnivLE.{max u v, max u v}]
 variable {𝒪 : Sheaf J CommRingCat.{max u v}}
-variable [MonoidalCategory (RingedSiteDerived J 𝒪)]
-variable [BraidedCategory (RingedSiteDerived J 𝒪)]
-variable [MonoidalClosed (RingedSiteDerived J 𝒪)]
+variable [RingedSite.Hom.ModuleDerived.KFlat.HomotopyTensorDescends (O := 𝒪)]
+variable [RingedSite.Hom.ModuleDerived.KFlat.TensorDescends (O := 𝒪)]
+variable [RingedSite.Hom.ModuleDerived.KFlat.IsLocalization (O := 𝒪)]
 
-local notation "D" => RingedSiteDerived J 𝒪
+/- The source-facing API is pinned to the K-flat derived tensor and the actual
+   K-injective sheaf RHom owner.  These are local instances so this leaf does
+   not install a competing global monoidal structure. -/
+local instance canonicalMonoidalCategory :
+    MonoidalCategory (RingedSiteDerived.max J 𝒪) :=
+  RingedSite.Hom.ModuleDerived.monoidalCategory 𝒪
+local instance canonicalSymmetricCategory :
+    SymmetricCategory (RingedSiteDerived.max J 𝒪) :=
+  RingedSite.Hom.ModuleDerived.symmetricCategory 𝒪
+local instance canonicalMonoidalClosed :
+    MonoidalClosed (RingedSiteDerived.max J 𝒪) :=
+  RingedSite.Hom.ModuleDerived.Tensor.monoidalClosed 𝒪
+
+local notation "D" => RingedSiteDerived.max J 𝒪
 set_option quotPrecheck false in
 local notation:20 A " ⟹ " B:19 => (ihom A).obj B
+
+/- The structure sheaf, placed in degree zero, is the concrete object used
+   to identify the canonical K-flat tensor unit; the imported
+   `derivedTensorLeftUnitIso` is the canonical comparison. -/
+noncomputable abbrev ringedSiteDerivedStructureModule : D :=
+  (@DerivedCategory.singleFunctor
+    (ringedSiteModuleCategory.{u, v, max u v, max u v} J 𝒪) _ _
+    (moduleCategoryHasDerivedCategory (𝒪 := 𝒪)) (0 : ℤ)).obj
+    (unitModule J 𝒪)
 
 /-- The derived closed-monoidal dual `L^∨ = ihom L (𝟙_ D)`. -/
 @[stacks 08JE "derived closed-monoidal dual"]
 abbrev ringedSiteDerivedDualObject (L : D) : D :=
   (ihom L).obj (𝟙_ D)
+
+@[simp]
+theorem ringedSiteDerivedDualObject_eq_internalHom (L : D) :
+    ringedSiteDerivedDualObject L =
+      RingedSite.Hom.ModuleDerived.InternalHom.obj L (𝟙_ D) := rfl
 
 /-- The source-facing notation for `ringedSiteDerivedDualObject`. -/
 notation:max L:max "^∨" => ringedSiteDerivedDualObject L

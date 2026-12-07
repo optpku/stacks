@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
@@ -60,7 +54,10 @@ include hLocalTarget in
 the local target to `q`. -/
 @[stacks 08HU "contraction of the prime-localized source map"]
 theorem sourceMapRingHom.comap_maximalIdeal :
-    Ideal.comap (sourceMapRingHom (q := q)) (IsLocalRing.maximalIdeal T) = q := sorry
+    Ideal.comap (sourceMapRingHom (q := q)) (IsLocalRing.maximalIdeal T) = q := by
+  rw [sourceMapRingHom, ← Ideal.comap_comap]
+  rw [IsLocalRing.maximalIdeal_comap (algebraMap (Localization.AtPrime q) T)]
+  exact Localization.AtPrime.under_maximalIdeal (I := q)
 
 end LocalRingMap
 
@@ -88,14 +85,25 @@ theorem sourceMapRingHom.map_algebraMap (r : R) :
     sourceMapRingHom (q := q) ((algebraMap R S) r) =
       (algebraMap (Localization.AtPrime q) T)
         ((algebraMap (Localization.AtPrime p) (Localization.AtPrime q))
-          ((algebraMap R (Localization.AtPrime p)) r)) := sorry
+          ((algebraMap R (Localization.AtPrime p)) r)) := by
+  simp [sourceMapRingHom, Localization.AtPrime.IsLiesOverAlgebra.algebraMap_eq]
 
 include hLiesOver hAtPrimeAlgebra hTowerRT hTowerRpSqT in
 /-- The canonical source ring map is compatible with the specified
 `R`-algebra structure on the target. -/
 @[stacks 08HU "source map commutes with base scalars"]
 theorem sourceMapRingHom.commutes (r : R) :
-    sourceMapRingHom (q := q) ((algebraMap R S) r) = algebraMap R T r := sorry
+    sourceMapRingHom (q := q) ((algebraMap R S) r) = algebraMap R T r := by
+  calc
+    sourceMapRingHom (q := q) ((algebraMap R S) r) =
+        (algebraMap (Localization.AtPrime q) T)
+          ((algebraMap (Localization.AtPrime p) (Localization.AtPrime q))
+            ((algebraMap R (Localization.AtPrime p)) r)) :=
+      sourceMapRingHom.map_algebraMap (p := p) (q := q) r
+    _ = algebraMap R T r := by
+      rw [← IsScalarTower.algebraMap_apply
+        (Localization.AtPrime p) (Localization.AtPrime q) T]
+      rw [← IsScalarTower.algebraMap_apply R (Localization.AtPrime p) T]
 
 include hLiesOver hAtPrimeAlgebra hTowerRT hTowerRpSqT in
 /-- The canonical map `S → Localization.AtPrime q → T`, presented as an `R`-algebra
@@ -130,7 +138,9 @@ of its local target to `q`. -/
 @[stacks 08HU "contraction of the relative source algebra map"]
 theorem sourceMap_comap_maximalIdeal :
     Ideal.comap (sourceMap (p := p) (q := q)).toRingHom
-      (IsLocalRing.maximalIdeal T) = q := sorry
+      (IsLocalRing.maximalIdeal T) = q := by
+  simpa [sourceMap] using
+    (sourceMapRingHom.comap_maximalIdeal (q := q) (hLocalTarget := hLocalTarget))
 
 end RelativeLocalAlgebra
 
@@ -174,7 +184,10 @@ theorem tensorMap_comp_includeLeft
       (R := Localization.AtPrime p) (A := A) (B := T)) :
     (tensorMap (p := p) (q := q) comparison).comp
         (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] S) =
-      (comparison.restrictScalars (R := R)).hom := sorry
+      (comparison.restrictScalars (R := R)).hom := by
+  exact Algebra.TensorProduct.productMap_left
+    (comparison.restrictScalars (R := R)).hom
+    (sourceMap (p := p) (q := q))
 
 include hLiesOver hAtPrimeAlgebra hTowerRA hTowerRT hTowerRpSqT in
 /-- The at-prime tensor map restricts on the right factor to the
@@ -185,7 +198,10 @@ theorem tensorMap_comp_includeRight
       (R := Localization.AtPrime p) (A := A) (B := T)) :
     (tensorMap (p := p) (q := q) comparison).comp
         (Algebra.TensorProduct.includeRight : S →ₐ[R] A ⊗[R] S) =
-      sourceMap (p := p) (q := q) := sorry
+      sourceMap (p := p) (q := q) := by
+  exact Algebra.TensorProduct.productMap_right
+    (comparison.restrictScalars (R := R)).hom
+    (sourceMap (p := p) (q := q))
 
 end TensorMap
 
@@ -257,7 +273,21 @@ theorem tensorPrime_comap_includeLeft
     Ideal.comap
         (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] S)
         (tensorPrime (p := p) (q := q) comparison).asIdeal =
-      IsLocalRing.maximalIdeal A := sorry
+      IsLocalRing.maximalIdeal A := by
+  letI : IsLocalHom (comparison.hom.toRingHom) := comparison.isLocal
+  letI : IsLocalHom ((comparison.restrictScalars (R := R)).hom.toRingHom) :=
+    comparison.isLocal
+  calc
+    Ideal.comap
+        (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] S)
+        (tensorPrime (p := p) (q := q) comparison).asIdeal =
+      Ideal.comap comparison.hom.toRingHom (IsLocalRing.maximalIdeal T) := by
+      simpa [tensorPrime] using
+        (Algebra.TensorProduct.LocalTarget.tensorPrime_comap_includeLeft
+          (comparison.restrictScalars (R := R)).hom
+          (sourceMap (p := p) (q := q)))
+    _ = IsLocalRing.maximalIdeal A :=
+      IsLocalRing.maximalIdeal_comap comparison.hom.toRingHom
 
 section RightContraction
 
@@ -273,7 +303,21 @@ theorem tensorPrime_comap_includeRight
     Ideal.comap
         (Algebra.TensorProduct.includeRight : S →ₐ[R] A ⊗[R] S).toRingHom
         (tensorPrime (p := p) (q := q) comparison).asIdeal =
-      q := sorry
+      q := by
+  calc
+    Ideal.comap
+        (Algebra.TensorProduct.includeRight : S →ₐ[R] A ⊗[R] S).toRingHom
+        (tensorPrime (p := p) (q := q) comparison).asIdeal =
+      Ideal.comap (sourceMap (p := p) (q := q)).toRingHom
+        (IsLocalRing.maximalIdeal T) := by
+      simpa [tensorPrime] using
+        (Algebra.TensorProduct.LocalTarget.tensorPrime_comap_includeRight
+          (comparison.restrictScalars (R := R)).hom
+          (sourceMap (p := p) (q := q)))
+    _ = q := by
+      simpa [sourceMap] using
+        (sourceMapRingHom.comap_maximalIdeal (q := q)
+          (hLocalTarget := hLocalTarget))
 
 end RightContraction
 
@@ -289,7 +333,20 @@ theorem localizedMap_algebraMap
         (algebraMap (A ⊗[R] S)
           (Localization.AtPrime
             (tensorPrime (p := p) (q := q) comparison).asIdeal) x) =
-      tensorMap (p := p) (q := q) comparison x := sorry
+      tensorMap (p := p) (q := q) comparison x := by
+  change Algebra.TensorProduct.LocalTarget.localizedMap
+      (comparison.restrictScalars (R := R)).hom (sourceMap (p := p) (q := q))
+      (algebraMap (A ⊗[R] S)
+        (Localization.AtPrime
+          (Algebra.TensorProduct.LocalTarget.tensorPrime
+            (comparison.restrictScalars (R := R)).hom
+            (sourceMap (p := p) (q := q))).asIdeal) x) =
+    Algebra.TensorProduct.productMap
+      (comparison.restrictScalars (R := R)).hom
+      (sourceMap (p := p) (q := q)) x
+  exact Algebra.TensorProduct.LocalTarget.localizedMap_algebraMap
+    (comparison.restrictScalars (R := R)).hom
+    (sourceMap (p := p) (q := q)) x
 
 include hLiesOver hAtPrimeAlgebra hTowerRA hTowerRT hTowerRpSqT in
 /-- After localizing at the tensor prime, the map to `T` restricts
@@ -303,7 +360,19 @@ theorem localizedMap_comp_includeLeft
             (Localization.AtPrime
               (tensorPrime (p := p) (q := q) comparison).asIdeal)).comp
           (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] S)) =
-      (comparison.restrictScalars (R := R)).hom.toRingHom := sorry
+      (comparison.restrictScalars (R := R)).hom.toRingHom := by
+  change (Algebra.TensorProduct.LocalTarget.localizedMap
+      (comparison.restrictScalars (R := R)).hom (sourceMap (p := p) (q := q))).comp
+        ((algebraMap (A ⊗[R] S)
+            (Localization.AtPrime
+              (Algebra.TensorProduct.LocalTarget.tensorPrime
+                (comparison.restrictScalars (R := R)).hom
+                (sourceMap (p := p) (q := q))).asIdeal)).comp
+          (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] S)) =
+    (comparison.restrictScalars (R := R)).hom.toRingHom
+  exact Algebra.TensorProduct.LocalTarget.localizedMap_comp_includeLeft
+    (comparison.restrictScalars (R := R)).hom
+    (sourceMap (p := p) (q := q))
 
 include hLiesOver hAtPrimeAlgebra hTowerRA hTowerRT hTowerRpSqT in
 /-- After localizing at the tensor prime, the map to `T` restricts
@@ -317,7 +386,19 @@ theorem localizedMap_comp_includeRight
             (Localization.AtPrime
               (tensorPrime (p := p) (q := q) comparison).asIdeal)).comp
           (Algebra.TensorProduct.includeRight : S →ₐ[R] A ⊗[R] S).toRingHom) =
-      (sourceMap (p := p) (q := q)).toRingHom := sorry
+      (sourceMap (p := p) (q := q)).toRingHom := by
+  change (Algebra.TensorProduct.LocalTarget.localizedMap
+      (comparison.restrictScalars (R := R)).hom (sourceMap (p := p) (q := q))).comp
+        ((algebraMap (A ⊗[R] S)
+            (Localization.AtPrime
+              (Algebra.TensorProduct.LocalTarget.tensorPrime
+                (comparison.restrictScalars (R := R)).hom
+                (sourceMap (p := p) (q := q))).asIdeal)).comp
+          (Algebra.TensorProduct.includeRight : S →ₐ[R] A ⊗[R] S).toRingHom) =
+    (sourceMap (p := p) (q := q)).toRingHom
+  exact Algebra.TensorProduct.LocalTarget.localizedMap_comp_includeRight
+    (comparison.restrictScalars (R := R)).hom
+    (sourceMap (p := p) (q := q))
 
 include hLiesOver hAtPrimeAlgebra hTowerRA hTowerRT hTowerRpSqT in
 /-- The localized at-prime tensor map is local. -/
@@ -325,7 +406,12 @@ include hLiesOver hAtPrimeAlgebra hTowerRA hTowerRT hTowerRpSqT in
 theorem localizedMap_isLocalHom
     (comparison : AlgHom.Local
       (R := Localization.AtPrime p) (A := A) (B := T)) :
-    IsLocalHom (localizedMap (p := p) (q := q) comparison) := sorry
+    IsLocalHom (localizedMap (p := p) (q := q) comparison) := by
+  change IsLocalHom (Algebra.TensorProduct.LocalTarget.localizedMap
+    (comparison.restrictScalars (R := R)).hom (sourceMap (p := p) (q := q)))
+  exact Algebra.TensorProduct.LocalTarget.localizedMap_isLocalHom
+    (comparison.restrictScalars (R := R)).hom
+    (sourceMap (p := p) (q := q))
 
 end TensorLocal
 

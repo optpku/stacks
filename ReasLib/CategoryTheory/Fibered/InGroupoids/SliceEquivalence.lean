@@ -1,11 +1,5 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
-public import ReasLib.CategoryTheory.Fibered.InGroupoids.Basic
+public import ReasLib.CategoryTheory.Fibered.InGroupoids.Over
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Equivalence
 
@@ -42,46 +36,26 @@ theorem lift_map {a b : Over x} (f : (Over.post p).obj a ⟶ (Over.post p).obj b
     (show p.map a.hom = f.left ≫ p.map b.hom from (Over.w f).symm) a.hom) = f.left
   exact (IsHomLift.eq_of_isHomLift _ _ _).symm
 
-/-- Faithfulness is uniqueness in that SAME Cartesian lifting problem. -/
-theorem post_faithful : (Over.post p : Over x ⥤ Over (p.obj x)).Faithful where
-  map_injective {a b} {f g} h := by
-    have hfg : p.map f.left = p.map g.left := congrArg (fun h => h.left) h
-    -- Local instance justification (proof-local temporary data): compare two lifts through this fixed Cartesian arrow.
-    letI := strong p b.hom
-    -- Local instance justification (defeq pin): the hypothesis hfg identifies the base image of these two particular lifts.
-    letI : p.IsHomLift (p.map f.left) g.left := hfg.symm ▸ IsHomLift.map p g.left
-    apply Over.OverMorphism.ext
-    exact Functor.IsStronglyCartesian.ext p (p.map b.hom) b.hom (p.map f.left)
-      ((Over.w f).trans (Over.w g).symm)
+/-- Faithfulness compatibility projection from the canonical certificate. -/
+theorem post_faithful : (Over.post p : Over x ⥤ Over (p.obj x)).Faithful :=
+  (Functor.IsFibered.InGroupoids.overPost.isEquivalence p x).faithful
 
-/-- Fullness uses the explicit lift, not an admitted full-functor witness. -/
-theorem post_full : (Over.post p : Over x ⥤ Over (p.obj x)).Full where
-  map_surjective f := ⟨lift p x f, lift_map p x f⟩
+/-- Fullness compatibility projection from the canonical certificate. -/
+theorem post_full : (Over.post p : Over x ⥤ Over (p.obj x)).Full :=
+  (Functor.IsFibered.InGroupoids.overPost.isEquivalence p x).full
 
-/-- Essential surjectivity is extracted only from the INPUT fibration's
-Cartesian-lift field. No new unproved existence statement is used. -/
-theorem post_essSurj : (Over.post p : Over x ⥤ Over (p.obj x)).EssSurj where
-  mem_essImage y := by
-    obtain ⟨a, φ, hφ⟩ := IsPreFibered.exists_isCartesian p (a := x) rfl y.hom
-    -- Local instance justification (proof-local temporary data): use the Cartesian lift supplied by the input fibration for this y.hom.
-    letI : p.IsCartesian y.hom φ := hφ
-    -- Local instance justification (proof-local temporary data): identify that same lift with the given base arrow y.hom.
-    letI : p.IsHomLift y.hom φ := hφ.toIsHomLift
-    have hdom : p.obj a = y.left := IsHomLift.domain_eq p y.hom φ
-    refine ⟨Over.mk φ, ⟨Over.isoMk (eqToIso hdom) ?_⟩⟩
-    change eqToHom hdom ≫ y.hom = p.map φ
-    simpa using (IsHomLift.fac' p y.hom φ).symm
+/-- Essential-surjectivity compatibility projection from the canonical certificate. -/
+theorem post_essSurj : (Over.post p : Over x ⥤ Over (p.obj x)).EssSurj :=
+  (Functor.IsFibered.InGroupoids.overPost.isEquivalence p x).essSurj
 
-/-- The actual slice projection has a proved equivalence certificate. -/
-theorem post_isEquivalence : (Over.post p : Over x ⥤ Over (p.obj x)).IsEquivalence where
-  faithful := post_faithful p x
-  full := post_full p x
-  essSurj := post_essSurj p x
+/-- Compatibility alias for the canonical slice equivalence certificate. -/
+theorem post_isEquivalence : (Over.post p : Over x ⥤ Over (p.obj x)).IsEquivalence :=
+  Functor.IsFibered.InGroupoids.overPost.isEquivalence p x
 
-/-- Mathlib may now select inverse data from the genuinely proved certificate. -/
+/-- Mathlib may now select inverse data from the canonical slice equivalence certificate. -/
 def equivalence : Over x ≌ Over (p.obj x) := by
-  -- Local instance justification (proof-local temporary data): construct the equivalence from the full, faithful and essentially surjective functor just proved.
-  letI := post_isEquivalence p x
+  -- Local instance justification (proof-local temporary data): use the canonical equivalence certificate.
+  letI := Functor.IsFibered.InGroupoids.overPost.isEquivalence p x
   exact (Over.post p).asEquivalence
 
 end CategoryTheory.FiberedSliceEquivalence

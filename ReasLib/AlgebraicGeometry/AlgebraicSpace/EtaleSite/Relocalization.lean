@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
@@ -229,18 +223,18 @@ def smallChartFunctor (f : Y ⟶ X) :
 
 /-- The chart functor to the big étale slice is continuous. -/
 instance smallChartFunctor_isContinuous (f : Y ⟶ X) :
-    (smallChartFunctor f).IsContinuous (SpacesEtale.AtlasCharts.topology Y)
+    (smallChartFunctor f).IsContinuous (SmallEtale.AtlasCharts.topology Y)
       (overEtaleTopology X) :=
   Functor.isContinuous_comp (SpacesEtale.AtlasCharts.inclusion Y)
-    (relocalizationFunctor f) (SpacesEtale.AtlasCharts.topology Y)
+    (relocalizationFunctor f) (SmallEtale.AtlasCharts.topology Y)
     (spacesEtaleTopology Y) (overEtaleTopology X)
 
 /-- The chart functor to the big étale slice is cocontinuous. -/
 instance smallChartFunctor_isCocontinuous (f : Y ⟶ X) :
-    (smallChartFunctor f).IsCocontinuous (SpacesEtale.AtlasCharts.topology Y)
+    (smallChartFunctor f).IsCocontinuous (SmallEtale.AtlasCharts.topology Y)
       (overEtaleTopology X) :=
   isCocontinuous_comp (SpacesEtale.AtlasCharts.inclusion Y)
-    (relocalizationFunctor f) (SpacesEtale.AtlasCharts.topology Y)
+    (relocalizationFunctor f) (SmallEtale.AtlasCharts.topology Y)
     (spacesEtaleTopology Y)
 
 /-- Chart comma categories admit Type-valued limits in the base universe. -/
@@ -261,23 +255,23 @@ def directImageTypeU (f : Y ⟶ X) :
       Sheaf (overEtaleTopology X) (Type u) :=
   (EtaleTopos.spaceEquivalence Y).functor ⋙
     (smallChartFunctor f).sheafPushforwardCocontinuous (Type u)
-      (SpacesEtale.AtlasCharts.topology Y) (overEtaleTopology X)
+      (SmallEtale.AtlasCharts.topology Y) (overEtaleTopology X)
 
 /-- Direct image is chart restriction followed by the chart right Kan extension. -/
 theorem directImageTypeU_def (f : Y ⟶ X) :
     directImageTypeU f =
       (EtaleTopos.spaceEquivalence Y).functor ⋙
         (smallChartFunctor f).sheafPushforwardCocontinuous (Type u)
-          (SpacesEtale.AtlasCharts.topology Y) (overEtaleTopology X) := rfl
+          (SmallEtale.AtlasCharts.topology Y) (overEtaleTopology X) := rfl
 
 /-- Extending the chart restriction of an inverse image recovers that inverse image. -/
 private def inverseImageChartExtensionIso (f : Y ⟶ X) :
     (smallChartFunctor f).sheafPushforwardContinuous (Type u)
-        (SpacesEtale.AtlasCharts.topology Y) (overEtaleTopology X) ⋙
+        (SmallEtale.AtlasCharts.topology Y) (overEtaleTopology X) ⋙
       (EtaleTopos.spaceEquivalence Y).inverse ≅ inverseImage f :=
   Functor.isoWhiskerRight
     (Functor.sheafPushforwardContinuousComp (SpacesEtale.AtlasCharts.inclusion Y)
-      (relocalizationFunctor f) (Type u) (SpacesEtale.AtlasCharts.topology Y)
+      (relocalizationFunctor f) (Type u) (SmallEtale.AtlasCharts.topology Y)
       (spacesEtaleTopology Y) (overEtaleTopology X)).symm
     (EtaleTopos.spaceEquivalence Y).inverse ≪≫
   Functor.associator _ _ _ ≪≫
@@ -288,7 +282,7 @@ private def inverseImageChartExtensionIso (f : Y ⟶ X) :
 @[no_expose] def inverseImageDirectImageAdjunctionTypeU (f : Y ⟶ X) :
     inverseImage f ⊣ directImageTypeU f :=
   (((smallChartFunctor f).sheafAdjunctionCocontinuous (Type u)
-      (SpacesEtale.AtlasCharts.topology Y) (overEtaleTopology X)).comp
+      (SmallEtale.AtlasCharts.topology Y) (overEtaleTopology X)).comp
     (EtaleTopos.spaceEquivalence Y).symm.toAdjunction).ofNatIsoLeft
       (inverseImageChartExtensionIso f)
 

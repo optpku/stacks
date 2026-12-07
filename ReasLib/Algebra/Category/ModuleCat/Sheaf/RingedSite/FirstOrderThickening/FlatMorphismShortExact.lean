@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.KernelIdeal.Quotient
@@ -48,7 +42,53 @@ variable [IsFirstOrderThickening π3]
 /-- The kernel of `π3` is contained in the kernel of the composite `O'3 ⟶ O'1`
 of a complex of first-order thickenings. -/
 theorem isComplex_kernel_le (h : Hom π1 π2) (g : Hom π2 π3) (hC : IsComplex h g) :
-    KernelIdeal.subobject π3 ≤ KernelIdeal.subobject (g.hom ≫ h.hom) := sorry
+    KernelIdeal.subobject π3 ≤ KernelIdeal.subobject (g.hom ≫ h.hom) := by
+  let F := SheafOfModules.toSheaf (ringSheaf J O)
+  let e1 := (inferInstance : IsFirstOrderThickening π1).isSquareZero.targetModuleForgetIso
+    (KernelIdeal.quotientComparison_isIso π1)
+  let e2 := (inferInstance : IsFirstOrderThickening π2).isSquareZero.targetModuleForgetIso
+    (KernelIdeal.quotientComparison_isIso π2)
+  let e3 := (inferInstance : IsFirstOrderThickening π3).isSquareZero.targetModuleForgetIso
+    (KernelIdeal.quotientComparison_isIso π3)
+  have hc : g.idealMap_toSheaf ≫ h.idealMap_toSheaf = 0 := by
+    change F.map g.idealMap ≫ F.map h.idealMap = 0
+    rw [← F.map_comp, hC, F.map_zero]
+  have hh : h.idealMap_toSheaf ≫ e1.hom ≫ KernelIdeal.underlyingInclusion π1 =
+      e2.hom ≫ KernelIdeal.underlyingInclusion π2 ≫
+        SheafOfModules.unitUnderlyingMap (ringSheafMap h.hom) := by
+    simp only [e1, e2, Hom.idealMap_toSheaf, KernelIdeal.underlyingInclusion,
+      Category.assoc, Iso.inv_hom_id_assoc, KernelIdeal.additiveLift_comp_ι]
+  have hg : g.idealMap_toSheaf ≫ e2.hom ≫ KernelIdeal.underlyingInclusion π2 =
+      e3.hom ≫ KernelIdeal.underlyingInclusion π3 ≫
+        SheafOfModules.unitUnderlyingMap (ringSheafMap g.hom) := by
+    simp only [e2, e3, Hom.idealMap_toSheaf, KernelIdeal.underlyingInclusion,
+      Category.assoc, Iso.inv_hom_id_assoc, KernelIdeal.additiveLift_comp_ι]
+  have hz : e3.hom ≫ KernelIdeal.underlyingInclusion π3 ≫
+      SheafOfModules.unitUnderlyingMap (ringSheafMap g.hom) ≫
+        SheafOfModules.unitUnderlyingMap (ringSheafMap h.hom) = 0 := by
+    calc
+      _ = (e3.hom ≫ KernelIdeal.underlyingInclusion π3 ≫
+          SheafOfModules.unitUnderlyingMap (ringSheafMap g.hom)) ≫
+            SheafOfModules.unitUnderlyingMap (ringSheafMap h.hom) := by
+        simp only [Category.assoc]
+      _ = (g.idealMap_toSheaf ≫ e2.hom ≫ KernelIdeal.underlyingInclusion π2) ≫
+          SheafOfModules.unitUnderlyingMap (ringSheafMap h.hom) := by rw [hg]
+      _ = g.idealMap_toSheaf ≫ (e2.hom ≫ KernelIdeal.underlyingInclusion π2 ≫
+          SheafOfModules.unitUnderlyingMap (ringSheafMap h.hom)) := by
+        simp only [Category.assoc]
+      _ = g.idealMap_toSheaf ≫ (h.idealMap_toSheaf ≫ e1.hom ≫
+          KernelIdeal.underlyingInclusion π1) := by rw [hh]
+      _ = (g.idealMap_toSheaf ≫ h.idealMap_toSheaf) ≫ e1.hom ≫
+          KernelIdeal.underlyingInclusion π1 := by simp only [Category.assoc]
+      _ = 0 := by rw [hc, zero_comp]
+  have hz' : KernelIdeal.underlyingInclusion π3 ≫
+      SheafOfModules.unitUnderlyingMap (ringSheafMap g.hom) ≫
+        SheafOfModules.unitUnderlyingMap (ringSheafMap h.hom) = 0 := by
+    apply (cancel_epi e3.hom).mp
+    simpa only [Category.assoc, comp_zero] using hz
+  apply le_kernelSubobject
+  ext U x
+  exact congrArg (fun k => k.hom.app U x) hz'
 
 /-- The canonical splitting `O ⟶ O'1` of a complex of first-order thickenings,
 obtained by eliminating `ker π3` and lifting the composite `O'3 ⟶ O'1`. -/
@@ -61,13 +101,40 @@ noncomputable def canonicalTrivialization (h : Hom π1 π2) (g : Hom π2 π3)
 /-- The canonical trivialization is a section of `π1`. -/
 theorem canonicalTrivialization_isTrivialization (h : Hom π1 π2) (g : Hom π2 π3)
     (hC : IsComplex h g) :
-    IsTrivialization (canonicalTrivialization h g hC) π1 := sorry
+    IsTrivialization (canonicalTrivialization h g hC) π1 := by
+  have hLift :
+      IdealSheaf.Quotient.lift (KernelIdeal.subobject π3) (g.hom ≫ h.hom)
+          (isComplex_kernel_le h g hC) ≫ π1 = KernelIdeal.quotientComparison π3 := by
+    apply KernelIdeal.quotientComparison_unique
+    rw [← Category.assoc, IdealSheaf.Quotient.projection_comp_lift,
+      Category.assoc, h.comm, g.comm]
+  change ((KernelIdeal.quotientIso π3 (KernelIdeal.quotientComparison_isIso π3)).inv ≫
+    IdealSheaf.Quotient.lift (KernelIdeal.subobject π3) (g.hom ≫ h.hom)
+      (isComplex_kernel_le h g hC)) ≫ π1 = 𝟙 O
+  rw [Category.assoc, hLift]
+  exact (KernelIdeal.quotientIso π3 (KernelIdeal.quotientComparison_isIso π3)).inv_hom_id
 
 /-- The composite `O'3 ⟶ O'1` factors through `π3` as
 `π3 ≫ canonicalTrivialization`. -/
 theorem comp_eq_canonicalTrivialization_comp (h : Hom π1 π2) (g : Hom π2 π3)
     (hC : IsComplex h g) :
-    g.hom ≫ h.hom = π3 ≫ canonicalTrivialization h g hC := sorry
+    g.hom ≫ h.hom = π3 ≫ canonicalTrivialization h g hC := by
+  symm
+  calc
+    π3 ≫ canonicalTrivialization h g hC =
+        (IdealSheaf.Quotient.projection (KernelIdeal.subobject π3) ≫
+          KernelIdeal.quotientComparison π3) ≫ canonicalTrivialization h g hC :=
+      congrArg (fun k => k ≫ canonicalTrivialization h g hC)
+        (KernelIdeal.projection_comp_quotientComparison π3).symm
+    _ = IdealSheaf.Quotient.projection (KernelIdeal.subobject π3) ≫
+        IdealSheaf.Quotient.lift (KernelIdeal.subobject π3) (g.hom ≫ h.hom)
+          (isComplex_kernel_le h g hC) := by
+      change (_ ≫ (KernelIdeal.quotientIso π3
+        (KernelIdeal.quotientComparison_isIso π3)).hom) ≫
+          ((KernelIdeal.quotientIso π3 (KernelIdeal.quotientComparison_isIso π3)).inv ≫
+            _) = _
+      simp only [Category.assoc, Iso.hom_inv_id_assoc]
+    _ = g.hom ≫ h.hom := IdealSheaf.Quotient.projection_comp_lift _ _ _
 
 /-- A 3-column commutative diagram of first-order thickenings along a same-site
 morphism `f : O_B ⟶ O`, whose rows are short exact sequences of thickenings,
@@ -187,7 +254,7 @@ noncomputable def restrictModule
 
 /-- `restrictModule` is extension of scalars of the stored `O'_2`-module along `π2`. -/
 theorem restrictModule_spec (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    restrictModule S = (extendScalars (ringSheafMap π2)).obj S.module := sorry
+    restrictModule S = (extendScalars (ringSheafMap π2)).obj S.module := rfl
 
 /-- The canonical splitting `π : O ⟶ O'1` of the top short exact sequence. -/
 noncomputable def canonicalTrivialization
@@ -197,47 +264,47 @@ noncomputable def canonicalTrivialization
 
 /-- The front restriction square of `(f, f'_1)`. -/
 theorem frontSq (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    CommSq S.f1' τ1 π1 f := sorry
+    CommSq S.f1' τ1 π1 f := ⟨S.comm1⟩
 
 /-- The middle restriction square of `(f, f'_2)`. -/
 theorem middleSq (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    CommSq S.f2' τ2 π2 f := sorry
+    CommSq S.f2' τ2 π2 f := ⟨S.comm2⟩
 
 /-- The back restriction square of `(f, f'_3)`. -/
 theorem backSq (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    CommSq S.f3' τ3 π3 f := sorry
+    CommSq S.f3' τ3 π3 f := ⟨S.comm3⟩
 
 /-- The left thickened ring-sheaf square. -/
 theorem leftSq (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    CommSq S.f2' S.base.hom S.h.hom S.f1' := sorry
+    CommSq S.f2' S.base.hom S.h.hom S.f1' := ⟨S.comm_h⟩
 
 /-- The right thickened ring-sheaf square. -/
 theorem rightSq (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    CommSq S.f3' S.base'.hom S.g.hom S.f2' := sorry
+    CommSq S.f3' S.base'.hom S.g.hom S.f2' := ⟨S.comm_g⟩
 
 /-- The pair `(f, f'_1)` is a strict morphism of thickenings. -/
 theorem isStrict_fst (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsStrict f S.f1' S.comm1 := sorry
+    IsStrict f S.f1' S.comm1 := S.strict1
 
 /-- The pair `(f, f'_2)` is a strict morphism of thickenings. -/
 theorem isStrict_snd (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsStrict f S.f2' S.comm2 := sorry
+    IsStrict f S.f2' S.comm2 := S.strict2
 
 /-- The pair `(f, f'_3)` is a strict morphism of thickenings. -/
 theorem isStrict_thd (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsStrict f S.f3' S.comm3 := sorry
+    IsStrict f S.f3' S.comm3 := S.strict3
 
 /-- The morphism `f'_1` is flat. -/
 theorem isFlatHom_fst (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsFlatHom S.f1' := sorry
+    IsFlatHom S.f1' := S.flat1
 
 /-- The morphism `f'_2` is flat. -/
 theorem isFlatHom_snd (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsFlatHom S.f2' := sorry
+    IsFlatHom S.f2' := S.flat2
 
 /-- The morphism `f'_3` is flat. -/
 theorem isFlatHom_thd (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsFlatHom S.f3' := sorry
+    IsFlatHom S.f3' := S.flat3
 
 /-- The comparison `(f'_1)^* J_1 ⟶ I_1` of kernel ideals. -/
 noncomputable def idealMap_fst

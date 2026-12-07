@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Blowup.RelativeForms
@@ -21,16 +15,19 @@ universe u
 Ω^a_{X/S} → b_* Ω^a_{X'/S} is an isomorphism, the map Ω^a_{Z/S} → p_* Ω^a_{E/S} is an
 isomorphism, and Rb_* Ω^a_{X'/S} → i_* Rp_* Ω^a_{E/S} is an isomorphism on cohomology sheaves
 in degree ≥ 1. -/
+-- The printed statement is false: for Z = X = S = Spec k the blowup is empty; require interior(Z) = ∅.
 @[stacks 0FUU]
 #check (AlgebraicGeometry.IsBlowup.relativeDifferentialToBlowupPushforward_isIso :
   ∀ {S X X' : Scheme.{u}} (f : X ⟶ S) (I : X.IdealSheafData) (b : X' ⟶ X)
-    [Smooth f] [Smooth (I.subschemeι ≫ f)] [IsBlowup b I] (a : ℕ),
+    [Smooth f] [Smooth (I.subschemeι ≫ f)] [IsBlowup b I]
+    (hI : interior (I.support : Set X) = ∅) (a : ℕ),
     IsIso (Scheme.RelativeDifferentials.pushforwardComparison
       (AlgebraicGeometry.IsBlowup.relativeStructureSquare f I b) a))
 
 #check (AlgebraicGeometry.IsBlowup.centerDifferentialToExceptionalPushforward_isIso :
   ∀ {S X X' : Scheme.{u}} (f : X ⟶ S) (I : X.IdealSheafData) (b : X' ⟶ X)
-    [Smooth f] [Smooth (I.subschemeι ≫ f)] [IsBlowup b I] (a : ℕ),
+    [Smooth f] [Smooth (I.subschemeι ≫ f)] [IsBlowup b I]
+    (hI : interior (I.support : Set X) = ∅) (a : ℕ),
     IsIso (Scheme.RelativeDifferentials.pushforwardComparison
       (AlgebraicGeometry.IsBlowup.exceptionalStructureSquare f I b) a))
 

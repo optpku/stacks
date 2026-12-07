@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Affine
@@ -21,17 +15,14 @@ universe u
 
 export AlgebraicGeometry.Scheme.Crystalline (comparison_epi_of_closedImmersion)
 
+/- The module-valued form has the same geometric hypotheses as 07JN. -/
+@[stacks 07JN] #check
+  @AlgebraicGeometry.Scheme.Crystalline.Affine.sectionsComplex_computes_module
+
+/- Compatibility of module-valued sections with the additive computation. -/
+#check @AlgebraicGeometry.Scheme.Crystalline.Affine.sectionsComplex_computes_module_forget
+
 variable {A : Type u} [CommRing A] {C : Type u} [CommRing C] [Algebra A C]
-
-/-- Compatibility spelling for the ideal sheaf on `Spec A` associated with `IA`. -/
-abbrev specIdealEqOfIdealTop (IA : Ideal A) (I : (Spec.{u} (.of A)).IdealSheafData) : Prop :=
-  Affine.idealCompatible IA I
-
-/-- Compatibility spelling for divided powers transported along `ΓSpecIso`. -/
-abbrev specDividedPowersEq (IA : Ideal A) (γA : DividedPowers IA)
-    (I : (Spec.{u} (.of A)).IdealSheafData)
-    (γS : ∀ V : (Spec.{u} (.of A)).affineOpens, DividedPowers (I.ideal V)) : Prop :=
-  Affine.dividedPowersCompatible IA γA I γS
 
 /-- Compatibility spelling for the structure map induced by `algebraMap A C`. -/
 abbrev IsCanonicalCrisStructureMap

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffine.DerivedHom.Colimit
@@ -13,7 +7,7 @@ import StacksCheckRecall
 
 open CategoryTheory CategoryTheory.Limits
 open AlgebraicGeometry AlgebraicSpace
-open AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit.DerivedHom
+open AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit.DerivedHom
 
 noncomputable section
 
@@ -29,8 +23,8 @@ along the cofinal tail is a filtered colimit when `K₀` has quasi-coherent coho
 and either `E₀` is perfect or `E₀` is pseudo-coherent while `K₀` has finite Tor
 dimension. -/
 @[stacks 09RI] #check
-  (AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit.DerivedHom.diagram_isColimit :
-    ∀ (s : AlgebraicSpace.Limit.QcqsAffineLimit D)
+  (AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit.DerivedHom.diagram_isColimit :
+    ∀ (s : AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit D)
       (E₀ K₀ : ModuleDerived (D.obj (OrderDual.toDual s.base))),
       derivedQuasiCoherentModuleProperty
           (D.obj (OrderDual.toDual s.base)) K₀ →

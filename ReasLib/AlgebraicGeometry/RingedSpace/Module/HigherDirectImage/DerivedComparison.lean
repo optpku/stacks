@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.HigherDirectImage
@@ -24,19 +18,12 @@ namespace AlgebraicGeometry.RingedSpace.Hom.HigherDirectImage
 
 /-- The ordinary right-derived degree agrees naturally with the cohomology of the
 unbounded derived pushforward of a single module. The comparison uses the chosen
-injective-resolution computation and the canonical bounded/unbounded comparison. -/
+same injective resolution and the specified K-injective computation of the unbounded unit. -/
 def derivedCohomologyNatIso {X Y : RingedSpace.{u}} (f : X ⟶ Y) (n : ℕ) :
     higherDirectImageModuleFunctor f n ≅
       DerivedCategory.singleFunctor X.Modules 0 ⋙ moduleDerivedPushforward f ⋙
         DerivedCategory.homologyFunctor Y.Modules (n : ℤ) :=
-  (Functor.RightDerived.Bounded.degree.degreeFunctorIsoRightDerived
-      (pushforward f) n).symm ≪≫
-    Functor.isoWhiskerRight
-      (Functor.isoWhiskerLeft (DerivedCategory.Plus.singleFunctor X.Modules 0)
-        (Functor.RightDerived.Homotopy.BoundedBelow.canonicalModelIso (pushforward f)))
-      (DerivedCategory.homologyFunctor Y.Modules (n : ℤ)) ≪≫
-    Functor.isoWhiskerRight (DerivedCategory.Plus.singleFunctorιIso X.Modules 0)
-      (moduleDerivedPushforward f ⋙ DerivedCategory.homologyFunctor Y.Modules (n : ℤ))
+  (Functor.RightDerived.Homotopy.singleHomologyIso (pushforward f) n).symm
 
 /-- The component of the canonical ordinary/derived comparison. -/
 def derivedCohomologyIso {X Y : RingedSpace.{u}} (f : X ⟶ Y)

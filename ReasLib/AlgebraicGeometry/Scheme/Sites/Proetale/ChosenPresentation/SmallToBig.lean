@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Proetale.ChosenPresentation
@@ -11,6 +5,8 @@ public import ReasLib.AlgebraicGeometry.Scheme.Sites.Proetale.ChosenPresentation
 public import ReasLib.CategoryTheory.Sites.Pullback.FiniteConnectedLimits
 public import ReasLib.CategoryTheory.Sites.Topos.Cocontinuous
 public import ReasLib.CategoryTheory.Sites.Topos.Continuous
+public import Mathlib.CategoryTheory.Limits.Types.Colimits
+public import Mathlib.CategoryTheory.Limits.Types.Limits
 
 /-!
 # Small-to-big pro-étale relocalization on a chosen site
@@ -52,43 +48,113 @@ morphism `j : U ⟶ T` to `j ≫ f : U ⟶ S`. -/
 abbrev relocalizationFunctor (f : T ⟶ S) : smallSite X T ⥤ bigSite X S :=
   smallInclusion X T ⋙ Over.map f
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The relocalization functor is continuous for the chosen small-to-big
 pro-étale topologies. -/
 theorem relocalizationFunctor_isContinuous (f : T ⟶ S) :
     Functor.IsContinuous (relocalizationFunctor f) (smallTopology X T)
-      (bigTopology X S) := sorry
+      (bigTopology X S) := by
+  letI := X.hasPullbacks
+  letI := smallSiteHasPullbacks X T
+  letI := smallInclusion_preservesFiniteLimits X T
+  letI : PreservesLimitsOfShape WalkingCospan (Over.map f ⋙ Over.forget S) :=
+    preservesLimitsOfShape_of_natIso (Over.mapForget f).symm
+  letI : PreservesLimitsOfShape WalkingCospan (Over.map f) :=
+    preservesLimitsOfShape_of_reflects_of_preserves (Over.map f) (Over.forget S)
+  let F := relocalizationFunctor f
+  letI : PreservesLimitsOfShape WalkingCospan F :=
+    inferInstanceAs (PreservesLimitsOfShape WalkingCospan (smallInclusion X T ⋙ Over.map f))
+  constructor
+  intro G
+  have hG := (isSheaf_iff_isSheaf_of_type _ _).mp G.property
+  change Presieve.IsSheaf (smallPrecoverage X T).toGrothendieck (F.op ⋙ G.obj)
+  rw [Precoverage.isSheaf_toGrothendieck_iff]
+  intro U V a R hR
+  rw [← Sieve.pullbackArrows_comm, ← Presieve.isSheafFor_iff_generate,
+    Presieve.IsSheafFor.comp_iff_of_preservesPairwisePullbacks]
+  apply hG.isSheafFor
+  obtain ⟨ι, W, g, rfl⟩ := R.exists_eq_ofArrows
+  rw [← Presieve.ofArrows_pullback, Presieve.map_ofArrows]
+  apply Precoverage.mem_coverings_of_isPullback
+    (J := (bigTopology X S).toPrecoverage)
+    (fun i ↦ F.map (g i)) (show Presieve.ofArrows (fun i ↦ F.obj (W i))
+      (fun i ↦ F.map (g i)) ∈ (bigTopology X S).toPrecoverage (F.obj U) from ?_)
+    (F.map a) (fun i ↦ F.map (pullback.snd (g i) a))
+    (fun i ↦ F.map (pullback.fst (g i) a))
+    (fun i ↦ (IsPullback.of_hasPullback (g i) a).flip.map F)
+  change Sieve.overEquiv (F.obj U)
+    (Sieve.generate (Presieve.ofArrows (fun i ↦ F.obj (W i))
+      (fun i ↦ F.map (g i)))) ∈ X.pretopology.toGrothendieck _
+  change (Sieve.generate (Presieve.ofArrows (fun i ↦ F.obj (W i))
+      (fun i ↦ F.map (g i)))).functorPushforward (Over.forget S) ∈
+    X.pretopology.toGrothendieck _
+  rw [← Sieve.generate_map_eq_functorPushforward, Presieve.map_ofArrows]
+  refine ⟨_, ?_, Sieve.le_generate _⟩
+  change ((Presieve.ofArrows W g).map (smallInclusion X T)).map
+    (Over.forget T) ∈ X.pretopology U.obj.left at hR
+  change Presieve.ofArrows (fun i : ι ↦ (W i).obj.left)
+    (fun i ↦ (g i).hom.left) ∈ X.pretopology U.obj.left
+  simpa only [Presieve.map_ofArrows, smallInclusion, ObjectProperty.ι_obj,
+    ObjectProperty.ι_map, Over.forget_obj, Over.forget_map] using hR
 
 /-- The relocalization functor is cocontinuous for the chosen small-to-big
 pro-étale topologies. -/
 theorem relocalizationFunctor_isCocontinuous (f : T ⟶ S) :
     Functor.IsCocontinuous (relocalizationFunctor f) (smallTopology X T)
-      (bigTopology X S) := sorry
+      (bigTopology X S) := by
+  letI := smallInclusion_isCocontinuous X T
+  letI : (Over.map f).IsCocontinuous (bigTopology X T) (bigTopology X S) :=
+    inferInstanceAs ((Over.map f).IsCocontinuous
+      (X.toGrothendieck.over T) (X.toGrothendieck.over S))
+  exact isCocontinuous_comp (smallInclusion X T) (Over.map f)
+    (smallTopology X T) (bigTopology X T)
 
 /-- Chosen pro-étale relocalization preserves fibre products. -/
 theorem Relocalization.preservesPullbacks (f : T ⟶ S) :
-    PreservesLimitsOfShape WalkingCospan (relocalizationFunctor f) := sorry
+    PreservesLimitsOfShape WalkingCospan (relocalizationFunctor f) := by
+  letI := smallInclusion_preservesFiniteLimits X T
+  letI : PreservesLimitsOfShape WalkingCospan (Over.map f ⋙ Over.forget S) :=
+    preservesLimitsOfShape_of_natIso (Over.mapForget f).symm
+  letI : PreservesLimitsOfShape WalkingCospan (Over.map f) :=
+    preservesLimitsOfShape_of_reflects_of_preserves (Over.map f) (Over.forget S)
+  exact inferInstanceAs
+    (PreservesLimitsOfShape WalkingCospan (smallInclusion X T ⋙ Over.map f))
 
 /-- Chosen pro-étale relocalization preserves equalizers. -/
 theorem Relocalization.preservesEqualizers (f : T ⟶ S) :
-    PreservesLimitsOfShape WalkingParallelPair (relocalizationFunctor f) := sorry
+    PreservesLimitsOfShape WalkingParallelPair (relocalizationFunctor f) := by
+  letI := smallInclusion_preservesFiniteLimits X T
+  letI : PreservesLimitsOfShape WalkingParallelPair (Over.map f ⋙ Over.forget S) :=
+    preservesLimitsOfShape_of_natIso (Over.mapForget f).symm
+  letI : PreservesLimitsOfShape WalkingParallelPair (Over.map f) :=
+    preservesLimitsOfShape_of_reflects_of_preserves (Over.map f) (Over.forget S)
+  exact inferInstanceAs
+    (PreservesLimitsOfShape WalkingParallelPair (smallInclusion X T ⋙ Over.map f))
 
 /-- The opposite relocalization functor has the left Kan extensions used by
 lower shriek. -/
 theorem relocalizationFunctor_op_hasLeftKanExtension
     (f : T ⟶ S) [UnivLE.{max u v, w}] (P : (smallSite X T)ᵒᵖ ⥤ Type w) :
-    (relocalizationFunctor f).op.HasLeftKanExtension P := sorry
+    (relocalizationFunctor f).op.HasLeftKanExtension P := by
+  letI : (relocalizationFunctor f).op.HasPointwiseLeftKanExtension P :=
+    fun Y ↦ inferInstance
+  infer_instance
 
 /-- The opposite relocalization functor has the pointwise left Kan extensions
 used by finite-connected-limit preservation of lower shriek. -/
 theorem relocalizationFunctor_op_hasPointwiseLeftKanExtension
     (f : T ⟶ S) [UnivLE.{max u v, w}] (P : (smallSite X T)ᵒᵖ ⥤ Type w) :
-    (relocalizationFunctor f).op.HasPointwiseLeftKanExtension P := sorry
+    (relocalizationFunctor f).op.HasPointwiseLeftKanExtension P := by
+  intro Y
+  infer_instance
 
 /-- The opposite relocalization functor has the pointwise right Kan extensions
 used by the cocontinuous direct image. -/
 theorem relocalizationFunctor_op_hasPointwiseRightKanExtension
     (f : T ⟶ S) [UnivLE.{max u v, w}] (P : (smallSite X T)ᵒᵖ ⥤ Type w) :
-    (relocalizationFunctor f).op.HasPointwiseRightKanExtension P := sorry
+    (relocalizationFunctor f).op.HasPointwiseRightKanExtension P := by
+  intro Y
+  infer_instance
 
 /-- The inverse-image functor on sheaves induced by chosen pro-étale
 relocalization. -/
@@ -172,7 +238,13 @@ abbrev directImage (f : T ⟶ S) [UnivLE.{max u v, w}] :
 
 /-- The relocalization inverse image preserves finite limits. -/
 theorem inverseImage_preservesFiniteLimits (f : T ⟶ S) :
-    PreservesFiniteLimits (inverseImage f) := sorry
+    PreservesFiniteLimits (inverseImage f) := by
+  letI := relocalizationFunctor_isContinuous f
+  refine @preservesFiniteLimits_of_reflects_of_preserves _ _ _ _ _ _
+    (inverseImage f) (sheafToPresheaf (smallTopology X T) _) ?_ inferInstance
+  exact preservesFiniteLimits_of_natIso
+    ((relocalizationFunctor f).sheafPushforwardContinuousCompSheafToPresheafIso
+      (Type _) (smallTopology X T) (bigTopology X S)).symm
 
 /-- The bundled morphism of topoi presented by chosen pro-étale
 relocalization. -/

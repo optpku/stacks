@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension
@@ -36,25 +30,19 @@ noncomputable abbrev affineModuleEquivalence (A : CommRingCat.{u}) :
     ModuleCat A ≌ RingedSpace.QCoh (Spec A).toRingedSpace :=
   AlgebraicGeometry.tildeEquiv.trans (Scheme.QCoh.ringedSpaceEquivalence (Spec A))
 
-/-- The exact affine associated-module functor, including quasi-coherent modules into all
-ringed-space modules. -/
+/-- Compatibility alias for `affineAssociatedExact`. -/
 noncomputable abbrev affineModuleExact (A : CommRingCat.{u})
     [HasDerivedCategory.{u + 1} (RingedSpace.QCoh (Spec A).toRingedSpace)] :
     ModuleCat A ⥤ₑ (Spec A).toRingedSpace.Modules :=
-  (Equivalence.MapDerivedCategory.forwardExact (affineModuleEquivalence A)).comp
-    (ExactFunctor.of
-      (RingedSpace.quasiCoherentModuleProperty (Spec A).toRingedSpace).ι)
+  affineAssociatedExact A
 
-/-- The affine functor from module-derived categories to derived modules with
-quasi-coherent cohomology. -/
+/-- Compatibility alias for `affineAssociatedComparison`. -/
 noncomputable abbrev affineFunctor (A : CommRingCat.{u})
     [HasDerivedCategory.{u + 1} (RingedSpace.QCoh (Spec A).toRingedSpace)] :
     DerivedCategory (ModuleCat A) ⥤
       DerivedCategory.CohomologyIn
         (RingedSpace.quasiCoherentModuleProperty (Spec A).toRingedSpace) :=
-  (affineModuleEquivalence A).mapDerivedCategory.functor ⋙
-    DerivedCategory.CohomologyIn.Comparison.functor
-      (RingedSpace.quasiCoherentModuleProperty (Spec A).toRingedSpace)
+  affineAssociatedComparison A
 
 /-- The exact affine module functor is the usual tilde functor followed by the
 identity-on-data change to the ringed-space presentation. -/
@@ -67,22 +55,14 @@ noncomputable def affineModuleFunctorIso (A : CommRingCat.{u})
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (Iso.refl (AlgebraicGeometry.tilde.functor A)) _
 
-/-- Forgetting the quasi-coherent target identifies the affine derived functor with the
-derived functor of the exact affine module functor. -/
-noncomputable def affineFunctor.inclusionIso (A : CommRingCat.{u})
+/-- Compatibility alias for `affineAssociatedComparisonInclusionIso`. -/
+noncomputable abbrev affineFunctor.inclusionIso (A : CommRingCat.{u})
     [HasDerivedCategory.{u + 1} (RingedSpace.QCoh (Spec A).toRingedSpace)] :
     affineFunctor A ⋙
         (DerivedCategory.cohomologyIn
           (RingedSpace.quasiCoherentModuleProperty (Spec A).toRingedSpace)).ι ≅
       (affineModuleExact A).mapDerivedCategory :=
-  Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft _
-      (DerivedCategory.CohomologyIn.Comparison.compιIso
-        (RingedSpace.quasiCoherentModuleProperty (Spec A).toRingedSpace)) ≪≫
-    (ExactFunctor.MapDerivedCategory.compFunctorIso
-      (Equivalence.MapDerivedCategory.forwardExact (affineModuleEquivalence A))
-      (ExactFunctor.of
-        (RingedSpace.quasiCoherentModuleProperty (Spec A).toRingedSpace).ι)).symm
+  affineAssociatedComparisonInclusionIso A
 
 /-- Scheme-module pullback agrees with ringed-space module pullback under the
 identity-on-data presentation equivalences. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedFunctor
@@ -35,7 +29,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 section Finite
 
@@ -51,10 +45,10 @@ noncomputable def compInclusionIso :
     homotopy C ⋙
         (DerivedCategory.Plus.ι :
           DerivedCategory.Plus (GradedObject ℤ C) ⥤ DerivedCategory (GradedObject ℤ C)) ≅
-      (HomotopyCategory.Plus.ι (FilteredObject.Finite.category C)) ⋙
-        (_root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.homotopy C) :=
+      (HomotopyCategory.Plus.ι (DecreasingFilteredObject.Finite.category C)) ⋙
+        (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.homotopy C) :=
   Functor.toBoundedBelowDerived.compInclusionIso
-    (FilteredObject.Finite.AssociatedGraded.functor C)
+    (DecreasingFilteredObject.Finite.AssociatedGraded.functor C)
 
 end Plus.AssociatedGraded
 
@@ -67,10 +61,10 @@ noncomputable def compInclusionIso :
     homotopy C ⋙
         (DerivedCategory.Minus.ι :
           DerivedCategory.Minus (GradedObject ℤ C) ⥤ DerivedCategory (GradedObject ℤ C)) ≅
-      (HomotopyCategory.Minus.ι (FilteredObject.Finite.category C)) ⋙
-        (_root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.homotopy C) :=
+      (HomotopyCategory.Minus.ι (DecreasingFilteredObject.Finite.category C)) ⋙
+        (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.homotopy C) :=
   Functor.toBoundedAboveDerived.compInclusionIso
-    (FilteredObject.Finite.AssociatedGraded.functor C)
+    (DecreasingFilteredObject.Finite.AssociatedGraded.functor C)
 
 end Minus.AssociatedGraded
 
@@ -83,10 +77,10 @@ noncomputable def compInclusionIso :
     homotopy C ⋙
         (DerivedCategory.Bounded.ι :
           DerivedCategory.Bounded (GradedObject ℤ C) ⥤ DerivedCategory (GradedObject ℤ C)) ≅
-      (HomotopyCategory.Bounded.ι (FilteredObject.Finite.category C)) ⋙
-        (_root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.homotopy C) :=
+      (HomotopyCategory.Bounded.ι (DecreasingFilteredObject.Finite.category C)) ⋙
+        (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.homotopy C) :=
   Functor.toBoundedDerived.compInclusionIso
-    (FilteredObject.Finite.AssociatedGraded.functor C)
+    (DecreasingFilteredObject.Finite.AssociatedGraded.functor C)
 
 end Bounded.AssociatedGraded
 
@@ -97,13 +91,13 @@ graded-piece homotopy functor after including `D⁺(C)` into `D(C)`. -/
 @[stacks 05S6 "bounded finite filtered graded-piece comparison"]
 noncomputable def compInclusionIso (p : ℤ) :
     homotopy C p ⋙ (DerivedCategory.Plus.ι : DerivedCategory.Plus C ⥤ DerivedCategory C) ≅
-      (HomotopyCategory.Plus.ι (FilteredObject.Finite.category C)) ⋙
-        (_root_.CategoryTheory.FilteredObject.FiniteDerived.GradedPiece.homotopy C p) :=
+      (HomotopyCategory.Plus.ι (DecreasingFilteredObject.Finite.category C)) ⋙
+        (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.GradedPiece.homotopy C p) :=
   Functor.toBoundedBelowDerived.compInclusionIso
-      (FilteredObject.Finite.AssociatedGraded.functor C ⋙ GradedObject.eval p) ≪≫
+      (DecreasingFilteredObject.Finite.AssociatedGraded.functor C ⋙ GradedObject.eval p) ≪≫
     Functor.isoWhiskerLeft _
       (Functor.Homotopy.Comp.iso
-        (FilteredObject.Finite.AssociatedGraded.functor C) (GradedObject.eval p))
+        (DecreasingFilteredObject.Finite.AssociatedGraded.functor C) (GradedObject.eval p))
 
 end Plus.GradedPiece
 
@@ -114,9 +108,9 @@ forgetful homotopy functor after including `D⁺(C)` into `D(C)`. -/
 @[stacks 05S6 "bounded finite filtered forgetful comparison"]
 noncomputable def compInclusionIso :
     homotopy C ⋙ (DerivedCategory.Plus.ι : DerivedCategory.Plus C ⥤ DerivedCategory C) ≅
-      (HomotopyCategory.Plus.ι (FilteredObject.Finite.category C)) ⋙
-        (_root_.CategoryTheory.FilteredObject.FiniteDerived.Forget.homotopy C) :=
-  Functor.toBoundedBelowDerived.compInclusionIso (FilteredObject.Finite.Forget.functor C)
+      (HomotopyCategory.Plus.ι (DecreasingFilteredObject.Finite.category C)) ⋙
+        (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.homotopy C) :=
+  Functor.toBoundedBelowDerived.compInclusionIso (DecreasingFilteredObject.Finite.Forget.functor C)
 
 end Plus.Forget
 
@@ -127,13 +121,13 @@ graded-piece homotopy functor after including `D⁻(C)` into `D(C)`. -/
 @[stacks 05S6 "bounded finite filtered graded-piece comparison"]
 noncomputable def compInclusionIso (p : ℤ) :
     homotopy C p ⋙ (DerivedCategory.Minus.ι : DerivedCategory.Minus C ⥤ DerivedCategory C) ≅
-      (HomotopyCategory.Minus.ι (FilteredObject.Finite.category C)) ⋙
-        (_root_.CategoryTheory.FilteredObject.FiniteDerived.GradedPiece.homotopy C p) :=
+      (HomotopyCategory.Minus.ι (DecreasingFilteredObject.Finite.category C)) ⋙
+        (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.GradedPiece.homotopy C p) :=
   Functor.toBoundedAboveDerived.compInclusionIso
-      (FilteredObject.Finite.AssociatedGraded.functor C ⋙ GradedObject.eval p) ≪≫
+      (DecreasingFilteredObject.Finite.AssociatedGraded.functor C ⋙ GradedObject.eval p) ≪≫
     Functor.isoWhiskerLeft _
       (Functor.Homotopy.Comp.iso
-        (FilteredObject.Finite.AssociatedGraded.functor C) (GradedObject.eval p))
+        (DecreasingFilteredObject.Finite.AssociatedGraded.functor C) (GradedObject.eval p))
 
 end Minus.GradedPiece
 
@@ -144,9 +138,9 @@ forgetful homotopy functor after including `D⁻(C)` into `D(C)`. -/
 @[stacks 05S6 "bounded finite filtered forgetful comparison"]
 noncomputable def compInclusionIso :
     homotopy C ⋙ (DerivedCategory.Minus.ι : DerivedCategory.Minus C ⥤ DerivedCategory C) ≅
-      (HomotopyCategory.Minus.ι (FilteredObject.Finite.category C)) ⋙
-        (_root_.CategoryTheory.FilteredObject.FiniteDerived.Forget.homotopy C) :=
-  Functor.toBoundedAboveDerived.compInclusionIso (FilteredObject.Finite.Forget.functor C)
+      (HomotopyCategory.Minus.ι (DecreasingFilteredObject.Finite.category C)) ⋙
+        (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.homotopy C) :=
+  Functor.toBoundedAboveDerived.compInclusionIso (DecreasingFilteredObject.Finite.Forget.functor C)
 
 end Minus.Forget
 
@@ -157,13 +151,13 @@ homotopy functor after including `Dᵇ(C)` into `D(C)`. -/
 @[stacks 05S6 "bounded finite filtered graded-piece comparison"]
 noncomputable def compInclusionIso (p : ℤ) :
     homotopy C p ⋙ (DerivedCategory.Bounded.ι : DerivedCategory.Bounded C ⥤ DerivedCategory C) ≅
-      (HomotopyCategory.Bounded.ι (FilteredObject.Finite.category C)) ⋙
-        (_root_.CategoryTheory.FilteredObject.FiniteDerived.GradedPiece.homotopy C p) :=
+      (HomotopyCategory.Bounded.ι (DecreasingFilteredObject.Finite.category C)) ⋙
+        (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.GradedPiece.homotopy C p) :=
   Functor.toBoundedDerived.compInclusionIso
-      (FilteredObject.Finite.AssociatedGraded.functor C ⋙ GradedObject.eval p) ≪≫
+      (DecreasingFilteredObject.Finite.AssociatedGraded.functor C ⋙ GradedObject.eval p) ≪≫
     Functor.isoWhiskerLeft _
       (Functor.Homotopy.Comp.iso
-        (FilteredObject.Finite.AssociatedGraded.functor C) (GradedObject.eval p))
+        (DecreasingFilteredObject.Finite.AssociatedGraded.functor C) (GradedObject.eval p))
 
 end Bounded.GradedPiece
 
@@ -174,12 +168,12 @@ homotopy functor after including `Dᵇ(C)` into `D(C)`. -/
 @[stacks 05S6 "bounded finite filtered forgetful comparison"]
 noncomputable def compInclusionIso :
     homotopy C ⋙ (DerivedCategory.Bounded.ι : DerivedCategory.Bounded C ⥤ DerivedCategory C) ≅
-      (HomotopyCategory.Bounded.ι (FilteredObject.Finite.category C)) ⋙
-        (_root_.CategoryTheory.FilteredObject.FiniteDerived.Forget.homotopy C) :=
-  Functor.toBoundedDerived.compInclusionIso (FilteredObject.Finite.Forget.functor C)
+      (HomotopyCategory.Bounded.ι (DecreasingFilteredObject.Finite.category C)) ⋙
+        (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.Forget.homotopy C) :=
+  Functor.toBoundedDerived.compInclusionIso (DecreasingFilteredObject.Finite.Forget.functor C)
 
 end Bounded.Forget
 
 end Finite
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

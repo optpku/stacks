@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.AdicCompletion.LocalRing
@@ -85,6 +79,7 @@ theorem adicCompletion_isNoetherian_and_isAdicComplete (I : Ideal R)
     IsNoetherianRing (AdicCompletion I R) ∧
       IsAdicComplete (I.map (algebraMap R (AdicCompletion I R))) (AdicCompletion I R) := sorry
 
-/-- The adic completion of a Noetherian commutative ring along any ideal is Noetherian. -/
+/-- Deprecated compatibility entry point for `AdicCompletion.instIsNoetherianRing`. -/
+@[deprecated AdicCompletion.instIsNoetherianRing (since := "2026-11-19")]
 theorem adicCompletion_isNoetherianRing [IsNoetherianRing R] (I : Ideal R) :
-    IsNoetherianRing (AdicCompletion I R) := sorry
+    IsNoetherianRing (AdicCompletion I R) := AdicCompletion.instIsNoetherianRing I

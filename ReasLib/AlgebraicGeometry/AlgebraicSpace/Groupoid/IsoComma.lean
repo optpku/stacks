@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoid
@@ -43,22 +37,27 @@ def isoCommaArrow (f : Hom G H) : Over B :=
 
 /-- The first projection of `U''` lands over `U'` after applying `f`. -/
 theorem isoCommaObject_condition (f : Hom G H) :
-    pullback.fst f.obj H.t ≫ f.obj = pullback.snd f.obj H.t ≫ H.t := sorry
+    pullback.fst f.obj H.t ≫ f.obj = pullback.snd f.obj H.t ≫ H.t := by
+  exact pullback.condition
 
 /-- The first projection of `R''` lands over `U'` after applying `f ∘ s`. -/
 theorem isoCommaArrow_condition (f : Hom G H) :
     pullback.fst (G.s ≫ f.obj) H.t ≫ G.s ≫ f.obj =
-      pullback.snd (G.s ≫ f.obj) H.t ≫ H.t := sorry
+      pullback.snd (G.s ≫ f.obj) H.t ≫ H.t := by
+  exact pullback.condition
 
 /-- The `R'`-factor of an `R''`-point is composable after `f` with source `f(s(r))`. -/
 private theorem isoComma_compose_condition (f : Hom G H) :
     pullback.fst (G.s ≫ f.obj) H.t ≫ f.arrow ≫ H.s =
-      pullback.snd (G.s ≫ f.obj) H.t ≫ H.t := sorry
+      pullback.snd (G.s ≫ f.obj) H.t ≫ H.t := by
+  rw [← f.map_s]
+  exact isoCommaArrow_condition f
 
 /-- Source compatibility for `s''(r, r') = (s(r), r')`. -/
 private theorem isoCommaSource_w (f : Hom G H) :
     (pullback.fst (G.s ≫ f.obj) H.t ≫ G.s) ≫ f.obj =
-      pullback.snd (G.s ≫ f.obj) H.t ≫ H.t := sorry
+      pullback.snd (G.s ≫ f.obj) H.t ≫ H.t := by
+  simpa only [Category.assoc] using isoCommaArrow_condition f
 
 /-- The source map `s'' : R'' ⟶ U''`, `(r, r') ↦ (s(r), r')`. -/
 def isoCommaSource (f : Hom G H) : isoCommaArrow f ⟶ isoCommaObject f :=
@@ -73,7 +72,10 @@ private def isoCommaTargetArrow (f : Hom G H) : isoCommaArrow f ⟶ H.R :=
 /-- Target compatibility for `t''(r, r') = (t(r), c'(f(r), r'))`. -/
 private theorem isoCommaTarget_w (f : Hom G H) :
     (pullback.fst (G.s ≫ f.obj) H.t ≫ G.t) ≫ f.obj =
-      isoCommaTargetArrow f ≫ H.t := sorry
+      isoCommaTargetArrow f ≫ H.t := by
+  set_option backward.isDefEq.respectTransparency false in
+    rw [isoCommaTargetArrow, H.compose_target]
+    simp only [Category.assoc, f.map_t]
 
 /-- The target map `t'' : R'' ⟶ U''`, `(r, r') ↦ (t(r), c'(f(r), r'))`. -/
 def isoCommaTarget (f : Hom G H) : isoCommaArrow f ⟶ isoCommaObject f :=
@@ -100,7 +102,12 @@ private def isoCommaEarlierFactor (f : Hom G H) :
 
 /-- Composability of the two `G`-arrows in a composable pair of `R''`. -/
 private theorem isoCommaComp_arrows (f : Hom G H) :
-    isoCommaLater f ≫ G.s = isoCommaEarlier f ≫ G.t := sorry
+    isoCommaLater f ≫ G.s = isoCommaEarlier f ≫ G.t := by
+  set_option backward.isDefEq.respectTransparency false in
+    have h := congrArg (fun k => k ≫ pullback.fst f.obj H.t)
+      (pullback.condition (f := isoCommaSource f) (g := isoCommaTarget f))
+    simpa [isoCommaLater, isoCommaEarlier, isoCommaSource, isoCommaTarget,
+      Category.assoc] using h
 
 /-- The composite `G`-arrow of a composable pair in `R''`. -/
 private def isoCommaCompArrow (f : Hom G H) :
@@ -109,7 +116,13 @@ private def isoCommaCompArrow (f : Hom G H) :
 
 /-- Composition compatibility for `c''((r₁, r'₁), (r₂, r'₂)) = (c(r₁, r₂), r'₂)`. -/
 private theorem isoCommaComp_w (f : Hom G H) :
-    isoCommaCompArrow f ≫ G.s ≫ f.obj = isoCommaEarlierFactor f ≫ H.t := sorry
+    isoCommaCompArrow f ≫ G.s ≫ f.obj = isoCommaEarlierFactor f ≫ H.t := by
+  set_option backward.isDefEq.respectTransparency false in
+    change (G.compose (isoCommaLater f) (isoCommaEarlier f) _) ≫ G.s ≫ f.obj = _
+    rw [← Category.assoc, G.compose_source]
+    simpa only [isoCommaEarlier, isoCommaEarlierFactor, Category.assoc] using
+      congrArg (fun k => pullback.snd (isoCommaSource f) (isoCommaTarget f) ≫ k)
+        (isoCommaArrow_condition f)
 
 /-- The composition map `c''` of the iso-comma groupoid. -/
 def isoCommaComp (f : Hom G H) :
@@ -119,7 +132,10 @@ def isoCommaComp (f : Hom G H) :
 /-- Identity compatibility for `e''(u, r') = (e(u), r')`. -/
 private theorem isoCommaId_w (f : Hom G H) :
     (pullback.fst f.obj H.t ≫ G.e) ≫ G.s ≫ f.obj =
-      pullback.snd f.obj H.t ≫ H.t := sorry
+      pullback.snd f.obj H.t ≫ H.t := by
+  rw [Category.assoc, ← Category.assoc G.e G.s f.obj, G.identity_source,
+    Category.id_comp]
+  exact isoCommaObject_condition f
 
 /-- The identity-arrow map `e'' : U'' ⟶ R''`, `(u, r') ↦ (e(u), r')`. -/
 def isoCommaId (f : Hom G H) : isoCommaObject f ⟶ isoCommaArrow f :=
@@ -129,7 +145,9 @@ def isoCommaId (f : Hom G H) : isoCommaObject f ⟶ isoCommaArrow f :=
 /-- Inverse compatibility for `i''(r, r') = (i(r), c'(f(r), r'))`. -/
 private theorem isoCommaInv_w (f : Hom G H) :
     (pullback.fst (G.s ≫ f.obj) H.t ≫ G.i) ≫ G.s ≫ f.obj =
-      isoCommaTargetArrow f ≫ H.t := sorry
+      isoCommaTargetArrow f ≫ H.t := by
+  rw [Category.assoc, ← Category.assoc G.i G.s f.obj, G.inverse_source]
+  simpa only [Category.assoc] using isoCommaTarget_w f
 
 /-- The inverse-arrow map `i'' : R'' ⟶ R''`, `(r, r') ↦ (i(r), c'(f(r), r'))`. -/
 def isoCommaInv (f : Hom G H) : isoCommaArrow f ⟶ isoCommaArrow f :=
@@ -220,7 +238,17 @@ private theorem isoCommaHom_laws (f : Hom G H) :
     (∀ (map_s : (isoComma f).s ≫ obj = arrow ≫ G.s)
        (map_t : (isoComma f).t ≫ obj = arrow ≫ G.t),
       (isoComma f).c ≫ arrow =
-        GroupoidAlgebraicSpace.composableMap obj arrow map_s map_t ≫ G.c) := sorry
+        GroupoidAlgebraicSpace.composableMap obj arrow map_s map_t ≫ G.c) := by
+  set_option backward.isDefEq.respectTransparency false in
+    dsimp only
+    refine ⟨?_, ?_, ?_⟩
+    · exact pullback.lift_fst _ _ _
+    · exact pullback.lift_fst _ _ _
+    · intro map_s map_t
+      change isoCommaComp f ≫ pullback.fst (G.s ≫ f.obj) H.t = _
+      rw [isoCommaComp, pullback.lift_fst]
+      unfold isoCommaCompArrow GroupoidAlgebraicSpace.compose
+      congr 1
 
 /-- The morphism `g : G'' ⟶ G` of groupoids over `B` given by the first projections
 `U'' ⟶ U` and `R'' ⟶ R`. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.SchemeFunctor
@@ -179,10 +173,91 @@ instance etaleLocalizationInverse.instIsMorphismOfSites (f : ofOver U ⟶ Y) [Et
       (smallEtaleTopology (ofOver U)) (etaleLocalizationInverse f) :=
   sorry
 
+/-- The localization round trip on a scheme chart keeps its source scheme and its
+structure map. Both arrows are the identity of that source scheme over `S`. -/
+def etaleLocalizationUnitApp (f : ofOver U ⟶ Y) [Etale f]
+    (V : smallEtaleSite (ofOver U)) :
+    V ≅ (etaleLocalizationFunctor f ⋙ etaleLocalizationInverse f).obj V :=
+  MorphismProperty.CostructuredArrow.isoMk
+    (A := V) (B := (etaleLocalizationFunctor f ⋙ etaleLocalizationInverse f).obj V)
+    (Iso.refl V.left) trivial trivial (by
+    change (ofOverFunctor S).map (𝟙 V.left) ≫ ofOverMap (ofOverPreimage V.hom) = V.hom
+    rw [(ofOverFunctor S).map_id, Category.id_comp]
+    exact ofOverMap_preimage V.hom)
+
+/-- The unit has the identity underlying map of schemes over `S`. -/
+@[simp]
+theorem etaleLocalizationUnitApp_hom_left (f : ofOver U ⟶ Y) [Etale f]
+    (V : smallEtaleSite (ofOver U)) :
+    (etaleLocalizationUnitApp f V).hom.left = 𝟙 V.left := rfl
+
+/-- Unit for the two specified localization functors; no inverse functor is selected. -/
+def etaleLocalizationUnitIso (f : ofOver U ⟶ Y) [Etale f] :
+    𝟭 (smallEtaleSite (ofOver U)) ≅
+      etaleLocalizationFunctor f ⋙ etaleLocalizationInverse f :=
+  NatIso.ofComponents (etaleLocalizationUnitApp f) (by
+    intro V W g
+    apply MorphismProperty.CostructuredArrow.Hom.ext
+    change g.left ≫ 𝟙 W.left = 𝟙 V.left ≫ g.left
+    simp)
+
+/-- The chart underlying the localization round trip on a slice object. -/
+def etaleLocalizationCounitChartIso (f : ofOver U ⟶ Y) [Etale f]
+    (W : Over (smallEtaleSite.mk f)) :
+    ((etaleLocalizationInverse f ⋙ etaleLocalizationFunctor f).obj W).left ≅ W.left :=
+  MorphismProperty.CostructuredArrow.isoMk
+    (A := ((etaleLocalizationInverse f ⋙ etaleLocalizationFunctor f).obj W).left)
+    (B := W.left) (Iso.refl W.left.left) trivial trivial (by
+    change (ofOverFunctor S).map (𝟙 W.left.left) ≫ W.left.hom =
+      ofOverMap W.hom.left ≫ f
+    rw [(ofOverFunctor S).map_id, Category.id_comp]
+    exact (smallEtaleSite.w W.hom).symm)
+
+/-- The localization round trip on a slice object uses the same map to the base chart. -/
+def etaleLocalizationCounitApp (f : ofOver U ⟶ Y) [Etale f]
+    (W : Over (smallEtaleSite.mk f)) :
+    (etaleLocalizationInverse f ⋙ etaleLocalizationFunctor f).obj W ≅ W :=
+  Over.isoMk (etaleLocalizationCounitChartIso f W) (by
+    apply MorphismProperty.CostructuredArrow.Hom.ext
+    change 𝟙 W.left.left ≫ W.hom.left = ofOverPreimage (ofOverMap W.hom.left)
+    simpa only [Category.id_comp] using (ofOverPreimage_map W.hom.left).symm)
+
+/-- The counit has the identity underlying map and retains the original slice base. -/
+@[simp]
+theorem etaleLocalizationCounitApp_hom_left_left (f : ofOver U ⟶ Y) [Etale f]
+    (W : Over (smallEtaleSite.mk f)) :
+    (etaleLocalizationCounitApp f W).hom.left.left = 𝟙 W.left.left := rfl
+
+/-- Counit for the specified localization functors, with identity underlying scheme maps. -/
+def etaleLocalizationCounitIso (f : ofOver U ⟶ Y) [Etale f] :
+    etaleLocalizationInverse f ⋙ etaleLocalizationFunctor f ≅
+      𝟭 (Over (smallEtaleSite.mk f)) :=
+  NatIso.ofComponents (etaleLocalizationCounitApp f) (by
+    intro V W g
+    apply Over.OverMorphism.ext
+    apply MorphismProperty.CostructuredArrow.Hom.ext
+    change g.left.left ≫ 𝟙 W.left.left = 𝟙 V.left.left ≫ g.left.left
+    simp)
+
+/-- The localization equivalence with the two prescribed functors. `Equivalence.mk`
+only adjusts the unit to satisfy the triangle identity; it selects no new data. -/
+def etaleLocalizationEquivalence (f : ofOver U ⟶ Y) [Etale f] :
+    smallEtaleSite (ofOver U) ≌ Over (smallEtaleSite.mk f) :=
+  CategoryTheory.Equivalence.mk (etaleLocalizationFunctor f) (etaleLocalizationInverse f)
+    (etaleLocalizationUnitIso f) (etaleLocalizationCounitIso f)
+
+@[simp]
+theorem etaleLocalizationEquivalence_functor (f : ofOver U ⟶ Y) [Etale f] :
+    (etaleLocalizationEquivalence f).functor = etaleLocalizationFunctor f := rfl
+
+@[simp]
+theorem etaleLocalizationEquivalence_inverse (f : ofOver U ⟶ Y) [Etale f] :
+    (etaleLocalizationEquivalence f).inverse = etaleLocalizationInverse f := rfl
+
 /-- The site functor `X_étale ⥤ Y_étale / X` is an equivalence of categories. -/
 instance etaleLocalizationFunctor.instIsEquivalence (f : ofOver U ⟶ Y) [Etale f] :
     (etaleLocalizationFunctor f).IsEquivalence :=
-  sorry
+  (etaleLocalizationEquivalence f).isEquivalence_functor
 
 /-- Forgetting the slice recovers étale restriction. -/
 def etaleLocalizationFunctor_comp_forget (f : ofOver U ⟶ Y) [Etale f] :

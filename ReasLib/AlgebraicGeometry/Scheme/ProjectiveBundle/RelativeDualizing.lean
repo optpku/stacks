@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Relative
 public import ReasLib.AlgebraicGeometry.Scheme.ProjectiveBundle.Proper
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Monoidal
+public import ReasLib.CategoryTheory.MonoidalCategory.TensorPower
 public import ReasLib.AlgebraicGeometry.Scheme.ProjectiveBundle.TwistCohomology
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.StructureSheaf
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.Pushforward.RightAdjoint
@@ -37,11 +33,45 @@ noncomputable def derivedPushforward (π : P ⟶ Y) (ℰ : Y.Modules)
   letI : IsProper π := hπ.isProperOfFiniteLocallyFree n
   exact DerivedQCoh.pushforwardCohomologyIn π
 
-/-- The pullback of the determinant of `ℰ`, tensored with the `-(n + 1)` twist on its
-projective bundle. -/
+/-- The actual negative tautological twist `𝒪(-m)`, constructed as the `m`th
+natural tensor power of the local-Hom dual of the strong first twist. This is explicit
+sheaf data; no inverse functor is selected from a proof of invertibility. -/
+noncomputable def tautologicalNegativeTwist (π : P ⟶ Y) (ℰ : Y.Modules)
+    (hπ : Representation π ℰ) (m : ℕ) : P.Modules :=
+  tensorPowerWithDegreeZero (SheafOfModules.unit P.ringCatSheaf : P.Modules)
+    (Scheme.Modules.internalHom
+      hπ.symmetricPresentation.degreeOneTwist.twistOne
+      (SheafOfModules.unit P.ringCatSheaf)) m
+
+/-- The negative twist is the natural tensor power of the actual tautological quotient's
+local-Hom dual into the structure module. -/
+theorem tautologicalNegativeTwist_def (π : P ⟶ Y) (ℰ : Y.Modules)
+    (hπ : Representation π ℰ) (m : ℕ) :
+    tautologicalNegativeTwist π ℰ hπ m =
+      tensorPowerWithDegreeZero (SheafOfModules.unit P.ringCatSheaf : P.Modules)
+        (Scheme.Modules.internalHom (tautologicalSheaf π hπ)
+          (SheafOfModules.unit P.ringCatSheaf)) m := rfl
+
+/-- The zeroth negative twist is the structure module. -/
+theorem tautologicalNegativeTwist_zero (π : P ⟶ Y) (ℰ : Y.Modules)
+    (hπ : Representation π ℰ) :
+    tautologicalNegativeTwist π ℰ hπ 0 = SheafOfModules.unit P.ringCatSheaf := rfl
+
+/-- Each successive negative twist tensors with the actual tautological dual. -/
+theorem tautologicalNegativeTwist_succ (π : P ⟶ Y) (ℰ : Y.Modules)
+    (hπ : Representation π ℰ) (m : ℕ) :
+    tautologicalNegativeTwist π ℰ hπ (m + 1) =
+      Scheme.Modules.internalHom (tautologicalSheaf π hπ)
+          (SheafOfModules.unit P.ringCatSheaf) ⊗
+        tautologicalNegativeTwist π ℰ hπ m := rfl
+
+/-- The pullback of the determinant of `ℰ`, tensored with the actual tautological
+`𝒪(-n-1)`, explicitly realized as the `(n + 1)`st natural tensor power of its local-Hom dual.
+The freely stored twists in the weak relative-Proj presentation do not enter this construction. -/
 noncomputable def relativeDualizingModule (π : P ⟶ Y) (ℰ : Y.Modules)
     (hπ : Representation π ℰ) (n : ℕ) : P.Modules :=
-  (Scheme.Modules.pullback π).obj (Λ[n + 1] ℰ) ⊗ hπ.twist (-((n : ℤ) + 1))
+  (Scheme.Modules.pullback π).obj (Λ[n + 1] ℰ) ⊗
+    tautologicalNegativeTwist π ℰ hπ (n + 1)
 
 /-- The relative dualizing module of a rank-`n + 1` projective bundle is quasicoherent. -/
 theorem relativeDualizingModule_isQuasicoherent (π : P ⟶ Y) (ℰ : Y.Modules)
@@ -73,7 +103,7 @@ theorem relativeDualizingObject_obj (π : P ⟶ Y) (ℰ : Y.Modules)
     [SheafOfModules.IsFiniteLocallyFreeOfRank (n + 1) ℰ] :
     (relativeDualizingObject π ℰ hπ n).obj =
       ((DerivedCategory.singleFunctor P.Modules 0).obj
-        (relativeDualizingModule π ℰ hπ n))⟦(n : ℤ)⟧ := sorry
+        (relativeDualizingModule π ℰ hπ n))⟦(n : ℤ)⟧ := rfl
 
 end AlgebraicGeometry.Scheme.ProjectiveBundle
 
@@ -92,13 +122,16 @@ cohomology on relative projective `n`-space. -/
 theorem relativeDualizingObject_mem (P : ProjectiveSpaceOver Y n) :
     Scheme.ModuleDerived.quasicoherentProperty P.scheme
       (((DerivedCategory.singleFunctor P.scheme.Modules 0).obj
-        (P.isProjectiveBundle.twist (-((n : ℤ) + 1))))⟦(n : ℤ)⟧) := sorry
+        (Scheme.ProjectiveBundle.tautologicalNegativeTwist P.hom
+          (standardModule Y n) P.isProjectiveBundle (n + 1)))⟦(n : ℤ)⟧) := sorry
 
-/-- The relative dualizing candidate `𝒪(-n-1)[n]` on relative projective `n`-space. -/
+/-- The relative dualizing candidate `𝒪(-n-1)[n]` on relative projective `n`-space,
+using natural tensor powers of the local-Hom dual of its actual tautological quotient module. -/
 noncomputable def relativeDualizingObject (P : ProjectiveSpaceOver Y n) :
     Scheme.DerivedQCoh P.scheme :=
   ⟨((DerivedCategory.singleFunctor P.scheme.Modules 0).obj
-      (P.isProjectiveBundle.twist (-((n : ℤ) + 1))))⟦(n : ℤ)⟧,
+      (Scheme.ProjectiveBundle.tautologicalNegativeTwist P.hom
+          (standardModule Y n) P.isProjectiveBundle (n + 1)))⟦(n : ℤ)⟧,
     relativeDualizingObject_mem P⟩
 
 /-- The underlying derived module of the relative-projective-space dualizing object is
@@ -106,7 +139,8 @@ noncomputable def relativeDualizingObject (P : ProjectiveSpaceOver Y n) :
 theorem relativeDualizingObject_obj (P : ProjectiveSpaceOver Y n) :
     (relativeDualizingObject P).obj =
       ((DerivedCategory.singleFunctor P.scheme.Modules 0).obj
-        (P.isProjectiveBundle.twist (-((n : ℤ) + 1))))⟦(n : ℤ)⟧ := sorry
+        (Scheme.ProjectiveBundle.tautologicalNegativeTwist P.hom
+          (standardModule Y n) P.isProjectiveBundle (n + 1)))⟦(n : ℤ)⟧ := rfl
 
 /-- For the standard free rank-`n + 1` module, the projective-bundle relative dualizing
 object is isomorphic to `𝒪(-n-1)[n]`. -/

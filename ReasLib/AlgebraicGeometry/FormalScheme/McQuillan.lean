@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
@@ -77,6 +71,15 @@ def ofSpfOnSpace (A : TopCommRingCat.{u}) (hA : IsWeaklyAdmissibleRing A)
     {T : Type u} [TopologicalSpace T]
     (e : T ≃ₜ AlgebraicGeometry.FormalSpectrum.OpenPrime (A : Type u)) : FormalScheme.{u} :=
   ⟨spfOnSpace A hA e, spfOnSpace_local_affine A hA e⟩
+
+/-- The formal spectrum of a weakly admissible ring, on the canonical open prime space. -/
+def ofSpf (A : TopCommRingCat.{u}) (hA : IsWeaklyAdmissibleRing A) : FormalScheme.{u} :=
+  ofSpfOnSpace A hA (Homeomorph.refl _)
+
+/-- The underlying locally topologically ringed space is the canonical weak formal spectrum. -/
+theorem ofSpf_toLocallyTopologicallyRingedSpace (A : TopCommRingCat.{u})
+    (hA : IsWeaklyAdmissibleRing A) :
+    (ofSpf A hA).toLocallyTopologicallyRingedSpace = spf A hA := rfl
 
 /-- Morphisms of weak formal schemes are the morphisms in their full subcategory. -/
 abbrev Hom (X Y : FormalScheme.{u}) := X ⟶ Y

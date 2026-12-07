@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
@@ -67,14 +61,18 @@ def Algebra.RelativeDual.normalizationToSource
             (Algebra.RelativeDualizingModule.of A B' B h_quasiFiniteAB h_openB ⊗[B]
               Algebra.RelativeDualizingModule.of B (B ⊗[B'] C') C h_quasiFiniteBC
                 (Algebra.RelativeDual.baseChange_isOpenImmersion B' B C' C h_openB h_openC)))
-      map_add' := sorry
+      map_add' := by
+        intro x y
+        exact (_root_.TensorProduct.lift _).map_add x y
       map_smul' := sorry }
   { toFun :=
       _root_.TensorProduct.lift
         { toFun := innerMap
           map_add' := sorry
           map_smul' := sorry }
-    map_add' := sorry
+    map_add' := by
+      intro x y
+      exact (_root_.TensorProduct.lift (R := C') _).map_add x y
     map_smul' := sorry }
 
 /-- The forward normalization comparison sends a pure tensor to the two
@@ -96,8 +94,20 @@ theorem Algebra.RelativeDual.normalizationToSource_tmul
     (c : C) (g : Module.Dual B' C') (f : Module.Dual A B') :
     Algebra.RelativeDual.normalizationToSource A B B' C C' h_quasiFiniteAB
         h_quasiFiniteBC h_openB h_openC (c ⊗ₜ (g ⊗ₜ f)) =
-      TensorProduct.tmul B (f ⊗ₜ[B'] (1 : B))
-        (Module.Dual.baseChange B g ⊗ₜ[(B ⊗[B'] C')] c) := sorry
+      @TensorProduct.tmul B _
+        (Algebra.RelativeDualizingModule.of A B' B h_quasiFiniteAB h_openB)
+        (Algebra.RelativeDualizingModule.of B (B ⊗[B'] C') C h_quasiFiniteBC
+          (Algebra.RelativeDual.baseChange_isOpenImmersion B' B C' C h_openB h_openC))
+        _ _ _
+        (Algebra.RelativeDual.relativeDualizingBaseModule B (B ⊗[B'] C') C
+          h_quasiFiniteBC
+          (Algebra.RelativeDual.baseChange_isOpenImmersion B' B C' C h_openB h_openC))
+        ((f ⊗ₜ[B'] (1 : B)) :
+          Algebra.RelativeDualizingModule.of A B' B h_quasiFiniteAB h_openB)
+        ((Module.Dual.baseChange B g ⊗ₜ[(B ⊗[B'] C')] c) :
+          Algebra.RelativeDualizingModule.of B (B ⊗[B'] C') C h_quasiFiniteBC
+            (Algebra.RelativeDual.baseChange_isOpenImmersion B' B C' C h_openB h_openC)) := by
+  rfl
 
 /-- The forward normalization comparison is bijective. Finiteness over the
 Noetherian finite model supplies finite presentation, while the open immersion
@@ -167,7 +177,10 @@ theorem Algebra.RelativeDual.sourceToNormalization_normalizationToSource
     Algebra.RelativeDual.sourceToNormalization A B B' C C' h_quasiFiniteAB
         h_quasiFiniteBC h_openB h_openC
         (Algebra.RelativeDual.normalizationToSource A B B' C C' h_quasiFiniteAB
-          h_quasiFiniteBC h_openB h_openC x) = x := sorry
+          h_quasiFiniteBC h_openB h_openC x) = x := by
+  exact Function.leftInverse_invFun
+    (Algebra.RelativeDual.normalizationToSource_bijective A B B' C C'
+      h_quasiFiniteAB h_quasiFiniteBC h_openB h_openC).1 x
 
 /-- Composition of relative linear duals along a tower `A → B → C`. -/
 def Algebra.RelativeDual.comp
@@ -184,7 +197,9 @@ theorem Algebra.RelativeDual.comp_zero_right
     [CommRing A] [CommRing B] [CommRing C]
     [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C]
     (g : Module.Dual B C) :
-    Algebra.RelativeDual.comp A B C g 0 = 0 := sorry
+    Algebra.RelativeDual.comp A B C g 0 = 0 := by
+  ext x
+  rfl
 
 /-- Composition with a fixed second relative dual preserves addition. -/
 theorem Algebra.RelativeDual.comp_add_right
@@ -193,7 +208,9 @@ theorem Algebra.RelativeDual.comp_add_right
     [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C]
     (g : Module.Dual B C) (f₁ f₂ : Module.Dual A B) :
     Algebra.RelativeDual.comp A B C g (f₁ + f₂) =
-      Algebra.RelativeDual.comp A B C g f₁ + Algebra.RelativeDual.comp A B C g f₂ := sorry
+      Algebra.RelativeDual.comp A B C g f₁ + Algebra.RelativeDual.comp A B C g f₂ := by
+  ext x
+  rfl
 
 /-- Additive composition with a fixed element of the second relative dual. -/
 def Algebra.RelativeDual.compAddHom
@@ -211,7 +228,9 @@ theorem Algebra.RelativeDual.compAddHom_zero
     (A : Type u) (B : Type v) (C : Type w)
     [CommRing A] [CommRing B] [CommRing C]
     [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C] :
-    Algebra.RelativeDual.compAddHom A B C 0 = 0 := sorry
+    Algebra.RelativeDual.compAddHom A B C 0 = 0 := by
+  ext f x
+  exact f.map_zero
 
 /-- The additive composition homomorphism preserves addition in its second-dual input. -/
 theorem Algebra.RelativeDual.compAddHom_add
@@ -221,7 +240,9 @@ theorem Algebra.RelativeDual.compAddHom_add
     (g₁ g₂ : Module.Dual B C) :
     Algebra.RelativeDual.compAddHom A B C (g₁ + g₂) =
       Algebra.RelativeDual.compAddHom A B C g₁ +
-        Algebra.RelativeDual.compAddHom A B C g₂ := sorry
+        Algebra.RelativeDual.compAddHom A B C g₂ := by
+  ext f x
+  exact f.map_add (g₁ x) (g₂ x)
 
 /-- Composition of relative duals as a map additive in both inputs. -/
 def Algebra.RelativeDual.compBiadditive
@@ -240,7 +261,9 @@ theorem Algebra.RelativeDual.compBiadditive_balance
     [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C]
     (b : B) (g : Module.Dual B C) (f : Module.Dual A B) :
     Algebra.RelativeDual.compBiadditive A B C (b • g) f =
-      Algebra.RelativeDual.compBiadditive A B C g (b • f) := sorry
+      Algebra.RelativeDual.compBiadditive A B C g (b • f) := by
+  ext x
+  rfl
 
 /-- The additive map induced by composition on the tensor product is linear over
 the top ring. -/
@@ -252,7 +275,14 @@ theorem Algebra.RelativeDual.compTensor_smul
     TensorProduct.liftAddHom (Algebra.RelativeDual.compBiadditive A B C)
         (Algebra.RelativeDual.compBiadditive_balance A B C) (c • x) =
       c • TensorProduct.liftAddHom (Algebra.RelativeDual.compBiadditive A B C)
-        (Algebra.RelativeDual.compBiadditive_balance A B C) x := sorry
+        (Algebra.RelativeDual.compBiadditive_balance A B C) x := by
+  induction x using TensorProduct.induction_on with
+  | zero => simp
+  | tmul g f =>
+      rw [TensorProduct.smul_tmul']
+      simp only [TensorProduct.liftAddHom_tmul]
+      rfl
+  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
 
 /-- The `C`-linear map on relative duals induced by composition
 `Module.Dual A B × Module.Dual B C → Module.Dual A C`. -/
@@ -285,7 +315,8 @@ theorem Algebra.RelativeDual.transitivityMap_tmul
     [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C]
     [Algebra C D] (d : D) (g : Module.Dual B C) (f : Module.Dual A B) :
     Algebra.RelativeDual.transitivityMap A B C D (d ⊗ₜ (g ⊗ₜ f)) =
-      d ⊗ₜ Algebra.RelativeDual.comp A B C g f := sorry
+      d ⊗ₜ Algebra.RelativeDual.comp A B C g f := by
+  rfl
 
 /-- The symmetry from a left scalar extension to the right-oriented tensor model,
 linear for the extension-ring action on the target's right factor. -/
@@ -296,14 +327,21 @@ def Algebra.RelativeDual.scalarExtensionComm
     S ⊗[R] M →ₗ[S] M ⊗[R] S where
   toFun := _root_.TensorProduct.comm R S M
   map_add' := (_root_.TensorProduct.comm R S M).map_add
-  map_smul' := sorry
+  map_smul' := by
+    intro s x
+    change (_root_.TensorProduct.comm R S M) (s • x) =
+      (_root_.TensorProduct.comm R S M)
+        (s • ((_root_.TensorProduct.comm R S M).symm
+          ((_root_.TensorProduct.comm R S M) x)))
+    rw [LinearEquiv.symm_apply_apply]
 
 /-- The scalar-extension symmetry exchanges the two factors of a pure tensor. -/
 theorem Algebra.RelativeDual.scalarExtensionComm_tmul
     (R : Type u) (S : Type v) (M : Type w)
     [CommRing R] [CommRing S] [Algebra R S]
     [AddCommGroup M] [Module R M] (s : S) (m : M) :
-    Algebra.RelativeDual.scalarExtensionComm R S M (s ⊗ₜ m) = m ⊗ₜ s := sorry
+    Algebra.RelativeDual.scalarExtensionComm R S M (s ⊗ₜ m) = m ⊗ₜ s := by
+  rfl
 
 /-- The transitivity map from the tensor product of chosen relative dualizing
 modules for `A → B` and `B → C` to the chosen relative dualizing module for
@@ -353,4 +391,13 @@ theorem Algebra.RelativeDualizingModule.transitivityMapOf_apply_normalizationToS
         h_quasiFiniteAB h_quasiFiniteBC h_openB h_openC
         (Algebra.RelativeDual.normalizationToSource A B B' C C' h_quasiFiniteAB
           h_quasiFiniteBC h_openB h_openC (c ⊗ₜ (g ⊗ₜ f))) =
-      Algebra.RelativeDual.comp A B' C' g f ⊗ₜ[C'] c := sorry
+      Algebra.RelativeDual.comp A B' C' g f ⊗ₜ[C'] c := by
+  change Algebra.RelativeDual.scalarExtensionComm C' C (Module.Dual A C')
+    (Algebra.RelativeDual.transitivityMap A B' C' C
+      (Algebra.RelativeDual.sourceToNormalization A B B' C C'
+        h_quasiFiniteAB h_quasiFiniteBC h_openB h_openC
+        (Algebra.RelativeDual.normalizationToSource A B B' C C'
+          h_quasiFiniteAB h_quasiFiniteBC h_openB h_openC (c ⊗ₜ (g ⊗ₜ f))))) = _
+  rw [Algebra.RelativeDual.sourceToNormalization_normalizationToSource,
+    Algebra.RelativeDual.transitivityMap_tmul,
+    Algebra.RelativeDual.scalarExtensionComm_tmul]

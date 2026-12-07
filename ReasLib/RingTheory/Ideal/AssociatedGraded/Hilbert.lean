@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.HopkinsLevitzki
@@ -38,14 +32,17 @@ Hilbert--Samuel `φ`-value. -/
 theorem piece_length_eq_phi (I : Ideal R) (M : Type v)
     [AddCommGroup M] [Module R M] (n : ℕ) :
     Module.length (R ⧸ I) (piece I M n) =
-      Ideal.hilbertSamuelPhi I M n := sorry
+      Ideal.hilbertSamuelPhi I M n := by
+  rw [← Module.length_eq_of_surjective (R := R ⧸ I) Ideal.Quotient.mk_surjective]
+  exact (internalPieceEquiv I M n).length_eq.symm
 
 /-- Every associated graded quotient piece of a finite module over a
 Noetherian ring is finite over `R ⧸ I`. -/
 @[stacks 00K8 "associated-graded piece finiteness"]
 theorem piece_finite (I : Ideal R) (M : Type v)
     [AddCommGroup M] [Module R M] [IsNoetherianRing R] [Module.Finite R M] (n : ℕ) :
-    Module.Finite (R ⧸ I) (piece I M n) := sorry
+    Module.Finite (R ⧸ I) (piece I M n) := by
+  exact Module.Finite.of_restrictScalars_finite R (R ⧸ I) (piece I M n)
 
 /-- The length function of the associated graded pieces, extended by zero to
 negative integer degrees. -/
@@ -61,14 +58,17 @@ negative degree. -/
 @[stacks 00K8 "associated-graded negative Hilbert value"]
 theorem intGradeLength_eq_zero_of_neg (I : Ideal R) (M : Type v)
     [AddCommGroup M] [Module R M] {n : ℤ} (hn : n < 0) :
-    intGradeLength I M n = 0 := sorry
+    intGradeLength I M n = 0 := by
+  simp [intGradeLength, not_le.mpr hn]
 
 /-- The associated graded Hilbert function agrees with `φ` in every
 nonnegative degree. -/
 @[stacks 00K8 "associated-graded Hilbert value"]
 theorem intGradeLength_eq_phi_of_nonneg (I : Ideal R) (M : Type v)
     [AddCommGroup M] [Module R M] {n : ℤ} (hn : 0 ≤ n) :
-    intGradeLength I M n = Ideal.hilbertSamuelPhi I M n.toNat := sorry
+    intGradeLength I M n = Ideal.hilbertSamuelPhi I M n.toNat := by
+  simp only [intGradeLength, if_pos hn]
+  exact piece_length_eq_phi I M n.toNat
 
 /-- The associated graded Hilbert function and the Hilbert--Samuel
 `φ`-function agree eventually on `ℤ`. -/
@@ -76,7 +76,9 @@ theorem intGradeLength_eq_phi_of_nonneg (I : Ideal R) (M : Type v)
 theorem intGradeLength_eventuallyEq_phi (I : Ideal R) (M : Type v)
     [AddCommGroup M] [Module R M] :
     (fun n : ℤ ↦ ((intGradeLength I M n).toNat : ℚ)) =ᶠ[atTop]
-      fun n : ℤ ↦ ((Ideal.hilbertSamuelPhi I M n.toNat).toNat : ℚ) := sorry
+      fun n : ℤ ↦ ((Ideal.hilbertSamuelPhi I M n.toNat).toNat : ℚ) := by
+  filter_upwards [Filter.eventually_ge_atTop (0 : ℤ)] with n hn
+  rw [intGradeLength_eq_phi_of_nonneg I M hn]
 
 /-- For a finite module over a Noetherian ring with Artinian quotient, the
 associated graded Hilbert function is a numerical polynomial. -/

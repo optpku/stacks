@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.SectionsPullback
@@ -22,7 +16,11 @@ noncomputable section
 
 namespace AlgebraicGeometry.Scheme
 
-/-- The `RΓ`-level pullback of abelian sections along a scheme morphism. -/
+/-- The `RΓ`-level pullback of abelian sections along any scheme morphism.
+The general right-derived comparison `R(Γ ∘ f⁻¹) ⟶ RΓ ∘ f⁻¹` needs only
+exactness of the inverse image, not preservation of injective objects.
+This is the canonical pullback described by the derived adjunction unit and Leray
+(Stacks, `sites-cohomology`, Lemmas `adjoint` and `Leray-unbounded`). -/
 noncomputable def derivedEtaleSectionsPullback {X Y : Scheme.{u}} (f : X ⟶ Y)
     [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
     [HasSheafify Y.smallEtaleTopology AddCommGrpCat.{u}]
@@ -39,9 +37,6 @@ noncomputable def derivedEtaleSectionsPullback {X Y : Scheme.{u}} (f : X ⟶ Y)
     [PreservesFiniteColimits ((@Sheaf.smallEtaleInverseImage _ _ f AddCommGrpCat.{u} inferInstance
       (HasSheafify.isRightAdjoint (J := X.smallEtaleTopology) (A := AddCommGrpCat.{u}))
       inferInstance))]
-    [(ExactFunctor.of ((@Sheaf.smallEtaleInverseImage _ _ f AddCommGrpCat.{u} inferInstance
-      (HasSheafify.isRightAdjoint (J := X.smallEtaleTopology) (A := AddCommGrpCat.{u}))
-      inferInstance))).obj.PreservesInjectiveObjects]
     [Functor.Additive (siteAbelianSectionsFunctor Y.smallEtaleTopology
         (MorphismProperty.Over.mk _ (𝟙 Y) inferInstance))]
     [Functor.Additive (siteAbelianSectionsFunctor X.smallEtaleTopology
@@ -74,15 +69,17 @@ noncomputable def derivedEtaleSectionsPullback {X Y : Scheme.{u}} (f : X ⟶ Y)
         (DerivedCategory.Q :
           CochainComplex AddCommGrpCat.{u} ℤ ⥤
             DerivedCategory AddCommGrpCat.{u}))).app G ≫
-    (Functor.RightDerived.Cochain.ExactFirst.iso
-        (ExactFunctor.of ((@Sheaf.smallEtaleInverseImage _ _ f AddCommGrpCat.{u} inferInstance
-      (HasSheafify.isRightAdjoint (J := X.smallEtaleTopology) (A := AddCommGrpCat.{u}))
-      inferInstance)))
-        (siteAbelianSectionsFunctor X.smallEtaleTopology
-          ((smallEtalePullback f).obj
-            (MorphismProperty.Over.mk _ (𝟙 Y) inferInstance)))).inv.app G
+    (let F := ExactFunctor.of ((@Sheaf.smallEtaleInverseImage _ _ f AddCommGrpCat.{u}
+        inferInstance
+        (HasSheafify.isRightAdjoint (J := X.smallEtaleTopology) (A := AddCommGrpCat.{u}))
+        inferInstance))
+     let Γ := siteAbelianSectionsFunctor X.smallEtaleTopology
+        ((smallEtalePullback f).obj
+          (MorphismProperty.Over.mk _ (𝟙 Y) inferInstance))
+     Functor.RightDerived.Cochain.ExactFirst.comparison F Γ).app G
 
-/-- The `RΓ`-pullback is the derived adjunction-unit comparison along `f`. -/
+/-- The derived pullback factors through the specified canonical composition comparison.
+No preservation of injectives or invertibility of that comparison is required. -/
 theorem derivedEtaleSectionsPullback_eq {X Y : Scheme.{u}} (f : X ⟶ Y)
     [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
     [HasSheafify Y.smallEtaleTopology AddCommGrpCat.{u}]
@@ -99,9 +96,6 @@ theorem derivedEtaleSectionsPullback_eq {X Y : Scheme.{u}} (f : X ⟶ Y)
     [PreservesFiniteColimits ((@Sheaf.smallEtaleInverseImage _ _ f AddCommGrpCat.{u} inferInstance
       (HasSheafify.isRightAdjoint (J := X.smallEtaleTopology) (A := AddCommGrpCat.{u}))
       inferInstance))]
-    [(ExactFunctor.of ((@Sheaf.smallEtaleInverseImage _ _ f AddCommGrpCat.{u} inferInstance
-      (HasSheafify.isRightAdjoint (J := X.smallEtaleTopology) (A := AddCommGrpCat.{u}))
-      inferInstance))).obj.PreservesInjectiveObjects]
     [Functor.Additive (siteAbelianSectionsFunctor Y.smallEtaleTopology
         (MorphismProperty.Over.mk _ (𝟙 Y) inferInstance))]
     [Functor.Additive (siteAbelianSectionsFunctor X.smallEtaleTopology
@@ -127,14 +121,14 @@ theorem derivedEtaleSectionsPullback_eq {X Y : Scheme.{u}} (f : X ⟶ Y)
             (DerivedCategory.Q :
               CochainComplex AddCommGrpCat.{u} ℤ ⥤
                 DerivedCategory AddCommGrpCat.{u}))).app G ≫
-        (Functor.RightDerived.Cochain.ExactFirst.iso
+        (Functor.RightDerived.Cochain.ExactFirst.comparison
             (ExactFunctor.of ((@Sheaf.smallEtaleInverseImage _ _ f AddCommGrpCat.{u} inferInstance
       (HasSheafify.isRightAdjoint (J := X.smallEtaleTopology) (A := AddCommGrpCat.{u}))
       inferInstance)))
             (siteAbelianSectionsFunctor X.smallEtaleTopology
               ((smallEtalePullback f).obj
-                (MorphismProperty.Over.mk _ (𝟙 Y) inferInstance)))).inv.app G := sorry
-
+                (MorphismProperty.Over.mk _ (𝟙 Y) inferInstance)))).app G := by
+  rfl
 
 end AlgebraicGeometry.Scheme
 

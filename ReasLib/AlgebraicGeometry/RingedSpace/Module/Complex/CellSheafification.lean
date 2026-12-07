@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.Algebra.Category.ModuleCat.Presheaf.CellReplacement
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CellReplacement
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Colimits
@@ -45,8 +39,8 @@ def modelDifferential (n : ℤ) : modelTerm K n ⟶ modelTerm K (n + 1) :=
   (PresheafOfModules.sheafification (𝟙 X.ringCatSheaf.obj)).map ((presheafModel K).d n (n + 1))
 
 theorem modelDifferential_sq (n : ℤ) :
-    modelDifferential K n ≫ modelDifferential K (n + 1) = 0 := by
-  sorry
+    modelDifferential K n ≫ modelDifferential K (n + 1) = 0 :=
+  SheafOfModules.CellReplacement.modelDifferential_sq K n
 
 /-- The actual global sheaf complex underlying the replacement. -/
 def model : CochainComplex X.Modules ℤ :=
@@ -60,12 +54,12 @@ def augmentationTerm (n : ℤ) : modelTerm K n ⟶ K.X n :=
 
 def augmentation : model K ⟶ K where
   f := augmentationTerm K
-  comm' := by sorry
+  comm' := (SheafOfModules.CellReplacement.augmentation K).comm'
 
 /-- Exact sheafification carries the actual presheaf cell-resolution
 augmentation to a quasi-isomorphism of sheaf complexes. -/
-theorem augmentation_quasiIso : QuasiIso (augmentation K) := by
-  sorry
+theorem augmentation_quasiIso : QuasiIso (augmentation K) :=
+  SheafOfModules.CellReplacement.augmentation_quasiIso K
 
 /-- The adjunction recovers exactly the specified original presheaf map. -/
 theorem augmentationTerm_adjoint (n : ℤ) :

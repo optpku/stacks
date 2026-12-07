@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Augmented.Composition.Pointwise
@@ -40,21 +34,22 @@ variable {U : S ⥤ A} {V : A ⥤ S}
 comonad endofunctor `V ⋙ U`. -/
 @[simp, stacks 08NC "degree of the simplicial resolution of an adjunction"]
 theorem obj (adj : U ⊣ V) (n : ℕ) :
-    adj.toComonad.simplicialResolution.obj (op ⦋n⦌) = (V ⋙ U) ⁺⦋n⦌ := sorry
+    (Comonad.simplicialResolution.stacks adj.toComonad).obj (op ⦋n⦌) =
+      (V ⋙ U) ⁺⦋n⦌ := sorry
 
 /-- The faces of the adjunction resolution insert the adjunction counit. -/
 @[simp, stacks 08NC "faces of the simplicial resolution of an adjunction"]
 theorem face (adj : U ⊣ V) {n : ℕ} (i : Fin (n + 2)) :
-    adj.toComonad.simplicialResolution.δ i =
-      IteratedEndofunctor.face adj.counit n i := sorry
+    (Comonad.simplicialResolution.stacks adj.toComonad).δ i =
+      IteratedEndofunctor.face adj.counit n i.rev := sorry
 
 /-- The degeneracies of the adjunction resolution insert the comultiplication induced by the
 adjunction unit. -/
 @[simp, stacks 08NC "degeneracies of the simplicial resolution of an adjunction"]
 theorem degeneracy (adj : U ⊣ V) {n : ℕ} (i : Fin (n + 1)) :
-    adj.toComonad.simplicialResolution.σ i =
+    (Comonad.simplicialResolution.stacks adj.toComonad).σ i =
       IteratedEndofunctor.degeneracy
-        (Functor.whiskerRight (Functor.whiskerLeft V adj.unit) U) n i := sorry
+        (Functor.whiskerRight (Functor.whiskerLeft V adj.unit) U) n i.rev := sorry
 
 /-- The degree-zero component of the adjunction-resolution augmentation is the adjunction
 counit. -/

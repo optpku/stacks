@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialSet.DeltaOne.Endpoint
@@ -39,7 +33,8 @@ namespace max
 @[stacks 019O "pointwise maximum on interval simplices is monotone"]
 theorem monotone (m : SimplexCategoryᵒᵖ)
     (z : ((Δ[1] : SSet.{u}) ⊗ Δ[1]).obj m) :
-    Monotone (fun k => max (asOrderHom z.1 k) (asOrderHom z.2 k)) := sorry
+    Monotone (fun k => max (asOrderHom z.1 k) (asOrderHom z.2 k)) := by
+  exact (asOrderHom z.1).monotone.max (asOrderHom z.2).monotone
 
 /-- The degreewise pointwise-maximum operation on simplices of `Δ[1]`. -/
 @[stacks 019O "degreewise pointwise maximum on the simplicial interval"]
@@ -56,7 +51,9 @@ namespace app
 @[stacks 019O "naturality of pointwise maximum on the simplicial interval"]
 theorem naturality {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
     ((Δ[1] : SSet.{u}) ⊗ Δ[1]).map f ≫ SSet.deltaOne.max.app n =
-      SSet.deltaOne.max.app m ≫ (Δ[1] : SSet.{u}).map f := sorry
+      SSet.deltaOne.max.app m ≫ (Δ[1] : SSet.{u}).map f := by
+  ext : 1
+  rfl
 
 end app
 
@@ -76,17 +73,36 @@ theorem app_apply (m : SimplexCategoryᵒᵖ)
     (z : ((Δ[1] : SSet.{u}) ⊗ Δ[1]).obj m)
     (k : Fin (m.unop.len + 1)) :
     asOrderHom (SSet.deltaOne.max.map.app m z) k =
-      max (asOrderHom z.1 k) (asOrderHom z.2 k) := sorry
+      max (asOrderHom z.1 k) (asOrderHom z.2 k) := by
+  rfl
 
 /-- At time zero, pointwise maximum is the identity of `Δ[1]`. -/
 @[reassoc, stacks 019O "pointwise maximum at the zero endpoint"]
 theorem ι₀_comp :
-    ι₀ ≫ SSet.deltaOne.max.map = 𝟙 (Δ[1] : SSet.{u}) := sorry
+    ι₀ ≫ SSet.deltaOne.max.map = 𝟙 (Δ[1] : SSet.{u}) := by
+  ext m : 2
+  apply TypeCat.Fun.ext
+  funext z
+  apply ULift.ext
+  apply SimplexCategory.Hom.ext
+  apply OrderHom.ext
+  funext k
+  change max (asOrderHom z k) 0 = asOrderHom z k
+  exact max_eq_left (Fin.zero_le _)
 
 /-- At time one, pointwise maximum is the constant-one endomorphism of `Δ[1]`. -/
 @[reassoc, stacks 019O "pointwise maximum at the one endpoint"]
 theorem ι₁_comp :
-    ι₁ ≫ SSet.deltaOne.max.map = SSet.deltaOne.const (1 : Fin 2) := sorry
+    ι₁ ≫ SSet.deltaOne.max.map = SSet.deltaOne.const (1 : Fin 2) := by
+  ext m : 2
+  apply TypeCat.Fun.ext
+  funext z
+  apply ULift.ext
+  apply SimplexCategory.Hom.ext
+  apply OrderHom.ext
+  funext k
+  change max (asOrderHom z k) 1 = 1
+  exact max_eq_right (Fin.le_last _)
 
 end map
 
@@ -98,7 +114,8 @@ namespace min
 @[stacks 019O "pointwise minimum on interval simplices is monotone"]
 theorem monotone (m : SimplexCategoryᵒᵖ)
     (z : ((Δ[1] : SSet.{u}) ⊗ Δ[1]).obj m) :
-    Monotone (fun k => min (asOrderHom z.1 k) (asOrderHom z.2 k)) := sorry
+    Monotone (fun k => min (asOrderHom z.1 k) (asOrderHom z.2 k)) := by
+  exact (asOrderHom z.1).monotone.min (asOrderHom z.2).monotone
 
 /-- The degreewise pointwise-minimum operation on simplices of `Δ[1]`. -/
 @[stacks 019O "degreewise pointwise minimum on the simplicial interval"]
@@ -115,7 +132,9 @@ namespace app
 @[stacks 019O "naturality of pointwise minimum on the simplicial interval"]
 theorem naturality {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
     ((Δ[1] : SSet.{u}) ⊗ Δ[1]).map f ≫ SSet.deltaOne.min.app n =
-      SSet.deltaOne.min.app m ≫ (Δ[1] : SSet.{u}).map f := sorry
+      SSet.deltaOne.min.app m ≫ (Δ[1] : SSet.{u}).map f := by
+  ext : 1
+  rfl
 
 end app
 
@@ -135,17 +154,36 @@ theorem app_apply (m : SimplexCategoryᵒᵖ)
     (z : ((Δ[1] : SSet.{u}) ⊗ Δ[1]).obj m)
     (k : Fin (m.unop.len + 1)) :
     asOrderHom (SSet.deltaOne.min.map.app m z) k =
-      min (asOrderHom z.1 k) (asOrderHom z.2 k) := sorry
+      min (asOrderHom z.1 k) (asOrderHom z.2 k) := by
+  rfl
 
 /-- At time zero, pointwise minimum is the constant-zero endomorphism of `Δ[1]`. -/
 @[reassoc, stacks 019O "pointwise minimum at the zero endpoint"]
 theorem ι₀_comp :
-    ι₀ ≫ SSet.deltaOne.min.map = SSet.deltaOne.const (0 : Fin 2) := sorry
+    ι₀ ≫ SSet.deltaOne.min.map = SSet.deltaOne.const (0 : Fin 2) := by
+  ext m : 2
+  apply TypeCat.Fun.ext
+  funext z
+  apply ULift.ext
+  apply SimplexCategory.Hom.ext
+  apply OrderHom.ext
+  funext k
+  change min (asOrderHom z k) 0 = 0
+  exact min_eq_right (Fin.zero_le _)
 
 /-- At time one, pointwise minimum is the identity of `Δ[1]`. -/
 @[reassoc, stacks 019O "pointwise minimum at the one endpoint"]
 theorem ι₁_comp :
-    ι₁ ≫ SSet.deltaOne.min.map = 𝟙 (Δ[1] : SSet.{u}) := sorry
+    ι₁ ≫ SSet.deltaOne.min.map = 𝟙 (Δ[1] : SSet.{u}) := by
+  ext m : 2
+  apply TypeCat.Fun.ext
+  funext z
+  apply ULift.ext
+  apply SimplexCategory.Hom.ext
+  apply OrderHom.ext
+  funext k
+  change min (asOrderHom z k) 1 = asOrderHom z k
+  exact min_eq_left (Fin.le_last _)
 
 end map
 

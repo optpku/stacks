@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Proetale.ChosenPresentation.SmallToBig
@@ -58,12 +52,60 @@ theorem identity_isMorphismOfSites :
     IsMorphismOfSites (smallTopology X S) (bigTopology X S)
       (relocalizationFunctor (𝟙 S)) := sorry
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Sheaf pullback along identity-base relocalization preserves finite limits. -/
 theorem identity_sheafPullback_preservesFiniteLimits
     [UnivLE.{max u v, w}]
     [HasWeakSheafify (bigTopology X S) (Type w)] :
     PreservesFiniteLimits
-      (lowerShriek (𝟙 S)) := sorry
+      (lowerShriek (𝟙 S)) := by
+  let F := relocalizationFunctor (𝟙 S)
+  letI := relocalizationFunctor_isContinuous (𝟙 S)
+  letI := relocalizationFunctor_op_hasLeftKanExtension (𝟙 S)
+  letI := relocalizationFunctor_op_hasPointwiseLeftKanExtension (𝟙 S)
+  letI := (smallTerminalObjectIsTerminal X S).hasTerminal
+  letI := smallSiteHasPullbacks X S
+  letI : HasFiniteLimits (smallSite X S) :=
+    hasFiniteLimits_of_hasTerminal_and_pullbacks
+  letI := smallInclusion_preservesFiniteLimits X S
+  letI : PreservesFiniteLimits F :=
+    preservesFiniteLimits_of_natIso (relocalizationFunctor_id_iso X S).symm
+  letI : RepresentablyFlat F := flat_of_preservesFiniteLimits F
+  -- Evaluate the left Kan extension as a filtered colimit. This works at
+  -- every coefficient universe containing the site universes.
+  letI : PreservesFiniteLimits (F.op.lan :
+      ((smallSite X S)ᵒᵖ ⥤ Type w) ⥤ (bigSite X S)ᵒᵖ ⥤ Type w) := by
+    apply preservesFiniteLimits_of_preservesFiniteLimitsOfSize.{0}
+    intro J _ _
+    apply preservesLimitsOfShape_of_evaluation (F.op.lan :
+      ((smallSite X S)ᵒᵖ ⥤ Type w) ⥤ (bigSite X S)ᵒᵖ ⥤ Type w) J
+    intro U
+    letI : IsFiltered (CostructuredArrow F.op U) :=
+      IsFiltered.of_equivalence (structuredArrowOpEquivalence F U.unop)
+    let e : F.op.lan ⋙ (evaluation _ (Type w)).obj U ≅
+        (Functor.whiskeringLeft _ _ (Type w)).obj
+          (CostructuredArrow.proj F.op U) ⋙ colim :=
+      NatIso.ofComponents (fun P ↦ IsColimit.coconePointUniqueUpToIso
+        (Functor.isPointwiseLeftKanExtensionLeftKanExtensionUnit F.op P U)
+        (colimit.isColimit _)) (by
+          intro P Q φ
+          apply (Functor.isPointwiseLeftKanExtensionLeftKanExtensionUnit F.op P U).hom_ext
+          intro A
+          have h := fun (R : (smallSite X S)ᵒᵖ ⥤ Type w) ↦
+            IsColimit.comp_coconePointUniqueUpToIso_hom
+            (Functor.isPointwiseLeftKanExtensionLeftKanExtensionUnit F.op R U)
+            (colimit.isColimit _) A
+          have hφ := congr_app (F.op.lanUnit.naturality φ) A.left
+          dsimp at h hφ ⊢
+          simp only [Category.assoc] at h ⊢
+          simp only [Functor.lan, Functor.lanUnit] at hφ ⊢
+          rw [reassoc_of% h, NatTrans.naturality_assoc, ← reassoc_of% hφ, h,
+            ι_colimMap, Functor.whiskerLeft_app]
+          rfl)
+    exact preservesLimitsOfShape_of_natIso e.symm
+  exact Functor.sheafPullbackConstruction.preservesFiniteLimits F (Type w)
+    (smallTopology X S) (bigTopology X S)
 
 /-- The geometric morphism from the chosen big pro-étale slice topos to the
 small pro-étale topos induced by the inclusion of sites. -/

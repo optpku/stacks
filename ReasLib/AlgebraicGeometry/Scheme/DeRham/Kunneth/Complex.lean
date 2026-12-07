@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.Embedding.Functor
@@ -141,6 +135,6 @@ theorem operatorDeRhamIso_hom (a : X ⟶ S) :
       (embeddingUpNat.mapAppIso
         (Scheme.Hom.FiniteOrderDifferentialOperatorCat.toCoefficientModules a)
         (operatorComplex a)).hom ≫
-        (embeddingUpNat.extendFunctor _).map (operatorDeRhamIsoNat a).hom := sorry
+        (embeddingUpNat.extendFunctor _).map (operatorDeRhamIsoNat a).hom := rfl
 
 end AlgebraicGeometry.Scheme.DeRham.Kunneth

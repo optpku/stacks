@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -90,7 +84,10 @@ scheme-morphism property is stable under composition. -/
 instance etaleLocal_isStableUnderComposition {S : Scheme.{u}}
     (P : MorphismProperty Scheme.{u}) [IsEtaleLocalAtSourceAndTarget P]
     [P.IsStableUnderComposition] :
-    (etaleLocal P : MorphismProperty (AlgebraicSpace S)).IsStableUnderComposition := sorry
+    (etaleLocal P : MorphismProperty (AlgebraicSpace S)).IsStableUnderComposition := by
+  constructor
+  intro X Y Z f g hf hg
+  exact etaleLocal.comp hf hg
 
 /-- The lift of a scheme-morphism property `P` that is étale local on the target
 to a morphism of algebraic spaces over `S`: every represented pullback along an
@@ -111,7 +108,7 @@ theorem etaleLocalOnTarget_iff {S : Scheme.{u}} {P : MorphismProperty Scheme.{u}
       ∀ {V W : Over S} (b : yoneda.obj V ⟶ Y.functorOfPoints)
         (fst : yoneda.obj W ⟶ X.functorOfPoints) (snd : W ⟶ V),
         (over (@AlgebraicGeometry.Etale)).presheaf b →
-          IsPullback fst (yoneda.map snd) f b → P snd.left := sorry
+          IsPullback fst (yoneda.map snd) f b → P snd.left := Iff.rfl
 
 namespace etaleLocalOnTarget
 
@@ -123,7 +120,7 @@ theorem of {S : Scheme.{u}} {P : MorphismProperty Scheme.{u}}
       (fst : yoneda.obj W ⟶ X.functorOfPoints) (snd : W ⟶ V),
       (over (@AlgebraicGeometry.Etale)).presheaf b →
         IsPullback fst (yoneda.map snd) f b → P snd.left) :
-    etaleLocalOnTarget P f := sorry
+    etaleLocalOnTarget P f := h
 
 /-- Under `etaleLocalOnTarget P f`, every étale-on-target represented pullback of
 `f` has property `P` on the projection. -/
@@ -132,7 +129,7 @@ theorem spec {S : Scheme.{u}} {P : MorphismProperty Scheme.{u}}
     ∀ {V W : Over S} (b : yoneda.obj V ⟶ Y.functorOfPoints)
       (fst : yoneda.obj W ⟶ X.functorOfPoints) (snd : W ⟶ V),
       (over (@AlgebraicGeometry.Etale)).presheaf b →
-        IsPullback fst (yoneda.map snd) f b → P snd.left := sorry
+        IsPullback fst (yoneda.map snd) f b → P snd.left := h
 
 /-- An étale-on-target represented pullback of a morphism with the lift of `P`
 has property `P` on the projection. -/
@@ -141,7 +138,7 @@ theorem apply {S : Scheme.{u}} {P : MorphismProperty Scheme.{u}}
     {V W : Over S} (b : yoneda.obj V ⟶ Y.functorOfPoints)
     (fst : yoneda.obj W ⟶ X.functorOfPoints) (snd : W ⟶ V)
     (hb : (over (@AlgebraicGeometry.Etale)).presheaf b)
-    (hpb : IsPullback fst (yoneda.map snd) f b) : P snd.left := sorry
+    (hpb : IsPullback fst (yoneda.map snd) f b) : P snd.left := h b fst snd hb hpb
 
 /-- For an isomorphism-invariant property `P` and a representable morphism, the
 étale-on-target lift of `P` is equivalent to `P` holding on the chosen
@@ -151,7 +148,26 @@ theorem iff_property_snd {S : Scheme.{u}} {P : MorphismProperty Scheme.{u}}
     (hf : yoneda.relativelyRepresentable f) :
     etaleLocalOnTarget P f ↔
       ∀ {V : Over S} (b : yoneda.obj V ⟶ Y.functorOfPoints),
-        (over (@AlgebraicGeometry.Etale)).presheaf b → P (hf.snd b).left := sorry
+        (over (@AlgebraicGeometry.Etale)).presheaf b → P (hf.snd b).left := by
+  constructor
+  · intro h V b hb
+    exact h b (hf.fst b) (hf.snd b) hb (hf.isPullback b)
+  · intro h V W b fst snd hb hpb
+    let e := hpb.isoIsPullback _ _ (hf.isPullback b)
+    let e' : W ⟶ hf.pullback b := yoneda.preimage e.hom
+    have he : yoneda.map e' = e.hom := yoneda.map_preimage _
+    haveI : IsIso (yoneda.map e') := by rw [he]; infer_instance
+    haveI : IsIso e' := isIso_of_reflects_iso e' yoneda
+    haveI : IsIso e'.left := inferInstanceAs (IsIso ((Over.forget S).map e'))
+    have hs : e' ≫ hf.snd b = snd := by
+      apply yoneda.map_injective
+      simpa only [Functor.map_comp, he] using
+        hpb.isoIsPullback_hom_snd _ _ (hf.isPullback b)
+    have hp : P (e'.left ≫ (hf.snd b).left) :=
+      (P.cancel_left_of_respectsIso e'.left (hf.snd b).left).mpr (h b hb)
+    have hs_left := congrArg Over.Hom.left hs
+    rw [← hs_left]
+    exact hp
 
 /-- There is an étale morphism from a scheme to the target which is étale-locally
 surjective, together with a represented pullback whose projection has property
@@ -173,7 +189,7 @@ theorem existsSurjectivePullback_iff {S : Scheme.{u}}
         (fst : yoneda.obj W ⟶ X.functorOfPoints) (snd : W ⟶ V),
         (over (@AlgebraicGeometry.Etale)).presheaf b ∧
           Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) b ∧
-            IsPullback fst (yoneda.map snd) f b ∧ P snd.left := sorry
+            IsPullback fst (yoneda.map snd) f b ∧ P snd.left := Iff.rfl
 
 namespace existsSurjectivePullback
 
@@ -186,7 +202,8 @@ theorem of {S : Scheme.{u}} {P : MorphismProperty Scheme.{u}}
     (hb : (over (@AlgebraicGeometry.Etale)).presheaf b)
     (hs : Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) b)
     (hpb : IsPullback fst (yoneda.map snd) f b) (hP : P snd.left) :
-    existsSurjectivePullback P f := sorry
+    existsSurjectivePullback P f := by
+  exact ⟨V, W, b, fst, snd, hb, hs, hpb, hP⟩
 
 /-- A morphism satisfying `existsSurjectivePullback P f` admits a surjective
 étale scheme pullback whose projection has property `P`. -/
@@ -196,7 +213,7 @@ theorem spec {S : Scheme.{u}} {P : MorphismProperty Scheme.{u}}
       (fst : yoneda.obj W ⟶ X.functorOfPoints) (snd : W ⟶ V),
       (over (@AlgebraicGeometry.Etale)).presheaf b ∧
         Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) b ∧
-          IsPullback fst (yoneda.map snd) f b ∧ P snd.left := sorry
+          IsPullback fst (yoneda.map snd) f b ∧ P snd.left := h
 
 end existsSurjectivePullback
 

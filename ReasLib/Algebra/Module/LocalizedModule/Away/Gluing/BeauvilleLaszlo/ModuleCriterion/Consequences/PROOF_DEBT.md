@@ -1,0 +1,15 @@
+# Module Beauville-Laszlo consequences proof-unit manifest
+
+The completion-tensor and finite-torsion maps are explicit data. The following theorem bodies are
+exactly `:= sorry`.
+
+1. `completionFPowerTorsionToCompletionTensor_injective_iff`
+2. `isBeauvilleLaszloGlueableAlong_principalAdicCompletion_iff_injective_fPowerTorsionToCompletionTensor`
+3. `not_glueable_along_principalAdicCompletion_of_nonzero_completionTensor_kernel`
+4. `isBeauvilleLaszloGlueableAlong_principalAdicCompletion_of_injective_fTorsionToAdicCompletion`
+5. `fTorsionToAdicCompletion_injective_iff_torsion_inf_principalPowers_eq_bot`
+6. `isBeauvilleLaszloGlueableAlong_of_torOne_localizedTarget_isZero`
+7. `torOne_extension_isTorsion'_powers_iff_torOne_localizedTarget_isZero`
+8. `isBeauvilleLaszloGlueableAlong_of_flat_module`
+9. `isBeauvilleLaszloGlueableAlong_of_flat_extension`
+10. `isBeauvilleLaszloGlueableAlong_principalAdicCompletion_of_isNoetherianRing`

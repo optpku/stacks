@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedLocalization.Lift
@@ -28,21 +22,21 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 variable [HasDerivedCategory (GradedObject ℤ C)]
 variable (h_inverts :
-  _root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.Inverts C)
+  _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.Inverts C)
 
 namespace Plus.AssociatedGraded
 
 /-- The bounded-below homotopy-to-derived associated-graded functor. -/
 @[stacks 05S6 "bounded-below finite filtered associated-graded functor"]
 noncomputable def homotopy :
-    HomotopyCategory.Plus (FilteredObject.Finite.category C) ⥤
+    HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C) ⥤
       DerivedCategory.Plus (GradedObject ℤ C) :=
-  (FilteredObject.Finite.AssociatedGraded.functor C).mapHomotopyCategoryPlus ⋙
+  (DecreasingFilteredObject.Finite.AssociatedGraded.functor C).mapHomotopyCategoryPlus ⋙
     DerivedCategory.Plus.Qh
 
 /-- The inversion condition for the bounded-below associated-graded functor. -/
@@ -69,14 +63,14 @@ noncomputable def facIso (h : Inverts C) :
 @[stacks 05S6 "canonical bounded-below finite filtered associated-graded functor"]
 noncomputable abbrev canonicalLift :
     Plus.canonicalCategory C ⥤ DerivedCategory.Plus (GradedObject ℤ C) :=
-  lift C (_root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.inverts C)
+  lift C (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.inverts C)
     (inverts C)
 
 /-- The factorization isomorphism for the canonical bounded-below associated-graded lift. -/
 @[stacks 05S6 "canonical bounded-below finite filtered associated-graded functor"]
 noncomputable abbrev canonicalFacIso :
     Plus.Quotient.canonicalFunctor C ⋙ canonicalLift C ≅ homotopy C :=
-  facIso C (_root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.inverts C)
+  facIso C (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.inverts C)
     (inverts C)
 
 end Plus.AssociatedGraded
@@ -86,9 +80,9 @@ namespace Minus.AssociatedGraded
 /-- The bounded-above homotopy-to-derived associated-graded functor. -/
 @[stacks 05S6 "bounded-above finite filtered associated-graded functor"]
 noncomputable def homotopy :
-    HomotopyCategory.Minus (FilteredObject.Finite.category C) ⥤
+    HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C) ⥤
       DerivedCategory.Minus (GradedObject ℤ C) :=
-  (FilteredObject.Finite.AssociatedGraded.functor C).mapHomotopyCategoryMinus ⋙
+  (DecreasingFilteredObject.Finite.AssociatedGraded.functor C).mapHomotopyCategoryMinus ⋙
     DerivedCategory.Minus.Qh (GradedObject ℤ C)
 
 /-- The inversion condition for the bounded-above associated-graded functor. -/
@@ -115,14 +109,14 @@ noncomputable def facIso (h : Inverts C) :
 @[stacks 05S6 "canonical bounded-above finite filtered associated-graded functor"]
 noncomputable abbrev canonicalLift :
     Minus.canonicalCategory C ⥤ DerivedCategory.Minus (GradedObject ℤ C) :=
-  lift C (_root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.inverts C)
+  lift C (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.inverts C)
     (inverts C)
 
 /-- The factorization isomorphism for the canonical bounded-above associated-graded lift. -/
 @[stacks 05S6 "canonical bounded-above finite filtered associated-graded functor"]
 noncomputable abbrev canonicalFacIso :
     Minus.Quotient.canonicalFunctor C ⋙ canonicalLift C ≅ homotopy C :=
-  facIso C (_root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.inverts C)
+  facIso C (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.inverts C)
     (inverts C)
 
 end Minus.AssociatedGraded
@@ -132,9 +126,9 @@ namespace Bounded.AssociatedGraded
 /-- The bounded homotopy-to-derived associated-graded functor. -/
 @[stacks 05S6 "bounded finite filtered associated-graded functor"]
 noncomputable def homotopy :
-    HomotopyCategory.Bounded (FilteredObject.Finite.category C) ⥤
+    HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C) ⥤
       DerivedCategory.Bounded (GradedObject ℤ C) :=
-  (FilteredObject.Finite.AssociatedGraded.functor C).mapHomotopyCategoryBounded ⋙
+  (DecreasingFilteredObject.Finite.AssociatedGraded.functor C).mapHomotopyCategoryBounded ⋙
     DerivedCategory.Bounded.Qh (GradedObject ℤ C)
 
 /-- The inversion condition for the bounded associated-graded functor. -/
@@ -161,16 +155,16 @@ noncomputable def facIso (h : Inverts C) :
 @[stacks 05S6 "canonical finite filtered associated-graded functor"]
 noncomputable abbrev canonicalLift :
     Bounded.canonicalCategory C ⥤ DerivedCategory.Bounded (GradedObject ℤ C) :=
-  lift C (_root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.inverts C)
+  lift C (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.inverts C)
     (inverts C)
 
 /-- The factorization isomorphism for the canonical bounded associated-graded lift. -/
 @[stacks 05S6 "canonical finite filtered associated-graded functor"]
 noncomputable abbrev canonicalFacIso :
     Bounded.Quotient.canonicalFunctor C ⋙ canonicalLift C ≅ homotopy C :=
-  facIso C (_root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.inverts C)
+  facIso C (_root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.inverts C)
     (inverts C)
 
 end Bounded.AssociatedGraded
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

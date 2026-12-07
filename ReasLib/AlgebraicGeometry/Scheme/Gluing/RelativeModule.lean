@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
@@ -37,30 +31,58 @@ variable (𝓕_U : X_U.Modules) (𝓕_V : X_V.Modules) (𝓕 : X.Modules)
 variable (i_V : (f ⁻¹ᵁ V).toScheme ≅ X_V)
 variable {U : S.Opens} (hVU : V ≤ U)
 variable (i_U : (f ⁻¹ᵁ U).toScheme ≅ X_U)
-variable (sourceIdentification :
-  (pullback ρ).obj 𝓕_U ≅
-    (pullback i_V.inv).obj
-      (((pullback i_U.hom).obj 𝓕_U).restrict (X.homOfLE (f.preimage_mono hVU))))
-variable (thetaURestrict :
-  (pullback i_V.inv).obj
-      (((pullback i_U.hom).obj 𝓕_U).restrict (X.homOfLE (f.preimage_mono hVU))) ⟶
-    (pullback i_V.inv).obj (𝓕.restrict (f ⁻¹ᵁ V).ι))
-variable (thetaV :
-  𝓕_V ≅ (pullback i_V.inv).obj (𝓕.restrict (f ⁻¹ᵁ V).ι))
+variable (hρ : i_V.inv ≫ X.homOfLE (f.preimage_mono hVU) ≫ i_U.hom = ρ)
+variable (thetaU : (pullback i_U.hom).obj 𝓕_U ≅ 𝓕.restrict (f ⁻¹ᵁ U).ι)
+variable (thetaV : (pullback i_V.hom).obj 𝓕_V ≅ 𝓕.restrict (f ⁻¹ᵁ V).ι)
 
-/-- After identifying the pullback of the module over the larger open with its restriction to the
-smaller open, the relative gluing comparison is the restriction comparison followed by the inverse
-local identification over the smaller open. -/
+/-- The source identification induced by the geometric transition equality. -/
+def relativeGlueingSourceIdentification :
+    (pullback ρ).obj 𝓕_U ≅
+      (pullback i_V.inv).obj
+        (((pullback i_U.hom).obj 𝓕_U).restrict (X.homOfLE (f.preimage_mono hVU))) :=
+  ((pullbackCongr hρ.symm).app 𝓕_U) ≪≫
+    ((pullbackComp i_V.inv
+      (X.homOfLE (f.preimage_mono hVU) ≫ i_U.hom)).app 𝓕_U).symm ≪≫
+      (pullback i_V.inv).mapIso
+        (((pullbackComp (X.homOfLE (f.preimage_mono hVU)) i_U.hom).app 𝓕_U).symm) ≪≫
+        (pullback i_V.inv).mapIso
+          (((restrictFunctorIsoPullback
+            (X.homOfLE (f.preimage_mono hVU))).app ((pullback i_U.hom).obj 𝓕_U)).symm)
+
+/-- The actual restriction of `thetaU`, transported to the smaller local scheme. -/
+def relativeGlueingThetaURestriction :
+    (pullback i_V.inv).obj
+        (((pullback i_U.hom).obj 𝓕_U).restrict (X.homOfLE (f.preimage_mono hVU))) ≅
+      (pullback i_V.inv).obj (𝓕.restrict (f ⁻¹ᵁ V).ι) :=
+  (pullback i_V.inv).mapIso
+    ((restrictFunctor (X.homOfLE (f.preimage_mono hVU))).mapIso thetaU ≪≫
+      ((restrictFunctorComp (X.homOfLE (f.preimage_mono hVU))
+        (f ⁻¹ᵁ U).ι).app 𝓕).symm ≪≫
+      (restrictFunctorCongr (X.homOfLE_ι (f.preimage_mono hVU))).app 𝓕)
+
+/-- Reorient `thetaV` by the inverse of the smaller local scheme isomorphism. -/
+def relativeGlueingThetaV :
+    𝓕_V ≅ (pullback i_V.inv).obj (𝓕.restrict (f ⁻¹ᵁ V).ι) :=
+  (((pullbackId X_V).app 𝓕_V).symm ≪≫
+      ((pullbackCongr i_V.inv_hom_id).app 𝓕_V).symm ≪≫
+        ((pullbackComp i_V.inv i_V.hom).app 𝓕_V).symm) ≪≫
+    (pullback i_V.inv).mapIso thetaV
+
+/-- The canonical relative gluing comparison: the source identification induced by `hρ`,
+the restriction of `thetaU`, and the inverse identification induced by `thetaV`. -/
 @[stacks 01LJ]
 def relativeGlueingComparison : (pullback ρ).obj 𝓕_U ⟶ 𝓕_V :=
-  sourceIdentification.hom ≫ thetaURestrict ≫ thetaV.inv
+  (relativeGlueingSourceIdentification f ρ 𝓕_U i_V hVU i_U hρ).hom ≫
+    (relativeGlueingThetaURestriction f 𝓕_U 𝓕 i_V hVU i_U thetaU).hom ≫
+      (relativeGlueingThetaV f 𝓕_V 𝓕 i_V thetaV).inv
 
-/-- The relative gluing comparison unfolds to its three displayed factors. -/
+/-- The relative gluing comparison unfolds to its three canonical factors. -/
 @[stacks 01LJ]
 theorem relativeGlueingComparison_def :
-    relativeGlueingComparison f ρ 𝓕_U 𝓕_V 𝓕 i_V hVU i_U sourceIdentification thetaURestrict
-        thetaV =
-      sourceIdentification.hom ≫ thetaURestrict ≫ thetaV.inv := rfl
+    relativeGlueingComparison f ρ 𝓕_U 𝓕_V 𝓕 i_V hVU i_U hρ thetaU thetaV =
+      (relativeGlueingSourceIdentification f ρ 𝓕_U i_V hVU i_U hρ).hom ≫
+        (relativeGlueingThetaURestriction f 𝓕_U 𝓕 i_V hVU i_U thetaU).hom ≫
+          (relativeGlueingThetaV f 𝓕_V 𝓕 i_V thetaV).inv := rfl
 
 end
 

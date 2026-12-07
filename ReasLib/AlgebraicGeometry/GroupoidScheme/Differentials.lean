@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -157,9 +151,8 @@ def conormalComparisonIso {S : Scheme.{u}} (G : GroupoidScheme S) :
     (Scheme.Modules.pullback G.s.left).obj (Scheme.Hom.conormalSheaf G.e.left) ≅
       Ω[G.t.left.toShHom] :=
   (Scheme.Modules.pullback G.s.left).mapIso
-    (@asIso _ _ _ _ (Scheme.Hom.Conormal.Differentials.map G.e.left G.t.left)
-      (Scheme.Hom.Conormal.Differentials.map_isIso_of_section G.t.left G.e.left
-        (by simpa using congrArg Over.Hom.left G.identity_target))) ≪≫
+    (Scheme.Hom.Conormal.Differentials.sectionMapIso G.t.left G.e.left
+      (by simpa using congrArg Over.Hom.left G.identity_target)) ≪≫
     identityRestrictionIso G ≪≫ (translationIso G).symm
 
 /-- The isomorphism has the specified canonical comparison as its forward map. -/

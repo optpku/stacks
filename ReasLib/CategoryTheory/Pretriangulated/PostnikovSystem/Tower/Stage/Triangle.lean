@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.PostnikovSystem.Tower.Stage.Basic
@@ -39,67 +33,76 @@ def triangle (n : ℕ) : Tower D ⥤ Triangle D :=
 /-- Stage-triangle evaluation returns the object-level stage triangle of the tower. -/
 @[simp, stacks 0D8Z]
 theorem triangle_obj (n : ℕ) (T : Tower D) :
-    (triangle D n).obj T = T.triangle n := sorry
+    (triangle D n).obj T = T.triangle n := rfl
 
 /-- Stage-triangle evaluation maps a tower morphism by its canonical triangle morphism. -/
 @[simp, stacks 0D8Z]
 theorem triangle_map (n : ℕ) {T T' : Tower D} (f : T ⟶ T') :
-    (triangle D n).map f = Hom.triangleMorphism f n := sorry
+    (triangle D n).map f = Hom.triangleMorphism f n := by
+  rfl
 
 /-- The first component of a mapped stage triangle is the next auxiliary-object map. -/
 @[simp, stacks 0D8Z]
 theorem triangle_map_hom₁ (n : ℕ) {T T' : Tower D} (f : T ⟶ T') :
-    ((triangle D n).map f).hom₁ = f.yMap (n + 1) := sorry
+    ((triangle D n).map f).hom₁ = f.yMap (n + 1) := rfl
 
 /-- The second component of a mapped stage triangle is the next row-object map. -/
 @[simp, stacks 0D8Z]
 theorem triangle_map_hom₂ (n : ℕ) {T T' : Tower D} (f : T ⟶ T') :
-    ((triangle D n).map f).hom₂ = f.xMap (n + 1) := sorry
+    ((triangle D n).map f).hom₂ = f.xMap (n + 1) := rfl
 
 /-- The third component of a mapped stage triangle is the current auxiliary-object map. -/
 @[simp, stacks 0D8Z]
 theorem triangle_map_hom₃ (n : ℕ) {T T' : Tower D} (f : T ⟶ T') :
-    ((triangle D n).map f).hom₃ = f.yMap n := sorry
+    ((triangle D n).map f).hom₃ = f.yMap n := rfl
 
 variable (D) in
 /-- The first projection of the stage-triangle functor is next auxiliary-object evaluation. -/
 @[stacks 0D8Z]
 theorem triangle_comp_π₁ (n : ℕ) :
-    triangle D n ⋙ Triangle.π₁ = aux D (n + 1) := sorry
+    triangle D n ⋙ Triangle.π₁ = aux D (n + 1) := by
+  rfl
 
 variable (D) in
 /-- The second projection of the stage-triangle functor is next row-object evaluation. -/
 @[stacks 0D8Z]
 theorem triangle_comp_π₂ (n : ℕ) :
-    triangle D n ⋙ Triangle.π₂ = row D (n + 1) := sorry
+    triangle D n ⋙ Triangle.π₂ = row D (n + 1) := by
+  rfl
 
 variable (D) in
 /-- The third projection of the stage-triangle functor is current auxiliary-object evaluation. -/
 @[stacks 0D8Z]
 theorem triangle_comp_π₃ (n : ℕ) :
-    triangle D n ⋙ Triangle.π₃ = aux D n := sorry
+    triangle D n ⋙ Triangle.π₃ = aux D n := by
+  rfl
 
 variable (D) in
 /-- The first structural map of the stage-triangle functor is the auxiliary-to-row comparison. -/
 @[stacks 0D8Z]
 theorem triangle_toX (n : ℕ) :
-    Functor.whiskerLeft (triangle D n) Triangle.π₁Toπ₂ = toX D (n + 1) := sorry
+    Functor.whiskerLeft (triangle D n) Triangle.π₁Toπ₂ = toX D (n + 1) := by
+  rfl
 
 variable (D) in
 /-- The second structural map of the stage-triangle functor is `toNext`. -/
 @[stacks 0D8Z]
 theorem triangle_toNext (n : ℕ) :
-    Functor.whiskerLeft (triangle D n) Triangle.π₂Toπ₃ = toNext D n := sorry
+    Functor.whiskerLeft (triangle D n) Triangle.π₂Toπ₃ = toNext D n := by
+  rfl
 
 variable (D) in
 /-- The third structural map of the stage-triangle functor is `connecting`. -/
 @[stacks 0D8Z]
 theorem triangle_connecting (n : ℕ) :
-    Functor.whiskerLeft (triangle D n) Triangle.π₃Toπ₁ = connecting D n := sorry
+    Functor.whiskerLeft (triangle D n) Triangle.π₃Toπ₁ = connecting D n := by
+  rfl
 
 /-- Every triangle selected by stage evaluation is distinguished. -/
 @[stacks 0D8Z "distinguished stage triangle of a sequential Postnikov tower"]
 theorem triangle_obj_distinguished (n : ℕ) (T : Tower D) :
-    (triangle D n).obj T ∈ distTriang D := sorry
+    (triangle D n).obj T ∈ distTriang D := by
+  rw [triangle_obj]
+  exact triangle_distinguished T n
 
 end CategoryTheory.PostnikovSystem.Tower.Stage

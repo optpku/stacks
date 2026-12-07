@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Base
@@ -129,7 +123,6 @@ def mapObject (s : S ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p))))
   ideal := A.ideal
   gamma := A.gamma
   thickening_compatible := A.thickening_compatible
-  isThickening := A.isThickening
   inclusion_isThickening := A.inclusion_isThickening
   ideal_eq_ker := A.ideal_eq_ker
   source_comm := mapObject_source_comm f base zeroFiberMap zeroFiber_comm h_comm A

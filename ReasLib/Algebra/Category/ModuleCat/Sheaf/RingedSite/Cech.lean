@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Generator
@@ -44,10 +38,6 @@ namespace SheafOfModules.RingedSite
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 
-/-- Forgetting the sheaf condition preserves the preadditive structure on module sheaves. -/
-noncomputable instance forget_additive (𝒪 : Sheaf J RingCat) :
-    (SheafOfModules.forget 𝒪).Additive := sorry
-
 /- The identity object of `Over U` is terminal, hence its opposite is initial. -/
 
 /-- The canonical initial object used to view every presheaf module on `C` as a presheaf of
@@ -78,13 +68,27 @@ abbrev cechComplex
       CochainComplex (ModuleCat.{w} (𝒪.obj.obj (op U))) ℕ :=
   sectionsOnOver 𝒪 U ⋙ cechComplexFunctor family
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The ringed-site module Cech complex is additive in its coefficient module.  This is the
 canonical support instance used by ringed-space specializations and their totalizations. -/
 @[stacks 00ZY "additivity of the ringed-site module Cech complex"]
 noncomputable instance cechComplex_additive
     (𝒪 : Sheaf J RingCat) (U : C)
     [HasFiniteProducts (Over U)] {ι : Type w} (family : ι → Over U) :
-    (cechComplex 𝒪 U family).Additive := sorry
+    (cechComplex 𝒪 U family).Additive where
+  map_add {M N} f g := by
+    ext n : 1
+    let E := (FormalCoproduct.mk _ family).cech.obj (op (SimplexCategory.mk n))
+    change Limits.Pi.map (fun i : E.I ↦
+        ((sectionsOnOver 𝒪 U).map (f + g)).app (op (E.obj i))) =
+      Limits.Pi.map (fun i : E.I ↦
+        ((sectionsOnOver 𝒪 U).map f).app (op (E.obj i))) +
+      Limits.Pi.map (fun i : E.I ↦
+        ((sectionsOnOver 𝒪 U).map g).app (op (E.obj i)))
+    apply Limits.Pi.hom_ext
+    intro i
+    simp only [Preadditive.add_comp, Limits.Pi.map_π]
+    rfl
 
 /-- The degree-`p` Čech cohomology object of a presheaf of `𝒪`-modules on a ringed site. -/
 @[stacks 01EI "ringed-site module Cech cohomology"]
@@ -164,7 +168,7 @@ noncomputable abbrev freeChain :
 /-- The degree-`n` term of `freeChain` is the coproduct of its free representable intersection
 summands. -/
 theorem freeChain_degree (n : ℕ) :
-    (freeChain 𝒪 U family).X n = ∐ fun i : Index U family n ↦ freeSummand 𝒪 U family n i := sorry
+    (freeChain 𝒪 U family).X n = ∐ fun i : Index U family n ↦ freeSummand 𝒪 U family n i := rfl
 
 /-- The cochain-complex functor represented by the free Čech chain complex. -/
 @[stacks 01EL "represented Hom complex of a ringed-site Cech family"]
@@ -198,7 +202,7 @@ canonically the same additive group. -/
 theorem freeYonedaTarget_eq (F : PresheafOfModules.{u} 𝒪.obj)
     (n : ℕ) (i : Index U family n) :
     AddCommGrpCat.of (F.obj (op (intersection U family n i))) =
-      additiveSummand 𝒪 U family F n i := sorry
+      additiveSummand 𝒪 U family F n i := rfl
 
 /-- The canonical identification used as the target of the free Yoneda comparison. -/
 noncomputable abbrev freeYonedaTargetIso (F : PresheafOfModules.{u} 𝒪.obj)
@@ -207,6 +211,7 @@ noncomputable abbrev freeYonedaTargetIso (F : PresheafOfModules.{u} 𝒪.obj)
       additiveSummand 𝒪 U family F n i :=
   eqToIso (freeYonedaTarget_eq 𝒪 U family F n i)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The free-Yoneda comparison on one intersection summand. -/
 @[stacks 01EL "free-Yoneda Cech component"]
 noncomputable def degreeComponent (F : PresheafOfModules.{u} 𝒪.obj)
@@ -217,7 +222,15 @@ noncomputable def degreeComponent (F : PresheafOfModules.{u} 𝒪.obj)
       additiveSummand 𝒪 U family F n i := fun α ↦ PresheafOfModules.freeYonedaEquiv
           (Sigma.ι (fun j : Index U family n ↦ freeSummand 𝒪 U family n j) i ≫
             eqToHom (freeChain_degree 𝒪 U family n).symm ≫ α)
-  let hmap : f 0 = 0 ∧ ∀ α β, f (α + β) = f α + f β := sorry
+  let hmap : f 0 = 0 ∧ ∀ α β, f (α + β) = f α + f β := by
+    constructor
+    · dsimp [f]
+      simp only [comp_zero]
+      rfl
+    · intro α β
+      dsimp [f]
+      simp only [Preadditive.comp_add]
+      rfl
   AddCommGrpCat.ofHom { toFun := f, map_zero' := hmap.1, map_add' := hmap.2 } ≫
     (freeYonedaTargetIso 𝒪 U family F n i).hom
 
@@ -225,7 +238,7 @@ noncomputable def degreeComponent (F : PresheafOfModules.{u} 𝒪.obj)
 section modules. -/
 theorem moduleComplex_degree (F : PresheafOfModules.{u} 𝒪.obj) (n : ℕ) :
     ((cechComplex 𝒪 U family).obj F).X n =
-      ∏ᶜ fun i : Index U family n ↦ moduleSummand 𝒪 U family F n i := sorry
+      ∏ᶜ fun i : Index U family n ↦ moduleSummand 𝒪 U family F n i := rfl
 
 /-- Forgetting coefficients identifies the degree-`n` Čech term with the product of its
 underlying additive section groups. -/
@@ -247,6 +260,68 @@ noncomputable def degreeComparison (F : PresheafOfModules.{u} 𝒪.obj) (n : ℕ
   Pi.lift (fun i : Index U family n ↦ degreeComponent 𝒪 U family F n i) ≫
     (additiveDegreeIso 𝒪 U family F n).hom
 
+/-- Assemble intersection sections into a morphism out of the free Čech term, using the
+coproduct universal property and the inverse free-Yoneda map on each summand. -/
+noncomputable def degreeProductInvFun (F : PresheafOfModules.{u} 𝒪.obj) (n : ℕ)
+    (x : (∏ᶜ fun i : Index U family n ↦ additiveSummand 𝒪 U family F n i :
+      AddCommGrpCat.{u})) :
+    (freeChain 𝒪 U family).X n ⟶ F :=
+  eqToHom (freeChain_degree 𝒪 U family n) ≫
+    Sigma.desc fun i : Index U family n ↦
+      PresheafOfModules.freeYonedaEquiv.symm
+        ((freeYonedaTargetIso 𝒪 U family F n i).inv (Pi.π (fun i : Index U family n ↦ additiveSummand 𝒪 U family F n i) i x))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The free-Yoneda product comparison with its explicit coproduct inverse. -/
+noncomputable def degreeProductEquiv (F : PresheafOfModules.{u} 𝒪.obj) (n : ℕ) :
+    ((freeChain 𝒪 U family).X n ⟶ F) ≃+
+      (∏ᶜ fun i : Index U family n ↦ additiveSummand 𝒪 U family F n i :
+        AddCommGrpCat.{u}) where
+  toFun := Pi.lift (fun i : Index U family n ↦ degreeComponent 𝒪 U family F n i)
+  invFun := degreeProductInvFun 𝒪 U family F n
+  left_inv α := by
+    apply (cancel_epi (eqToHom (freeChain_degree 𝒪 U family n).symm)).mp
+    apply Sigma.hom_ext
+    intro i
+    apply PresheafOfModules.freeYonedaEquiv.injective
+    dsimp [degreeProductInvFun]
+    simp only [Category.id_comp, Sigma.ι_desc]
+    have hπ := ConcreteCategory.congr_hom
+      (Pi.lift_π (fun i : Index U family n ↦ degreeComponent 𝒪 U family F n i) i) α
+    change Pi.π (fun i : Index U family n ↦ additiveSummand 𝒪 U family F n i) i (Pi.lift (fun i : Index U family n ↦
+      degreeComponent 𝒪 U family F n i) α) = _ at hπ
+    erw [hπ]
+    simp [degreeComponent, freeYonedaTargetIso, freeYonedaTarget_eq]
+  right_inv x := by
+    apply Concrete.limit_ext (Discrete.functor
+      (fun i : Index U family n ↦ additiveSummand 𝒪 U family F n i))
+    intro ⟨i⟩
+    change Pi.π (fun i : Index U family n ↦ additiveSummand 𝒪 U family F n i) i
+      (Pi.lift (fun i : Index U family n ↦ degreeComponent 𝒪 U family F n i)
+        (degreeProductInvFun 𝒪 U family F n x)) = _
+    have hπ := ConcreteCategory.congr_hom
+      (Pi.lift_π (fun i : Index U family n ↦ degreeComponent 𝒪 U family F n i) i)
+      (degreeProductInvFun 𝒪 U family F n x)
+    change Pi.π (fun i : Index U family n ↦ additiveSummand 𝒪 U family F n i) i
+      (Pi.lift (fun i : Index U family n ↦ degreeComponent 𝒪 U family F n i)
+        (degreeProductInvFun 𝒪 U family F n x)) = _ at hπ
+    erw [hπ]
+    dsimp [degreeComponent, degreeProductInvFun]
+    simp [freeYonedaTarget_eq]
+    rfl
+  map_add' α β := (Pi.lift (fun i : Index U family n ↦
+    degreeComponent 𝒪 U family F n i)).hom.map_add α β
+
+/-- The degreewise comparison isomorphism, with inverse given by assembling the intersection
+sections after applying `additiveDegreeIso.inv`. -/
+noncomputable def degreeComparisonIso (F : PresheafOfModules.{u} 𝒪.obj) (n : ℕ) :
+    ((homFunctor 𝒪 U family).obj F).X n ≅ ((additiveComplex 𝒪 U family).obj F).X n :=
+  (degreeProductEquiv 𝒪 U family F n).toAddCommGrpIso ≪≫ additiveDegreeIso 𝒪 U family F n
+
+@[simp]
+theorem degreeComparisonIso_hom (F : PresheafOfModules.{u} 𝒪.obj) (n : ℕ) :
+    (degreeComparisonIso 𝒪 U family F n).hom = degreeComparison 𝒪 U family F n := rfl
+
 /-- The comparison on one coefficient presheaf, with differential compatibility separated as a
 proof field from the explicit free-Yoneda maps. -/
 noncomputable def homComparisonApp (F : PresheafOfModules.{u} 𝒪.obj) :
@@ -265,22 +340,40 @@ noncomputable def homComparison :
 /-- The comparison is given in degree `n` by the product of the free-Yoneda component maps. -/
 @[simp]
 theorem homComparison_f (F : PresheafOfModules.{u} 𝒪.obj) (n : ℕ) :
-    ((homComparison 𝒪 U family).app F).f n = degreeComparison 𝒪 U family F n := sorry
+    ((homComparison 𝒪 U family).app F).f n = degreeComparison 𝒪 U family F n := rfl
+
+/-- The represented morphism complex from the free Čech chain complex is naturally isomorphic to
+the underlying additive Čech complex. Both directions are constructed degreewise. -/
+@[stacks 01EL "morphism complex from the Cech chain complex computes Cech cochains"]
+noncomputable abbrev homComparisonIso :
+    homFunctor 𝒪 U family ≅ additiveComplex 𝒪 U family :=
+  NatIso.ofComponents
+    (fun F ↦ HomologicalComplex.Hom.isoOfComponents
+      (degreeComparisonIso 𝒪 U family F)
+      (fun i j _ ↦ (homComparisonApp 𝒪 U family F).comm i j))
+    (fun f ↦ (homComparison 𝒪 U family).naturality f)
+
+/-- The explicit comparison isomorphism has the canonical Hom-to-Čech map as its forward map. -/
+@[simp]
+theorem homComparisonIso_hom :
+    (homComparisonIso 𝒪 U family).hom = homComparison 𝒪 U family := rfl
+
+/-- The inverse comparison assembles the projected intersection sections by free Yoneda and
+the coproduct universal property. -/
+@[simp]
+theorem homComparisonIso_inv_f_apply (F : PresheafOfModules.{u} 𝒪.obj) (n : ℕ)
+    (x : ((additiveComplex 𝒪 U family).obj F).X n) :
+    (((homComparisonIso 𝒪 U family).inv.app F).f n) x =
+      degreeProductInvFun 𝒪 U family F n ((additiveDegreeIso 𝒪 U family F n).inv x) := rfl
 
 /-- The canonical morphism-complex comparison is an isomorphism of cochain-complex functors. -/
 @[stacks 01EL "morphism-complex comparison is an isomorphism"]
-theorem homComparison_isIso : IsIso (homComparison 𝒪 U family) := sorry
+theorem homComparison_isIso : IsIso (homComparison 𝒪 U family) :=
+  (homComparisonIso 𝒪 U family).isIso_hom
 
 /-- The reusable typeclass instance for the canonical morphism-complex comparison. -/
 noncomputable instance homComparisonIsIso : IsIso (homComparison 𝒪 U family) :=
   homComparison_isIso 𝒪 U family
-
-/-- The represented morphism complex from the free Čech chain complex is naturally isomorphic to
-the underlying additive Čech complex. -/
-@[stacks 01EL "morphism complex from the Cech chain complex computes Cech cochains"]
-noncomputable abbrev homComparisonIso :
-    homFunctor 𝒪 U family ≅ additiveComplex 𝒪 U family :=
-  asIso (homComparison 𝒪 U family)
 
 end Cech
 

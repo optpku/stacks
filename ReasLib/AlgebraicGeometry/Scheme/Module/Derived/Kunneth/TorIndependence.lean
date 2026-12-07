@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Quasicoherent
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.Monoidal
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Kunneth
 public import ReasLib.AlgebraicGeometry.Scheme.TorIndependence
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Basic
@@ -53,10 +48,32 @@ variable [IsIso (RingedSpace.modulePullbackDerived.compComparison
 variable [(RingedSpace.modulePullbackDerived
   (Limits.pullback.fst a b ≫ a).toShHom).OplaxMonoidal]
 
+set_option maxHeartbeats 2000000 in
 /-- For quasi-compact and quasi-separated Tor-independent morphisms to a common base, the
-canonical derived Künneth morphism is an isomorphism on objects with quasi-coherent cohomology. -/
+canonical derived Künneth morphism is an isomorphism on objects with quasi-coherent cohomology.
+The oplax tensor comparison used by `map` must agree with the canonical good-flat-model
+comparison. Its localization and invertibility certificates are supplied explicitly, rather
+than obtained from the deferred proofs in `opensSiteMonoidal`. No compatibility of the oplax
+unit is needed, since `map` uses only the tensor comparison. -/
 theorem mapIsIso [QuasiCompact a] [QuasiSeparated a]
     [QuasiCompact b] [QuasiSeparated b]
+    [RingedSite.Hom.ModuleDerived.KFlat.TermwiseFlat.IsLocalization.{u, u, u}
+      S.toRingedSpace.sheaf]
+    [Functor.Cochain.HasMappedTensorTotals
+      (RingedSite.Hom.modulePullback.{u} (RingedSpace.opensRingedSiteHom
+        (Limits.pullback.fst a b ≫ a).toShHom))]
+    [Functor.Homotopy.Cochain.TensorComparison.IsInvertible
+      (RingedSite.Hom.modulePullback.{u} (RingedSpace.opensRingedSiteHom
+        (Limits.pullback.fst a b ≫ a).toShHom))]
+    [IsIso (RingedSite.Hom.modulePullbackDerived.GoodModels.comparison.{u, u, u, u, u}
+      (RingedSpace.opensRingedSiteHom (Limits.pullback.fst a b ≫ a).toShHom))]
+    (hTensor : Functor.OplaxMonoidal.δ
+        (RingedSpace.modulePullbackDerived (Limits.pullback.fst a b ≫ a).toShHom) =
+      (RingedSite.Hom.modulePullbackDerived.monoidal.{u, u, u, u, u}
+        (OX := (Limits.pullback a b).toRingedSpace.sheaf)
+        (OY := S.toRingedSpace.sheaf)
+        (RingedSpace.opensRingedSiteHom
+          (Limits.pullback.fst a b ≫ a).toShHom)).toOplaxMonoidal.δ)
     (hTor : Scheme.TorIndependentOver (Over.mk a) (Over.mk b))
     (K : DerivedCategory.CohomologyIn
       (RingedSpace.quasiCoherentModuleProperty X.toRingedSpace))

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Gerbe
@@ -41,9 +35,9 @@ variable (x : U.toGroupoids ⟶ X)
 
 /-- For an algebraic-stack gerbe over an algebraic space with a section, the canonical morphism
 from the trivial-action quotient by the automorphism group of the section is an equivalence. -/
-instance instXCanIsEquivalence [Gerbe π]
+theorem instXCanIsEquivalence [Gerbe π]
     (hx : x ≫ π ≅ 𝟙 U.toGroupoids) :
-    (toBasedFunctor (xCan π x hx)).IsEquivalence := sorry
+    (toBasedFunctor (xCan x)).IsEquivalence := sorry
 
 /-- The automorphism group of a section of an algebraic-stack gerbe is flat over the base
 algebraic space. -/

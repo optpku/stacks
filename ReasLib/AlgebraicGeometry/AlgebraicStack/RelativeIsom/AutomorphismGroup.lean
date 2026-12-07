@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
@@ -44,6 +38,31 @@ namespace AlgebraicGeometry.AlgebraicStack.RelativeIsom
 variable {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
 variable {U : AlgebraicSpace S} (x : U.toGroupoids ⟶ X)
 
+/-- Recovery through presentations preserves composition. -/
+private theorem Implementation.recover_comp {F G H : AlgebraicSpace S}
+    {A B C : GroupoidsOver S} (eA : A ≌ F.toGroupoids)
+    (eB : B ≌ G.toGroupoids) (eC : C ≌ H.toGroupoids)
+    (φ : A ⟶ B) (ψ : B ⟶ C) :
+    toGroupoids.recover eA eC (φ ≫ ψ) =
+      toGroupoids.recover eA eB φ ≫ toGroupoids.recover eB eC ψ := by
+  apply (toGroupoids.InducesHom.iff_recover_eq eA eC _ _).mp
+  rcases toGroupoids.InducesHom.recover eA eB φ with ⟨i⟩
+  rcases toGroupoids.InducesHom.recover eB eC ψ with ⟨j⟩
+  exact ⟨α_ φ ψ eC.hom ≪≫ whiskerLeftIso φ j ≪≫
+    (α_ φ eB.hom (toGroupoids.map (toGroupoids.recover eB eC ψ))).symm ≪≫
+    whiskerRightIso i (toGroupoids.map (toGroupoids.recover eB eC ψ)) ≪≫
+    α_ eA.hom (toGroupoids.map (toGroupoids.recover eA eB φ))
+      (toGroupoids.map (toGroupoids.recover eB eC ψ))⟩
+
+/-- Recovery through a presentation preserves the identity. -/
+private theorem Implementation.recover_id {F : AlgebraicSpace S}
+    {A : GroupoidsOver S} (e : A ≌ F.toGroupoids) :
+    toGroupoids.recover e e (𝟙 A) = 𝟙 F := by
+  apply (toGroupoids.InducesHom.iff_recover_eq e e _ _).mp
+  change Nonempty ((𝟙 A ≫ e.hom) ≅ (e.hom ≫ toGroupoids.map (𝟙 F)))
+  rw [toGroupoids.map_id]
+  exact ⟨Bicategory.leftUnitor e.hom ≪≫ (Bicategory.rightUnitor e.hom).symm⟩
+
 /-- The algebraic space representing `Isom_X(x, x)`. -/
 def autSpace : AlgebraicSpace S :=
   IsRepresentableByAlgebraicSpace.representingSpace (isRepresentableByAlgebraicSpace_relativeAut
@@ -67,10 +86,10 @@ def autOver : Over U :=
   Over.mk (autHom x)
 
 /-- The underlying algebraic space of `autOver x` is `autSpace x`. -/
-theorem autOver_left : (autOver x).left = autSpace x := sorry
+theorem autOver_left : (autOver x).left = autSpace x := by rfl
 
 /-- The structure morphism of `autOver x` is `autHom x`. -/
-theorem autOver_hom : (autOver x).hom = autHom x := sorry
+theorem autOver_hom : (autOver x).hom = autHom x := by rfl
 
 /-- The unit of `Isom_X(x, x)`, recovered from `unitMap`. -/
 def autOneLeft : U ⟶ autSpace x :=
@@ -79,14 +98,19 @@ def autOneLeft : U ⟶ autSpace x :=
 
 /-- The identity section lies over the identity of the base. -/
 private theorem Implementation.autOneHom_w :
-    autOneLeft x ≫ (autOver x).hom = (𝟙_ (Over U)).hom := sorry
+    autOneLeft x ≫ (autOver x).hom = (𝟙_ (Over U)).hom := by
+  change autOneLeft x ≫ autHom x = 𝟙 U
+  rw [autOneLeft, autHom, ← Implementation.recover_comp]
+  exact (toGroupoids.recover.eq_of_isomorphic _ _
+    ⟨unitMap_fst (baseProjection.{u + 1, u, u + 1} X) x⟩).trans
+      (Implementation.recover_id _)
 
 /-- The unit morphism of `autOver x` in `Over U`. -/
 def autOneHom : 𝟙_ (Over U) ⟶ autOver x :=
   Over.homMk (autOneLeft x) (Implementation.autOneHom_w x)
 
 /-- The underlying algebraic-space map of `autOneHom x` is `autOneLeft x`. -/
-theorem autOneHom_left : (autOneHom x).left = autOneLeft x := sorry
+theorem autOneHom_left : (autOneHom x).left = autOneLeft x := by rfl
 
 /-- Inversion of `Isom_X(x, x)`, recovered from `invMap`. -/
 def autInvLeft : autSpace x ⟶ autSpace x :=
@@ -95,14 +119,18 @@ def autInvLeft : autSpace x ⟶ autSpace x :=
 
 /-- Inversion preserves the structure morphism to the base. -/
 private theorem Implementation.autInvHom_w :
-    autInvLeft x ≫ (autOver x).hom = (autOver x).hom := sorry
+    autInvLeft x ≫ (autOver x).hom = (autOver x).hom := by
+  change autInvLeft x ≫ autHom x = autHom x
+  rw [autInvLeft, autHom, ← Implementation.recover_comp]
+  exact toGroupoids.recover.eq_of_isomorphic _ _
+    ⟨invMap_fst (baseProjection.{u + 1, u, u + 1} X) x⟩
 
 /-- The inversion morphism of `autOver x` in `Over U`. -/
 def autInvHom : autOver x ⟶ autOver x :=
   Over.homMk (autInvLeft x) (Implementation.autInvHom_w x)
 
 /-- The underlying algebraic-space map of `autInvHom x` is `autInvLeft x`. -/
-theorem autInvHom_left : (autInvHom x).left = autInvLeft x := sorry
+theorem autInvHom_left : (autInvHom x).left = autInvLeft x := by rfl
 
 /-- The first projection of the algebraic-space pullback of `autHom x`, as a
 1-morphism of groupoid fibrations into `Isom_X(x, x)`. -/
@@ -239,14 +267,32 @@ def autMulLeft : pullback (autHom x) (autHom x) ⟶ autSpace x :=
 
 /-- Multiplication preserves the structure morphism to the base. -/
 private theorem Implementation.autMulHom_w :
-    autMulLeft x ≫ (autOver x).hom = (autOver x ⊗ autOver x).hom := sorry
+    autMulLeft x ≫ (autOver x).hom = (autOver x ⊗ autOver x).hom := by
+  let f := baseProjection.{u + 1, u, u + 1} X
+  change autMulLeft x ≫ autHom x =
+    pullback.fst (autHom x) (autHom x) ≫ autHom x
+  calc
+    _ = toGroupoids.recover (Bicategory.Equivalence.id _) (Bicategory.Equivalence.id _)
+        ((autPullbackToPair x ≫ mulMap f x) ≫ fst f x) :=
+      (Implementation.recover_comp _ _ _ _ _).symm
+    _ = toGroupoids.recover (Bicategory.Equivalence.id _) (Bicategory.Equivalence.id _)
+        (autPullbackFst x ≫ fst f x) := by
+      apply toGroupoids.recover.eq_of_isomorphic
+      exact ⟨Bicategory.associator _ _ _ ≪≫ whiskerLeftIso _ (mulMap_fst f x) ≪≫
+        (Bicategory.associator _ _ _).symm ≪≫ whiskerRightIso
+          (Bicategory.PseudoPullbackCone.lift.fstIso (autPullbackCone x)
+            (TwoFibreProduct.cone.{u + 1, u, u + 1, u} (fst f x) (fst f x))) _⟩
+    _ = _ := by
+      rw [Implementation.recover_comp]
+      exact congrArg (fun t => t ≫ autHom x)
+        (toGroupoids.recover.ofHom (Bicategory.Equivalence.id _) (autEquiv x) _)
 
 /-- The multiplication morphism of `autOver x` in `Over U`. -/
 def autMulHom : autOver x ⊗ autOver x ⟶ autOver x :=
   Over.homMk (autMulLeft x) (Implementation.autMulHom_w x)
 
 /-- The underlying algebraic-space map of `autMulHom x` is `autMulLeft x`. -/
-theorem autMulHom_left : (autMulHom x).left = autMulLeft x := sorry
+theorem autMulHom_left : (autMulHom x).left = autMulLeft x := by rfl
 
 /-- The identity is a left unit for automorphism composition. -/
 private theorem Implementation.autOne_mul :
@@ -289,21 +335,25 @@ def autGroup : GroupAlgebraicSpace U :=
   Grp.mk (autOver x)
 
 /-- The underlying object of `autGroup x` in `Over U` is `autOver x`. -/
-theorem autGroup_X : (autGroup x).X = autOver x := sorry
+theorem autGroup_X : (autGroup x).X = autOver x := by rfl
 
 /-- The structure morphism of `autGroup x` is `autHom x`. -/
-theorem autGroup_hom : (autGroup x).X.hom = autHom x := sorry
+theorem autGroup_hom : (autGroup x).X.hom = autHom x := by rfl
 
 /-- `autGroup x` represents the sheaf `Isom_X(x, x)`. -/
 theorem autGroup_spec :
     Nonempty
-      (aut x ≌ (autGroup x).X.left.toGroupoids) := sorry
+      (aut x ≌ (autGroup x).X.left.toGroupoids) := by
+  exact ⟨autEquiv x⟩
 
 /-- The structure morphism of `autGroup x` is induced by `fst` of
 `Isom_X(x, x)`. -/
 theorem autGroup_aut :
     toGroupoids.InducesHom
       (fst (baseProjection.{u + 1, u, u + 1} X) x)
-      (autEquiv x) (Bicategory.Equivalence.id _) (autGroup x).X.hom := sorry
+      (autEquiv x) (Bicategory.Equivalence.id _) (autGroup x).X.hom := by
+  simpa [autGroup, autOver, autHom] using
+    (toGroupoids.InducesHom.recover (autEquiv x) (Bicategory.Equivalence.id _)
+      (fst (baseProjection.{u + 1, u, u + 1} X) x))
 
 end AlgebraicGeometry.AlgebraicStack.RelativeIsom

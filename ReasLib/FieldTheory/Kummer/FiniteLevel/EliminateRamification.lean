@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DiscreteValuationRing.Extension.WeakSolution
@@ -70,7 +64,7 @@ theorem exists_totallyRamified
     -- Local instance justification (proof-local temporary data): the tower supplies the canonical
     -- composite DVR extension only while interpreting the weak-solution alternative.
     let _ : IsExtensionOfDiscreteValuationRings A C := of_tower A B C
-    ∃ (K1 : Type u') (_ : Field K1) (_ : Algebra A K1) (_ : Algebra K K1)
+    ∃ (K1 : Type (max x u')) (_ : Field K1) (_ : Algebra A K1) (_ : Algebra K K1)
       (_ : IsScalarTower A K K1) (_ : FiniteDimensional K K1),
       IsGalois K K1 ∧
         IsTotallyRamified A K K1 ∧
@@ -93,7 +87,7 @@ theorem exists_totallyRamified_of_extension
     (hAB : WeaklyUnramified A B)
     (hζ : ∃ ζ : B, IsPrimitiveRoot ζ p)
     (hdeg : Module.finrank L M = p) :
-    ∃ (K1 : Type u') (_ : Field K1) (_ : Algebra A K1) (_ : Algebra K K1)
+    ∃ (K1 : Type (max x u')) (_ : Field K1) (_ : Algebra A K1) (_ : Algebra K K1)
       (_ : IsScalarTower A K K1) (_ : FiniteDimensional K K1),
       IsGalois K K1 ∧
         IsTotallyRamified A K K1 ∧
@@ -148,7 +142,7 @@ theorem exists_totallyRamified
     -- Local instance justification (proof-local temporary data): the tower supplies the canonical
     -- composite DVR extension only while interpreting the weak-solution alternative.
     let _ : IsExtensionOfDiscreteValuationRings A C := of_tower A B C
-    ∃ (K1 : Type u') (_ : Field K1) (_ : Algebra A K1) (_ : Algebra K K1)
+    ∃ (K1 : Type (max x u')) (_ : Field K1) (_ : Algebra A K1) (_ : Algebra K K1)
       (_ : IsScalarTower A K K1) (_ : FiniteDimensional K K1),
       IsTotallyRamified A K K1 ∧
         Algebra.IsSeparable K K1 ∧
@@ -178,7 +172,7 @@ theorem exists_totallyRamified_of_extension
     (hκ :
       (Set.range (algebraMap (ResidueField A) (ResidueField B)) : Set (ResidueField B)) =
         PerfectClosure.powerIntersection (ResidueField B) p) :
-    ∃ (K1 : Type u') (_ : Field K1) (_ : Algebra A K1) (_ : Algebra K K1)
+    ∃ (K1 : Type (max x u')) (_ : Field K1) (_ : Algebra A K1) (_ : Algebra K K1)
       (_ : IsScalarTower A K K1) (_ : FiniteDimensional K K1),
       IsTotallyRamified A K K1 ∧
         Algebra.IsSeparable K K1 ∧

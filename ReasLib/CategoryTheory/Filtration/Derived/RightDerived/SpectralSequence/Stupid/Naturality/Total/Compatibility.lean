@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Stupid.Naturality.Total.PageOne
@@ -37,21 +31,24 @@ variable (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
 theorem genericFunctor_forgetFiltered :
     genericFunctor F ⋙
         RightDerived.SpectralSequence.Realization.Total.forgetFiltered F =
-      forgetFiltered F := sorry
+      forgetFiltered F := by
+  rfl
 
 /-- The stupid spectral-sequence projection is the generic projection after `genericFunctor`. -/
 @[stacks 0FLK "generic sequence projection of stupid total realizations"]
 theorem genericFunctor_forgetSequence :
     genericFunctor F ⋙
         RightDerived.SpectralSequence.Realization.Total.forgetSequence F =
-      forgetSequence F := sorry
+      forgetSequence F := by
+  rfl
 
 /-- The stupid underlying-complex projection is the generic projection after `genericFunctor`. -/
 @[stacks 0FLK "generic underlying projection of stupid total realizations"]
 theorem genericFunctor_forgetUnderlying :
     genericFunctor F ⋙
         RightDerived.SpectralSequence.Realization.Total.forgetUnderlying F =
-      forgetUnderlying F := sorry
+      forgetUnderlying F := by
+  rfl
 
 /-- The generic graded-piece target and the specialized termwise right-derived target are
 canonically isomorphic on total stupid realizations.  The comparison is relative to the two
@@ -74,7 +71,10 @@ theorem genericFunctor_pageOneTargetIso_app (p : ℤ) (q : ℕ)
     (S : Realization.Total F) :
     (genericFunctor_pageOneTargetIso F p q).app S =
       (S.obj.original.pageOneIso p (Int.ofNat q)).symm ≪≫
-        S.obj.pageOneIso p q := sorry
+        S.obj.pageOneIso p q := by
+  change (S.obj.original.pageOneIso p (Int.ofNat q)).symm ≪≫
+    S.obj.pageOneIso p q = _
+  rfl
 
 /-- The forward component of the target comparison first inverts the generic page-one
 identification and then applies the specialized one. -/
@@ -83,7 +83,8 @@ theorem genericFunctor_pageOneTargetIso_hom_app (p : ℤ) (q : ℕ)
     (S : Realization.Total F) :
     (genericFunctor_pageOneTargetIso F p q).hom.app S =
       (S.obj.original.pageOneIso p (Int.ofNat q)).inv ≫
-        (S.obj.pageOneIso p q).hom := sorry
+        (S.obj.pageOneIso p q).hom := by
+  exact congrArg Iso.hom (genericFunctor_pageOneTargetIso_app F p q S)
 
 /-- The inverse component of the target comparison first inverts the specialized page-one
 identification and then applies the generic one. -/
@@ -92,7 +93,8 @@ theorem genericFunctor_pageOneTargetIso_inv_app (p : ℤ) (q : ℕ)
     (S : Realization.Total F) :
     (genericFunctor_pageOneTargetIso F p q).inv.app S =
       (S.obj.pageOneIso p q).inv ≫
-        (S.obj.original.pageOneIso p (Int.ofNat q)).hom := sorry
+        (S.obj.original.pageOneIso p (Int.ofNat q)).hom := by
+  exact congrArg Iso.inv (genericFunctor_pageOneTargetIso_app F p q S)
 
 /-- The generic target comparison is natural for total stupid-realization morphisms. -/
 @[reassoc, stacks 0FLK "naturality of the generic target comparison for stupid first pages"]
@@ -103,7 +105,8 @@ theorem genericFunctor_pageOneTargetIso_hom_naturality (p : ℤ) (q : ℕ)
             F p (Int.ofNat q)).map m ≫
         (genericFunctor_pageOneTargetIso F p q).hom.app T =
       (genericFunctor_pageOneTargetIso F p q).hom.app S ≫
-        (pageOneTarget F p q).map m := sorry
+        (pageOneTarget F p q).map m := by
+  exact (genericFunctor_pageOneTargetIso F p q).hom.naturality m
 
 /-- The inverse generic target comparison is natural for total stupid-realization morphisms. -/
 @[reassoc, stacks 0FLK
@@ -115,7 +118,8 @@ theorem genericFunctor_pageOneTargetIso_inv_naturality (p : ℤ) (q : ℕ)
       (genericFunctor_pageOneTargetIso F p q).inv.app S ≫
         (genericFunctor F ⋙
           RightDerived.SpectralSequence.Realization.Total.pageOneTarget
-            F p (Int.ofNat q)).map m := sorry
+            F p (Int.ofNat q)).map m := by
+  exact (genericFunctor_pageOneTargetIso F p q).inv.naturality m
 
 /-- Conjugating the specialized target map by the target comparison recovers the generic
 graded-piece target map. -/
@@ -127,7 +131,8 @@ theorem genericFunctor_pageOneTargetIso_source_map (p : ℤ) (q : ℕ)
         (genericFunctor_pageOneTargetIso F p q).inv.app T =
       (genericFunctor F ⋙
         RightDerived.SpectralSequence.Realization.Total.pageOneTarget
-          F p (Int.ofNat q)).map m := sorry
+          F p (Int.ofNat q)).map m := by
+  exact NatIso.naturality_2 (genericFunctor_pageOneTargetIso F p q) m
 
 /-- Conjugating the generic graded-piece target map by the inverse target comparison recovers
 the specialized target map. -/
@@ -139,7 +144,8 @@ theorem genericFunctor_pageOneTargetIso_target_map (p : ℤ) (q : ℕ)
           RightDerived.SpectralSequence.Realization.Total.pageOneTarget
             F p (Int.ofNat q)).map m ≫
         (genericFunctor_pageOneTargetIso F p q).hom.app T =
-      (pageOneTarget F p q).map m := sorry
+      (pageOneTarget F p q).map m := by
+  exact NatIso.naturality_1 (genericFunctor_pageOneTargetIso F p q) m
 
 /-- Composing the generic page-one comparison with the target comparison recovers the
 specialized page-one comparison. -/
@@ -149,6 +155,7 @@ theorem pageOneComparison_compat (p : ℤ) (q : ℕ) :
           (RightDerived.SpectralSequence.Realization.Total.pageOneComparison
             F p (Int.ofNat q)) ≪≫
         genericFunctor_pageOneTargetIso F p q =
-      pageOneComparison F p q := sorry
+      pageOneComparison F p q := by
+  simp only [genericFunctor_pageOneTargetIso, Iso.self_symm_id_assoc]
 
 end CategoryTheory.FilteredComplex.RightDerived.SpectralSequence.Stupid.Realization.Total

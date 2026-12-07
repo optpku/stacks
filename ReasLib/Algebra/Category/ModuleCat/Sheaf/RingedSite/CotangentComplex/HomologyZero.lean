@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex
@@ -31,13 +25,15 @@ open scoped SheafOfModules.RingedSite
 open scoped SheafOfModules.RingedSite.CotangentComplex
 open scoped Simplicial RelativeDerivation
 
+set_option maxRecDepth 4000
+
 noncomputable section
 
-universe u
+universe c v u
 
 namespace SheafOfModules.RingedSite.CotangentComplex
 
-variable {C : Type u} [Category.{u} C] {J : GrothendieckTopology C}
+variable {C : Type c} [Category.{v} C] {J : GrothendieckTopology C}
 variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
 variable [J.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
 variable [HasWeakSheafify J CommRingCat.{u}]
@@ -130,8 +126,7 @@ theorem standardAugmentation_generator {A B : Sheaf J CommRingCat.{u}} (φ : A �
 augmentation. -/
 def standardToKaehler {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B) :
     (simplicialModule A (Under.mk φ)).obj (op ⦋0⦌) ⟶ Ω(φ) :=
-  ((ChangeOfRings.extendRestrictAdjunction
-      (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋0⦌)))).homEquiv _ _).symm
+  ((legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))).homEquiv _ _).symm
     (RelativeDifferentials.map
       ⟨standardAugmentation_w A (Under.mk φ) (op ⦋0⦌)⟩)
 
@@ -141,14 +136,12 @@ set_option backward.isDefEq.respectTransparency false in
 theorem standardToKaehler_unit_d {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B)
     (X : Cᵒᵖ) (x : (standardTerm A (Under.mk φ) (op ⦋0⦌)).right.obj.obj X) :
     (standardToKaehler φ).val.app X
-      (((ChangeOfRings.extendRestrictAdjunction
-        (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋0⦌)))).unit.app
+      (((legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))).unit.app
           (relativeDifferentials (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom)).val.app X
         ((relativeDifferential (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom).d x)) =
       (relativeDifferential φ).d
         ((standardAugmentation A (Under.mk φ) (op ⦋0⦌)).hom.app X x) := by
-  let adj := ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋0⦌)))
+  let adj := legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))
   change ((adj.homEquiv _ _) (standardToKaehler φ)).val.app X
     ((relativeDifferential (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom).d x) = _
   rw [show (adj.homEquiv _ _) (standardToKaehler φ) =
@@ -164,23 +157,19 @@ theorem simplicialModuleMap_unit_d (A : Sheaf J CommRingCat.{u}) (B : Under A)
     {n m : SimplexCategoryᵒᵖ} (f : n ⟶ m) (X : Cᵒᵖ)
     (x : (standardTerm A B n).right.obj.obj X) :
     (simplicialModuleMap A B f).val.app X
-      (((ChangeOfRings.extendRestrictAdjunction
-        (ringSheafMap (standardAugmentation A B n))).unit.app
+      (((legacyScalarAdjunction (standardAugmentation A B n)).unit.app
           (relativeDifferentials (standardTerm A B n).hom)).val.app X
         ((relativeDifferential (standardTerm A B n).hom).d x)) =
-      ((ChangeOfRings.extendRestrictAdjunction
-        (ringSheafMap (standardAugmentation A B m))).unit.app
+      ((legacyScalarAdjunction (standardAugmentation A B m)).unit.app
           (relativeDifferentials (standardTerm A B m).hom)).val.app X
         ((relativeDifferential (standardTerm A B m).hom).d
           ((standardMap A B f).right.hom.app X x)) := by
-  let adj := ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap (standardAugmentation A B n))
+  let adj := legacyScalarAdjunction (standardAugmentation A B n)
   change ((adj.homEquiv _ _) (simplicialModuleMap A B f)).val.app X
     ((relativeDifferential (standardTerm A B n).hom).d x) = _
   rw [show (adj.homEquiv _ _) (simplicialModuleMap A B f) = _ from
     (adj.homEquiv _ _).apply_symm_apply _]
-  change ((ChangeOfRings.extendRestrictAdjunction
-      (ringSheafMap (standardAugmentation A B m))).unit.app
+  change ((legacyScalarAdjunction (standardAugmentation A B m)).unit.app
         (relativeDifferentials (standardTerm A B m).hom)).val.app X
       ((simplicialDifferentialsMap A B f).val.app X
         ((relativeDifferential (standardTerm A B n).hom).d x)) = _
@@ -189,15 +178,14 @@ theorem simplicialModuleMap_unit_d (A : Sheaf J CommRingCat.{u}) (B : Under A)
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1000000 in
 /-- Every simplicial map to degree zero is compatible with Kähler augmentation. -/
 theorem simplicialModuleMap_comp_standardToKaehler {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B)
     {n : SimplexCategoryᵒᵖ} (f : n ⟶ op ⦋0⦌) :
     simplicialModuleMap A (Under.mk φ) f ≫ standardToKaehler φ =
-      ((ChangeOfRings.extendRestrictAdjunction
-        (ringSheafMap (standardAugmentation A (Under.mk φ) n))).homEquiv _ _).symm
+      ((legacyScalarAdjunction (standardAugmentation A (Under.mk φ) n)).homEquiv _ _).symm
         (RelativeDifferentials.map ⟨standardAugmentation_w A (Under.mk φ) n⟩) := by
-  let adj := ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap (standardAugmentation A (Under.mk φ) n))
+  let adj := legacyScalarAdjunction (standardAugmentation A (Under.mk φ) n)
   apply (adj.homEquiv _ _).injective
   erw [Equiv.apply_symm_apply]
   apply relativeDifferential_postcomp_injective (standardTerm A (Under.mk φ) n).hom
@@ -289,6 +277,8 @@ theorem augmentation_f_zero {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B) :
       toKaehler φ ≫ (singleObjXSelf (ComplexShape.up ℤ) 0 (Ω(φ))).inv :=
   mkHomToSingle_f _ _
 
+variable [HasSheafify J AddCommGrpCat.{u}]
+
 /-- The canonical map `H^0(L(φ)) ⟶ Ω(φ)` induced by `augmentation`. -/
 def homologyZeroMap {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B) :
     L(φ).homology 0 ⟶ Ω(φ) :=
@@ -366,27 +356,25 @@ def homologyZeroGenerator {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B)
   let x := (eqToHom (standardResolution_obj_zero A (Under.mk φ)).symm).right.hom.app
     X bracket
   let dx := (relativeDifferential (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom).d x
-  let dxB := ((ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋0⦌)))).unit.app
+  let dxB := ((legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))).unit.app
       (relativeDifferentials (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom)).val.app X dx
   (toHomologyZero φ).val.app X ((objXIso A (Under.mk φ) 0).inv.val.app X dxB)
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1000000 in
 /-- A polynomial differential and the bracket of its augmented section have the same homology class. -/
 theorem polynomialDifferential_class {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B)
     (X : Cᵒᵖ) (x : (standardTerm A (Under.mk φ) (op ⦋0⦌)).right.obj.obj X) :
     (toHomologyZero φ).val.app X ((objXIso A (Under.mk φ) 0).inv.val.app X
-      (((ChangeOfRings.extendRestrictAdjunction
-        (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋0⦌)))).unit.app
+      (((legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))).unit.app
           (relativeDifferentials (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom)).val.app X
         ((relativeDifferential (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom).d x))) =
       homologyZeroGenerator φ X
         ((standardAugmentation A (Under.mk φ) (op ⦋0⦌)).hom.app X x) := by
   let bracket := (CategoryTheory.Sheaf.FreeAlgebra.Presentation.generator A
     (standardTerm A (Under.mk φ) (op ⦋0⦌))).hom.app X x
-  let η := (ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋1⦌)))).unit.app
+  let η := (legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋1⦌))).unit.app
       (relativeDifferentials (standardTerm A (Under.mk φ) (op ⦋1⦌)).hom)
   let dx := (relativeDifferential (standardTerm A (Under.mk φ) (op ⦋1⦌)).hom).d bracket
   have hf := congrArg (fun k => k.val.app X (η.val.app X dx))
@@ -401,11 +389,15 @@ theorem polynomialDifferential_class {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶
     (SimplexCategory.δ (0 : Fin 2)).op X bracket
   have h1 := simplicialModuleMap_unit_d A (Under.mk φ)
     (SimplexCategory.δ (1 : Fin 2)).op X bracket
-  rw [h0, h1] at hf
-  have e0 := standardMap_face_zero_generator A (Under.mk φ) X x
-  have e1 := standardMap_face_one_generator A (Under.mk φ) X x
-  erw [e0, e1] at hf
-  exact hf.symm
+  let q := fun y ↦ ((objXIso A (Under.mk φ) 0).inv ≫ toHomologyZero φ).val.app X y
+  have hf' := (congrArg q h0).symm.trans (hf.trans (congrArg q h1))
+  let dclass := fun z ↦ q
+    (((legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))).unit.app
+      (relativeDifferentials (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom)).val.app X
+        ((relativeDifferential (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom).d z))
+  have e0 := congrArg dclass (standardMap_face_zero_generator A (Under.mk φ) X x)
+  have e1 := congrArg dclass (standardMap_face_one_generator A (Under.mk φ) X x)
+  exact (e0.symm.trans (hf'.trans e1)).symm
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
@@ -414,8 +406,7 @@ theorem homologyZeroGenerator_add {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B)
     (X : Cᵒᵖ) (b c : B.obj.obj X) :
     homologyZeroGenerator φ X (b + c) =
       homologyZeroGenerator φ X b + homologyZeroGenerator φ X c := by
-  let η := (ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋0⦌)))).unit.app
+  let η := (legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))).unit.app
       (relativeDifferentials (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom)
   let k : (simplicialModule A (Under.mk φ)).obj (op ⦋0⦌) ⟶ L(φ).homology 0 :=
     (objXIso A (Under.mk φ) 0).inv ≫ toHomologyZero φ
@@ -447,8 +438,7 @@ theorem homologyZeroGenerator_mul {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B)
     (X : Cᵒᵖ) (b c : B.obj.obj X) :
     homologyZeroGenerator φ X (b * c) =
       b • homologyZeroGenerator φ X c + c • homologyZeroGenerator φ X b := by
-  let η := (ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋0⦌)))).unit.app
+  let η := (legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))).unit.app
       (relativeDifferentials (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom)
   let k : (simplicialModule A (Under.mk φ)).obj (op ⦋0⦌) ⟶ L(φ).homology 0 :=
     (objXIso A (Under.mk φ) 0).inv ≫ toHomologyZero φ
@@ -480,8 +470,7 @@ set_option backward.isDefEq.respectTransparency false in
 theorem homologyZeroGenerator_algebraMap {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B)
     (X : Cᵒᵖ) (a : A.obj.obj X) :
     homologyZeroGenerator φ X (φ.hom.app X a) = 0 := by
-  let η := (ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋0⦌)))).unit.app
+  let η := (legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))).unit.app
       (relativeDifferentials (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom)
   let k : (simplicialModule A (Under.mk φ)).obj (op ⦋0⦌) ⟶ L(φ).homology 0 :=
     (objXIso A (Under.mk φ) 0).inv ≫ toHomologyZero φ
@@ -509,8 +498,7 @@ theorem homologyZeroGenerator_naturality {A B : Sheaf J CommRingCat.{u}} (φ : A
     {X Y : Cᵒᵖ} (f : X ⟶ Y) (b : B.obj.obj X) :
     homologyZeroGenerator φ Y (B.obj.map f b) =
       (L(φ).homology 0).val.map f (homologyZeroGenerator φ X b) := by
-  let η := (ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋0⦌)))).unit.app
+  let η := (legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))).unit.app
       (relativeDifferentials (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom)
   let k : (simplicialModule A (Under.mk φ)).obj (op ⦋0⦌) ⟶ L(φ).homology 0 :=
     (objXIso A (Under.mk φ) 0).inv ≫ toHomologyZero φ
@@ -566,6 +554,7 @@ theorem homologyZeroInv_d {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B)
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1000000 in
 /-- The augmentation comparison followed by the bracket-class comparison is the identity
 on zeroth homology. -/
 theorem homologyZeroMap_comp_inv {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B) :
@@ -575,8 +564,7 @@ theorem homologyZeroMap_comp_inv {A B : Sheaf J CommRingCat.{u}} (φ : A ⟶ B) 
   erw [← Category.assoc, toHomologyZero_comp_homologyZeroMap, Category.comp_id]
   apply (cancel_epi (objXIso A (Under.mk φ) 0).inv).mp
   simp only [toKaehler, Category.assoc, Iso.inv_hom_id_assoc]
-  let adj := ChangeOfRings.extendRestrictAdjunction
-    (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋0⦌)))
+  let adj := legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋0⦌))
   apply (adj.homEquiv _ _).injective
   apply relativeDifferential_postcomp_injective (standardTerm A (Under.mk φ) (op ⦋0⦌)).hom
   ext X x

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.ModuleAdjunction
@@ -174,12 +168,72 @@ noncomputable def unitCarrierIso (Z : RingedSite.{uZ, vZ, w})
     ⟨{ app := backward, naturality := fun U V k ↦ h.2 U V k }⟩
   have laws : natural ∧ (∀ h : natural,
       hom h ≫ inv h = 𝟙 A ∧ inv h ≫ hom h = 𝟙 B) := by
-    sorry
+    dsimp only [natural]
+    constructor
+    · constructor <;> intro U V k <;> rfl
+    · intro h
+      constructor <;> ext U <;>
+        rfl
   exact
     { hom := hom laws.1
       inv := inv laws.1
       hom_inv_id := (laws.2 laws.1).1
       inv_hom_id := (laws.2 laws.1).2 }
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The direct structure map, transported to the underlying unit modules, is linear.
+This only uses the ring homomorphism laws and does not require a module pullback. -/
+theorem modulePushforwardUnit_structureMap_linear (f : ToposHom X Y) :
+    let M := SheafOfModules.unit Y.structureSheaf;
+    let N := f.modulePushforward.obj (SheafOfModules.unit X.structureSheaf);
+    let α : (ToInternal.underlying Y.structureSheaf).obj M ⟶
+        (ToInternal.underlying Y.structureSheaf).obj N :=
+      (unitCarrierIso Y).inv ≫
+        f.underlyingDirectImageMap ≫
+          f.toTopos.pushforward.map (unitCarrierIso X).hom ≫
+            (ModulePushforward.forgetIso f).inv.app (SheafOfModules.unit X.structureSheaf);
+      (∀ U (x y : M.val.obj U),
+        underlyingApp Y.structureSheaf α U (x + y) =
+          underlyingApp Y.structureSheaf α U x + underlyingApp Y.structureSheaf α U y) ∧
+      (∀ U (r : Y.structureSheaf.obj.obj U) (x : M.val.obj U),
+        underlyingApp Y.structureSheaf α U (r • x) =
+          r • underlyingApp Y.structureSheaf α U x) := by
+  let M := SheafOfModules.unit Y.structureSheaf
+  let N := f.modulePushforward.obj (SheafOfModules.unit X.structureSheaf)
+  let α : (ToInternal.underlying Y.structureSheaf).obj M ⟶
+      (ToInternal.underlying Y.structureSheaf).obj N :=
+    (unitCarrierIso Y).inv ≫
+      f.underlyingDirectImageMap ≫
+        f.toTopos.pushforward.map (unitCarrierIso X).hom ≫
+          (ModulePushforward.forgetIso f).inv.app (SheafOfModules.unit X.structureSheaf)
+  have hα (U) (x : M.val.obj U) :
+      underlyingApp Y.structureSheaf α U x = f.directStructureMap.hom.app U x := by
+    have hunit : (unitCarrierIso X).hom = 𝟙 (Hom.underlyingStructureSheaf X) := by
+      rfl
+    simp only [α, hunit]
+    simp [ underlyingApp, unitCarrierIso, ModulePushforward.forgetIso,
+      ModulePushforward.scalarForgetIso, MorphismOfTopoiIn.moduleDirectImageForgetIso,
+      MorphismOfTopoiIn.ringDirectImageForgetIso,
+      MorphismOfTopoiIn.internalModuleDirectImageForgetIso,
+      MorphismOfTopoiIn.internalRingDirectImageForgetIso,
+      Sheaf.InternalModule.fromInternalUnderlyingIso,
+      Sheaf.InternalModule.toInternalForgetIso, Sheaf.InternalModule.fromToIso,
+      Sheaf.InternalModule.Comparison.fromToAppIso, ModuleObjCat.isoMk,
+      Functor.mapModuleOfFiniteProductsForgetIso,
+      Sheaf.InternalRing.fromInternalForgetIso, Sheaf.InternalRing.toInternalForgetIso,
+      Functor.mapRingOfFiniteProductsForgetIso]
+    all_goals dsimp only [ModuleObjects.forget, ModuleObjCat.forget]
+    all_goals repeat' erw [Functor.map_id]
+    all_goals rfl
+  constructor
+  · intro U x y
+    rw [hα, hα, hα]
+    exact map_add (f.directStructureMap.hom.app U).hom x y
+  · intro U r x
+    rw [hα, hα]
+    change f.directStructureMap.hom.app U (r * (show Y.structureSheaf.obj.obj U from x)) =
+      f.directStructureMap.hom.app U r * f.directStructureMap.hom.app U x
+    exact map_mul (f.directStructureMap.hom.app U).hom r x
 
 /-- The canonical map `(f')^* 𝒪_Y ⟶ 𝒪_X` on unit modules. -/
 noncomputable def modulePullbackObjUnitToUnit (f : ToposHom X Y)
@@ -201,8 +255,8 @@ noncomputable def modulePullbackObjUnitToUnit (f : ToposHom X Y)
           underlyingApp Y.structureSheaf α U x + underlyingApp Y.structureSheaf α U y) ∧
       (∀ U (r : Y.structureSheaf.obj.obj U) (x : M.val.obj U),
         underlyingApp Y.structureSheaf α U (r • x) =
-          r • underlyingApp Y.structureSheaf α U x) := by
-    sorry
+          r • underlyingApp Y.structureSheaf α U x) :=
+    modulePushforwardUnit_structureMap_linear f
   exact (f.moduleAdjunction.homEquiv _ _).symm
     (homOfUnderlying Y.structureSheaf α linear.1 linear.2)
 
@@ -240,25 +294,25 @@ def homMk (i : ToposHom A B) (f : ToposHom A C) (f' : ToposHom B D) (t : ToposHo
 theorem homMk_upper (i : ToposHom A B) (f : ToposHom A C) (f' : ToposHom B D)
     (t : ToposHom C D) [IsThickening i] [IsThickening t]
     (cell : TwoIso (comp i f') (comp f t)) :
-    (homMk i f f' t cell).upper = i := sorry
+    (homMk i f f' t cell).upper = i := rfl
 
 /-- The left edge of `homMk` is the closed-space map. -/
 theorem homMk_left (i : ToposHom A B) (f : ToposHom A C) (f' : ToposHom B D)
     (t : ToposHom C D) [IsThickening i] [IsThickening t]
     (cell : TwoIso (comp i f') (comp f t)) :
-    (homMk i f f' t cell).left = f := sorry
+    (homMk i f f' t cell).left = f := rfl
 
 /-- The right edge of `homMk` is the ambient map. -/
 theorem homMk_right (i : ToposHom A B) (f : ToposHom A C) (f' : ToposHom B D)
     (t : ToposHom C D) [IsThickening i] [IsThickening t]
     (cell : TwoIso (comp i f') (comp f t)) :
-    (homMk i f f' t cell).right = f' := sorry
+    (homMk i f f' t cell).right = f' := rfl
 
 /-- The lower edge of `homMk` is the target thickening. -/
 theorem homMk_lower (i : ToposHom A B) (f : ToposHom A C) (f' : ToposHom B D)
     (t : ToposHom C D) [IsThickening i] [IsThickening t]
     (cell : TwoIso (comp i f') (comp f t)) :
-    (homMk i f f' t cell).lower = t := sorry
+    (homMk i f f' t cell).lower = t := rfl
 
 /-- Identification of inverse images of the two composites of a commutative square of
 ringed topoi. -/
@@ -293,7 +347,8 @@ noncomputable def idealMap :
 /-- The comparison `(f')^* 𝒥 ⟶ ℐ` followed by the inclusion of `ℐ` recovers
 `(f')^* 𝒥 ⟶ 𝒪'`. -/
 theorem idealMap_spec :
-    idealMap sq ≫ kernelIdeal_ι sq.upper = idealMap_toUnit sq := sorry
+    idealMap sq ≫ kernelIdeal_ι sq.upper = idealMap_toUnit sq := by
+  exact kernel.lift_ι _ _ _
 
 end IdealMap
 
@@ -323,7 +378,8 @@ theorem sourceIdealMap_spec :
       (modulePullbackCompIso sq.left sq.lower).inv.app (kernelIdeal sq.lower) ≫
         (modulePullbackIsoOfTwoIso sq.cell).inv.app (kernelIdeal sq.lower) ≫
           (modulePullbackCompIso sq.upper sq.right).hom.app (kernelIdeal sq.lower) ≫
-            sq.upper.modulePullback.map (idealMap sq) := sorry
+            sq.upper.modulePullback.map (idealMap sq) := by
+  rfl
 
 end SourceIdealMap
 

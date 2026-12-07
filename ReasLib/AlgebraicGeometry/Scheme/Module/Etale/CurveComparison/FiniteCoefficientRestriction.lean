@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.DualSheafTracePairing
@@ -59,7 +53,15 @@ instance sheaves_preservesFiniteLimits : PreservesFiniteLimits
         (sheafToPresheaf Y.smallEtaleTopology (ModuleCat.{v} Λ))
         ((Functor.whiskeringRight Y.Etaleᵒᵖ _ _).obj
           (ModuleCat.restrictScalars.{v} (scalarHom Λ)))
-    exact preservesLimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf _ _)
+    -- Pin reflection to the fully faithful sheaf inclusion.
+    letI : ReflectsLimitsOfShape J
+        (sheafToPresheaf Y.smallEtaleTopology
+          (ModuleCat.{v} (ActualRootsModule.Coeff.{u} (Nat.card Λ)))) :=
+      (fullyFaithful_reflectsLimits (sheafToPresheaf Y.smallEtaleTopology
+        (ModuleCat.{v} (ActualRootsModule.Coeff.{u} (Nat.card Λ))))).reflectsLimitsOfShape
+    exact preservesLimitsOfShape_of_reflects_of_preserves (sheaves Λ Y)
+      (sheafToPresheaf Y.smallEtaleTopology
+        (ModuleCat.{v} (ActualRootsModule.Coeff.{u} (Nat.card Λ))))
 instance sheaves_preservesFiniteColimits : PreservesFiniteColimits (sheaves Λ Y) := sorry
 
 variable [HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{u + 1} Λ)]

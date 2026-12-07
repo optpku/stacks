@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
@@ -26,8 +20,16 @@ source restrictions:
 * The bounded-above variant `K⁻(𝒜) ⥤ D(ℬ)` (restricting to minus subcategory).
 * The bounded variant `Kᵇ(𝒜) ⥤ D(ℬ)`.
 
-These are the starting points for bounded derived functors. There is no second
-unbounded owner in this file.
+For the bounded-target constructions of Stacks, Tag 05T4, use
+`Functor.toBoundedBelowDerived` in `Functor.Bounded.Below.Basic` and
+`Functor.toBoundedAboveDerived` in `Functor.Bounded.Above.Basic`. Their
+`compInclusionIso` comparisons in the corresponding `Inclusion` modules identify
+their composites with the derived-category inclusions with the restrictions here.
+The two-sided extension is `Functor.toBoundedDerived` in
+`Functor.Bounded.TwoSided.Basic`, with its comparison in
+`Functor.Bounded.TwoSided.Inclusion`. Tag 05T4 has no two-sided bounded clause.
+
+This module retains the ambient-target restrictions as compatibility helpers.
 
 ## Main definitions
 
@@ -60,17 +62,14 @@ section
 variable [HasDerivedCategory ℬ]
 
 /-- The induced functor restricted to bounded-below objects: `K⁺(𝒜) ⥤ D(ℬ)`. -/
-@[stacks 05T4]
 def Plus.toDerived (F : 𝒜 ⥤ ℬ) [F.Additive] : K⁺(𝒜) ⥤ D(ℬ) :=
   (HomotopyCategory.plus 𝒜).ι ⋙ Homotopy.toDerived F
 
 /-- The induced functor restricted to bounded-above objects: `K⁻(𝒜) ⥤ D(ℬ)`. -/
-@[stacks 05T4]
 def Minus.toDerived (F : 𝒜 ⥤ ℬ) [F.Additive] : K⁻(𝒜) ⥤ D(ℬ) :=
   (HomotopyCategory.minus 𝒜).ι ⋙ Homotopy.toDerived F
 
 /-- The induced functor restricted to bounded objects: `Kᵇ(𝒜) ⥤ D(ℬ)`. -/
-@[stacks 05T4]
 def Bounded.toDerived (F : 𝒜 ⥤ ℬ) [F.Additive] : Kᵇ(𝒜) ⥤ D(ℬ) :=
   (HomotopyCategory.bounded 𝒜).ι ⋙ Homotopy.toDerived F
 

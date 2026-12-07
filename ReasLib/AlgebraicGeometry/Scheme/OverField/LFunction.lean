@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -309,9 +303,7 @@ point. -/
 def eulerFactorClosedStalk (X : SchemeOverField k)
     [Scheme.Hom.FiniteType X.hom]
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hcons : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hcons : Sheaf.IsConstructibleEtaleModule F)
     [IsFlat F] (x : closedPoints X.left) : PowerSeries Λ :=
   -- Local instance justification (proof-local temporary data): finite generation of a constructible-flat stalk is a consequence of the explicit constructible hypothesis, which is not a typeclass.
   haveI : Module.Finite Λ (geometricStalkClosed F x) :=
@@ -325,9 +317,7 @@ def eulerFactorClosedStalk (X : SchemeOverField k)
 theorem constantCoeff_eulerFactorClosedStalk (X : SchemeOverField k)
     [Scheme.Hom.FiniteType X.hom]
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hcons : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hcons : Sheaf.IsConstructibleEtaleModule F)
     [IsFlat F] (x : closedPoints X.left) :
     PowerSeries.constantCoeff (eulerFactorClosedStalk X F hcons x) = 1 := sorry
 
@@ -337,9 +327,7 @@ points of the local factors `det(1 - π_x^* T^{deg x} | F_x̄)⁻¹`. -/
 def lFunction [Fintype k] (X : SchemeOverField k) [Scheme.Hom.FiniteType X.hom]
     (hΛ : Nat.Coprime (Nat.card Λ) p)
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hcons : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hcons : Sheaf.IsConstructibleEtaleModule F)
     [IsFlat F] : PowerSeries Λ :=
   PowerSeries.mk fun n =>
     PowerSeries.coeff n
@@ -352,9 +340,7 @@ most `n`. -/
 theorem lFunction_coeff (X : SchemeOverField k) [Scheme.Hom.FiniteType X.hom]
     (hΛ : Nat.Coprime (Nat.card Λ) p)
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hcons : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hcons : Sheaf.IsConstructibleEtaleModule F)
     [IsFlat F] (n : ℕ) :
     PowerSeries.coeff n (lFunction X hΛ F hcons) =
       PowerSeries.coeff n
@@ -367,9 +353,7 @@ finite products over residue degree at most `n`. -/
 theorem lFunction_spec (X : SchemeOverField k) [Scheme.Hom.FiniteType X.hom]
     (hΛ : Nat.Coprime (Nat.card Λ) p)
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hcons : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hcons : Sheaf.IsConstructibleEtaleModule F)
     [IsFlat F] :
     lFunction X hΛ F hcons =
       PowerSeries.mk fun n =>
@@ -441,9 +425,7 @@ L-function agrees with the derived L-function. -/
 theorem lFunctionDerived_single (X : SchemeOverField k)
     [Scheme.Hom.FiniteType X.hom] (hΛ : Nat.Coprime (Nat.card Λ) p)
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hcons : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hcons : Sheaf.IsConstructibleEtaleModule F)
     [IsFlat F]
     (K : Scheme.Etale.Derived.ConstructibleTorFinite X.left Λ)
     (hperf : ∀ x : closedPoints X.left,

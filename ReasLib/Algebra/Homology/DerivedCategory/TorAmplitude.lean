@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Tensor
@@ -46,7 +40,8 @@ abbrev HasFiniteTorDimension (K : DerivedCategory (ModuleCat R)) : Prop :=
 /-- Finite Tor dimension is the existence of a finite Tor-amplitude interval. -/
 @[stacks 0652 "finite Tor dimension as a Tor-amplitude interval"]
 theorem hasFiniteTorDimension_iff (K : DerivedCategory (ModuleCat R)) :
-    HasFiniteTorDimension R K ↔ ∃ a b : ℤ, HasTorAmplitudeIn R K a b := sorry
+    HasFiniteTorDimension R K ↔ ∃ a b : ℤ, HasTorAmplitudeIn R K a b :=
+  DerivedTensor.hasFiniteTorDimension_iff K
 /- Proof strategy: specialize
 `DerivedTensor.hasFiniteTorDimension_iff` to `C := ModuleCat R`. -/
 
@@ -54,7 +49,8 @@ theorem hasFiniteTorDimension_iff (K : DerivedCategory (ModuleCat R)) :
 @[stacks 0652 "interval Tor amplitude implies finite Tor dimension"]
 theorem HasTorAmplitudeIn.hasFiniteTorDimension
     {K : DerivedCategory (ModuleCat R)} {a b : ℤ} (hK : HasTorAmplitudeIn R K a b) :
-    HasFiniteTorDimension R K := sorry
+    HasFiniteTorDimension R K :=
+  DerivedTensor.HasTorAmplitudeIn.hasFiniteTorDimension hK
 /- Proof strategy: apply the generic
 `DerivedTensor.HasTorAmplitudeIn.hasFiniteTorDimension` constructor. -/
 
@@ -67,7 +63,8 @@ abbrev HasTorAmplitudeGE (K : DerivedCategory (ModuleCat R)) (a : ℤ) : Prop :=
 @[stacks 0652 "interval Tor amplitude supplies a lower bound"]
 theorem HasTorAmplitudeIn.hasTorAmplitudeGE
     {K : DerivedCategory (ModuleCat R)} {a b : ℤ} (hK : HasTorAmplitudeIn R K a b) :
-    HasTorAmplitudeGE R K a := sorry
+    HasTorAmplitudeGE R K a :=
+  hK.1
 /- Proof strategy: apply the generic lower-bound projection
 `DerivedTensor.HasTorAmplitudeIn.hasTorAmplitudeGE`. -/
 
@@ -80,7 +77,8 @@ abbrev HasTorAmplitudeLE (K : DerivedCategory (ModuleCat R)) (b : ℤ) : Prop :=
 @[stacks 0652 "interval Tor amplitude supplies an upper bound"]
 theorem HasTorAmplitudeIn.hasTorAmplitudeLE
     {K : DerivedCategory (ModuleCat R)} {a b : ℤ} (hK : HasTorAmplitudeIn R K a b) :
-    HasTorAmplitudeLE R K b := sorry
+    HasTorAmplitudeLE R K b :=
+  hK.2
 /- Proof strategy: apply the generic upper-bound projection
 `DerivedTensor.HasTorAmplitudeIn.hasTorAmplitudeLE`. -/
 
@@ -92,7 +90,12 @@ theorem hasTorAmplitudeGE_iff (K : DerivedCategory (ModuleCat R)) (a : ℤ) :
       ∀ (M : ModuleCat R) (i : ℤ), i < a →
         IsZero ((DerivedCategory.homologyFunctor (ModuleCat R) i).obj
           (DerivedTensor.Right.obj K
-            ((DerivedCategory.singleFunctor (ModuleCat R) 0).obj M))) := sorry
+            ((DerivedCategory.singleFunctor (ModuleCat R) 0).obj M))) := by
+  constructor
+  · intro h M
+    exact (DerivedCategory.isGE_iff _ _).mp (h M)
+  · intro h M
+    exact (DerivedCategory.isGE_iff _ _).mpr (h M)
 /- Proof strategy: specialize the generic lower-support criterion to `ModuleCat R`, then use
 `DerivedCategory.isGE_iff` to express the result through homology vanishing. -/
 
@@ -104,7 +107,12 @@ theorem hasTorAmplitudeLE_iff (K : DerivedCategory (ModuleCat R)) (b : ℤ) :
       ∀ (M : ModuleCat R) (i : ℤ), b < i →
         IsZero ((DerivedCategory.homologyFunctor (ModuleCat R) i).obj
           (DerivedTensor.Right.obj K
-            ((DerivedCategory.singleFunctor (ModuleCat R) 0).obj M))) := sorry
+            ((DerivedCategory.singleFunctor (ModuleCat R) 0).obj M))) := by
+  constructor
+  · intro h M
+    exact (DerivedCategory.isLE_iff _ _).mp (h M)
+  · intro h M
+    exact (DerivedCategory.isLE_iff _ _).mpr (h M)
 /- Proof strategy: specialize the generic upper-support criterion to `ModuleCat R`, then use
 `DerivedCategory.isLE_iff` to express the result through homology vanishing. -/
 

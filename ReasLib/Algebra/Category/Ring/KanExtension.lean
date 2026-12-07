@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Limits
 public import Mathlib.CategoryTheory.Functor.KanExtension.Preserves
+public import Mathlib.RingTheory.FreeRing
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -26,11 +21,30 @@ universe u₁ u₂ v₁ v₂ w
 
 namespace RingCat
 
-/-- The underlying-set functor on rings preserves limits whose object and morphism universes
-may differ, provided that the object universe is bounded by the ring universe. -/
+/-- The underlying-set functor on rings is represented by the free ring on one
+generator, so it preserves existing limits of arbitrary size. -/
+theorem forgetPreservesLimitsOfArbitrarySize :
+    Limits.PreservesLimitsOfSize.{v₁, u₁} (forget RingCat.{w}) := by
+  let e : coyoneda.obj (Opposite.op (RingCat.of (FreeRing PUnit.{w + 1}))) ≅
+      forget RingCat.{w} :=
+    NatIso.ofComponents (fun R ↦ Equiv.toIso
+      { toFun := fun α ↦ α.hom (FreeRing.of PUnit.unit)
+        invFun := fun r ↦ RingCat.ofHom (FreeRing.lift (fun _ ↦ r))
+        left_inv := fun α ↦ by
+          apply RingCat.hom_ext
+          apply FreeRing.hom_ext
+          intro x
+          cases x
+          exact FreeRing.lift_of _ _
+        right_inv := fun r ↦ FreeRing.lift_of _ _ })
+      (fun α ↦ by ext g; rfl)
+  exact Limits.preservesLimits_of_natIso e
+
+/-- Compatibility instance for callers supplying the bound on the object universe. -/
 @[stacks 04IY "ring forgetful limits"]
 instance (priority := high) forgetPreservesLimitsOfSize [UnivLE.{u₁, w}] :
-    Limits.PreservesLimitsOfSize.{v₁, u₁} (forget RingCat.{w}) := sorry
+    Limits.PreservesLimitsOfSize.{v₁, u₁} (forget RingCat.{w}) :=
+  forgetPreservesLimitsOfArbitrarySize
 
 end RingCat
 

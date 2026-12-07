@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Point.Refinement.Saturation.Target.Basic
@@ -83,7 +77,7 @@ theorem realizesAll_iff_finiteCoverLifts (f : Hom A B) :
     exact ⟨(Finite.equivFin 𝒰.index).symm i, y, hy⟩
   · intro h request
     let 𝒰 : SemiRepresentableFamily.Over.{w'} request.W :=
-      { index := ULift.{w'} (Fin request.n)
+      { I := ULift.{w'} (Fin request.n)
         obj := fun i => request.obj i.down }
     have h𝒰 : 𝒰.toSieve ∈ J request.W := by
       have heq : 𝒰.toSieve = request.cover.toSieve :=

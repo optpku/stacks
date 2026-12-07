@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -32,7 +26,6 @@ over `S` is perfect. -/
     [KFlat.HomotopyTensorDescends X.toRingedSpace]
     [KFlat.TensorDescends X.toRingedSpace]
     [KFlat.IsLocalization X.toRingedSpace]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
     (E : RingedSpace.ModuleDerived X.toRingedSpace)
     (hE : RingedSpace.ModuleDerived.IsPerfect E)
     (G : CochainComplex X.Modules ℤ)
@@ -43,4 +36,5 @@ over `S` is perfect. -/
       (RingedSpace.ModuleDerived.cohomologySheaf (DerivedCategory.Q.obj G) i)],
     RingedSpace.ModuleDerived.IsPerfect
       ((RingedSpace.moduleDerivedPushforward f.toShHom).obj
-        (E ⟹ DerivedCategory.Q.obj G)))
+        ((RingedSpace.ModuleDerived.InternalHom.targetFunctor X.toRingedSpace E).obj
+          (DerivedCategory.Q.obj G))))

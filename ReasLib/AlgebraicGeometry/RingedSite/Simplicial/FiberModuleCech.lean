@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Embedding.Connect
@@ -35,6 +29,7 @@ universe u v w
 
 namespace CategoryTheory.Grothendieck
 
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 
 variable (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))

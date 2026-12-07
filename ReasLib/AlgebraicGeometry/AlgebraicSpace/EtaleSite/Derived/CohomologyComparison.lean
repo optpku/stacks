@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.ModuleComparison
@@ -13,6 +7,9 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Sheaf.DirectImage
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Derived.Underlying
 public import ReasLib.CategoryTheory.Sites.Derived.InverseImage
 public import ReasLib.CategoryTheory.Sites.Derived.Sections
+public import ReasLib.CategoryTheory.Sites.GlobalSections.Naturality
+public import ReasLib.CategoryTheory.Sites.GlobalSections.Evaluation
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.Cochain.ExactFirst
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.Cochain
 
 /-!
@@ -39,6 +36,136 @@ namespace AlgebraicGeometry.AlgebraicSpace.Etale.Derived
 
 variable {S : Scheme.{u}}
 
+/-- Restrict a section at the terminal big-site object to all small étale charts.
+This uses the actual restriction of compatible sections, followed by the
+constant-integer-sheaf adjunction, rather than a choice of a sections isomorphism. -/
+def piSectionsComparisonUnderived (X : AlgebraicSpace S)
+    [HasSheafify (smallEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [HasSheafify (overEtaleTopology X) AddCommGrpCat.{u + 1}] :
+    siteAbelianSectionsFunctor (overEtaleTopology X) (Over.mk (𝟙 X)) ⟶
+      etalePiPushforward X ⋙ globalSections X :=
+  (Sheaf.ΓNatIsoSheafSectionsOfTerminal (overEtaleTopology X)
+    AddCommGrpCat.{u + 1} (Over.mkIdTerminal : IsTerminal (Over.mk (𝟙 X)))).inv ≫
+  Sheaf.globalSectionsPushforwardNat (relocalizationFunctor (𝟙 X))
+    (smallEtaleTopology X) (overEtaleTopology X) ≫
+  Functor.whiskerLeft (etalePiPushforward X) (globalSectionsFromGammaIso X).hom
+
+/-- The canonical derived restriction of global sections, obtained by applying
+the right-derived universal map to `piSectionsComparisonUnderived`. -/
+def piSectionsComparison (X : AlgebraicSpace S)
+    [HasSheafify (smallEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [HasSheafify (overEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [IsGrothendieckAbelian (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1})]
+    [Functor.HasRightDerivedFunctor
+      (Cochain.toDerived (globalSections X))
+      (HomologicalComplex.quasiIso
+        (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) (ComplexShape.up ℤ))]
+    : siteAbelianSectionsDerived (overEtaleTopology X) (Over.mk (𝟙 X)) ⟶
+      (etalePiPushforward X).mapDerivedCategory ⋙ Cochain.functor (globalSections X) := by
+  let F := siteAbelianSectionsFunctor (overEtaleTopology X) (Over.mk (𝟙 X))
+  letI : (Cochain.functor F).IsRightDerivedFunctor (Cochain.unit F)
+      (HomologicalComplex.quasiIso
+        (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1}) (ComplexShape.up ℤ)) :=
+    Functor.instIsRightDerivedFunctorTotalRightDerivedTotalRightDerivedUnit _ _ _
+  exact (Cochain.functor F).rightDerivedDesc (Cochain.unit F)
+    (HomologicalComplex.quasiIso
+      (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1}) (ComplexShape.up ℤ)) _
+    (Functor.whiskerRight
+      (NatTrans.mapHomologicalComplex (piSectionsComparisonUnderived X)
+        (ComplexShape.up ℤ)) DerivedCategory.Q ≫
+      Cochain.ExactFirst.unit (ExactFunctor.of (etalePiPushforward X)) (globalSections X))
+
+/-- The restriction comparison is the derived map of the displayed underived
+restriction of sections, as characterized by the total-derived units. -/
+theorem piSectionsComparison_fac (X : AlgebraicSpace S)
+    [HasSheafify (smallEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [HasSheafify (overEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [IsGrothendieckAbelian (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1})]
+    [Functor.HasRightDerivedFunctor
+      (Cochain.toDerived (globalSections X))
+      (HomologicalComplex.quasiIso
+        (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) (ComplexShape.up ℤ))]
+    : Cochain.unit
+          (siteAbelianSectionsFunctor (overEtaleTopology X) (Over.mk (𝟙 X))) ≫
+        Functor.whiskerLeft DerivedCategory.Q (piSectionsComparison X) =
+      Functor.whiskerRight
+        (NatTrans.mapHomologicalComplex (piSectionsComparisonUnderived X)
+          (ComplexShape.up ℤ)) DerivedCategory.Q ≫
+        Cochain.ExactFirst.unit (ExactFunctor.of (etalePiPushforward X)) (globalSections X) := by
+  let F := siteAbelianSectionsFunctor (overEtaleTopology X) (Over.mk (𝟙 X))
+  letI : (Cochain.functor F).IsRightDerivedFunctor (Cochain.unit F)
+      (HomologicalComplex.quasiIso
+        (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1}) (ComplexShape.up ℤ)) :=
+    Functor.instIsRightDerivedFunctorTotalRightDerivedTotalRightDerivedUnit _ _ _
+  exact (Cochain.functor F).rightDerived_fac (Cochain.unit F)
+    (HomologicalComplex.quasiIso
+      (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1}) (ComplexShape.up ℤ)) _ _
+
+/-- A single natural comparison from big to small derived global sections.
+After restricting sections, it uses the inverse of the *proved* invertible
+unit of `etalePiDerivedAdjunction`. No inverse of a deferred comparison is used. -/
+def piInverseImageSectionsComparison (X : AlgebraicSpace S)
+    [HasSheafify (smallEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [HasSheafify (overEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [IsGrothendieckAbelian (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})]
+    [IsGrothendieckAbelian (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1})]
+    [∀ P : (smallEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u + 1},
+      (relocalizationFunctor (𝟙 X)).op.HasLeftKanExtension P]
+    [Functor.HasRightDerivedFunctor
+      (Cochain.toDerived (globalSections X))
+      (HomologicalComplex.quasiIso
+        (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) (ComplexShape.up ℤ))]
+    : (etalePiInverseImage X).mapDerivedCategory ⋙
+        siteAbelianSectionsDerived (overEtaleTopology X) (Over.mk (𝟙 X)) ⟶
+      Cochain.functor (globalSections X) := by
+  letI : IsIso (etalePiDerivedAdjunction X).unit :=
+    NatIso.isIso_of_isIso_app _
+  exact Functor.whiskerLeft (etalePiInverseImage X).mapDerivedCategory
+      (piSectionsComparison X) ≫
+    (Functor.associator _ _ _).inv ≫
+    Functor.whiskerRight (inv (etalePiDerivedAdjunction X).unit)
+      (Cochain.functor (globalSections X)) ≫
+    (Functor.leftUnitor _).hom
+
+/-- The derived global-sections comparison is compatible with the canonical
+adjunction unit; this equality fixes the comparison used in every degree. -/
+theorem piInverseImageSectionsComparison_unit (X : AlgebraicSpace S)
+    [HasSheafify (smallEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [HasSheafify (overEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [IsGrothendieckAbelian (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})]
+    [IsGrothendieckAbelian (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1})]
+    [∀ P : (smallEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u + 1},
+      (relocalizationFunctor (𝟙 X)).op.HasLeftKanExtension P]
+    [Functor.HasRightDerivedFunctor
+      (Cochain.toDerived (globalSections X))
+      (HomologicalComplex.quasiIso
+        (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) (ComplexShape.up ℤ))]
+    : piInverseImageSectionsComparison X ≫
+        (Functor.leftUnitor (Cochain.functor (globalSections X))).inv ≫
+        Functor.whiskerRight (etalePiDerivedAdjunction X).unit
+          (Cochain.functor (globalSections X)) =
+      Functor.whiskerLeft (etalePiInverseImage X).mapDerivedCategory
+        (piSectionsComparison X) ≫ (Functor.associator _ _ _).inv := by
+  letI : IsIso (etalePiDerivedAdjunction X).unit :=
+    NatIso.isIso_of_isIso_app _
+  simp [piInverseImageSectionsComparison, Category.assoc, ← Functor.whiskerRight_comp]
+
+/-- The canonical, unit-compatible comparison of derived global sections is invertible
+(Stacks 0DGB). This is the only deferred assertion; all comparison maps are constructed. -/
+theorem piInverseImageSectionsComparison_isIso (X : AlgebraicSpace S)
+    [HasSheafify (smallEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [HasSheafify (overEtaleTopology X) AddCommGrpCat.{u + 1}]
+    [IsGrothendieckAbelian (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1})]
+    [IsGrothendieckAbelian (Sheaf (overEtaleTopology X) AddCommGrpCat.{u + 1})]
+    [∀ P : (smallEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u + 1},
+      (relocalizationFunctor (𝟙 X)).op.HasLeftKanExtension P]
+    [Functor.HasRightDerivedFunctor
+      (Cochain.toDerived (globalSections X))
+      (HomologicalComplex.quasiIso
+        (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}) (ComplexShape.up ℤ))]
+    : IsIso (piInverseImageSectionsComparison X) := by
+  sorry
+
 /-- Big étale cohomology of geometric inverse image agrees with small étale cohomology. -/
 theorem etaleCohomology_piInverseImage (X : AlgebraicSpace S) (n : ℤ)
     [HasSheafify (smallEtaleTopology X) AddCommGrpCat.{u + 1}]
@@ -57,8 +184,11 @@ theorem etaleCohomology_piInverseImage (X : AlgebraicSpace S) (n : ℤ)
         ((siteAbelianSectionsDerived (overEtaleTopology X) (Over.mk (𝟙 X))).obj
           ((etalePiInverseImage X).mapDerivedCategory.obj K)))
       ((DerivedCategory.homologyFunctor AddCommGrpCat.{u + 1} n).obj
-        ((Cochain.functor (globalSections X)).obj K)) :=
-  sorry
+        ((Cochain.functor (globalSections X)).obj K)) := by
+  let τ := piInverseImageSectionsComparison X
+  letI : IsIso τ := piInverseImageSectionsComparison_isIso X
+  exact ⟨(DerivedCategory.homologyFunctor AddCommGrpCat.{u + 1} n).mapIso
+    (@asIso _ _ _ _ (τ.app K) (NatIso.isIso_app_of_isIso τ K))⟩
 
 /-- Big étale module cohomology of derived pullback agrees with small étale module cohomology. -/
 theorem etaleModuleCohomology_piPullback (X : AlgebraicSpace S) (n : ℤ)

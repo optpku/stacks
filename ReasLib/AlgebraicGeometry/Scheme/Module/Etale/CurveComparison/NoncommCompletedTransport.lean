@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RepresentationTheory.CompletedGroupRing.Continuous
@@ -13,7 +7,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 @[expose] public section
 open CategoryTheory
 noncomputable section
-universe r v w m
+universe r s v w m
 
 namespace NoncommCompletedTransport
 variable (R : Type r) [Ring R]
@@ -23,7 +17,7 @@ variable [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 variable (e : G ≃* H) (he : Continuous e) (heinv : Continuous e.symm)
 
 section Coefficients
-variable {S : Type r} [Ring S]
+variable {S : Type s} [Ring S]
 
 /-- A coefficient homomorphism acts on every finite-stage coefficient,
 without commuting it with any coefficient of R. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.FiniteType
@@ -47,60 +41,88 @@ def Point.le : Point → Point → Prop
 theorem Point.le_def {a b : Point} :
     a.le b ↔
       a = b ∨ a = .z ∧ b = .y ∨ a = .z ∧ b = .x ∨ a = .z ∧ b = .v ∨
-        a = .y ∧ b = .x ∨ a = .u ∧ b = .x ∨ a = .u ∧ b = .v := sorry
+        a = .y ∧ b = .x ∨ a = .u ∧ b = .x ∨ a = .u ∧ b = .v := by
+  cases a <;> cases b <;> simp [Point.le]
 
 /-- The canonical partial order on the five diagram vertices. -/
 instance pointPartialOrder : PartialOrder Point where
   le := Point.le
-  le_refl := sorry
-  le_trans := sorry
-  le_antisymm := sorry
+  le_refl := by intro a; cases a <;> trivial
+  le_trans := by
+    intro a b c hab hbc
+    cases a <;> cases b <;> cases c <;> simp [Point.le] at hab hbc ⊢
+  le_antisymm := by
+    intro a b hab hba
+    cases a <;> cases b <;> simp [Point.le] at hab hba ⊢
 
 /-- The canonical order agrees with the explicit diagram relation. -/
 theorem Point.le_iff {a b : Point} : a ≤ b ↔ a.le b := Iff.rfl
 
 /-- The comparison `z ≤ y` in the five-point order. -/
-theorem Point.z_le_y : Point.z ≤ Point.y := sorry
+theorem Point.z_le_y : Point.z ≤ Point.y := by trivial
 
 /-- The comparison `y ≤ x` in the five-point order. -/
-theorem Point.y_le_x : Point.y ≤ Point.x := sorry
+theorem Point.y_le_x : Point.y ≤ Point.x := by trivial
 
 /-- The comparison `z ≤ x` in the five-point order. -/
-theorem Point.z_le_x : Point.z ≤ Point.x := sorry
+theorem Point.z_le_x : Point.z ≤ Point.x := by trivial
 
 /-- The comparison `u ≤ x` in the five-point order. -/
-theorem Point.u_le_x : Point.u ≤ Point.x := sorry
+theorem Point.u_le_x : Point.u ≤ Point.x := by trivial
 
 /-- The comparison `u ≤ v` in the five-point order. -/
-theorem Point.u_le_v : Point.u ≤ Point.v := sorry
+theorem Point.u_le_v : Point.u ≤ Point.v := by trivial
 
 /-- The comparison `z ≤ v` in the five-point order. -/
-theorem Point.z_le_v : Point.z ≤ Point.v := sorry
+theorem Point.z_le_v : Point.z ≤ Point.v := by trivial
 
 /-- The points `y` and `u` are incomparable in the five-point order. -/
-theorem Point.not_y_le_u : ¬ Point.y ≤ Point.u := sorry
+theorem Point.not_y_le_u : ¬ Point.y ≤ Point.u := by intro h; cases h
 
 /-- The points `u` and `y` are incomparable in the five-point order. -/
-theorem Point.not_u_le_y : ¬ Point.u ≤ Point.y := sorry
+theorem Point.not_u_le_y : ¬ Point.u ≤ Point.y := by intro h; cases h
 
 /-- The points `x` and `v` are incomparable in the five-point order. -/
-theorem Point.not_x_le_v : ¬ Point.x ≤ Point.v := sorry
+theorem Point.not_x_le_v : ¬ Point.x ≤ Point.v := by intro h; cases h
 
 /-- The points `v` and `x` are incomparable in the five-point order. -/
-theorem Point.not_v_le_x : ¬ Point.v ≤ Point.x := sorry
+theorem Point.not_v_le_x : ¬ Point.v ≤ Point.x := by intro h; cases h
 
 /-- The points `u` and `z` are incomparable in the five-point order. -/
-theorem Point.not_u_le_z : ¬ Point.u ≤ Point.z := sorry
+theorem Point.not_u_le_z : ¬ Point.u ≤ Point.z := by intro h; cases h
 
 /-- The points `z` and `u` are incomparable in the five-point order. -/
-theorem Point.not_z_le_u : ¬ Point.z ≤ Point.u := sorry
+theorem Point.not_z_le_u : ¬ Point.z ≤ Point.u := by intro h; cases h
 
 /-- The upper-set topology on the five-point order has a finite carrier. -/
 instance upperSetFintype : Fintype (WithUpperSet Point) :=
   Fintype.ofEquiv Point WithUpperSet.toUpperSet
 
+theorem toUpperSet_specializes_iff (a b : Point) :
+    (WithUpperSet.toUpperSet a : WithUpperSet Point) ⤳ WithUpperSet.toUpperSet b ↔ b ≤ a := by
+  rw [specializes_iff_forall_open]
+  constructor
+  · intro h
+    have hopen : IsOpen (Set.Ici (WithUpperSet.toUpperSet b)) :=
+      Topology.IsUpperSet.isOpen_iff_isUpperSet.mpr (isUpperSet_Ici _)
+    have hb : WithUpperSet.toUpperSet b ∈ Set.Ici (WithUpperSet.toUpperSet b) := by
+      change WithUpperSet.toUpperSet b ≤ WithUpperSet.toUpperSet b
+      exact le_rfl
+    exact h _ hopen hb
+  · intro h s hs hb
+    exact (Topology.IsUpperSet.isOpen_iff_isUpperSet.mp hs) h hb
+
 /-- The upper-set topology on the five-point order is `T₀`. -/
-instance upperSetT0Space : T0Space (WithUpperSet Point) := sorry
+instance upperSetT0Space : T0Space (WithUpperSet Point) := by
+  refine (t0Space_iff_inseparable _).2 ?_
+  intro a b hab
+  have hab' : (a ⤳ b) := specializes_iff_nhds.2 (hab.le)
+  have hba' : (b ⤳ a) := specializes_iff_nhds.2 (hab.ge)
+  have h₁ : (WithUpperSet.ofUpperSet b ≤ WithUpperSet.ofUpperSet a) :=
+    (toUpperSet_specializes_iff (WithUpperSet.ofUpperSet a) (WithUpperSet.ofUpperSet b)).1 hab'
+  have h₂ : (WithUpperSet.ofUpperSet a ≤ WithUpperSet.ofUpperSet b) :=
+    (toUpperSet_specializes_iff (WithUpperSet.ofUpperSet b) (WithUpperSet.ofUpperSet a)).1 hba'
+  exact WithUpperSet.ofUpperSet.injective (le_antisymm h₂ h₁)
 
 end FivePointSpecialization
 
@@ -144,11 +166,11 @@ abbrev v (D : FivePointSpecialization X) : X := D.point .v
 def standard : FivePointSpecialization (WithUpperSet Point) where
   point := WithUpperSet.toUpperSet
   injective := WithUpperSet.toUpperSet.injective
-  specializes_x_u := sorry
-  specializes_x_y := sorry
-  specializes_y_z := sorry
-  specializes_v_u := sorry
-  specializes_v_z := sorry
+  specializes_x_u := (toUpperSet_specializes_iff _ _).2 Point.u_le_x
+  specializes_x_y := (toUpperSet_specializes_iff _ _).2 Point.y_le_x
+  specializes_y_z := (toUpperSet_specializes_iff _ _).2 Point.z_le_y
+  specializes_v_u := (toUpperSet_specializes_iff _ _).2 Point.u_le_v
+  specializes_v_z := (toUpperSet_specializes_iff _ _).2 Point.z_le_v
 
 /-- The canonical configuration uses the upper-set embedding as its labeling. -/
 @[simp]
@@ -156,11 +178,55 @@ theorem standard_point (p : Point) : standard.point p = WithUpperSet.toUpperSet 
 
 /-- The five-point specialization configuration forces dimension at least `2`. -/
 theorem two_le_topologicalKrullDim [QuasiSober X] [T0Space X]
-    (D : FivePointSpecialization X) : 2 ≤ topologicalKrullDim X := sorry
+    (D : FivePointSpecialization X) : 2 ≤ topologicalKrullDim X := by
+  letI : PartialOrder X := specializationOrder X
+  have hzy : D.z < D.y := lt_of_le_of_ne D.specializes_y_z (by
+    intro h
+    have := D.injective h
+    cases this)
+  have hyx : D.y < D.x := lt_of_le_of_ne D.specializes_x_y (by
+    intro h
+    have := D.injective h
+    cases this)
+  let p : LTSeries X := ((RelSeries.singleton _ D.z).snoc D.y hzy).snoc D.x
+    (by simpa using hyx)
+  have hdim := Order.LTSeries.length_le_krullDim p
+  have heq := Order.krullDim_eq_of_orderIso (irreducibleSetEquivPoints (α := X))
+  change 2 ≤ Order.krullDim (TopologicalSpace.IrreducibleCloseds X)
+  rw [heq]
+  simpa [p] using hdim
 
 /-- The canonical upper-set realization has topological Krull dimension `2`. -/
 theorem standard_topologicalKrullDim_eq_two :
-    topologicalKrullDim (WithUpperSet Point) = 2 := sorry
+    topologicalKrullDim (WithUpperSet Point) = 2 := by
+  apply le_antisymm ?_ (two_le_topologicalKrullDim standard)
+  have heq : topologicalKrullDim (WithUpperSet Point) = Order.krullDim Point := by
+    letI : PartialOrder (WithUpperSet Point) := specializationOrder (WithUpperSet Point)
+    letI : Preorder (WithUpperSet Point) := (specializationOrder (WithUpperSet Point)).toPreorder
+    let e : WithUpperSet Point ≃o Point :=
+      { WithUpperSet.ofUpperSet with
+        map_rel_iff' := by
+          intro a b
+          exact (toUpperSet_specializes_iff (WithUpperSet.ofUpperSet b)
+            (WithUpperSet.ofUpperSet a)).symm }
+    exact Order.krullDim_eq_of_orderIso (irreducibleSetEquivPoints.trans e)
+  rw [heq]
+  let rank : Point → Fin 3
+    | .z | .u => 0
+    | .y | .v => 1
+    | .x => 2
+  have hrank : StrictMono rank := by
+    intro a b hab
+    have hab' := hab.le
+    have hne := hab.ne
+    cases a <;> cases b <;> simp_all [Point.le_iff, Point.le, rank]
+  refine (Order.krullDim_le_of_strictMono rank hrank).trans ?_
+  rw [Order.krullDim]
+  refine iSup_le fun p => ?_
+  have h : p.length ≤ 2 := by
+    have hcard := p.length_lt_card
+    exact Nat.le_of_lt_succ (by simpa only [Fintype.card_fin] using hcard)
+  exact_mod_cast h
 
 /-- In a finite-type spectrum, the two displayed specializations cannot both be immediate. -/
 theorem not_isImmediateSpecialization {k A : Type u} [Field k] [CommRing A]
@@ -174,6 +240,23 @@ theorem exists_mem_specialization_interval {k A : Type u} [Field k] [CommRing A]
     [Algebra k A] [Algebra.FiniteType k A]
     (D : FivePointSpecialization (PrimeSpectrum A))
     (h_immediate : IsImmediateSpecialization D.x D.u) :
-    ∃ w, D.v ⤳ w ∧ w ⤳ D.z ∧ w ≠ D.v ∧ w ≠ D.z := sorry
+    ∃ w, D.v ⤳ w ∧ w ⤳ D.z ∧ w ≠ D.v ∧ w ≠ D.z := by
+  have hvz : D.v ⤳ D.z := D.specializes_v_z
+  have hvz_ne : D.v ≠ D.z := by
+    intro h
+    have hp : (FivePointSpecialization.Point.v : FivePointSpecialization.Point) = .z :=
+      D.injective h
+    cases hp
+  have hnot : ¬ IsImmediateSpecialization D.v D.z :=
+    not_isImmediateSpecialization (k := k) (A := A) D h_immediate
+  by_contra h
+  apply hnot
+  refine ⟨hvz, hvz_ne, ?_⟩
+  intro w hvw hwz
+  by_cases hwv : w = D.v
+  · exact Or.inl hwv
+  by_cases hwz' : w = D.z
+  · exact Or.inr hwz'
+  exact False.elim (h ⟨w, hvw, hwz, hwv, hwz'⟩)
 
 end FivePointSpecialization

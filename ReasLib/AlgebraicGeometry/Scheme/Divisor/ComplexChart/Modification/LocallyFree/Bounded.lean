@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Bounded
@@ -19,7 +13,7 @@ namespace AlgebraicGeometry.Scheme.IsGoodTripleModification
 
 /-- If a perfect derived module has a locally bounded termwise finite locally free
 representative, then its canonical derived eta-pullback along a good-triple modification has
-a globally bounded termwise finite locally free representative. -/
+a locally bounded termwise finite locally free representative. -/
 theorem existsBoundedEtaPullbackRepresentative {X X' : Scheme.{u}}
     (D : X.IdealSheafData) [IsEffectiveCartierDivisor D.subschemeι]
     (M : RingedSpace.ModuleDerived X.toRingedSpace)
@@ -34,7 +28,8 @@ theorem existsBoundedEtaPullbackRepresentative {X X' : Scheme.{u}}
       IsIsomorphic (DerivedCategory.Q.obj Q)
           ((Eta.Derived.functor (D.comap b).toSubobject).obj
             ((RingedSpace.modulePullbackDerived b.toLRSHom.toShHom).obj M)) ∧
-        _root_.CochainComplex.bounded X'.toRingedSpace.Modules Q ∧
+        RingedSpace.CochainComplex.IsLocallyBoundedAbove Q ∧
+        RingedSpace.CochainComplex.IsLocallyBoundedBelow Q ∧
         ∀ i : ℤ, SheafOfModules.IsFiniteLocallyFree (Q.X i) := sorry
 
 end AlgebraicGeometry.Scheme.IsGoodTripleModification

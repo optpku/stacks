@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.TensorProduct.Derived
@@ -49,7 +43,7 @@ theorem dgAlgebraModelComparison
     ((RLinearModel.functor f K).IsEquivalence ∧
       (RLinearModel.functor f L).IsEquivalence) ∧
       Nonempty (RLinearModel.functor f K ⋙
-        DifferentialGradedBimodule.Tensor.derivedFunctor (RLinearModel.bimodule f L K) ≅
+        DifferentialGradedBimodule.Tensor.derivedFunctor.{u, u+1, u+1, u+1, u+1} (RLinearModel.bimodule f L K) ≅
           RLinearModel.functor f L) := sorry
 
 /-- Tensoring derived Hom from the second perfect weak generator with the cross-Hom
@@ -69,7 +63,7 @@ theorem dgAlgebraModelComparison_symm
     (hKGenerator : IsWeakGenerator (RLinearModel.generatorObject K hKqc))
     (hLGenerator : IsWeakGenerator (RLinearModel.generatorObject L hLqc)) :
     Nonempty (RLinearModel.functor f L ⋙
-      DifferentialGradedBimodule.Tensor.derivedFunctor (RLinearModel.bimodule f K L) ≅
+      DifferentialGradedBimodule.Tensor.derivedFunctor.{u, u+1, u+1, u+1, u+1} (RLinearModel.bimodule f K L) ≅
         RLinearModel.functor f K) := sorry
 
 end AlgebraicGeometry.AlgebraicSpace.DerivedQCoh

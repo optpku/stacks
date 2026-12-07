@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 -- The discrete-fibration ULift layer owns the bundled lift and canonical projection instance.
@@ -16,6 +10,10 @@ import Mathlib.Tactic.CrossRefAttribute
 # Base object for categories fibred in groupoids
 
 The universe-resized identity fibration, its canonical section, and comparison API.
+
+`TwoULift` supplies the independent total-Hom universe interface. The original names retain
+both their universe parameter order and their object-only lift. `TwoULift.smallComparison`
+connects the new small-Hom specialization to that original model over the base.
 -/
 
 @[expose] public section
@@ -68,7 +66,7 @@ of `base`. -/
 
 /-- The canonical section followed by the identity-fibration projection is the identity on `C`. -/
 theorem baseSection.comp_projection :
-    baseSection C ⋙ (base C).p = 𝟭 C := sorry
+    baseSection C ⋙ (base C).p = 𝟭 C := rfl
 /- Proof strategy: unfold `baseSection`, `base`, and the direct owner projections; functor
 extensionality reduces the object and morphism components to
 `ULift.down (ULift.up x) = x` through the bundled equivalence. -/
@@ -165,6 +163,167 @@ def baseProjection
 /- Axiom audit: the underlying total-category functor of `baseProjection X` is explicitly
 `X.p ⋙ baseSection`. Its `sorryAx` dependency is confined to the Prop-valued commuting law
 `baseProjection.comm X` and the target owner-membership proof inherited from `base`. -/
+
+
+/- Independent total-Hom universe API. The legacy `Groupoids.base` remains the object-only
+lift; these constructions use the canonical bundled two-universe lift instead. -/
+namespace TwoULift
+
+set_option backward.privateInPublic true
+set_option backward.privateInPublic.warn false
+
+variable (C) in
+/-- The identity fibration with independently enlarged total object and Hom universes. -/
+def base : FiberedCategoryOver.Groupoids.{u, v, max w (max u (max v vS)), max v vS} C :=
+  ofFunctor (Cat.TwoULift.down.{u, v, max w (max v vS), vS} C)
+
+variable (C) in
+/-- The explicit section of the two-universe identity fibration. -/
+def baseSection : C ⥤ (base.{u, v, w, vS} C).total :=
+  Cat.TwoULift.up.{u, v, max w (max v vS), vS} C
+
+
+@[simp] theorem base.obj (a : (base.{u, v, w, vS} C).total) :
+    (base.{u, v, w, vS} C).p.obj a = ULift.down (ULiftHom.objDown a) := rfl
+
+@[simp] theorem base.map {a b : (base.{u, v, w, vS} C).total} (f : a ⟶ b) :
+    (base.{u, v, w, vS} C).p.map f = f.down := rfl
+
+@[simp] theorem baseSection.obj (a : C) :
+    (baseSection.{u, v, w, vS} C).obj a = ULiftHom.objUp (ULift.up a) := rfl
+
+@[simp] theorem baseSection.map {a b : C} (f : a ⟶ b) :
+    (baseSection.{u, v, w, vS} C).map f = ULift.up f := rfl
+
+@[simp] theorem baseSection.comp_projection :
+    baseSection.{u, v, w, vS} C ⋙ (base.{u, v, w, vS} C).p = 𝟭 C := rfl
+
+/-- The section-projection comparison has identity components. -/
+def baseSection.projection.iso :
+    baseSection.{u, v, w, vS} C ⋙ (base.{u, v, w, vS} C).p ≅ 𝟭 C :=
+  NatIso.ofComponents (fun X => Iso.refl X) (by intros; simp)
+
+@[simp] theorem baseSection.projection.iso.hom.app (X : C) :
+    (baseSection.projection.iso.{u, v, w, vS} (C := C)).hom.app X = 𝟙 X := rfl
+
+@[simp] theorem baseSection.projection.iso.inv.app (X : C) :
+    (baseSection.projection.iso.{u, v, w, vS} (C := C)).inv.app X = 𝟙 X := rfl
+
+variable (X : FiberedCategoryOver.Groupoids.{u, v, max w (max u (max v vS)), max v vS} C)
+
+/-- The explicit functor to the identity fibration commutes with the projection. -/
+theorem baseProjection.comm :
+    (X.p ⋙ baseSection.{u, v, w, vS} C) ⋙ (base.{u, v, w, vS} C).p = X.p := rfl
+
+/-- The comparison uses explicit identity maps, including after whiskering by `X.p`. -/
+def baseProjection.iso :
+    (X.p ⋙ baseSection.{u, v, w, vS} C) ⋙ (base.{u, v, w, vS} C).p ≅ X.p :=
+  NatIso.ofComponents (fun x => Iso.refl (X.p.obj x)) (by
+    intro a b f
+    change X.p.map f ≫ 𝟙 _ = 𝟙 _ ≫ X.p.map f
+    simp only [Category.id_comp, Category.comp_id])
+
+@[simp] theorem baseProjection.iso.hom.app (x : X.total) :
+    (baseProjection.iso.{u, v, w, vS} X).hom.app x = 𝟙 (X.p.obj x) := rfl
+
+@[simp] theorem baseProjection.iso.inv.app (x : X.total) :
+    (baseProjection.iso.{u, v, w, vS} X).inv.app x = 𝟙 (X.p.obj x) := rfl
+
+/-- The canonical projection with independent total-Hom universe. -/
+def baseProjection : X ⟶ base.{u, v, w, vS} C :=
+  ofBasedFunctor
+    (BasedFunctor.ofFunctor (X.p ⋙ baseSection.{u, v, w, vS} C) (baseProjection.comm.{u, v, w, vS} X))
+
+@[simp] theorem baseProjection.toFunctor :
+    FiberedCategoryOver.Groupoids.toFunctor (baseProjection X) = X.p ⋙ baseSection.{u, v, w, vS} C := rfl
+
+@[simp] theorem baseProjection.obj (x : X.total) :
+    (FiberedCategoryOver.Groupoids.toFunctor (baseProjection X)).obj x =
+      (Cat.TwoULift.up C).obj (X.p.obj x) := rfl
+
+@[simp] theorem baseProjection.map {x y : X.total} (f : x ⟶ y) :
+    (FiberedCategoryOver.Groupoids.toFunctor (baseProjection X)).map f =
+      (Cat.TwoULift.up C).map (X.p.map f) := rfl
+
+/-- Forgetting the Hom lift gives the legacy small-Hom base, with exactly its old projection.
+This is an explicit comparison, rather than a definitional identification of the two owners. -/
+def smallComparison :
+    (base.{u, v, w, 0} C).total ⥤
+      (FiberedCategoryOver.Groupoids.base.{u, v, w} C).total :=
+  (ULiftHom.down : ULiftHom.{0} (Cat.objULift.{u, v, max w v} C) ⥤
+    Cat.objULift.{u, v, max w v} C)
+
+/-- The inverse comparison inserts the trivial Hom lift. -/
+def smallComparisonInv :
+    (FiberedCategoryOver.Groupoids.base.{u, v, w} C).total ⥤
+      (base.{u, v, w, 0} C).total :=
+  (ULiftHom.up : Cat.objULift.{u, v, max w v} C ⥤
+    ULiftHom.{0} (Cat.objULift.{u, v, max w v} C))
+
+/- The inverse comparison has the same strict projection and section triangles as
+the forward comparison.  Keeping these equations next to the data makes the
+legacy/new owner bridge usable without extracting an inverse from an
+`IsEquivalence` proposition. -/
+@[simp] theorem smallComparisonInv.projection :
+    smallComparisonInv.{u, v, w} (C := C) ⋙
+      (base.{u, v, w, 0} C).p =
+      (FiberedCategoryOver.Groupoids.base.{u, v, w} C).p := rfl
+
+@[simp] theorem smallComparisonInv.section :
+    FiberedCategoryOver.Groupoids.baseSection.{u, v, w} C ⋙
+      smallComparisonInv.{u, v, w} (C := C) =
+      baseSection.{u, v, w, 0} C := rfl
+
+/-- The explicit equivalence connecting the new small-Hom specialization to the old owner. -/
+def smallEquivalence :
+    (base.{u, v, w, 0} C).total ≌
+      (FiberedCategoryOver.Groupoids.base.{u, v, w} C).total :=
+  (ULiftHom.equiv (C := Cat.objULift.{u, v, max w v} C)).symm
+
+@[simp] theorem smallEquivalence.functor_eq :
+    (smallEquivalence.{u, v, w} (C := C)).functor =
+      smallComparison.{u, v, w} (C := C) := rfl
+
+@[simp] theorem smallEquivalence.inverse_eq :
+    (smallEquivalence.{u, v, w} (C := C)).inverse =
+      smallComparisonInv.{u, v, w} (C := C) := rfl
+
+@[simp] theorem smallEquivalence.unit_hom_app
+    (X : (base.{u, v, w, 0} C).total) :
+    (smallEquivalence.{u, v, w} (C := C)).unitIso.hom.app X = 𝟙 X := rfl
+
+@[simp] theorem smallEquivalence.unit_inv_app
+    (X : (base.{u, v, w, 0} C).total) :
+    (smallEquivalence.{u, v, w} (C := C)).unitIso.inv.app X = 𝟙 X := rfl
+
+@[simp] theorem smallEquivalence.counit_hom_app
+    (X : (FiberedCategoryOver.Groupoids.base.{u, v, w} C).total) :
+    (smallEquivalence.{u, v, w} (C := C)).counitIso.hom.app X = 𝟙 X := rfl
+
+@[simp] theorem smallEquivalence.counit_inv_app
+    (X : (FiberedCategoryOver.Groupoids.base.{u, v, w} C).total) :
+    (smallEquivalence.{u, v, w} (C := C)).counitIso.inv.app X = 𝟙 X := rfl
+
+@[simp] theorem smallComparison.projection :
+    smallComparison.{u, v, w} (C := C) ⋙
+      (FiberedCategoryOver.Groupoids.base.{u, v, w} C).p =
+      (base.{u, v, w, 0} C).p := rfl
+
+@[simp] theorem smallComparison.section :
+    baseSection.{u, v, w, 0} C ⋙ smallComparison =
+      FiberedCategoryOver.Groupoids.baseSection.{u, v, w} C := rfl
+
+
+/-- At the legacy Hom universe, the new projection followed by the explicit comparison is
+exactly the legacy projection on total categories. -/
+@[simp] theorem smallComparison.baseProjection
+    (X : FiberedCategoryOver.Groupoids.{u, v, max w (max u v), v} C) :
+    FiberedCategoryOver.Groupoids.toFunctor (baseProjection.{u, v, w, 0} X) ⋙
+        smallComparison.{u, v, w} (C := C) =
+      FiberedCategoryOver.Groupoids.toFunctor
+        (FiberedCategoryOver.Groupoids.baseProjection.{u, v, w} X) := rfl
+
+end TwoULift
 
 end FiberedCategoryOver.Groupoids
 

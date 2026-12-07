@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
@@ -83,7 +77,7 @@ theorem oneHom_left {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
     SpacesOver.map (oneHom f x) = unitMap f x :=
-  sorry
+  rfl
 
 /-- The cospan transformation sending `Z ×_X I_{X/Y}` to `I_{X/Y} ×_X I_{X/Y}`
 by the inertia projection on both legs. -/
@@ -173,7 +167,7 @@ theorem mulHom_left {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
     SpacesOver.map (mulHom f x) = mulMap f x :=
-  sorry
+  rfl
 
 /-- The cospan transformation of inversion, acting as the identity on `Z` and
 as relative-inertia inversion on `I_{X/Y}`. -/
@@ -214,7 +208,7 @@ theorem invHom_left {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
     SpacesOver.map (invHom f x) = invMap f x :=
-  sorry
+  rfl
 
 section GroupImplementation
 
@@ -228,12 +222,6 @@ private theorem Implementation.group_one_mul {S : Scheme.{u}} {X Y : GroupoidsOv
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
     (Bicategory.HomotopyCategory.mkHom (oneHom f x)) ▷ (asHomotopy f x) ≫ Bicategory.HomotopyCategory.mkHom (mulHom f x) = (λ_ (asHomotopy f x)).hom := sorry
-
-/-- The identity section is a right unit for multiplication. -/
-private theorem Implementation.group_mul_one {S : Scheme.{u}} {X Y : GroupoidsOver S}
-    [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
-    (x : Z.toGroupoids ⟶ X) :
-    (asHomotopy f x) ◁ (Bicategory.HomotopyCategory.mkHom (oneHom f x)) ≫ Bicategory.HomotopyCategory.mkHom (mulHom f x) = (ρ_ (asHomotopy f x)).hom := sorry
 
 /-- Multiplication of relative automorphisms is associative. -/
 private theorem Implementation.group_mul_assoc {S : Scheme.{u}} {X Y : GroupoidsOver S}
@@ -249,12 +237,92 @@ private theorem Implementation.group_left_inv {S : Scheme.{u}} {X Y : GroupoidsO
     CartesianMonoidalCategory.lift (Bicategory.HomotopyCategory.mkHom (invHom f x)) (𝟙 (asHomotopy f x)) ≫ Bicategory.HomotopyCategory.mkHom (mulHom f x) =
       CartesianMonoidalCategory.toUnit (asHomotopy f x) ≫ Bicategory.HomotopyCategory.mkHom (oneHom f x) := sorry
 
+/-- The identity section is a right unit for multiplication. -/
+private theorem Implementation.group_mul_one {S : Scheme.{u}} {X Y : GroupoidsOver S}
+    [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
+    (x : Z.toGroupoids ⟶ X) :
+    (asHomotopy f x) ◁ (Bicategory.HomotopyCategory.mkHom (oneHom f x)) ≫ Bicategory.HomotopyCategory.mkHom (mulHom f x) = (ρ_ (asHomotopy f x)).hom := by
+  open CartesianMonoidalCategory in
+  let H := asHomotopy f x
+  let A := H ⊗ 𝟙_ (Bicategory.HomotopyCategory (SpacesOver Z.toGroupoids))
+  let m : H ⊗ H ⟶ H := Bicategory.HomotopyCategory.mkHom (mulHom f x)
+  let e : 𝟙_ (Bicategory.HomotopyCategory (SpacesOver Z.toGroupoids)) ⟶ H :=
+    Bicategory.HomotopyCategory.mkHom (oneHom f x)
+  let i : H ⟶ H := Bicategory.HomotopyCategory.mkHom (invHom f x)
+  change H ◁ e ≫ m = (ρ_ H).hom
+  have ha : m ▷ H ≫ m = (α_ H H H).hom ≫ H ◁ m ≫ m :=
+    Implementation.group_mul_assoc f x
+  have he : e ▷ H ≫ m = (λ_ H).hom := Implementation.group_one_mul f x
+  have hi : lift i (𝟙 H) ≫ m = toUnit H ≫ e :=
+    Implementation.group_left_inv f x
+  letI : Mul (A ⟶ H) := ⟨fun g h => lift g h ≫ m⟩
+  letI : One (A ⟶ H) := ⟨toUnit A ≫ e⟩
+  letI : Inv (A ⟶ H) := ⟨fun g => g ≫ i⟩
+  have hassoc : ∀ g h k : A ⟶ H, (g * h) * k = g * (h * k) := by
+    intro g g' k
+    change lift (lift g g' ≫ m) k ≫ m = lift g (lift g' k ≫ m) ≫ m
+    have h := congrArg (fun t => lift (lift g g') k ≫ t) ha
+    simpa only [lift_whiskerRight_assoc,
+      lift_lift_associator_hom_assoc, lift_whiskerLeft_assoc] using h
+  have hone : ∀ g : A ⟶ H, 1 * g = g := by
+    intro g
+    change lift (toUnit A ≫ e) g ≫ m = g
+    have h := congrArg (fun t => lift (toUnit A) g ≫ t) he
+    simpa only [lift_whiskerRight_assoc, lift_leftUnitor_hom] using h
+  have hinv : ∀ g : A ⟶ H, g⁻¹ * g = 1 := by
+    intro g
+    change lift (g ≫ i) g ≫ m = toUnit A ≫ e
+    calc
+      _ = (g ≫ lift i (𝟙 H)) ≫ m := by simp
+      _ = _ := by
+        rw [Category.assoc, hi]
+        rw [← Category.assoc, comp_toUnit]
+  letI : Group (A ⟶ H) := Group.ofLeftAxioms hassoc hone hinv
+  have h := mul_one (CartesianMonoidalCategory.fst H
+    (𝟙_ (Bicategory.HomotopyCategory (SpacesOver Z.toGroupoids))))
+  change lift (CartesianMonoidalCategory.fst H _) (toUnit A ≫ e) ≫ m =
+    CartesianMonoidalCategory.fst H _ at h
+  rw [show toUnit A = CartesianMonoidalCategory.snd H _ from toUnit_unique _ _] at h
+  have ht : lift (CartesianMonoidalCategory.fst H _)
+      (CartesianMonoidalCategory.snd H _ ≫ e) = H ◁ e := by
+    ext <;> simp
+  rw [ht] at h
+  simpa only [rightUnitor_hom] using h
+
+
 /-- Inversion is a right inverse for multiplication. -/
 private theorem Implementation.group_right_inv {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     (x : Z.toGroupoids ⟶ X) :
     CartesianMonoidalCategory.lift (𝟙 (asHomotopy f x)) (Bicategory.HomotopyCategory.mkHom (invHom f x)) ≫ Bicategory.HomotopyCategory.mkHom (mulHom f x) =
-      CartesianMonoidalCategory.toUnit (asHomotopy f x) ≫ Bicategory.HomotopyCategory.mkHom (oneHom f x) := sorry
+      CartesianMonoidalCategory.toUnit (asHomotopy f x) ≫ Bicategory.HomotopyCategory.mkHom (oneHom f x) := by
+  let H := asHomotopy f x
+  let i := Bicategory.HomotopyCategory.mkHom (invHom f x)
+  letI : MonObj H :=
+    { one := Bicategory.HomotopyCategory.mkHom (oneHom f x)
+      mul := Bicategory.HomotopyCategory.mkHom (mulHom f x)
+      one_mul := Implementation.group_one_mul f x
+      mul_one := Implementation.group_mul_one f x
+      mul_assoc := Implementation.group_mul_assoc f x }
+  letI : Group (H ⟶ H) :=
+    { CategoryTheory.Hom.monoid with
+      inv := fun g => g ≫ i
+      inv_mul_cancel := fun g => by
+        change CartesianMonoidalCategory.lift (g ≫ i) g ≫ μ[H] =
+          CartesianMonoidalCategory.toUnit H ≫ η[H]
+        calc
+          _ = (g ≫ CartesianMonoidalCategory.lift i (𝟙 H)) ≫ μ[H] := by simp
+          _ = _ := by
+            erw [Category.assoc, Implementation.group_left_inv f x]
+            exact (Category.assoc _ _ _).symm.trans
+              (congrArg (fun k => k ≫ Bicategory.HomotopyCategory.mkHom (oneHom f x))
+                (CartesianMonoidalCategory.comp_toUnit g)) }
+  have h := mul_inv_cancel (𝟙 H : H ⟶ H)
+  change CartesianMonoidalCategory.lift (𝟙 H) (𝟙 H ≫ i) ≫
+      Bicategory.HomotopyCategory.mkHom (mulHom f x) =
+    CartesianMonoidalCategory.toUnit H ≫
+      Bicategory.HomotopyCategory.mkHom (oneHom f x) at h
+  simpa only [Category.id_comp] using h
 
 /-- Relative automorphisms form a group object over `Z`, with operations
 pulled back from the identity, composition, and inversion of relative inertia. -/

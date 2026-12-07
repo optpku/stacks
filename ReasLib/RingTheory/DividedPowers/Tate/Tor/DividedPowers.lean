@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.MvPolynomial.Counit
@@ -50,7 +44,14 @@ variable {J : Type v} {pi0 : MvPolynomial J R →ₐ[R] T}
 augmentation is a quasi-isomorphism to an algebra concentrated in degree zero. -/
 @[stacks 09PQ "positive acyclicity of a Tate resolution"]
 theorem positiveHomologyVanishes (A : TateResolution.{u, v} pi0) :
-    A.algebra.toChainDGAlgebra.PositiveHomologyVanishes := sorry
+    A.algebra.toChainDGAlgebra.PositiveHomologyVanishes := by
+  intro n
+  have hn : (n : ℤ) ≠ 0 := by
+    exact_mod_cast (ne_of_gt n.pos)
+  have hz := HomologicalComplex.isZero_single_obj_homology
+    (ComplexShape.down ℤ) 0 (ModuleCat.of R T) (n : ℤ) hn
+  exact hz.of_iso
+    (asIso (HomologicalComplex.homologyMap A.augmentation.toChainMap (n : ℤ)))
 
 section Construction
 
@@ -99,7 +100,8 @@ theorem transportIso_hom_map
     (h_flat : (algebraMap R P).Flat) (h_sigma : Function.Surjective sigma)
     (n : ℕ) :
     (transportIso A X sigma Y h_flat h_sigma).hom.toGradedHom.map n =
-      (TateResolution.BaseChange.homologyTorEquiv A Y n).toLinearMap := sorry
+      (TateResolution.BaseChange.homologyTorEquiv A Y n).toLinearMap := by
+  rfl
 
 /-- The degree-`n` carrier of the model construction is the canonical Mathlib Tor module. -/
 @[stacks 09PQ "model degree pieces are canonical Tor modules"]
@@ -111,7 +113,8 @@ theorem algebraOfModel_piece
     (h_flat : (algebraMap R P).Flat) (h_sigma : Function.Surjective sigma)
     (n : ℕ) :
     (algebraOfModel A X sigma Y h_flat h_sigma).toGradedAlgebra.piece n =
-      object R S T n := sorry
+      object R S T n := by
+  rfl
 
 /-- The unit on Tor is the transport of the unit in restricted model homology. -/
 @[stacks 09PQ "unit transport for model Tor divided powers", simp]
@@ -124,7 +127,8 @@ theorem algebraOfModel_one
     (algebraOfModel A X sigma Y h_flat h_sigma).toGradedAlgebra.one =
       TateResolution.BaseChange.homologyTorEquiv A Y 0
         ((DividedPowerChainAlgebra.BaseChange.Descent.homologyDPAlgebra
-          X sigma Y h_flat (positiveHomologyVanishes A) h_sigma).toGradedAlgebra.one) := sorry
+          X sigma Y h_flat (positiveHomologyVanishes A) h_sigma).toGradedAlgebra.one) := by
+  rfl
 
 /-- Multiplication on Tor is the transport of multiplication in restricted model homology. -/
 @[stacks 09PQ "multiplication transport for model Tor divided powers", simp]
@@ -144,7 +148,15 @@ theorem algebraOfModel_mul
           (algebraOfModel A X sigma Y h_flat h_sigma).toGradedAlgebra.piece n) =
       TateResolution.BaseChange.homologyTorEquiv A Y (m + n)
         ((DividedPowerChainAlgebra.BaseChange.Descent.homologyDPAlgebra
-          X sigma Y h_flat (positiveHomologyVanishes A) h_sigma).toGradedAlgebra.mul x y) := sorry
+          X sigma Y h_flat (positiveHomologyVanishes A) h_sigma).toGradedAlgebra.mul x y) := by
+  change TateResolution.BaseChange.homologyTorEquiv A Y (m + n)
+      ((DividedPowerChainAlgebra.BaseChange.Descent.homologyDPAlgebra
+        X sigma Y h_flat (positiveHomologyVanishes A) h_sigma).toGradedAlgebra.mul
+        ((TateResolution.BaseChange.homologyTorEquiv A Y m).symm
+          (TateResolution.BaseChange.homologyTorEquiv A Y m x))
+        ((TateResolution.BaseChange.homologyTorEquiv A Y n).symm
+          (TateResolution.BaseChange.homologyTorEquiv A Y n y))) = _
+  simp only [LinearEquiv.symm_apply_apply]
 
 /-- Divided powers on a transported homogeneous class are transported from the intrinsic
 divided powers on restricted base-change homology. -/
@@ -162,7 +174,13 @@ theorem algebraOfModel_gammaPiece
         (TateResolution.BaseChange.homologyTorEquiv A Y (2 * (d + 1)) x) =
       TateResolution.BaseChange.homologyTorEquiv A Y (2 * (n * (d + 1)))
         ((DividedPowerChainAlgebra.BaseChange.Descent.homologyDPAlgebra
-          X sigma Y h_flat (positiveHomologyVanishes A) h_sigma).gamma.gammaPiece n d x) := sorry
+          X sigma Y h_flat (positiveHomologyVanishes A) h_sigma).gamma.gammaPiece n d x) := by
+  exact NonnegGradedAlgebra.Transport.dividedPowers_gammaPiece
+    (DividedPowerChainAlgebra.BaseChange.Descent.homologyDPAlgebra
+      X sigma Y h_flat (positiveHomologyVanishes A) h_sigma).toGradedAlgebra
+    (TateResolution.BaseChange.homologyTorEquiv A Y)
+    (DividedPowerChainAlgebra.BaseChange.Descent.homologyDPAlgebra
+      X sigma Y h_flat (positiveHomologyVanishes A) h_sigma).gamma n d x
 
 end Construction
 
@@ -181,18 +199,11 @@ theorem algebraOfModel_eq_of_covers
     (hP : (algebraMap R P).Flat) (hQ : (algebraMap R Q).Flat)
     (h_sigma : Function.Surjective sigma) (h_tau : Function.Surjective tau) :
     algebraOfModel A X sigma Y hP h_sigma =
-      algebraOfModel A Z tau Y hQ h_tau := sorry
-
-/-- Tag 09PQ: for a fixed Tate resolution and coefficient cover, the transported Tor algebra is
-independent of all supplied scalar-extension models. -/
-@[stacks 09PQ "independence of base-change models for Tor divided powers"]
-theorem algebraOfModel_eq_of_models
-    (A : TateResolution.{u, v} pi0) (sigma : P →ₐ[R] S)
-    (X X' : DividedPowerChainAlgebra.BaseChange (R' := P) A.algebra)
-    (Y Y' : DividedPowerChainAlgebra.BaseChange (R' := S) A.algebra)
-    (hP : (algebraMap R P).Flat) (h_sigma : Function.Surjective sigma) :
-    algebraOfModel A X sigma Y hP h_sigma =
-      algebraOfModel A X' sigma Y' hP h_sigma := sorry
+      algebraOfModel A Z tau Y hQ h_tau := by
+  unfold algebraOfModel
+  congr 1
+  exact DividedPowerChainAlgebra.BaseChange.Descent.homologyDPAlgebra_eq
+    X sigma Z tau Y hP hQ (positiveHomologyVanishes A) h_sigma h_tau
 
 variable {K : Type x} {pi0' : MvPolynomial K R →ₐ[R] T}
 
@@ -210,6 +221,19 @@ theorem algebraOfModel_eq_of_resolutions
     (h_sigma : Function.Surjective sigma) (h_tau : Function.Surjective tau) :
     algebraOfModel A X sigma Y hP h_sigma =
       algebraOfModel B Z tau W hQ h_tau := sorry
+
+/-- Tag 09PQ: for a fixed Tate resolution and coefficient cover, the transported Tor algebra is
+independent of all supplied scalar-extension models. -/
+@[stacks 09PQ "independence of base-change models for Tor divided powers"]
+theorem algebraOfModel_eq_of_models
+    (A : TateResolution.{u, v} pi0) (sigma : P →ₐ[R] S)
+    (X X' : DividedPowerChainAlgebra.BaseChange (R' := P) A.algebra)
+    (Y Y' : DividedPowerChainAlgebra.BaseChange (R' := S) A.algebra)
+    (hP : (algebraMap R P).Flat) (h_sigma : Function.Surjective sigma) :
+    algebraOfModel A X sigma Y hP h_sigma =
+      algebraOfModel A X' sigma Y' hP h_sigma := by
+  exact algebraOfModel_eq_of_resolutions A A X sigma Y X' sigma Y'
+    hP hP h_sigma h_sigma
 
 end Independence
 
@@ -229,12 +253,14 @@ noncomputable def coverMap (R S : Type u) [CommRing R] [CommRing S] [Algebra R S
 /-- The canonical polynomial coefficient cover is surjective. -/
 @[stacks 09PQ "surjectivity of the polynomial coefficient cover"]
 theorem coverMap_surjective (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] :
-    Function.Surjective (coverMap R S) := sorry
+    Function.Surjective (coverMap R S) := by
+  exact MvPolynomial.ACounit_surjective R S
 
 /-- The canonical polynomial coefficient cover is flat over its coefficient ring. -/
 @[stacks 09PQ "flatness of the polynomial coefficient cover"]
 theorem cover_flat (R S : Type u) [CommRing R] [CommRing S] :
-    (algebraMap R (cover R S)).Flat := sorry
+    (algebraMap R (cover R S)).Flat := by
+  exact RingHom.flat_algebraMap_iff.mpr inferInstance
 
 /-- Tag 09PQ: the divided-power Tor algebra obtained from the canonical polynomial presentations
 of the two input algebras and supplied Tate/base-change realizations. -/
@@ -252,7 +278,9 @@ theorem algebra_piece
     (A : TateResolution (MvPolynomial.ACounit R T))
     (X : DividedPowerChainAlgebra.BaseChange (R' := cover R S) A.algebra)
     (Y : DividedPowerChainAlgebra.BaseChange (R' := S) A.algebra) (n : ℕ) :
-    (algebra A X Y).toGradedAlgebra.piece n = object R S T n := sorry
+    (algebra A X Y).toGradedAlgebra.piece n = object R S T n := by
+  exact algebraOfModel_piece A X (coverMap R S) Y (cover_flat R S)
+    (coverMap_surjective R S) n
 
 /-- The polynomial-model unit is transported from restricted Tate homology. -/
 @[stacks 09PQ "unit of the polynomial-model Tor algebra", simp]
@@ -264,7 +292,9 @@ theorem algebra_one
       TateResolution.BaseChange.homologyTorEquiv A Y 0
         ((DividedPowerChainAlgebra.BaseChange.Descent.homologyDPAlgebra
           X (coverMap R S) Y (cover_flat R S) (positiveHomologyVanishes A)
-            (coverMap_surjective R S)).toGradedAlgebra.one) := sorry
+            (coverMap_surjective R S)).toGradedAlgebra.one) := by
+  exact algebraOfModel_one A X (coverMap R S) Y (cover_flat R S)
+    (coverMap_surjective R S)
 
 /-- Polynomial-model multiplication is transported from restricted Tate homology. -/
 @[stacks 09PQ "multiplication of the polynomial-model Tor algebra", simp]
@@ -283,7 +313,9 @@ theorem algebra_mul
       TateResolution.BaseChange.homologyTorEquiv A Y (m + n)
         ((DividedPowerChainAlgebra.BaseChange.Descent.homologyDPAlgebra
           X (coverMap R S) Y (cover_flat R S) (positiveHomologyVanishes A)
-            (coverMap_surjective R S)).toGradedAlgebra.mul x y) := sorry
+            (coverMap_surjective R S)).toGradedAlgebra.mul x y) := by
+  exact algebraOfModel_mul A X (coverMap R S) Y (cover_flat R S)
+    (coverMap_surjective R S) m n x y
 
 /-- Polynomial-model divided powers are transported from the intrinsic restricted-homology
 divided powers. -/
@@ -300,7 +332,9 @@ theorem algebra_gammaPiece
       TateResolution.BaseChange.homologyTorEquiv A Y (2 * (n * (d + 1)))
         ((DividedPowerChainAlgebra.BaseChange.Descent.homologyDPAlgebra
           X (coverMap R S) Y (cover_flat R S) (positiveHomologyVanishes A)
-            (coverMap_surjective R S)).gamma.gammaPiece n d x) := sorry
+            (coverMap_surjective R S)).gamma.gammaPiece n d x) := by
+  exact algebraOfModel_gammaPiece A X (coverMap R S) Y (cover_flat R S)
+    (coverMap_surjective R S) n d x
 
 /-- For a fixed Tate resolution, the polynomial-model Tor algebra is independent of both supplied
 base-change realizations. -/
@@ -309,7 +343,9 @@ theorem algebra_eq_of_models
     (A : TateResolution (MvPolynomial.ACounit R T))
     (X X' : DividedPowerChainAlgebra.BaseChange (R' := cover R S) A.algebra)
     (Y Y' : DividedPowerChainAlgebra.BaseChange (R' := S) A.algebra) :
-    algebra A X Y = algebra A X' Y' := sorry
+    algebra A X Y = algebra A X' Y' := by
+  exact algebraOfModel_eq_of_models A (coverMap R S) X X' Y Y'
+    (cover_flat R S) (coverMap_surjective R S)
 
 /-- Lemma 23.6.12 (Tag 09PQ), canonicality: polynomial-model constructions from arbitrary
 supplied Tate resolutions and base-change realizations give the same Tor divided-power algebra. -/
@@ -320,7 +356,9 @@ theorem algebra_eq_of_resolutions
     (Y : DividedPowerChainAlgebra.BaseChange (R' := S) A.algebra)
     (Z : DividedPowerChainAlgebra.BaseChange (R' := cover R S) B.algebra)
     (W : DividedPowerChainAlgebra.BaseChange (R' := S) B.algebra) :
-    algebra A X Y = algebra B Z W := sorry
+    algebra A X Y = algebra B Z W := by
+  exact algebraOfModel_eq_of_resolutions A B X (coverMap R S) Y Z (coverMap R S) W
+    (cover_flat R S) (cover_flat R S) (coverMap_surjective R S) (coverMap_surjective R S)
 
 end Polynomial
 
@@ -346,7 +384,9 @@ theorem algebra_isCanonical
     (X : DividedPowerChainAlgebra.BaseChange
       (R' := cover R S) A.algebra)
     (Y : DividedPowerChainAlgebra.BaseChange (R' := S) A.algebra) :
-    IsCanonical (S := S) (T := T) (algebra A X Y) := sorry
+    IsCanonical (S := S) (T := T) (algebra A X Y) := by
+  intro B Z W
+  exact algebra_eq_of_resolutions A B X Y Z W
 
 end Polynomial
 
@@ -361,7 +401,8 @@ theorem eq_model {D : DividedPowerGradedAlgebra R}
     (X : DividedPowerChainAlgebra.BaseChange
       (R' := Polynomial.cover R S) A.algebra)
     (Y : DividedPowerChainAlgebra.BaseChange (R' := S) A.algebra) :
-    D = Polynomial.algebra A X Y := sorry
+    D = Polynomial.algebra A X Y := by
+  exact hD A X Y
 
 /-- A canonical Tor divided-power algebra agrees with the construction from any supplied Tate
 resolution and any flat-surjective coefficient cover. -/
@@ -375,32 +416,61 @@ theorem eq_algebraOfModel {D : DividedPowerGradedAlgebra R}
     (sigma : P →ₐ[R] S)
     (Y : DividedPowerChainAlgebra.BaseChange (R' := S) A.algebra)
     (h_flat : (algebraMap R P).Flat) (h_sigma : Function.Surjective sigma) :
-    D = algebraOfModel A X sigma Y h_flat h_sigma := sorry
+    D = algebraOfModel A X sigma Y h_flat h_sigma := by
+  obtain ⟨B⟩ : Nonempty (TateResolution.{u, u, u} (MvPolynomial.ACounit R T)) :=
+    TateResolution.nonempty _ (MvPolynomial.ACounit_surjective R T)
+  obtain ⟨Z⟩ := DividedPowerChainAlgebra.nonemptyBaseChange
+    (R' := Polynomial.cover R S) B.algebra
+  obtain ⟨W⟩ := DividedPowerChainAlgebra.nonemptyBaseChange (R' := S) B.algebra
+  exact (hD B Z W).trans
+    (algebraOfModel_eq_of_resolutions B A Z (Polynomial.coverMap R S) W X sigma Y
+      (Polynomial.cover_flat R S) h_flat (Polynomial.coverMap_surjective R S) h_sigma)
 
 /-- Two canonical divided-power algebra structures on the same Mathlib Tor objects are equal. -/
 @[stacks 09PQ "uniqueness of the canonical Tor divided powers"]
 theorem eq {D E : DividedPowerGradedAlgebra R}
     (hD : IsCanonical (S := S) (T := T) D)
-    (hE : IsCanonical (S := S) (T := T) E) : D = E := sorry
+    (hE : IsCanonical (S := S) (T := T) E) : D = E := by
+  obtain ⟨A⟩ : Nonempty (TateResolution.{u, u, u} (MvPolynomial.ACounit R T)) :=
+    TateResolution.nonempty _ (MvPolynomial.ACounit_surjective R T)
+  obtain ⟨X⟩ := DividedPowerChainAlgebra.nonemptyBaseChange
+    (R' := Polynomial.cover R S) A.algebra
+  obtain ⟨Y⟩ := DividedPowerChainAlgebra.nonemptyBaseChange (R' := S) A.algebra
+  exact (hD A X Y).trans (hE A X Y).symm
 
 /-- Every homogeneous piece of a canonical Tor divided-power algebra is the corresponding
 Mathlib Tor module. -/
 @[stacks 09PQ "homogeneous pieces of the canonical Tor divided-power algebra"]
 theorem piece {D : DividedPowerGradedAlgebra R}
     (hD : IsCanonical (S := S) (T := T) D) (n : ℕ) :
-    D.toGradedAlgebra.piece n = object R S T n := sorry
+    D.toGradedAlgebra.piece n = object R S T n := by
+  obtain ⟨A⟩ : Nonempty (TateResolution.{u, u, u} (MvPolynomial.ACounit R T)) :=
+    TateResolution.nonempty _ (MvPolynomial.ACounit_surjective R T)
+  obtain ⟨X⟩ := DividedPowerChainAlgebra.nonemptyBaseChange
+    (R' := Polynomial.cover R S) A.algebra
+  obtain ⟨Y⟩ := DividedPowerChainAlgebra.nonemptyBaseChange (R' := S) A.algebra
+  rw [hD A X Y]
+  exact Polynomial.algebra_piece A X Y n
 
 end IsCanonical
 
 /-- A canonical divided-power algebra structure exists on the Mathlib Tor objects. -/
 @[stacks 09PQ "existence of canonical divided powers on Tor"]
 theorem exists_isCanonical :
-    ∃ D : DividedPowerGradedAlgebra R, IsCanonical (S := S) (T := T) D := sorry
+    ∃ D : DividedPowerGradedAlgebra R, IsCanonical (S := S) (T := T) D := by
+  obtain ⟨A⟩ : Nonempty (TateResolution.{u, u, u} (MvPolynomial.ACounit R T)) :=
+    TateResolution.nonempty _ (MvPolynomial.ACounit_surjective R T)
+  obtain ⟨X⟩ := DividedPowerChainAlgebra.nonemptyBaseChange
+    (R' := Polynomial.cover R S) A.algebra
+  obtain ⟨Y⟩ := DividedPowerChainAlgebra.nonemptyBaseChange (R' := S) A.algebra
+  exact ⟨Polynomial.algebra A X Y, Polynomial.algebra_isCanonical A X Y⟩
 
 /-- Lemma 23.6.12 (Tag 09PQ): the Mathlib Tor objects carry a unique divided-power graded-algebra
 structure arising from a Tate resolution and scalar-extension models. -/
 @[stacks 09PQ "unique canonical divided-power algebra on Tor"]
 theorem existsUnique_isCanonical :
-    ∃! D : DividedPowerGradedAlgebra R, IsCanonical (S := S) (T := T) D := sorry
+    ∃! D : DividedPowerGradedAlgebra R, IsCanonical (S := S) (T := T) D := by
+  obtain ⟨D, hD⟩ := exists_isCanonical (R := R) (S := S) (T := T)
+  exact ⟨D, hD, fun E hE ↦ hE.eq hD⟩
 
 end TateResolution.Tor

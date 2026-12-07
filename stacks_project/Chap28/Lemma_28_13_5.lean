@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Normal.Nagata.Locality
@@ -32,13 +26,13 @@ condition on every affine open section ring.
   (AlgebraicGeometry.Scheme.UniversallyJapanese.iff_forall_affineOpen :
     ∀ X : Scheme.{u},
       X.UniversallyJapanese ↔
-        ∀ U : X.affineOpens, UniversallyJapaneseRing.{u, u} (Γ(X, U)))
+        ∀ U : X.affineOpens, UniversallyJapaneseRing (Γ(X, U)))
 
 #check (AlgebraicGeometry.Scheme.UniversallyJapanese.iff_exists_affineOpenCover :
   ∀ X : Scheme.{u},
     X.UniversallyJapanese ↔
       ∃ 𝒰 : X.AffineOpenCover,
-        ∀ i : 𝒰.I₀, UniversallyJapaneseRing.{u, u} (Γ(X, (𝒰.f i).opensRange)))
+        ∀ i : 𝒰.I₀, UniversallyJapaneseRing (Γ(X, (𝒰.f i).opensRange)))
 
 #check (AlgebraicGeometry.Scheme.universallyJapanese_iff_exists_openCover_by_universallyJapanese :
   ∀ X : Scheme.{u},

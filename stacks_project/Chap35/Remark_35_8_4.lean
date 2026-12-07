@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.StructureSheaf
@@ -121,7 +115,7 @@ ringed topos with the cited relocalization morphism. -/
   (AlgebraicGeometry.Scheme.Etale.SmallToBig.ringedToposHom_toTopos :
     ∀ f : T ⟶ S,
       (AlgebraicGeometry.Scheme.Etale.SmallToBig.ringedToposHom f).toTopos =
-        AlgebraicGeometry.Scheme.Etale.SmallToBig.morphismOfTopoi f)
+        AlgebraicGeometry.Scheme.Etale.SmallToBig.morphismOfTopoi.{u, u + 1} f)
 
 /- Remark 35.8.4 (9): for the small-to-big étale morphism, inverse image carries the big
 structure sheaf isomorphically to the small structure sheaf. -/

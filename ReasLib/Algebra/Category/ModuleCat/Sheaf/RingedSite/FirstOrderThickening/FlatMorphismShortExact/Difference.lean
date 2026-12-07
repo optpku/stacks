@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Restriction.Composition
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.FirstOrderThickening.FlatKernel
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.FirstOrderThickening.FlatLift.IsoClass
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.ModuleExtension.Trivialization
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.ModuleExtension.Pushout
@@ -45,11 +40,11 @@ variable [hπ1 : IsFirstOrderThickening π1] [hπ2 : IsFirstOrderThickening π2]
 variable [hπ3 : IsFirstOrderThickening π3]
 variable [IsFirstOrderThickening τ1] [IsFirstOrderThickening τ2]
 variable [IsFirstOrderThickening τ3]
-variable [(restrictScalars (ringSheafMap f)).IsRightAdjoint]
-variable [(restrictScalars (ringSheafMap π1)).IsRightAdjoint]
-variable [(restrictScalars (ringSheafMap π2)).IsRightAdjoint]
-variable [(restrictScalars (ringSheafMap π3)).IsRightAdjoint]
-variable [HasExt.{w} (ringedSiteModuleCategory.{u, v, max u v, max u v} J O)]
+variable [hAdjf : (restrictScalars (ringSheafMap f)).IsRightAdjoint]
+variable [hAdjπ1 : (restrictScalars (ringSheafMap π1)).IsRightAdjoint]
+variable [hAdjπ2 : (restrictScalars (ringSheafMap π2)).IsRightAdjoint]
+variable [hAdjπ3 : (restrictScalars (ringSheafMap π3)).IsRightAdjoint]
+variable [hExt : HasExt.{w} (ringedSiteModuleCategory.{u, v, max u v, max u v} J O)]
 
 /-- The `O'_1`-module `π* F` obtained by extending scalars of `restrictModule S` along the
 canonical splitting of the top row. -/
@@ -162,78 +157,162 @@ theorem middleLift_module (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3)
 theorem restrictModule_isFlat (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
     IsFlat O_B ((restrictionAlong f).obj (restrictModule S)) := sorry
 
+include hAdjf hAdjπ1 hAdjπ2 hAdjπ3 hExt in
 /-- Strictness of `(f, f'_1)` together with flatness of `f'_1` identifies `I_1` with
 `f^* J_1`. -/
 theorem idealMap_fst_isIso (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsIso S.idealMap_fst := sorry
+    IsIso S.idealMap_fst := by
+  letI : Epi (kernelPullbackMap f S.f1' S.comm1) := S.strict1
+  letI : IsFlat OB1' ((restrictionAlong S.f1').obj (unitModule J O1')) := S.flat1
+  exact kernelPullbackMap_isIso f S.f1' S.comm1
 
+include hAdjf hAdjπ1 hAdjπ2 hAdjπ3 hExt in
 /-- Strictness of `(f, f'_2)` together with flatness of `f'_2` identifies `I_2` with
 `f^* J_2`. -/
 theorem idealMap_snd_isIso (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsIso S.idealMap_snd := sorry
+    IsIso S.idealMap_snd := by
+  letI : Epi (kernelPullbackMap f S.f2' S.comm2) := S.strict2
+  letI : IsFlat OB2' ((restrictionAlong S.f2').obj (unitModule J O2')) := S.flat2
+  exact kernelPullbackMap_isIso f S.f2' S.comm2
 
+include hAdjf hAdjπ1 hAdjπ2 hAdjπ3 hExt in
 /-- Strictness of `(f, f'_3)` together with flatness of `f'_3` identifies `I_3` with
 `f^* J_3`. -/
 theorem idealMap_thd_isIso (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsIso S.idealMap_thd := sorry
+    IsIso S.idealMap_thd := by
+  letI : Epi (kernelPullbackMap f S.f3' S.comm3) := S.strict3
+  letI : IsFlat OB3' ((restrictionAlong S.f3').obj (unitModule J O3')) := S.flat3
+  exact kernelPullbackMap_isIso f S.f3' S.comm3
 
+include hAdjf hAdjπ1 hAdjπ2 hAdjπ3 hExt in
 /-- Tensoring the first-column kernel-pullback comparison with `F` is an isomorphism. -/
 theorem moduleTensor_idealMap_fst_isIso
     (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsIso (moduleTensorMap S.idealMap_fst (𝟙 (restrictModule S))) := sorry
+    IsIso (moduleTensorMap S.idealMap_fst (𝟙 (restrictModule S))) := by
+  letI := idealMap_fst_isIso S
+  infer_instance
 
+include hAdjf hAdjπ1 hAdjπ2 hAdjπ3 hExt in
 /-- Tensoring the middle-column kernel-pullback comparison with `F` is an isomorphism. -/
 theorem moduleTensor_idealMap_snd_isIso
     (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsIso (moduleTensorMap S.idealMap_snd (𝟙 (restrictModule S))) := sorry
+    IsIso (moduleTensorMap S.idealMap_snd (𝟙 (restrictModule S))) := by
+  letI := idealMap_snd_isIso S
+  infer_instance
 
+include hAdjf hAdjπ1 hAdjπ2 hAdjπ3 hExt in
 /-- Tensoring the last-column kernel-pullback comparison with `F` is an isomorphism. -/
 theorem moduleTensor_idealMap_thd_isIso
     (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
-    IsIso (moduleTensorMap S.idealMap_thd (𝟙 (restrictModule S))) := sorry
+    IsIso (moduleTensorMap S.idealMap_thd (𝟙 (restrictModule S))) := by
+  letI := idealMap_thd_isIso S
+  infer_instance
 
 /-- The infinitesimal comparison `c_1 : I_1 ⊗ F ⟶ f^* J_1 ⊗ F` inverse to the first-column
 kernel-tensor map. -/
-noncomputable def infMap_fst (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
+noncomputable def infMap_fst
+    [(restrictScalars (ringSheafMap f)).IsRightAdjoint]
+    [hAdjπ1 : (restrictScalars (ringSheafMap π1)).IsRightAdjoint]
+    [(restrictScalars (ringSheafMap π2)).IsRightAdjoint]
+    [hAdjπ3 : (restrictScalars (ringSheafMap π3)).IsRightAdjoint]
+    [hExt : HasExt.{w} (ringedSiteModuleCategory.{u, v, max u v, max u v} J O)]
+    (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
     moduleTensor (ideal π1) (restrictModule S) ⟶
       moduleTensor ((extendScalars (ringSheafMap f)).obj (ideal τ1))
         (restrictModule S) :=
-  @inv _ _ _ _ (moduleTensorMap S.idealMap_fst (𝟙 (restrictModule S)))
-    (moduleTensor_idealMap_fst_isIso S)
+  letI : Epi (kernelPullbackMap f S.f1' S.comm1) := S.strict1
+  letI : IsFlat OB1' ((restrictionAlong S.f1').obj (unitModule J O1')) := S.flat1
+  moduleTensorMap (kernelPullbackInverse f S.f1' S.comm1) (𝟙 (restrictModule S))
 
+include hAdjf hAdjπ1 hAdjπ2 hAdjπ3 hExt in
 /-- `infMap_fst` is the inverse of the first-column kernel-tensor comparison. -/
 theorem infMap_fst_spec (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
     infMap_fst S =
       @inv _ _ _ _ (moduleTensorMap S.idealMap_fst (𝟙 (restrictModule S)))
-        (moduleTensor_idealMap_fst_isIso S) := sorry
+        (moduleTensor_idealMap_fst_isIso S) := by
+  letI : Epi (kernelPullbackMap f S.f1' S.comm1) := S.strict1
+  letI : IsFlat OB1' ((restrictionAlong S.f1').obj (unitModule J O1')) := S.flat1
+  letI := moduleTensor_idealMap_fst_isIso S
+  apply (cancel_mono (moduleTensorMap S.idealMap_fst (𝟙 (restrictModule S)))).1
+  rw [IsIso.inv_hom_id]
+  simp only [infMap_fst, moduleTensorMap, MonoidalCategory.tensorHom_id]
+  change (MonoidalCategory.tensorRight (restrictModule S)).map
+      (kernelPullbackInverse f S.f1' S.comm1) ≫
+    (MonoidalCategory.tensorRight (restrictModule S)).map
+      (kernelPullbackMap f S.f1' S.comm1) = _
+  rw [← Functor.map_comp, (kernelPullbackInverse_laws f S.f1' S.comm1).2,
+    CategoryTheory.Functor.map_id]
+  rfl
 
 /-- The infinitesimal comparison `c_2 : I_2 ⊗ F ⟶ f^* J_2 ⊗ F`. -/
-noncomputable def infMap_snd (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
+noncomputable def infMap_snd
+    [(restrictScalars (ringSheafMap f)).IsRightAdjoint]
+    [hAdjπ1 : (restrictScalars (ringSheafMap π1)).IsRightAdjoint]
+    [(restrictScalars (ringSheafMap π2)).IsRightAdjoint]
+    [hAdjπ3 : (restrictScalars (ringSheafMap π3)).IsRightAdjoint]
+    [hExt : HasExt.{w} (ringedSiteModuleCategory.{u, v, max u v, max u v} J O)]
+    (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
     moduleTensor (ideal π2) (restrictModule S) ⟶
       moduleTensor ((extendScalars (ringSheafMap f)).obj (ideal τ2))
         (restrictModule S) :=
-  @inv _ _ _ _ (moduleTensorMap S.idealMap_snd (𝟙 (restrictModule S)))
-    (moduleTensor_idealMap_snd_isIso S)
+  letI : Epi (kernelPullbackMap f S.f2' S.comm2) := S.strict2
+  letI : IsFlat OB2' ((restrictionAlong S.f2').obj (unitModule J O2')) := S.flat2
+  moduleTensorMap (kernelPullbackInverse f S.f2' S.comm2) (𝟙 (restrictModule S))
 
+include hAdjf hAdjπ1 hAdjπ2 hAdjπ3 hExt in
 /-- `infMap_snd` is the inverse of the middle-column kernel-tensor comparison. -/
 theorem infMap_snd_spec (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
     infMap_snd S =
       @inv _ _ _ _ (moduleTensorMap S.idealMap_snd (𝟙 (restrictModule S)))
-        (moduleTensor_idealMap_snd_isIso S) := sorry
+        (moduleTensor_idealMap_snd_isIso S) := by
+  letI : Epi (kernelPullbackMap f S.f2' S.comm2) := S.strict2
+  letI : IsFlat OB2' ((restrictionAlong S.f2').obj (unitModule J O2')) := S.flat2
+  letI := moduleTensor_idealMap_snd_isIso S
+  apply (cancel_mono (moduleTensorMap S.idealMap_snd (𝟙 (restrictModule S)))).1
+  rw [IsIso.inv_hom_id]
+  simp only [infMap_snd, moduleTensorMap, MonoidalCategory.tensorHom_id]
+  change (MonoidalCategory.tensorRight (restrictModule S)).map
+      (kernelPullbackInverse f S.f2' S.comm2) ≫
+    (MonoidalCategory.tensorRight (restrictModule S)).map
+      (kernelPullbackMap f S.f2' S.comm2) = _
+  rw [← Functor.map_comp, (kernelPullbackInverse_laws f S.f2' S.comm2).2,
+    CategoryTheory.Functor.map_id]
+  rfl
 
 /-- The infinitesimal comparison `c_3 : I_3 ⊗ F ⟶ f^* J_3 ⊗ F`. -/
-noncomputable def infMap_thd (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
+noncomputable def infMap_thd
+    [(restrictScalars (ringSheafMap f)).IsRightAdjoint]
+    [hAdjπ1 : (restrictScalars (ringSheafMap π1)).IsRightAdjoint]
+    [(restrictScalars (ringSheafMap π2)).IsRightAdjoint]
+    [hAdjπ3 : (restrictScalars (ringSheafMap π3)).IsRightAdjoint]
+    [hExt : HasExt.{w} (ringedSiteModuleCategory.{u, v, max u v, max u v} J O)]
+    (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
     moduleTensor (ideal π3) (restrictModule S) ⟶
       moduleTensor ((extendScalars (ringSheafMap f)).obj (ideal τ3))
         (restrictModule S) :=
-  @inv _ _ _ _ (moduleTensorMap S.idealMap_thd (𝟙 (restrictModule S)))
-    (moduleTensor_idealMap_thd_isIso S)
+  letI : Epi (kernelPullbackMap f S.f3' S.comm3) := S.strict3
+  letI : IsFlat OB3' ((restrictionAlong S.f3').obj (unitModule J O3')) := S.flat3
+  moduleTensorMap (kernelPullbackInverse f S.f3' S.comm3) (𝟙 (restrictModule S))
 
+include hAdjf hAdjπ1 hAdjπ2 hAdjπ3 hExt in
 /-- `infMap_thd` is the inverse of the last-column kernel-tensor comparison. -/
 theorem infMap_thd_spec (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :
     infMap_thd S =
       @inv _ _ _ _ (moduleTensorMap S.idealMap_thd (𝟙 (restrictModule S)))
-        (moduleTensor_idealMap_thd_isIso S) := sorry
+        (moduleTensor_idealMap_thd_isIso S) := by
+  letI : Epi (kernelPullbackMap f S.f3' S.comm3) := S.strict3
+  letI : IsFlat OB3' ((restrictionAlong S.f3').obj (unitModule J O3')) := S.flat3
+  letI := moduleTensor_idealMap_thd_isIso S
+  apply (cancel_mono (moduleTensorMap S.idealMap_thd (𝟙 (restrictModule S)))).1
+  rw [IsIso.inv_hom_id]
+  simp only [infMap_thd, moduleTensorMap, MonoidalCategory.tensorHom_id]
+  change (MonoidalCategory.tensorRight (restrictModule S)).map
+      (kernelPullbackInverse f S.f3' S.comm3) ≫
+    (MonoidalCategory.tensorRight (restrictModule S)).map
+      (kernelPullbackMap f S.f3' S.comm3) = _
+  rw [← Functor.map_comp, (kernelPullbackInverse_laws f S.f3' S.comm3).2,
+    CategoryTheory.Functor.map_id]
+  rfl
 
 /-- The coefficient map `f^* J_2 ⊗ F ⟶ f^* J_1 ⊗ F` induced by the base thickening. -/
 noncomputable def coeffMap_snd_fst (S : FlatMorphismShortExact f π1 π2 π3 τ1 τ2 τ3) :

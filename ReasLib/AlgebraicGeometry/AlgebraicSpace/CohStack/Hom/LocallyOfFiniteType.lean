@@ -1,14 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Hom.Presentation
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Algebraic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FiniteType
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FiniteType.BaseChange
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.SmoothLocal.Properties
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.LocallyOfFiniteType.Fpqc
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Hom.MorphismProperty
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.LocallyOfFiniteType
 
 /-!
 # Locally finite type morphisms of lifted groupoid fibrations
@@ -54,9 +53,30 @@ theorem locallyOfFiniteType_iff {S : Scheme.{u}}
         (b : Classifying.toGroupoids V ⟶ Y) (h : U ⟶ V),
         IsSmoothSurjectivePresentation f a b h ∧
           AlgebraicSpace.LocallyOfFiniteType h :=
-  sorry
+  ⟨fun h ↦ h.exists_surjective_smooth_presentation, fun h ↦ ⟨h⟩⟩
 
 namespace LocallyOfFiniteType
+
+/-- On representable morphisms of algebraic stacks, smooth presentations test
+local finite type exactly when every representing algebraic-space morphism is
+locally of finite type (Stacks, Section 101.17). -/
+theorem iff_has {S : Scheme.{u}}
+    {X Y : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u + 1} (Over S)}
+    [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    (hf : Classifying.relativelyRepresentableByAlgebraicSpaces f) :
+    LocallyOfFiniteType f ↔ has (@AlgebraicSpace.LocallyOfFiniteType S) f :=
+  (locallyOfFiniteType_iff f).trans
+    (has_iff_exists_smoothPresentation (@AlgebraicSpace.LocallyOfFiniteType S) f hf).symm
+
+/-- Local finite type in the lifted presentation is the shared property of the
+original representable morphism. This uses the common property transport. -/
+theorem homULiftMap_iff {S : Scheme.{u}} {X Y : GroupoidsOver S}
+    [AlgebraicGeometry.AlgebraicStack X] [AlgebraicGeometry.AlgebraicStack Y]
+    (f : X ⟶ Y) (hf : AlgebraicGeometry.relativelyRepresentableByAlgebraicSpaces f) :
+    LocallyOfFiniteType (Classifying.homULiftMap f) ↔
+      AlgebraicGeometry.Groupoids.Hom.LocallyOfFiniteType f :=
+  (iff_has _ ((Classifying.homULiftMap_representable_iff f).mpr hf)).trans ((has_homULiftMap_iff _ f).trans (AlgebraicGeometry.Groupoids.Hom.LocallyOfFiniteType.iff_has f hf).symm)
+
 
 /-- The identity 1-morphism of an algebraic stack is locally of finite type. -/
 instance id {S : Scheme.{u}}
@@ -81,7 +101,7 @@ theorem spec {S : Scheme.{u}}
       (b : Classifying.toGroupoids V ⟶ Y) (h : U ⟶ V),
       IsSmoothSurjectivePresentation f a b h ∧
         AlgebraicSpace.LocallyOfFiniteType h :=
-  sorry
+  LocallyOfFiniteType.exists_surjective_smooth_presentation
 
 end LocallyOfFiniteType
 

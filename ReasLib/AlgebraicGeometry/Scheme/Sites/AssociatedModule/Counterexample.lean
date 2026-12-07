@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.AssociatedModule.InternalHom
@@ -35,18 +29,35 @@ noncomputable def twoCokernelModule :
 the structure module of `Spec ℤ`. -/
 theorem twoCokernelModule_def :
     twoCokernelModule =
-      cokernel (2 • 𝟙 (structureModule (Spec (CommRingCat.of ℤ)))) := sorry
+      cokernel (2 • 𝟙 (structureModule (Spec (CommRingCat.of ℤ)))) := rfl
 
 /-- The module `Coker(2 : 𝒪 ⟶ 𝒪)` on `Spec ℤ` is finitely presented. -/
 theorem twoCokernelModuleIsFinitePresentation :
-    twoCokernelModule.obj.IsFinitePresentation := sorry
+    twoCokernelModule.obj.IsFinitePresentation := by
+  let S := Spec (CommRingCat.of ℤ)
+  have hunit : (SheafOfModules.unit S.ringCatSheaf).IsFinitePresentation :=
+    (Scheme.Modules.isCoherent_iff_isFinitePresentation _).mp
+      (Scheme.Modules.structureSheaf_isCoherent S)
+  haveI : (𝟙_ S.Modules).IsFinitePresentation :=
+    (SheafOfModules.isFinitePresentation _).prop_of_iso
+      (RingedSpace.unitIsoTensorUnit S.toRingedSpace) hunit
+  let F := Scheme.QCoh.inclusion S
+  let f : structureModule S ⟶ structureModule S := 2 • 𝟙 _
+  haveI : (F.obj (structureModule S)).IsFinitePresentation := by
+    change (𝟙_ S.Modules).IsFinitePresentation
+    infer_instance
+  exact (SheafOfModules.isFinitePresentation _).prop_of_iso
+    (PreservesCokernel.iso F f).symm
+    (SheafOfModules.IsFinitePresentation.cokernel (F.map f))
 
 /-- The associated big-site module of `Coker(2 : 𝒪 ⟶ 𝒪)` is finitely
 presented for every standard topology. -/
 @[instance]
 theorem twoCokernelBigIsFinitePresentation (τ : StandardTopology) :
     ((bigModuleFunctor (Spec (CommRingCat.of ℤ)) τ).obj
-      twoCokernelModule).IsFinitePresentation := sorry
+      twoCokernelModule).IsFinitePresentation := by
+  exact (Property.big_iff Property.finitePresentation τ _ twoCokernelModule).mp
+    twoCokernelModuleIsFinitePresentation
 
 /-- The two-torsion object of the lifted associated structure module is the
 kernel of multiplication by `2`. -/
@@ -218,7 +229,11 @@ theorem twoCokernelInternalHomNotQuasicoherent (τ : StandardTopology) :
           twoCokernelModule))).obj
       ((bigModuleLift (Spec (CommRingCat.of ℤ)) τ).obj
         ((bigModuleFunctor (Spec (CommRingCat.of ℤ)) τ).obj
-          (structureModule (Spec (CommRingCat.of ℤ)))))).IsQuasicoherent := sorry
+          (structureModule (Spec (CommRingCat.of ℤ)))))).IsQuasicoherent := by
+  intro h
+  apply bigStructureModuleTwoTorsionNotQuasicoherent τ
+  exact (SheafOfModules.isQuasicoherent _).prop_of_iso
+    (asIso (twoCokernelInternalHomToTwoTorsion τ)) h
 
 /-- On `Spec ℤ`, the associated-module functor to any big standard site is not
 exact. -/

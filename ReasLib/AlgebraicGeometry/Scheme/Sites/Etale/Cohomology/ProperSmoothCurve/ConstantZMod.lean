@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
@@ -38,9 +32,11 @@ theorem higherDirectImage_constantZMod_isConstructible
     [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
     [HasSheafify S.smallEtaleTopology AddCommGrpCat.{u}]
     [∀ (Y : Scheme.{u}) (V : Y.Etale),
-      HasWeakSheafify (Y.smallEtaleTopology.over V) AddCommGrpCat.{u}] :
-    IsConstructibleEtale (fun {Y} g ↦ (etaleAbelianSheafPullback g).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G)
+      HasWeakSheafify (Y.smallEtaleTopology.over V) AddCommGrpCat.{u}]
+    [∀ (Y : Scheme.{u}) (g : Y ⟶ S)
+      (P : S.Etaleᵒᵖ ⥤ AddCommGrpCat.{u}),
+      (smallEtalePullback g).op.HasLeftKanExtension P] :
+    IsConstructibleEtaleAddCommGrp (X := S)
       (schemeHigherDirectImage f
         ((constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).obj
           (AddCommGrpCat.of (ULift.{u} (ZMod ℓ)))) q) :=

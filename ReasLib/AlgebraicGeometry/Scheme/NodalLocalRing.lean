@@ -1,19 +1,15 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 public import Mathlib.AlgebraicGeometry.Fiber
 public import ReasLib.AlgebraicGeometry.Scheme.Normalization
+public import ReasLib.AlgebraicGeometry.Scheme.Normalization.Fiber
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.Local
 public import ReasLib.RingTheory.Completion.LocalRing
 public import ReasLib.RingTheory.RingHom.Fiber.Quotient
 public import ReasLib.RingTheory.Normal.Nagata
 public import ReasLib.RingTheory.LocalRing.Nodal.TangentCone
+public import ReasLib.RingTheory.LocalRing.Nodal.NormalizationFiber
 
 @[expose] public section
 
@@ -29,13 +25,46 @@ namespace NodalLocalRing
 
 /-- For a Nagata nodal local ring, the canonical quadratic algebra is the closed fiber of the
 normalization. -/
-theorem normalizationFiber_equiv
+def normalizationFiber_equiv
     (k : Type u) [Field k]
     (A : Type u) [CommRing A] [IsLocalRing A] [NagataRing A] [Algebra k A]
     [IsNodalLocalRing A] [Algebra.IsSeparableOver k (ResidueField A)] :
-    Nonempty
-      (NodalLocalRing.quadraticAlgebra A ≃ₐ[ResidueField A]
-        (maximalIdeal A).Fiber (Normalization.normalizationRing A)) := sorry
+    NodalLocalRing.quadraticAlgebra A ≃ₐ[ResidueField A]
+      (maximalIdeal A).Fiber (Normalization.normalizationRing A) :=
+  AlgEquiv.ofAlgHom (quadraticAlgebraToNormalizationFiber k A)
+    (normalizationFiberToQuadraticAlgebra k A)
+    (normalizationFiber_coordinate_right_inverse k A)
+    (normalizationFiber_coordinate_left_inverse k A)
+
+section NormalizationComputation
+
+variable (k : Type u) [Field k]
+variable (A : Type u) [CommRing A] [IsLocalRing A] [NagataRing A] [Algebra k A]
+variable [IsNodalLocalRing A] [Algebra.IsSeparableOver k (ResidueField A)]
+
+/-- The normalization-fiber equivalence uses the coordinate-ratio homomorphism. -/
+@[simp]
+theorem normalizationFiber_equiv_toAlgHom :
+    (normalizationFiber_equiv k A).toAlgHom = quadraticAlgebraToNormalizationFiber k A := rfl
+
+/-- Its inverse is the independently constructed cotangent-coordinate evaluation. -/
+@[simp]
+theorem normalizationFiber_equiv_symm_toAlgHom :
+    (normalizationFiber_equiv k A).symm.toAlgHom = normalizationFiberToQuadraticAlgebra k A := rfl
+
+/-- The selected quadratic generator maps to the class of the fraction of lifted coordinates. -/
+@[simp]
+theorem normalizationFiber_equiv_root :
+    normalizationFiber_equiv k A (quadraticAlgebraRoot A) = normalizationFiberRoot k A :=
+  quadraticAlgebraToNormalizationFiber_root k A
+
+/-- The inverse sends the coordinate fraction back to the selected quadratic generator. -/
+@[simp]
+theorem normalizationFiber_equiv_symm_root :
+    (normalizationFiber_equiv k A).symm (normalizationFiberRoot k A) = quadraticAlgebraRoot A :=
+  normalizationFiberToQuadraticAlgebra_root k A
+
+end NormalizationComputation
 
 /-- If the leading coefficient of a nodal quadratic relation is nonzero, its second
 cotangent coordinate is nonzero everywhere on the projectivized tangent cone. -/
@@ -100,6 +129,11 @@ theorem normalizationFiber_iso_specQuadraticAlgebra
     [Algebra.IsSeparableOver k (ResidueField (stalkRing X x))] :
     Nonempty
       (Spec (CommRingCat.of (NodalLocalRing.quadraticAlgebra (stalkRing X x))) ≅
-        Scheme.Hom.fiber (Scheme.normalizationTo X.left) x) := sorry
+        Scheme.Hom.fiber (Scheme.normalizationTo X.left) x) := by
+  letI : _root_.IsReduced (stalkRing X x) := inferInstance
+  let eAlg := normalizationFiber_equiv k (stalkRing X x)
+  let eFiber := AlgebraicGeometry.Scheme.Normalization.normalizationFiberIsoSpecStalk
+    X.left x
+  exact ⟨Scheme.Spec.mapIso eAlg.toRingEquiv.toCommRingCatIso.symm.op ≪≫ eFiber⟩
 
 end NodalLocalRing

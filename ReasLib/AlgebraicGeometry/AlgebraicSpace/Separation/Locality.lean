@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -15,6 +9,14 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ZariskiCover.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FunctorOfPoints
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Locality.Criteria
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation.Transfer
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation.Absolute.Relative
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Separation.Source
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation.BaseChange
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation.Fpqc
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation.Fppf
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Cover.Fpqc.Comparison
 
 /-!
 # Local tests for separation axioms of morphisms of algebraic spaces
@@ -33,16 +35,29 @@ universe u
 
 namespace AlgebraicGeometry.AlgebraicSpace
 
+/-- An affine scheme chart is absolutely separated, independently of its map to `S`. -/
+private theorem affineChart_isAbsolutelySeparated {S : Scheme.{u}}
+    (Z : Over S) [AlgebraicGeometry.IsAffine Z.left] :
+    IsAbsolutelySeparated (ofOver Z) := by
+  let Z' : Over (⊤_ Scheme.{u}) := (Over.map (terminal.from S)).obj Z
+  let e₀ := extendBasePresheafYonedaIso (terminal.from S) Z
+  let e : extendBaseTerminal (ofOver Z) ≅ ofOver Z' :=
+    { hom := e₀.hom
+      inv := e₀.inv
+      hom_inv_id := e₀.hom_inv_id
+      inv_hom_id := e₀.inv_hom_id }
+  haveI : AlgebraicGeometry.IsAffine Z'.left := ‹AlgebraicGeometry.IsAffine Z.left›
+  haveI : IsSeparated (ofOver Z') := inferInstance
+  exact ⟨IsSeparated.of_separated e.hom⟩
+
 namespace Separated
 
 variable {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
 
 /-- The base change of `f` along every morphism from a scheme over `S` is
 separated. -/
-def forallScheme : Prop :=
-  ∀ {Z : Over S} {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → Separated pZ
+abbrev forallScheme : Prop :=
+  Locality.Criteria.forallSchemeIsPullback (@Separated S) f
 
 /-- `forallScheme f` means every scheme-valued pullback projection of `f` is
 separated. -/
@@ -81,15 +96,13 @@ end forallScheme
 
 /-- The base change of `f` along every morphism from an affine scheme over `S`
 is separated. -/
-def forallAffine : Prop :=
-  ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → Separated pZ
+abbrev forallAffine : Prop :=
+  Locality.Criteria.forallAffineIsPullback (@Separated S) f
 
 /-- `forallAffine f` means every affine-scheme-valued pullback projection of `f`
 is separated. -/
 theorem forallAffine_iff : forallAffine f ↔
-    ∀ (Z : Over S) [IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
+    ∀ (Z : Over S) [AlgebraicGeometry.IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
       (pZ : P ⟶ ofOver Z) (pX : P ⟶ X),
       IsPullback pZ pX g f → Separated pZ := by
   constructor
@@ -101,21 +114,21 @@ theorem forallAffine_iff : forallAffine f ↔
 namespace forallAffine
 
 /-- A universal affine-scheme-valued pullback condition witnesses `forallAffine f`. -/
-theorem of (h : ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S}
+theorem of (h : ∀ {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] {P : AlgebraicSpace S}
     {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
     IsPullback pZ pX g f → Separated pZ) : forallAffine f := by
   exact h
 
 /-- Under `forallAffine f`, the test-leg of any affine-scheme-valued pullback of
 `f` is separated. -/
-theorem spec (h : forallAffine f) {Z : Over S} [IsAffine Z.left]
+theorem spec (h : forallAffine f) {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
     {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X}
     (sq : IsPullback pZ pX g f) : Separated pZ := by
   exact h sq
 
 /-- The chosen pullback projection `pullback.snd f g` along a morphism from an
 affine scheme is separated whenever `forallAffine f` holds. -/
-theorem pullback_snd {Z : Over S} [IsAffine Z.left] (h : forallAffine f)
+theorem pullback_snd {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] (h : forallAffine f)
     (g : ofOver Z ⟶ Y) [HasPullback f g] : Separated (pullback.snd f g) := by
   exact h (IsPullback.of_hasPullback f g).flip
 
@@ -123,15 +136,13 @@ end forallAffine
 
 /-- For every affine scheme over `S` mapping to `Y`, the pullback algebraic
 space is absolutely separated. -/
-def forallAffineSpace : Prop :=
-  ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → IsAbsolutelySeparated P
+abbrev forallAffineSpace : Prop :=
+  Locality.Criteria.forallAffineObject (IsAbsolutelySeparated) f
 
 /-- `forallAffineSpace f` means every affine-scheme-valued pullback object of
 `f` is absolutely separated. -/
 theorem forallAffineSpace_iff : forallAffineSpace f ↔
-    ∀ (Z : Over S) [IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
+    ∀ (Z : Over S) [AlgebraicGeometry.IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
       (pZ : P ⟶ ofOver Z) (pX : P ⟶ X),
       IsPullback pZ pX g f → IsAbsolutelySeparated P := by
   constructor
@@ -144,21 +155,21 @@ namespace forallAffineSpace
 
 /-- A universal affine-scheme-valued pullback-object condition witnesses
 `forallAffineSpace f`. -/
-theorem of (h : ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S}
+theorem of (h : ∀ {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] {P : AlgebraicSpace S}
     {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
     IsPullback pZ pX g f → IsAbsolutelySeparated P) : forallAffineSpace f := by
   exact h
 
 /-- Under `forallAffineSpace f`, any affine-scheme-valued pullback object of `f`
 is absolutely separated. -/
-theorem spec (h : forallAffineSpace f) {Z : Over S} [IsAffine Z.left]
+theorem spec (h : forallAffineSpace f) {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
     {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X}
     (sq : IsPullback pZ pX g f) : IsAbsolutelySeparated P := by
   exact h sq
 
 /-- The chosen pullback object `pullback f g` along a morphism from an affine
 scheme is absolutely separated whenever `forallAffineSpace f` holds. -/
-theorem pullback_snd {Z : Over S} [IsAffine Z.left] (h : forallAffineSpace f)
+theorem pullback_snd {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] (h : forallAffineSpace f)
     (g : ofOver Z ⟶ Y) [HasPullback f g] : IsAbsolutelySeparated (pullback f g) := by
   exact h (IsPullback.of_hasPullback f g).flip
 
@@ -166,11 +177,8 @@ end forallAffineSpace
 
 /-- There is a surjective étale morphism from a scheme to `Y` along which every
 pullback of `f` is separated. -/
-def existsEtaleOnTarget : Prop :=
-  ∃ (V : Over S) (ψ : ofOver V ⟶ Y),
-    Etale ψ ∧ Surjective ψ ∧
-      ∀ {P : AlgebraicSpace S} {pV : P ⟶ ofOver V} {pX : P ⟶ X},
-        IsPullback pV pX ψ f → Separated pV
+abbrev existsEtaleOnTarget : Prop :=
+  Locality.Criteria.existsEtaleOnTarget (@Separated S) f
 
 /-- `existsEtaleOnTarget f` is the existence of a surjective étale scheme atlas
 of `Y` along which pullbacks of `f` are separated. -/
@@ -209,10 +217,8 @@ end existsEtaleOnTarget
 
 /-- There is a Zariski covering of `Y` along which every inverse-image
 projection of `f` is separated. -/
-def existsZariskiCover : Prop :=
-  ∃ (𝒰 : ZariskiCover.{u, u} Y),
-    ∀ i {P : AlgebraicSpace S} {pYi : P ⟶ 𝒰.X i} {pX : P ⟶ X},
-      IsPullback pYi pX (𝒰.f i) f → Separated pYi
+abbrev existsZariskiCover : Prop :=
+  Locality.Criteria.existsZariskiCoverOnTarget.{u, u} (@Separated S) f
 
 /-- `existsZariskiCover f` is the existence of a Zariski covering of `Y` whose
 inverse images under `f` map separately to the covering opens. -/
@@ -256,10 +262,8 @@ variable {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
 
 /-- The base change of `f` along every morphism from a scheme over `S` is
 locally separated. -/
-def forallScheme : Prop :=
-  ∀ {Z : Over S} {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → LocallySeparated pZ
+abbrev forallScheme : Prop :=
+  Locality.Criteria.forallSchemeIsPullback (@LocallySeparated S) f
 
 /-- `forallScheme f` means every scheme-valued pullback projection of `f` is
 locally separated. -/
@@ -298,15 +302,13 @@ end forallScheme
 
 /-- The base change of `f` along every morphism from an affine scheme over `S`
 is locally separated. -/
-def forallAffine : Prop :=
-  ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → LocallySeparated pZ
+abbrev forallAffine : Prop :=
+  Locality.Criteria.forallAffineIsPullback (@LocallySeparated S) f
 
 /-- `forallAffine f` means every affine-scheme-valued pullback projection of `f`
 is locally separated. -/
 theorem forallAffine_iff : forallAffine f ↔
-    ∀ (Z : Over S) [IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
+    ∀ (Z : Over S) [AlgebraicGeometry.IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
       (pZ : P ⟶ ofOver Z) (pX : P ⟶ X),
       IsPullback pZ pX g f → LocallySeparated pZ := by
   constructor
@@ -318,21 +320,21 @@ theorem forallAffine_iff : forallAffine f ↔
 namespace forallAffine
 
 /-- A universal affine-scheme-valued pullback condition witnesses `forallAffine f`. -/
-theorem of (h : ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S}
+theorem of (h : ∀ {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] {P : AlgebraicSpace S}
     {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
     IsPullback pZ pX g f → LocallySeparated pZ) : forallAffine f := by
   exact h
 
 /-- Under `forallAffine f`, the test-leg of any affine-scheme-valued pullback of
 `f` is locally separated. -/
-theorem spec (h : forallAffine f) {Z : Over S} [IsAffine Z.left]
+theorem spec (h : forallAffine f) {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
     {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X}
     (sq : IsPullback pZ pX g f) : LocallySeparated pZ := by
   exact h sq
 
 /-- The chosen pullback projection `pullback.snd f g` along a morphism from an
 affine scheme is locally separated whenever `forallAffine f` holds. -/
-theorem pullback_snd {Z : Over S} [IsAffine Z.left] (h : forallAffine f)
+theorem pullback_snd {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] (h : forallAffine f)
     (g : ofOver Z ⟶ Y) [HasPullback f g] : LocallySeparated (pullback.snd f g) := by
   exact h (IsPullback.of_hasPullback f g).flip
 
@@ -340,15 +342,13 @@ end forallAffine
 
 /-- For every affine scheme over `S` mapping to `Y`, the pullback algebraic
 space is absolutely locally separated. -/
-def forallAffineSpace : Prop :=
-  ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → IsAbsolutelyLocallySeparated P
+abbrev forallAffineSpace : Prop :=
+  Locality.Criteria.forallAffineObject (IsAbsolutelyLocallySeparated) f
 
 /-- `forallAffineSpace f` means every affine-scheme-valued pullback object of
 `f` is absolutely locally separated. -/
 theorem forallAffineSpace_iff : forallAffineSpace f ↔
-    ∀ (Z : Over S) [IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
+    ∀ (Z : Over S) [AlgebraicGeometry.IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
       (pZ : P ⟶ ofOver Z) (pX : P ⟶ X),
       IsPullback pZ pX g f → IsAbsolutelyLocallySeparated P := by
   constructor
@@ -361,7 +361,7 @@ namespace forallAffineSpace
 
 /-- A universal affine-scheme-valued pullback-object condition witnesses
 `forallAffineSpace f`. -/
-theorem of (h : ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S}
+theorem of (h : ∀ {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] {P : AlgebraicSpace S}
     {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
     IsPullback pZ pX g f → IsAbsolutelyLocallySeparated P) :
     forallAffineSpace f := by
@@ -369,14 +369,14 @@ theorem of (h : ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S}
 
 /-- Under `forallAffineSpace f`, any affine-scheme-valued pullback object of `f`
 is absolutely locally separated. -/
-theorem spec (h : forallAffineSpace f) {Z : Over S} [IsAffine Z.left]
+theorem spec (h : forallAffineSpace f) {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
     {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X}
     (sq : IsPullback pZ pX g f) : IsAbsolutelyLocallySeparated P := by
   exact h sq
 
 /-- The chosen pullback object `pullback f g` along a morphism from an affine
 scheme is absolutely locally separated whenever `forallAffineSpace f` holds. -/
-theorem pullback_snd {Z : Over S} [IsAffine Z.left] (h : forallAffineSpace f)
+theorem pullback_snd {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] (h : forallAffineSpace f)
     (g : ofOver Z ⟶ Y) [HasPullback f g] :
     IsAbsolutelyLocallySeparated (pullback f g) := by
   exact h (IsPullback.of_hasPullback f g).flip
@@ -385,11 +385,8 @@ end forallAffineSpace
 
 /-- There is a surjective étale morphism from a scheme to `Y` along which every
 pullback of `f` is locally separated. -/
-def existsEtaleOnTarget : Prop :=
-  ∃ (V : Over S) (ψ : ofOver V ⟶ Y),
-    Etale ψ ∧ Surjective ψ ∧
-      ∀ {P : AlgebraicSpace S} {pV : P ⟶ ofOver V} {pX : P ⟶ X},
-        IsPullback pV pX ψ f → LocallySeparated pV
+abbrev existsEtaleOnTarget : Prop :=
+  Locality.Criteria.existsEtaleOnTarget (@LocallySeparated S) f
 
 /-- `existsEtaleOnTarget f` is the existence of a surjective étale scheme atlas
 of `Y` along which pullbacks of `f` are locally separated. -/
@@ -428,10 +425,8 @@ end existsEtaleOnTarget
 
 /-- There is a Zariski covering of `Y` along which every inverse-image
 projection of `f` is locally separated. -/
-def existsZariskiCover : Prop :=
-  ∃ (𝒰 : ZariskiCover.{u, u} Y),
-    ∀ i {P : AlgebraicSpace S} {pYi : P ⟶ 𝒰.X i} {pX : P ⟶ X},
-      IsPullback pYi pX (𝒰.f i) f → LocallySeparated pYi
+abbrev existsZariskiCover : Prop :=
+  Locality.Criteria.existsZariskiCoverOnTarget.{u, u} (@LocallySeparated S) f
 
 /-- `existsZariskiCover f` is the existence of a Zariski covering of `Y` whose
 inverse images under `f` map locally separately to the covering opens. -/
@@ -475,10 +470,8 @@ variable {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
 
 /-- The base change of `f` along every morphism from a scheme over `S` is
 quasi-separated. -/
-def forallScheme : Prop :=
-  ∀ {Z : Over S} {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → QuasiSeparated pZ
+abbrev forallScheme : Prop :=
+  Locality.Criteria.forallSchemeIsPullback (@QuasiSeparated S) f
 
 /-- `forallScheme f` means every scheme-valued pullback projection of `f` is
 quasi-separated. -/
@@ -517,15 +510,13 @@ end forallScheme
 
 /-- The base change of `f` along every morphism from an affine scheme over `S`
 is quasi-separated. -/
-def forallAffine : Prop :=
-  ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → QuasiSeparated pZ
+abbrev forallAffine : Prop :=
+  Locality.Criteria.forallAffineIsPullback (@QuasiSeparated S) f
 
 /-- `forallAffine f` means every affine-scheme-valued pullback projection of `f`
 is quasi-separated. -/
 theorem forallAffine_iff : forallAffine f ↔
-    ∀ (Z : Over S) [IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
+    ∀ (Z : Over S) [AlgebraicGeometry.IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
       (pZ : P ⟶ ofOver Z) (pX : P ⟶ X),
       IsPullback pZ pX g f → QuasiSeparated pZ := by
   constructor
@@ -537,21 +528,21 @@ theorem forallAffine_iff : forallAffine f ↔
 namespace forallAffine
 
 /-- A universal affine-scheme-valued pullback condition witnesses `forallAffine f`. -/
-theorem of (h : ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S}
+theorem of (h : ∀ {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] {P : AlgebraicSpace S}
     {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
     IsPullback pZ pX g f → QuasiSeparated pZ) : forallAffine f := by
   exact h
 
 /-- Under `forallAffine f`, the test-leg of any affine-scheme-valued pullback of
 `f` is quasi-separated. -/
-theorem spec (h : forallAffine f) {Z : Over S} [IsAffine Z.left]
+theorem spec (h : forallAffine f) {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
     {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X}
     (sq : IsPullback pZ pX g f) : QuasiSeparated pZ := by
   exact h sq
 
 /-- The chosen pullback projection `pullback.snd f g` along a morphism from an
 affine scheme is quasi-separated whenever `forallAffine f` holds. -/
-theorem pullback_snd {Z : Over S} [IsAffine Z.left] (h : forallAffine f)
+theorem pullback_snd {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] (h : forallAffine f)
     (g : ofOver Z ⟶ Y) [HasPullback f g] : QuasiSeparated (pullback.snd f g) := by
   exact h (IsPullback.of_hasPullback f g).flip
 
@@ -559,15 +550,13 @@ end forallAffine
 
 /-- For every affine scheme over `S` mapping to `Y`, the pullback algebraic
 space is absolutely quasi-separated. -/
-def forallAffineSpace : Prop :=
-  ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → IsAbsolutelyQuasiSeparated P
+abbrev forallAffineSpace : Prop :=
+  Locality.Criteria.forallAffineObject (IsAbsolutelyQuasiSeparated) f
 
 /-- `forallAffineSpace f` means every affine-scheme-valued pullback object of
 `f` is absolutely quasi-separated. -/
 theorem forallAffineSpace_iff : forallAffineSpace f ↔
-    ∀ (Z : Over S) [IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
+    ∀ (Z : Over S) [AlgebraicGeometry.IsAffine Z.left] (P : AlgebraicSpace S) (g : ofOver Z ⟶ Y)
       (pZ : P ⟶ ofOver Z) (pX : P ⟶ X),
       IsPullback pZ pX g f → IsAbsolutelyQuasiSeparated P := by
   constructor
@@ -580,7 +569,7 @@ namespace forallAffineSpace
 
 /-- A universal affine-scheme-valued pullback-object condition witnesses
 `forallAffineSpace f`. -/
-theorem of (h : ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S}
+theorem of (h : ∀ {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] {P : AlgebraicSpace S}
     {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
     IsPullback pZ pX g f → IsAbsolutelyQuasiSeparated P) :
     forallAffineSpace f := by
@@ -588,14 +577,14 @@ theorem of (h : ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S}
 
 /-- Under `forallAffineSpace f`, any affine-scheme-valued pullback object of `f`
 is absolutely quasi-separated. -/
-theorem spec (h : forallAffineSpace f) {Z : Over S} [IsAffine Z.left]
+theorem spec (h : forallAffineSpace f) {Z : Over S} [AlgebraicGeometry.IsAffine Z.left]
     {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y} {pZ : P ⟶ ofOver Z} {pX : P ⟶ X}
     (sq : IsPullback pZ pX g f) : IsAbsolutelyQuasiSeparated P := by
   exact h sq
 
 /-- The chosen pullback object `pullback f g` along a morphism from an affine
 scheme is absolutely quasi-separated whenever `forallAffineSpace f` holds. -/
-theorem pullback_snd {Z : Over S} [IsAffine Z.left] (h : forallAffineSpace f)
+theorem pullback_snd {Z : Over S} [AlgebraicGeometry.IsAffine Z.left] (h : forallAffineSpace f)
     (g : ofOver Z ⟶ Y) [HasPullback f g] :
     IsAbsolutelyQuasiSeparated (pullback f g) := by
   exact h (IsPullback.of_hasPullback f g).flip
@@ -604,11 +593,8 @@ end forallAffineSpace
 
 /-- There is a surjective étale morphism from a scheme to `Y` along which every
 pullback of `f` is quasi-separated. -/
-def existsEtaleOnTarget : Prop :=
-  ∃ (V : Over S) (ψ : ofOver V ⟶ Y),
-    Etale ψ ∧ Surjective ψ ∧
-      ∀ {P : AlgebraicSpace S} {pV : P ⟶ ofOver V} {pX : P ⟶ X},
-        IsPullback pV pX ψ f → QuasiSeparated pV
+abbrev existsEtaleOnTarget : Prop :=
+  Locality.Criteria.existsEtaleOnTarget (@QuasiSeparated S) f
 
 /-- `existsEtaleOnTarget f` is the existence of a surjective étale scheme atlas
 of `Y` along which pullbacks of `f` are quasi-separated. -/
@@ -647,10 +633,8 @@ end existsEtaleOnTarget
 
 /-- There is a Zariski covering of `Y` along which every inverse-image
 projection of `f` is quasi-separated. -/
-def existsZariskiCover : Prop :=
-  ∃ (𝒰 : ZariskiCover.{u, u} Y),
-    ∀ i {P : AlgebraicSpace S} {pYi : P ⟶ 𝒰.X i} {pX : P ⟶ X},
-      IsPullback pYi pX (𝒰.f i) f → QuasiSeparated pYi
+abbrev existsZariskiCover : Prop :=
+  Locality.Criteria.existsZariskiCoverOnTarget.{u, u} (@QuasiSeparated S) f
 
 /-- `existsZariskiCover f` is the existence of a Zariski covering of `Y` whose
 inverse images under `f` map quasi-separately to the covering opens. -/
@@ -701,7 +685,23 @@ pullback of `f`; and some Zariski covering of `Y` has each inverse-image
 projection `f⁻¹(Yᵢ) ⟶ Yᵢ` separated. -/
 theorem tfae :
     List.TFAE [Separated f, forallScheme f, forallAffine f, forallAffineSpace f,
-      existsEtaleOnTarget f, existsZariskiCover f] := sorry
+      existsEtaleOnTarget f, existsZariskiCover f] := by
+  letI : MorphismProperty.IsLocalAtTarget
+      (@Separated S : MorphismProperty (AlgebraicSpace S)) (@etalePrecoverage S) :=
+    Locality.Criteria.isLocalAtTarget_of_etaleCoverings (@Separated S)
+      (fpqcPrecoverage S) (fun 𝒰 => (ofArrows_mem_fpqcPrecoverage_iff 𝒰.f).mpr
+        (fpqcCovering_of_mem_etalePrecoverage 𝒰.mem₀))
+  apply Locality.Criteria.targetLocal_withAffineObject_tfae.{u, u}
+    (@Separated S) (IsAbsolutelySeparated)
+  intro Z hZ W pZ
+  constructor
+  · intro hp
+    letI := hp
+    letI : IsAbsolutelySeparated (ofOver Z) := affineChart_isAbsolutelySeparated Z
+    exact IsAbsolutelySeparated.of_separated pZ
+  · intro hp
+    letI := hp
+    infer_instance
 
 /-- A morphism of algebraic spaces is separated iff every scheme-valued base
 change is separated. -/
@@ -744,7 +744,23 @@ and some Zariski covering of `Y` has each inverse-image projection
 `f⁻¹(Yᵢ) ⟶ Yᵢ` locally separated. -/
 theorem tfae :
     List.TFAE [LocallySeparated f, forallScheme f, forallAffine f, forallAffineSpace f,
-      existsEtaleOnTarget f, existsZariskiCover f] := sorry
+      existsEtaleOnTarget f, existsZariskiCover f] := by
+  letI : MorphismProperty.IsLocalAtTarget
+      (@LocallySeparated S : MorphismProperty (AlgebraicSpace S)) (@etalePrecoverage S) :=
+    Locality.Criteria.isLocalAtTarget_of_etaleCoverings (@LocallySeparated S)
+      (fppfPrecoverage S) (fun 𝒰 => (fppfCovering_iff_mem_precoverage 𝒰.X 𝒰.f).mp
+        (fppfCovering_of_mem_etalePrecoverage 𝒰.mem₀))
+  apply Locality.Criteria.targetLocal_withAffineObject_tfae.{u, u}
+    (@LocallySeparated S) (IsAbsolutelyLocallySeparated)
+  intro Z hZ W pZ
+  constructor
+  · intro hp
+    letI := hp
+    letI : IsAbsolutelySeparated (ofOver Z) := affineChart_isAbsolutelySeparated Z
+    exact IsAbsolutelyLocallySeparated.of_locallySeparated pZ
+  · intro hp
+    letI := hp
+    infer_instance
 
 /-- A morphism of algebraic spaces is locally separated iff every scheme-valued
 base change is locally separated. -/
@@ -787,7 +803,23 @@ some Zariski covering of `Y` has each inverse-image projection `f⁻¹(Yᵢ) ⟶
 quasi-separated. -/
 theorem tfae :
     List.TFAE [QuasiSeparated f, forallScheme f, forallAffine f, forallAffineSpace f,
-      existsEtaleOnTarget f, existsZariskiCover f] := sorry
+      existsEtaleOnTarget f, existsZariskiCover f] := by
+  letI : MorphismProperty.IsLocalAtTarget
+      (@QuasiSeparated S : MorphismProperty (AlgebraicSpace S)) (@etalePrecoverage S) :=
+    Locality.Criteria.isLocalAtTarget_of_etaleCoverings (@QuasiSeparated S)
+      (fpqcPrecoverage S) (fun 𝒰 => (ofArrows_mem_fpqcPrecoverage_iff 𝒰.f).mpr
+        (fpqcCovering_of_mem_etalePrecoverage 𝒰.mem₀))
+  apply Locality.Criteria.targetLocal_withAffineObject_tfae.{u, u}
+    (@QuasiSeparated S) (IsAbsolutelyQuasiSeparated)
+  intro Z hZ W pZ
+  constructor
+  · intro hp
+    letI := hp
+    letI : IsAbsolutelySeparated (ofOver Z) := affineChart_isAbsolutelySeparated Z
+    exact IsAbsolutelyQuasiSeparated.of_quasiSeparated pZ
+  · intro hp
+    letI := hp
+    infer_instance
 
 /-- A morphism of algebraic spaces is quasi-separated iff every scheme-valued
 base change is quasi-separated. -/

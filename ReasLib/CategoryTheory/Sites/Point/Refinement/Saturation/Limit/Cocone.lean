@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
@@ -13,7 +7,9 @@ public import ReasLib.CategoryTheory.Sites.Point.Refinement.Saturation.Limit.Inc
 # Based cocones for saturation-stage telescopes
 
 This leaf packages the component inclusions of a telescope stage as a standard
-cocone, constructs the canonical leg from the based diagram's source, and
+cocone.  Its target uses the ordered direct limit, so transition-related indices
+are equal, as required by the union in Stacks, Tag 00YP; the raw Sigma telescope
+would only give comparisons.  It constructs the canonical leg from the based diagram's source and
 records its factorization through every component.  It also exposes the same
 data as a cocone in `Under A`.
 -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.HomologicalComplex.Functors
@@ -36,7 +30,7 @@ variable {𝒜 : Type u} [Category.{v} 𝒜] [HasZeroMorphisms 𝒜]
 
 namespace FilteredComplex
 
-open FilteredObject
+open DecreasingFilteredObject
 
 /-- The functor forgetting the filtration on filtered cochain complexes. -/
 @[stacks 012C "underlying functor of a filtered cochain complex"]
@@ -147,7 +141,7 @@ theorem stageComparison_naturality {K L : FilteredComplex 𝒜} (f : K ⟶ L) {p
   change (K.X n).filtration.inclusion hpq ≫ (f.f n).stageMap p =
     (f.f n).stageMap q ≫ (L.X n).filtration.inclusion hpq
   apply (cancel_mono ((L.X n).filtration.stage p).arrow).1
-  simp only [Category.assoc, FilteredObject.Hom.stageMap_arrow,
+  simp only [Category.assoc, DecreasingFilteredObject.Hom.stageMap_arrow,
     IndexedFiltration.inclusion_arrow]
   simp only [← Category.assoc, IndexedFiltration.inclusion_arrow]
 
@@ -156,7 +150,7 @@ cochain complex. -/
 @[reassoc, stacks 012C "naturality of filtered cochain-complex stage inclusion"]
 theorem stageMap_comp_stageInclusion {K L : FilteredComplex 𝒜} (f : K ⟶ L) (p : ℤ) :
     K.stageMap f p ≫ L.stageInclusion p = K.stageInclusion p ≫ K.underlyingMap f :=
-  ((FilteredObject.Stage.toForget p).mapHomologicalComplex (ComplexShape.up ℤ)).naturality f
+  ((DecreasingFilteredObject.Stage.toForget p).mapHomologicalComplex (ComplexShape.up ℤ)).naturality f
 
 section Graded
 

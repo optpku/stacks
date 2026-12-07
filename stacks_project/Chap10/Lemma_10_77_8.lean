@@ -1,13 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.LinearAlgebra.QuotientByIdeal.Projective.Patching
-import stacks_project.Chap10.Lemma_10_77_8.Index
+import stacks_project.Chap10.Lemma_10_77_8.EndomorphismCriterion
+import stacks_project.Chap10.Lemma_10_77_8.FiberProduct
+import stacks_project.Chap10.Lemma_10_77_8.GluedFreeCover
+import stacks_project.Chap10.Lemma_10_77_8.QuotientFreeCover
+import stacks_project.Chap10.Lemma_10_77_8.SupSectionCompatibility
 import StacksCheckRecall
 
 /-!

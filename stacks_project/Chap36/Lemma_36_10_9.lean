@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.InternalHom.TensorComparison
@@ -28,10 +22,11 @@ perfect. -/
     [KFlat.HomotopyTensorDescends X.toRingedSpace]
     [KFlat.TensorDescends X.toRingedSpace]
     [KFlat.IsLocalization X.toRingedSpace]
-    (H : MonoidalClosed (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace))
     (K L M : AlgebraicGeometry.Scheme.ModuleDerived.Quasicoherent X)
     (hM : AlgebraicGeometry.RingedSpace.ModuleDerived.IsPerfect M.obj),
-    IsIso (MonoidalClosed.TensorInternalHom.comparisonOf H K.obj L.obj M.obj))
+    IsIso (MonoidalClosed.TensorInternalHom.comparisonOf
+      (AlgebraicGeometry.RingedSpace.ModuleDerived.InternalHom.monoidalClosed
+        X.toRingedSpace) K.obj L.obj M.obj))
 
 /- Lemma 36.10.9 (2): the canonical map from the derived tensor product with an internal Hom
 to the internal Hom into the derived tensor product is an isomorphism when its tensor factor

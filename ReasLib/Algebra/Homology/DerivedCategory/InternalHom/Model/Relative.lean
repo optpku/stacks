@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.HomComplex.Relative
@@ -23,10 +17,8 @@ available in the sibling `InternalHom.Model.RHom.Closed` leaf and is deliberatel
 for the source-facing model producer.
 The finite-Tor theorem is the basic reusable result; `IsPerfectOver.exists_internalHom_model` is
 its relative-perfect refinement.  Producers return the representative comparison isomorphisms as
-explicit witnesses, while the fixed-model comparison leaves remain proposition-valued.  Neither
-generalized producer requires the finite-presentation hypothesis on the algebra map; the
-finite-presentation specialization restores that source-facing ambient assumption when it is part
-of the statement.  This source-facing producer currently follows the standard same-universe
+explicit witnesses, while the fixed-model comparison leaves remain proposition-valued.  The finite-Tor producer needs no finite-presentation hypothesis on the algebra map; the
+relative-perfect producer uses the flat finite-presentation domain of `IsPerfectOver`.  This source-facing producer currently follows the standard same-universe
 `DerivedCategory (ModuleCat A)` presentation used by its lower representative producers; the
 short `InternalHom.RHom` facade has the same boundary.  The generic enriched owner and
 `InternalHom.RHom.At` remain carrier-polymorphic; a higher-universe relative producer should be
@@ -135,7 +127,7 @@ namespace IsPseudoCoherent
 
 /-- Source-facing compatibility name for the structured canonical `RHom` model producer. -/
 abbrev exists_internalHom_model
-    (hK : K.IsPseudoCoherent)
+    [Algebra.FinitePresentation R A] (hK : K.IsPseudoCoherent)
     (hL : L.HasFiniteTorDimensionOver R) :
     Nonempty (InternalHom.RHom.FiniteTorModel R K L) :=
   InternalHom.RHom.FiniteTorModel.nonempty hK hL
@@ -147,7 +139,7 @@ namespace InternalHom.RHom.PerfectModel
 /-- Lemma 15.85.6 (Stacks `0E1U`): under relative perfectness, a structured perfect model computes
 canonical `RHom` and records the finite-presentation refinements of its representatives. -/
 @[stacks 0E1U "relative perfect RHom model"]
-theorem nonempty
+theorem nonempty [Algebra.FinitePresentation R A]
     (hK : K.IsPseudoCoherent)
     (hL : IsPerfectOver R L) :
     Nonempty (InternalHom.RHom.PerfectModel R K L) := by
@@ -182,7 +174,7 @@ namespace IsPerfectOver
 
 /-- Source-facing compatibility name for the structured relative-perfect `RHom` producer. -/
 abbrev exists_internalHom_model
-    (hK : K.IsPseudoCoherent)
+    [Algebra.FinitePresentation R A] (hK : K.IsPseudoCoherent)
     (hL : IsPerfectOver R L) :
     Nonempty (InternalHom.RHom.PerfectModel R K L) :=
   InternalHom.RHom.PerfectModel.nonempty hK hL
@@ -191,8 +183,8 @@ namespace FinitePresentation
 
 /-- With the source hypothesis that `R → A` is of finite presentation, the relative-perfect model
 producer returns the finite-presentation refinement in the source's ambient layer (Lemma 15.85.6,
-Stacks `0E1U`).  `IsPerfectOver.exists_internalHom_model` remains available without this source
-assumption. -/
+Stacks `0E1U`). This compatibility name has the same domain as
+`IsPerfectOver.exists_internalHom_model`. -/
 @[stacks 0E1U "finite-presentation map specialization of the relative internal-Hom model"]
 abbrev exists_internalHom_model
     [Algebra.FinitePresentation R A] (hK : K.IsPseudoCoherent)

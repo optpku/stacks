@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Model.Construction
@@ -26,7 +20,7 @@ noncomputable section
 
 universe v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Model
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Model
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B]
@@ -54,4 +48,4 @@ theorem functor_map (T : A ⥤ₗ B)
     {X Y : Resolution.Total A} (f : X ⟶ Y) :
     (functor T).map f = modelMap T f.displayed := sorry
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Model
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Model

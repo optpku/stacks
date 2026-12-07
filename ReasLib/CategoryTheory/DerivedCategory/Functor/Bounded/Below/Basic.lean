@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.HomotopyCategory.Bounded
@@ -24,6 +18,7 @@ This leaf records computation, shift, and triangulated API for the canonical fun
 
 open CategoryTheory
 open CategoryTheory.Limits
+open CategoryTheory.Pretriangulated
 open scoped CategoryTheory
 
 noncomputable section
@@ -48,14 +43,16 @@ namespace toBoundedBelowDerived
 @[simp, stacks 05T4 "bounded-below derived functor computation"]
 theorem obj (F : 𝒜 ⥤ ℬ) [F.Additive] (X : HomotopyCategory.Plus 𝒜) :
     F.toBoundedBelowDerived.obj X =
-      DerivedCategory.Plus.Qh.obj (F.mapHomotopyCategoryPlus.obj X) := sorry
+      DerivedCategory.Plus.Qh.obj (F.mapHomotopyCategoryPlus.obj X) := by
+  rfl
 
 /-- Morphismwise computation for the bounded-below derived functor induced by `F`. -/
 @[simp, stacks 05T4 "bounded-below derived functor computation"]
 theorem map (F : 𝒜 ⥤ ℬ) [F.Additive]
     {X Y : HomotopyCategory.Plus 𝒜} (f : X ⟶ Y) :
     F.toBoundedBelowDerived.map f =
-      DerivedCategory.Plus.Qh.map (F.mapHomotopyCategoryPlus.map f) := sorry
+    DerivedCategory.Plus.Qh.map (F.mapHomotopyCategoryPlus.map f) := by
+  rfl
 
 /-- The bounded-below derived functor induced by `F` commutes with cohomological shifts. -/
 @[stacks 05T4]
@@ -68,7 +65,20 @@ noncomputable instance commShift (F : 𝒜 ⥤ ℬ) [F.Additive] :
 @[stacks 05T4]
 instance isTriangulated (F : 𝒜 ⥤ ℬ) [F.Additive]
     [HasZeroObject 𝒜] [HasBinaryBiproducts 𝒜] :
-    F.toBoundedBelowDerived.IsTriangulated := sorry
+    F.toBoundedBelowDerived.IsTriangulated := by
+  letI : HasZeroObject ℬ := inferInstance
+  letI : HasBinaryBiproducts ℬ := inferInstance
+  letI : F.mapHomotopyCategoryPlus.IsTriangulated := inferInstance
+  letI : (DerivedCategory.Plus.Qh : HomotopyCategory.Plus ℬ ⥤
+      DerivedCategory.Plus ℬ).IsTriangulated := inferInstance
+  dsimp only [toBoundedBelowDerived]
+  constructor
+  intro T hT
+  exact isomorphic_distinguished _
+    (DerivedCategory.Plus.Qh.map_distinguished _
+      (F.mapHomotopyCategoryPlus.map_distinguished T hT)) _
+    ((Functor.mapTriangleCompIso F.mapHomotopyCategoryPlus
+      (DerivedCategory.Plus.Qh : HomotopyCategory.Plus ℬ ⥤ DerivedCategory.Plus ℬ)).app T)
 
 
 end toBoundedBelowDerived

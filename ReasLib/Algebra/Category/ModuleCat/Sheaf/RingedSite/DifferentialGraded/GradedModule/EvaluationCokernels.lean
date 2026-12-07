@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.GradedModule.EvaluationKernels
@@ -25,7 +19,8 @@ variable {M N P : GradedModule A} (f : M ⟶ N)
 /-- The right-exact tensor functor takes the actual degreewise cokernel to a cokernel. -/
 def tensorCokernelIsColimit (i j : ℤ) :
     IsColimit (CokernelCofork.ofπ (cokernel.π (f.hom i) ▷ A.toComplex.X j)
-      (by rw [← MonoidalCategory.comp_whiskerRight, cokernel.condition]; simp) :
+      (by rw [← MonoidalCategory.comp_whiskerRight, cokernel.condition]
+          simp only [MonoidalPreadditive.zero_whiskerRight]) :
         CokernelCofork (f.hom i ▷ A.toComplex.X j)) :=
   isColimitMapCoconeCoforkEquiv' (tensorRight (A.toComplex.X j))
     (cokernel.condition (f.hom i))

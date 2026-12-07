@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Etale
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.SmallSheafify
 public import ReasLib.CategoryTheory.Limits.Over.FiniteConnected
 public import ReasLib.CategoryTheory.Sites.Pullback.FiniteConnectedLimits
 public import ReasLib.CategoryTheory.Sites.Topos.ContinuousRightAdjoint.Computations
+public import ReasLib.CategoryTheory.Sites.Topos.Composition
 
 /-!
 # Big étale sheaf functors
@@ -74,7 +70,9 @@ instance map_op_hasLeftKanExtension
 image computations. -/
 instance map_op_hasPointwiseRightKanExtension
     (f : T ⟶ S) (P : (Over T)ᵒᵖ ⥤ Type (u + 1)) :
-    (map f).op.HasPointwiseRightKanExtension P := sorry
+    (map f).op.HasPointwiseRightKanExtension P := by
+  intro U
+  exact Types.hasLimit _
 
 /-- The inverse-image functor on big étale sheaves. -/
 abbrev inverseImage (f : T ⟶ S) :
@@ -88,7 +86,7 @@ theorem inverseImage_obj_obj
     (f : T ⟶ S) (𝒢 : Sheaf (S.overGrothendieckTopology @Etale) (Type (u + 1)))
     (U : Over T) :
     (((inverseImage f).obj 𝒢).obj.obj (op U)) =
-      𝒢.obj.obj (op ((map f).obj U)) := sorry
+      𝒢.obj.obj (op ((map f).obj U)) := rfl
 
 /-- The inverse-image computation as a canonical objectwise isomorphism. -/
 noncomputable def inverseImage_objObjIso
@@ -102,7 +100,7 @@ noncomputable def inverseImage_objObjIso
 theorem inverseImage_objObjIso_hom_isIso
     (f : T ⟶ S) (𝒢 : Sheaf (S.overGrothendieckTopology @Etale) (Type (u + 1)))
     (U : Over T) :
-    IsIso ((inverseImage_objObjIso f 𝒢 U).hom) := sorry
+    IsIso ((inverseImage_objObjIso f 𝒢 U).hom) := by infer_instance
 
 /-- The inverse-image objectwise comparison is natural in the big étale slice object. -/
 theorem inverseImage_objObjIso_naturality
@@ -132,7 +130,7 @@ theorem continuousDirectImage_obj_obj
     (f : T ⟶ S) (ℱ : Sheaf (T.overGrothendieckTopology @Etale) (Type (u + 1)))
     (U : Over S) :
     (((continuousDirectImage f).obj ℱ).obj.obj (op U)) =
-      ℱ.obj.obj (op ((pullback f).obj U)) := sorry
+      ℱ.obj.obj (op ((pullback f).obj U)) := rfl
 
 /-- The continuous direct-image computation as a canonical objectwise isomorphism. -/
 noncomputable def continuousDirectImage_objObjIso
@@ -146,7 +144,7 @@ noncomputable def continuousDirectImage_objObjIso
 theorem continuousDirectImage_objObjIso_hom_isIso
     (f : T ⟶ S) (ℱ : Sheaf (T.overGrothendieckTopology @Etale) (Type (u + 1)))
     (U : Over S) :
-    IsIso ((continuousDirectImage_objObjIso f ℱ U).hom) := sorry
+    IsIso ((continuousDirectImage_objObjIso f ℱ U).hom) := by infer_instance
 
 /-- The bundled morphism of topoi presented by big étale postcomposition. -/
 noncomputable def morphismOfTopoi (f : T ⟶ S) :
@@ -162,18 +160,30 @@ noncomputable def morphismOfTopoi (f : T ⟶ S) :
 /-- The inverse-image projection of the bundled big étale morphism. -/
 @[simp]
 theorem morphismOfTopoi_inverseImage (f : T ⟶ S) :
-    (morphismOfTopoi f)⁻¹ = inverseImage f := sorry
+    (morphismOfTopoi f)⁻¹ = inverseImage f := rfl
 
 /-- The direct-image projection of the bundled big étale morphism. -/
 @[simp]
 theorem morphismOfTopoi_pushforward (f : T ⟶ S) :
-    (morphismOfTopoi f).pushforward = directImage f := sorry
+    (morphismOfTopoi f).pushforward = directImage f := rfl
 
-/-- Big étale morphisms of topoi compose along composition of scheme morphisms. -/
-theorem morphismOfTopoi_comp
+/-- The canonical composition comparison for big étale direct images, obtained from
+uniqueness of right Kan extensions. -/
+noncomputable def directImage_comp
     {R S T : Scheme.{u}} (f : R ⟶ S) (g : S ⟶ T) :
-    MorphismOfTopoiIn.comp (morphismOfTopoi g) (morphismOfTopoi f) =
-      morphismOfTopoi (f ≫ g) := sorry
+    directImage f ⋙ directImage g ≅ directImage (f ≫ g) :=
+  Functor.sheafPushforwardCocontinuousComp'
+    (R.overGrothendieckTopology @Etale) (S.overGrothendieckTopology @Etale)
+    (T.overGrothendieckTopology @Etale) (map f) (map g) (Over.mapComp f g).symm
+
+/-- Big étale morphisms of topoi compose up to the canonical invertible 2-morphism.
+A 2-morphism is a natural transformation of direct images (Stacks, Definition 04IA);
+the chosen right adjoints and adjunction data are not asserted to be strictly equal. -/
+noncomputable def morphismOfTopoi_comp
+    {R S T : Scheme.{u}} (f : R ⟶ S) (g : S ⟶ T) :
+    (MorphismOfTopoiIn.comp (morphismOfTopoi g) (morphismOfTopoi f)).pushforward ≅
+      (morphismOfTopoi (f ≫ g)).pushforward :=
+  directImage_comp f g
 
 /-- The direct image is objectwise identified with evaluation on the pullback slice object. -/
 noncomputable def directImage_objObjIso
@@ -188,7 +198,7 @@ noncomputable def directImage_objObjIso
 theorem directImage_objObjIso_hom_isIso
     (f : T ⟶ S) (ℱ : Sheaf (T.overGrothendieckTopology @Etale) (Type (u + 1)))
     (U : Over S) :
-    IsIso ((directImage_objObjIso f ℱ U).hom) := sorry
+    IsIso ((directImage_objObjIso f ℱ U).hom) := by infer_instance
 
 /-- The direct-image objectwise comparison is natural in the big étale slice object. -/
 theorem directImage_objObjIso_naturality
@@ -240,11 +250,11 @@ noncomputable def continuousDirectImageIsoDirectImage (f : T ⟶ S) :
 
 /-- The continuous-to-cocontinuous direct-image comparison has an invertible forward morphism. -/
 theorem continuousDirectImageIsoDirectImage_hom_isIso (f : T ⟶ S) :
-    IsIso (continuousDirectImageIsoDirectImage f).hom := sorry
+    IsIso (continuousDirectImageIsoDirectImage f).hom := by infer_instance
 
 /-- The forward morphism in the direct-image presentation comparison is an isomorphism. -/
 theorem directImageIsoPullbackPresentation_hom_isIso (f : T ⟶ S) :
-    IsIso (directImageIsoPullbackPresentation f).hom := sorry
+    IsIso (directImageIsoPullbackPresentation f).hom := by infer_instance
 
 /-- The lower-shriek functor on big étale sheaves. -/
 abbrev lowerShriek (f : T ⟶ S) :

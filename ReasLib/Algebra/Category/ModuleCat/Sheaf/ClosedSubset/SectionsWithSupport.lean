@@ -1,16 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
+public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.ClosedSubset
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Sections.Basic
@@ -93,7 +89,14 @@ abbrev inclusion (F : SheafOfModules 𝒪) : object 𝒪 Z F ⟶ F :=
 
 /-- The closed-support kernel inclusion is a monomorphism. -/
 noncomputable instance inclusionMono (F : SheafOfModules 𝒪) :
-    Mono (inclusion 𝒪 Z F) := sorry
+    Mono (inclusion 𝒪 Z F) := by
+  have h : Mono (ambientInclusion 𝒪 Z) := by
+    dsimp [ambientInclusion]
+    exact mono_of_isLimit_fork
+      (limit.isLimit (parallelPair
+        ((SheafOfModules.pullbackPushforwardAdjunction
+          (openComplementStructureMap 𝒪 Z)).unit) 0))
+  exact (NatTrans.mono_iff_mono_app (ambientInclusion 𝒪 Z)).mp h F
 
 /-- The subobject of a module sheaf consisting of sections supported on the closed subset. -/
 @[stacks 0G6N "closed-support subobject"]
@@ -129,12 +132,12 @@ scoped[SheafOfModules.ClosedSubset] notation:max "𝓗[" Z "]" =>
 /-- Evaluation of the closed-support functor is restriction of the ambient kernel object. -/
 @[simp]
 theorem functor_obj (F : SheafOfModules 𝒪) :
-    (functor 𝒪 Z).obj F = sheaf 𝒪 Z F := sorry
+    (functor 𝒪 Z).obj F = sheaf 𝒪 Z F := rfl
 
 /-- The morphism part of the closed-support functor is induced by the ambient kernel functor. -/
 @[simp]
 theorem functor_map {F G : SheafOfModules 𝒪} (f : F ⟶ G) :
-    (functor 𝒪 Z).map f = (ClosedSubset.pullback 𝒪 Z).map (subsheafMap 𝒪 Z f) := sorry
+    (functor 𝒪 Z).map f = (ClosedSubset.pullback 𝒪 Z).map (subsheafMap 𝒪 Z f) := rfl
 
 /-- On an open set, the canonical closed-support kernel inclusion has image exactly the sections
 whose support is contained in the prescribed closed subset. -/
@@ -192,7 +195,25 @@ whole subobject. -/
 theorem subsheaf_pushforward_eq_top (F : ClosedSubset.Modules 𝒪 Z) :
     subsheaf 𝒪 Z ((ClosedSubset.pushforward 𝒪 Z).obj F) = ⊤ := sorry
 
+noncomputable abbrev pushforwardPreimageAdditive {F G : ClosedSubset.Modules 𝒪 Z}
+    (f : (ClosedSubset.pushforward 𝒪 Z).obj F ⟶
+      (ClosedSubset.pushforward 𝒪 Z).obj G) :=
+  (TopCat.Sheaf.Subset.pushforwardPreimage (C := AddCommGrpCat.{u}) (Z : Set X)
+    (F := (SheafOfModules.toSheaf (ClosedSubset.ringSheaf 𝒪 Z)).obj F)
+    (G := (SheafOfModules.toSheaf (ClosedSubset.ringSheaf 𝒪 Z)).obj G)
+    ((SheafOfModules.toSheaf 𝒪).map f)).hom
+
 set_option backward.isDefEq.respectTransparency false in
+theorem pushforwardPreimage_map_smul {F G : ClosedSubset.Modules 𝒪 Z}
+    (f : (ClosedSubset.pushforward 𝒪 Z).obj F ⟶
+      (ClosedSubset.pushforward 𝒪 Z).obj G)
+    (U : Opens (TopCat.subsetSpace (Z : Set X)))
+    (r : (ClosedSubset.ringSheaf 𝒪 Z).obj.obj (op U))
+    (m : F.val.obj (op U)) :
+    (pushforwardPreimageAdditive 𝒪 Z f).app (op U) (r • m) =
+      (ModuleCat.smul (G.val.obj (op U)) r).hom
+        ((pushforwardPreimageAdditive 𝒪 Z f).app (op U) m) := by sorry
+
 /-- Recover a module morphism on the closed subspace from a morphism of direct images.
 The additive map is evaluated on the largest ambient open with the prescribed trace;
 compatibility with the restricted ring action is a proposition. -/
@@ -200,12 +221,20 @@ noncomputable def pushforwardPreimage {F G : ClosedSubset.Modules 𝒪 Z}
     (f : (ClosedSubset.pushforward 𝒪 Z).obj F ⟶
       (ClosedSubset.pushforward 𝒪 Z).obj G) : F ⟶ G where
   val := PresheafOfModules.homMk
-    (TopCat.Sheaf.Subset.pushforwardPreimage (C := AddCommGrpCat.{u}) (Z : Set X)
-      (F := (SheafOfModules.toSheaf (ClosedSubset.ringSheaf 𝒪 Z)).obj F)
-      (G := (SheafOfModules.toSheaf (ClosedSubset.ringSheaf 𝒪 Z)).obj G)
-      ((SheafOfModules.toSheaf 𝒪).map f)).hom (by sorry)
+    (pushforwardPreimageAdditive 𝒪 Z f)
+    (by
+      intro U r m
+      exact pushforwardPreimage_map_smul 𝒪 Z f U.unop r m)
 
 set_option backward.isDefEq.respectTransparency false in
+theorem supportedExtend_overlap_condition (F : SheafOfModules 𝒪) (V W : Opens X)
+    (h : (Opens.map (ClosedSubset.inclusion Z)).obj W ≤
+      (Opens.map (ClosedSubset.inclusion Z)).obj V) :
+    (𝟙 _ ≫ (object 𝒪 Z F).val.presheaf.map
+          (homOfLE (inf_le_left : V ⊓ openComplement Z ≤ V)).op) =
+      (0 ≫ (object 𝒪 Z F).val.presheaf.map
+          (homOfLE (inf_le_right : V ⊓ openComplement Z ≤ openComplement Z)).op) := by sorry
+
 /-- Extend a supported section from `V` to `W` by gluing with zero off `Z`.
 The trace condition ensures that `V` and the open complement cover `W`. -/
 noncomputable def supportedExtend (F : SheafOfModules 𝒪) (V W : Opens X)
@@ -213,7 +242,8 @@ noncomputable def supportedExtend (F : SheafOfModules 𝒪) (V W : Opens X)
       (Opens.map (ClosedSubset.inclusion Z)).obj V) :
     sectionsOnOpen (object 𝒪 Z F) V ⟶ sectionsOnOpen (object 𝒪 Z F) W :=
   (TopCat.Sheaf.isLimitPullbackCone
-      ((SheafOfModules.toSheaf 𝒪).obj (object 𝒪 Z F)) V (openComplement Z)).lift (PullbackCone.mk (𝟙 _) 0 (by sorry)) ≫
+      ((SheafOfModules.toSheaf 𝒪).obj (object 𝒪 Z F)) V (openComplement Z)).lift
+      (PullbackCone.mk (𝟙 _) 0 (supportedExtend_overlap_condition 𝒪 Z F V W h)) ≫
     (object 𝒪 Z F).val.presheaf.map
       (homOfLE (by
         intro x hx
@@ -380,6 +410,17 @@ theorem scalarRepresentative_iSup (F : SheafOfModules 𝒪)
     obtain ⟨b, hb⟩ := hf.2
     exact Opens.mem_iSup.mpr ⟨⟨W, f.le, a, b, ha, hb⟩, hxW⟩
 
+theorem supportedScalarMul_compatible (F : SheafOfModules 𝒪)
+    (U : Opens (TopCat.subsetSpace (Z : Set X)))
+    (r : (ClosedSubset.ringSheaf 𝒪 Z).obj.obj (op U))
+    (m : (supportedRestrictionAdditive 𝒪 Z F).obj.obj (op U)) :
+    TopCat.Presheaf.IsCompatible (supportedRestrictionAdditive 𝒪 Z F).obj
+      (fun q : ScalarRepresentative 𝒪 Z F U r m ↦ q.openSet)
+      (fun q ↦ (supportedRestrictionToSheafify 𝒪 Z F).app (op q.openSet)
+        ((show (supportedRestrictionAdditivePresheaf 𝒪 Z F).obj (op q.openSet) ⟶
+            (supportedRestrictionAdditivePresheaf 𝒪 Z F).obj (op q.openSet)
+          from (supportedRingAction 𝒪 Z F (op q.openSet)).hom q.scalar) q.section_)) := by sorry
+
 /-- Scalar multiplication is the explicit gluing of products of local representatives.
 It does not select an `SMulCandidate` or consume an admitted sheaf condition. -/
 noncomputable def supportedScalarMul (F : SheafOfModules 𝒪)
@@ -394,7 +435,8 @@ noncomputable def supportedScalarMul (F : SheafOfModules 𝒪)
       (fun q ↦ (supportedRestrictionToSheafify 𝒪 Z F).app (op q.openSet)
         ((show (supportedRestrictionAdditivePresheaf 𝒪 Z F).obj (op q.openSet) ⟶
             (supportedRestrictionAdditivePresheaf 𝒪 Z F).obj (op q.openSet)
-          from (supportedRingAction 𝒪 Z F (op q.openSet)).hom q.scalar) q.section_)) (by sorry))
+          from (supportedRingAction 𝒪 Z F (op q.openSet)).hom q.scalar) q.section_))
+      (supportedScalarMul_compatible 𝒪 Z F U r m))
 
 /-- The module laws for the explicitly defined scalar multiplication. -/
 noncomputable def supportedRestrictionModule (F : SheafOfModules 𝒪)
@@ -409,11 +451,22 @@ noncomputable def supportedRestrictionModule (F : SheafOfModules 𝒪)
   add_smul := sorry
   zero_smul := sorry
 
+theorem supportedRestriction_map_smul (F : SheafOfModules 𝒪) :
+    letI := supportedRestrictionModule 𝒪 Z F
+    ∀ (U V : Opens (TopCat.subsetSpace (Z : Set X)))
+      (f : (op U) ⟶ (op V))
+      (r : (ClosedSubset.ringSheaf 𝒪 Z).obj.obj (op U))
+      (m : (supportedRestrictionAdditive 𝒪 Z F).obj.obj (op U)),
+      (supportedRestrictionAdditive 𝒪 Z F).obj.map f (r • m) =
+        (ClosedSubset.ringSheaf 𝒪 Z).obj.map f r •
+          (supportedRestrictionAdditive 𝒪 Z F).obj.map f m := by sorry
+
 /-- The supported module sheaf over the actual restricted ring. Its sections and gluing come
 from canonical additive sheafification, and its scalar operation is the local-product formula. -/
 noncomputable def supportedRestriction (F : SheafOfModules 𝒪) : ClosedSubset.Modules 𝒪 Z :=
   letI := supportedRestrictionModule 𝒪 Z F
-  { val := PresheafOfModules.ofPresheaf (supportedRestrictionAdditive 𝒪 Z F).obj (by sorry)
+  { val := PresheafOfModules.ofPresheaf (supportedRestrictionAdditive 𝒪 Z F).obj
+      (fun U V f r m ↦ supportedRestriction_map_smul 𝒪 Z F U.unop V.unop f r m)
     isSheaf := (supportedRestrictionAdditive 𝒪 Z F).property }
 
 /-- The underlying additive sheaf is the canonical sheafification by definition. -/
@@ -468,6 +521,16 @@ theorem representativeOpen_iSup (F : SheafOfModules 𝒪) (V : Opens X)
       exact ((inclusion_isInducing Z).mem_functorObj_iff W).mpr hxW
     · exact Opens.mem_iSup.mpr ⟨none, hx, hz⟩
 
+theorem supportedRestrictionInvSection_compatible (F : SheafOfModules 𝒪) (V : Opens X)
+    (s : (supportedRestrictionAdditive 𝒪 Z F).obj.obj
+      (op ((Opens.map (ClosedSubset.inclusion Z)).obj V))) :
+    TopCat.Presheaf.IsCompatible ((SheafOfModules.toSheaf 𝒪).obj (object 𝒪 Z F)).obj
+      (representativeOpen 𝒪 Z F V s)
+      (fun q ↦ match q with
+        | none => 0
+        | some q => (object 𝒪 Z F).val.presheaf.map (homOfLE (inf_le_right :
+              V ⊓ ambientHull Z q.openSet ≤ _)).op q.section_) := by sorry
+
 /-- Explicit inverse on ambient sections: glue every local representative with zero off `Z`,
 using the real sheaf condition of the ambient kernel. -/
 noncomputable def supportedRestrictionInvSection (F : SheafOfModules 𝒪) (V : Opens X)
@@ -482,7 +545,42 @@ noncomputable def supportedRestrictionInvSection (F : SheafOfModules 𝒪) (V : 
         | some q => (object 𝒪 Z F).val.presheaf.map
             (homOfLE (inf_le_right :
               V ⊓ ambientHull Z q.openSet ≤ _)).op q.section_)
-      (by sorry))
+      (supportedRestrictionInvSection_compatible 𝒪 Z F V s))
+
+set_option backward.isDefEq.respectTransparency false in
+noncomputable def supportedRestrictionPushforwardHom (F : SheafOfModules 𝒪) :
+    (object 𝒪 Z F).val.presheaf ⟶
+      ((ClosedSubset.pushforward 𝒪 Z).obj (supportedRestriction 𝒪 Z F)).val.presheaf where
+  app := fun V ↦ supportedExtend 𝒪 Z F V.unop
+    (ambientHull Z ((Opens.map (ClosedSubset.inclusion Z)).obj V.unop))
+    (by rw [(inclusion_isInducing Z).map_functorObj]) ≫
+      (supportedRestrictionToSheafify 𝒪 Z F).app
+        (op ((Opens.map (ClosedSubset.inclusion Z)).obj V.unop))
+  naturality := sorry
+
+theorem supportedRestrictionPushforward_hom_map_smul (F : SheafOfModules 𝒪)
+    (V : (Opens X)ᵒᵖ) (r : 𝒪.obj.obj V) (m : (object 𝒪 Z F).val.obj V) :
+    (supportedRestrictionPushforwardHom 𝒪 Z F).app V (r • m) =
+      (ModuleCat.smul
+        (((ClosedSubset.pushforward 𝒪 Z).obj (supportedRestriction 𝒪 Z F)).val.obj V) r).hom
+        ((supportedRestrictionPushforwardHom 𝒪 Z F).app V m) := by sorry
+
+set_option backward.isDefEq.respectTransparency false in
+noncomputable def supportedRestrictionPushforwardInv (F : SheafOfModules 𝒪) :
+    ((ClosedSubset.pushforward 𝒪 Z).obj (supportedRestriction 𝒪 Z F)).val.presheaf ⟶
+      (object 𝒪 Z F).val.presheaf where
+  app := fun V ↦ AddCommGrpCat.ofHom
+    { toFun := supportedRestrictionInvSection 𝒪 Z F V.unop
+      map_zero' := sorry
+      map_add' := sorry }
+  naturality := sorry
+
+theorem supportedRestrictionPushforward_inv_map_smul (F : SheafOfModules 𝒪)
+    (V : (Opens X)ᵒᵖ) (r : 𝒪.obj.obj V)
+    (m : ((ClosedSubset.pushforward 𝒪 Z).obj (supportedRestriction 𝒪 Z F)).val.obj V) :
+    (supportedRestrictionPushforwardInv 𝒪 Z F).app V (r • m) =
+      (ModuleCat.smul ((object 𝒪 Z F).val.obj V) r).hom
+        ((supportedRestrictionPushforwardInv 𝒪 Z F).app V m) := by sorry
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Extension by zero and representative gluing identify the ambient kernel with the direct
@@ -490,46 +588,69 @@ image of its module restriction. The two maps are explicit; no inverse certifica
 noncomputable def supportedRestrictionPushforwardIso (F : SheafOfModules 𝒪) :
     object 𝒪 Z F ≅ (ClosedSubset.pushforward 𝒪 Z).obj (supportedRestriction 𝒪 Z F) where
   hom.val := PresheafOfModules.homMk
-    { app := fun V ↦ supportedExtend 𝒪 Z F V.unop
-        (ambientHull Z
-          ((Opens.map (ClosedSubset.inclusion Z)).obj V.unop))
-        (by rw [(inclusion_isInducing Z).map_functorObj]) ≫
-          (supportedRestrictionToSheafify 𝒪 Z F).app
-            (op ((Opens.map (ClosedSubset.inclusion Z)).obj V.unop))
-      naturality := sorry } (by sorry)
+    (supportedRestrictionPushforwardHom 𝒪 Z F)
+    (by
+      intro V r m
+      simpa [ModuleCat.smul] using
+        (supportedRestrictionPushforward_hom_map_smul 𝒪 Z F V r m))
   inv.val := PresheafOfModules.homMk
-    { app := fun V ↦ AddCommGrpCat.ofHom
-        { toFun := supportedRestrictionInvSection 𝒪 Z F V.unop
-          map_zero' := sorry
-          map_add' := sorry }
-      naturality := sorry } (by sorry)
+    (supportedRestrictionPushforwardInv 𝒪 Z F)
+    (by
+      intro V r m
+      simpa [ModuleCat.smul] using
+        (supportedRestrictionPushforward_inv_map_smul 𝒪 Z F V r m))
   hom_inv_id := sorry
   inv_hom_id := sorry
+
+theorem inclusionPushforwardInv_kernel_condition (F : ClosedSubset.Modules 𝒪 Z) :
+    (𝟙 ((ClosedSubset.pushforward 𝒪 Z).obj F)) ≫
+        (SheafOfModules.pullbackPushforwardAdjunction
+          (openComplementStructureMap 𝒪 Z)).unit.app
+          ((ClosedSubset.pushforward 𝒪 Z).obj F) = 0 := by sorry
 
 /-- The explicit inverse of the closed-support inclusion on a direct image. -/
 @[stacks 0G6P "inverse closed-support inclusion on a direct image"]
 noncomputable def inclusionPushforwardInv (F : ClosedSubset.Modules 𝒪 Z) :
     (ClosedSubset.pushforward 𝒪 Z).obj F ⟶
       object 𝒪 Z ((ClosedSubset.pushforward 𝒪 Z).obj F) :=
-  kernel.lift _ (𝟙 _) (by sorry) ≫
+  kernel.lift _ (𝟙 _) (inclusionPushforwardInv_kernel_condition 𝒪 Z F) ≫
     (PreservesKernel.iso ((CategoryTheory.evaluation (SheafOfModules 𝒪) (SheafOfModules 𝒪)).obj
         ((ClosedSubset.pushforward 𝒪 Z).obj F))
       (SheafOfModules.pullbackPushforwardAdjunction
         (openComplementStructureMap 𝒪 Z)).unit).inv
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The closed-support inclusion and its explicit inverse compose to the identity on the kernel
 object. -/
 @[simp, stacks 0G6P "closed-support inclusion forward-inverse law"]
 theorem inclusionPushforward_hom_inv_id (F : ClosedSubset.Modules 𝒪 Z) :
     inclusion 𝒪 Z ((ClosedSubset.pushforward 𝒪 Z).obj F) ≫
-        inclusionPushforwardInv 𝒪 Z F = 𝟙 _ := sorry
+        inclusionPushforwardInv 𝒪 Z F = 𝟙 _ := by
+  apply (cancel_mono (inclusion 𝒪 Z ((ClosedSubset.pushforward 𝒪 Z).obj F))).mp
+  let E := (CategoryTheory.evaluation (SheafOfModules 𝒪) (SheafOfModules 𝒪)).obj
+    ((ClosedSubset.pushforward 𝒪 Z).obj F)
+  let t := (SheafOfModules.pullbackPushforwardAdjunction
+    (openComplementStructureMap 𝒪 Z)).unit
+  change E.map (kernel.ι t) ≫
+    (kernel.lift (E.map t) (𝟙 _) _ ≫ (PreservesKernel.iso E t).inv) ≫
+      E.map (kernel.ι t) = 𝟙 _ ≫ E.map (kernel.ι t)
+  simp only [Category.assoc, PreservesKernel.iso_inv_ι, kernel.lift_ι,
+    Category.comp_id, Category.id_comp]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The explicit inverse of the closed-support inclusion followed by the inclusion is the
 identity on a direct image. -/
 @[simp, stacks 0G6P "closed-support inclusion inverse-forward law"]
 theorem inclusionPushforward_inv_hom_id (F : ClosedSubset.Modules 𝒪 Z) :
     inclusionPushforwardInv 𝒪 Z F ≫
-        inclusion 𝒪 Z ((ClosedSubset.pushforward 𝒪 Z).obj F) = 𝟙 _ := sorry
+        inclusion 𝒪 Z ((ClosedSubset.pushforward 𝒪 Z).obj F) = 𝟙 _ := by
+  let E := (CategoryTheory.evaluation (SheafOfModules 𝒪) (SheafOfModules 𝒪)).obj
+    ((ClosedSubset.pushforward 𝒪 Z).obj F)
+  let t := (SheafOfModules.pullbackPushforwardAdjunction
+    (openComplementStructureMap 𝒪 Z)).unit
+  change (kernel.lift (E.map t) (𝟙 _) _ ≫ (PreservesKernel.iso E t).inv) ≫
+    E.map (kernel.ι t) = 𝟙 _
+  simp only [Category.assoc, PreservesKernel.iso_inv_ι, kernel.lift_ι]
 
 /-- The closed-support inclusion is invertible, with the kernel lift as its inverse. -/
 @[stacks 0G6P "closed-support inclusion on a direct image is invertible"]
@@ -552,12 +673,12 @@ noncomputable def inclusionPushforwardIso (F : ClosedSubset.Modules 𝒪 Z) :
 @[simp, stacks 0G6P "closed-support inclusion isomorphism hom"]
 theorem inclusionPushforwardIso_hom (F : ClosedSubset.Modules 𝒪 Z) :
     (inclusionPushforwardIso 𝒪 Z F).hom =
-      inclusion 𝒪 Z ((ClosedSubset.pushforward 𝒪 Z).obj F) := sorry
+      inclusion 𝒪 Z ((ClosedSubset.pushforward 𝒪 Z).obj F) := rfl
 
 /-- The inverse map of `inclusionPushforwardIso` is the explicit closed-support inverse. -/
 @[simp, stacks 0G6P "closed-support inclusion isomorphism inverse"]
 theorem inclusionPushforwardIso_inv (F : ClosedSubset.Modules 𝒪 Z) :
-    (inclusionPushforwardIso 𝒪 Z F).inv = inclusionPushforwardInv 𝒪 Z F := sorry
+    (inclusionPushforwardIso 𝒪 Z F).inv = inclusionPushforwardInv 𝒪 Z F := rfl
 
 /-- The explicit inverse of the pullback-pushforward counit on a closed-subspace module. -/
 @[stacks 0G6P "inverse closed-subspace pullback-pushforward counit"]
@@ -607,13 +728,13 @@ noncomputable def pullbackPushforwardCounitAppIso (F : ClosedSubset.Modules 𝒪
 theorem pullbackPushforwardCounitAppIso_hom (F : ClosedSubset.Modules 𝒪 Z) :
     (pullbackPushforwardCounitAppIso 𝒪 Z F).hom =
       (SheafOfModules.pullbackPushforwardAdjunction
-        (ClosedSubset.structureMap 𝒪 Z)).counit.app F := sorry
+        (ClosedSubset.structureMap 𝒪 Z)).counit.app F := rfl
 
 /-- The inverse map of `pullbackPushforwardCounitAppIso` is explicit. -/
 @[simp, stacks 0G6P "closed-subspace counit isomorphism inverse"]
 theorem pullbackPushforwardCounitAppIso_inv (F : ClosedSubset.Modules 𝒪 Z) :
     (pullbackPushforwardCounitAppIso 𝒪 Z F).inv =
-      pullbackPushforwardCounitAppInv 𝒪 Z F := sorry
+      pullbackPushforwardCounitAppInv 𝒪 Z F := rfl
 
 /-- The explicit inverse of the pullback-pushforward unit on the ambient closed-support object.
 -/
@@ -669,13 +790,13 @@ noncomputable def objectPullbackPushforwardUnitAppIso (F : SheafOfModules 𝒪) 
 theorem objectPullbackPushforwardUnitAppIso_hom (F : SheafOfModules 𝒪) :
     (objectPullbackPushforwardUnitAppIso 𝒪 Z F).hom =
       (SheafOfModules.pullbackPushforwardAdjunction
-        (ClosedSubset.structureMap 𝒪 Z)).unit.app (object 𝒪 Z F) := sorry
+        (ClosedSubset.structureMap 𝒪 Z)).unit.app (object 𝒪 Z F) := rfl
 
 /-- The inverse map of `objectPullbackPushforwardUnitAppIso` is explicit. -/
 @[simp, stacks 0G6P "ambient closed-support unit isomorphism inverse"]
 theorem objectPullbackPushforwardUnitAppIso_inv (F : SheafOfModules 𝒪) :
     (objectPullbackPushforwardUnitAppIso 𝒪 Z F).inv =
-      objectPullbackPushforwardUnitAppInv 𝒪 Z F := sorry
+      objectPullbackPushforwardUnitAppInv 𝒪 Z F := rfl
 
 /-- The unit component for direct image left adjoint to closed support, given the
 invertibility data used to construct it. -/
@@ -735,18 +856,18 @@ noncomputable def adjunction : ClosedSubset.pushforward 𝒪 Z ⊣ functor 𝒪 
 /-- The unit of the closed-support adjunction is the explicit unit component. -/
 @[stacks 0G6P "closed-support adjunction unit component recall"]
 theorem adjunction_unit_app (F : ClosedSubset.Modules 𝒪 Z) :
-    (adjunction 𝒪 Z).unit.app F = adjunctionUnitApp 𝒪 Z F := sorry
+    (adjunction 𝒪 Z).unit.app F = adjunctionUnitApp 𝒪 Z F := rfl
 
 /-- The counit of the closed-support adjunction is the explicit counit component. -/
 @[stacks 0G6P "closed-support adjunction counit component recall"]
 theorem adjunction_counit_app (F : SheafOfModules 𝒪) :
-    (adjunction 𝒪 Z).counit.app F = adjunctionCounitApp 𝒪 Z F := sorry
+    (adjunction 𝒪 Z).counit.app F = adjunctionCounitApp 𝒪 Z F := rfl
 
 /-- The pullback-pushforward counit for a bundled closed subspace is an isomorphism. -/
 noncomputable instance pullbackPushforwardCounitIsIso :
     IsIso (SheafOfModules.pullbackPushforwardAdjunction
       (ClosedSubset.structureMap 𝒪 Z)).counit :=
-  ⟨⟨{ app := pullbackPushforwardCounitAppInv 𝒪 Z, naturality := sorry }, sorry, sorry⟩⟩
+  NatIso.isIso_of_isIso_app _
 
 /-- Direct image from a bundled closed subspace is fully faithful. -/
 @[stacks 0G6P "closed-subset pushforward is fully faithful"]
@@ -770,7 +891,8 @@ noncomputable instance pushforwardIsRightAdjoint :
 
 /-- Direct image from a bundled closed subspace preserves finite limits. -/
 noncomputable instance pushforwardPreservesFiniteLimits :
-    PreservesFiniteLimits (ClosedSubset.pushforward 𝒪 Z) := sorry
+    PreservesFiniteLimits (ClosedSubset.pushforward 𝒪 Z) :=
+  Subset.pushforward_preservesFiniteLimits 𝒪 (Z : Set X)
 
 /-- Direct image from a bundled closed subspace preserves finite colimits. -/
 noncomputable instance pushforwardPreservesFiniteColimits :
@@ -780,19 +902,38 @@ noncomputable instance pushforwardPreservesFiniteColimits :
 @[stacks 0G6P "closed-subset module pushforward is exact"]
 theorem pushforwardExact :
     exactFunctor (ClosedSubset.Modules 𝒪 Z) (SheafOfModules 𝒪)
-      (ClosedSubset.pushforward 𝒪 Z) := sorry
+      (ClosedSubset.pushforward 𝒪 Z) :=
+  ⟨pushforwardPreservesFiniteLimits 𝒪 Z, pushforwardPreservesFiniteColimits 𝒪 Z⟩
+
+/-- In the module universe of the explicit closed-support adjunction, closed-subset
+pushforward is exact: it is right adjoint to pullback and left adjoint to closed support. -/
+theorem pushforwardExact_of_supportAdjunction :
+    exactFunctor (SheafOfModules.{u} (ClosedSubset.ringSheaf 𝒪 Z)) (SheafOfModules.{u} 𝒪)
+      (SheafOfModules.pushforward.{u} (ClosedSubset.structureMap 𝒪 Z)) := by
+  letI : PreservesColimits
+      (SheafOfModules.pushforward.{u} (ClosedSubset.structureMap 𝒪 Z)) :=
+    (adjunction 𝒪 Z).leftAdjoint_preservesColimits
+  letI : PreservesLimits
+      (SheafOfModules.pushforward.{u} (ClosedSubset.structureMap 𝒪 Z)) :=
+    (SheafOfModules.pullbackPushforwardAdjunction
+      (ClosedSubset.structureMap 𝒪 Z)).rightAdjoint_preservesLimits
+  exact ⟨PreservesLimits.preservesFiniteLimits _,
+    PreservesColimits.preservesFiniteColimits _⟩
 
 /-- The closed-support functor is canonically a right adjoint. -/
 noncomputable instance functorIsRightAdjoint : (functor 𝒪 Z).IsRightAdjoint :=
   (adjunction 𝒪 Z).isRightAdjoint
 
 /-- The closed-support functor is additive. -/
-noncomputable instance functorAdditive : (functor 𝒪 Z).Additive := sorry
+noncomputable instance functorAdditive : (functor 𝒪 Z).Additive :=
+  (adjunction 𝒪 Z).right_adjoint_additive
 
 /-- The closed-support functor is left exact. -/
 @[stacks 0G6N "left exact"]
 theorem functor_leftExact :
-    leftExactFunctor (SheafOfModules 𝒪) (ClosedSubset.Modules 𝒪 Z) (functor 𝒪 Z) := sorry
+    leftExactFunctor (SheafOfModules 𝒪) (ClosedSubset.Modules 𝒪 Z) (functor 𝒪 Z) := by
+  letI := (adjunction 𝒪 Z).rightAdjoint_preservesLimits
+  exact inferInstanceAs (PreservesFiniteLimits (functor 𝒪 Z))
 
 /-- A functor of module sections supported on a closed subset need not be exact. -/
 @[stacks 0G6N "not exact in general"]

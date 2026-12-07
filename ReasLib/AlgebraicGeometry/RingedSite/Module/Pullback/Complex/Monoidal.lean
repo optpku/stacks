@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Monoidal.Functor
@@ -54,16 +48,15 @@ theorem tensorComparisonIsIso (K L : CochainComplex
     (RingedSite.ModuleCat.{w} (RingedSite.ofCommRingSheaf JY OY)) ℤ) :
     IsIso ((@Functor.Cochain.tensorComparison _ _ _ _ _ _ _ _ _ _ _ _
       f.modulePullback.{w} _
-      (@commRingModulePullbackMonoidal _ _ _ _ _ _ _ _ _ _ _ _ _ _ f
-        (commRingBase_representablyFlat f) _)) K L) := sorry
+      (commRingModulePullbackMonoidal f)) K L) := by
+  exact Functor.Cochain.tensorComparison_isIso_of_preservesColimits f.modulePullback K L
 
 /-- Degreewise pullback of unbounded cochain complexes is canonically strong monoidal. -/
 @[stacks 07A4 "monoidal complex pullback", implicit_reducible]
 noncomputable instance monoidal : f.modulePullbackComplex.{w}.Monoidal :=
   (@Functor.Cochain.coreMonoidal _ _ _ _ _ _ _ _ _ _ _ _
     f.modulePullback.{w} _
-    (@commRingModulePullbackMonoidal _ _ _ _ _ _ _ _ _ _ _ _ _ _ f
-      (commRingBase_representablyFlat f) _) _ _ _ _ _ _ _ _ _ _).toMonoidal
+    (commRingModulePullbackMonoidal f) _ _ _ _ _ _ _ _ _ _).toMonoidal
 
 /-- The canonical unit isomorphism for pullback of unbounded cochain complexes. -/
 @[stacks 07A4 "complex pullback unit"]

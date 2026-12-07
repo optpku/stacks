@@ -1,13 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.IdealDuality
 public import ReasLib.Algebra.Module.MatlisDuality.FinitelyGenerated
+
+/-!
+The identification `D(M / IM) = D(M)[I]` in Stacks, Lemma 47.6.4 (08Z0), is
+provided by `Module.IdealDuality.dualQuotientToTorsion_bijective`, without Matlis
+duality hypotheses.
+-/
 
 @[expose] public section
 
@@ -23,14 +23,5 @@ theorem quotientDualToDualTorsion_bijective
     [AddCommGroup M] [Module R M] [Module.Finite R M]
     {ι : IsLocalRing.ResidueField R →ₗ[R] E} (hι : ι.IsInjectiveHull) (I : Ideal R) :
     Function.Bijective (Module.IdealDuality.quotientDualToDualTorsion R E I M) := sorry
-
-/-- Precomposition identifies the dual of an ideal quotient with the ideal-annihilated
-part of the dual of a finite module, under finite Matlis duality hypotheses. -/
-theorem dualQuotientToTorsion_bijective
-    (R : Type u) (E : Type v) (M : Type w) [CommRing R] [IsLocalRing R]
-    [IsArtinianRing R] [AddCommGroup E] [Module R E] [Module.Injective R E]
-    [AddCommGroup M] [Module R M] [Module.Finite R M]
-    {ι : IsLocalRing.ResidueField R →ₗ[R] E} (hι : ι.IsInjectiveHull) (I : Ideal R) :
-    Function.Bijective (Module.IdealDuality.dualQuotientToTorsion R E I M) := sorry
 
 end LinearMap.IsInjectiveHull

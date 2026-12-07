@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
@@ -141,21 +135,35 @@ structure Arrow (f : Functor.ofTypeValued U ⟶ F) (T : C) where
 
 namespace Arrow
 
+/-- Kernel-pair arrows are determined by their endpoints and their two maps. -/
+private theorem ext {f : Functor.ofTypeValued U ⟶ F} {T : C} {a b : Arrow f T}
+    (hl : a.left = b.left) (hr : a.right = b.right)
+    (hh : HEq a.hom b.hom) (hi : HEq a.inv b.inv) : a = b := by
+  cases a
+  cases b
+  cases hl
+  cases hr
+  cases hh
+  cases hi
+  rfl
+
 /-- Composing the forward and inverse identity maps gives the identity. -/
 theorem id_hom_inv_id (f : Functor.ofTypeValued U ⟶ F) {T : C} (x : U.obj T) :
-    (𝟙 (imageObj f T x)) ≫ 𝟙 (imageObj f T x) = 𝟙 (imageObj f T x) := sorry
+    (𝟙 (imageObj f T x)) ≫ 𝟙 (imageObj f T x) = 𝟙 (imageObj f T x) := by
+  simp
 
 /-- Composing the inverse and forward identity maps gives the identity. -/
 theorem id_inv_hom_id (f : Functor.ofTypeValued U ⟶ F) {T : C} (x : U.obj T) :
-    (𝟙 (imageObj f T x)) ≫ 𝟙 (imageObj f T x) = 𝟙 (imageObj f T x) := sorry
+    (𝟙 (imageObj f T x)) ≫ 𝟙 (imageObj f T x) = 𝟙 (imageObj f T x) := by
+  simp
 
 /-- The forward identity map lies over the identity of the base object. -/
 theorem id_hom_isHomLift (f : Functor.ofTypeValued U ⟶ F) {T : C} (x : U.obj T) :
-    F.p.IsHomLift (𝟙 T) (𝟙 (imageObj f T x)) := sorry
+    F.p.IsHomLift (𝟙 T) (𝟙 (imageObj f T x)) := imageObj_id_isHomLift f T x
 
 /-- The inverse identity map lies over the identity of the base object. -/
 theorem id_inv_isHomLift (f : Functor.ofTypeValued U ⟶ F) {T : C} (x : U.obj T) :
-    F.p.IsHomLift (𝟙 T) (𝟙 (imageObj f T x)) := sorry
+    F.p.IsHomLift (𝟙 T) (𝟙 (imageObj f T x)) := imageObj_id_isHomLift f T x
 
 /-- The identity arrow on an object of the object functor. -/
 def id (f : Functor.ofTypeValued U ⟶ F) {T : C} (x : U.obj T) : Arrow f T where
@@ -182,22 +190,38 @@ def inverse {f : Functor.ofTypeValued U ⟶ F} {T : C} (a : Arrow f T) : Arrow f
 /-- The composite forward map followed by its inverse is the identity. -/
 theorem comp_hom_inv_id {f : Functor.ofTypeValued U ⟶ F} {T : C} (later earlier : Arrow f T)
     (h : later.right = earlier.left) :
-    (later.hom ≫ eqToHom (congrArg (imageObj f T) h) ≫ earlier.hom) ≫ (earlier.inv ≫ eqToHom (congrArg (imageObj f T) h.symm) ≫ later.inv) = 𝟙 (imageObj f T later.left) := sorry
+    (later.hom ≫ eqToHom (congrArg (imageObj f T) h) ≫ earlier.hom) ≫ (earlier.inv ≫ eqToHom (congrArg (imageObj f T) h.symm) ≫ later.inv) = 𝟙 (imageObj f T later.left) := by
+  simp only [Category.assoc]
+  rw [← Category.assoc earlier.hom earlier.inv, earlier.hom_inv_id]
+  simp [later.hom_inv_id]
 
 /-- The composite inverse map followed by its forward map is the identity. -/
 theorem comp_inv_hom_id {f : Functor.ofTypeValued U ⟶ F} {T : C} (later earlier : Arrow f T)
     (h : later.right = earlier.left) :
-    (earlier.inv ≫ eqToHom (congrArg (imageObj f T) h.symm) ≫ later.inv) ≫ (later.hom ≫ eqToHom (congrArg (imageObj f T) h) ≫ earlier.hom) = 𝟙 (imageObj f T earlier.right) := sorry
+    (earlier.inv ≫ eqToHom (congrArg (imageObj f T) h.symm) ≫ later.inv) ≫ (later.hom ≫ eqToHom (congrArg (imageObj f T) h) ≫ earlier.hom) = 𝟙 (imageObj f T earlier.right) := by
+  simp only [Category.assoc]
+  rw [← Category.assoc later.inv later.hom, later.inv_hom_id]
+  simp [earlier.inv_hom_id]
 
 /-- The forward composite of two vertical isomorphisms is vertical. -/
 theorem comp_hom_isHomLift {f : Functor.ofTypeValued U ⟶ F} {T : C} (later earlier : Arrow f T)
     (h : later.right = earlier.left) :
-    F.p.IsHomLift (𝟙 T) (later.hom ≫ eqToHom (congrArg (imageObj f T) h) ≫ earlier.hom) := sorry
+    F.p.IsHomLift (𝟙 T) (later.hom ≫ eqToHom (congrArg (imageObj f T) h) ≫ earlier.hom) := by
+  letI := later.hom_isHomLift
+  letI := earlier.hom_isHomLift
+  letI := IsHomLift.eqToHom_domain_lift_id
+    (congrArg (imageObj f T) h) (imageObj_base f T later.right)
+  infer_instance
 
 /-- The inverse composite of two vertical isomorphisms is vertical. -/
 theorem comp_inv_isHomLift {f : Functor.ofTypeValued U ⟶ F} {T : C} (later earlier : Arrow f T)
     (h : later.right = earlier.left) :
-    F.p.IsHomLift (𝟙 T) (earlier.inv ≫ eqToHom (congrArg (imageObj f T) h.symm) ≫ later.inv) := sorry
+    F.p.IsHomLift (𝟙 T) (earlier.inv ≫ eqToHom (congrArg (imageObj f T) h.symm) ≫ later.inv) := by
+  letI := later.inv_isHomLift
+  letI := earlier.inv_isHomLift
+  letI := IsHomLift.eqToHom_domain_lift_id
+    (congrArg (imageObj f T) h.symm) (imageObj_base f T earlier.left)
+  infer_instance
 
 /-- Composition of two kernel-pair arrows with matching endpoints. -/
 def comp {f : Functor.ofTypeValued U ⟶ F} {T : C} (later earlier : Arrow f T)
@@ -232,19 +256,40 @@ private theorem transportHom_fac (f : Functor.ofTypeValued U ⟶ F) {T T' : C}
 
 /-- The transported forward map followed by its transported inverse is the identity. -/
 theorem map_hom_inv_id (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') (a : Arrow f T) :
-    (transportHom f φ a.hom (imageLift_isStronglyCocartesian f φ a.left) (imageLift_comp_isHomLift f φ a.hom a.hom_isHomLift)) ≫ (transportHom f φ a.inv (imageLift_isStronglyCocartesian f φ a.right) (imageLift_comp_isHomLift f φ a.inv a.inv_isHomLift)) = 𝟙 (imageObj f T' (U.map φ a.left)) := sorry
+    (transportHom f φ a.hom (imageLift_isStronglyCocartesian f φ a.left) (imageLift_comp_isHomLift f φ a.hom a.hom_isHomLift)) ≫ (transportHom f φ a.inv (imageLift_isStronglyCocartesian f φ a.right) (imageLift_comp_isHomLift f φ a.inv a.inv_isHomLift)) = 𝟙 (imageObj f T' (U.map φ a.left)) := by
+  letI := imageLift_isStronglyCocartesian f φ a.left
+  letI : F.p.IsHomLift (𝟙 T')
+      (transportHom f φ a.hom (imageLift_isStronglyCocartesian f φ a.left)
+        (imageLift_comp_isHomLift f φ a.hom a.hom_isHomLift)) := by
+    unfold transportHom
+    infer_instance
+  letI : F.p.IsHomLift (𝟙 T')
+      (transportHom f φ a.inv (imageLift_isStronglyCocartesian f φ a.right)
+        (imageLift_comp_isHomLift f φ a.inv a.inv_isHomLift)) := by
+    unfold transportHom
+    infer_instance
+  letI := imageObj_id_isHomLift f T' (U.map φ a.left)
+  apply IsStronglyCocartesian.ext F.p φ (imageLift f φ a.left) (𝟙 T')
+  rw [← Category.assoc, transportHom_fac, Category.assoc, transportHom_fac,
+    ← Category.assoc, a.hom_inv_id]
+  simp
 
 /-- The transported inverse map followed by its transported forward map is the identity. -/
 theorem map_inv_hom_id (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') (a : Arrow f T) :
-    (transportHom f φ a.inv (imageLift_isStronglyCocartesian f φ a.right) (imageLift_comp_isHomLift f φ a.inv a.inv_isHomLift)) ≫ (transportHom f φ a.hom (imageLift_isStronglyCocartesian f φ a.left) (imageLift_comp_isHomLift f φ a.hom a.hom_isHomLift)) = 𝟙 (imageObj f T' (U.map φ a.right)) := sorry
+    (transportHom f φ a.inv (imageLift_isStronglyCocartesian f φ a.right) (imageLift_comp_isHomLift f φ a.inv a.inv_isHomLift)) ≫ (transportHom f φ a.hom (imageLift_isStronglyCocartesian f φ a.left) (imageLift_comp_isHomLift f φ a.hom a.hom_isHomLift)) = 𝟙 (imageObj f T' (U.map φ a.right)) := by
+  exact map_hom_inv_id f φ a.inverse
 
 /-- The transported forward map lies over the identity at the new base object. -/
 theorem map_hom_isHomLift (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') (a : Arrow f T) :
-    F.p.IsHomLift (𝟙 T') (transportHom f φ a.hom (imageLift_isStronglyCocartesian f φ a.left) (imageLift_comp_isHomLift f φ a.hom a.hom_isHomLift)) := sorry
+    F.p.IsHomLift (𝟙 T') (transportHom f φ a.hom (imageLift_isStronglyCocartesian f φ a.left) (imageLift_comp_isHomLift f φ a.hom a.hom_isHomLift)) := by
+  unfold transportHom
+  infer_instance
 
 /-- The transported inverse map lies over the identity at the new base object. -/
 theorem map_inv_isHomLift (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') (a : Arrow f T) :
-    F.p.IsHomLift (𝟙 T') (transportHom f φ a.inv (imageLift_isStronglyCocartesian f φ a.right) (imageLift_comp_isHomLift f φ a.inv a.inv_isHomLift)) := sorry
+    F.p.IsHomLift (𝟙 T') (transportHom f φ a.inv (imageLift_isStronglyCocartesian f φ a.right) (imageLift_comp_isHomLift f φ a.inv a.inv_isHomLift)) := by
+  unfold transportHom
+  infer_instance
 
 /-- Transport of a kernel-pair arrow along a base morphism. -/
 def map (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') (a : Arrow f T) :
@@ -259,6 +304,7 @@ def map (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') (a : Arrow
   inv_hom_id := map_inv_hom_id f φ a
   hom_isHomLift := map_hom_isHomLift f φ a
   inv_isHomLift := map_inv_isHomLift f φ a
+
 
 end Arrow
 
@@ -281,7 +327,8 @@ def relation (f : Functor.ofTypeValued U ⟶ F) : C ⥤ Type (max v w) where
 /-- The left endpoint commutes with transport. -/
 theorem tgt_naturality (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') :
     (relation f).map φ ≫ ofHom (fun a ↦ a.left) =
-      ofHom (fun a ↦ a.left) ≫ U.map φ := sorry
+      ofHom (fun a ↦ a.left) ≫ U.map φ := by
+  rfl
 
 /-- The target projection, sending an arrow to its first factor. -/
 def tgt (f : Functor.ofTypeValued U ⟶ F) : relation f ⟶ U where
@@ -291,7 +338,8 @@ def tgt (f : Functor.ofTypeValued U ⟶ F) : relation f ⟶ U where
 /-- The right endpoint commutes with transport. -/
 theorem src_naturality (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') :
     (relation f).map φ ≫ ofHom (fun a ↦ a.right) =
-      ofHom (fun a ↦ a.right) ≫ U.map φ := sorry
+      ofHom (fun a ↦ a.right) ≫ U.map φ := by
+  rfl
 
 /-- The source projection, sending an arrow to its second factor. -/
 def src (f : Functor.ofTypeValued U ⟶ F) : relation f ⟶ U where
@@ -345,16 +393,45 @@ private def tripleMap (f : Functor.ofTypeValued U ⟶ F) {T T' : C}
   iso₁_left := congrArg (fun x ↦ U.map φ x) point.iso₁_left
   iso₁_right := congrArg (fun x ↦ U.map φ x) point.iso₁_right
 
+/-- Triples are determined by their three endpoints and their two arrows. -/
+private theorem triple_ext {f : Functor.ofTypeValued U ⟶ F} {T : C} {p q : Triple f T}
+    (hl : p.left = q.left) (hm : p.middle = q.middle) (hr : p.right = q.right)
+    (h₀ : p.iso₀ = q.iso₀) (h₁ : p.iso₁ = q.iso₁) : p = q := by
+  cases p
+  cases q
+  cases hl
+  cases hm
+  cases hr
+  cases h₀
+  cases h₁
+  rfl
+
 /-- Transport of triples preserves identities. -/
 theorem triple_map_id (f : Functor.ofTypeValued U ⟶ F) (T : C) :
-    ofHom (fun point ↦ tripleMap f (𝟙 T) point) = 𝟙 (Triple f T) := sorry
+    ofHom (fun point ↦ tripleMap f (𝟙 T) point) = 𝟙 (Triple f T) := by
+  apply ConcreteCategory.hom_ext
+  intro p
+  apply triple_ext
+  · exact U.map_id_apply T p.left
+  · exact U.map_id_apply T p.middle
+  · exact U.map_id_apply T p.right
+  · exact ConcreteCategory.congr_hom (relation_map_id f T) p.iso₀
+  · exact ConcreteCategory.congr_hom (relation_map_id f T) p.iso₁
 
 /-- Transport of triples preserves composition. -/
 theorem triple_map_comp (f : Functor.ofTypeValued U ⟶ F) {T T' T'' : C}
     (first : T ⟶ T') (second : T' ⟶ T'') :
     ofHom (fun point ↦ tripleMap f (first ≫ second) point) =
       ofHom (fun point ↦ tripleMap f first point) ≫
-        ofHom (fun point ↦ tripleMap f second point) := sorry
+        ofHom (fun point ↦ tripleMap f second point) := by
+  apply ConcreteCategory.hom_ext
+  intro p
+  apply triple_ext
+  · exact U.map_comp_apply first second p.left
+  · exact U.map_comp_apply first second p.middle
+  · exact U.map_comp_apply first second p.right
+  · exact ConcreteCategory.congr_hom (relation_map_comp f first second) p.iso₀
+  · exact ConcreteCategory.congr_hom (relation_map_comp f first second) p.iso₁
 
 /-- The Type-valued functor of triples `U ×_{f, F, f} U ×_{f, F, f} U`. -/
 def triple (f : Functor.ofTypeValued U ⟶ F) : C ⥤ Type (max v w) where
@@ -377,10 +454,54 @@ private def tripleToComposable (f : Functor.ofTypeValued U ⟶ F) (T : C)
     ((Types.pullbackIsoPullback ((src f).app T) ((tgt f).app T)).inv
       ⟨⟨p.iso₀, p.iso₁⟩, p.iso₀_right.trans p.iso₁_left.symm⟩)
 
+private theorem composableToTriple_iso₀ (f : Functor.ofTypeValued U ⟶ F) (T : C)
+    (p : (pullback (src f) (tgt f)).obj T) :
+    (composableToTriple f T p).iso₀ = (pullback.fst (src f) (tgt f)).app T p := by
+  change ((Types.pullbackIsoPullback ((src f).app T) ((tgt f).app T)).hom
+      ((pullbackObjIso (src f) (tgt f) T).hom p)).1.1 = _
+  rw [Types.pullbackIsoPullback_hom_fst]
+  rw [← ConcreteCategory.comp_apply, pullbackObjIso_hom_comp_fst]
+
+private theorem composableToTriple_iso₁ (f : Functor.ofTypeValued U ⟶ F) (T : C)
+    (p : (pullback (src f) (tgt f)).obj T) :
+    (composableToTriple f T p).iso₁ = (pullback.snd (src f) (tgt f)).app T p := by
+  change ((Types.pullbackIsoPullback ((src f).app T) ((tgt f).app T)).hom
+      ((pullbackObjIso (src f) (tgt f) T).hom p)).1.2 = _
+  rw [Types.pullbackIsoPullback_hom_snd]
+  rw [← ConcreteCategory.comp_apply, pullbackObjIso_hom_comp_snd]
+
 /-- The pullback-to-triple comparison commutes with base transitions. -/
 theorem composableIso_hom_naturality (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') :
     (pullback (src f) (tgt f)).map φ ≫ ofHom (composableToTriple f T') =
-      ofHom (composableToTriple f T) ≫ (triple f).map φ := sorry
+      ofHom (composableToTriple f T) ≫ (triple f).map φ := by
+  apply ConcreteCategory.hom_ext
+  intro p
+  change composableToTriple f T' ((pullback (src f) (tgt f)).map φ p) =
+    tripleMap f φ (composableToTriple f T p)
+  apply triple_ext
+  · change (composableToTriple f T' ((pullback (src f) (tgt f)).map φ p)).iso₀.left =
+      (U.map φ) (composableToTriple f T p).iso₀.left
+    rw [composableToTriple_iso₀, composableToTriple_iso₀]
+    exact congrArg (fun a : Arrow f T' => a.left)
+      (ConcreteCategory.congr_hom ((pullback.fst (src f) (tgt f)).naturality φ) p)
+  · change (composableToTriple f T' ((pullback (src f) (tgt f)).map φ p)).iso₀.right =
+      (U.map φ) (composableToTriple f T p).iso₀.right
+    rw [composableToTriple_iso₀, composableToTriple_iso₀]
+    exact congrArg (fun a : Arrow f T' => a.right)
+      (ConcreteCategory.congr_hom ((pullback.fst (src f) (tgt f)).naturality φ) p)
+  · change (composableToTriple f T' ((pullback (src f) (tgt f)).map φ p)).iso₁.right =
+      (U.map φ) (composableToTriple f T p).iso₁.right
+    rw [composableToTriple_iso₁, composableToTriple_iso₁]
+    exact congrArg (fun a : Arrow f T' => a.right)
+      (ConcreteCategory.congr_hom ((pullback.snd (src f) (tgt f)).naturality φ) p)
+  · change (composableToTriple f T' ((pullback (src f) (tgt f)).map φ p)).iso₀ =
+      Arrow.map f φ (composableToTriple f T p).iso₀
+    rw [composableToTriple_iso₀, composableToTriple_iso₀]
+    exact ConcreteCategory.congr_hom ((pullback.fst (src f) (tgt f)).naturality φ) p
+  · change (composableToTriple f T' ((pullback (src f) (tgt f)).map φ p)).iso₁ =
+      Arrow.map f φ (composableToTriple f T p).iso₁
+    rw [composableToTriple_iso₁, composableToTriple_iso₁]
+    exact ConcreteCategory.congr_hom ((pullback.snd (src f) (tgt f)).naturality φ) p
 
 /-- The triple-to-pullback comparison commutes with base transitions. -/
 theorem composableIso_inv_naturality (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') :
@@ -441,7 +562,8 @@ def identity (f : Functor.ofTypeValued U ⟶ F) : U ⟶ relation f where
 /-- The inverse operation commutes with base transitions. -/
 theorem inverse_naturality (f : Functor.ofTypeValued U ⟶ F) {T T' : C} (φ : T ⟶ T') :
     (relation f).map φ ≫ ofHom (fun a ↦ Arrow.inverse a) =
-      ofHom (fun a ↦ Arrow.inverse a) ≫ (relation f).map φ := sorry
+      ofHom (fun a ↦ Arrow.inverse a) ≫ (relation f).map φ := by
+  rfl
 
 /-- The inverse-arrow map of the kernel pair. -/
 def inverse (f : Functor.ofTypeValued U ⟶ F) : relation f ⟶ relation f where
@@ -450,27 +572,47 @@ def inverse (f : Functor.ofTypeValued U ⟶ F) : relation f ⟶ relation f where
 
 /-- The source of a composite is the source of its earlier arrow. -/
 theorem ofMorphism_comp_source (f : Functor.ofTypeValued U ⟶ F) :
-    (comp f) ≫ (src f) = pullback.snd (src f) (tgt f) ≫ (src f) := sorry
+    (comp f) ≫ (src f) = pullback.snd (src f) (tgt f) ≫ (src f) := by
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro p
+  change (composableToTriple f T p).iso₁.right =
+    (src f).app T ((pullback.snd (src f) (tgt f)).app T p)
+  rw [composableToTriple_iso₁]
+  rfl
 
 /-- The target of a composite is the target of its later arrow. -/
 theorem ofMorphism_comp_target (f : Functor.ofTypeValued U ⟶ F) :
-    (comp f) ≫ (tgt f) = pullback.fst (src f) (tgt f) ≫ (tgt f) := sorry
+    (comp f) ≫ (tgt f) = pullback.fst (src f) (tgt f) ≫ (tgt f) := by
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro p
+  change (composableToTriple f T p).iso₀.left =
+    (tgt f).app T ((pullback.fst (src f) (tgt f)).app T p)
+  rw [composableToTriple_iso₀]
+  rfl
 
 /-- Identity arrows have the specified source. -/
 theorem ofMorphism_identity_source (f : Functor.ofTypeValued U ⟶ F) :
-    (identity f) ≫ (src f) = 𝟙 U := sorry
+    (identity f) ≫ (src f) = 𝟙 U := by
+  rfl
 
 /-- Identity arrows have the specified target. -/
 theorem ofMorphism_identity_target (f : Functor.ofTypeValued U ⟶ F) :
-    (identity f) ≫ (tgt f) = 𝟙 U := sorry
+    (identity f) ≫ (tgt f) = 𝟙 U := by
+  rfl
 
 /-- Inversion exchanges source with target. -/
 theorem ofMorphism_inverse_source (f : Functor.ofTypeValued U ⟶ F) :
-    (inverse f) ≫ (src f) = (tgt f) := sorry
+    (inverse f) ≫ (src f) = (tgt f) := by
+  rfl
 
 /-- Inversion exchanges target with source. -/
 theorem ofMorphism_inverse_target (f : Functor.ofTypeValued U ⟶ F) :
-    (inverse f) ≫ (tgt f) = (src f) := sorry
+    (inverse f) ≫ (tgt f) = (src f) := by
+  rfl
 
 /-- Composition is associative on generalized arrows. -/
 theorem ofMorphism_associativity (f : Functor.ofTypeValued U ⟶ F) :

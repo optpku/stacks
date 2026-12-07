@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.EssentialImage
@@ -45,16 +39,25 @@ namespace IsStrictlyFull
 
 /-- The identity 1-morphism presents the ambient algebraic stack as a strictly
 full subcategory of itself. -/
-instance id {X : GroupoidsOver S} : IsStrictlyFull (𝟙 X) := sorry
+instance id {X : GroupoidsOver S} : IsStrictlyFull (𝟙 X) where
+  full := by simpa using (Functor.FullyFaithful.id X.total).full
+  faithful := by simpa using (Functor.FullyFaithful.id X.total).faithful
 
 /-- A strictly full 1-morphism has a full and faithful total functor. -/
 theorem spec {X Y : GroupoidsOver S} (f : X ⟶ Y) [IsStrictlyFull f] :
-    (toFunctor f).Full ∧ (toFunctor f).Faithful := sorry
+    (toFunctor f).Full ∧ (toFunctor f).Faithful :=
+  ⟨IsStrictlyFull.full, IsStrictlyFull.faithful⟩
 
 /-- A 1-morphism is strictly full if and only if its total functor is full and
 faithful. -/
 theorem iff {X Y : GroupoidsOver S} (f : X ⟶ Y) :
-    IsStrictlyFull f ↔ (toFunctor f).Full ∧ (toFunctor f).Faithful := sorry
+    IsStrictlyFull f ↔ (toFunctor f).Full ∧ (toFunctor f).Faithful := by
+  constructor
+  · intro h
+    letI := h
+    exact IsStrictlyFull.spec f
+  · rintro ⟨hfull, hfaithful⟩
+    exact ⟨hfull, hfaithful⟩
 
 end IsStrictlyFull
 
@@ -72,13 +75,19 @@ def inclusionOf (X : GroupoidsOver S) (P : ObjectProperty X.total)
     ofFunctor (P.ι ⋙ X.p) ⟶ X :=
   ofBasedFunctor
     { toFunctor := P.ι
-      w := sorry }
+      w := rfl }
 
 /-- The inclusion of a full subcategory presents a strictly full subcategory. -/
 instance inclusionOf_isStrictlyFull (X : GroupoidsOver S)
     (P : ObjectProperty X.total)
     [Functor.IsFibered.InGroupoids (P.ι ⋙ X.p)] :
-    IsStrictlyFull (inclusionOf X P) := sorry
+    IsStrictlyFull (inclusionOf X P) where
+  full := by
+    change P.ι.Full
+    exact (CategoryTheory.ObjectProperty.fullyFaithfulι P).full
+  faithful := by
+    change P.ι.Faithful
+    exact (CategoryTheory.ObjectProperty.fullyFaithfulι P).faithful
 
 /-- A locally closed substack of an algebraic stack `X` is an algebraic stack
 `Y` equipped with a strictly full immersion `ι : Y ⟶ X`. -/
@@ -126,12 +135,13 @@ def objectProperty (X' : LocallyClosedSubstack X) : ObjectProperty X.total :=
 
 /-- `objectProperty` is the essential image of the inclusion. -/
 theorem objectProperty_def (X' : LocallyClosedSubstack X) :
-    X'.objectProperty = (toFunctor X'.ι).essImage := sorry
+    X'.objectProperty = (toFunctor X'.ι).essImage := rfl
 
 /-- A locally closed substack is an algebraic stack with a strictly full
 immersion into `X`. -/
 theorem spec (X' : LocallyClosedSubstack X) :
-    AlgebraicStack X'.Y ∧ Immersion X'.ι ∧ IsStrictlyFull X'.ι := sorry
+    AlgebraicStack X'.Y ∧ Immersion X'.ι ∧ IsStrictlyFull X'.ι :=
+  ⟨X'.isAlgebraicStack, X'.isImmersion, X'.isStrictlyFull⟩
 
 /-- The essential image of a 1-morphism of categories fibred in groupoids, as a
 replete full subcategory of the target total category. -/
@@ -162,7 +172,15 @@ def image {Z : GroupoidsOver S} [AlgebraicStack Z] (i : Z ⟶ X) [Immersion i] :
 /-- The objects of `image i` are the essential image of `i`. -/
 theorem image_objectProperty {Z : GroupoidsOver S} [AlgebraicStack Z]
     (i : Z ⟶ X) [Immersion i] :
-    (image i).objectProperty = imageObjects i := sorry
+    (image i).objectProperty = imageObjects i := by
+  change ((imageObjects i).ι ⋙ 𝟭 X.total).essImage = imageObjects i
+  rw [Functor.essImage_ι_comp]
+  ext Y
+  constructor
+  · rintro ⟨Y', hY', ⟨e⟩⟩
+    exact Functor.essImage.ofIso e hY'
+  · intro hY
+    exact ⟨Y, hY, ⟨Iso.refl _⟩⟩
 
 /-- The equivalence `i' : Z ⟶ image i` in the canonical factorization of an
 immersion. The underlying total functor is `toEssImage`. -/
@@ -170,7 +188,18 @@ def imageLift {Z : GroupoidsOver S} [AlgebraicStack Z] (i : Z ⟶ X)
     [Immersion i] : Z ⟶ (image i).Y :=
   ofBasedFunctor
     { toFunctor := (toFunctor i).toEssImage
-      w := sorry }
+      w := by
+        exact Functor.ext_of_iso
+          (Functor.isoWhiskerRight (Functor.toEssImageCompι (toFunctor i)) X.p ≪≫
+            eqToIso (comm i))
+          (fun x ↦ congrArg (fun F ↦ F.obj x) (comm i))
+          (fun x ↦ by
+            simp only [Iso.trans_hom, Functor.isoWhiskerRight_hom,
+              NatTrans.comp_app]
+            change X.p.map (𝟙 ((toFunctor i).obj x)) ≫ _ = _
+            rw [X.p.map_id]
+            simp
+            rfl) }
 
 /-- The canonical factorization map of an immersion is an equivalence of
 categories fibred in groupoids. -/
@@ -181,14 +210,28 @@ instance imageLift_isEquivalence {Z : GroupoidsOver S} [AlgebraicStack Z]
 /-- An immersion equals the composite of `imageLift` with the inclusion of its
 image substack. -/
 theorem imageLift_comp {Z : GroupoidsOver S} [AlgebraicStack Z] (i : Z ⟶ X)
-    [Immersion i] : imageLift i ≫ (image i).ι = i := sorry
+    [Immersion i] : imageLift i ≫ (image i).ι = i := by
+  apply Bicategory.InducedBicategory.hom_ext
+  apply BasedFunctor.ext
+  rfl
 
 /-- A locally closed substack through which an immersion factors by an
 equivalence has the same object property as the essential image. -/
 theorem unique {Z : GroupoidsOver S} [AlgebraicStack Z] (i : Z ⟶ X)
     [Immersion i] {X' : LocallyClosedSubstack X} {i' : Z ⟶ X'.Y}
     (h_equiv : (toBasedFunctor i').IsEquivalence)
-    (h_fac : i' ≫ X'.ι = i) : X'.objectProperty = imageObjects i := sorry
+    (h_fac : i' ≫ X'.ι = i) : X'.objectProperty = imageObjects i := by
+  letI : (toBasedFunctor i').IsEquivalence := h_equiv
+  obtain ⟨q⟩ := h_equiv.nonempty
+  letI : (toFunctor i').IsEquivalence :=
+    Functor.IsEquivalence.mk' q.inverse.toFunctor
+      (BasedNatIso.toNatIso q.unitIso) (BasedNatIso.toNatIso q.counitIso)
+  change (toFunctor X'.ι).essImage = (toFunctor i).essImage
+  have hcomp : toFunctor i' ⋙ toFunctor X'.ι = toFunctor i := by
+    simpa only [toFunctor.comp] using congrArg toFunctor h_fac
+  rw [← hcomp]
+  exact (Functor.essImage_comp_of_essSurj (F := toFunctor i')
+    (G := toFunctor X'.ι)).symm
 
 end LocallyClosedSubstack
 
@@ -238,12 +281,13 @@ def objectProperty (U : OpenSubstack X) : ObjectProperty X.total :=
 
 /-- `objectProperty` is the essential image of the inclusion. -/
 theorem objectProperty_def (U : OpenSubstack X) :
-    U.objectProperty = (toFunctor U.ι).essImage := sorry
+    U.objectProperty = (toFunctor U.ι).essImage := rfl
 
 /-- An open substack is an algebraic stack with a strictly full open immersion
 into `X`. -/
 theorem spec (U : OpenSubstack X) :
-    AlgebraicStack U.Y ∧ OpenImmersion U.ι ∧ IsStrictlyFull U.ι := sorry
+    AlgebraicStack U.Y ∧ OpenImmersion U.ι ∧ IsStrictlyFull U.ι :=
+  ⟨U.isAlgebraicStack, U.isOpenImmersion, U.isStrictlyFull⟩
 
 /-- Forget that an open substack is open, retaining the locally closed substack. -/
 def toLocallyClosed (U : OpenSubstack X) : LocallyClosedSubstack X :=
@@ -264,7 +308,16 @@ def image {Z : GroupoidsOver S} [AlgebraicStack Z] (i : Z ⟶ X)
 /-- The objects of `OpenSubstack.image i` are the essential image of `i`. -/
 theorem image_objectProperty {Z : GroupoidsOver S} [AlgebraicStack Z]
     (i : Z ⟶ X) [OpenImmersion i] :
-    (image i).objectProperty = LocallyClosedSubstack.imageObjects i := sorry
+    (image i).objectProperty = LocallyClosedSubstack.imageObjects i := by
+  change ((LocallyClosedSubstack.imageObjects i).ι ⋙ 𝟭 X.total).essImage =
+    LocallyClosedSubstack.imageObjects i
+  rw [Functor.essImage_ι_comp]
+  ext Y
+  constructor
+  · rintro ⟨Y', hY', ⟨e⟩⟩
+    exact Functor.essImage.ofIso e hY'
+  · intro hY
+    exact ⟨Y, hY, ⟨Iso.refl _⟩⟩
 
 end OpenSubstack
 
@@ -314,12 +367,13 @@ def objectProperty (Z' : ClosedSubstack X) : ObjectProperty X.total :=
 
 /-- `objectProperty` is the essential image of the inclusion. -/
 theorem objectProperty_def (Z' : ClosedSubstack X) :
-    Z'.objectProperty = (toFunctor Z'.ι).essImage := sorry
+    Z'.objectProperty = (toFunctor Z'.ι).essImage := rfl
 
 /-- A closed substack is an algebraic stack with a strictly full closed
 immersion into `X`. -/
 theorem spec (Z' : ClosedSubstack X) :
-    AlgebraicStack Z'.Y ∧ ClosedImmersion Z'.ι ∧ IsStrictlyFull Z'.ι := sorry
+    AlgebraicStack Z'.Y ∧ ClosedImmersion Z'.ι ∧ IsStrictlyFull Z'.ι :=
+  ⟨Z'.isAlgebraicStack, Z'.isClosedImmersion, Z'.isStrictlyFull⟩
 
 /-- Forget that a closed substack is closed, retaining the locally closed substack. -/
 def toLocallyClosed (Z' : ClosedSubstack X) : LocallyClosedSubstack X :=
@@ -340,7 +394,16 @@ def image {Z : GroupoidsOver S} [AlgebraicStack Z] (i : Z ⟶ X)
 /-- The objects of `ClosedSubstack.image i` are the essential image of `i`. -/
 theorem image_objectProperty {Z : GroupoidsOver S} [AlgebraicStack Z]
     (i : Z ⟶ X) [ClosedImmersion i] :
-    (image i).objectProperty = LocallyClosedSubstack.imageObjects i := sorry
+    (image i).objectProperty = LocallyClosedSubstack.imageObjects i := by
+  change ((LocallyClosedSubstack.imageObjects i).ι ⋙ 𝟭 X.total).essImage =
+    LocallyClosedSubstack.imageObjects i
+  rw [Functor.essImage_ι_comp]
+  ext Y
+  constructor
+  · rintro ⟨Y', hY', ⟨e⟩⟩
+    exact Functor.essImage.ofIso e hY'
+  · intro hY
+    exact ⟨Y, hY, ⟨Iso.refl _⟩⟩
 
 end ClosedSubstack
 

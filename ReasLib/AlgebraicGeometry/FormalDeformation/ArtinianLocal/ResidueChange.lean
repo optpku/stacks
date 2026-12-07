@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Prod
@@ -44,18 +38,28 @@ instance instIsLocalRing_residueChange :
 
 /-- The fibre product `B ×_l k` is Artinian. -/
 instance instIsArtinianRing_residueChange :
-    IsArtinianRing (AlgHom.pullback (toResidue B).hom (IsScalarTower.toAlgHom Λ k l)) :=
-  sorry
+    IsArtinianRing (AlgHom.pullback (toResidue B).hom (IsScalarTower.toAlgHom Λ k l)) := by
+  letI : IsArtinian Λ B.carrier := isArtinian_base_algebra B
+  letI : IsArtinian Λ k := isArtinian_base_algebra (residue Λ k)
+  let S := AlgHom.pullback (toResidue B).hom (IsScalarTower.toAlgHom Λ k l)
+  letI : IsArtinian Λ S := isArtinian_of_injective S.val.toLinearMap Subtype.val_injective
+  exact isArtinian_of_tower Λ inferInstance
 
 /-- The first algebra projection of `B ×_l k` is local. -/
 instance instIsLocalHom_residueChangeFst :
-    IsLocalHom (AlgHom.pullbackFst (toResidue B).hom (IsScalarTower.toAlgHom Λ k l)) :=
-  sorry
+    IsLocalHom (AlgHom.pullbackFst (toResidue B).hom (IsScalarTower.toAlgHom Λ k l)) := by
+  let h : IsLocalHom (RingHom.pullbackFst (toResidue B).hom.toRingHom
+      (IsScalarTower.toAlgHom Λ k l).toRingHom) := inferInstance
+  exact ⟨fun x hx => h.map_nonunit x hx⟩
 
 /-- The second algebra projection of `B ×_l k` is local. -/
 instance instIsLocalHom_residueChangeSnd :
-    IsLocalHom (AlgHom.pullbackSnd (toResidue B).hom (IsScalarTower.toAlgHom Λ k l)) :=
-  sorry
+    IsLocalHom (AlgHom.pullbackSnd (toResidue B).hom (IsScalarTower.toAlgHom Λ k l)) := by
+  letI : IsLocalHom (toResidue B).hom.toRingHom :=
+    ⟨fun x hx => (toResidue B).isLocalHom.map_nonunit x hx⟩
+  let h : IsLocalHom (RingHom.pullbackSnd (toResidue B).hom.toRingHom
+      (IsScalarTower.toAlgHom Λ k l).toRingHom) := inferInstance
+  exact ⟨fun x hx => h.map_nonunit x hx⟩
 
 /-- The second projection of `B ×_l k` is surjective. -/
 theorem residueChangeSnd_surjective :
@@ -78,7 +82,7 @@ theorem residueChangeResidueFieldIso_residue
     (z : AlgHom.pullback (toResidue B).hom (IsScalarTower.toAlgHom Λ k l)) :
     residueChangeResidueFieldIso k B (IsLocalRing.residue _ z) =
       AlgHom.pullbackSnd (toResidue B).hom (IsScalarTower.toAlgHom Λ k l) z :=
-  sorry
+  rfl
 
 /-- The fibre product `B ×_l k`, viewed as an object over `k`. -/
 noncomputable def residueChange : ArtinianLocalAlgCat Λ k :=
@@ -89,7 +93,7 @@ noncomputable def residueChange : ArtinianLocalAlgCat Λ k :=
 theorem residueChange_carrier :
     (residueChange k B).carrier =
       CommRingCat.of (AlgHom.pullback (toResidue B).hom (IsScalarTower.toAlgHom Λ k l)) :=
-  sorry
+  rfl
 
 /-- The first algebra projection `B ×_l k → B`. -/
 noncomputable def residueChangeFst : (residueChange k B).carrier →ₐ[Λ] B.carrier :=
@@ -99,8 +103,11 @@ noncomputable def residueChangeFst : (residueChange k B).carrier →ₐ[Λ] B.ca
 theorem residueChangeSnd_residue_compat :
     residueCompat (A := residueChange k B) (B := residue Λ k)
         (AlgHom.pullbackSnd (toResidue B).hom (IsScalarTower.toAlgHom Λ k l))
-        (instIsLocalHom_residueChangeSnd k B) = residueIsoHom (residueChange k B) :=
-  sorry
+        (instIsLocalHom_residueChangeSnd k B) = residueIsoHom (residueChange k B) := by
+  apply AlgHom.ext
+  intro x
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
+  rfl
 
 /-- The second projection `B ×_l k ⟶ k`. -/
 noncomputable def residueChangeSnd : residueChange k B ⟶ residue Λ k :=
@@ -111,13 +118,13 @@ noncomputable def residueChangeSnd : residueChange k B ⟶ residue Λ k :=
 theorem residueChangeFst_hom :
     residueChangeFst k B =
       AlgHom.pullbackFst (toResidue B).hom (IsScalarTower.toAlgHom Λ k l) :=
-  sorry
+  rfl
 
 /-- The underlying algebra map of `residueChangeSnd` is the second projection. -/
 theorem residueChangeSnd_hom :
     (residueChangeSnd k B).hom =
       AlgHom.pullbackSnd (toResidue B).hom (IsScalarTower.toAlgHom Λ k l) :=
-  sorry
+  rfl
 
 end ResidueChange
 
@@ -132,8 +139,11 @@ variable (k : Type u) [Field k] [Algebra Λ k] [Module.Finite Λ k]
 theorem residueChangeMap_mem {B B' : ArtinianLocalAlgCat Λ l} (f : B ⟶ B')
     (x : AlgHom.pullback (toResidue B).hom (IsScalarTower.toAlgHom Λ k l)) :
     (AlgHom.prodMap f.hom (AlgHom.id Λ k)) x ∈
-      AlgHom.pullback (toResidue B').hom (IsScalarTower.toAlgHom Λ k l) :=
-  sorry
+      AlgHom.pullback (toResidue B').hom (IsScalarTower.toAlgHom Λ k l) := by
+  change (toResidue B').hom (f.hom x.val.1) = _
+  have h := congrArg (fun h => h (IsLocalRing.residue B.carrier x.val.1))
+    f.residue_compat
+  exact h.trans x.property
 
 /-- The algebra map induced by a morphism on residue-change pullbacks. -/
 noncomputable def residueChangeMapHom {B B' : ArtinianLocalAlgCat Λ l} (f : B ⟶ B') :
@@ -145,14 +155,19 @@ noncomputable def residueChangeMapHom {B B' : ArtinianLocalAlgCat Λ l} (f : B �
 
 /-- The induced algebra map on residue-change pullbacks is local. -/
 instance instIsLocalHom_residueChangeMapHom {B B' : ArtinianLocalAlgCat Λ l} (f : B ⟶ B') :
-    IsLocalHom (residueChangeMapHom k f) :=
-  sorry
+    IsLocalHom (residueChangeMapHom k f) := by
+  refine ⟨fun x hx => ?_⟩
+  apply (instIsLocalHom_residueChangeSnd k B).map_nonunit x
+  exact hx.map (AlgHom.pullbackSnd (toResidue B').hom (IsScalarTower.toAlgHom Λ k l))
 
 /-- The induced algebra map on residue-change pullbacks preserves residue identifications. -/
 theorem residueChangeMapHom_residue_compat {B B' : ArtinianLocalAlgCat Λ l} (f : B ⟶ B') :
     residueCompat (residueChangeMapHom k f) (instIsLocalHom_residueChangeMapHom k f) =
-      residueIsoHom (residueChange k B) :=
-  sorry
+      residueIsoHom (residueChange k B) := by
+  apply AlgHom.ext
+  intro x
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
+  rfl
 
 /-- The morphism induced by `f` on residue-change pullbacks. -/
 noncomputable def residueChangeMap {B B' : ArtinianLocalAlgCat Λ l} (f : B ⟶ B') :
@@ -162,14 +177,20 @@ noncomputable def residueChangeMap {B B' : ArtinianLocalAlgCat Λ l} (f : B ⟶ 
 
 /-- Residue change sends identity morphisms to identity morphisms. -/
 theorem residueChangeMap_id (B : ArtinianLocalAlgCat Λ l) :
-    residueChangeMap k (𝟙 B) = 𝟙 (residueChange k B) :=
-  sorry
+    residueChangeMap k (𝟙 B) = 𝟙 (residueChange k B) := by
+  apply Hom.ext
+  apply AlgHom.ext
+  intro x
+  rfl
 
 /-- Residue change preserves composition of morphisms. -/
 theorem residueChangeMap_comp {B B' B'' : ArtinianLocalAlgCat Λ l}
     (f : B ⟶ B') (g : B' ⟶ B'') :
-    residueChangeMap k (f ≫ g) = residueChangeMap k f ≫ residueChangeMap k g :=
-  sorry
+    residueChangeMap k (f ≫ g) = residueChangeMap k f ≫ residueChangeMap k g := by
+  apply Hom.ext
+  apply AlgHom.ext
+  intro x
+  rfl
 
 end ResidueChangeMap
 
@@ -191,12 +212,12 @@ noncomputable def residueChangeFunctor :
 /-- The object map of `residueChangeFunctor` is `residueChange`. -/
 theorem residueChangeFunctor_obj (B : ArtinianLocalAlgCat Λ l) :
     (residueChangeFunctor Λ k l).obj B = residueChange k B :=
-  sorry
+  rfl
 
 /-- The morphism map of `residueChangeFunctor` is `residueChangeMap`. -/
 theorem residueChangeFunctor_map {B B' : ArtinianLocalAlgCat Λ l} (f : B ⟶ B') :
     (residueChangeFunctor Λ k l).map f = residueChangeMap k f :=
-  sorry
+  rfl
 
 end ResidueChangeFunctor
 

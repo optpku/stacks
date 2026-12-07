@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.TopologyComparison
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.LocallyQuasiCoherent
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Category.Grp.FilteredColimits
+public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Monoidal
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Group.TransferInstance
@@ -19,6 +15,7 @@ public import Mathlib.Algebra.Ring.ULift
 public import Mathlib.CategoryTheory.Monoidal.Functor
 public import ReasLib.Algebra.Category.CommRingCat.ULift
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Restriction
+public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Tensor.Restriction
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.CommRing
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.FiniteLocallyFree
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Restriction
@@ -93,8 +90,9 @@ instance associatedTopology_hasSheafCompose_addCommGrp_succ
 associated `τ`-topology. -/
 instance associatedTopology_hasWeakSheafify_succ
     (X : GroupoidsOver S) (τ : StandardTopology) :
-    HasWeakSheafify (X.associatedTopology τ) AddCommGrpCat.{u + 1} :=
-  sorry
+    HasWeakSheafify (X.associatedTopology τ) AddCommGrpCat.{u + 1} := by
+  haveI : HasSheafify (X.associatedTopology τ) AddCommGrpCat.{u + 1} := inferInstance
+  exact HasSheafify.isRightAdjoint
 
 /-- On an associated `τ`-topology, sheafification equivalences in universe `u + 1`
 are the locally bijective morphisms. -/
@@ -554,6 +552,37 @@ def restrictCommAssociatedModules (X : GroupoidsOver S) (τ σ : StandardTopolog
   map_id := sorry
   map_comp := sorry
 
+/-- Restriction between identical coefficient presentations is identity on sections. -/
+def restrictCommAssociatedModulesSelfIso (X : GroupoidsOver S) (τ : StandardTopology) (hτ : τ = .fppf)
+    (M : commAssociatedModules X τ) :
+    M ≅ (restrictCommAssociatedModules X τ τ hτ).obj M :=
+  (SheafOfModules.fullyFaithfulForget _).preimageIso
+    (PresheafOfModules.Restriction.idComponentIso'
+      (PresheafOfModules.presheafStructureMap
+        (commAssociatedCoefficient X τ τ))
+      (by simp [commAssociatedCoefficient, PresheafOfModules.presheafStructureMap]) M.val)
+
+@[simp]
+theorem restrictCommAssociatedModulesSelfIso_hom_apply (X : GroupoidsOver S) (τ : StandardTopology) (hτ : τ = .fppf)
+    (M : commAssociatedModules X τ) (U : X.totalᵒᵖ) (m : M.val.obj U) :
+    (restrictCommAssociatedModulesSelfIso X τ hτ M).hom.val.app U m = m := rfl
+
+@[simp]
+theorem restrictCommAssociatedModulesSelfIso_inv_apply (X : GroupoidsOver S) (τ : StandardTopology) (hτ : τ = .fppf)
+    (M : commAssociatedModules X τ) (U : X.totalᵒᵖ)
+    (m : ((restrictCommAssociatedModules X τ τ hτ).obj M).val.obj U) :
+    (restrictCommAssociatedModulesSelfIso X τ hτ M).inv.val.app U m = m := rfl
+
+/-- Naturality of identity coefficient restriction. -/
+theorem restrictCommAssociatedModulesSelfIso_naturality {X : GroupoidsOver S} (τ : StandardTopology) (hτ : τ = .fppf)
+    {M N : commAssociatedModules X τ} (f : M ⟶ N) :
+    (restrictCommAssociatedModulesSelfIso X τ hτ M).hom ≫
+        (restrictCommAssociatedModules X τ τ hτ).map f =
+      f ≫ (restrictCommAssociatedModulesSelfIso X τ hτ N).hom := by
+  apply SheafOfModules.hom_ext
+  ext U m
+  rfl
+
 /-- The object action of `restrictCommAssociatedModules` is restriction of
 scalars along `commAssociatedCoefficient`. -/
 theorem restrictCommAssociatedModules_obj (X : GroupoidsOver S)
@@ -608,6 +637,32 @@ theorem associatedModuleTensorIso_eq {X : GroupoidsOver S}
             (commAssociatedStructureSheaf X τ) G) :=
   sorry
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The tensor identification is natural in both module sheaves. -/
+theorem associatedModuleTensorIso_naturality {X : GroupoidsOver S}
+    {τ : StandardTopology} {F F' G G' : commAssociatedModules X τ}
+    (f : F ⟶ F') (g : G ⟶ G') :
+    associatedModuleTensorMap f g ≫ (associatedModuleTensorIso F' G').hom =
+      (associatedModuleTensorIso F G).hom ≫ SheafOfModules.RingedSite.moduleTensorMap.{u + 1, u, u} f g := by
+  let O := commAssociatedStructureSheaf X τ
+  let L := moduleSheafification.{u + 1, u, u, u} O
+  have hn {M N : commAssociatedModules X τ} (a : M ⟶ N) :
+      L.map a.val ≫ (moduleSheafificationValIso.{u + 1, u, u, u} O N).hom =
+        (moduleSheafificationValIso.{u + 1, u, u, u} O M).hom ≫ a := by
+    simpa [moduleSheafificationValIso, L] using
+      ((isoWhiskerRight (ValRestriction.natIso.{u + 1, u, u, u} O) L) ≪≫
+        moduleSheafificationCounitIso.{u + 1, u, u, u} O).hom.naturality a
+  change L.map (f.val ⊗ₘ g.val) ≫
+      ((Functor.Monoidal.μIso L F'.val G'.val).inv ≫
+        ((moduleSheafificationValIso.{u + 1, u, u, u} O F').hom ⊗ₘ
+          (moduleSheafificationValIso.{u + 1, u, u, u} O G').hom)) =
+    ((Functor.Monoidal.μIso L F.val G.val).inv ≫
+      ((moduleSheafificationValIso.{u + 1, u, u, u} O F).hom ⊗ₘ
+        (moduleSheafificationValIso.{u + 1, u, u, u} O G).hom)) ≫ (f ⊗ₘ g)
+  simp only [Functor.Monoidal.μIso_inv]
+  rw [← Category.assoc, ← Functor.OplaxMonoidal.δ_natural, Category.assoc,
+    tensorHom_comp_tensorHom, hn f, hn g, ← tensorHom_comp_tensorHom, Category.assoc]
+
 /-- A presheaf morphism into a restricted target descends to sheafifications of
 commutative associated modules. -/
 def associatedMapToRestriction {X : GroupoidsOver S} {τ σ : StandardTopology} (hσ : σ = .fppf)
@@ -634,6 +689,121 @@ def associatedMapToRestriction {X : GroupoidsOver S} {τ σ : StandardTopology} 
         (PresheafOfModules.presheafStructureMap
           (commAssociatedCoefficient X τ σ))).map
         (moduleSheafificationUnitToVal.{u + 1, u, u, u} (commAssociatedStructureSheaf X σ) Q))
+
+/-- The descended map restricts along the source sheafification unit to the given presheaf
+map followed by the restricted target unit. -/
+@[simp]
+theorem associatedMapToRestriction_unit {X : GroupoidsOver S}
+    {τ σ : StandardTopology} (hσ : σ = .fppf)
+    {P : PresheafOfModules.{u}
+      (CategoryTheory.Sheaf.ringSheafOfComm
+        (commAssociatedStructureSheaf X τ)).obj}
+    {Q : PresheafOfModules.{u}
+      (CategoryTheory.Sheaf.ringSheafOfComm
+        (commAssociatedStructureSheaf X σ)).obj}
+    (f : P ⟶
+      (PresheafOfModules.restrictScalars.{u}
+        (PresheafOfModules.presheafStructureMap
+          (commAssociatedCoefficient X τ σ))).obj Q) :
+    moduleSheafificationUnitToVal.{u + 1, u, u, u}
+        (commAssociatedStructureSheaf X τ) P ≫
+      (associatedMapToRestriction hσ f).val =
+        f ≫ (PresheafOfModules.restrictScalars.{u}
+          (PresheafOfModules.presheafStructureMap
+            (commAssociatedCoefficient X τ σ))).map
+          (moduleSheafificationUnitToVal.{u + 1, u, u, u}
+            (commAssociatedStructureSheaf X σ) Q) := by
+  exact (moduleSheafificationHomEquiv_apply.{u + 1, u, u, u}
+    (commAssociatedStructureSheaf X τ) P
+    ((restrictCommAssociatedModules X τ σ hσ).obj
+      ((moduleSheafification.{u + 1, u, u, u}
+        (commAssociatedStructureSheaf X σ)).obj Q))
+    (associatedMapToRestriction hσ f)).symm.trans
+      (Equiv.apply_symm_apply _ _)
+
+/-- Naturality of the sheafification universal property in its presheaf source. -/
+theorem associatedSheafificationHomEquiv_naturality {X : GroupoidsOver S}
+    {τ : StandardTopology}
+    {P Q : PresheafOfModules.{u}
+      (CategoryTheory.Sheaf.ringSheafOfComm (commAssociatedStructureSheaf X τ)).obj}
+    {H : commAssociatedModules X τ} (a : P ⟶ Q)
+    (f : (moduleSheafification.{u + 1, u, u, u}
+      (commAssociatedStructureSheaf X τ)).obj Q ⟶ H) :
+    moduleSheafificationHomEquiv.{u + 1, u, u, u}
+        (commAssociatedStructureSheaf X τ) P H
+        ((moduleSheafification.{u + 1, u, u, u}
+          (commAssociatedStructureSheaf X τ)).map a ≫ f) =
+      a ≫ moduleSheafificationHomEquiv.{u + 1, u, u, u}
+        (commAssociatedStructureSheaf X τ) Q H f := by
+  unfold moduleSheafificationHomEquiv
+  dsimp
+  rw [Adjunction.homEquiv_naturality_left]
+  simp only [Iso.homCongr, Equiv.coe_fn_mk, Iso.refl_inv, Category.id_comp, Category.assoc]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Identity coefficient restriction commutes with the sheafified pointwise
+pure-tensor comparison, including the transport of both input modules. -/
+theorem associatedModuleTensorMap_self {X : GroupoidsOver S} {τ : StandardTopology} (hτ : τ = .fppf)
+    (F G : commAssociatedModules X τ) :
+    associatedModuleTensorMap (X := X) (τ := τ)
+        (restrictCommAssociatedModulesSelfIso X τ hτ F).hom
+        (restrictCommAssociatedModulesSelfIso X τ hτ G).hom ≫
+      associatedMapToRestriction (X := X) (τ := τ) (σ := τ) hτ
+        (PresheafOfModules.Restriction.tensorComparison
+          (commAssociatedCoefficient X τ τ) F.val G.val) =
+      (restrictCommAssociatedModulesSelfIso X τ hτ (associatedModuleTensor (X := X) (τ := τ) F G)).hom := by
+  apply (moduleSheafificationHomEquiv.{u + 1, u, u, u} (C := X.total)
+    (commAssociatedStructureSheaf X τ)
+    (PresheafOfModules.Monoidal.tensorObj
+      (R := (commAssociatedStructureSheaf X τ).obj) F.val G.val)
+    ((restrictCommAssociatedModules X τ τ hτ).obj
+      (associatedModuleTensor (X := X) (τ := τ) F G))).injective
+  change moduleSheafificationHomEquiv.{u + 1, u, u, u}
+    (commAssociatedStructureSheaf X τ) _ _
+    ((moduleSheafification.{u + 1, u, u, u}
+      (commAssociatedStructureSheaf X τ)).map _ ≫ _) = _
+  rw [associatedSheafificationHomEquiv_naturality (X := X) (τ := τ),
+    moduleSheafificationHomEquiv_apply.{u + 1, u, u, u}, associatedMapToRestriction_unit.{u},
+    moduleSheafificationHomEquiv_apply.{u + 1, u, u, u}]
+  ext U : 1
+  apply ModuleCat.MonoidalCategory.tensor_ext
+  intro m n
+  change (moduleSheafificationUnitToVal.{u + 1, u, u, u}
+      (commAssociatedStructureSheaf X τ)
+      (PresheafOfModules.Monoidal.tensorObj
+        (R := (commAssociatedStructureSheaf X τ).obj) F.val G.val)).app U
+    (PresheafOfModules.Restriction.tensorComparisonApp
+      (commAssociatedCoefficient X τ τ) F.val G.val U
+      (m ⊗ₜ n)) = (moduleSheafificationUnitToVal.{u + 1, u, u, u}
+      (commAssociatedStructureSheaf X τ)
+      (PresheafOfModules.Monoidal.tensorObj
+        (R := (commAssociatedStructureSheaf X τ).obj) F.val G.val)).app U (m ⊗ₜ n)
+  rw [PresheafOfModules.Restriction.tensorComparisonApp_tmul]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Identity restriction commutes with the monoidal tensor, including the
+identifications with sheafified pointwise tensors. -/
+@[reassoc]
+theorem moduleTensor_restrictSelf {X : GroupoidsOver S} {τ : StandardTopology}
+    (hτ : τ = .fppf) (F G : commAssociatedModules X τ) :
+    moduleTensorMap.{u + 1, u, u}
+        (𝒪 := commAssociatedStructureSheaf X τ)
+        (restrictCommAssociatedModulesSelfIso X τ hτ F).hom
+        (restrictCommAssociatedModulesSelfIso X τ hτ G).hom ≫
+      ((associatedModuleTensorIso
+          ((restrictCommAssociatedModules X τ τ hτ).obj F)
+          ((restrictCommAssociatedModules X τ τ hτ).obj G)).inv ≫
+        associatedMapToRestriction hτ
+          (PresheafOfModules.Restriction.tensorComparison
+            (commAssociatedCoefficient X τ τ) F.val G.val) ≫
+        (restrictCommAssociatedModules X τ τ hτ).map
+          (associatedModuleTensorIso F G).hom) =
+      (restrictCommAssociatedModulesSelfIso X τ hτ (moduleTensorAssociated F G)).hom := by
+  rw [← cancel_epi (associatedModuleTensorIso F G).hom]
+  rw [← Category.assoc, ← associatedModuleTensorIso_naturality]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+  rw [← Category.assoc, associatedModuleTensorMap_self hτ,
+    restrictCommAssociatedModulesSelfIso_naturality τ hτ]
 
 /-- The universe lift of one value of a commutative associated module. -/
 noncomputable abbrev commAssociatedModuleLiftObj {X : GroupoidsOver S}
@@ -848,6 +1018,15 @@ def toCommAssociatedModules_restrictIso {X : GroupoidsOver S}
       (toCommAssociatedCoefficient X .fppf)
       (toCommAssociatedCoefficient X τ)
       (toCommAssociatedCoefficient_eq_comp X τ) F.obj.val)
+
+/-- At fppf, the presentation comparison is identity coefficient restriction. -/
+theorem toCommAssociatedModules_restrictIso_fppf {X : GroupoidsOver S} (F : QCoh X) :
+    toCommAssociatedModules_restrictIso .fppf F =
+      restrictCommAssociatedModulesSelfIso X .fppf rfl ((toCommAssociatedModules X .fppf).obj F) := by
+  apply Iso.ext
+  apply SheafOfModules.hom_ext
+  ext U m
+  rfl
 
 /-- Identity-on-Γ restriction of scalars recovers a commutative fppf module. -/
 def toFromCommAssociatedModulesIso {X : GroupoidsOver S}

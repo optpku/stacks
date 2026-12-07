@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import ReasLib.RepresentationTheory.Homological.ContCohomology.DiscreteCochains
+public import ReasLib.RepresentationTheory.Homological.ContCohomology.ExtComparison
 public import Mathlib.RepresentationTheory.Rep.Iso
 public import Mathlib.Topology.Algebra.Group.Basic
 public import ReasLib.CategoryTheory.Action.ModuleCat.OpenStabilizer.Cohomology
@@ -41,7 +36,7 @@ theorem dualTensorRep_V
     (M N : DiscreteModuleCat R G) :
     (dualTensorRep M N).V =
       TensorProduct R (Module.Dual R ((Rep.ActionToRep R G).obj M.obj).V)
-        ((Rep.ActionToRep R G).obj N.obj).V := sorry
+        ((Rep.ActionToRep R G).obj N.obj).V := rfl
 
 /-- The contragredient diagonal tensor action on a discrete module category. -/
 theorem dualTensor_openStabilizer
@@ -66,7 +61,7 @@ theorem dualTensor_obj
     (M N : DiscreteModuleCat R G)
     (hM : Module.FiniteProjective R M.obj.V) :
     (dualTensor M N hM).obj =
-      (Rep.RepToAction R G).obj (dualTensorRep M N) := sorry
+      (Rep.RepToAction R G).obj (dualTensorRep M N) := rfl
 
 /-- For a finite projective discrete module, Ext is represented by derived-invariants cohomology with dual-tensor coefficients. -/
 theorem ext_groupCohomology_iso_of_finiteProjective

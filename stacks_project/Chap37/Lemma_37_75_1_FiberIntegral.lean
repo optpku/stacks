@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiberIntegral
@@ -26,11 +20,11 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 #check (AlgebraicGeometry.Scheme.Hom.fiberIntegral :
-  ∀ {X Y : Scheme.{u}} (f : X ⟶ Y),
+  ∀ {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyQuasiFinite f],
     Filter.TendstoCofinite (fun x : X ↦ f x) → (X → ℤ) → Y → ℤ)
 
 #check (AlgebraicGeometry.Scheme.Hom.fiberIntegral_apply :
-  ∀ {X Y : Scheme.{u}} (f : X ⟶ Y)
+  ∀ {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyQuasiFinite f]
       (hf : Filter.TendstoCofinite (fun x : X ↦ f x)) (w : X → ℤ) (y : Y),
     f.fiberIntegral hf w y =
       ((Filter.tendstoCofinite_iff_finite_preimage_singleton (fun x : X ↦ f x)).mp hf y).toFinset.sum

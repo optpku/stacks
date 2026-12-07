@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RestrictionOfScalars
@@ -38,25 +32,30 @@ def postcomp {S : Scheme.{u}} {X' X Z B : AlgebraicSpace S} (h : X' ⟶ X)
     (f : X ⟶ Z) (g : Z ⟶ B) {T : Over S} (p : Pair (h ≫ f) g T) : Pair f g T where
   a := p.a
   b := p.b ≫ h
-  overZ := sorry
+  overZ := by
+    rw [Category.assoc]
+    exact p.overZ
 
 /-- The base morphism of `postcomp h f g p` is `p.a`. -/
 theorem postcomp_base {S : Scheme.{u}} {X' X Z B : AlgebraicSpace S} (h : X' ⟶ X)
     (f : X ⟶ Z) (g : Z ⟶ B) {T : Over S} (p : Pair (h ≫ f) g T) :
     (postcomp h f g p).a = p.a :=
-  sorry
+  rfl
 
 /-- The lift of `postcomp h f g p` is `p.b ≫ h`. -/
 theorem postcomp_lift {S : Scheme.{u}} {X' X Z B : AlgebraicSpace S} (h : X' ⟶ X)
     (f : X ⟶ Z) (g : Z ⟶ B) {T : Over S} (p : Pair (h ≫ f) g T) :
     (postcomp h f g p).b = p.b ≫ h :=
-  sorry
+  rfl
 
 /-- The postcomposed lift remains a morphism over `Z`. -/
 theorem postcomp_overZ {S : Scheme.{u}} {X' X Z B : AlgebraicSpace S} (h : X' ⟶ X)
     (f : X ⟶ Z) (g : Z ⟶ B) {T : Over S} (p : Pair (h ≫ f) g T) :
     (postcomp h f g p).b ≫ f = fiberSnd g (postcomp h f g p).a :=
-  sorry
+  by
+    change (p.b ≫ h) ≫ f = fiberSnd g p.a
+    rw [Category.assoc]
+    exact p.overZ
 
 end Pair
 
@@ -65,13 +64,17 @@ induced by `h : X' ⟶ X`. -/
 def map {S : Scheme.{u}} {X' X Z B : AlgebraicSpace S} (h : X' ⟶ X) (f : X ⟶ Z)
     (g : Z ⟶ B) : restrictionOfScalars (h ≫ f) g ⟶ restrictionOfScalars f g where
   app T := TypeCat.ofHom fun p ↦ Pair.postcomp h f g p
-  naturality := sorry
+  naturality := by
+    intro T T' φ
+    apply ConcreteCategory.hom_ext
+    intro p
+    rfl
 
 /-- Components of `map h f g` are `Pair.postcomp h f g`. -/
 theorem map_app {S : Scheme.{u}} {X' X Z B : AlgebraicSpace S} (h : X' ⟶ X)
     (f : X ⟶ Z) (g : Z ⟶ B) (T : (Over S)ᵒᵖ) (p : Pair (h ≫ f) g T.unop) :
     (map h f g).app T p = Pair.postcomp h f g p :=
-  sorry
+  rfl
 
 /-- The sheaf morphism `sheaf (h ≫ f) g ⟶ sheaf f g`
 induced by `h : X' ⟶ X`. -/
@@ -83,7 +86,7 @@ def mapSheaf {S : Scheme.{u}} {X' X Z B : AlgebraicSpace S} (h : X' ⟶ X)
 /-- The underlying presheaf morphism of `mapSheaf` is `map`. -/
 theorem mapSheaf_hom {S : Scheme.{u}} {X' X Z B : AlgebraicSpace S} (h : X' ⟶ X)
     (f : X ⟶ Z) (g : Z ⟶ B) : (mapSheaf h f g).hom = map h f g :=
-  sorry
+  rfl
 
 /-- The category fibred in groupoids associated to `restrictionOfScalars f g`,
 obtained by the discrete Grothendieck construction and forgetting from sets to
@@ -100,7 +103,7 @@ theorem toGroupoids_spec {S : Scheme.{u}} {X Z B : AlgebraicSpace S} (f : X ⟶ 
     toGroupoids f g =
       (Sets.toGroupoids (Over S)).obj
         ((Sets.ofPresheaf (Over S)).obj (restrictionOfScalars f g)) :=
-  sorry
+  rfl
 
 /-- The 1-morphism `toGroupoids (h ≫ f) g ⟶ toGroupoids f g` of categories fibred
 in groupoids induced by `h : X' ⟶ X`. -/
@@ -115,6 +118,6 @@ theorem mapGroupoids_spec {S : Scheme.{u}} {X' X Z B : AlgebraicSpace S}
     mapGroupoids h f g =
       (Sets.toGroupoids (Over S)).map
         ((Sets.ofPresheaf (Over S)).map (map h f g)) :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.AlgebraicSpace.RestrictionOfScalars

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.DirectLimit
@@ -16,8 +10,10 @@ universe u v w z
 
 namespace Module.DirectLimit
 
-/-- Tensoring a directed module colimit on the left is equivalent to the colimit of the
-corresponding tensor products, with the transition maps induced by left tensoring. -/
+/-- Deprecated compatibility wrapper for `(TensorProduct.directLimitRight f M).symm`.
+Use `TensorProduct.directLimitRight_symm_of_tmul` for its computation on pure tensors. -/
+@[deprecated "Use (TensorProduct.directLimitRight f M).symm instead"
+  (since := "2026-11-14")]
 noncomputable def tensorProductRight
     {R : Type u} [CommSemiring R]
     {ι : Type v} [DecidableEq ι] [Preorder ι]

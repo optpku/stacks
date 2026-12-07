@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
@@ -29,13 +23,61 @@ namespace AlgebraicGeometry.IsFormalAlgebraicSpace.IsLocallyNoetherian
 variable {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
 variable [HasWeakSheafify (𝒮.bigTopology S) (Type (max u v))]
 variable [HasPullbacks (Sheaf (𝒮.bigTopology S) (Type (max u v)))]
+
+/-- Changing the target by a specified isomorphism preserves the full
+representable étale condition. -/
+private theorem etale_postcomp_iso
+    {U V V' : Sheaf (𝒮.bigTopology S) (Type (max u v))}
+    (p : U ⟶ V) (e : V ≅ V') (hp : ChosenBigFppfSite.etale p) :
+    ChosenBigFppfSite.etale (p ≫ e.hom) := by
+  have sq (T : 𝒮.bigSite S)
+      (ξ : (𝒮.bigTopology S).sheafifiedRepresentable T ⟶ V') :
+      IsPullback (pullback.fst (ξ ≫ e.inv) p) (pullback.snd (ξ ≫ e.inv) p)
+        ξ (p ≫ e.hom) :=
+    (IsPullback.of_hasPullback (ξ ≫ e.inv) p).of_iso
+      (Iso.refl _) (Iso.refl _) (Iso.refl _) e
+      (by simp) (by simp) (by simp) (by simp)
+  refine ⟨fun {T} ξ ↦
+    isAlgebraicSpace_of_iso (sq T ξ).isoPullback.symm (hp.1 (ξ ≫ e.inv)), ?_⟩
+  intro T ξ T' φ hφ
+  have hφ' : AlgebraicGeometry.relativelyEtale (φ ≫ (sq T ξ).isoPullback.inv) :=
+    (MorphismProperty.cancel_right_of_respectsIso
+      ((MorphismProperty.inverseImage (@Etale) (𝒮.bigToScheme S)).relative
+        (𝒮.bigTopology S).sheafifiedRepresentableFunctor) _ _).2 hφ
+  have h := hp.2 (ξ ≫ e.inv) (φ ≫ (sq T ξ).isoPullback.inv) hφ'
+  simpa only [Category.assoc, IsPullback.isoPullback_inv_fst] using h
+
 variable (P Q : ∀ {A B : Type u}
     [CommRing A] [TopologicalSpace A] [IsAdicRing A] [IsNoetherianRing A]
     [CommRing B] [TopologicalSpace B] [IsAdicRing B] [IsNoetherianRing B],
     (B →+* A) → Prop)
+
+/-- The universal affine étale test transports along a specified source
+isomorphism, without any Noetherian or locality assumption. -/
+theorem etaleAffineLocally.precomp_iso
+    {U V W : Sheaf (𝒮.bigTopology S) (Type (max u v))}
+    (e : U ≅ V) (f : V ⟶ W) (hf : etaleAffineLocally P f) :
+    etaleAffineLocally P (e.hom ≫ f) := by
+  intro U' V' pU q pV _ _ hU hV comm
+  apply hf (pU ≫ e.hom) q pV (etale_postcomp_iso pU e hU) hV
+  exact ⟨by simpa only [Category.assoc] using comm.w⟩
+
 variable {X Y Z : Sheaf (𝒮.bigTopology S) (Type (max u v))}
 variable [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
 variable [IsLocallyNoetherian Z]
+
+/-- The universal Noetherian affine étale test on a pullback projection
+forces the pullback to be locally Noetherian. The source is already a formal
+algebraic space because its factors and base are formal algebraic spaces.
+
+This recognition step requires refining the affine étale charts by target
+charts and converting their weak-ideal presentations to Noetherian adic power
+presentations. It is needed before applying the equivalences of local tests
+at the pullback. -/
+theorem etaleAffineLocally.isLocallyNoetherian_pullback
+    (f : X ⟶ Y) (g : Z ⟶ Y) [HasPullback f g]
+    (h : etaleAffineLocally P (pullback.snd f g)) :
+    IsLocallyNoetherian (pullback f g) := sorry
 
 /-- If local ring-morphism properties `P` and `Q` satisfy stability of `P` under
 base change by `Q`, then the second projection of a pullback satisfies the
@@ -60,7 +102,13 @@ theorem etaleAffineLocally.of_isPullback_of_stableUnderBaseChangeBy
     {f : X ⟶ Y} {g : Z ⟶ Y} {fst : W ⟶ X} {snd : W ⟶ Z}
     (sq : IsPullback fst snd f g) (hf : etaleAffineLocally P f)
     (hg : etaleAffineLocally Q g) :
-    etaleAffineLocally P snd := sorry
+    etaleAffineLocally P snd := by
+  have h : etaleAffineLocally P (pullback.snd f g) :=
+    etaleAffineLocally.pullback_snd_of_stableUnderBaseChangeBy P Q hP hQ hbc f g hf hg
+  rw [← sq.isoPullback_hom_snd]
+  intro U V pU q pV _ _ hU hV comm
+  exact etaleAffineLocally.precomp_iso P sq.isoPullback (pullback.snd f g) h
+    pU q pV hU hV comm
 
 /-- If local ring-morphism properties `P` and `Q` satisfy stability of `P` under
 base change by `Q`, the second pullback projection satisfies the target-cover
@@ -71,7 +119,14 @@ theorem existsCoverOnTarget.pullback_snd_of_stableUnderBaseChangeBy
     (hbc : Noetherian.IsLocalMorphismProperty.IsStableUnderBaseChangeBy P Q)
     (f : X ⟶ Y) (g : Z ⟶ Y) [HasPullback f g]
     (hf : existsCoverOnTarget P f) (hg : existsCoverOnTarget Q g) :
-    existsCoverOnTarget P (pullback.snd f g) := sorry
+    existsCoverOnTarget P (pullback.snd f g) := by
+  have h : etaleAffineLocally P (pullback.snd f g) :=
+    etaleAffineLocally.pullback_snd_of_stableUnderBaseChangeBy P Q hP hQ hbc
+    f g ((etaleAffineLocally_iff_existsCoverOnTarget P f hP).2 hf)
+    ((etaleAffineLocally_iff_existsCoverOnTarget Q g hQ).2 hg)
+  letI : IsLocallyNoetherian (pullback f g) :=
+    etaleAffineLocally.isLocallyNoetherian_pullback P f g h
+  exact (etaleAffineLocally_iff_existsCoverOnTarget P (pullback.snd f g) hP).1 h
 
 /-- If local ring-morphism properties `P` and `Q` satisfy stability of `P` under
 base change by `Q`, the second pullback projection satisfies the source-cover
@@ -82,7 +137,14 @@ theorem existsCoverOnSource.pullback_snd_of_stableUnderBaseChangeBy
     (hbc : Noetherian.IsLocalMorphismProperty.IsStableUnderBaseChangeBy P Q)
     (f : X ⟶ Y) (g : Z ⟶ Y) [HasPullback f g]
     (hf : existsCoverOnSource P f) (hg : existsCoverOnSource Q g) :
-    existsCoverOnSource P (pullback.snd f g) := sorry
+    existsCoverOnSource P (pullback.snd f g) := by
+  have h : etaleAffineLocally P (pullback.snd f g) :=
+    etaleAffineLocally.pullback_snd_of_stableUnderBaseChangeBy P Q hP hQ hbc
+    f g ((etaleAffineLocally_iff_existsCoverOnSource P f hP).2 hf)
+    ((etaleAffineLocally_iff_existsCoverOnSource Q g hQ).2 hg)
+  letI : IsLocallyNoetherian (pullback f g) :=
+    etaleAffineLocally.isLocallyNoetherian_pullback P f g h
+  exact (etaleAffineLocally_iff_existsCoverOnSource P (pullback.snd f g) hP).1 h
 
 end AlgebraicGeometry.IsFormalAlgebraicSpace.IsLocallyNoetherian
 
@@ -120,7 +182,13 @@ theorem etaleAffineLocally.of_isPullback
     {W : Sheaf (𝒮.bigTopology S) (Type (max u v))} [IsLocallyNoetherian W]
     {f : X ⟶ Y} {g : Z ⟶ Y} {fst : W ⟶ X} {snd : W ⟶ Z}
     (sq : IsPullback fst snd f g) (hf : etaleAffineLocally P f) :
-    etaleAffineLocally P snd := sorry
+    etaleAffineLocally P snd := by
+  have h : etaleAffineLocally P (pullback.snd f g) :=
+    etaleAffineLocally.pullback_snd P h𝒮 hP hbc f g hf
+  rw [← sq.isoPullback_hom_snd]
+  intro U V pU q pV _ _ hU hV comm
+  exact etaleAffineLocally.precomp_iso P sq.isoPullback (pullback.snd f g) h
+    pU q pV hU hV comm
 
 /-- On a size-closed chosen big fppf site, the target-cover test of a local
 Noetherian adic ring morphism property stable under completed base change is
@@ -131,7 +199,13 @@ theorem existsCoverOnTarget.pullback_snd
     (hbc : Noetherian.IsLocalMorphismProperty.IsStableUnderBaseChange P)
     (f : X ⟶ Y) (g : Z ⟶ Y) [HasPullback f g]
     (hf : existsCoverOnTarget P f) :
-    existsCoverOnTarget P (pullback.snd f g) := sorry
+    existsCoverOnTarget P (pullback.snd f g) := by
+  have h : etaleAffineLocally P (pullback.snd f g) :=
+    etaleAffineLocally.pullback_snd P h𝒮 hP hbc f g
+    ((etaleAffineLocally_iff_existsCoverOnTarget P f hP).2 hf)
+  letI : IsLocallyNoetherian (pullback f g) :=
+    etaleAffineLocally.isLocallyNoetherian_pullback P f g h
+  exact (etaleAffineLocally_iff_existsCoverOnTarget P (pullback.snd f g) hP).1 h
 
 /-- On a size-closed chosen big fppf site, the source-cover test of a local
 Noetherian adic ring morphism property stable under completed base change is
@@ -142,6 +216,12 @@ theorem existsCoverOnSource.pullback_snd
     (hbc : Noetherian.IsLocalMorphismProperty.IsStableUnderBaseChange P)
     (f : X ⟶ Y) (g : Z ⟶ Y) [HasPullback f g]
     (hf : existsCoverOnSource P f) :
-    existsCoverOnSource P (pullback.snd f g) := sorry
+    existsCoverOnSource P (pullback.snd f g) := by
+  have h : etaleAffineLocally P (pullback.snd f g) :=
+    etaleAffineLocally.pullback_snd P h𝒮 hP hbc f g
+    ((etaleAffineLocally_iff_existsCoverOnSource P f hP).2 hf)
+  letI : IsLocallyNoetherian (pullback f g) :=
+    etaleAffineLocally.isLocallyNoetherian_pullback P f g h
+  exact (etaleAffineLocally_iff_existsCoverOnSource P (pullback.snd f g) hP).1 h
 
 end AlgebraicGeometry.IsFormalAlgebraicSpace.IsLocallyNoetherian

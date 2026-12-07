@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Exactness.Composition.Naturality
@@ -34,7 +28,6 @@ variable {C : Type u₃} [Category.{v₃} C]
 variable {D : Type u₄} [Category.{v₄} D]
 
 /-- Horizontal composition of isomorphisms of bundled exact functors. -/
-@[stacks 015F "horizontal composition of exact-functor isomorphisms"]
 noncomputable def hcompIso {F G : A ⥤ₑ B} (e : F ≅ G)
     {H I : B ⥤ₑ C} (f : H ≅ I) : F.comp H ≅ G.comp I :=
   ObjectProperty.isoMk (P := exactFunctor A C)
@@ -42,20 +35,17 @@ noncomputable def hcompIso {F G : A ⥤ₑ B} (e : F ≅ G)
       ((ExactFunctor.forget B C).mapIso f))
 
 /-- The associator for composition of bundled exact functors. -/
-@[stacks 015F "associator for exact-functor composition"]
 noncomputable def associator (F : A ⥤ₑ B) (G : B ⥤ₑ C)
     (H : C ⥤ₑ D) : (F.comp G).comp H ≅ F.comp (G.comp H) :=
   ObjectProperty.isoMk (P := exactFunctor A D)
     (Functor.associator F.obj G.obj H.obj)
 
 /-- The left unitor for composition of bundled exact functors. -/
-@[stacks 015F "left unitor for exact-functor composition"]
 noncomputable def leftUnitor (F : A ⥤ₑ B) :
     (ExactFunctor.id A).comp F ≅ F :=
   ObjectProperty.isoMk (P := exactFunctor A B) (Functor.leftUnitor F.obj)
 
 /-- The right unitor for composition of bundled exact functors. -/
-@[stacks 015F "right unitor for exact-functor composition"]
 noncomputable def rightUnitor (F : A ⥤ₑ B) :
     F.comp (ExactFunctor.id B) ≅ F :=
   ObjectProperty.isoMk (P := exactFunctor A B) (Functor.rightUnitor F.obj)

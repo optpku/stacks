@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
@@ -103,9 +97,9 @@ def stupidFiltration (K : CochainComplex 𝒜 ℤ) : FilteredComplex 𝒜 where
           (Subobject.factors_iff _ _).2
             ⟨Subobject.ofLE _ _ (stupidFiltration_d_preserves K p i j),
               Subobject.ofLE_arrow (stupidFiltration_d_preserves K p i j)⟩ }
-  shape := fun i j hij ↦ FilteredObject.forget.map_injective (K.shape i j hij)
+  shape := fun i j hij ↦ DecreasingFilteredObject.forget.map_injective (K.shape i j hij)
   d_comp_d' := fun i j k hij hjk ↦
-    FilteredObject.forget.map_injective (K.d_comp_d' i j k hij hjk)
+    DecreasingFilteredObject.forget.map_injective (K.d_comp_d' i j k hij hjk)
 
 /-- The stupid filtration has finite filtrations in every degree. -/
 theorem stupidFiltration_hasFiniteFiltrations (K : CochainComplex 𝒜 ℤ) :
@@ -208,11 +202,11 @@ theorem d_comp_inclusion
     ((K.stupidFiltration).stage p).d i j ≫
       ((K.stupidFiltration).stageInclusion p).f j =
         ((K.stupidFiltration).stageInclusion p).f i ≫ K.d i j := by
-  change FilteredObject.Hom.stageMap ((K.stupidFiltration).d i j) p ≫
-      (FilteredObject.Stage.toForget p).app ((K.stupidFiltration).X j) =
-    (FilteredObject.Stage.toForget p).app ((K.stupidFiltration).X i) ≫
+  change DecreasingFilteredObject.Hom.stageMap ((K.stupidFiltration).d i j) p ≫
+      (DecreasingFilteredObject.Stage.toForget p).app ((K.stupidFiltration).X j) =
+    (DecreasingFilteredObject.Stage.toForget p).app ((K.stupidFiltration).X i) ≫
       ((K.stupidFiltration).d i j).hom
-  exact (FilteredObject.Stage.toForget p).naturality ((K.stupidFiltration).d i j)
+  exact (DecreasingFilteredObject.Stage.toForget p).naturality ((K.stupidFiltration).d i j)
 
 /-- On active degrees, the differential of a stupid-filtration stage is the original
 differential under `stageActiveIso`. -/

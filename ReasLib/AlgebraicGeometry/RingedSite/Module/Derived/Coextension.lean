@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Grothendieck
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Coextension
 public import ReasLib.CategoryTheory.Adjunction.Derived.Unbounded
+public import Mathlib.CategoryTheory.Adjunction.Additive
 
 @[expose] public section
 
@@ -24,7 +19,7 @@ open CategoryTheory
 
 noncomputable section
 
-universe u v
+universe u v zM
 
 namespace SheafOfModules.RingedSite.DerivedCoextension
 
@@ -67,9 +62,11 @@ noncomputable abbrev restriction (α : 𝒪 ⟶ 𝒪') :
 theorem restriction_eq_mapDerivedCategory (α : 𝒪 ⟶ 𝒪') :
     restriction α = (restrictionAlong α).mapDerivedCategory := sorry
 
-/-- Same-site coextension is additive because it is right adjoint to additive restriction. -/
-noncomputable instance coextendAdditive (α : 𝒪 ⟶ 𝒪') :
-    (coextendAlong α).Additive := sorry
+/-- Same-site coextension is additive as the right adjoint of additive restriction. -/
+noncomputable instance coextendAdditive (α : 𝒪 ⟶ 𝒪')
+    [UnivLE.{max u v, zM}] :
+    (coextendAlong.{u, v, zM} α).Additive :=
+  (restrictionCoextendAdj.{u, v, zM} α).right_adjoint_additive
 
 /-- The K-injective total right-derived coextension functor. -/
 noncomputable abbrev functor (α : 𝒪 ⟶ 𝒪') :

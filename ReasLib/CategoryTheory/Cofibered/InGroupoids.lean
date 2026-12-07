@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Bicategory.LocallyGroupoid
@@ -12,6 +6,7 @@ public import ReasLib.CategoryTheory.Bicategory.FullSubbicategory.Definition
 public import ReasLib.CategoryTheory.Fibered.BasedCategory.Basic
 public import ReasLib.CategoryTheory.Fibered.BasedCategory.InGroupoids
 public import ReasLib.CategoryTheory.Fibered.InGroupoids.Fibers
+public import ReasLib.CategoryTheory.Fibered.Fiber.Opposite
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Basic
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Closure
 public import ReasLib.CategoryTheory.Fibered.DiscreteFibration.ULift
@@ -35,6 +30,7 @@ open Bicategory
 open ObjectProperty
 open BasedFunctor
 open BasedCategory
+open Opposite
 open scoped Bicategory BasedFunctor
 
 variable {C : Type u} [Category.{v} C]
@@ -64,16 +60,59 @@ end BasedCategory.isCofiberedInGroupoids
 instance Functor.IsFibered.InGroupoids.fiberIsGroupoid_of_cofibered
     {F : Type w} [Category.{vS} F] (p : F ⥤ C)
     [Functor.IsFibered.InGroupoids p.op] (U : C) :
-    IsGroupoid (p.Fiber U) := sorry
+    IsGroupoid (p.Fiber U) where
+  all_isIso {x y} φ := by
+    have opLift {R T : C} {a b : F} (f : R ⟶ T) (ψ : a ⟶ b)
+        (h : p.IsHomLift f ψ) : p.op.IsHomLift f.op ψ.op := by
+      cases h
+      exact IsHomLift.map _
+    have unopLift {R T : Cᵒᵖ} {a b : Fᵒᵖ} (f : R ⟶ T) (ψ : a ⟶ b)
+        (h : p.op.IsHomLift f ψ) : p.IsHomLift f.unop ψ.unop := by
+      cases h
+      exact IsHomLift.map _
+    let φ' : Functor.Fiber.toOp y ⟶ Functor.Fiber.toOp x :=
+      ⟨φ.val.op, opLift (𝟙 U) φ.val φ.property⟩
+    let θ' := Functor.IsFibered.InGroupoids.fiberInverse (op U) φ'
+    let θ : y ⟶ x :=
+      ⟨θ'.val.unop, unopLift (𝟙 (op U)) θ'.val θ'.property⟩
+    refine ⟨θ, ?_, ?_⟩
+    · apply Subtype.ext
+      exact congrArg (fun δ => δ.val.unop)
+        (Functor.IsFibered.InGroupoids.fiberInverse_comp (op U) φ')
+    · apply Subtype.ext
+      exact congrArg (fun δ => δ.val.unop)
+        (Functor.IsFibered.InGroupoids.comp_fiberInverse (op U) φ')
 
 /-- The universe-down functor of a bundled object-universe lift is cofibered in groupoids. -/
 instance Cat.ObjULift.down.op_inGroupoids (C : Type u) [Category.{v} C] :
-    Functor.IsFibered.InGroupoids (Cat.ObjULift.down.{u, v, w} C).op := sorry
+    Functor.IsFibered.InGroupoids (Cat.ObjULift.down.{u, v, w} C).op := by
+  let p := (Cat.ObjULift.down.{u, v, w} C).op
+  let Y := BasedCategory.ofFunctor p
+  let F : Y ⥤ᵇ BasedCategory.ofFunctor (𝟭 Cᵒᵖ) :=
+    { toFunctor := p, w := rfl }
+  let G : BasedCategory.ofFunctor (𝟭 Cᵒᵖ) ⥤ᵇ Y :=
+    { toFunctor := (Cat.ObjULift.up C).op, w := rfl }
+  letI : F.IsEquivalence :=
+    ⟨⟨{ inverse := G, unitIso := eqToIso rfl, counitIso := eqToIso rfl }⟩⟩
+  apply (BasedFunctor.IsEquivalence.inGroupoids_iff F).mpr
+  change Functor.IsFibered.InGroupoids (𝟭 Cᵒᵖ)
+  infer_instance
 
 /-- The universe-down functor of a bundled object- and morphism-universe lift is cofibered
 in groupoids. -/
 instance Cat.TwoULift.down.op_inGroupoids (C : Type u) [Category.{v} C] :
-    Functor.IsFibered.InGroupoids (Cat.TwoULift.down.{u, v, w, vB} C).op := sorry
+    Functor.IsFibered.InGroupoids (Cat.TwoULift.down.{u, v, w, vB} C).op := by
+  let p := (Cat.TwoULift.down.{u, v, w, vB} C).op
+  let Y := BasedCategory.ofFunctor p
+  let F : Y ⥤ᵇ BasedCategory.ofFunctor (𝟭 Cᵒᵖ) :=
+    { toFunctor := p, w := rfl }
+  let G : BasedCategory.ofFunctor (𝟭 Cᵒᵖ) ⥤ᵇ Y :=
+    { toFunctor := (Cat.TwoULift.up C).op, w := rfl }
+  letI : F.IsEquivalence :=
+    ⟨⟨{ inverse := G, unitIso := eqToIso rfl, counitIso := eqToIso rfl }⟩⟩
+  apply (BasedFunctor.IsEquivalence.inGroupoids_iff F).mpr
+  change Functor.IsFibered.InGroupoids (𝟭 Cᵒᵖ)
+  infer_instance
 
 set_option linter.checkUnivs false in
 /-- Categories cofibered in groupoids over `C` form the full induced `2`-category of

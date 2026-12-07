@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -71,13 +66,26 @@ def tensorOverSpecMap {A : Type u} [CommRing A]
 /-- The tensor-sheaf construction preserves identity maps. -/
 theorem tensorFunctorOverSpec_map_id {A : Type u} [CommRing A]
     (a : Spec (CommRingCat.of A) ⟶ Spec (CommRingCat.of Λ)) (M : ModuleCat A) :
-    tensorOverSpecMap w F a (𝟙 M) = 𝟙 (tensorOverSpec w F a M) := sorry
+    tensorOverSpecMap w F a (𝟙 M) = 𝟙 (tensorOverSpec w F a M) := by
+  let G : ModuleCat A ⥤ (baseChange w (Over.mk a)).Modules :=
+    tilde.functor (CommRingCat.of A) ⋙ Scheme.Modules.pullback (baseChangeFst w (Over.mk a))
+  exact (congrArg (fun t ↦ tensorHom (𝟙 (modulePullback w F (Over.mk a))) t)
+    (G.map_id M)).trans (id_tensorHom_id _ _)
 
 /-- The tensor-sheaf construction preserves composition. -/
 theorem tensorFunctorOverSpec_map_comp {A : Type u} [CommRing A]
     (a : Spec (CommRingCat.of A) ⟶ Spec (CommRingCat.of Λ))
     {M N P : ModuleCat A} (f : M ⟶ N) (g : N ⟶ P) :
-    tensorOverSpecMap w F a (f ≫ g) = tensorOverSpecMap w F a f ≫ tensorOverSpecMap w F a g := sorry
+    tensorOverSpecMap w F a (f ≫ g) = tensorOverSpecMap w F a f ≫ tensorOverSpecMap w F a g := by
+  let G : ModuleCat A ⥤ (baseChange w (Over.mk a)).Modules :=
+    tilde.functor (CommRingCat.of A) ⋙ Scheme.Modules.pullback (baseChangeFst w (Over.mk a))
+  have ht := (tensorHom_comp_tensorHom
+    (𝟙 (modulePullback w F (Over.mk a))) (G.map f)
+    (𝟙 (modulePullback w F (Over.mk a))) (G.map g)).symm
+  have hi := Category.id_comp (𝟙 (modulePullback w F (Over.mk a)))
+  have hc := congrArg (fun t ↦ tensorHom t (G.map f ≫ G.map g)) hi
+  exact (congrArg (fun t ↦ tensorHom (𝟙 (modulePullback w F (Over.mk a))) t)
+    (G.map_comp f g)).trans (hc.symm.trans ht)
 
 /-- The functor sending a module over an affine test ring to its tensor sheaf on the base change. -/
 def tensorFunctorOverSpec {A : Type u} [CommRing A]
@@ -119,7 +127,8 @@ abbrev kernelOverSpec : ModuleCat A := ModuleCat.of A (RingHom.ker π)
 
 /-- Inclusion of the square-zero kernel is linear over the source ring. -/
 private theorem kernelRestrictInclusion_smul (r : A') (x : RingHom.ker π) :
-    ((π r • x : RingHom.ker π) : A') = r * (x : A') := sorry
+    ((π r • x : RingHom.ker π) : A') = r * (x : A') := by
+  exact congrArg Subtype.val (RingHom.SquareZeroExtension.smul_ker_image π r x)
 
 /-- The kernel inclusion after restricting the descended scalar action. -/
 private def kernelRestrictInclusion :
@@ -219,9 +228,42 @@ def obstructionKernelComparisonOverSpec :
   (kernelTensorIsoOverSpec w F a a' π hπ).hom ≫
     tensorHom (𝟙 (modulePullback w F (Over.mk a))) (conormalToTildeOverSpec w a a' π hπ)
 
+set_option maxHeartbeats 4000000 in
+set_option backward.isDefEq.respectTransparency false in
 /-- The forward kernel comparison is an isomorphism for a square-zero surjection. -/
 instance obstructionKernelComparisonOverSpec_isIso :
-    IsIso (obstructionKernelComparisonOverSpec w F a a' π hπ) := sorry
+    IsIso (obstructionKernelComparisonOverSpec w F a a' π hπ) := by
+  letI : (ModuleCat.restrictScalars.{u} π).Full := by
+    constructor
+    intro M N f
+    let g : M ⟶ N := ModuleCat.ofHom
+      { toFun := f
+        map_add' := f.hom.map_add
+        map_smul' := fun r x ↦ by
+          obtain ⟨s, rfl⟩ := RingHom.IsSquareZeroExtension.surjective (f := π) r
+          exact f.hom.map_smul s x }
+    exact ⟨g, by ext x; rfl⟩
+  haveI : IsIso ((ModuleCat.extendRestrictScalarsAdj.{u, u, u} π).counit.app
+      (kernelOverSpec π)) := inferInstance
+  let e₀ := asIso ((ModuleCat.extendRestrictScalarsAdj.{u, u, u} π).counit.app
+    (kernelOverSpec π))
+  haveI : IsIso (conormalToTildeOverSpec w a a' π hπ) := by
+    let e := (Scheme.Modules.pullbackComp (extensionHom w a a' π hπ)
+        (baseChangeFst w (Over.mk a'))).app _ ≪≫
+      (Scheme.Modules.pullbackCongr (baseChangeMap_fst w (extensionOverMap a a' π hπ))).app _ ≪≫
+      ((Scheme.Modules.pullbackComp (baseChangeFst w (Over.mk a))
+        (Spec.map (CommRingCat.ofHom π))).app _).symm ≪≫
+      (Scheme.Modules.pullback (baseChangeFst w (Over.mk a))).mapIso
+        ((tilde.ChangeOfRings.Pullback.iso (CommRingCat.ofHom π)).app
+          ((ModuleCat.restrictScalars π).obj (kernelOverSpec π))) ≪≫
+      (Scheme.Modules.pullback (baseChangeFst w (Over.mk a))).mapIso
+        ((tilde.functor (CommRingCat.of A)).mapIso e₀)
+    change IsIso e.hom
+    infer_instance
+  change IsIso ((kernelTensorIsoOverSpec w F a a' π hπ ≪≫
+    tensorIso (Iso.refl (modulePullback w F (Over.mk a)))
+      (asIso (conormalToTildeOverSpec w a a' π hπ))).hom)
+  infer_instance
 
 /-- A section transported into the last term of the base-kernel tensor sequence. -/
 def sequenceSectionOverSpec (x : Γ(modulePullback w F (Over.mk a), ⊤)) :
@@ -258,11 +300,11 @@ private def cohomologyForward {X Y : Scheme.{u}} {R B : Type u} [CommRing R] [Co
     (φ : G ⟶ (Scheme.Modules.pushforward f).obj H) (p : ℕ) :
     (forget₂ (ModuleCat R) AddCommGrpCat).obj (Scheme.Hom.cohomology a G p) ⟶
       (forget₂ (ModuleCat B) AddCommGrpCat).obj (Scheme.Hom.cohomology b H p) :=
-  eqToHom (Scheme.Hom.cohomologyForget_obj_eq a G p) ≫
+  (Scheme.Hom.cohomologyForgetIso a G p).hom ≫
     CategoryTheory.Sheaf.cohomologyMap ((SheafOfModules.toSheaf Y.ringCatSheaf).map φ) p ⊤ ≫
     CategoryTheory.Sheaf.pushforwardCohomologyMap f.base
       ((SheafOfModules.toSheaf X.ringCatSheaf).obj H) p ⊤ ≫
-    eqToHom (Scheme.Hom.cohomologyForget_obj_eq b H p).symm
+    (Scheme.Hom.cohomologyForgetIso b H p).inv
 
 section Extension
 

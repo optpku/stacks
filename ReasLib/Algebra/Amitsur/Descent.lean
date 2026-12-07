@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Amitsur.CosimplicialModule
@@ -21,7 +15,7 @@ Amitsur cosimplicial algebra and packages it as an equivalence of categories.
 
 noncomputable section
 
-open CategoryTheory Opposite
+open CategoryTheory Opposite CategoryTheory.Limits
 open scoped ChangeOfRings TensorProduct
 
 universe u
@@ -37,7 +31,7 @@ abbrev component (D : ModuleCat.DescentData (Algebra.ofId R A).toRingHom) :
 
 /-- The component abbreviation recovers the unique object of the singleton descent family. -/
 theorem component_def (D : ModuleCat.DescentData (Algebra.ofId R A).toRingHom) :
-    component D = D.obj PUnit.unit := sorry
+    component D = D.obj PUnit.unit := rfl
 
 /-- The degree-`Δ` scalar extension of the unique module component of canonical descent data
 along the vertex `i`. -/
@@ -52,7 +46,7 @@ theorem termAt_def (D : ModuleCat.DescentData (Algebra.ofId R A).toRingHom)
     (Δ : SimplexCategory) (i : Fin (Δ.len + 1)) :
     termAt D Δ i =
       (ModuleCat.extendScalars (Algebra.Amitsur.vertex R A Δ i)).obj
-        (component D) := sorry
+        (component D) := rfl
 
 /-- Canonical descent data identify the scalar extensions along any two vertices of one
 Amitsur degree. -/
@@ -81,7 +75,22 @@ theorem transitionToLast_hom
         ((CommRingCat.ofHom
           (Algebra.Amitsur.vertex R A Γ (Fin.last Γ.len))).op)
         (Algebra.Amitsur.vertex_overBase Γ i)
-        (Algebra.Amitsur.vertex_overBase Γ (Fin.last Γ.len)) := sorry
+        (Algebra.Amitsur.vertex_overBase Γ (Fin.last Γ.len)) := rfl
+
+/-- Descent transitions commute with scalar extension of a morphism of descent data. -/
+theorem transitionToLast_naturality
+    {D E : ModuleCat.DescentData (Algebra.ofId R A).toRingHom} (f : D ⟶ E)
+    (Γ : SimplexCategory) (i : Fin (Γ.len + 1)) :
+    (ModuleCat.extendScalars (vertex R A Γ i)).map (f.hom PUnit.unit) ≫
+        (transitionToLast E Γ i).hom =
+      (transitionToLast D Γ i).hom ≫
+        (ModuleCat.extendScalars (vertex R A Γ (Fin.last Γ.len))).map (f.hom PUnit.unit) := by
+  exact f.comm
+    ((CommRingCat.ofHom (algebraMap R ((cosimplicialAlgebra R A).obj Γ))).op)
+    ((CommRingCat.ofHom (vertex R A Γ i)).op)
+    ((CommRingCat.ofHom (vertex R A Γ (Fin.last Γ.len))).op)
+    (Algebra.Amitsur.vertex_overBase Γ i)
+    (Algebra.Amitsur.vertex_overBase Γ (Fin.last Γ.len))
 
 /-- Reindex the last-vertex module along a simplex morphism. -/
 noncomputable def reindexLast
@@ -111,6 +120,16 @@ noncomputable def reindexLast
   ((ModuleCat.extendRestrictScalarsAdj
     (Algebra.Amitsur.vertex R A Δ (Fin.last Δ.len))).homEquiv _ _).symm generator
 
+/-- Reindexing sends each canonical scalar-extension generator to the generator at the
+image vertex. -/
+theorem reindexLast_one_tmul (D : ModuleCat.DescentData (Algebra.ofId R A).toRingHom)
+    {Δ Γ : SimplexCategory} (β : Δ ⟶ Γ) (m : component D) :
+    reindexLast D β ((1 : (cosimplicialCommRing R A).obj Δ) ⊗ₜ[A, vertex R A Δ (Fin.last Δ.len)] m) =
+      (1 : (cosimplicialCommRing R A).obj Γ) ⊗ₜ[A, vertex R A Γ (β.toOrderHom (Fin.last Δ.len))] m := by
+  dsimp only [reindexLast]
+  erw [← ModuleCat.extendRestrictScalarsAdj_homEquiv_apply, Equiv.apply_symm_apply]
+  rfl
+
 /-- The Amitsur structure map first reindexes and then applies the descent transition. -/
 noncomputable def structureMap
     (D : ModuleCat.DescentData (Algebra.ofId R A).toRingHom)
@@ -124,13 +143,28 @@ noncomputable def structureMap
       ((Algebra.Amitsur.cosimplicialCommRing R A).map β).hom).map
         (transitionToLast D Γ (β.toOrderHom (Fin.last Δ.len))).hom
 
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
 /-- Canonical module descent data determine a module over the Amitsur cosimplicial algebra. -/
 noncomputable def cosimplicial
     (D : ModuleCat.DescentData (Algebra.ofId R A).toRingHom) :
     CosimplicialAlgebra.Module (Algebra.Amitsur.cosimplicialAlgebra R A) where
   obj X := termAt D (unop (unop X)) (Fin.last (unop (unop X)).len)
   map f := structureMap D f.unop.unop
-  map_id := sorry
+  map_id X := by
+    apply ModuleCat.ExtendScalars.hom_ext
+      (f := vertex R A (unop (unop X)) (Fin.last (unop (unop X)).len))
+      (M := component D)
+    intro m
+    let Δ := unop (unop X)
+    change (transitionToLast D Δ (Fin.last Δ.len)).hom
+        (reindexLast D (𝟙 Δ)
+          ((1 : (cosimplicialCommRing R A).obj Δ) ⊗ₜ[A, vertex R A Δ (Fin.last Δ.len)] m)) =
+      (1 : (cosimplicialCommRing R A).obj Δ) ⊗ₜ[A, vertex R A Δ (Fin.last Δ.len)] m
+    rw [reindexLast_one_tmul (R := R) (A := A) D (𝟙 Δ) m]
+    rw [transitionToLast_hom, Pseudofunctor.DescentData.hom_self]
+    · rfl
+    · exact Algebra.Amitsur.vertex_overBase Δ (Fin.last Δ.len)
   map_comp := sorry
 
 /-- Evaluation of the associated cosimplicial module is its last-vertex scalar extension. -/
@@ -138,8 +172,10 @@ theorem cosimplicial_obj
     (D : ModuleCat.DescentData (Algebra.ofId R A).toRingHom)
     (Δ : SimplexCategory) :
     CosimplicialAlgebra.Module.eval (cosimplicial D) Δ =
-      termAt D Δ (Fin.last Δ.len) := sorry
+      termAt D Δ (Fin.last Δ.len) := rfl
 
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
 /-- A morphism of canonical descent data induces a morphism of Amitsur cosimplicial modules. -/
 noncomputable def cosimplicialMap
     {D E : ModuleCat.DescentData (Algebra.ofId R A).toRingHom} (f : D ⟶ E) :
@@ -147,7 +183,28 @@ noncomputable def cosimplicialMap
   app X := (ModuleCat.extendScalars
     (Algebra.Amitsur.vertex R A (unop (unop X))
       (Fin.last (unop (unop X)).len))).map (f.hom PUnit.unit)
-  naturality := sorry
+  naturality {X Y} β := by
+    apply ModuleCat.ExtendScalars.hom_ext
+      (f := vertex R A (unop (unop X)) (Fin.last (unop (unop X)).len))
+      (M := component D)
+    intro m
+    let Δ := unop (unop X)
+    let Γ := unop (unop Y)
+    let α := β.unop.unop
+    let i := α.toOrderHom (Fin.last Δ.len)
+    let f₀ : component D ⟶ component E := f.hom PUnit.unit
+    change (ModuleCat.extendScalars (vertex R A Γ (Fin.last Γ.len))).map (f.hom PUnit.unit)
+        ((transitionToLast D Γ i).hom (reindexLast D α
+          ((1 : (cosimplicialCommRing R A).obj Δ) ⊗ₜ[A, vertex R A Δ (Fin.last Δ.len)] m))) =
+      (transitionToLast E Γ i).hom (reindexLast E α
+        ((ModuleCat.extendScalars (vertex R A Δ (Fin.last Δ.len))).map (f.hom PUnit.unit)
+          ((1 : (cosimplicialCommRing R A).obj Δ) ⊗ₜ[A, vertex R A Δ (Fin.last Δ.len)] m)))
+    rw [reindexLast_one_tmul (R := R) (A := A) D α m]
+    erw [ModuleCat.ExtendScalars.map_tmul
+      (vertex R A Δ (Fin.last Δ.len)) (f.hom PUnit.unit) 1 m]
+    rw [reindexLast_one_tmul (R := R) (A := A) E α (f₀ m)]
+    exact (CategoryTheory.congr_fun (transitionToLast_naturality f Γ i)
+      ((1 : (cosimplicialCommRing R A).obj Γ) ⊗ₜ[A, vertex R A Γ i] m)).symm
 
 /-- The component of `cosimplicialMap` is scalar extension of the unique descent-data
 component. -/
@@ -157,7 +214,7 @@ theorem cosimplicialMap_app
     PresheafOfModules.Hom.app (cosimplicialMap f) (op (op Δ)) =
       (ModuleCat.extendScalars
         (Algebra.Amitsur.vertex R A Δ (Fin.last Δ.len))).map
-          (f.hom PUnit.unit) := sorry
+          (f.hom PUnit.unit) := rfl
 
 /-- The functor from canonical module descent data to modules over the Amitsur cosimplicial
 algebra. -/
@@ -165,8 +222,18 @@ noncomputable def toModule : ModuleCat.DescentData (Algebra.ofId R A).toRingHom 
     CosimplicialAlgebra.Module (Algebra.Amitsur.cosimplicialAlgebra R A) where
   obj := cosimplicial
   map := cosimplicialMap
-  map_id := sorry
-  map_comp := sorry
+  map_id D := by
+    apply PresheafOfModules.hom_ext
+    intro X
+    exact (ModuleCat.extendScalars
+      (Algebra.Amitsur.vertex R A (unop (unop X))
+        (Fin.last (unop (unop X)).len))).map_id (component D)
+  map_comp f g := by
+    apply PresheafOfModules.hom_ext
+    intro X
+    exact (ModuleCat.extendScalars
+      (Algebra.Amitsur.vertex R A (unop (unop X))
+        (Fin.last (unop (unop X)).len))).map_comp (f.hom PUnit.unit) (g.hom PUnit.unit)
 
 /-- Scalar extension of a last-vertex term along a simplex map is the term at the image
 vertex. -/
@@ -238,7 +305,18 @@ noncomputable def vertexDesc (Δ : SimplexCategory) {B : Type u} [CommRing B] (r
 theorem vertexDesc_comp_vertex (Δ : SimplexCategory) {B : Type u} [CommRing B] (r : R →+* B)
     (a : Fin (Δ.len + 1) → (A →+* B)) (ha : ∀ j, (a j).comp (algebraMap R A) = r)
     (j : Fin (Δ.len + 1)) :
-    (vertexDesc Δ r a ha).comp (Algebra.Amitsur.vertex R A Δ j) = a j := sorry
+    (vertexDesc Δ r a ha).comp (Algebra.Amitsur.vertex R A Δ j) = a j := by
+  letI : Algebra R B := r.toAlgebra
+  change (WidePushout.ι (fun _ : Fin (Δ.len + 1) ↦
+      CommAlgCat.ofHom (Algebra.ofId R A)) j ≫
+      WidePushout.desc
+        (CommAlgCat.ofHom (Algebra.ofId R B))
+        (fun j ↦ CommAlgCat.ofHom
+          { toRingHom := a j
+            commutes' := fun x ↦ congrArg (fun g : R →+* B ↦ g x) (ha j) })
+        (fun _ ↦ CommAlgCat.hom_ext (Subsingleton.elim _ _))).hom.toRingHom = a j
+  rw [WidePushout.ι_desc]
+  rfl
 
 /-- The inverse `A₀ → A` of the unique vertex of the degree-zero Amitsur ring. -/
 noncomputable def degreeZeroToBase :
@@ -250,7 +328,9 @@ noncomputable def degreeZeroToBase :
 theorem degreeZeroToBase_comp_vertex :
     (degreeZeroToBase (R := R) (A := A)).comp
         (Algebra.Amitsur.vertex R A (SimplexCategory.mk 0) (Fin.last 0)) =
-      RingHom.id A := sorry
+      RingHom.id A := by
+  exact vertexDesc_comp_vertex (R := R) (A := A) (SimplexCategory.mk 0)
+    (algebraMap R A) (fun _ ↦ RingHom.id A) (fun _ ↦ RingHom.id_comp _) (Fin.last 0)
 
 /-- The ring map of the coface `[0] → [n]` selecting the vertex `j`. -/
 noncomputable abbrev coface (Δ : SimplexCategory) (j : Fin (Δ.len + 1)) :
@@ -261,7 +341,42 @@ noncomputable abbrev coface (Δ : SimplexCategory) (j : Fin (Δ.len + 1)) :
 
 /-- After `degreeZeroToBase`, a vertex of degree `Δ` is the corresponding coface map. -/
 theorem vertex_comp_degreeZeroToBase (Δ : SimplexCategory) (j : Fin (Δ.len + 1)) :
-    (Algebra.Amitsur.vertex R A Δ j).comp degreeZeroToBase = coface Δ j := sorry
+    (Algebra.Amitsur.vertex R A Δ j).comp degreeZeroToBase = coface Δ j := by
+  have hv : (vertex R A (SimplexCategory.mk 0) (Fin.last 0)).comp (algebraMap R A) =
+      algebraMap R ((cosimplicialAlgebra R A).obj (SimplexCategory.mk 0)) := by
+    have h := congrArg (fun k ↦ k.unop.hom)
+      (vertex_overBase (R := R) (A := A) (SimplexCategory.mk 0) (Fin.last 0))
+    change (vertex R A (SimplexCategory.mk 0) (Fin.last 0)).comp (algebraMap R A) =
+      algebraMap R ((cosimplicialAlgebra R A).obj (SimplexCategory.mk 0)) at h
+    exact h
+  have hd : degreeZeroToBase.comp
+      (algebraMap R ((cosimplicialAlgebra R A).obj (SimplexCategory.mk 0))) =
+      algebraMap R A := by
+    rw [← hv, ← RingHom.comp_assoc, degreeZeroToBase_comp_vertex, RingHom.id_comp]
+  let d : (cosimplicialAlgebra R A).obj (SimplexCategory.mk 0) ⟶ CommAlgCat.of R A :=
+    CommAlgCat.ofHom
+      { toRingHom := degreeZeroToBase
+        commutes' := fun r ↦ congrArg (fun k : R →+* A ↦ k r) hd }
+  suffices h : d ≫ Arrow.cechConerve.ι
+        (Arrow.mk (CommAlgCat.ofHom (Algebra.ofId R A))) Δ j =
+      (cosimplicialAlgebra R A).map (SimplexCategory.const (SimplexCategory.mk 0) Δ j) by
+    exact congrArg (fun g ↦ g.hom.toRingHom) h
+  apply WidePushout.hom_ext
+  · intro k
+    change Fin 1 at k
+    obtain rfl : k = Fin.last 0 := Subsingleton.elim _ _
+    apply CommAlgCat.hom_ext
+    apply AlgHom.ext
+    intro x
+    have hring : (vertex R A Δ j).comp
+        (degreeZeroToBase.comp (vertex R A (SimplexCategory.mk 0) (Fin.last 0))) =
+        (coface Δ j).comp (vertex R A (SimplexCategory.mk 0) (Fin.last 0)) := by
+      rw [degreeZeroToBase_comp_vertex, RingHom.comp_id]
+      exact vertex_map (SimplexCategory.const (SimplexCategory.mk 0) Δ j) (Fin.last 0)
+    exact congrArg (fun g : A →+* (cosimplicialCommRing R A).obj Δ ↦ g x) hring
+  · apply CommAlgCat.hom_ext
+    change (_ : R →ₐ[R] (cosimplicialAlgebra R A).obj Δ) = _
+    exact Subsingleton.elim _ _
 
 /-- A map out of the degree-one Amitsur ring restricts along a coface to the corresponding
 vertex value, transported through `degreeZeroToBase`. -/
@@ -269,14 +384,16 @@ theorem comp_degreeZeroToBase_eq {B : Type u} [CommRing B]
     (c : (Algebra.Amitsur.cosimplicialCommRing R A).obj (SimplexCategory.mk 1) →+* B)
     (a : A →+* B) (j : Fin 2)
     (hc : c.comp (Algebra.Amitsur.vertex R A (SimplexCategory.mk 1) j) = a) :
-    a.comp degreeZeroToBase = c.comp (coface (SimplexCategory.mk 1) j) := sorry
+    a.comp degreeZeroToBase = c.comp (coface (SimplexCategory.mk 1) j) := by
+  rw [← hc, RingHom.comp_assoc, vertex_comp_degreeZeroToBase]
 
 /-- A ring map from `A` that lies over the descent family `R → A` is an `R`-algebra map for
 the structure induced by the base map. -/
 theorem overBase {Y : CommRingCat.{u}ᵒᵖ} {q : Y ⟶ Opposite.op (CommRingCat.of R)}
     (g : Y ⟶ Opposite.op (CommRingCat.of A))
     (hg : g ≫ ModuleCat.descentFamily (Algebra.ofId R A).toRingHom PUnit.unit = q) :
-    g.unop.hom.comp (algebraMap R A) = q.unop.hom := sorry
+    g.unop.hom.comp (algebraMap R A) = q.unop.hom := by
+  simpa [ModuleCat.descentFamily] using congrArg (fun k => k.unop.hom) hg
 
 /-- The degree-zero term of a cartesian Amitsur module. -/
 abbrev degreeZero
@@ -359,8 +476,14 @@ noncomputable def ofCartesian :
       ModuleCat.DescentData (Algebra.ofId R A).toRingHom where
   obj := ofCartesianObj
   map := ofCartesianMap
-  map_id := sorry
-  map_comp := sorry
+  map_id M := by
+    apply ModuleCat.DescentData.hom_ext
+    exact (ModuleCat.extendScalars degreeZeroToBase).map_id (degreeZero M)
+  map_comp f g := by
+    apply ModuleCat.DescentData.hom_ext
+    exact (ModuleCat.extendScalars degreeZeroToBase).map_comp
+      (PresheafOfModules.Hom.app f.hom (op (op (SimplexCategory.mk 0))))
+      (PresheafOfModules.Hom.app g.hom (op (op (SimplexCategory.mk 0))))
 
 /-- The unique module of the inverse functor is the scalar extension of the degree-zero
 term along the inverse degree-zero vertex. -/

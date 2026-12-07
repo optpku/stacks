@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.QuasiSeparated
@@ -34,13 +28,13 @@ universe u
 namespace AlgebraicGeometry.RingedSpace.ModuleDerived
 
 variable {X : RingedSpace.{u}}
-variable [CompactSpace X.carrier] [PrespectralSpace X.carrier]
-variable [QuasiSeparatedSpace X.carrier]
 
 /-- Lemma 20.53.2 (09J7) (1): a perfect derived module is compact relative to ambient
 coproducts whose coproduct object is bounded below. -/
 @[stacks 09J7 "(1)"]
 theorem IsPerfect.isCompactOnBoundedBelow
+    [CompactSpace X.carrier] [PrespectralSpace X.carrier]
+    [QuasiSeparatedSpace X.carrier]
     {K : ModuleDerived X} (hK : IsPerfect K) :
     IsCompactObjectOn (t.plus : ObjectProperty (ModuleDerived X)) K := sorry
 
@@ -48,6 +42,8 @@ theorem IsPerfect.isCompactOnBoundedBelow
 derived module to an ambient compact object. -/
 @[stacks 09J7 "(2)"]
 theorem IsPerfect.isCompactObject
+    [CompactSpace X.carrier] [PrespectralSpace X.carrier]
+    [QuasiSeparatedSpace X.carrier]
     {K : ModuleDerived X} (hK : IsPerfect K)
     (hX : Module.HasFiniteCohomologicalDimension X) :
     IsCompactObject K := sorry

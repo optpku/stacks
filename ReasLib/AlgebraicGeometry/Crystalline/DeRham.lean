@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Single
@@ -351,7 +345,7 @@ variable {h_I_quasiCoherent : I.toModule.IsQuasicoherent}
 
 /-- The fixed comparison from crystalline differentials to canonical divided-power differentials. -/
 abbrev crystallineDifferentialComparison
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (T : smallCrystallineSite S I γ h_compatible X x₀) :=
   Ω.comparison T.obj.1
     (CrystallineObject.DividedPowerFirstOrderThickening.ideal_isQuasicoherent T)
@@ -359,70 +353,70 @@ abbrev crystallineDifferentialComparison
 
 /-- Sections of the forward canonical divided-power differential comparison. -/
 def crystalDifferentialsToOneFormsLinear
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (T : smallCrystallineSite S I γ h_compatible X x₀) :
     Γ(Ω.module.obj T.obj.1, ⊤) →ₗ[sectionRing T] oneForms T :=
-  (crystallineDifferentialComparison p s h_p Ω T).val.app (op ⊤) |>.hom
+  (crystallineDifferentialComparison Ω T).val.app (op ⊤) |>.hom
 
 /-- Sections of the inverse of the fixed divided-power comparison, using its explicit certificate. -/
 def crystalOneFormsToDifferentialsLinear
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (T : smallCrystallineSite S I γ h_compatible X x₀)
-    (hΩ : IsIso (crystallineDifferentialComparison p s h_p Ω T)) :
+    (hΩ : IsIso (crystallineDifferentialComparison Ω T)) :
     oneForms T →ₗ[sectionRing T] Γ(Ω.module.obj T.obj.1, ⊤) :=
-  (@inv _ _ _ _ (crystallineDifferentialComparison p s h_p Ω T) hΩ).val.app (op ⊤) |>.hom
+  (@inv _ _ _ _ (crystallineDifferentialComparison Ω T) hΩ).val.app (op ⊤) |>.hom
 
 /-- The inverse of a certified sheaf comparison is bijective on sections. -/
 theorem crystalOneFormsToDifferentialsLinear_bijective
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (T : smallCrystallineSite S I γ h_compatible X x₀)
-    (hΩ : IsIso (crystallineDifferentialComparison p s h_p Ω T)) :
-    Function.Bijective (crystalOneFormsToDifferentialsLinear p s h_p Ω T hΩ) := by
-  let e := (@asIso _ _ _ _ (crystallineDifferentialComparison p s h_p Ω T) hΩ).symm
+    (hΩ : IsIso (crystallineDifferentialComparison Ω T)) :
+    Function.Bijective (crystalOneFormsToDifferentialsLinear Ω T hΩ) := by
+  let e := (@asIso _ _ _ _ (crystallineDifferentialComparison Ω T) hΩ).symm
   let e' := (PresheafOfModules.evaluation T.obj.1.thickening.ringCatSheaf.obj (op ⊤)).mapIso
     ((SheafOfModules.forget T.obj.1.thickening.ringCatSheaf).mapIso e)
   exact e'.toLinearEquiv.bijective
 
 /-- The comparison from normalized divided-power forms to crystalline exterior-power sheaves. -/
 def crystalFormToOmegaPowerHom
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (T : smallCrystallineSite S I γ h_compatible X x₀)
-    (hΩ : IsIso (crystallineDifferentialComparison p s h_p Ω T)) (i : ℕ) :
+    (hΩ : IsIso (crystallineDifferentialComparison Ω T)) (i : ℕ) :
     dividedPowerForm T i ⟶ RingedSpace.ExteriorPower.sheaf (Ω.module.obj T.obj.1) i :=
   (formIso (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module i).hom ≫
     ExteriorPower.map T.obj.1.thickening.sheaf
-      (@inv _ _ _ _ (crystallineDifferentialComparison p s h_p Ω T) hΩ) i
+      (@inv _ _ _ _ (crystallineDifferentialComparison Ω T) hΩ) i
 
 /-- The comparison from crystalline exterior-power sheaves to normalized divided-power forms. -/
 def crystalOmegaPowerToFormHom
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (T : smallCrystallineSite S I γ h_compatible X x₀) (i : ℕ) :
     RingedSpace.ExteriorPower.sheaf (Ω.module.obj T.obj.1) i ⟶ dividedPowerForm T i :=
   ExteriorPower.map T.obj.1.thickening.sheaf
-      (crystallineDifferentialComparison p s h_p Ω T) i ≫
+      (crystallineDifferentialComparison Ω T) i ≫
     (formIso (CrystallineObject.DividedPowerFirstOrderThickening.differentials T).module i).inv
 
 /-- The form comparison on sections applies the exterior-power comparison before taking sections. -/
 def crystalFormToOmegaPowerLinear
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (T : smallCrystallineSite S I γ h_compatible X x₀)
-    (hΩ : IsIso (crystallineDifferentialComparison p s h_p Ω T)) (i : ℕ) :
+    (hΩ : IsIso (crystallineDifferentialComparison Ω T)) (i : ℕ) :
     Γ(dividedPowerForm T i, ⊤) →ₗ[sectionRing T]
       Γ(RingedSpace.ExteriorPower.sheaf (Ω.module.obj T.obj.1) i, ⊤) :=
-  (crystalFormToOmegaPowerHom p s h_p Ω T hΩ i).val.app (op ⊤) |>.hom
+  (crystalFormToOmegaPowerHom Ω T hΩ i).val.app (op ⊤) |>.hom
 
 /-- The reverse form comparison on sections is induced by the forward sheaf comparison. -/
 def crystalOmegaPowerToFormLinear
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (T : smallCrystallineSite S I γ h_compatible X x₀) (i : ℕ) :
     Γ(RingedSpace.ExteriorPower.sheaf (Ω.module.obj T.obj.1) i, ⊤) →ₗ[sectionRing T]
       Γ(dividedPowerForm T i, ⊤) :=
-  (crystalOmegaPowerToFormHom p s h_p Ω T i).val.app (op ⊤) |>.hom
+  (crystalOmegaPowerToFormHom Ω T i).val.app (op ⊤) |>.hom
 
 set_option backward.privateInPublic true in
 private def tensorOmegaPowerHomApp
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
-    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison p s h_p Ω T))
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
+    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison Ω T))
     {i : ℕ} (hi : 0 < i) (T : (smallCrystallineSite S I γ h_compatible X x₀)ᵒᵖ) :
     (crystalDeRhamTermPresheaf F i).obj T ⟶
       (toAbelianPresheaf S I γ h_compatible X x₀ (crystallineTensorOmegaPower F Ω i)).obj T := by
@@ -431,12 +425,12 @@ private def tensorOmegaPowerHomApp
   | succ n =>
     exact AddCommGrpCat.ofHom
       ((moduleTensorMap (𝟙 (F.obj T.unop))
-        (crystalFormToOmegaPowerHom p s h_p Ω T.unop (hΩ T.unop) (n + 1))).val.app
+        (crystalFormToOmegaPowerHom Ω T.unop (hΩ T.unop) (n + 1))).val.app
           (op ⊤)).hom.toAddMonoidHom
 
 set_option backward.privateInPublic true in
 private def tensorOmegaPowerInvApp
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     {i : ℕ} (hi : 0 < i) (T : (smallCrystallineSite S I γ h_compatible X x₀)ᵒᵖ) :
     (toAbelianPresheaf S I γ h_compatible X x₀ (crystallineTensorOmegaPower F Ω i)).obj T ⟶
       (crystalDeRhamTermPresheaf F i).obj T := by
@@ -445,53 +439,53 @@ private def tensorOmegaPowerInvApp
   | succ n =>
     exact AddCommGrpCat.ofHom
       ((moduleTensorMap (𝟙 (F.obj T.unop))
-        (crystalOmegaPowerToFormHom p s h_p Ω T.unop (n + 1))).val.app
+        (crystalOmegaPowerToFormHom Ω T.unop (n + 1))).val.app
           (op ⊤)).hom.toAddMonoidHom
 
 set_option backward.privateInPublic true in
 /-- The sheaf-induced tensor comparison and its certified inverse are natural on the crystalline site. -/
 theorem crystalDeRhamTermPresheaf_tensorOmegaPower_naturality
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
-    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison p s h_p Ω T))
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
+    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison Ω T))
     {i : ℕ} (hi : 0 < i) :
     (∀ {T U : (smallCrystallineSite S I γ h_compatible X x₀)ᵒᵖ} (f : T ⟶ U),
-      (crystalDeRhamTermPresheaf F i).map f ≫ tensorOmegaPowerHomApp p s h_p F Ω hΩ hi U =
-        tensorOmegaPowerHomApp p s h_p F Ω hΩ hi T ≫
+      (crystalDeRhamTermPresheaf F i).map f ≫ tensorOmegaPowerHomApp F Ω hΩ hi U =
+        tensorOmegaPowerHomApp F Ω hΩ hi T ≫
           (toAbelianPresheaf S I γ h_compatible X x₀ (crystallineTensorOmegaPower F Ω i)).map f) ∧
     (∀ {T U : (smallCrystallineSite S I γ h_compatible X x₀)ᵒᵖ} (f : T ⟶ U),
       (toAbelianPresheaf S I γ h_compatible X x₀ (crystallineTensorOmegaPower F Ω i)).map f ≫
-        tensorOmegaPowerInvApp p s h_p F Ω hi U =
-      tensorOmegaPowerInvApp p s h_p F Ω hi T ≫ (crystalDeRhamTermPresheaf F i).map f) := sorry
+        tensorOmegaPowerInvApp F Ω hi U =
+      tensorOmegaPowerInvApp F Ω hi T ≫ (crystalDeRhamTermPresheaf F i).map f) := sorry
 
 set_option backward.privateInPublic true in
 /-- The positive-degree tensor comparison applies the inverse differential comparison at sheaf level. -/
 def crystalDeRhamTermPresheaf_tensorOmegaPowerHom
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
-    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison p s h_p Ω T))
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
+    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison Ω T))
     {i : ℕ} (hi : 0 < i) :
     crystalDeRhamTermPresheaf F i ⟶
       toAbelianPresheaf S I γ h_compatible X x₀ (crystallineTensorOmegaPower F Ω i) where
-  app := tensorOmegaPowerHomApp p s h_p F Ω hΩ hi
-  naturality := fun {T U} f ↦ (crystalDeRhamTermPresheaf_tensorOmegaPower_naturality p s h_p F Ω hΩ hi).1 f
+  app := tensorOmegaPowerHomApp F Ω hΩ hi
+  naturality := fun {T U} f ↦ (crystalDeRhamTermPresheaf_tensorOmegaPower_naturality F Ω hΩ hi).1 f
 
 set_option backward.privateInPublic true in
 /-- The reverse positive-degree tensor comparison applies the forward differential comparison at sheaf level. -/
 def crystalDeRhamTermPresheaf_tensorOmegaPowerInv
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
-    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison p s h_p Ω T))
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
+    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison Ω T))
     {i : ℕ} (hi : 0 < i) :
     toAbelianPresheaf S I γ h_compatible X x₀ (crystallineTensorOmegaPower F Ω i) ⟶
       crystalDeRhamTermPresheaf F i where
-  app := tensorOmegaPowerInvApp p s h_p F Ω hi
-  naturality := fun {T U} f ↦ (crystalDeRhamTermPresheaf_tensorOmegaPower_naturality p s h_p F Ω hΩ hi).2 f
+  app := tensorOmegaPowerInvApp F Ω hi
+  naturality := fun {T U} f ↦ (crystalDeRhamTermPresheaf_tensorOmegaPower_naturality F Ω hΩ hi).2 f
 
 /-- The two tensor comparisons compose to the identity on the corrected de Rham term. -/
 theorem crystalDeRhamTermPresheaf_tensorOmegaPower_hom_inv_id
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
-    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison p s h_p Ω T))
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
+    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison Ω T))
     {i : ℕ} (hi : 0 < i) :
-    crystalDeRhamTermPresheaf_tensorOmegaPowerHom p s h_p F Ω hΩ hi ≫
-      crystalDeRhamTermPresheaf_tensorOmegaPowerInv p s h_p F Ω hΩ hi = 𝟙 _ := by
+    crystalDeRhamTermPresheaf_tensorOmegaPowerHom F Ω hΩ hi ≫
+      crystalDeRhamTermPresheaf_tensorOmegaPowerInv F Ω hΩ hi = 𝟙 _ := by
   apply NatTrans.ext
   funext T
   cases i with
@@ -500,23 +494,23 @@ theorem crystalDeRhamTermPresheaf_tensorOmegaPower_hom_inv_id
     let e := formIso
       (CrystallineObject.DividedPowerFirstOrderThickening.differentials T.unop).module (n + 1) ≪≫
       (ExteriorPower.functor T.unop.obj.1.thickening.sheaf (n + 1)).mapIso
-        (@asIso _ _ _ _ (crystallineDifferentialComparison p s h_p Ω T.unop) (hΩ T.unop)).symm
+        (@asIso _ _ _ _ (crystallineDifferentialComparison Ω T.unop) (hΩ T.unop)).symm
     have htensor :
         moduleTensorMap (𝒪 := T.unop.obj.1.thickening.sheaf) (𝟙 (F.obj T.unop))
-            (crystalFormToOmegaPowerHom p s h_p Ω T.unop (hΩ T.unop) (n + 1)) ≫
+            (crystalFormToOmegaPowerHom Ω T.unop (hΩ T.unop) (n + 1)) ≫
           moduleTensorMap (𝒪 := T.unop.obj.1.thickening.sheaf) (𝟙 (F.obj T.unop))
-            (crystalOmegaPowerToFormHom p s h_p Ω T.unop (n + 1)) = 𝟙 _ :=
+            (crystalOmegaPowerToFormHom Ω T.unop (n + 1)) = 𝟙 _ :=
       (MonoidalCategory.tensorIso (Iso.refl (F.obj T.unop)) e).hom_inv_id
     ext x
     exact congrArg (fun q => q.val.app (op ⊤) x) htensor
 
 /-- The two tensor comparisons compose to the identity on the crystalline tensor coefficient. -/
 theorem crystalDeRhamTermPresheaf_tensorOmegaPower_inv_hom_id
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
-    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison p s h_p Ω T))
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
+    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison Ω T))
     {i : ℕ} (hi : 0 < i) :
-    crystalDeRhamTermPresheaf_tensorOmegaPowerInv p s h_p F Ω hΩ hi ≫
-      crystalDeRhamTermPresheaf_tensorOmegaPowerHom p s h_p F Ω hΩ hi = 𝟙 _ := by
+    crystalDeRhamTermPresheaf_tensorOmegaPowerInv F Ω hΩ hi ≫
+      crystalDeRhamTermPresheaf_tensorOmegaPowerHom F Ω hΩ hi = 𝟙 _ := by
   apply NatTrans.ext
   funext T
   cases i with
@@ -525,39 +519,39 @@ theorem crystalDeRhamTermPresheaf_tensorOmegaPower_inv_hom_id
     let e := formIso
       (CrystallineObject.DividedPowerFirstOrderThickening.differentials T.unop).module (n + 1) ≪≫
       (ExteriorPower.functor T.unop.obj.1.thickening.sheaf (n + 1)).mapIso
-        (@asIso _ _ _ _ (crystallineDifferentialComparison p s h_p Ω T.unop) (hΩ T.unop)).symm
+        (@asIso _ _ _ _ (crystallineDifferentialComparison Ω T.unop) (hΩ T.unop)).symm
     have htensor :
         moduleTensorMap (𝒪 := T.unop.obj.1.thickening.sheaf) (𝟙 (F.obj T.unop))
-            (crystalOmegaPowerToFormHom p s h_p Ω T.unop (n + 1)) ≫
+            (crystalOmegaPowerToFormHom Ω T.unop (n + 1)) ≫
           moduleTensorMap (𝒪 := T.unop.obj.1.thickening.sheaf) (𝟙 (F.obj T.unop))
-            (crystalFormToOmegaPowerHom p s h_p Ω T.unop (hΩ T.unop) (n + 1)) = 𝟙 _ :=
+            (crystalFormToOmegaPowerHom Ω T.unop (hΩ T.unop) (n + 1)) = 𝟙 _ :=
       (MonoidalCategory.tensorIso (Iso.refl (F.obj T.unop)) e).inv_hom_id
     ext x
     exact congrArg (fun q => q.val.app (op ⊤) x) htensor
 
 /-- Positive-degree de Rham terms are canonically the sheaf tensor coefficients of crystalline differentials. -/
 def crystalDeRhamTermPresheaf_iso_tensorOmegaPower
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
-    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison p s h_p Ω T))
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
+    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison Ω T))
     {i : ℕ} (hi : 0 < i) :
     crystalDeRhamTermPresheaf F i ≅
       toAbelianPresheaf S I γ h_compatible X x₀ (crystallineTensorOmegaPower F Ω i) where
-  hom := crystalDeRhamTermPresheaf_tensorOmegaPowerHom p s h_p F Ω hΩ hi
-  inv := crystalDeRhamTermPresheaf_tensorOmegaPowerInv p s h_p F Ω hΩ hi
-  hom_inv_id := crystalDeRhamTermPresheaf_tensorOmegaPower_hom_inv_id p s h_p F Ω hΩ hi
-  inv_hom_id := crystalDeRhamTermPresheaf_tensorOmegaPower_inv_hom_id p s h_p F Ω hΩ hi
+  hom := crystalDeRhamTermPresheaf_tensorOmegaPowerHom F Ω hΩ hi
+  inv := crystalDeRhamTermPresheaf_tensorOmegaPowerInv F Ω hΩ hi
+  hom_inv_id := crystalDeRhamTermPresheaf_tensorOmegaPower_hom_inv_id F Ω hΩ hi
+  inv_hom_id := crystalDeRhamTermPresheaf_tensorOmegaPower_inv_hom_id F Ω hΩ hi
 
 /-- Sheafification of the positive-degree canonical tensor comparison. -/
 def crystalDeRhamTerm_iso_tensorOmegaPower
     [HasWeakSheafify
       (smallCrystallineTopology p S I γ h_compatible s X x₀ h_p) AddCommGrpCat.{u}]
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
-    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison p s h_p Ω T))
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
+    (hΩ : ∀ T, IsIso (crystallineDifferentialComparison Ω T))
     {i : ℕ} (hi : 0 < i) :
     crystalDeRhamTerm p s h_p F i ≅
       toAbelianSheaf p S I γ h_compatible s X x₀ h_p (crystallineTensorOmegaPower F Ω i) :=
   (presheafToSheaf (smallCrystallineTopology p S I γ h_compatible s X x₀ h_p)
       AddCommGrpCat.{u}).mapIso
-    (crystalDeRhamTermPresheaf_iso_tensorOmegaPower p s h_p F Ω hΩ hi)
+    (crystalDeRhamTermPresheaf_iso_tensorOmegaPower F Ω hΩ hi)
 
 end AlgebraicGeometry.Scheme.Crystalline

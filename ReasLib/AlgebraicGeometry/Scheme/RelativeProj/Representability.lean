@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
@@ -45,7 +39,6 @@ variable (model : ∀ (U : S.affineOpens) (d : ℕ),
 variable (hModel : ∀ U : S.affineOpens,
   AffineOpenSectionProj.IsAffineOpenSectionModel
     (sectionGrading U) 𝒜 U (model U))
-variable (P : ∀ U : S.affineOpens, ProjTwistPresentation (sectionGrading U))
 variable (sectionRestrict : ∀ ⦃U U' : S.affineOpens⦄,
   (U : S.Opens) ≤ (U' : S.Opens) → sectionGrading U' →+*ᵍ sectionGrading U)
 variable (sectionRestrict_spec :
@@ -61,7 +54,7 @@ variable (degreeToFunctor_base : ∀ d : { n : ℕ // 1 ≤ n },
   F.degreeToFunctor d ≫ baseMap = (F.degreeFunctor d).baseMap)
 variable (associatedToQuadruples : ∀ d : { n : ℕ // 1 ≤ n },
   (F.degreeFunctor d).IsAssociatedToQuadruples)
-variable (R : (Scheme.relativeProjGluingData 𝒜 hqc A σ sectionGrading model hModel P
+variable (R : (Scheme.relativeProjGluingData 𝒜 hqc A σ sectionGrading model hModel
   sectionRestrict sectionRestrict_spec).Realization)
 
 include degreeToFunctor_base associatedToQuadruples
@@ -79,7 +72,7 @@ noncomputable def realizationComparisonIso
     {Y : Scheme.{u}} (x : F.toFunctor.obj (Opposite.op Y))
     (hx : F.toFunctor.IsRepresentedBy x) : R.Y ≅ Y := by
   let hR := exists_isRepresentedBy_of_realization
-    𝒜 hqc A σ sectionGrading model hModel P sectionRestrict sectionRestrict_spec
+    𝒜 hqc A σ sectionGrading model hModel sectionRestrict sectionRestrict_spec
     baseMap degreeToFunctor_base associatedToQuadruples R
   let xR := Classical.choose hR
   let hxR := (Classical.choose_spec hR).1
@@ -91,7 +84,7 @@ noncomputable def nonempty_iso_over_of_realization_and_isRepresentedBy
     Over.mk R.toBase ≅
       Over.mk (baseMap.app (Opposite.op Y) x) := by
   exact Over.isoMk
-    (realizationComparisonIso 𝒜 hqc A σ sectionGrading model hModel P
+    (realizationComparisonIso 𝒜 hqc A σ sectionGrading model hModel
       sectionRestrict sectionRestrict_spec baseMap degreeToFunctor_base
       associatedToQuadruples R x hx) (by sorry)
 
@@ -100,9 +93,9 @@ theorem nonempty_iso_over_of_realization_and_isRepresentedBy_hom
     {Y : Scheme.{u}} (x : F.toFunctor.obj (Opposite.op Y))
     (hx : F.toFunctor.IsRepresentedBy x) :
     (nonempty_iso_over_of_realization_and_isRepresentedBy
-      𝒜 hqc A σ sectionGrading model hModel P sectionRestrict sectionRestrict_spec
+      𝒜 hqc A σ sectionGrading model hModel sectionRestrict sectionRestrict_spec
       baseMap degreeToFunctor_base associatedToQuadruples R x hx).hom.left =
-      (realizationComparisonIso 𝒜 hqc A σ sectionGrading model hModel P
+      (realizationComparisonIso 𝒜 hqc A σ sectionGrading model hModel
         sectionRestrict sectionRestrict_spec baseMap degreeToFunctor_base
         associatedToQuadruples R x hx).hom := rfl
 

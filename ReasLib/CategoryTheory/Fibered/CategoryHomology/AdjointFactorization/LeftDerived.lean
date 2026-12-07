@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CategoryHomology.AdjointFactorization.DeltaFunctor
@@ -37,17 +31,21 @@ variable [HasSheafify K AddCommGrpCat.{max w z}]
 variable [HasSheafify J AddCommGrpCat.{max w z}]
 variable [HasProjectiveResolutions (Sheaf K AddCommGrpCat.{max w z})]
 
-/-- With projective resolutions, left-derived lower shriek is represented by the
-comparison-index Bar-homology functor. -/
+/-- When both total sites inherit their topologies from a common base topology
+(Stacks, Situation 08PA), projective resolutions compute left-derived lower shriek
+by the comparison-index Bar-homology functor. -/
 @[stacks 08PK "projective comparison for derived lower shriek"]
-theorem leftDerived_isomorphic (n : ℕ) :
+theorem leftDerived_isomorphic
+    [Fact (CommonInheritedTopologies J K)] (n : ℕ) :
     IsIsomorphic
       (((toFunctor g).sheafPullback AddCommGrpCat.{max w z} K J).leftDerived n)
       (sheafOfSheafFunctor.{u, v, w, z} g J K n) := sorry
 
-/-- Objectwise readout of the projective comparison for derived lower shriek. -/
+/-- Objectwise projective comparison for derived lower shriek when both total sites
+inherit their topologies from a common base topology (Stacks, Situation 08PA). -/
 @[stacks 08PK "projective comparison for derived lower shriek on an object"]
 theorem leftDerived_obj_isomorphic
+    [Fact (CommonInheritedTopologies J K)]
     (F : Sheaf K AddCommGrpCat.{max w z}) (n : ℕ) :
     IsIsomorphic
       ((((toFunctor g).sheafPullback AddCommGrpCat.{max w z} K J).leftDerived n).obj F)

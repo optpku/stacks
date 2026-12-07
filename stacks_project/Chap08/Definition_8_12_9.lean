@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.InverseImage.Existence
@@ -63,10 +57,10 @@ a target stack, and a stackification comparison between them. -/
 
 /- The source definition assumes a morphism of sites.  The reusable owner keeps this hypothesis
 separate from the Type-valued inverse-image data, so generic pushforward consumers can work under
-weaker assumptions and the source-specific continuity/flatness gate remains explicit. -/
+weaker assumptions and the source-specific continuity/exactness condition remains explicit. -/
 #check @IsMorphismOfSites
 #check @IsMorphismOfSites.toIsContinuous
-#check @IsMorphismOfSites.toRepresentablyFlat
+#check @IsMorphismOfSites.preservesFiniteLimits_sheafPullback
 #check @isMorphismOfSites_iff
 #check @IsMorphismOfSites.iff_coverPreserving
 #check @IsMorphismOfSites.coverPreserving

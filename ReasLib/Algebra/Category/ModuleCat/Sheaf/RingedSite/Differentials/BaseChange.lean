@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Differentials
@@ -40,7 +34,8 @@ variable {phi' : O₁' ⟶ O₂'} {b : O₂ ⟶ O₂'}
 
 /-- The sectionwise commutativity relation underlying a square of commutative ring sheaves. -/
 theorem squareApp (sq : CommSq a phi phi' b) (X : Cᵒᵖ) :
-    a.hom.app X ≫ phi'.hom.app X = phi.hom.app X ≫ b.hom.app X := sorry
+    a.hom.app X ≫ phi'.hom.app X = phi.hom.app X ≫ b.hom.app X :=
+  congrArg (fun k ↦ k.hom.app X) sq.w
 
 /-- Restriction of module presheaves along the lower edge of a square of ring sheaves. -/
 abbrev presheafRestriction (b : O₂ ⟶ O₂') :=
@@ -119,7 +114,7 @@ theorem map_comp
 /-- The identity square on a morphism of commutative ring sheaves. -/
 @[stacks 08RS "identity square for relative differentials"]
 theorem idSquare (φ : O₁ ⟶ O₂) :
-    CommSq (𝟙 O₁) φ φ (𝟙 O₂) := sorry
+    CommSq (𝟙 O₁) φ φ (𝟙 O₂) := ⟨by simp⟩
 
 /-- The map attached to an identity square is the canonical identity-restriction comparison. -/
 @[simp, stacks 08RS "identity law for relative differentials"]

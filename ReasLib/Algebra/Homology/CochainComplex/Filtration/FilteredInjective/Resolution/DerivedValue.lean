@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective.ComputesAt
@@ -38,7 +32,7 @@ namespace GradedPiece
 quasi-isomorphism class. -/
 @[stacks 05TW "graded-piece resolution denominator"]
 theorem comparison_mem
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) (p : ℤ) :
     HomotopyCategory.Plus.quasiIso C (R.gradedPieceHomotopyComparison p) := sorry
 
@@ -46,16 +40,16 @@ theorem comparison_mem
 source graded piece. -/
 @[stacks 05TH "pointwise derived definedness from a graded-piece resolution"]
 theorem hasPointwise (F : HomotopyCategory.Plus C ⥤ D)
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) (p : ℤ) :
     F.HasPointwiseRightDerivedFunctorAt (HomotopyCategory.Plus.quasiIso C)
-      ((FilteredObject.Finite.Plus.GradedPiece.homotopy C p).obj K) := sorry
+      ((DecreasingFilteredObject.Finite.Plus.GradedPiece.homotopy C p).obj K) := sorry
 
 /-- The value of a functor on the graded-piece resolution target, identified with the pointwise
 right-derived value of the source graded piece. -/
 @[stacks 05TH "pointwise derived value computed by a graded-piece resolution"]
 noncomputable def valueIso (F : HomotopyCategory.Plus C ⥤ D)
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) (p : ℤ) :=
   @RightDerived.Value.replacementIso _ _ _ _ F
     (HomotopyCategory.Plus.quasiIso C) _ _ _
@@ -67,7 +61,7 @@ noncomputable def valueIso (F : HomotopyCategory.Plus C ⥤ D)
 denominator leg. -/
 @[simp, stacks 05TH "graded-piece resolution value comparison, hom"]
 theorem valueIso_hom (F : HomotopyCategory.Plus C ⥤ D)
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) (p : ℤ) :
     (valueIso F R p).hom =
       @RightDerived.Value.ι _ _ _ _ F (HomotopyCategory.Plus.quasiIso C) _ _
@@ -77,7 +71,7 @@ theorem valueIso_hom (F : HomotopyCategory.Plus C ⥤ D)
 /-- The inverse graded-piece resolution comparison is the inverse canonical denominator leg. -/
 @[simp, stacks 05TH "graded-piece resolution value comparison, inv"]
 theorem valueIso_inv (F : HomotopyCategory.Plus C ⥤ D)
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) (p : ℤ) :
     (valueIso F R p).inv =
       @CategoryTheory.inv _ _ _ _
@@ -98,7 +92,7 @@ namespace Underlying
 quasi-isomorphism class. -/
 @[stacks 05TW "underlying resolution denominator"]
 theorem comparison_mem
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) :
     HomotopyCategory.Plus.quasiIso C R.underlyingHomotopyComparison := sorry
 
@@ -106,16 +100,16 @@ theorem comparison_mem
 underlying source complex. -/
 @[stacks 05TH "pointwise derived definedness from an underlying resolution"]
 theorem hasPointwise (F : HomotopyCategory.Plus C ⥤ D)
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) :
     F.HasPointwiseRightDerivedFunctorAt (HomotopyCategory.Plus.quasiIso C)
-      ((FilteredObject.Finite.Plus.Forget.homotopy C).obj K) := sorry
+      ((DecreasingFilteredObject.Finite.Plus.Forget.homotopy C).obj K) := sorry
 
 /-- The value of a functor on the underlying resolution target, identified with the pointwise
 right-derived value of the underlying source complex. -/
 @[stacks 05TH "pointwise derived value computed by an underlying resolution"]
 noncomputable def valueIso (F : HomotopyCategory.Plus C ⥤ D)
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) :=
   @RightDerived.Value.replacementIso _ _ _ _ F
     (HomotopyCategory.Plus.quasiIso C) _ _ _
@@ -127,7 +121,7 @@ noncomputable def valueIso (F : HomotopyCategory.Plus C ⥤ D)
 denominator leg. -/
 @[simp, stacks 05TH "underlying resolution value comparison, hom"]
 theorem valueIso_hom (F : HomotopyCategory.Plus C ⥤ D)
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) :
     (valueIso F R).hom =
       @RightDerived.Value.ι _ _ _ _ F (HomotopyCategory.Plus.quasiIso C) _ _
@@ -136,7 +130,7 @@ theorem valueIso_hom (F : HomotopyCategory.Plus C ⥤ D)
 /-- The inverse underlying resolution comparison is the inverse canonical denominator leg. -/
 @[simp, stacks 05TH "underlying resolution value comparison, inv"]
 theorem valueIso_inv (F : HomotopyCategory.Plus C ⥤ D)
-    {K : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     (R : Resolution K) :
     (valueIso F R).inv =
       @CategoryTheory.inv _ _ _ _
@@ -155,13 +149,13 @@ namespace Map.GradedPiece
 filtered-injective resolutions. -/
 @[reassoc, stacks 05TU "naturality of graded-piece resolution value comparisons"]
 theorem valueIso_hom_naturality (F : HomotopyCategory.Plus C ⥤ D)
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category C)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) (p : ℤ) :
     F.map (m.gradedPieceHomotopyMap p) ≫
         (Resolution.GradedPiece.valueIso F S p).hom =
       (Resolution.GradedPiece.valueIso F R p).hom ≫
         @RightDerived.Value.map _ _ _ _ F (HomotopyCategory.Plus.quasiIso C) _ _
-          ((FilteredObject.Finite.Plus.GradedPiece.homotopy C p).map f)
+          ((DecreasingFilteredObject.Finite.Plus.GradedPiece.homotopy C p).map f)
           (Resolution.GradedPiece.hasPointwise F R p)
           (Resolution.GradedPiece.hasPointwise F S p) := sorry
 
@@ -169,12 +163,12 @@ theorem valueIso_hom_naturality (F : HomotopyCategory.Plus C ⥤ D)
 strict filtered-injective resolutions. -/
 @[reassoc, stacks 05TU "inverse naturality of graded-piece resolution value comparisons"]
 theorem valueIso_inv_naturality (F : HomotopyCategory.Plus C ⥤ D)
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category C)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) (p : ℤ) :
     (Resolution.GradedPiece.valueIso F R p).inv ≫
         F.map (m.gradedPieceHomotopyMap p) =
       @RightDerived.Value.map _ _ _ _ F (HomotopyCategory.Plus.quasiIso C) _ _
-          ((FilteredObject.Finite.Plus.GradedPiece.homotopy C p).map f)
+          ((DecreasingFilteredObject.Finite.Plus.GradedPiece.homotopy C p).map f)
           (Resolution.GradedPiece.hasPointwise F R p)
           (Resolution.GradedPiece.hasPointwise F S p) ≫
         (Resolution.GradedPiece.valueIso F S p).inv := sorry
@@ -187,12 +181,12 @@ namespace Map.Underlying
 filtered-injective resolutions. -/
 @[reassoc, stacks 05TU "naturality of underlying resolution value comparisons"]
 theorem valueIso_hom_naturality (F : HomotopyCategory.Plus C ⥤ D)
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category C)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) :
     F.map m.underlyingHomotopyMap ≫ (Resolution.Underlying.valueIso F S).hom =
       (Resolution.Underlying.valueIso F R).hom ≫
         @RightDerived.Value.map _ _ _ _ F (HomotopyCategory.Plus.quasiIso C) _ _
-          ((FilteredObject.Finite.Plus.Forget.homotopy C).map f)
+          ((DecreasingFilteredObject.Finite.Plus.Forget.homotopy C).map f)
           (Resolution.Underlying.hasPointwise F R)
           (Resolution.Underlying.hasPointwise F S) := sorry
 
@@ -200,11 +194,11 @@ theorem valueIso_hom_naturality (F : HomotopyCategory.Plus C ⥤ D)
 strict filtered-injective resolutions. -/
 @[reassoc, stacks 05TU "inverse naturality of underlying resolution value comparisons"]
 theorem valueIso_inv_naturality (F : HomotopyCategory.Plus C ⥤ D)
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category C)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} {f : K ⟶ L}
     {R : Resolution K} {S : Resolution L} (m : Resolution.Map f R S) :
     (Resolution.Underlying.valueIso F R).inv ≫ F.map m.underlyingHomotopyMap =
       @RightDerived.Value.map _ _ _ _ F (HomotopyCategory.Plus.quasiIso C) _ _
-          ((FilteredObject.Finite.Plus.Forget.homotopy C).map f)
+          ((DecreasingFilteredObject.Finite.Plus.Forget.homotopy C).map f)
           (Resolution.Underlying.hasPointwise F R)
           (Resolution.Underlying.hasPointwise F S) ≫
         (Resolution.Underlying.valueIso F S).inv := sorry

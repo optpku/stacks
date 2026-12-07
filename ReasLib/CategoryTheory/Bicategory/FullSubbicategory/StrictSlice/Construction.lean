@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.FullSubbicategory.Lift.Computations
@@ -56,24 +50,28 @@ strict-slice object. -/
 @[simp]
 theorem obj_val (S : Bicategory.StrictSlice X) :
     ((toAmbient P X).obj S).1 =
-      Bicategory.StrictSlice.Map.obj (FullSubbicategory.ι P) S := sorry
+      Bicategory.StrictSlice.Map.obj (FullSubbicategory.ι P) S := by
+  rfl
 
 /-- The domain of a forward image is the ambient domain of the original slice object. -/
 @[simp]
 theorem obj_obj (S : Bicategory.StrictSlice X) :
-    ((toAmbient P X).obj S).1.obj = S.obj.1 := sorry
+    ((toAmbient P X).obj S).1.obj = S.obj.1 := by
+  rfl
 
 /-- The structural arrow of a forward image is the ambient structural arrow of the original
 slice object. -/
 @[simp]
 theorem obj_hom (S : Bicategory.StrictSlice X) :
-    ((toAmbient P X).obj S).1.hom = (FullSubbicategory.ι P).map S.hom := sorry
+    ((toAmbient P X).obj S).1.hom = (FullSubbicategory.ι P).map S.hom := by
+  rfl
 
 /-- The ambient map of a forward image is the ambient map of the original slice morphism. -/
 @[simp]
 theorem map_hom {S T : Bicategory.StrictSlice X} (f : S ⟶ T) :
     Bicategory.StrictSlice.Hom.hom ((toAmbient P X).map f).hom =
-      (Bicategory.StrictSlice.Hom.hom f).hom := sorry
+      (Bicategory.StrictSlice.Hom.hom f).hom := by
+  rfl
 
 /-- The ambient cell of a forward image is the ambient cell of the original slice
 `2`-morphism. -/
@@ -81,7 +79,8 @@ theorem map_hom {S T : Bicategory.StrictSlice X} (f : S ⟶ T) :
 theorem map₂_hom
     {S T : Bicategory.StrictSlice X} {f g : S ⟶ T} (eta : f ⟶ g) :
     Bicategory.StrictSlice.Hom₂.hom ((toAmbient P X).map₂ eta).hom =
-      (Bicategory.StrictSlice.Hom₂.hom eta).hom := sorry
+      (Bicategory.StrictSlice.Hom₂.hom eta).hom := by
+  rfl
 
 end toAmbient
 
@@ -108,7 +107,9 @@ def map {S T : (P.strictSlice X.1).FullSubbicategory} (f : S ⟶ T) :
 private theorem homComm
     {S T : (P.strictSlice X.1).FullSubbicategory} (f : S ⟶ T) :
     map f ≫ (obj T).hom =
-      (obj S).hom := sorry
+      (obj S).hom := by
+  apply Bicategory.InducedBicategory.hom_ext
+  exact Bicategory.StrictSlice.Hom.comm f.hom
 
 /-- Repackage an ambient strict-slice morphism as a strict-slice morphism internal to the full
 subbicategory. -/
@@ -131,7 +132,12 @@ private theorem hom₂Comm
     {f g : S ⟶ T} (eta : f ⟶ g) :
     map₂ eta ▷ (obj T).hom ≫
         eqToHom (Bicategory.StrictSlice.Hom.comm (hom g)) =
-      eqToHom (Bicategory.StrictSlice.Hom.comm (hom f)) := sorry
+      eqToHom (Bicategory.StrictSlice.Hom.comm (hom f)) := by
+  apply Bicategory.InducedBicategory.hom₂_ext
+  erw [Bicategory.InducedBicategory.Hom.category_comp_hom,
+    Bicategory.InducedBicategory.eqToHom_hom,
+    Bicategory.InducedBicategory.eqToHom_hom]
+  exact Bicategory.StrictSlice.Hom₂.comm eta.hom
 
 /-- Repackage an ambient strict-slice `2`-morphism as a `2`-morphism internal to the full
 subbicategory. -/
@@ -145,32 +151,37 @@ def hom₂
 domain. -/
 @[simp]
 theorem obj_obj (S : (P.strictSlice X.1).FullSubbicategory) :
-    (obj S).obj.1 = S.1.obj := sorry
+    (obj S).obj.1 = S.1.obj := by
+  rfl
 
 /-- The ambient structural arrow of a repackaged object is the original structural arrow. -/
 @[simp]
 theorem obj_hom (S : (P.strictSlice X.1).FullSubbicategory) :
-    (FullSubbicategory.ι P).map (obj S).hom = S.1.hom := sorry
+    (FullSubbicategory.ι P).map (obj S).hom = S.1.hom := by
+  rfl
 
 /-- The ambient map of a repackaged morphism is the original ambient map. -/
 @[simp]
 theorem map_hom
     {S T : (P.strictSlice X.1).FullSubbicategory} (f : S ⟶ T) :
-    (map f).hom = Bicategory.StrictSlice.Hom.hom f.hom := sorry
+    (map f).hom = Bicategory.StrictSlice.Hom.hom f.hom := by
+  rfl
 
 /-- The ambient cell of a repackaged domain cell is the original ambient cell. -/
 @[simp]
 theorem map₂_hom
     {S T : (P.strictSlice X.1).FullSubbicategory}
     {f g : S ⟶ T} (eta : f ⟶ g) :
-    (map₂ eta).hom = Bicategory.StrictSlice.Hom₂.hom eta.hom := sorry
+    (map₂ eta).hom = Bicategory.StrictSlice.Hom₂.hom eta.hom := by
+  rfl
 
 /-- The ambient map of a repackaged strict-slice morphism is the original ambient map. -/
 @[simp]
 theorem hom_hom
     {S T : (P.strictSlice X.1).FullSubbicategory} (f : S ⟶ T) :
     (Bicategory.StrictSlice.Hom.hom (hom f)).hom =
-      Bicategory.StrictSlice.Hom.hom f.hom := sorry
+      Bicategory.StrictSlice.Hom.hom f.hom := by
+  rfl
 
 /-- The ambient cell of a repackaged `2`-morphism is the original ambient cell. -/
 @[simp]
@@ -178,28 +189,49 @@ theorem hom₂_hom
     {S T : (P.strictSlice X.1).FullSubbicategory}
     {f g : S ⟶ T} (eta : f ⟶ g) :
     (Bicategory.StrictSlice.Hom₂.hom (hom₂ eta)).hom =
-      Bicategory.StrictSlice.Hom₂.hom eta.hom := sorry
+      Bicategory.StrictSlice.Hom₂.hom eta.hom := by
+  rfl
 
 /-- Repackaging preserves identity morphisms strictly. -/
 private theorem homId (S : (P.strictSlice X.1).FullSubbicategory) :
-    hom (𝟙 S) = 𝟙 (obj S) := sorry
+    hom (𝟙 S) = 𝟙 (obj S) := by
+  apply Bicategory.StrictSlice.Hom.ext
+  apply Bicategory.InducedBicategory.hom_ext
+  rfl
 
 /-- Repackaging preserves composition of morphisms strictly. -/
 private theorem homComp
     {R S T : (P.strictSlice X.1).FullSubbicategory}
     (f : R ⟶ S) (g : S ⟶ T) :
-    hom (f ≫ g) = hom f ≫ hom g := sorry
+    hom (f ≫ g) = hom f ≫ hom g := by
+  apply Bicategory.StrictSlice.Hom.ext
+  apply Bicategory.InducedBicategory.hom_ext
+  rfl
 
 /-- Repackaging preserves identity `2`-morphisms. -/
 private theorem hom₂Id
     {S T : (P.strictSlice X.1).FullSubbicategory} (f : S ⟶ T) :
-    hom₂ (𝟙 f) = 𝟙 (hom f) := sorry
+    hom₂ (𝟙 f) = 𝟙 (hom f) := by
+  apply Bicategory.StrictSlice.Hom₂.ext
+  apply Bicategory.InducedBicategory.hom₂_ext
+  rfl
 
 /-- Repackaging preserves vertical composition of `2`-morphisms. -/
 private theorem hom₂Comp
     {S T : (P.strictSlice X.1).FullSubbicategory}
     {f g h : S ⟶ T} (eta : f ⟶ g) (theta : g ⟶ h) :
-    hom₂ (eta ≫ theta) = hom₂ eta ≫ hom₂ theta := sorry
+    hom₂ (eta ≫ theta) = hom₂ eta ≫ hom₂ theta := by
+  apply Bicategory.StrictSlice.Hom₂.ext
+  apply Bicategory.InducedBicategory.hom₂_ext
+  rfl
+
+/-- Equality transport of internal slice morphisms has the expected ambient cell. -/
+private theorem hom₂EqToHom
+    {S T : Bicategory.StrictSlice X} {f g : S ⟶ T} (e : f = g) :
+    Bicategory.StrictSlice.Hom₂.hom (eqToHom e) =
+      eqToHom (congrArg Bicategory.StrictSlice.Hom.hom e) := by
+  subst e
+  rfl
 
 /-- Repackaging is compatible with left whiskering. -/
 private theorem hom₂WhiskerLeft
@@ -207,7 +239,21 @@ private theorem hom₂WhiskerLeft
     (f : R ⟶ S) {g h : S ⟶ T} (eta : g ⟶ h) :
     hom₂ (f ◁ eta) =
       eqToHom (homComp f g) ≫ hom f ◁ hom₂ eta ≫
-        eqToHom (homComp f h).symm := sorry
+        eqToHom (homComp f h).symm := by
+  apply Bicategory.StrictSlice.Hom₂.ext
+  apply Bicategory.InducedBicategory.hom₂_ext
+  erw [Bicategory.StrictSlice.Hom₂.comp_hom,
+    Bicategory.StrictSlice.Hom₂.comp_hom,
+    hom₂EqToHom,
+    hom₂EqToHom,
+    Bicategory.StrictSlice.Hom₂.whiskerLeft_hom]
+  erw [Bicategory.InducedBicategory.Hom.category_comp_hom,
+    Bicategory.InducedBicategory.Hom.category_comp_hom,
+    Bicategory.InducedBicategory.eqToHom_hom,
+    Bicategory.InducedBicategory.eqToHom_hom]
+  change Bicategory.StrictSlice.Hom.hom f.hom ◁ Bicategory.StrictSlice.Hom₂.hom eta.hom =
+    𝟙 _ ≫ (Bicategory.StrictSlice.Hom.hom f.hom ◁ Bicategory.StrictSlice.Hom₂.hom eta.hom) ≫ 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- Repackaging is compatible with right whiskering. -/
 private theorem hom₂WhiskerRight
@@ -215,7 +261,21 @@ private theorem hom₂WhiskerRight
     {f g : R ⟶ S} (eta : f ⟶ g) (h : S ⟶ T) :
     hom₂ (eta ▷ h) =
       eqToHom (homComp f h) ≫ hom₂ eta ▷ hom h ≫
-        eqToHom (homComp g h).symm := sorry
+        eqToHom (homComp g h).symm := by
+  apply Bicategory.StrictSlice.Hom₂.ext
+  apply Bicategory.InducedBicategory.hom₂_ext
+  erw [Bicategory.StrictSlice.Hom₂.comp_hom,
+    Bicategory.StrictSlice.Hom₂.comp_hom,
+    hom₂EqToHom,
+    hom₂EqToHom,
+    Bicategory.StrictSlice.Hom₂.whiskerRight_hom]
+  erw [Bicategory.InducedBicategory.Hom.category_comp_hom,
+    Bicategory.InducedBicategory.Hom.category_comp_hom,
+    Bicategory.InducedBicategory.eqToHom_hom,
+    Bicategory.InducedBicategory.eqToHom_hom]
+  change Bicategory.StrictSlice.Hom₂.hom eta.hom ▷ Bicategory.StrictSlice.Hom.hom h.hom =
+    𝟙 _ ≫ (Bicategory.StrictSlice.Hom₂.hom eta.hom ▷ Bicategory.StrictSlice.Hom.hom h.hom) ≫ 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The strict-pseudofunctor data for ambient-to-internal slice repackaging. -/
 private def preCore (P : ObjectProperty D) (X : P.FullSubbicategory) :
@@ -245,19 +305,22 @@ namespace ofAmbient
 /-- The object action of `ofAmbient` is the explicit repackaging owner. -/
 @[simp]
 theorem obj (S : (P.strictSlice X.1).FullSubbicategory) :
-    (ofAmbient P X).obj S = OfAmbient.obj S := sorry
+    (ofAmbient P X).obj S = OfAmbient.obj S := by
+  rfl
 
 /-- The morphism action of `ofAmbient` is the explicit repackaging owner. -/
 @[simp]
 theorem map {S T : (P.strictSlice X.1).FullSubbicategory} (f : S ⟶ T) :
-    (ofAmbient P X).map f = OfAmbient.hom f := sorry
+    (ofAmbient P X).map f = OfAmbient.hom f := by
+  rfl
 
 /-- The `2`-morphism action of `ofAmbient` is the explicit repackaging owner. -/
 @[simp]
 theorem map₂
     {S T : (P.strictSlice X.1).FullSubbicategory}
     {f g : S ⟶ T} (eta : f ⟶ g) :
-    (ofAmbient P X).map₂ eta = OfAmbient.hom₂ eta := sorry
+    (ofAmbient P X).map₂ eta = OfAmbient.hom₂ eta := by
+  rfl
 
 end ofAmbient
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
@@ -18,6 +12,8 @@ public import ReasLib.CategoryTheory.Fibered.TwoFibreProduct.FullSubbicategory.B
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.LocallyOfFiniteType
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.SpacesOver
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.TwoFibreProduct
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Representable.BaseChange
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Representable.Composition
 
 /-!
 # Algebraic spaces over an algebraic stack, as a cartesian homotopy category
@@ -58,19 +54,26 @@ def id {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X] : SpacesOver X 
 /-- The domain of `id X` is `X`. -/
 theorem id_left {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X] :
     left (id X) = X :=
-  sorry
+  rfl
 
 /-- The structural morphism of `id X` is the identity of `X`. -/
 theorem id_hom {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X] :
     hom (id X) = 𝟙 X :=
-  sorry
+  rfl
 
 /-- The product structural morphism is representable by algebraic spaces. -/
 theorem tensor_representable {S : Scheme.{u}} {X : GroupoidsOver S}
     [AlgebraicStack X] (P Q : SpacesOver X) :
     relativelyRepresentableByAlgebraicSpaces
       (TwoFibreProduct.fst.{u + 1, u, u + 1, u} (hom P) (hom Q) ≫ hom P) :=
-  sorry
+  by
+    have hQ : relativelyRepresentableByAlgebraicSpaces
+        (TwoFibreProduct.fst.{u + 1, u, u + 1, u} (hom P) (hom Q)) :=
+      AlgebraicGeometry.relativelyRepresentableByAlgebraicSpaces.pullback_fst
+        (X := left Q) (Y := X) (Z := left P) (f := hom Q) (g := hom P)
+        (SpacesOver.spec Q).2
+    exact AlgebraicGeometry.relativelyRepresentableByAlgebraicSpaces.comp_mem hQ
+      (SpacesOver.spec P).2
 
 /-- The chosen 2-fibre product of two objects of `SpacesOver X`, as a groupoid
 fibration over `S`. -/
@@ -91,7 +94,7 @@ theorem tensor_left {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     (P Q : SpacesOver X) :
     left (tensor P Q) =
       TwoFibreProduct.apex.{u + 1, u, u + 1, u} (hom P) (hom Q) :=
-  sorry
+  rfl
 
 /-- The structural morphism of `tensor P Q` is the composite of the first
 2-fibre-product projection with `hom P`. -/
@@ -99,7 +102,7 @@ theorem tensor_hom {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     (P Q : SpacesOver X) :
     hom (tensor P Q) =
       TwoFibreProduct.fst.{u + 1, u, u + 1, u} (hom P) (hom Q) ≫ hom P :=
-  sorry
+  rfl
 
 /-- An object of `SpacesOver X` obtained as a binary tensor has algebraic-stack
 domain and a structural morphism representable by algebraic spaces. -/
@@ -107,7 +110,7 @@ theorem tensor_spec {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     (P Q : SpacesOver X) :
     AlgebraicStack (left (tensor P Q)) ∧
       relativelyRepresentableByAlgebraicSpaces (hom (tensor P Q)) :=
-  sorry
+  ⟨inferInstance, tensor_representable P Q⟩
 
 /-- The first projection of the chosen binary product in `SpacesOver X`. -/
 def tensorFst {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
@@ -143,7 +146,9 @@ set_option backward.privateInPublic.warn false
 /-- The pairing comparison is vertical over the common base object. -/
 private theorem Implementation.pairComparison_isHomLift {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     {T P Q : SpacesOver X} (f : T ⟶ P) (g : T ⟶ Q) (a : (left T).total) :
-    X.p.IsHomLift (𝟙 ((left T).p.obj a)) (pairComparison f g a).hom := sorry
+    X.p.IsHomLift (𝟙 ((left T).p.obj a)) (pairComparison f g a).hom := by
+  exact (Bicategory.InducedBicategory.forget.mapFunctor (left T) X).mapIso
+    (facIso f ≪≫ (facIso g).symm) |>.hom.isHomLift' a
 
 /-- The object of the chosen 2-fibre product associated to a pair of 1-morphisms
 of `SpacesOver X` with common source. -/
@@ -162,13 +167,15 @@ def pairObj {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
 private theorem Implementation.pairMap_fst_isHomLift {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     {T P Q : SpacesOver X} (f : T ⟶ P) (g : T ⟶ Q)
     {a b : (left T).total} (φ : a ⟶ b) :
-    (left P).p.IsHomLift ((left T).p.map φ) ((toFunctor (map f)).map φ) := sorry
+    (left P).p.IsHomLift ((left T).p.map φ) ((toFunctor (map f)).map φ) := by
+  infer_instance
 
 /-- The snd pairing component lies over the common base arrow. -/
 private theorem Implementation.pairMap_snd_isHomLift {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     {T P Q : SpacesOver X} (f : T ⟶ P) (g : T ⟶ Q)
     {a b : (left T).total} (φ : a ⟶ b) :
-    (left Q).p.IsHomLift ((left T).p.map φ) ((toFunctor (map g)).map φ) := sorry
+    (left Q).p.IsHomLift ((left T).p.map φ) ((toFunctor (map g)).map φ) := by
+  infer_instance
 
 /-- The pairing components respect the fibre-product comparison. -/
 private theorem Implementation.pairMap_comm {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
@@ -178,7 +185,15 @@ private theorem Implementation.pairMap_comm {S : Scheme.{u}} {X : GroupoidsOver 
       ((toFunctor (hom P)).map ((toFunctor (map f)).map φ))
       (BasedCategory.PseudoPullback.comparison (pairObj f g a))
       (BasedCategory.PseudoPullback.comparison (pairObj f g b))
-      ((toFunctor (hom Q)).map ((toFunctor (map g)).map φ)) := sorry
+      ((toFunctor (hom Q)).map ((toFunctor (map g)).map φ)) := by
+  constructor
+  have ha : BasedCategory.PseudoPullback.comparison (pairObj f g a) =
+      (pairComparison f g a).hom := rfl
+  have hb : BasedCategory.PseudoPullback.comparison (pairObj f g b) =
+      (pairComparison f g b).hom := rfl
+  rw [ha, hb]
+  convert (BasedNatIso.toNatIso ((Bicategory.InducedBicategory.forget.mapFunctor
+    (left T) X).mapIso (facIso f ≪≫ (facIso g).symm))).hom.naturality φ using 1 <;> rfl
 
 /-- The morphism of chosen 2-fibre products associated to a morphism in the
 common source of a pair of 1-morphisms of `SpacesOver X`. -/
@@ -194,13 +209,25 @@ def pairMap {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
 /-- Pairing preserves identity arrows. -/
 private theorem Implementation.pairBasedFunctor_map_id {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     {T P Q : SpacesOver X} (f : T ⟶ P) (g : T ⟶ Q) (a : (left T).total) :
-    pairMap f g (𝟙 a) = 𝟙 (pairObj f g a) := sorry
+    pairMap f g (𝟙 a) = 𝟙 (pairObj f g a) := by
+  apply BasedCategory.PseudoPullback.hom_ext
+  · change (toFunctor (map f)).map (𝟙 a) = 𝟙 _
+    simp
+  · change (toFunctor (map g)).map (𝟙 a) = 𝟙 _
+    simp
 
 /-- Pairing preserves composition. -/
 private theorem Implementation.pairBasedFunctor_map_comp {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     {T P Q : SpacesOver X} (f : T ⟶ P) (g : T ⟶ Q)
     {a b c : (left T).total} (φ : a ⟶ b) (ψ : b ⟶ c) :
-    pairMap f g (φ ≫ ψ) = pairMap f g φ ≫ pairMap f g ψ := sorry
+    pairMap f g (φ ≫ ψ) = pairMap f g φ ≫ pairMap f g ψ := by
+  apply BasedCategory.PseudoPullback.hom_ext
+  · change (toFunctor (map f)).map (φ ≫ ψ) =
+      (toFunctor (map f)).map φ ≫ (toFunctor (map f)).map ψ
+    simp
+  · change (toFunctor (map g)).map (φ ≫ ψ) =
+      (toFunctor (map g)).map φ ≫ (toFunctor (map g)).map ψ
+    simp
 
 /-- Pairing preserves the projection to the base. -/
 private theorem Implementation.pairBasedFunctor_comm {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
@@ -209,7 +236,8 @@ private theorem Implementation.pairBasedFunctor_comm {S : Scheme.{u}} {X : Group
        map := pairMap f g
        map_id := Implementation.pairBasedFunctor_map_id f g
        map_comp := Implementation.pairBasedFunctor_map_comp f g } :
-      (left T).total ⥤ (tensorApex P Q).total) ⋙ (tensorApex P Q).p = (left T).p := sorry
+      (left T).total ⥤ (tensorApex P Q).total) ⋙ (tensorApex P Q).p = (left T).p := by
+  rfl
 
 /-- The based functor into the chosen 2-fibre product induced by a pair of
 1-morphisms of `SpacesOver X` with common source. -/
@@ -243,12 +271,16 @@ private theorem Implementation.pairOver_fst_naturality {S : Scheme.{u}} {X : Gro
     {T P Q : SpacesOver X} (f : T ⟶ P) (g : T ⟶ Q)
     {a b : (left T).total} (φ : a ⟶ b) :
     (toFunctor (pairOver f g ≫ TwoFibreProduct.fst.{u + 1, u, u + 1, u} (hom P) (hom Q))).map φ ≫ (pairOver_fstApp f g b).hom =
-      (pairOver_fstApp f g a).hom ≫ (toFunctor (map f)).map φ := sorry
+      (pairOver_fstApp f g a).hom ≫ (toFunctor (map f)).map φ := by
+  change (toFunctor (map f)).map φ ≫ 𝟙 _ = 𝟙 _ ≫ (toFunctor (map f)).map φ
+  simp
 
 /-- The first-projection comparison is vertical. -/
 private theorem Implementation.pairOver_fst_isHomLift {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     {T P Q : SpacesOver X} (f : T ⟶ P) (g : T ⟶ Q) (a : (left T).total) :
-    (left P).p.IsHomLift (𝟙 ((left T).p.obj a)) (pairOver_fstApp f g a).hom := sorry
+    (left P).p.IsHomLift (𝟙 ((left T).p.obj a)) (pairOver_fstApp f g a).hom := by
+  change (left P).p.IsHomLift _ (𝟙 _)
+  exact IsHomLift.id ((toBasedFunctor (map f)).w_obj a)
 
 /-- The first projection of `pairOver f g` recovers `map f`. -/
 def pairOver_fstIso {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]

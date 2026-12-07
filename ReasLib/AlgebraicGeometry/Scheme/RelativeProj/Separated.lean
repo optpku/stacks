@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
@@ -41,7 +35,6 @@ theorem isSeparated
     {hModel : ∀ U : S.affineOpens,
       AffineOpenSectionProj.IsAffineOpenSectionModel
         (sectionGrading U) 𝒜 U (model U)}
-    {P : ∀ U : S.affineOpens, ProjTwistPresentation (sectionGrading U)}
     {sectionRestrict : ∀ ⦃U U' : S.affineOpens⦄,
       (U : S.Opens) ≤ (U' : S.Opens) → sectionGrading U' →+*ᵍ sectionGrading U}
     {sectionRestrict_spec :
@@ -51,7 +44,7 @@ theorem isSeparated
             ((((𝒜 (Int.ofNat d)).val.map (CategoryTheory.homOfLE h).op).hom)
               ((model U' d).symm x)) =
           (sectionRestrict h).gradedAddHom d x}
-    (R : RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel P
+    (R : RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel
       sectionRestrict sectionRestrict_spec) :
     IsSeparated (Scheme.relativeProjπ R) := sorry
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.IntervalSplit.Injective
@@ -20,7 +14,7 @@ canonical filtration has stage `F^p` equal to the tail biproduct on indices `n â
 precisely the formal version of the presentation in the source.
 -/
 
-namespace CategoryTheory.FilteredObject.IntervalSplit
+namespace CategoryTheory.DecreasingFilteredObject.IntervalSplit
 
 /- Lemma 13.26.2 (`05TP`): a finite filtered object is filtered injective if and only if it has
 an injective interval presentation. -/
@@ -34,8 +28,8 @@ isomorphism occurring in the statement. -/
 injective. -/
 #check @Stage.injective
 
-/- Componentwise injectivity equips the canonical interval-split object with filtered
-injectivity. -/
-#check @FilteredInjective.of_components
+/- The canonical interval-split instance equips the object with filtered injectivity when its
+components are injective. -/
+#check @filteredInjective
 
-end CategoryTheory.FilteredObject.IntervalSplit
+end CategoryTheory.DecreasingFilteredObject.IntervalSplit

@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap52.Situation_52_16_1
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Coherent.Quasicoherent
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Pullback.Restriction
 public import Mathlib.RingTheory.Length
 
 @[expose] public section
@@ -169,8 +164,9 @@ theorem source_spec (T : CoherentTriple S) :
     T.F.IsCoherent ∧ ∀ V,
       Function.Injective (T.F.smul (S.elementOnUSection V)).hom := sorry
 
-/-- A choice `(F', α', α₀')` supplied by Lemma 52.25.1. It extends `F` to `X`,
-identifies the restriction with `F`, and compares its closed-fiber pullback with `F₀`. -/
+/-- A choice `(F', α', α₀')` supplied by Lemma 52.25.1. It extends `F` to `X` with
+`f` acting injectively, identifies the restriction with `F`, and compares its
+closed-fiber pullback with `F₀`. -/
 structure Comparison.{w} {A : Type w}
     [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
     {S : CoherentTripleSetup A} (T : CoherentTriple S) where
@@ -178,44 +174,41 @@ structure Comparison.{w} {A : Type w}
   F' : S.algebraization.X.Modules
   /-- Coherence of `F'`. -/
   coherent_F' : F'.IsCoherent
+  /-- Multiplication by `f` is injective on every open of `F'`. -/
+  mul_f_injective : ∀ (V : S.algebraization.X.Opens), Function.Injective
+    (F'.smul (S.algebraization.X.presheaf.map V.leTop.op
+      ((Scheme.ΓSpecIso (CommRingCat.of A)).inv S.f))).hom
   /-- The actual restriction isomorphism `α' : F'|_U ≅ F`. -/
   α' : F'.restrict S.algebraization.U.ι ≅ T.F
   /-- The comparison map `α₀' : F'/fF' ⟶ F₀` on the closed fiber. -/
   α₀' : (Scheme.Modules.pullback S.algebraization.y).obj F' ⟶ T.F₀
-  /-- The base-change identification used to compare the two restrictions to `U₀`. -/
-  baseChange :
-    (Scheme.Modules.pullback S.closedFiberOnU).obj
-        (F'.restrict S.algebraization.U.ι) ≅
-      ((Scheme.Modules.pullback S.algebraization.y).obj F').restrict
-        S.algebraization.U₀.ι
-  /-- The equality `α ∘ (α' mod f) = α₀'|_{U₀}` under `baseChange`. -/
+  /-- The equality `α ∘ (α' mod f) = α₀'|_{U₀}` under the canonical
+  pullback--restriction identification. -/
   compatible :
     (Scheme.Modules.pullback S.closedFiberOnU).map α'.hom ≫ T.α.hom =
-      baseChange.hom ≫
+      (Scheme.Modules.pullbackRestrictIso S.algebraization.y S.algebraization.U F').hom ≫
         (Scheme.Modules.restrictFunctor S.algebraization.U₀.ι).map α₀'
 
 namespace Comparison
 
-/-- Construct comparison data from a coherent extension, restriction isomorphism,
-closed-fiber map, and compatibility square. -/
+/-- Construct comparison data from a coherent extension on which `f` acts injectively,
+a restriction isomorphism, a closed-fiber map, and a compatibility square. -/
 def ofRestrictionData (T : CoherentTriple S) (F' : S.algebraization.X.Modules)
     (coherent_F' : F'.IsCoherent)
+    (mul_f_injective : ∀ (V : S.algebraization.X.Opens), Function.Injective
+      (F'.smul (S.algebraization.X.presheaf.map V.leTop.op
+        ((Scheme.ΓSpecIso (CommRingCat.of A)).inv S.f))).hom)
     (α' : F'.restrict S.algebraization.U.ι ≅ T.F)
     (α₀' : (Scheme.Modules.pullback S.algebraization.y).obj F' ⟶ T.F₀)
-    (baseChange :
-      (Scheme.Modules.pullback S.closedFiberOnU).obj
-          (F'.restrict S.algebraization.U.ι) ≅
-        ((Scheme.Modules.pullback S.algebraization.y).obj F').restrict
-          S.algebraization.U₀.ι)
     (compatible :
       (Scheme.Modules.pullback S.closedFiberOnU).map α'.hom ≫ T.α.hom =
-        baseChange.hom ≫
+        (Scheme.Modules.pullbackRestrictIso S.algebraization.y S.algebraization.U F').hom ≫
           (Scheme.Modules.restrictFunctor S.algebraization.U₀.ι).map α₀') : T.Comparison :=
   { F' := F'
     coherent_F' := coherent_F'
+    mul_f_injective := mul_f_injective
     α' := α'
     α₀' := α₀'
-    baseChange := baseChange
     compatible := compatible }
 
 /-- The `A`-linear map on global sections underlying `α₀'`. -/
@@ -230,7 +223,7 @@ variable {T : CoherentTriple S}
 theorem source_spec (C : Comparison T) :
     C.F'.IsCoherent ∧
       (Scheme.Modules.pullback S.closedFiberOnU).map C.α'.hom ≫ T.α.hom =
-        C.baseChange.hom ≫
+        (Scheme.Modules.pullbackRestrictIso S.algebraization.y S.algebraization.U C.F').hom ≫
           (Scheme.Modules.restrictFunctor S.algebraization.U₀.ι).map C.α₀' := sorry
 
 /-- The kernel of `α₀'` on global sections has finite `A`-length. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Bounded.Fixed.Termwise.Plus
@@ -39,24 +33,30 @@ def forgetBound (R : StrictlyGE.TermsIn.QuasiIsoTo P a K) :
 /-- Forgetting the cutoff retains the bundled termwise model. -/
 @[simp]
 theorem forgetBound_model (R : StrictlyGE.TermsIn.QuasiIsoTo P a K) :
-    R.forgetBound.model = (StrictlyGE.TermsIn.forgetBound P a).obj R.model := sorry
+    R.forgetBound.model = (StrictlyGE.TermsIn.forgetBound P a).obj R.model := rfl
 
 /-- Forgetting the cutoff retains the underlying resolving complex. -/
 @[simp]
 theorem forgetBound_complex (R : StrictlyGE.TermsIn.QuasiIsoTo P a K) :
-    (R.forgetBound : CochainComplex A ℤ) = R.complex := sorry
+    (R.forgetBound : CochainComplex A ℤ) = R.complex := by
+  exact StrictlyGE.TermsIn.forgetBound_obj P a R.model
 
 /-- Forgetting the cutoff retains the comparison map. -/
 @[simp]
 theorem forgetBound_comparison (R : StrictlyGE.TermsIn.QuasiIsoTo P a K) :
-    R.forgetBound.comparison = R.comparison := sorry
+    R.forgetBound.comparison = R.comparison := rfl
 
 /-- The forgotten model map satisfies the right-resolution comparison square. -/
 theorem forgetBound_hom_comm {R S : StrictlyGE.TermsIn.QuasiIsoTo P a K}
     (f : R ⟶ S) :
     R.forgetBound.comparison ≫
         (Plus.TermsIn.ι P).map ((StrictlyGE.TermsIn.forgetBound P a).map f.f) =
-      S.forgetBound.comparison := sorry
+      S.forgetBound.comparison := by
+  convert (StrictlyGE.TermsIn.QuasiIsoTo.comparison_naturality f) using 1
+  · simp [StrictlyGE.TermsIn.forgetBound_obj]
+  · apply heq_of_eq
+    congr 1
+  · rfl
 
 /-- Forget a fixed-bound morphism while retaining its underlying model map. -/
 def forgetBoundHom {R S : StrictlyGE.TermsIn.QuasiIsoTo P a K} (f : R ⟶ S) :
@@ -67,13 +67,17 @@ def forgetBoundHom {R S : StrictlyGE.TermsIn.QuasiIsoTo P a K} (f : R ⟶ S) :
 /-- Forgetting the identity fixed-bound morphism gives the identity. -/
 @[simp]
 theorem forgetBoundHom_id (R : StrictlyGE.TermsIn.QuasiIsoTo P a K) :
-    forgetBoundHom (𝟙 R) = 𝟙 R.forgetBound := sorry
+    forgetBoundHom (𝟙 R) = 𝟙 R.forgetBound := by
+  apply Plus.TermsIn.QuasiIsoTo.hom_ext
+  simp [forgetBoundHom]
 
 /-- Forgetting a composite fixed-bound morphism is composition of the forgotten maps. -/
 @[simp]
 theorem forgetBoundHom_comp {R S T : StrictlyGE.TermsIn.QuasiIsoTo P a K}
     (f : R ⟶ S) (g : S ⟶ T) :
-    forgetBoundHom (f ≫ g) = forgetBoundHom f ≫ forgetBoundHom g := sorry
+    forgetBoundHom (f ≫ g) = forgetBoundHom f ≫ forgetBoundHom g := by
+  apply Plus.TermsIn.QuasiIsoTo.hom_ext
+  simp [forgetBoundHom]
 
 /-- Functorially forget the specified lower cutoff of fixed-bound right resolutions. -/
 @[stacks 05T6 "functorial cutoff-forgetting for bounded-below resolutions"]
@@ -88,7 +92,7 @@ def forgetBoundFunctor (P : ObjectProperty A) (a : ℤ) (K : CochainComplex A �
 @[simp]
 theorem forgetBoundFunctor_obj (P : ObjectProperty A) (a : ℤ)
     (K : CochainComplex A ℤ) (R : StrictlyGE.TermsIn.QuasiIsoTo P a K) :
-    (forgetBoundFunctor P a K).obj R = R.forgetBound := sorry
+    (forgetBoundFunctor P a K).obj R = R.forgetBound := rfl
 
 /-- The cutoff-forgetting functor retains the underlying model map. -/
 @[simp]
@@ -96,7 +100,7 @@ theorem forgetBoundFunctor_map_f (P : ObjectProperty A) (a : ℤ)
     (K : CochainComplex A ℤ) {R S : StrictlyGE.TermsIn.QuasiIsoTo P a K}
     (f : R ⟶ S) :
     ((forgetBoundFunctor P a K).map f).f =
-      (StrictlyGE.TermsIn.forgetBound P a).map f.f := sorry
+      (StrictlyGE.TermsIn.forgetBound P a).map f.f := rfl
 
 end CochainComplex.StrictlyGE.TermsIn.QuasiIsoTo
 
@@ -118,19 +122,20 @@ def withBound (R : Plus.TermsIn.QuasiIsoTo P K) (a : ℤ)
 @[simp]
 theorem withBound_complex (R : Plus.TermsIn.QuasiIsoTo P K) (a : ℤ)
     (h : R.complex.IsStrictlyGE a) :
-    (R.withBound a h : CochainComplex A ℤ) = R.complex := sorry
+    (R.withBound a h : CochainComplex A ℤ) = R.complex := rfl
 
 /-- Refining by a cutoff retains the comparison map. -/
 @[simp]
 theorem withBound_comparison (R : Plus.TermsIn.QuasiIsoTo P K) (a : ℤ)
     (h : R.complex.IsStrictlyGE a) :
-    (R.withBound a h).comparison = R.comparison := sorry
+    (R.withBound a h).comparison = R.comparison := rfl
 
 /-- Forgetting an explicitly supplied cutoff recovers the variable-bound resolution. -/
 @[simp]
 theorem forgetBound_withBound (R : Plus.TermsIn.QuasiIsoTo P K) (a : ℤ)
     (h : R.complex.IsStrictlyGE a) :
-    (R.withBound a h).forgetBound = R := sorry
+    (R.withBound a h).forgetBound = R := by
+  rfl
 
 end CochainComplex.Plus.TermsIn.QuasiIsoTo
 

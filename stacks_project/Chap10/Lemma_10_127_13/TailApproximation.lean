@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Algebra.TensorProduct.RightAlgebra
 public import stacks_project.Chap10.Lemma_10_127_11_Pre.ApproximationBridge
 public import stacks_project.Chap10.Lemma_10_127_11
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.Tactic.CrossRefAttribute
 
 @[expose] public section
@@ -38,10 +33,9 @@ Domain sampling:
   colimit variants elsewhere in the chapter extend their ring-approximation owners.
 * Layer targeted here: `source-facing` owner built over the chapter's `core/canonical`
   approximation owner `DirectedLocalHomApproximation f`.
-* Primitive vs. derived: the source-facing primitive data are the stage modules `M_λ`, their
-  finite `S_λ`-module structures, and the canonical transition/final base-change linear
-  equivalences. Prime-localization transitions and the induced `R_λ`-module structures are
-  derived from the inherited ring-approximation owner.
+* Primitive vs. derived: the stage modules, their transition maps, and their compatible maps
+  to `M` are primitive. Base-change specifications refer to these actual maps; the linear
+  equivalences and the module-colimit property are derived from them.
 -/
 
 variable (f : R →+* S) [IsLocalHom f]
@@ -61,16 +55,58 @@ structure DirectedLocalHomApproximation.Module
   moduleStageAddCommGroup : ∀ i, AddCommGroup (moduleStage i)
   moduleStageModule : ∀ i, _root_.Module (SStage i) (moduleStage i)
   moduleStageFinite : ∀ i, _root_.Module.Finite (SStage i) (moduleStage i)
-  transitionBaseChange :
+  /-- Module transitions, with scalars restricted along the target-ring transition. -/
+  moduleMap :
+    ∀ {i j : Λ} (h : i ≤ j),
+      let _ : _root_.Module (SStage i) (moduleStage j) :=
+        _root_.Module.compHom (moduleStage j) (targetMap i j h)
+      moduleStage i →ₗ[SStage i] moduleStage j
+  moduleMap_id : ∀ i (m : moduleStage i), moduleMap le_rfl m = m
+  moduleMap_comp :
+    ∀ {i j k : Λ} (hij : i ≤ j) (hjk : j ≤ k) (m : moduleStage i),
+      moduleMap hjk (moduleMap hij m) = moduleMap (hij.trans hjk) m
+  /-- The cocone to the specified limiting module, with its specified scalar action. -/
+  moduleToLimit :
+    ∀ i : Λ,
+      let _ : _root_.Module (SStage i) M :=
+        _root_.Module.compHom M
+          (DirectedLocalHomApproximation.targetStageToLimitHom
+            toDirectedLocalHomApproximation i)
+      moduleStage i →ₗ[SStage i] M
+  moduleToLimit_comp :
+    ∀ {i j : Λ} (h : i ≤ j) (m : moduleStage i),
+      moduleToLimit j (moduleMap h m) = moduleToLimit i m
+  /-- It is the actual transition map that induces the base-change isomorphism. -/
+  transitionBaseChange_spec :
     ∀ {i j : Λ} (h : i ≤ j),
       let _ : Algebra (SStage i) (SStage j) := (targetMap i j h).toAlgebra
-      SStage j ⊗[SStage i] moduleStage i ≃ₗ[SStage j] moduleStage j
-  finalBaseChange :
+      let _ : _root_.Module (SStage i) (moduleStage j) :=
+        _root_.Module.compHom (moduleStage j) (targetMap i j h)
+      let _ : IsScalarTower (SStage i) (SStage j) (moduleStage j) :=
+        RestrictScalars.isScalarTower (SStage i) (SStage j) (moduleStage j)
+      IsBaseChange (SStage j) (moduleMap h)
+  /-- Every element of the specified limit is represented by a stage element. -/
+  moduleToLimit_surjective : ∀ (m : M), ∃ i : Λ, ∃ x : moduleStage i,
+    moduleToLimit i x = m
+  /-- Equality in the specified limit is detected after passing to one later stage. -/
+  moduleToLimit_injective :
+    ∀ {i j : Λ} (x : moduleStage i) (y : moduleStage j),
+      moduleToLimit i x = moduleToLimit j y →
+        ∃ k : Λ, ∃ hik : i ≤ k, ∃ hjk : j ≤ k,
+          moduleMap hik x = moduleMap hjk y
+  /-- The limiting module is also the base change of each stage cocone map. -/
+  finalBaseChange_spec :
     ∀ i : Λ,
       let _ : Algebra (SStage i) S :=
         (DirectedLocalHomApproximation.targetStageToLimitHom
           toDirectedLocalHomApproximation i).toAlgebra
-      S ⊗[SStage i] moduleStage i ≃ₗ[S] M
+      let _ : _root_.Module (SStage i) M :=
+        _root_.Module.compHom M
+          (DirectedLocalHomApproximation.targetStageToLimitHom
+            toDirectedLocalHomApproximation i)
+      let _ : IsScalarTower (SStage i) S M :=
+        RestrictScalars.isScalarTower (SStage i) S M
+      IsBaseChange S (moduleToLimit i)
 
 attribute [instance]
   DirectedLocalHomApproximation.Module.moduleStageAddCommGroup
@@ -80,6 +116,71 @@ attribute [instance]
   DirectedLocalHomApproximation.Module.moduleStageFinite
 
 namespace DirectedLocalHomApproximation.Module
+
+variable {f}
+
+/-- The canonical base-change equivalence induced by the module transition. -/
+noncomputable def transitionBaseChange
+    (A : DirectedLocalHomApproximation.Module f M) {i j : A.Λ} (h : i ≤ j) :
+    let _ : Algebra (A.SStage i) (A.SStage j) := (A.targetMap i j h).toAlgebra
+    A.SStage j ⊗[A.SStage i] A.moduleStage i ≃ₗ[A.SStage j] A.moduleStage j :=
+  let _ : Algebra (A.SStage i) (A.SStage j) := (A.targetMap i j h).toAlgebra
+  let _ : _root_.Module (A.SStage i) (A.moduleStage j) :=
+    _root_.Module.compHom (A.moduleStage j) (A.targetMap i j h)
+  let _ : IsScalarTower (A.SStage i) (A.SStage j) (A.moduleStage j) :=
+    RestrictScalars.isScalarTower (A.SStage i) (A.SStage j) (A.moduleStage j)
+  (A.transitionBaseChange_spec h).equiv
+
+/-- The canonical base-change equivalence induced by the specified cocone map. -/
+noncomputable def finalBaseChange
+    (A : DirectedLocalHomApproximation.Module f M) (i : A.Λ) :
+    let _ : Algebra (A.SStage i) S :=
+      (DirectedLocalHomApproximation.targetStageToLimitHom
+        A.toDirectedLocalHomApproximation i).toAlgebra
+    S ⊗[A.SStage i] A.moduleStage i ≃ₗ[S] M :=
+  let _ : Algebra (A.SStage i) S :=
+    (DirectedLocalHomApproximation.targetStageToLimitHom
+      A.toDirectedLocalHomApproximation i).toAlgebra
+  let _ : _root_.Module (A.SStage i) M :=
+    _root_.Module.compHom M (A.targetStageToLimitHom i)
+  let _ : IsScalarTower (A.SStage i) S M :=
+    RestrictScalars.isScalarTower (A.SStage i) S M
+  (A.finalBaseChange_spec i).equiv
+
+@[simp] theorem transitionBaseChange_tmul
+    (A : DirectedLocalHomApproximation.Module f M) {i j : A.Λ} (h : i ≤ j)
+    (s : A.SStage j) (m : A.moduleStage i) :
+    let _ : Algebra (A.SStage i) (A.SStage j) := (A.targetMap i j h).toAlgebra
+    DirectedLocalHomApproximation.Module.transitionBaseChange A h
+      (s ⊗ₜ[A.SStage i] m) = s • A.moduleMap h m := rfl
+
+@[simp] theorem finalBaseChange_tmul
+    (A : DirectedLocalHomApproximation.Module f M) (i : A.Λ)
+    (s : S) (m : A.moduleStage i) :
+    let _ : Algebra (A.SStage i) S := (A.targetStageToLimitHom i).toAlgebra
+    DirectedLocalHomApproximation.Module.finalBaseChange A i
+      (s ⊗ₜ[A.SStage i] m) = s • A.moduleToLimit i m := rfl
+
+@[simp] theorem transitionBaseChange_one_tmul
+    (A : DirectedLocalHomApproximation.Module f M) {i j : A.Λ} (h : i ≤ j)
+    (m : A.moduleStage i) :
+    let _ : Algebra (A.SStage i) (A.SStage j) := (A.targetMap i j h).toAlgebra
+    DirectedLocalHomApproximation.Module.transitionBaseChange A h
+      (1 ⊗ₜ[A.SStage i] m) = A.moduleMap h m := by
+  simp
+
+@[simp] theorem finalBaseChange_one_tmul
+    (A : DirectedLocalHomApproximation.Module f M) (i : A.Λ) (m : A.moduleStage i) :
+    let _ : Algebra (A.SStage i) S := (A.targetStageToLimitHom i).toAlgebra
+    DirectedLocalHomApproximation.Module.finalBaseChange A i
+      (1 ⊗ₜ[A.SStage i] m) = A.moduleToLimit i m := by
+  simp
+
+/-- The stored transitions form a directed system on the underlying additive groups. -/
+instance moduleDirectedSystem (A : DirectedLocalHomApproximation.Module f M) :
+    DirectedSystem A.moduleStage (fun i j h ↦ A.moduleMap h) where
+  map_self := A.moduleMap_id
+  map_map := fun _ _ _ hij hjk m ↦ A.moduleMap_comp hij hjk m
 
 /-- The source-stage module action is obtained by restricting the target-stage
     action along the stage map. -/

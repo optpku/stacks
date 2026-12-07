@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pushforward
@@ -98,7 +92,14 @@ noncomputable abbrev Map.sequenceMap {f : X ⟶ Y}
 @[ext, stacks 0FLL "extensionality of derived-pushforward realization maps"]
 theorem Map.ext {f : X ⟶ Y} {K L : FilteredComplex X.Modules} {g : K ⟶ L}
     {S : Realization f K} {T : Realization f L} {m n : Map f g S T}
-    (h : m.resolutionMap.hom = n.resolutionMap.hom) : m = n := sorry
+    (h : m.resolutionMap.hom = n.resolutionMap.hom) : m = n := by
+  rcases m with ⟨⟨r, hr⟩, c, a⟩
+  rcases n with ⟨⟨r', hr'⟩, c', a'⟩
+  change r = r' at h
+  cases h
+  have ha : a = a' := Subsingleton.elim _ _
+  cases ha
+  rfl
 
 /-- The identity map of a filtered derived-pushforward realization. -/
 @[stacks 0FLL "identity map of a filtered derived-pushforward spectral sequence"]
@@ -110,13 +111,14 @@ noncomputable abbrev Map.id {f : X ⟶ Y} {K : FilteredComplex X.Modules}
 identity. -/
 @[simp, stacks 0FLL "identity map of a filtered derived-pushforward spectral sequence"]
 theorem Map.id_filteredMap {f : X ⟶ Y} {K : FilteredComplex X.Modules}
-    (S : Realization f K) : (Map.id S).filteredMap = 𝟙 S.filtered := sorry
+    (S : Realization f K) : (Map.id S).filteredMap = 𝟙 S.filtered := by
+  exact (RightDerived.filteredFunctor (pushforward f)).map_id S.resolution.complex
 
 /-- The spectral-sequence component of the identity derived-pushforward realization map is the
 identity. -/
 @[simp, stacks 0FLL "identity map of a filtered derived-pushforward spectral sequence"]
 theorem Map.id_sequenceMap {f : X ⟶ Y} {K : FilteredComplex X.Modules}
-    (S : Realization f K) : (Map.id S).sequenceMap = 𝟙 S.sequence := sorry
+    (S : Realization f K) : (Map.id S).sequenceMap = 𝟙 S.sequence := rfl
 
 /-- The composite of maps of filtered derived-pushforward realizations. -/
 @[stacks 0FLL "composition of maps of filtered derived-pushforward spectral sequences"]
@@ -133,7 +135,9 @@ theorem Map.comp_filteredMap {f : X ⟶ Y}
     {K L M : FilteredComplex X.Modules} {g : K ⟶ L} {h : L ⟶ M}
     {S : Realization f K} {T : Realization f L} {U : Realization f M}
     (m : Map f g S T) (n : Map f h T U) :
-    (Map.comp m n).filteredMap = m.filteredMap ≫ n.filteredMap := sorry
+    (Map.comp m n).filteredMap = m.filteredMap ≫ n.filteredMap := by
+  exact (RightDerived.filteredFunctor (pushforward f)).map_comp
+    m.resolutionMap.hom n.resolutionMap.hom
 
 /-- The spectral-sequence component of a composite derived-pushforward realization map is the
 composite map. -/
@@ -142,7 +146,7 @@ theorem Map.comp_sequenceMap {f : X ⟶ Y}
     {K L M : FilteredComplex X.Modules} {g : K ⟶ L} {h : L ⟶ M}
     {S : Realization f K} {T : Realization f L} {U : Realization f M}
     (m : Map f g S T) (n : Map f h T U) :
-    (Map.comp m n).sequenceMap = m.sequenceMap ≫ n.sequenceMap := sorry
+    (Map.comp m n).sequenceMap = m.sequenceMap ≫ n.sequenceMap := rfl
 
 /-- Reindex a map of filtered derived-pushforward realizations along an equality of filtered
 complex morphisms. -/
@@ -160,7 +164,7 @@ theorem Map.reindex_filteredMap {f : X ⟶ Y}
     {K L : FilteredComplex X.Modules} {g h : K ⟶ L}
     {S : Realization f K} {T : Realization f L}
     (e : g = h) (m : Map f g S T) :
-    (Map.reindex e m).filteredMap = m.filteredMap := sorry
+    (Map.reindex e m).filteredMap = m.filteredMap := rfl
 
 /-- Reindexing preserves the spectral-sequence component of a derived-pushforward realization
 map. -/
@@ -169,14 +173,14 @@ theorem Map.reindex_sequenceMap {f : X ⟶ Y}
     {K L : FilteredComplex X.Modules} {g h : K ⟶ L}
     {S : Realization f K} {T : Realization f L}
     (e : g = h) (m : Map f g S T) :
-    (Map.reindex e m).sequenceMap = m.sequenceMap := sorry
+    (Map.reindex e m).sequenceMap = m.sequenceMap := rfl
 
 /-- Reindexing a derived-pushforward realization map along reflexivity leaves it unchanged. -/
 @[simp, stacks 0FLL "reindexing maps of filtered derived-pushforward spectral sequences"]
 theorem Map.reindex_rfl {f : X ⟶ Y}
     {K L : FilteredComplex X.Modules} {g : K ⟶ L}
     {S : Realization f K} {T : Realization f L} (m : Map f g S T) :
-    Map.reindex rfl m = m := sorry
+    Map.reindex rfl m = m := rfl
 
 /-- The identity derived-pushforward realization map is a left identity after reindexing the
 filtered-complex morphism. -/
@@ -184,7 +188,8 @@ filtered-complex morphism. -/
 theorem Map.id_comp {f : X ⟶ Y}
     {K L : FilteredComplex X.Modules} {g : K ⟶ L}
     {S : Realization f K} {T : Realization f L} (m : Map f g S T) :
-    Map.reindex (Category.id_comp g) (Map.comp (Map.id S) m) = m := sorry
+    Map.reindex (Category.id_comp g) (Map.comp (Map.id S) m) = m := by
+  exact RightDerived.SpectralSequence.Realization.Map.id_comp (pushforward f) m
 
 /-- The identity derived-pushforward realization map is a right identity after reindexing the
 filtered-complex morphism. -/
@@ -192,7 +197,8 @@ filtered-complex morphism. -/
 theorem Map.comp_id {f : X ⟶ Y}
     {K L : FilteredComplex X.Modules} {g : K ⟶ L}
     {S : Realization f K} {T : Realization f L} (m : Map f g S T) :
-    Map.reindex (Category.comp_id g) (Map.comp m (Map.id T)) = m := sorry
+    Map.reindex (Category.comp_id g) (Map.comp m (Map.id T)) = m := by
+  exact RightDerived.SpectralSequence.Realization.Map.comp_id (pushforward f) m
 
 /-- Composition of derived-pushforward realization maps is associative after reindexing the
 filtered-complex morphism. -/
@@ -204,7 +210,8 @@ theorem Map.assoc {f : X ⟶ Y}
     {U : Realization f M} {V : Realization f N}
     (m : Map f g S T) (n : Map f h T U) (k : Map f i U V) :
     Map.reindex (Category.assoc g h i) (Map.comp (Map.comp m n) k) =
-      Map.comp m (Map.comp n k) := sorry
+      Map.comp m (Map.comp n k) := by
+  exact RightDerived.SpectralSequence.Realization.Map.assoc (pushforward f) m n k
 
 /-- The first page of a filtered derived-pushforward realization is the derived pushforward
 cohomology of its graded pieces. -/
@@ -232,7 +239,15 @@ theorem Map.pageOne_hom {f : X ⟶ Y}
     (m.sequenceMap.hom 1).f (p, q) ≫ (T.pageOneIso p q).hom =
       (S.pageOneIso p q).hom ≫
         moduleDerivedPushforward.cochainCohomologyMap f
-          (FilteredComplex.gradedPieceMap g p) (p + q) := sorry
+          (FilteredComplex.gradedPieceMap g p) (p + q) := by
+  change (m.sequenceMap.hom 1).f (p, q) ≫
+      ((T.association.pageOneIso p q).hom ≫
+        (T.comparison.gradedPieceIso p (p + q)).hom) =
+    ((S.association.pageOneIso p q).hom ≫
+      (S.comparison.gradedPieceIso p (p + q)).hom) ≫ _
+  rw [← Category.assoc, m.associationMap.pageOne_naturality,
+    Category.assoc, (m.comparisonCompatible.gradedPieceSq p (p + q)).w,
+    ← Category.assoc]
 
 /-- Naturality of the derived-pushforward abutment comparison. -/
 @[stacks 0FLL "naturality of the derived-pushforward abutment"]
@@ -243,18 +258,29 @@ theorem Map.target_hom {f : X ⟶ Y}
         (T.targetIso n).hom =
       (S.targetIso n).hom ≫
         moduleDerivedPushforward.cochainCohomologyMap f
-          (FilteredComplex.underlyingMap g) n := sorry
+          (FilteredComplex.underlyingMap g) n := by
+  exact (m.comparisonCompatible.underlyingSq n).w
 
 /-- Every filtered complex admits a derived-pushforward spectral-sequence realization. -/
 @[stacks 0FLL]
 theorem nonempty (f : X ⟶ Y) (K : FilteredComplex X.Modules) :
-    Nonempty (Realization f K) := sorry
+    Nonempty (Realization f K) := by
+  exact RightDerived.SpectralSequence.Realization.nonempty (pushforward f) K
 
 /-- A map of filtered complexes admits compatible derived-pushforward spectral-sequence
 realizations. -/
 @[stacks 0FLL "functoriality"]
 theorem existsMap (f : X ⟶ Y) {K L : FilteredComplex X.Modules} (g : K ⟶ L) :
-    ∃ (S : Realization f K) (T : Realization f L), Nonempty (Map f g S T) := sorry
+    ∃ (S : Realization f K) (T : Realization f L), Nonempty (Map f g S T) := by
+  obtain ⟨R, R', ⟨m⟩⟩ := KInjectiveResolution.existsMap g
+  obtain ⟨E⟩ := FilteredComplex.AssociatedSpectralSequence.nonempty
+    (RightDerived.model (pushforward f) R)
+  obtain ⟨E'⟩ := FilteredComplex.AssociatedSpectralSequence.nonempty
+    (RightDerived.model (pushforward f) R')
+  exact ⟨RightDerived.SpectralSequence.Realization.ofCanonicalResolution (pushforward f) R E,
+    RightDerived.SpectralSequence.Realization.ofCanonicalResolution (pushforward f) R' E',
+    RightDerived.SpectralSequence.Realization.Map.nonemptyOfResolutionMap
+      (pushforward f) _ _ m⟩
 
 /-- Eventual stage vanishing and stabilization make a derived-pushforward realization bounded. -/
 @[stacks 0FLL "boundedness of the filtered derived-pushforward spectral sequence"]
@@ -269,7 +295,9 @@ filtrations finite. -/
 theorem finite {f : X ⟶ Y} {K : FilteredComplex X.Modules}
     (S : Realization f K) (hvanish : StageCohomology.eventuallyVanishesAbove f K)
     (hstabilize : StageCohomology.eventuallyStabilizesBelow f K) :
-    FilteredComplex.Cohomology.Filtration.IsFinite S.filtered := sorry
+    FilteredComplex.Cohomology.Filtration.IsFinite S.filtered := by
+  exact RightDerived.SpectralSequence.Realization.finite (pushforward f)
+    S hvanish hstabilize
 
 /-- Eventual stage vanishing and stabilization imply convergence to derived pushforward
 cohomology. -/
@@ -277,7 +305,9 @@ cohomology. -/
 theorem converges {f : X ⟶ Y} {K : FilteredComplex X.Modules}
     (S : Realization f K) (hvanish : StageCohomology.eventuallyVanishesAbove f K)
     (hstabilize : StageCohomology.eventuallyStabilizesBelow f K) :
-    FilteredComplex.Cohomology.Convergence.Converges S.filtered S.sequence := sorry
+    FilteredComplex.Cohomology.Convergence.Converges S.filtered S.sequence := by
+  exact RightDerived.SpectralSequence.Realization.converges (pushforward f)
+    S hvanish hstabilize
 
 end Realization
 

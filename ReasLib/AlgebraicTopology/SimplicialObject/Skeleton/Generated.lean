@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
@@ -48,12 +42,15 @@ noncomputable def generators (n : ℕ) (Delta : SimplexCategory) : Finset (Gener
 /-- Every bounded-degree generator belongs to `generators`. -/
 @[simp, stacks 017Y "bounded-degree generator membership"]
 theorem mem_generators {n : ℕ} {Delta : SimplexCategory} (p : Generator n Delta) :
-    p ∈ generators n Delta := sorry
+    p ∈ generators n Delta := by
+  simp [generators]
 
 /-- The bounded-degree generator collection is nonempty. -/
 @[stacks 017Y "bounded-degree generator collection nonempty"]
 theorem generators_nonempty (n : ℕ) (Delta : SimplexCategory) :
-    (generators n Delta).Nonempty := sorry
+    (generators n Delta).Nonempty := by
+  let p : Generator n Delta := ⟨⟨0, Nat.zero_lt_succ n⟩, SimplexCategory.const Delta ⦋0⦌ 0⟩
+  exact ⟨p, mem_generators p⟩
 
 end generated
 
@@ -83,7 +80,27 @@ namespace generated.degree
 theorem le_pullback (U : SimplicialObject A) (n : ℕ)
     {Delta Delta' : SimplexCategory} (theta : Delta' ⟶ Delta) :
     generated.degree U n Delta ≤
-      (Subobject.pullback (U.map theta.op)).obj (generated.degree U n Delta') := sorry
+      (Subobject.pullback (U.map theta.op)).obj (generated.degree U n Delta') := by
+  rw [generated.degree]
+  refine Finset.sup'_le _ _ ?_
+  intro p hp
+  let q : generated.Generator n Delta' := ⟨p.1, theta ≫ p.2⟩
+  have hq : q ∈ generated.generators n Delta' := generated.mem_generators q
+  have hle : imageSubobject (U.map (theta ≫ p.2).op) ≤ generated.degree U n Delta' := by
+    rw [generated.degree]
+    exact Finset.le_sup' (f := fun r : generated.Generator n Delta' ↦
+      imageSubobject (U.map r.2.op)) hq
+  have hf : (generated.degree U n Delta').Factors
+      (U.map p.2.op ≫ U.map theta.op) := by
+    have hp' := imageSubobject_factors_comp_self (f := U.map (theta ≫ p.2).op)
+      (k := 𝟙 _)
+    have hq' := Subobject.factors_of_le _ hle hp'
+    simpa [Category.assoc] using hq'
+  have hpull := pullback_factors (U.map theta.op)
+    (generated.degree U n Delta') (U.map p.2.op) hf
+  refine imageSubobject_le (U.map p.2.op)
+    (Subobject.factorThru _ _ hpull) ?_
+  exact Subobject.factorThru_arrow _ _ _
 
 /-- The simplicial structure map on the bounded-degree generated subobject. -/
 @[stacks 017Y "bounded-degree structure map"]
@@ -99,13 +116,18 @@ object. -/
 theorem map_arrow (U : SimplicialObject A) (n : ℕ)
     {Delta Delta' : SimplexCategory} (theta : Delta' ⟶ Delta) :
     map U n theta ≫ (generated.degree U n Delta').arrow =
-      (generated.degree U n Delta).arrow ≫ U.map theta.op := sorry
+      (generated.degree U n Delta).arrow ≫ U.map theta.op := by
+  dsimp [map]
+  rw [Category.assoc, (Subobject.isPullback (U.map theta.op) _).w,
+    ← Category.assoc, Subobject.ofLE_arrow]
 
 /-- The raw bounded-degree generated structure map preserves identity morphisms. -/
 @[stacks 017Y "bounded-degree generated simplicial identity law"]
 theorem map_id (U : SimplicialObject A) (n : ℕ)
     (Delta : SimplexCategoryᵒᵖ) :
-    map U n (𝟙 Delta).unop = 𝟙 (generated.degree U n Delta.unop : A) := sorry
+    map U n (𝟙 Delta).unop = 𝟙 (generated.degree U n Delta.unop : A) := by
+  apply (cancel_mono (generated.degree U n Delta.unop).arrow).1
+  simp [map_arrow]
 
 /-- The raw bounded-degree generated structure map preserves composition. -/
 @[stacks 017Y "bounded-degree generated simplicial composition law"]
@@ -113,7 +135,7 @@ theorem map_comp (U : SimplicialObject A) (n : ℕ)
     {Delta Delta' Delta'' : SimplexCategoryᵒᵖ}
     (theta : Delta ⟶ Delta') (theta' : Delta' ⟶ Delta'') :
     map U n (theta ≫ theta').unop =
-      map U n theta.unop ≫ map U n theta'.unop := sorry
+      map U n theta.unop ≫ map U n theta'.unop := by sorry
 
 end generated.degree
 
@@ -140,7 +162,8 @@ def app (U : SimplicialObject A) (n : ℕ)
 theorem naturality (U : SimplicialObject A) (n : ℕ)
     {Delta Delta' : SimplexCategoryᵒᵖ} (theta : Delta ⟶ Delta') :
     (generated.obj U n).map theta ≫ app U n Delta' =
-      app U n Delta ≫ U.map theta := sorry
+      app U n Delta ≫ U.map theta := by
+  exact generated.degree.map_arrow U n theta.unop
 
 end generated.inclusion
 
@@ -154,7 +177,7 @@ def generated.inclusion (U : SimplicialObject A) (n : ℕ) :
 /-- The canonical bounded-degree inclusion is a monomorphism. -/
 @[stacks 017Y "bounded-degree inclusion is monomorphic"]
 instance generated.inclusion_mono (U : SimplicialObject A) (n : ℕ) :
-    Mono (generated.inclusion U n) := sorry
+    Mono (generated.inclusion U n) := by sorry
 
 namespace generated.degree
 
@@ -163,7 +186,7 @@ namespace generated.degree
 theorem le_pullback_map {U V : SimplicialObject A} (f : U ⟶ V) (n : ℕ)
     (Delta : SimplexCategory) :
     generated.degree U n Delta ≤
-      (Subobject.pullback (f.app (op Delta))).obj (generated.degree V n Delta) := sorry
+      (Subobject.pullback (f.app (op Delta))).obj (generated.degree V n Delta) := by sorry
 
 end generated.degree
 
@@ -182,14 +205,14 @@ def app {U V : SimplicialObject A} (f : U ⟶ V) (n : ℕ)
 theorem app_inclusion {U V : SimplicialObject A} (f : U ⟶ V) (n : ℕ)
     (Delta : SimplexCategoryᵒᵖ) :
     app f n Delta ≫ generated.inclusion.app V n Delta =
-      generated.inclusion.app U n Delta ≫ f.app Delta := sorry
+      generated.inclusion.app U n Delta ≫ f.app Delta := by sorry
 
 /-- The restricted components of a simplicial morphism are natural in the simplex. -/
 @[stacks 017Y "bounded-degree generated map naturality"]
 theorem naturality {U V : SimplicialObject A} (f : U ⟶ V) (n : ℕ)
     {Delta Delta' : SimplexCategoryᵒᵖ} (theta : Delta ⟶ Delta') :
     (generated.obj U n).map theta ≫ app f n Delta' =
-      app f n Delta ≫ (generated.obj V n).map theta := sorry
+      app f n Delta ≫ (generated.obj V n).map theta := by sorry
 
 end generated.map
 
@@ -203,13 +226,13 @@ def generated.map {U V : SimplicialObject A} (f : U ⟶ V) (n : ℕ) :
 /-- Restriction to bounded-degree generated objects preserves identity morphisms. -/
 @[stacks 017Y "bounded-degree generated map identity law"]
 theorem generated.map_id (n : ℕ) (U : SimplicialObject A) :
-    generated.map (𝟙 U) n = 𝟙 (generated.obj U n) := sorry
+    generated.map (𝟙 U) n = 𝟙 (generated.obj U n) := by sorry
 
 /-- Restriction to bounded-degree generated objects preserves composition. -/
 @[stacks 017Y "bounded-degree generated map composition law"]
 theorem generated.map_comp (n : ℕ) {U V W : SimplicialObject A}
     (f : U ⟶ V) (g : V ⟶ W) :
-    generated.map (f ≫ g) n = generated.map f n ≫ generated.map g n := sorry
+    generated.map (f ≫ g) n = generated.map f n ≫ generated.map g n := by sorry
 
 /-- The endofunctor taking a simplicial object to the subobject generated in degrees at most
 `n`. -/
@@ -223,7 +246,7 @@ def generated.functor (n : ℕ) : SimplicialObject A ⥤ SimplicialObject A wher
 /-- Naturality of the bounded-degree generated inclusion in the ambient simplicial object. -/
 @[reassoc, stacks 017Y "bounded-degree generated inclusion naturality in the ambient object"]
 theorem generated.map_inclusion (n : ℕ) {U V : SimplicialObject A} (f : U ⟶ V) :
-    generated.map f n ≫ generated.inclusion V n = generated.inclusion U n ≫ f := sorry
+    generated.map f n ≫ generated.inclusion V n = generated.inclusion U n ≫ f := by sorry
 
 /-- The natural inclusion of the bounded-degree generated endofunctor into the identity. -/
 @[stacks 017Y "natural inclusion of bounded-degree generation"]
@@ -234,11 +257,12 @@ def generated.ι (n : ℕ) : generated.functor n ⟶ 𝟭 (SimplicialObject A) w
 /-- Every component of the natural bounded-degree inclusion is a monomorphism. -/
 @[stacks 017Y "bounded-degree generated inclusion component is monomorphic"]
 instance generated.ι_app_mono (n : ℕ) (U : SimplicialObject A) :
-    Mono ((generated.ι n).app U) := sorry
+    Mono ((generated.ι n).app U) := by sorry
 
 /-- The natural inclusion of bounded-degree generation is a monomorphism. -/
 @[stacks 017Y "bounded-degree generated natural inclusion is monomorphic"]
-instance generated.ι_mono (n : ℕ) : Mono (generated.ι (A := A) n) := sorry
+instance generated.ι_mono (n : ℕ) : Mono (generated.ι (A := A) n) := by
+  sorry
 
 /-- The canonical simplicial subobject generated by simplices in degrees at most `n`. -/
 @[stacks 017Y "simplicial subobject generated in bounded degree"]
@@ -248,14 +272,14 @@ def generated (U : SimplicialObject A) (n : ℕ) : Subobject U :=
 /-- Each component of the canonical bounded-degree inclusion is a monomorphism. -/
 @[stacks 017Y "bounded-degree component inclusion is monomorphic"]
 instance generated.app_mono (U : SimplicialObject A) (n m : ℕ) :
-    Mono (((U.generated n).arrow).app (op ⦋m⦌)) := sorry
+    Mono (((U.generated n).arrow).app (op ⦋m⦌)) := by sorry
 
 /-- Evaluation of `generated` agrees with the explicit finite supremum of image
 subobjects. -/
 @[stacks 017Y "degreewise generated subobject evaluation"]
 theorem generated.app_subobject (U : SimplicialObject A) (n m : ℕ) :
     Subobject.mk (((U.generated n).arrow).app (op ⦋m⦌)) =
-      generated.degree U n ⦋m⦌ := sorry
+      generated.degree U n ⦋m⦌ := by sorry
 
 end SimplicialStructure
 
@@ -269,7 +293,11 @@ variable {A : Type u} [Category.{v} A] [HasImages A] [HasBinaryCoproducts A]
 @[stacks 017Y "generating images lie in bounded-degree generation"]
 theorem degree_image_le (U : SimplicialObject A) (n : ℕ) {Delta : SimplexCategory}
     {i : ℕ} (hi : i ≤ n) (theta : Delta ⟶ ⦋i⦌) :
-    imageSubobject (U.map theta.op) ≤ degree U n Delta := sorry
+    imageSubobject (U.map theta.op) ≤ degree U n Delta := by
+  let p : generated.Generator n Delta := ⟨⟨i, Nat.lt_succ_iff.mpr hi⟩, theta⟩
+  simpa [degree, p] using
+    (Finset.le_sup' (f := fun q : generated.Generator n Delta ↦
+      imageSubobject (U.map q.2.op)) (mem_generators p))
 
 /-- The degreewise generated subobject is the least upper bound of the images coming from all
 degrees at most `n`. -/
@@ -278,12 +306,24 @@ theorem degree_isLUB (U : SimplicialObject A) (n m : ℕ) :
     IsLUB
       (setOf fun P : Subobject (U.obj (op ⦋m⦌)) ↦
         ∃ i, i ≤ n ∧ ∃ theta : ⦋m⦌ ⟶ ⦋i⦌, P = imageSubobject (U.map theta.op))
-      (degree U n ⦋m⦌) := sorry
+      (degree U n ⦋m⦌) := by
+  constructor
+  · intro P hP
+    rcases hP with ⟨i, hi, theta, rfl⟩
+    exact degree_image_le U n hi theta
+  · intro P hP
+    rw [degree]
+    refine Finset.sup'_le _ _ ?_
+    intro q hq
+    exact hP ⟨q.1.1, Nat.lt_succ_iff.mp q.1.isLt, q.2, rfl⟩
 
 /-- Bounded-degree generation is the whole object in every degree at most the bound. -/
 @[stacks 017Y "bounded-degree generation in low degrees"]
 theorem degree_eq_top_of_le (U : SimplicialObject A) {n i : ℕ} (h : i ≤ n) :
-    degree U n ⦋i⦌ = ⊤ := sorry
+    degree U n ⦋i⦌ = ⊤ := by
+  apply le_antisymm le_top
+  have hi := degree_image_le U n h (𝟙 _)
+  simpa [imageSubobject_mono, Subobject.top_eq_id] using hi
 
 end Images
 
@@ -295,7 +335,7 @@ variable [HasPullbacks A] [HasImages A] [HasBinaryCoproducts A]
 /-- The bounded-degree inclusion is an isomorphism in every degree at most the bound. -/
 @[stacks 017Y "bounded-degree inclusion is an isomorphism in low degrees"]
 theorem app_isIso_of_le (U : SimplicialObject A) (n : ℕ) {i : ℕ} (hi : i ≤ n) :
-    IsIso (((U.generated n).arrow).app (op ⦋i⦌)) := sorry
+    IsIso (((U.generated n).arrow).app (op ⦋i⦌)) := by sorry
 
 end LowDegrees
 

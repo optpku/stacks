@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.Intersection.Over
@@ -99,6 +93,14 @@ theorem intersectionSquare_isPullback {X Y Z : SchemeOverField k}
     [IsFiniteLocallyFreeOfRank r (conormalSheaf (diagonal X).left)]
     (D : DiagonalSpecialization X r),
     Total (fun _ ↦ 0) Y →+ Total (fun _ ↦ 0) Z →+ Total (fun _ ↦ 0) (pullback fY fZ))
+
+#check (AlgebraicGeometry.ChowGroup.Total.intersectionProductOverOfRankLociCanonical :
+  ∀ (X : SchemeOverField k) [Smooth X.hom] {Y Z : SchemeOverField k}
+    (fY : Y ⟶ X) (fZ : Z ⟶ X)
+    [LocallyOfFiniteType Y.hom] [LocallyOfFiniteType Z.hom]
+    [LocallyOfFiniteType fY.left] [LocallyOfFiniteType fZ.left],
+    Total (fun _ ↦ 0) Y →+ Total (fun _ ↦ 0) Z →+
+      Total (fun _ ↦ 0) (pullback fY fZ))
 
 end ChowGroup
 

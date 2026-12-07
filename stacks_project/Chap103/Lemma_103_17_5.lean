@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Module.Coherent.Abelian
@@ -31,13 +25,13 @@ computed in `Mod(𝒪_X)`, is coherent. -/
 #check (AlgebraicGeometry.AlgebraicStack.isCoherent_cokernel φ :
   AlgebraicStack.IsCoherent (cokernel φ))
 
-variable {F G : SheafOfModules.{u} (structureSheaf X)}
-  [AlgebraicStack.IsCoherent F] [AlgebraicStack.IsCoherent G] (φ : F ⟶ G) in
-/- Lemma 103.17.5 (3): the image of a map of coherent `𝒪_X`-modules, computed
-in `Mod(𝒪_X)`, is coherent. -/
+variable {F G : Coh X} (φ : F ⟶ G) in
+/- Lemma 103.17.5 (3), interpreted using the intrinsic coherent image.
+For the explicit big-fppf module category the ambient image can fail to be
+quasi-coherent, so the ambient-image wording is not used as an equality here. -/
 @[stacks 0GR9]
 #check (AlgebraicGeometry.AlgebraicStack.isCoherent_image φ :
-  AlgebraicStack.IsCoherent (Abelian.image φ))
+  AlgebraicStack.IsCoherent ((Coh.inclusion X).obj (Abelian.image φ)))
 
 variable {F G : Coh X} (φ : F ⟶ G) in
 /- Lemma 103.17.5 (4): the kernel of a map of coherent `𝒪_X`-modules, computed

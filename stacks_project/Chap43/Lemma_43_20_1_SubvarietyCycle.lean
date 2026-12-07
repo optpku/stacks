@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.AssociatedCycle.Variety
@@ -37,7 +31,7 @@ universe u
               inferInstance
               (@AlgebraicGeometry.UniversallyCatenary.toIsLocallyNoetherian _
                 (@AlgebraicGeometry.instUniversallyCatenarySpec.{u} k inferInstance
-                  (@instUniversallyCatenaryRingOfField.{u, u} k inferInstance)))) Z
+                  (@instUniversallyCatenaryRingOfField.{u} k inferInstance)))) Z
             (X.hom.relativeDimensionFunction (fun _ ↦ 0))
             (AlgebraicGeometry.SchemeOverField.dimension
               (Over.mk (Z.subschemeι ≫ X.hom)) : ℤ)))

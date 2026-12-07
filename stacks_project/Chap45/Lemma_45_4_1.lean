@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 import StacksCheckRecall
 public import ReasLib.AlgebraicGeometry.ChowMotive.Functor
 public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory.Linear
@@ -25,7 +21,9 @@ correspondences define a contravariant functor sending `X` to `(X, 1, 0)` and `f
 @[stacks 0FGA] #check
   (ChowMotive.hFunctor k :
     (AlgebraicGeometry.Correspondence.Graded.SchemeCategory k)ᵒᵖ ⥤
-      ChowMotive k (fun _ ↦ AlgebraicGeometry.Correspondence.GradedCategory k))
+      CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k))
 #check
   (inferInstance : Linear ℚ
-    (ChowMotive k (fun _ ↦ AlgebraicGeometry.Correspondence.GradedCategory k)))
+    (CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k)))

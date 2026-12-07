@@ -1,15 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.PrincipalParts
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.PrincipalParts
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.SheafificationAdjunction
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
+
+import all ReasLib.Algebra.Module.PrincipalParts.Basic
+import all ReasLib.Algebra.Module.PrincipalParts.RingHom
+import all ReasLib.Algebra.Category.ModuleCat.DifferentialOperator
 
 /-!
 # The canonical principal-parts sheaf
@@ -68,12 +66,31 @@ noncomputable abbrev map (phi : O₁ ⟶ O₂) (k : ℕ) (alpha : F ⟶ G) :
 /-- Principal-parts sheaf functoriality preserves identity morphisms. -/
 @[simp]
 theorem map_id (phi : O₁ ⟶ O₂) (k : ℕ) :
-    map phi k (𝟙 F) = 𝟙 (sheaf phi F k) := sorry
+    map phi k (𝟙 F) = 𝟙 (sheaf phi F k) := by
+  change (moduleSheafification O₂).map
+      ((PresheafOfModules.PrincipalParts.functor phi.hom k).map (𝟙 F.val)) =
+    𝟙 ((moduleSheafification O₂).obj (presheaf phi F k))
+  calc
+    (moduleSheafification O₂).map
+        ((PresheafOfModules.PrincipalParts.functor phi.hom k).map (𝟙 F.val)) =
+      (moduleSheafification O₂).map (𝟙 (presheaf phi F k)) := by
+        congr 1
+        exact PresheafOfModules.PrincipalParts.map_id phi.hom F.val k
+    _ = 𝟙 ((moduleSheafification O₂).obj (presheaf phi F k)) :=
+      (moduleSheafification O₂).map_id _
 
 /-- Principal-parts sheaf functoriality preserves composition. -/
 @[simp]
 theorem map_comp (phi : O₁ ⟶ O₂) (k : ℕ) (alpha : F ⟶ G) (beta : G ⟶ H) :
-    map phi k (alpha ≫ beta) = map phi k alpha ≫ map phi k beta := sorry
+    map phi k (alpha ≫ beta) = map phi k alpha ≫ map phi k beta := by
+  change (moduleSheafification O₂).map
+      ((PresheafOfModules.PrincipalParts.functor phi.hom k).map (alpha.val ≫ beta.val)) =
+    (moduleSheafification O₂).map
+        ((PresheafOfModules.PrincipalParts.functor phi.hom k).map alpha.val) ≫
+      (moduleSheafification O₂).map
+        ((PresheafOfModules.PrincipalParts.functor phi.hom k).map beta.val)
+  rw [(PresheafOfModules.PrincipalParts.functor phi.hom k).map_comp]
+  exact (moduleSheafification O₂).map_comp _ _
 
 /-- Principal parts of fixed order form an endofunctor on module sheaves over `O₂`. -/
 noncomputable def functor (phi : O₁ ⟶ O₂) (k : ℕ) :
@@ -136,6 +153,18 @@ noncomputable abbrev toApp
     (ModuleCat.DifferentialOperators.toHom
       (homEquiv phi F k G X (beta.app X))).hom
 
+omit [J.HasSheafCompose (forget₂ RingCat AddCommGrpCat)]
+  [HasWeakSheafify J AddCommGrpCat.{max u v}]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{max u v}] in
+/-- The operator represented by a presentation morphism evaluates on universal classes. -/
+theorem toApp_apply
+    (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ)
+    (G : ringedSiteModuleCategory J O₂)
+    (beta : presheaf phi F k ⟶ targetPresheaf G) (X : Cᵒᵖ) (m : F.val.obj X) :
+    (toApp phi F k G beta X).hom m =
+      (beta.app X).hom (PresheafOfModules.PrincipalParts.universalClass phi.hom F.val k X m) := by
+  rfl
+
 /-- The sectionwise operators obtained from a presentation morphism are natural in the site
 object. -/
 theorem toApp_naturality
@@ -147,7 +176,14 @@ theorem toApp_naturality
         (ModuleCat.restrictScalars (((ringSheaf J O₁).obj.map f).hom)).map
           (toApp phi F k G beta Y) =
       toApp phi F k G beta X ≫
-        ((restrictionAlong phi).obj G).val.map f := sorry
+        ((restrictionAlong phi).obj G).val.map f := by
+  ext m
+  change (toApp phi F k G beta Y).hom ((F.val.map f).hom m) =
+    (G.val.map f).hom ((toApp phi F k G beta X).hom m)
+  rw [toApp_apply, toApp_apply]
+  erw [← PresheafOfModules.PrincipalParts.restrictionMap_universalClass phi.hom F.val k f m]
+  exact PresheafOfModules.naturality_apply beta f
+    (PresheafOfModules.PrincipalParts.universalClass phi.hom F.val k X m)
 
 end Section
 
@@ -166,7 +202,10 @@ theorem toOperator_mem
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ)
     (G : ringedSiteModuleCategory J O₂)
     (beta : presheaf phi F k ⟶ targetPresheaf G) :
-    IsDifferentialOperatorOfOrder phi (toOperator phi F k G beta) k := sorry
+    IsDifferentialOperatorOfOrder phi (toOperator phi F k G beta) k := by
+  intro X
+  exact ModuleCat.DifferentialOperators.toHom_isOfOrder
+    (Section.homEquiv phi F k G X (beta.app X))
 
 namespace Section
 
@@ -191,6 +230,22 @@ noncomputable abbrev ofApp
       (targetPresheaf G).obj X :=
   (homEquiv phi F k G X).symm (operator phi F k G D X)
 
+omit [J.HasSheafCompose (forget₂ RingCat AddCommGrpCat)]
+  [HasWeakSheafify J AddCommGrpCat.{max u v}]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{max u v}] in
+/-- The map classified by an operator recovers that operator on universal classes. -/
+theorem ofApp_apply
+    (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ)
+    (G : ringedSiteModuleCategory J O₂)
+    (D : DifferentialOperators.ofOrder phi F k G) (X : Cᵒᵖ) (m : F.val.obj X) :
+    (ofApp phi F k G D X).hom
+        (PresheafOfModules.PrincipalParts.universalClass phi.hom F.val k X m) =
+      ((DifferentialOperators.toHom D).val.app X).hom m := by
+  have h := congrArg (fun E : operators phi F k G X =>
+      (ModuleCat.DifferentialOperators.toHom (f := (phi.hom.app X).hom) E).hom m)
+    ((homEquiv phi F k G X).apply_symm_apply (operator phi F k G D X))
+  exact h
+
 /-- The maps reconstructed from a sheaf differential operator are natural in the site object. -/
 theorem ofApp_naturality
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ)
@@ -201,7 +256,31 @@ theorem ofApp_naturality
         (ModuleCat.restrictScalars (((ringSheaf J O₂).obj.map f).hom)).map
           (ofApp phi F k G D Y) =
       ofApp phi F k G D X ≫
-        (targetPresheaf G).map f := sorry
+        (targetPresheaf G).map f := by
+  letI : Algebra (O₁.obj.obj X) (O₂.obj.obj X) :=
+    _root_.PrincipalParts.RingHom.algebra (phi.hom.app X).hom
+  letI : Module (O₁.obj.obj X) (F.val.obj X) :=
+    _root_.PrincipalParts.RingHom.sourceModule (phi.hom.app X).hom (F.val.obj X)
+  letI : IsScalarTower (O₁.obj.obj X) (O₂.obj.obj X) (F.val.obj X) :=
+    IsScalarTower.of_compHom _ _ _
+  let N : ModuleCat (O₂.obj.obj X) :=
+    (ModuleCat.restrictScalars (O₂.obj.map f).hom).obj (G.val.obj Y)
+  letI : Module (O₁.obj.obj X) N :=
+    _root_.PrincipalParts.RingHom.sourceModule (phi.hom.app X).hom N
+  letI : IsScalarTower (O₁.obj.obj X) (O₂.obj.obj X) N :=
+    IsScalarTower.of_compHom _ _ _
+  apply ModuleCat.hom_ext
+  apply _root_.PrincipalParts.linearMap_ext
+    (R := O₁.obj.obj X) (S := O₂.obj.obj X) (M := F.val.obj X) (N := N) k
+  intro m
+  change (ofApp phi F k G D Y).hom
+      ((PresheafOfModules.PrincipalParts.restrictionMap phi.hom F.val k f).hom
+        (PresheafOfModules.PrincipalParts.universalClass phi.hom F.val k X m)) =
+    (G.val.map f).hom ((ofApp phi F k G D X).hom
+      (PresheafOfModules.PrincipalParts.universalClass phi.hom F.val k X m))
+  rw [PresheafOfModules.PrincipalParts.restrictionMap_universalClass,
+    ofApp_apply, ofApp_apply]
+  exact PresheafOfModules.naturality_apply (DifferentialOperators.toHom D).val f m
 
 end Section
 
@@ -224,7 +303,11 @@ theorem left_inv
     ofOperator phi F k G
         (DifferentialOperators.ofHom (toOperator phi F k G beta)
           (toOperator_mem phi F k G beta)) =
-      beta := sorry
+      beta := by
+  apply PresheafOfModules.hom_ext
+  intro X
+  dsimp [ofOperator, Section.ofApp, Section.operator, toOperator, Section.toApp]
+  apply Equiv.symm_apply_apply
 
 /-- Converting a bounded differential operator to a presentation morphism and back is the
 identity. -/
@@ -234,7 +317,18 @@ theorem right_inv
     (D : DifferentialOperators.ofOrder phi F k G) :
     DifferentialOperators.ofHom
         (toOperator phi F k G (ofOperator phi F k G D))
-        (toOperator_mem phi F k G (ofOperator phi F k G D)) = D := sorry
+        (toOperator_mem phi F k G (ofOperator phi F k G D)) = D := by
+  apply Subtype.ext
+  apply SheafOfModules.hom_ext
+  apply PresheafOfModules.hom_ext
+  intro X
+  let e := Section.homEquiv phi F k G X
+  change ModuleCat.ofHom
+      (ModuleCat.DifferentialOperators.toHom
+        (e (e.symm (Section.operator phi F k G D X)))).hom =
+    (DifferentialOperators.toHom D).val.app X
+  rw [e.apply_symm_apply]
+  rfl
 
 /-- Morphisms from the principal-parts presentation are equivalent to bounded-order
 differential operators into the target sheaf. -/
@@ -256,7 +350,17 @@ theorem homEquiv_naturality
     homEquiv phi F k G'
         (beta ≫ (moduleSheafificationRightAdjoint O₂).map alpha) =
       (DifferentialOperators.functor phi F k).map alpha
-        (homEquiv phi F k G beta) := sorry
+        (homEquiv phi F k G beta) := by
+  apply Subtype.ext
+  apply SheafOfModules.hom_ext
+  apply PresheafOfModules.hom_ext
+  intro X
+  ext m
+  change (Section.toApp phi F k G'
+      (beta ≫ (moduleSheafificationRightAdjoint O₂).map alpha) X).hom m =
+    (alpha.val.app X).hom ((Section.toApp phi F k G beta X).hom m)
+  rw [Section.toApp_apply, Section.toApp_apply]
+  rfl
 
 end Presentation
 
@@ -276,7 +380,34 @@ noncomputable def homAddEquiv
     (G : ringedSiteModuleCategory J O₂) :
     (sheaf phi F k ⟶ G) ≃+ DifferentialOperators.ofOrder phi F k G where
   toEquiv := homEquiv phi F k G
-  map_add' := sorry
+  map_add' := by
+    intro f g
+    have hadd :
+        PresheafOfModules.sheafificationHomEquiv (𝟙 (ringSheaf J O₂).obj) (f + g) =
+          PresheafOfModules.sheafificationHomEquiv (𝟙 (ringSheaf J O₂).obj) f +
+          PresheafOfModules.sheafificationHomEquiv (𝟙 (ringSheaf J O₂).obj) g := by
+      change (moduleSheafificationAdjunction O₂).homEquiv _ _ (f + g) =
+        (moduleSheafificationAdjunction O₂).homEquiv _ _ f +
+        (moduleSheafificationAdjunction O₂).homEquiv _ _ g
+      simp only [Adjunction.homEquiv_unit, Functor.map_add]
+      exact Preadditive.comp_add (C := PresheafOfModules (ringSheaf J O₂).obj) _ _ _
+        ((moduleSheafificationAdjunction O₂).unit.app (presheaf phi F k))
+        ((moduleSheafificationRightAdjoint O₂).map f)
+        ((moduleSheafificationRightAdjoint O₂).map g)
+    apply Subtype.ext
+    apply SheafOfModules.hom_ext
+    apply PresheafOfModules.hom_ext
+    intro X
+    ext m
+    change (Presentation.Section.toApp phi F k G
+        (PresheafOfModules.sheafificationHomEquiv (𝟙 (ringSheaf J O₂).obj) (f + g)) X).hom m =
+      (Presentation.Section.toApp phi F k G
+        (PresheafOfModules.sheafificationHomEquiv (𝟙 (ringSheaf J O₂).obj) f) X).hom m +
+      (Presentation.Section.toApp phi F k G
+        (PresheafOfModules.sheafificationHomEquiv (𝟙 (ringSheaf J O₂).obj) g) X).hom m
+    rw [Presentation.Section.toApp_apply, Presentation.Section.toApp_apply,
+      Presentation.Section.toApp_apply, hadd]
+    rfl
 
 /-- The sheaf-level representing equivalence is natural in the target sheaf. -/
 theorem homEquiv_comp
@@ -284,7 +415,20 @@ theorem homEquiv_comp
     {G G' : ringedSiteModuleCategory J O₂} (alpha : G ⟶ G')
     (f : sheaf phi F k ⟶ G) :
     homEquiv phi F k G' (f ≫ alpha) =
-      (DifferentialOperators.functor phi F k).map alpha (homEquiv phi F k G f) := sorry
+      (DifferentialOperators.functor phi F k).map alpha (homEquiv phi F k G f) := by
+  change Presentation.homEquiv phi F k G'
+      (PresheafOfModules.sheafificationHomEquiv (𝟙 (ringSheaf J O₂).obj)
+        (f ≫ alpha)) = _
+  have h := (moduleSheafificationAdjunction O₂).homEquiv_naturality_right f alpha
+  have h' :
+      PresheafOfModules.sheafificationHomEquiv (𝟙 (ringSheaf J O₂).obj)
+          (f ≫ alpha) =
+        PresheafOfModules.sheafificationHomEquiv (𝟙 (ringSheaf J O₂).obj) f ≫
+          (moduleSheafificationRightAdjoint O₂).map alpha := by
+    exact h
+  rw [h']
+  exact Presentation.homEquiv_naturality phi F k alpha
+    (PresheafOfModules.sheafificationHomEquiv (𝟙 (ringSheaf J O₂).obj) f)
 
 /-- The component of the additive representing isomorphism for the canonical principal-parts
 sheaf. -/
@@ -302,7 +446,10 @@ theorem representingIsoApp_naturality
     (preadditiveCoyoneda.obj (Opposite.op (sheaf phi F k))).map alpha ≫
         (representingIsoApp phi F k G').hom =
       (representingIsoApp phi F k G).hom ≫
-        (DifferentialOperators.groupFunctor phi F k).map alpha := sorry
+        (DifferentialOperators.groupFunctor phi F k).map alpha := by
+  apply ConcreteCategory.hom_ext
+  intro f
+  exact homEquiv_comp phi F k alpha f
 
 /-- The inverse additive representing isomorphism is natural in the target module sheaf. -/
 @[stacks 09CT "inverse additive principal-parts representation naturality"]
@@ -312,7 +459,12 @@ theorem representingIsoApp_inv_naturality
     (DifferentialOperators.groupFunctor phi F k).map alpha ≫
         (representingIsoApp phi F k G').inv =
       (representingIsoApp phi F k G).inv ≫
-        (preadditiveCoyoneda.obj (Opposite.op (sheaf phi F k))).map alpha := sorry
+        (preadditiveCoyoneda.obj (Opposite.op (sheaf phi F k))).map alpha := by
+  exact (NatIso.ofComponents
+    (F := preadditiveCoyoneda.obj (Opposite.op (sheaf phi F k)))
+    (G := DifferentialOperators.groupFunctor phi F k)
+    (representingIsoApp phi F k)
+    (fun alpha => representingIsoApp_naturality phi F k alpha)).inv.naturality alpha
 
 /-- The additive principal-parts representing maps form the forward natural transformation. -/
 @[stacks 09CT "forward additive principal-parts representing natural transformation"]
@@ -339,7 +491,8 @@ isomorphism. -/
 theorem representingNatTrans_app
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ)
     (G : ringedSiteModuleCategory J O₂) :
-    (representingNatTrans phi F k).app G = (representingIsoApp phi F k G).hom := sorry
+    (representingNatTrans phi F k).app G = (representingIsoApp phi F k G).hom := by
+  rfl
 
 /-- A component of the inverse representing natural transformation is the inverse objectwise
 additive isomorphism. -/
@@ -347,20 +500,27 @@ additive isomorphism. -/
 theorem representingInvNatTrans_app
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ)
     (G : ringedSiteModuleCategory J O₂) :
-    (representingInvNatTrans phi F k).app G = (representingIsoApp phi F k G).inv := sorry
+    (representingInvNatTrans phi F k).app G = (representingIsoApp phi F k G).inv := by
+  rfl
 
 /-- The forward additive representing transformation followed by its inverse is the identity. -/
 @[simp, stacks 09CT "additive principal-parts representing forward-inverse law"]
 theorem representingNatTrans_hom_inv_id
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ) :
-    representingNatTrans phi F k ≫ representingInvNatTrans phi F k = 𝟙 _ := sorry
+    representingNatTrans phi F k ≫ representingInvNatTrans phi F k = 𝟙 _ := by
+  apply NatTrans.ext
+  funext G
+  exact (representingIsoApp phi F k G).hom_inv_id
 
 /-- The inverse additive representing transformation followed by its forward map is the identity.
 -/
 @[simp, stacks 09CT "additive principal-parts representing inverse-forward law"]
 theorem representingNatTrans_inv_hom_id
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ) :
-    representingInvNatTrans phi F k ≫ representingNatTrans phi F k = 𝟙 _ := sorry
+    representingInvNatTrans phi F k ≫ representingNatTrans phi F k = 𝟙 _ := by
+  apply NatTrans.ext
+  funext G
+  exact (representingIsoApp phi F k G).inv_hom_id
 
 /-- The canonical principal-parts sheaf represents the additive-group-valued functor of bounded
 differential operators. -/
@@ -378,20 +538,23 @@ noncomputable def representingIso
 @[simp, stacks 09CT "additive principal-parts representing natural isomorphism hom"]
 theorem representingIso_hom
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ) :
-    (representingIso phi F k).hom = representingNatTrans phi F k := sorry
+    (representingIso phi F k).hom = representingNatTrans phi F k := by
+  rfl
 
 /-- The inverse natural transformation of `representingIso` is explicit. -/
 @[simp, stacks 09CT "additive principal-parts representing natural isomorphism inverse"]
 theorem representingIso_inv
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ) :
-    (representingIso phi F k).inv = representingInvNatTrans phi F k := sorry
+    (representingIso phi F k).inv = representingInvNatTrans phi F k := by
+  rfl
 
 /-- A component of `representingIso` is the objectwise additive representing isomorphism. -/
 @[simp, stacks 09CT "additive principal-parts representing natural isomorphism component"]
 theorem representingIso_app
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ)
     (G : ringedSiteModuleCategory J O₂) :
-    (representingIso phi F k).app G = representingIsoApp phi F k G := sorry
+    (representingIso phi F k).app G = representingIsoApp phi F k G := by
+  rfl
 
 /-- The canonical principal-parts sheaf corepresents order-`k` differential operators. -/
 @[stacks 09CT "canonical principal-parts model"]
@@ -409,7 +572,8 @@ theorem toHom_homEquiv
     {G : ringedSiteModuleCategory J O₂} (f : sheaf phi F k ⟶ G) :
     DifferentialOperators.toHom (homEquiv phi F k G f) =
       universalOperator (corepresentation phi F k) ≫
-        (restrictionAlong phi).map f := sorry
+        (restrictionAlong phi).map f := by
+  exact PrincipalParts.homEquiv_apply (corepresentation phi F k) f
 
 /-- The inverse of the canonical representing equivalence is universal descent from the
 principal-parts sheaf. -/
@@ -420,7 +584,8 @@ theorem homEquiv_symm_apply
     (D : DifferentialOperators.ofOrder phi F k G) :
     (homEquiv phi F k G).symm D =
       desc (corepresentation phi F k) (DifferentialOperators.toHom D)
-        (DifferentialOperators.toHom_isOfOrder D) := sorry
+        (DifferentialOperators.toHom_isOfOrder D) := by
+  rfl
 
 /-- The forward map of the objectwise additive representing isomorphism is the canonical
 representing equivalence. -/
@@ -428,7 +593,8 @@ representing equivalence. -/
 theorem representingIsoApp_hom_apply
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ)
     (G : ringedSiteModuleCategory J O₂) (f : sheaf phi F k ⟶ G) :
-    (representingIsoApp phi F k G).hom f = homEquiv phi F k G f := sorry
+    (representingIsoApp phi F k G).hom f = homEquiv phi F k G f := by
+  rfl
 
 /-- The inverse map of the objectwise additive representing isomorphism is the inverse of the
 canonical representing equivalence. -/
@@ -438,7 +604,8 @@ theorem representingIsoApp_inv_apply
     (G : ringedSiteModuleCategory J O₂)
     (D : DifferentialOperators.ofOrder phi F k G) :
     (representingIsoApp phi F k G).inv D =
-      (homEquiv phi F k G).symm D := sorry
+      (homEquiv phi F k G).symm D := by
+  rfl
 
 /-- The forward component of the natural additive representing isomorphism is the canonical
 representing equivalence. -/
@@ -446,7 +613,8 @@ representing equivalence. -/
 theorem representingIso_hom_app
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) (k : ℕ)
     (G : ringedSiteModuleCategory J O₂) (f : sheaf phi F k ⟶ G) :
-    (representingIso phi F k).hom.app G f = homEquiv phi F k G f := sorry
+    (representingIso phi F k).hom.app G f = homEquiv phi F k G f := by
+  rfl
 
 /-- The inverse component of the natural additive representing isomorphism is universal descent
 from the canonical principal-parts sheaf. -/
@@ -456,7 +624,8 @@ theorem representingIso_inv_app
     (G : ringedSiteModuleCategory J O₂)
     (D : DifferentialOperators.ofOrder phi F k G) :
     (representingIso phi F k).inv.app G D =
-      (homEquiv phi F k G).symm D := sorry
+      (homEquiv phi F k G).symm D := by
+  rfl
 
 end SheafOfModules.RingedSite.PrincipalParts
 

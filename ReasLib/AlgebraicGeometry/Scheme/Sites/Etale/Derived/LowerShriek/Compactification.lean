@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.CompactSupport
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.ModuleSheaf
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.LowerShriek.Proper
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.FiniteSupport.ModuleExtensionByZero
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Module.Pushforward.Composition
@@ -32,6 +27,9 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Etale
 namespace etaleDerivedLowerShriek
+
+-- Use the existing K-injective instance before generic right-derived searches.
+attribute [local instance 2000] instHasRightDerived_sheafPushforwardContinuous
 
 section ExtensionByZero
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeSpectrum.ChartCartesian
@@ -38,17 +32,33 @@ abbrev relativeSpectrumDescentAtlasHomToX (A : X.QcAlgebraUnder) :
     ofOver (relativeSpectrumDescentAtlas A) ⟶ X :=
   relativeSpectrumDescentAtlasToX A
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The actual represented overlap of the stored atlas with an arbitrary étale scheme chart. -/
 def relativeSpectrumAtlasOverlapChart (X : AlgebraicSpace S) (W : smallEtaleSite X) :
     smallEtaleSite X :=
   @smallEtaleSite.mk S X ((atlasHom_presheaf_etale X).rep.pullback W.hom)
-    ((atlasHom_presheaf_etale X).rep.fst W.hom ≫ atlasHom X) sorry
+    ((atlasHom_presheaf_etale X).rep.fst W.hom ≫ atlasHom X) (by
+      letI : AlgebraicGeometry.Etale
+          ((atlasHom_presheaf_etale X).rep.snd W.hom).left :=
+        (atlasHom_presheaf_etale X).property_snd W.hom
+      have h := smallEtaleSite.etale_precomp
+        ((atlasHom_presheaf_etale X).rep.snd W.hom) W.hom
+      exact Eq.mpr (congrArg
+        (fun k : ofOver ((atlasHom_presheaf_etale X).rep.pullback W.hom) ⟶ X ↦ Etale k)
+        ((atlasHom_presheaf_etale X).rep.w W.hom)) h)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The overlap's actual projection to the stored base atlas. -/
 def relativeSpectrumAtlasOverlapToAtlas (X : AlgebraicSpace S) (W : smallEtaleSite X) :
     relativeSpectrumAtlasOverlapChart X W ⟶ relativeSpectrumAtlasChart X :=
   MorphismProperty.CostructuredArrow.homMk ((atlasHom_presheaf_etale X).rep.fst' W.hom)
-    trivial sorry
+    trivial (by
+      change yoneda.map ((atlasHom_presheaf_etale X).rep.fst' W.hom) ≫ atlasHom X =
+        (atlasHom_presheaf_etale X).rep.fst W.hom ≫ atlasHom X
+      exact congrArg
+        (fun k : yoneda.obj ((atlasHom_presheaf_etale X).rep.pullback W.hom) ⟶
+            yoneda.obj (atlasScheme X) ↦ k ≫ atlasHom X)
+        ((atlasHom_presheaf_etale X).rep.map_fst' W.hom))
 
 /-- The overlap's actual projection to the test scheme chart. -/
 def relativeSpectrumAtlasOverlapToChart (X : AlgebraicSpace S) (W : smallEtaleSite X) :
@@ -70,6 +80,7 @@ def relativeSpectrumAtlasCommaToChart (A : X.QcAlgebraUnder) (W : smallEtaleSite
     a.right.unop.left ⟶ W.left :=
   yoneda.preimage (a.hom.unop.left ≫ etaleBaseChangeSnd (relativeSpectrumDescentAtlasHomToX A) W)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The represented overlap receives the two actual comma-chart maps. -/
 def relativeSpectrumAtlasCommaToOverlap (A : X.QcAlgebraUnder) (W : smallEtaleSite X)
     (a : StructuredArrow (op ((etaleBaseChange (relativeSpectrumDescentAtlasHomToX A)).obj W))
@@ -78,8 +89,21 @@ def relativeSpectrumAtlasCommaToOverlap (A : X.QcAlgebraUnder) (W : smallEtaleSi
   yoneda.preimage (((atlasHom_presheaf_etale X).rep.isPullback W.hom).lift
     (yoneda.map (relativeSpectrumAtlasCommaToSpectrum A W a ≫
       Over.homMk (Scheme.relativeSpectrumOver (onChart A (relativeSpectrumAtlasChart X))).π rfl))
-    (yoneda.map (relativeSpectrumAtlasCommaToChart A W a)) sorry)
+    (yoneda.map (relativeSpectrumAtlasCommaToChart A W a)) (by
+      simp only [relativeSpectrumAtlasCommaToSpectrum, relativeSpectrumAtlasCommaToChart,
+        Functor.map_comp, Functor.map_preimage]
+      change a.right.unop.hom ≫ relativeSpectrumDescentAtlasHomToX A =
+        (a.hom.unop.left ≫ etaleBaseChangeSnd (relativeSpectrumDescentAtlasHomToX A) W) ≫ W.hom
+      rw [Category.assoc, ← (etaleBaseChange_isPullback
+        (relativeSpectrumDescentAtlasHomToX A) W).w, ← Category.assoc]
+      exact congrArg (fun k ↦ k ≫ relativeSpectrumDescentAtlasHomToX A)
+        (by
+          have hw := a.hom.unop.w
+          change a.hom.unop.left ≫ etaleBaseChangeHom
+            (relativeSpectrumDescentAtlasHomToX A) W = a.right.unop.hom ≫ 𝟙 _ at hw
+          exact (hw.trans (Category.comp_id _)).symm)))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The comma-chart maps satisfy the actual spectrum/overlap structural triangle. -/
 theorem relativeSpectrumAtlasComma_triangle (A : X.QcAlgebraUnder) (W : smallEtaleSite X)
     (a : StructuredArrow (op ((etaleBaseChange (relativeSpectrumDescentAtlasHomToX A)).obj W))
@@ -87,7 +111,16 @@ theorem relativeSpectrumAtlasComma_triangle (A : X.QcAlgebraUnder) (W : smallEta
     (relativeSpectrumAtlasCommaToSpectrum A W a).left ≫
         (Scheme.relativeSpectrumOver (onChart A (relativeSpectrumAtlasChart X))).π =
       (relativeSpectrumAtlasCommaToOverlap A W a).left ≫
-        (relativeSpectrumAtlasOverlapToAtlas X W).left.left := sorry
+        (relativeSpectrumAtlasOverlapToAtlas X W).left.left := by
+  have h : relativeSpectrumAtlasCommaToOverlap A W a ≫
+      (atlasHom_presheaf_etale X).rep.fst' W.hom =
+      relativeSpectrumAtlasCommaToSpectrum A W a ≫
+        Over.homMk (Scheme.relativeSpectrumOver (onChart A (relativeSpectrumAtlasChart X))).π rfl := by
+    apply yoneda.map_injective
+    simp only [Functor.map_comp, relativeSpectrumAtlasCommaToOverlap,
+      Functor.map_preimage]
+    exact ((atlasHom_presheaf_etale X).rep.isPullback W.hom).lift_fst _ _ _
+  exact congrArg (fun k : a.right.unop.left ⟶ atlasScheme X ↦ k.left) h.symm
 
 /-- Compatible section evaluations over the canonical direct-image chart index. -/
 def relativeSpectrumAtlasAlgebraCone (A : X.QcAlgebraUnder) (W : smallEtaleSite X) :

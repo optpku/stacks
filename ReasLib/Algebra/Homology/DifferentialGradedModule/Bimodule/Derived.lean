@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.QuasiIso
@@ -85,20 +79,27 @@ additive. -/
 @[stacks 09ST "additivity of the canonical functor to the DG bimodule derived category"]
 noncomputable instance fromBimodulesAdditive (A : CochainDGAlgebra.{u, w} R)
     (B : CochainDGAlgebra.{u, x} R) :
-    (fromBimodules A B).Additive := sorry
+    (fromBimodules A B).Additive := by
+  change (DifferentialGradedModule.toK (CochainDGAlgebra.enveloping A B) ⋙
+    Q A B).Additive
+  infer_instance
 
 /-- The canonical functor from differential graded bimodules to their derived category is
 `R`-linear. -/
 @[stacks 09ST "linearity of the canonical functor to the DG bimodule derived category"]
 noncomputable instance fromBimodulesLinear (A : CochainDGAlgebra.{u, w} R)
     (B : CochainDGAlgebra.{u, x} R) :
-    Functor.Linear R (fromBimodules A B) := sorry
+    Functor.Linear R (fromBimodules A B) := by
+  change Functor.Linear R
+    (DifferentialGradedModule.toK (CochainDGAlgebra.enveloping A B) ⋙ Q A B)
+  infer_instance
 
 /-- The canonical bimodule-to-derived functor sends a bimodule to its full derived object. -/
 @[simp, stacks 09ST "canonical DG bimodule as a derived object"]
 theorem fromBimodules_obj
     (N : DifferentialGradedBimodule.{u, v, w, x} A B) :
-    (fromBimodules A B).obj N = object N := sorry
+    (fromBimodules A B).obj N = object N := by
+  rfl
 
 /-- The bimodule-to-derived functor maps a bimodule morphism through its represented homotopy
 class. -/
@@ -108,7 +109,8 @@ theorem fromBimodules_map
     (f : N ⟶ N') :
     (fromBimodules A B).map f =
       (Q A B).map
-        ((DifferentialGradedModule.toK (CochainDGAlgebra.enveloping A B)).map f) := sorry
+        ((DifferentialGradedModule.toK (CochainDGAlgebra.enveloping A B)).map f) := by
+  rfl
 
 /-- The full bimodule-derived category is the localization of strict bimodules at
 quasi-isomorphisms. -/
@@ -122,7 +124,13 @@ instance fromBimodulesIsLocalization (A : CochainDGAlgebra.{u, w} R)
 @[stacks 09ST "essential surjectivity of the DG bimodule localization"]
 noncomputable instance fromBimodulesEssSurj (A : CochainDGAlgebra.{u, w} R)
     (B : CochainDGAlgebra.{u, x} R) :
-    (fromBimodules A B).EssSurj := sorry
+    (fromBimodules A B).EssSurj := by
+  letI := Localization.essSurj (Q A B)
+    (DifferentialGradedModule.Homotopy.acyclic (CochainDGAlgebra.enveloping A B)).trW
+  constructor
+  intro X
+  obtain ⟨M, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage (Q A B) X
+  exact ⟨M.obj, ⟨e⟩⟩
 
 end Derived
 
@@ -158,7 +166,8 @@ abbrev rightDerivedObjectFunctor (A : CochainDGAlgebra.{u, w} R)
 @[stacks 09R9 "underlying right derived object computation", simp]
 theorem rightDerivedObjectFunctor_obj
     (N : DifferentialGradedBimodule.{u, v, w, x} A B) :
-    (rightDerivedObjectFunctor A B).obj N = N.rightDerivedObject := sorry
+    (rightDerivedObjectFunctor A B).obj N = N.rightDerivedObject := by
+  rfl
 
 /-- A bimodule morphism acts on underlying right derived objects by localizing its restricted
 right-module morphism. -/
@@ -167,7 +176,8 @@ theorem rightDerivedObjectFunctor_map
     {N N' : DifferentialGradedBimodule.{u, v, w, x} A B} (f : N ⟶ N') :
     (rightDerivedObjectFunctor A B).map f =
       (DifferentialGradedModule.Derived.Q B).map
-        ((DifferentialGradedModule.toK B).map (Hom.toRightHom f)) := sorry
+        ((DifferentialGradedModule.toK B).map (Hom.toRightHom f)) := by
+  rfl
 
 /-- The underlying right derived object functor inverts bimodule quasi-isomorphisms.  This is
 the inversion prerequisite for descending constructions from strict bimodules. -/
@@ -175,7 +185,11 @@ the inversion prerequisite for descending constructions from strict bimodules. -
 theorem rightDerivedObjectFunctor_map_isIso_of_quasiIso
     {N N' : DifferentialGradedBimodule.{u, v, w, x} A B} (f : N ⟶ N')
     (hf : DifferentialGradedBimodule.quasiIso A B f) :
-    IsIso ((rightDerivedObjectFunctor A B).map f) := sorry
+    IsIso ((rightDerivedObjectFunctor A B).map f) := by
+  rw [rightDerivedObjectFunctor_map]
+  exact Localization.inverts (DifferentialGradedModule.Derived.Q B)
+    (DifferentialGradedModule.quasiIso B)
+    ((DifferentialGradedModule.toK B).map (Hom.toRightHom f)) hf
 
 /-- The underlying right derived object functor inverts all bimodule
 quasi-isomorphisms. -/
@@ -183,7 +197,9 @@ quasi-isomorphisms. -/
 theorem rightDerivedObjectFunctor_inverts (A : CochainDGAlgebra.{u, w} R)
     (B : CochainDGAlgebra.{u, x} R) :
     (DifferentialGradedBimodule.quasiIso A B).IsInvertedBy
-      (rightDerivedObjectFunctor A B) := sorry
+      (rightDerivedObjectFunctor A B) := by
+  intro N N' f hf
+  exact rightDerivedObjectFunctor_map_isIso_of_quasiIso f hf
 
 namespace Derived
 
@@ -234,7 +250,8 @@ theorem forgetToRightModule_map_fromBimodules
     (forgetToRightModule A B).map ((fromBimodules A B).map f) =
       (forgetToRightModuleFactors A B).hom.app N ≫
         (rightDerivedObjectFunctor A B).map f ≫
-          (forgetToRightModuleFactors A B).inv.app N' := sorry
+          (forgetToRightModuleFactors A B).inv.app N' := by
+  exact (NatIso.naturality_2 (forgetToRightModuleFactors A B) f).symm
 
 end Derived
 

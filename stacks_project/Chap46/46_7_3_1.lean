@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.AdequatePresheaf
@@ -24,13 +18,13 @@ full-subcategory inclusion into module sheaves with the canonical forgetful func
   (A : CommRingCat.{u}) →
     (τ : StandardTopology) →
     (underline : (B : CommRingCat.{u}) →
-      ModuleCat.{u} B ⥤ (Under B ⥤ AddCommGrpCat.{u})) →
+      ModuleCat.{u} B ⥤ ModuleValuedFunctor.bundled.{u, u} B) →
     (affineEvaluation :
       RingedSite.ModuleCat.{u}
           (StandardTopology.Big.ringedSite τ (Scheme.Spec.obj (op A))) →
         (B : CommRingCat.{u}) →
           (Scheme.Spec.obj (op B) ⟶ Scheme.Spec.obj (op A)) →
-            Under B ⥤ AddCommGrpCat.{u}) →
+            ModuleValuedFunctor.bundled.{u, u} B) →
       SheafOfModules.Adeq (S := Scheme.Spec.obj (op A)) (τ := τ)
           underline affineEvaluation ⥤
         _root_.PresheafOfModules.{u}

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.DottedArrow.Factorization.RightFactor.Basic
@@ -48,7 +42,23 @@ private theorem pasteObj_comm
     whiskerLeftIso sq.fst (pasteRightIso sq d A) ≪≫
         (α_ sq.fst A.arrow (f ≫ g)).symm ≪≫
           whiskerRightIso A.left (f ≫ g) =
-      sq.iso := sorry
+      sq.iso := by
+  set_option backward.isDefEq.respectTransparency false in
+    apply Iso.ext
+    change sq.fst ◁ (d.right.hom ≫ A.right.hom ▷ g ≫ (α_ A.arrow f g).hom) ≫
+        (α_ sq.fst A.arrow (f ≫ g)).inv ≫ A.left.hom ▷ (f ≫ g) = sq.iso.hom
+    apply (cancel_mono (α_ sq.snd f g).inv).mp
+    simp only [whiskerLeft_comp, Category.assoc]
+    erw [associator_inv_naturality_left A.left.hom f g,
+      pentagon_hom_inv_inv_inv_inv_assoc sq.fst A.arrow f g,
+      associator_inv_naturality_middle_assoc sq.fst A.right.hom g,
+      ← comp_whiskerRight_assoc, ← comp_whiskerRight]
+    have hA := congrArg Iso.hom A.comm
+    change sq.fst ◁ A.right.hom ≫ (α_ sq.fst A.arrow f).inv ≫
+      A.left.hom ▷ f = d.left.hom at hA
+    simp only [Category.assoc]
+    rw [hA]
+    exact congrArg Iso.hom d.comm
 
 /-- Paste a dotted arrow for the left factor with the fixed middle dotted arrow. -/
 private def pasteObj
@@ -67,7 +77,8 @@ private theorem pasteMap_left_comm
     (d : DottedArrow (Bicategory.PseudoPullbackCone.factorRight sq))
     {A A' : DottedArrow (leftFactorSquare sq d)} (η : A ⟶ A') :
     sq.fst ◁ η.hom ≫ (pasteObj sq d A').left.hom =
-      (pasteObj sq d A).left.hom := sorry
+      (pasteObj sq d A).left.hom := by
+  exact η.left_comm
 
 /-- Right-comparison compatibility for a pasted morphism.
 
@@ -76,7 +87,12 @@ private theorem pasteMap_right_comm
     (d : DottedArrow (Bicategory.PseudoPullbackCone.factorRight sq))
     {A A' : DottedArrow (leftFactorSquare sq d)} (η : A ⟶ A') :
     (pasteObj sq d A).right.hom ≫ η.hom ▷ (f ≫ g) =
-      (pasteObj sq d A').right.hom := sorry
+      (pasteObj sq d A').right.hom := by
+  change (d.right.hom ≫ A.right.hom ▷ g ≫ (α_ A.arrow f g).hom) ≫
+      η.hom ▷ (f ≫ g) =
+    d.right.hom ≫ A'.right.hom ▷ g ≫ (α_ A'.arrow f g).hom
+  rw [Category.assoc, Category.assoc, ← associator_naturality_left,
+    ← Category.assoc (A.right.hom ▷ g), ← comp_whiskerRight, η.right_comm]
 
 /-- The outer dotted-arrow morphism obtained by pasting a left-factor morphism. -/
 private def pasteMap
@@ -93,7 +109,9 @@ Proof strategy: apply DottedArrow.Hom.ext; the ambient component is the identity
 private theorem pasteMap_id
     (d : DottedArrow (Bicategory.PseudoPullbackCone.factorRight sq))
     (A : DottedArrow (leftFactorSquare sq d)) :
-    pasteMap sq d (𝟙 A) = 𝟙 (pasteObj sq d A) := sorry
+    pasteMap sq d (𝟙 A) = 𝟙 (pasteObj sq d A) := by
+  apply Hom.ext
+  rfl
 
 /-- Pasting preserves composition of dotted-arrow morphisms.
 
@@ -102,7 +120,9 @@ private theorem pasteMap_comp
     (d : DottedArrow (Bicategory.PseudoPullbackCone.factorRight sq))
     {A A' A'' : DottedArrow (leftFactorSquare sq d)}
     (η : A ⟶ A') (θ : A' ⟶ A'') :
-    pasteMap sq d (η ≫ θ) = pasteMap sq d η ≫ pasteMap sq d θ := sorry
+    pasteMap sq d (η ≫ θ) = pasteMap sq d η ≫ pasteMap sq d θ := by
+  apply Hom.ext
+  rfl
 
 end Implementation
 
@@ -123,7 +143,7 @@ Proof strategy: unfold pasteFunctor and its private object implementation. -/
 @[simp] theorem pasteFunctor.obj.arrow
     (d : DottedArrow (Bicategory.PseudoPullbackCone.factorRight sq))
     (A : DottedArrow (leftFactorSquare sq d)) :
-    ((pasteFunctor sq d).obj A).arrow = A.arrow := sorry
+    ((pasteFunctor sq d).obj A).arrow = A.arrow := rfl
 
 /-- The left comparison of the paste of a left-factor dotted arrow.
 
@@ -131,7 +151,7 @@ Proof strategy: unfold pasteFunctor and its private object implementation. -/
 @[simp] theorem pasteFunctor.obj.left
     (d : DottedArrow (Bicategory.PseudoPullbackCone.factorRight sq))
     (A : DottedArrow (leftFactorSquare sq d)) :
-    ((pasteFunctor sq d).obj A).left = A.left := sorry
+    ((pasteFunctor sq d).obj A).left = A.left := rfl
 
 /-- The right comparison of the paste of a left-factor dotted arrow.
 
@@ -140,7 +160,7 @@ Proof strategy: unfold pasteFunctor and its private object implementation. -/
     (d : DottedArrow (Bicategory.PseudoPullbackCone.factorRight sq))
     (A : DottedArrow (leftFactorSquare sq d)) :
     ((pasteFunctor sq d).obj A).right =
-      d.right ≪≫ whiskerRightIso A.right g ≪≫ α_ A.arrow f g := sorry
+      d.right ≪≫ whiskerRightIso A.right g ≪≫ α_ A.arrow f g := rfl
 
 /-- The ambient 2-morphism underlying the paste of a left-factor morphism.
 
@@ -148,7 +168,7 @@ Proof strategy: unfold pasteFunctor and its private map implementation. -/
 @[simp] theorem pasteFunctor.map.hom
     (d : DottedArrow (Bicategory.PseudoPullbackCone.factorRight sq))
     {A A' : DottedArrow (leftFactorSquare sq d)} (η : A ⟶ A') :
-    ((pasteFunctor sq d).map η).hom = η.hom := sorry
+    ((pasteFunctor sq d).map η).hom = η.hom := rfl
 
 /-- The mapped ambient cell satisfies the left triangular compatibility after
 pasting. -/
@@ -158,7 +178,8 @@ theorem pasteFunctor.map.leftComm
     {A A' : DottedArrow (leftFactorSquare sq d)} (η : A ⟶ A') :
     sq.fst ◁ ((pasteFunctor sq d).map η).hom ≫
         ((pasteFunctor sq d).obj A').left.hom =
-      ((pasteFunctor sq d).obj A).left.hom := sorry
+      ((pasteFunctor sq d).obj A).left.hom := by
+  exact ((pasteFunctor sq d).map η).left_comm
 
 /-- The mapped ambient cell satisfies the right triangular compatibility after
 pasting. -/
@@ -168,7 +189,8 @@ theorem pasteFunctor.map.rightComm
     {A A' : DottedArrow (leftFactorSquare sq d)} (η : A ⟶ A') :
     ((pasteFunctor sq d).obj A).right.hom ≫
         ((pasteFunctor sq d).map η).hom ▷ (f ≫ g) =
-      ((pasteFunctor sq d).obj A').right.hom := sorry
+      ((pasteFunctor sq d).obj A').right.hom := by
+  exact ((pasteFunctor sq d).map η).right_comm
 
 end DottedArrow
 

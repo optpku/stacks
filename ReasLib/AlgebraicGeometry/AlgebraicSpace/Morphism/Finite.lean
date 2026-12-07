@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.IntegralFinite
 
 /-!
 # Integral and finite morphisms of algebraic spaces
@@ -45,7 +40,7 @@ theorem isAffineIntegralOver_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S}
       ∃ (W : Over S) (snd : W ⟶ Z) (fst : yoneda.obj W ⟶ X.functorOfPoints),
         IsPullback fst (yoneda.map snd) f g ∧
           IsAffine W.left ∧ AlgebraicGeometry.IsIntegralHom snd.left :=
-  sorry
+  Iff.rfl
 
 namespace isAffineIntegralOver
 
@@ -56,7 +51,7 @@ theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y} {Z : Over S
     ∃ (W : Over S) (snd : W ⟶ Z) (fst : yoneda.obj W ⟶ X.functorOfPoints),
       IsPullback fst (yoneda.map snd) f g ∧
         IsAffine W.left ∧ AlgebraicGeometry.IsIntegralHom snd.left :=
-  sorry
+  h
 
 /-- A represented pullback by an affine scheme integral over `Z` witnesses
 `isAffineIntegralOver`. -/
@@ -66,7 +61,7 @@ theorem of {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y} {Z W : Over S
     (hpb : IsPullback fst (yoneda.map snd) f g) (hW : IsAffine W.left)
     (hsnd : AlgebraicGeometry.IsIntegralHom snd.left) :
     isAffineIntegralOver f g :=
-  sorry
+  ⟨W, snd, fst, hpb, hW, hsnd⟩
 
 /-- Any represented pullback witnessing the same base change as an
 `isAffineIntegralOver` datum is an affine scheme integral over the test
@@ -76,7 +71,18 @@ theorem of_isPullback {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (h : isAffineIntegralOver f g) (fst : yoneda.obj W ⟶ X.functorOfPoints)
     (snd : W ⟶ Z) (hpb : IsPullback fst (yoneda.map snd) f g) :
     IsAffine W.left ∧ AlgebraicGeometry.IsIntegralHom snd.left :=
-  sorry
+  by
+    obtain ⟨V, p, a, hp, hV, hp'⟩ := h
+    let e : W ≅ V := yoneda.preimageIso (hpb.isoIsPullback _ _ hp)
+    have he : e.hom ≫ p = snd := by
+      apply yoneda.map_injective
+      simpa [e] using hpb.isoIsPullback_hom_snd _ _ hp
+    letI : IsAffine V.left := hV
+    letI : AlgebraicGeometry.IsIntegralHom p.left := hp'
+    refine ⟨IsAffine.of_isIso e.hom.left, ?_⟩
+    have he' : e.hom.left ≫ p.left = snd.left := congrArg (fun k ↦ k.left) he
+    rw [← he']
+    infer_instance
 
 end isAffineIntegralOver
 
@@ -96,7 +102,7 @@ theorem isAffineFiniteOver_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S}
       ∃ (W : Over S) (snd : W ⟶ Z) (fst : yoneda.obj W ⟶ X.functorOfPoints),
         IsPullback fst (yoneda.map snd) f g ∧
           IsAffine W.left ∧ AlgebraicGeometry.IsFinite snd.left :=
-  sorry
+  Iff.rfl
 
 namespace isAffineFiniteOver
 
@@ -107,7 +113,7 @@ theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y} {Z : Over S
     ∃ (W : Over S) (snd : W ⟶ Z) (fst : yoneda.obj W ⟶ X.functorOfPoints),
       IsPullback fst (yoneda.map snd) f g ∧
         IsAffine W.left ∧ AlgebraicGeometry.IsFinite snd.left :=
-  sorry
+  h
 
 /-- A represented pullback by an affine scheme finite over `Z` witnesses
 `isAffineFiniteOver`. -/
@@ -117,7 +123,7 @@ theorem of {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y} {Z W : Over S
     (hpb : IsPullback fst (yoneda.map snd) f g) (hW : IsAffine W.left)
     (hsnd : AlgebraicGeometry.IsFinite snd.left) :
     isAffineFiniteOver f g :=
-  sorry
+  ⟨W, snd, fst, hpb, hW, hsnd⟩
 
 /-- Any represented pullback witnessing the same base change as an
 `isAffineFiniteOver` datum is an affine scheme finite over the test object. -/
@@ -126,7 +132,18 @@ theorem of_isPullback {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (h : isAffineFiniteOver f g) (fst : yoneda.obj W ⟶ X.functorOfPoints)
     (snd : W ⟶ Z) (hpb : IsPullback fst (yoneda.map snd) f g) :
     IsAffine W.left ∧ AlgebraicGeometry.IsFinite snd.left :=
-  sorry
+  by
+    obtain ⟨V, p, a, hp, hV, hp'⟩ := h
+    let e : W ≅ V := yoneda.preimageIso (hpb.isoIsPullback _ _ hp)
+    have he : e.hom ≫ p = snd := by
+      apply yoneda.map_injective
+      simpa [e] using hpb.isoIsPullback_hom_snd _ _ hp
+    letI : IsAffine V.left := hV
+    letI : AlgebraicGeometry.IsFinite p.left := hp'
+    refine ⟨IsAffine.of_isIso e.hom.left, ?_⟩
+    have he' : e.hom.left ≫ p.left = snd.left := congrArg (fun k ↦ k.left) he
+    rw [← he']
+    infer_instance
 
 end isAffineFiniteOver
 
@@ -155,12 +172,24 @@ namespace IsIntegralHom
 
 /-- The identity morphism of an algebraic space is integral. -/
 instance id {S : Scheme.{u}} {X : AlgebraicSpace S} : IsIntegralHom (𝟙 X) :=
-  sorry
+  ⟨fun {Z} _ g ↦ ⟨Z, 𝟙 Z, g, by
+      rw [show (𝟙 X : X ⟶ X) = 𝟙 X.functorOfPoints from rfl]
+      simpa using (IsPullback.of_id_snd (f := g)),
+    inferInstance, by change AlgebraicGeometry.IsIntegralHom (𝟙 Z.left); infer_instance⟩⟩
 
 /-- An isomorphism of algebraic spaces is integral. -/
 instance of_isIso {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
     [IsIso f] : IsIntegralHom f :=
-  sorry
+  by
+    let e : X.functorOfPoints ≅ Y.functorOfPoints :=
+      { hom := f
+        inv := @CategoryTheory.inv (AlgebraicSpace S) _ X Y f _
+        hom_inv_id := CategoryTheory.IsIso.hom_inv_id f
+        inv_hom_id := CategoryTheory.IsIso.inv_hom_id f }
+    letI : IsIso e.hom := e.isIso_hom
+    exact ⟨fun {Z} _ g ↦ ⟨Z, 𝟙 Z, g ≫ e.inv,
+      IsPullback.of_vert_isIso ⟨by change g ≫ e.inv ≫ e.hom = g; simp⟩, inferInstance,
+      by change AlgebraicGeometry.IsIntegralHom (𝟙 Z.left); infer_instance⟩⟩
 
 /-- An integral morphism of algebraic spaces has every affine-scheme base
 change representable by an affine scheme integral over the test object. -/
@@ -170,14 +199,14 @@ theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     ∃ (W : Over S) (snd : W ⟶ Z) (fst : yoneda.obj W ⟶ X.functorOfPoints),
       IsPullback fst (yoneda.map snd) f g ∧
         IsAffine W.left ∧ AlgebraicGeometry.IsIntegralHom snd.left :=
-  sorry
+  IsIntegralHom.affine_integral g
 
 /-- A universal affine-scheme integral pullback condition witnesses that a
 morphism of algebraic spaces is integral. -/
 theorem of {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (h : ∀ {Z : Over S} [IsAffine Z.left] (g : yoneda.obj Z ⟶ Y.functorOfPoints),
       isAffineIntegralOver f g) : IsIntegralHom f :=
-  sorry
+  ⟨h⟩
 
 /-- Any represented pullback of an integral morphism along an affine scheme is
 an affine scheme integral over that scheme. -/
@@ -187,7 +216,7 @@ theorem of_isPullback {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (fst : yoneda.obj W ⟶ X.functorOfPoints) (snd : W ⟶ Z)
     (hpb : IsPullback fst (yoneda.map snd) f g) :
     IsAffine W.left ∧ AlgebraicGeometry.IsIntegralHom snd.left :=
-  sorry
+  isAffineIntegralOver.of_isPullback (IsIntegralHom.affine_integral g) fst snd hpb
 
 /-- For a representable morphism of algebraic spaces, integrality in the sense
  integrality is equivalent to the representable-morphism property
@@ -197,7 +226,22 @@ theorem presheaf_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     IsIntegralHom f ↔
       (over (@AlgebraicGeometry.IsIntegralHom :
         MorphismProperty Scheme.{u})).presheaf f :=
-  sorry
+  by
+    constructor
+    · intro h
+      apply integralHom_presheaf_iff_affineAndIntegralOnAffineSchemes hf |>.mpr
+      intro Z g hZ
+      letI := hZ
+      obtain ⟨W, snd, fst, hpb, hW, hsnd⟩ := h.affine_integral g
+      exact isAffineIntegralOver.of_isPullback
+        (isAffineIntegralOver.of g fst snd hpb hW hsnd)
+        (hf.fst g) (hf.snd g) (hf.isPullback g)
+    · intro h
+      apply IsIntegralHom.of
+      intro Z _ g
+      obtain ⟨hW, hsnd⟩ :=
+        (integralHom_presheaf_iff_affineAndIntegralOnAffineSchemes hf).mp h g inferInstance
+      exact isAffineIntegralOver.of g (hf.fst g) (hf.snd g) (hf.isPullback g) hW hsnd
 
 end IsIntegralHom
 
@@ -205,12 +249,24 @@ namespace IsFinite
 
 /-- The identity morphism of an algebraic space is finite. -/
 instance id {S : Scheme.{u}} {X : AlgebraicSpace S} : IsFinite (𝟙 X) :=
-  sorry
+  ⟨fun {Z} _ g ↦ ⟨Z, 𝟙 Z, g, by
+      rw [show (𝟙 X : X ⟶ X) = 𝟙 X.functorOfPoints from rfl]
+      simpa using (IsPullback.of_id_snd (f := g)),
+    inferInstance, by change AlgebraicGeometry.IsFinite (𝟙 Z.left); infer_instance⟩⟩
 
 /-- An isomorphism of algebraic spaces is finite. -/
 instance of_isIso {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
     [IsIso f] : IsFinite f :=
-  sorry
+  by
+    let e : X.functorOfPoints ≅ Y.functorOfPoints :=
+      { hom := f
+        inv := @CategoryTheory.inv (AlgebraicSpace S) _ X Y f _
+        hom_inv_id := CategoryTheory.IsIso.hom_inv_id f
+        inv_hom_id := CategoryTheory.IsIso.inv_hom_id f }
+    letI : IsIso e.hom := e.isIso_hom
+    exact ⟨fun {Z} _ g ↦ ⟨Z, 𝟙 Z, g ≫ e.inv,
+      IsPullback.of_vert_isIso ⟨by change g ≫ e.inv ≫ e.hom = g; simp⟩, inferInstance,
+      by change AlgebraicGeometry.IsFinite (𝟙 Z.left); infer_instance⟩⟩
 
 /-- A finite morphism of algebraic spaces has every affine-scheme base change
 representable by an affine scheme finite over the test object. -/
@@ -219,14 +275,14 @@ theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y} [IsFinite f
     ∃ (W : Over S) (snd : W ⟶ Z) (fst : yoneda.obj W ⟶ X.functorOfPoints),
       IsPullback fst (yoneda.map snd) f g ∧
         IsAffine W.left ∧ AlgebraicGeometry.IsFinite snd.left :=
-  sorry
+  IsFinite.affine_finite g
 
 /-- A universal affine-scheme finite pullback condition witnesses that a
 morphism of algebraic spaces is finite. -/
 theorem of {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (h : ∀ {Z : Over S} [IsAffine Z.left] (g : yoneda.obj Z ⟶ Y.functorOfPoints),
       isAffineFiniteOver f g) : IsFinite f :=
-  sorry
+  ⟨h⟩
 
 /-- Any represented pullback of a finite morphism along an affine scheme is an
 affine scheme finite over that scheme. -/
@@ -236,7 +292,7 @@ theorem of_isPullback {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     (fst : yoneda.obj W ⟶ X.functorOfPoints) (snd : W ⟶ Z)
     (hpb : IsPullback fst (yoneda.map snd) f g) :
     IsAffine W.left ∧ AlgebraicGeometry.IsFinite snd.left :=
-  sorry
+  isAffineFiniteOver.of_isPullback (IsFinite.affine_finite g) fst snd hpb
 
 /-- For a representable morphism of algebraic spaces, finiteness in the sense
  finiteness is equivalent to the representable-morphism property
@@ -246,7 +302,22 @@ theorem presheaf_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
     IsFinite f ↔
       (over (@AlgebraicGeometry.IsFinite :
         MorphismProperty Scheme.{u})).presheaf f :=
-  sorry
+  by
+    constructor
+    · intro h
+      apply finite_presheaf_iff_affineAndFiniteOnAffineSchemes hf |>.mpr
+      intro Z g hZ
+      letI := hZ
+      obtain ⟨W, snd, fst, hpb, hW, hsnd⟩ := h.affine_finite g
+      exact isAffineFiniteOver.of_isPullback
+        (isAffineFiniteOver.of g fst snd hpb hW hsnd)
+        (hf.fst g) (hf.snd g) (hf.isPullback g)
+    · intro h
+      apply IsFinite.of
+      intro Z _ g
+      obtain ⟨hW, hsnd⟩ :=
+        (finite_presheaf_iff_affineAndFiniteOnAffineSchemes hf).mp h g inferInstance
+      exact isAffineFiniteOver.of g (hf.fst g) (hf.snd g) (hf.isPullback g) hW hsnd
 
 end IsFinite
 
@@ -254,6 +325,9 @@ end IsFinite
 instance (priority := 900) instIsIntegralHom_of_isFinite
     {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) [IsFinite f] :
     IsIntegralHom f :=
-  sorry
+  ⟨fun {Z} _ g ↦ by
+    obtain ⟨W, snd, fst, hpb, hW, hsnd⟩ := IsFinite.spec (f := f) g
+    letI := hsnd
+    exact ⟨W, snd, fst, hpb, hW, inferInstance⟩⟩
 
 end AlgebraicGeometry.AlgebraicSpace

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.DeformationSituation
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.TrivialDeformation
 
 /-!
 # Deformation situations over a fixed object
@@ -17,7 +12,7 @@ over affine spectra.
 
 @[expose] public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry Functor
 noncomputable section
 
 universe u
@@ -153,5 +148,92 @@ theorem kernelMapOver_comp_eq_zero {σ1 σ2 σ3 : DeformationSituation X}
   cases h2
   cases h3
   exact hses.kernel_zero
+
+variable [HasStrongRimSchlessinger X]
+
+/-- The object of `X` obtained by reindexing a lift along a source ring map. -/
+def ObjectLift.reindexObj {σ τ : DeformationSituation X} (f : Hom σ τ)
+    (ℓ : ObjectLift σ) : X.total :=
+  (Chosen.reindexObj X.p
+    (specOverHom (CommRingCat.ofHom f.toSourceHom) f.sourceToS_comp)
+    (Fiber.mk <|
+      @IsHomLift.codomain_eq _ _ _ _ X.p _ _ σ.obj ℓ.obj' (thickening σ) ℓ.hom
+        ℓ.isHomLift)).1
+
+private theorem ObjectLift.restrict_laws {σ τ : DeformationSituation X} (f : Hom σ τ)
+    (ℓ : ObjectLift σ) :
+    (X.p.IsHomLift (thickening τ ≫ (specOverHom (CommRingCat.ofHom f.toSourceHom) f.sourceToS_comp)) (f.restriction ≫ ℓ.hom)) ∧
+    (∀ (h : X.p.IsHomLift (thickening τ ≫ (specOverHom (CommRingCat.ofHom f.toSourceHom) f.sourceToS_comp))
+        (f.restriction ≫ ℓ.hom)),
+      X.p.IsHomLift (thickening τ)
+        (FiberedCategoryOver.Groupoids.cartesianFactorOf X.p (specOverHom (CommRingCat.ofHom f.toSourceHom) f.sourceToS_comp)
+          (thickening τ) (Fiber.mk <|
+        @IsHomLift.codomain_eq _ _ _ _ X.p _ _ σ.obj ℓ.obj' (thickening σ) ℓ.hom
+          ℓ.isHomLift) (f.restriction ≫ ℓ.hom) h)) := by
+  constructor
+  · have hbase :
+        thickening τ ≫ specOverHom (CommRingCat.ofHom f.toSourceHom) f.sourceToS_comp =
+          specOverHom (CommRingCat.ofHom f.toRingHom) f.toS_comp ≫ thickening σ :=
+      (specOverHom_commSq
+        (CommRingCat.ofHom σ.toCarrier) σ.toS_comp
+        (CommRingCat.ofHom τ.toCarrier) τ.toS_comp
+        (CommRingCat.ofHom f.toRingHom) f.toS_comp
+        (CommRingCat.ofHom f.toSourceHom) f.sourceToS_comp
+        ⟨by
+          apply CommRingCat.Hom.ext
+          change f.toRingHom.comp σ.toCarrier = τ.toCarrier.comp f.toSourceHom
+          exact f.commSq.symm⟩).w
+    rw [hbase]
+    letI : X.p.IsHomLift
+        (specOverHom (CommRingCat.ofHom f.toRingHom) f.toS_comp) f.restriction := by
+      simpa [ObjectOverSpec.specOverMap, specOverHom] using f.isHomLift
+    letI : X.p.IsHomLift (thickening σ) ℓ.hom := ℓ.isHomLift
+    infer_instance
+  · intro h
+    letI := h
+    infer_instance
+
+/-- Restriction of an object lift along a morphism of deformation situations,
+by cartesian reindexing of the lifted object. -/
+def ObjectLift.restrict {σ τ : DeformationSituation X} (f : Hom σ τ)
+    (ℓ : ObjectLift σ) : ObjectLift τ :=
+  ObjectLift.of τ (ObjectLift.reindexObj f ℓ)
+    (FiberedCategoryOver.Groupoids.cartesianFactorOf X.p
+      (specOverHom (CommRingCat.ofHom f.toSourceHom) f.sourceToS_comp)
+      (thickening τ)
+      (Fiber.mk <|
+        @IsHomLift.codomain_eq _ _ _ _ X.p _ _ σ.obj ℓ.obj' (thickening σ) ℓ.hom
+          ℓ.isHomLift)
+      (f.restriction ≫ ℓ.hom) (by exact (ObjectLift.restrict_laws f ℓ).1))
+    (by exact (ObjectLift.restrict_laws f ℓ).2 (ObjectLift.restrict_laws f ℓ).1)
+
+/-- The restricted lift is obtained by cartesian reindexing of the original
+lifted object. -/
+theorem ObjectLift.restrict_obj' {σ τ : DeformationSituation X} (f : Hom σ τ)
+    (ℓ : ObjectLift σ) :
+    (ObjectLift.restrict f ℓ).obj' = ObjectLift.reindexObj f ℓ :=
+  rfl
+
+private theorem ObjectLift.toLifts_laws {σ : DeformationSituation X} (ℓ : ObjectLift σ) :
+    X.p.IsHomLift (specOverHom (CommRingCat.ofHom σ.toCarrier) σ.toS_comp) ℓ.hom := by
+  simpa [DeformationSituation.thickening, specOverHom] using ℓ.isHomLift
+
+/-- Convert an object lift into an isomorphism class in `Lift(x, A')`. -/
+def ObjectLift.toLifts {σ : DeformationSituation X} (ℓ : ObjectLift σ) :
+    lifts (Spectrum.ObjectOverSpec.toFiber σ.toObjectOverSpec) (CommRingCat.ofHom σ.toCarrier) σ.toS_comp :=
+  lifts.mk <|
+    @UnderLift.ofHom _ _ _ _ X.p _ _
+      (specOverHom (CommRingCat.ofHom σ.toCarrier) σ.toS_comp)
+      (Spectrum.ObjectOverSpec.toFiber σ.toObjectOverSpec) ℓ.obj' ℓ.hom (by exact ObjectLift.toLifts_laws ℓ)
+
+/-- `ObjectLift.toLifts` is the class of the packaged under-lift. -/
+theorem ObjectLift.toLifts_eq {σ : DeformationSituation X} (ℓ : ObjectLift σ) :
+    ObjectLift.toLifts ℓ =
+      lifts.mk
+        (@UnderLift.ofHom _ _ _ _ X.p _ _
+          (specOverHom (CommRingCat.ofHom σ.toCarrier) σ.toS_comp)
+          (Spectrum.ObjectOverSpec.toFiber σ.toObjectOverSpec) ℓ.obj' ℓ.hom (by exact ObjectLift.toLifts_laws ℓ)) :=
+  rfl
+
 
 end AlgebraicGeometry.GroupoidsOver.DeformationSituation

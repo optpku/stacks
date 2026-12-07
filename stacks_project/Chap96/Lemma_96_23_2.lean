@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.FppfEtale.Cohomology
@@ -138,6 +132,16 @@ open FppfEtale
         ((etaleInverseImageDerived g).obj
           (RingedSite.Module.singleDerived.{u + 1} (etaleRingedSite X)
             (RingedSite.Module.carrierLift (etaleRingedSite X) F)))))
+
+
+/- The identifications above are induced by these canonical comparisons. -/
+@[stacks 075R] #check @AlgebraicGeometry.GroupoidsOver.FppfEtale.pushforward_single_comparison_isIso
+@[stacks 075R] #check @AlgebraicGeometry.GroupoidsOver.FppfEtale.cohomology_comparison_isIso
+@[stacks 075R] #check @AlgebraicGeometry.GroupoidsOver.FppfEtale.cohomologyAt_comparison_isIso
+@[stacks 075R] #check @AlgebraicGeometry.GroupoidsOver.FppfEtale.derivedGlobalSections_comparison_isIso
+@[stacks 075R] #check @AlgebraicGeometry.GroupoidsOver.FppfEtale.derivedSections_comparison_isIso
+@[stacks 075R] #check @AlgebraicGeometry.GroupoidsOver.FppfEtale.higherDirectImage_comparison_isIso
+@[stacks 075R] #check @AlgebraicGeometry.GroupoidsOver.FppfEtale.derivedPullback_comparison_isIso
 
 end AlgebraicGeometry.GroupoidsOver
 

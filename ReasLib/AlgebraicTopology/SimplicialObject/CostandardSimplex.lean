@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplexCategory.Truncated.Finite
@@ -61,14 +55,14 @@ map. -/
 @[simp, stacks 017M "truncated costandard indexing equivalence application"]
 theorem objEquiv.apply {k : ℕ} (d Δ : SimplexCategory.Truncated k)
     (f : (coyoneda.obj (op d.obj)).obj Δ.obj) :
-    objEquiv d Δ f = objEquiv.forward d Δ f := sorry
+    objEquiv d Δ f = objEquiv.forward d Δ f := rfl
 
 /-- The inverse truncated costandard indexing equivalence forgets to the underlying simplex
 map. -/
 @[simp, stacks 017M "truncated costandard indexing inverse application"]
 theorem objEquiv.symm_apply {k : ℕ} (d Δ : SimplexCategory.Truncated k)
     (f : (coyoneda.obj (op d)).obj Δ) :
-    (objEquiv d Δ).symm f = objEquiv.inverse d Δ f := sorry
+    (objEquiv d Δ).symm f = objEquiv.inverse d Δ f := rfl
 
 /-- The truncated costandard indexing equivalences are natural in the target simplex. -/
 @[stacks 017M "truncated costandard indexing naturality"]
@@ -78,7 +72,9 @@ theorem objEquiv.naturality {k : ℕ} (d : SimplexCategory.Truncated k)
           (coyoneda.obj (op d.obj) : CosimplicialObject (Type))).map f ≫
         (objEquiv d Δ').toIso.hom =
       (objEquiv d Δ).toIso.hom ≫
-        (coyoneda.obj (op d) : CosimplicialObject.Truncated (Type) k).map f := sorry
+        (coyoneda.obj (op d) : CosimplicialObject.Truncated (Type) k).map f := by
+  ext g
+  rfl
 
 /-- Restriction of a costandard simplex to the truncated simplex category is canonically the
 costandard simplex represented there by the same bundled object. -/
@@ -93,7 +89,7 @@ noncomputable def iso {k : ℕ} (d : SimplexCategory.Truncated k) :
 to the underlying indexing equivalence. -/
 @[simp, stacks 017M "truncated costandard-simplex comparison component"]
 theorem iso_app {k : ℕ} (d Δ : SimplexCategory.Truncated k) :
-    (iso d).app Δ = (objEquiv d Δ).toIso := sorry
+    (iso d).app Δ = (objEquiv d Δ).toIso := rfl
 
 end coyoneda
 
@@ -162,6 +158,26 @@ noncomputable def isoApp (Δ : (SimplexCategory.Truncated k)ᵒᵖ) :
     (∏ᶜ fun _ : (coyoneda.obj (op d.obj)).obj (unop Δ).obj ↦ X) ≅
       (∏ᶜ fun _ : (coyoneda.obj (op d)).obj (unop Δ) ↦ X))
 
+theorem isoApp.hom_π {Δ : (SimplexCategory.Truncated k)ᵒᵖ}
+    (g : (coyoneda.obj (op d)).obj (unop Δ)) :
+    (isoApp d X Δ).hom ≫
+        Pi.π (fun _ : (coyoneda.obj (op d)).obj (unop Δ) ↦ X) g =
+      Pi.π (fun _ : (coyoneda.obj (op d.obj)).obj (unop Δ).obj ↦ X)
+        ((CosimplicialObject.Truncated.coyoneda.objEquiv d (unop Δ)).symm g) := by
+  dsimp [isoApp, Pi.whiskerEquiv]
+  erw [Pi.map'_comp_π]
+  simp
+
+theorem isoApp.inv_π {Δ : (SimplexCategory.Truncated k)ᵒᵖ}
+    (g : (coyoneda.obj (op d.obj)).obj (unop Δ).obj) :
+    (isoApp d X Δ).inv ≫
+        Pi.π (fun _ : (coyoneda.obj (op d.obj)).obj (unop Δ).obj ↦ X) g =
+      Pi.π (fun _ : (coyoneda.obj (op d)).obj (unop Δ) ↦ X)
+        (CosimplicialObject.Truncated.coyoneda.objEquiv d (unop Δ) g) := by
+  dsimp [isoApp, Pi.whiskerEquiv]
+  erw [Pi.map'_comp_π]
+  simp
+
 /-- The degreewise reindexing comparisons are natural in the truncated simplex. -/
 @[stacks 017M "truncated coyoneda-indexed product component naturality"]
 theorem isoApp.naturality {Δ Δ' : (SimplexCategory.Truncated k)ᵒᵖ} (f : Δ ⟶ Δ') :
@@ -171,7 +187,20 @@ theorem isoApp.naturality {Δ Δ' : (SimplexCategory.Truncated k)ᵒᵖ} (f : Δ
         (isoApp d X Δ').hom =
       (isoApp d X Δ).hom ≫
         (Functor.indexedProd (coyoneda.obj (op d))
-          ((Functor.const (SimplexCategory.Truncated k)ᵒᵖ).obj X)).map f := sorry
+          ((Functor.const (SimplexCategory.Truncated k)ᵒᵖ).obj X)).map f := by
+  apply Pi.hom_ext
+  intro g
+  erw [Category.assoc, isoApp.hom_π]
+  erw [(Functor.indexedProd.map.π (coyoneda.obj (op d.obj))
+    ((Functor.const SimplexCategoryᵒᵖ).obj X)
+    ((SimplexCategory.Truncated.inclusion k).op.map f)
+    ((CosimplicialObject.Truncated.coyoneda.objEquiv d (unop Δ')).symm g)).w]
+  erw [Category.assoc]
+  erw [(Functor.indexedProd.map.π (coyoneda.obj (op d))
+    ((Functor.const (SimplexCategory.Truncated k)ᵒᵖ).obj X) f g).w]
+  erw [← Category.assoc, isoApp.hom_π]
+  simp only [Category.comp_id]
+  congr 1
 
 /-- Restricting a coyoneda-indexed product represented by the underlying simplex of `d`
 agrees with the indexed product represented by `d` in the truncated simplex category. -/
@@ -188,7 +217,7 @@ noncomputable def iso :
 isomorphism. -/
 @[simp, stacks 017M "truncated indexed-product comparison component"]
 theorem iso_app (Δ : (SimplexCategory.Truncated k)ᵒᵖ) :
-    (iso d X).app Δ = isoApp d X Δ := sorry
+    (iso d X).app Δ = isoApp d X Δ := rfl
 
 /-- The restriction comparison reindexes the projection at `g` by the inverse of the
 degreewise equivalence between the two representable indexing types. -/
@@ -198,7 +227,11 @@ theorem iso.hom_app_π
     (iso d X).hom.app (op Δ) ≫
         Pi.π (fun _ : (coyoneda.obj (op d)).obj Δ ↦ X) g =
       Pi.π (fun _ : (coyoneda.obj (op d.obj)).obj Δ.obj ↦ X)
-        ((CosimplicialObject.Truncated.coyoneda.objEquiv d Δ).symm g) := sorry
+        ((CosimplicialObject.Truncated.coyoneda.objEquiv d Δ).symm g) := by
+  rw [show (iso d X).hom.app (op Δ) = (isoApp d X (op Δ)).hom by rfl]
+  dsimp [isoApp, Pi.whiskerEquiv]
+  erw [Pi.map'_comp_π]
+  simp
 
 /-- The inverse restriction comparison reindexes a projection at an underlying simplex map by
 the degreewise equivalence with maps in the truncated simplex category. -/
@@ -209,7 +242,11 @@ theorem iso.inv_app_π
     (iso d X).inv.app (op Δ) ≫
         Pi.π (fun _ : (coyoneda.obj (op d.obj)).obj Δ.obj ↦ X) g =
       Pi.π (fun _ : (coyoneda.obj (op d)).obj Δ ↦ X)
-        (CosimplicialObject.Truncated.coyoneda.objEquiv d Δ g) := sorry
+        (CosimplicialObject.Truncated.coyoneda.objEquiv d Δ g) := by
+  rw [show (iso d X).inv.app (op Δ) = (isoApp d X (op Δ)).inv by rfl]
+  dsimp [isoApp, Pi.whiskerEquiv]
+  erw [Pi.map'_comp_π]
+  simp
 
 /-- The restriction of the coyoneda-indexed product represents maps from evaluation at the
 truncated simplex `d` to `X`.  This is the natural-in-source owner of the truncated Hom
@@ -253,7 +290,11 @@ theorem homEquiv.apply {W : SimplicialObject.Truncated C k}
         ((Functor.const SimplexCategoryᵒᵖ).obj X))) :
     homEquiv d X W γ =
       γ.app (op d) ≫
-        Pi.π (fun _ : (coyoneda.obj (op d.obj)).obj d.obj ↦ X) (𝟙 d.obj) := sorry
+        Pi.π (fun _ : (coyoneda.obj (op d.obj)).obj d.obj ↦ X) (𝟙 d.obj) := by
+  change ((γ ≫ (iso d X).hom).app (op d) ≫
+    Pi.π (fun _ : (coyoneda.obj (op d)).obj d ↦ X) (𝟙 d)) = _
+  rw [NatTrans.comp_app, Category.assoc, iso.hom_app_π]
+  rfl
 
 end HomEquiv
 
@@ -271,7 +312,8 @@ theorem homEquiv.symm_apply (W : SimplicialObject.Truncated C k)
     (f : W.obj (op d) ⟶ X) (Δ : (SimplexCategory.Truncated k)ᵒᵖ) :
     ((homEquiv d X W).symm f).app Δ =
       Pi.lift (fun g : (coyoneda.obj (op d)).obj (unop Δ) ↦
-        W.map (op g) ≫ f) ≫ (iso d X).inv.app Δ := sorry
+        W.map (op g) ≫ f) ≫ (iso d X).inv.app Δ := by
+  rfl
 
 /-- Projecting the inverse truncated coyoneda Hom equivalence at a truncated simplex map
 recovers the corresponding structure map of `W`, followed by the given morphism. -/
@@ -282,7 +324,13 @@ theorem homEquiv.symm_apply_π (W : SimplicialObject.Truncated C k)
     ((homEquiv d X W).symm f).app (op Δ) ≫
         Pi.π (fun _ : (coyoneda.obj (op d.obj)).obj Δ.obj ↦ X)
           ((CosimplicialObject.Truncated.coyoneda.objEquiv d Δ).symm g) =
-      W.map (op g) ≫ f := sorry
+      W.map (op g) ≫ f := by
+  rw [homEquiv.symm_apply]
+  erw [Category.assoc, iso.inv_app_π]
+  simp [CosimplicialObject.Truncated.coyoneda.objEquiv.forward,
+    CosimplicialObject.Truncated.coyoneda.objEquiv.inverse,
+    CosimplicialObject.Truncated.coyoneda.objEquiv]
+  erw [Pi.lift_π]
 
 /-- The truncated coyoneda Hom equivalence is natural by precomposition in its source
 simplicial object. -/
@@ -292,7 +340,10 @@ theorem homEquiv.precomp {V W : SimplicialObject.Truncated C k}
     (γ : W ⟶ (SimplicialObject.truncation k).obj
       (Functor.indexedProd (coyoneda.obj (op d.obj))
         ((Functor.const SimplexCategoryᵒᵖ).obj X))) :
-    homEquiv d X V (a ≫ γ) = a.app (op d) ≫ homEquiv d X W γ := sorry
+    homEquiv d X V (a ≫ γ) = a.app (op d) ≫ homEquiv d X W γ := by
+  change (representableBy d X).homEquiv (a ≫ γ) = _
+  rw [Functor.RepresentableBy.homEquiv_comp]
+  rfl
 
 end HomEquivFormula
 
@@ -317,7 +368,11 @@ theorem homEquiv.postcomp {W : SimplicialObject.Truncated C k}
         (γ ≫ (SimplicialObject.truncation k).map
           (Functor.indexedProd.hom (coyoneda.obj (op d.obj))
             ((Functor.const SimplexCategoryᵒᵖ).map f))) =
-      homEquiv d X W γ ≫ f := sorry
+      homEquiv d X W γ ≫ f := by
+  simp only [homEquiv.apply, NatTrans.comp_app, Category.assoc]
+  erw [Functor.indexedProd.hom.π (coyoneda.obj (op d.obj))
+    ((Functor.const SimplexCategoryᵒᵖ).map f) (op d.obj) (𝟙 d.obj)]
+  rfl
 
 end HomEquivPostcomp
 

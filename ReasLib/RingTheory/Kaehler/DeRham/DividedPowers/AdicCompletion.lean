@@ -1,17 +1,14 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DividedPowers.PrincipalCompletion
 public import ReasLib.RingTheory.AdicCompletion.QuotientSystem.Limits
 public import ReasLib.RingTheory.Kaehler.DeRham.DividedPowers
+public import ReasLib.RingTheory.Kaehler.DeRham.DividedPowers.Map
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.AdicCompletion.Algebra
+import ReasLib.RingTheory.Kaehler.DeRham.DividedPowers.QuotientSystem
+import Mathlib.CategoryTheory.Filtered.Final
 
 @[expose] public section
 
@@ -129,7 +126,63 @@ theorem stableStageKaehlerMap_relations {i j : ℕ+} (hij : j ≤ i) :
     letI : IsScalarTower B Sj (KaehlerDifferential A Sj) := IsScalarTower.of_compHom B Sj (KaehlerDifferential A Sj)
     (KaehlerDifferential.DeRham.dividedPowerRelations (qi.comp f) Si.dividedPowers).restrictScalars B ≤
       ((KaehlerDifferential.DeRham.dividedPowerRelations (qj.comp f) Sj.dividedPowers).restrictScalars B).comap
-        (stableStageKaehlerMap f δ p h_nilpotent hij) := sorry
+        (stableStageKaehlerMap f δ p h_nilpotent hij) := by
+  let Si := stableStageRing δ p h_nilpotent i
+  let Sj := stableStageRing δ p h_nilpotent j
+  let qi : B →+* Si := Ideal.Quotient.mk (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent i : ℕ))
+  let qj : B →+* Sj := Ideal.Quotient.mk (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent j : ℕ))
+  let φ : Si →+* Sj := stableStageRingHom δ p h_nilpotent hij
+  letI : Algebra A Si := (qi.comp f).toAlgebra
+  letI : Algebra A Sj := (qj.comp f).toAlgebra
+  letI : Algebra B Si := qi.toAlgebra
+  letI : Algebra B Sj := qj.toAlgebra
+  letI : Algebra Si Sj := φ.toAlgebra
+  letI : IsScalarTower A Si Sj := IsScalarTower.of_algebraMap_eq
+    (fun scalar ↦ (Ideal.Quotient.factor_mk
+      (Ideal.pow_le_pow_right (Nat.add_le_add_right hij
+        (DividedPowers.PrincipalCompletion.stableOffset p h_nilpotent)))
+      (f scalar)).symm)
+  let hDP : DividedPowers.IsDPMorphism Si.dividedPowers Sj.dividedPowers φ := by
+    rw [DividedPowers.isDPMorphism_iff]
+    refine ⟨?_, ?_⟩
+    · change Ideal.map φ (J.map qi) ≤ J.map qj
+      rw [Ideal.map_map]
+      apply le_of_eq
+      congr 1
+    · intro n hn a ha
+      obtain ⟨x, hx, rfl⟩ :=
+        (Ideal.mem_map_iff_of_surjective qi Ideal.Quotient.mk_surjective).mp ha
+      change Sj.dividedPowers.dpow n (φ (qi x)) =
+        φ (Si.dividedPowers.dpow n (qi x))
+      have hφ (y : B) : φ (qi y) = qj y := by
+        change Ideal.Quotient.factor _ (Ideal.Quotient.mk _ y) = _
+        rw [Ideal.Quotient.factor_mk]
+        rfl
+      have hdpj : Sj.dividedPowers.dpow n (qj x) = qj (δ.dpow n x) := by
+        change (DividedPowers.Quotient.dividedPowers δ
+          (DividedPowers.PrincipalCompletion.stableOffset_isStable δ p h_nilpotent
+            (j : ℕ))).dpow n
+          (Ideal.Quotient.mk (_ ^ ((j : ℕ) +
+            DividedPowers.PrincipalCompletion.stableOffset p h_nilpotent)) x) = _
+        exact DividedPowers.Quotient.dpow_apply δ
+          (DividedPowers.PrincipalCompletion.stableOffset_isStable δ p h_nilpotent
+            (j : ℕ)) hx
+      have hdpi : Si.dividedPowers.dpow n (qi x) = qi (δ.dpow n x) := by
+        change (DividedPowers.Quotient.dividedPowers δ
+          (DividedPowers.PrincipalCompletion.stableOffset_isStable δ p h_nilpotent
+            (i : ℕ))).dpow n
+          (Ideal.Quotient.mk (_ ^ ((i : ℕ) +
+            DividedPowers.PrincipalCompletion.stableOffset p h_nilpotent)) x) = _
+        exact DividedPowers.Quotient.dpow_apply δ
+          (DividedPowers.PrincipalCompletion.stableOffset_isStable δ p h_nilpotent
+            (i : ℕ)) hx
+      calc
+        Sj.dividedPowers.dpow n (φ (qi x)) = qj (δ.dpow n x) := by rw [hφ x, hdpj]
+        _ = φ (qi (δ.dpow n x)) := (hφ (δ.dpow n x)).symm
+        _ = φ (Si.dividedPowers.dpow n (qi x)) := by rw [hdpi]
+  have h := CrystallinePDDeRham.kaehlerMap_relations A Si Sj
+    Si.dividedPowers Sj.dividedPowers hDP
+  exact h
 
 /-- The induced transition on divided-power differential quotient modules. -/
 noncomputable def stableStageMap {i j : ℕ+} (hij : j ≤ i) :
@@ -162,14 +215,98 @@ noncomputable def stableStageMap {i j : ℕ+} (hij : j ≤ i) :
       (stableStageKaehlerMap_relations f δ p h_nilpotent hij) ∘ₗ
     (Submodule.Quotient.restrictScalarsEquiv B sourceRelations).symm.toLinearMap
 
+set_option backward.isDefEq.respectTransparency false in
+private theorem stableStage_hom_ext (e : ℕ+) {M : ModuleCat.{u} B}
+    (g h : stableStage f δ p h_nilpotent e ⟶ M)
+    (hD :
+      let S := stableStageRing δ p h_nilpotent e
+      let q : B →+* S := Ideal.Quotient.mk
+        (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ))
+      letI : Algebra A S := (q.comp f).toAlgebra
+      ∀ b : B, g (Submodule.Quotient.mk (KaehlerDifferential.D A S (q b))) =
+        h (Submodule.Quotient.mk (KaehlerDifferential.D A S (q b)))) : g = h := by
+  let S := stableStageRing δ p h_nilpotent e
+  let q : B →+* S := Ideal.Quotient.mk
+    (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ))
+  letI : Algebra A S := (q.comp f).toAlgebra
+  letI : Algebra B S := q.toAlgebra
+  ext x
+  induction x using Submodule.Quotient.induction_on with
+  | H x =>
+    have hx : x ∈ Submodule.span S (Set.range (KaehlerDifferential.D A S)) := by
+      rw [KaehlerDifferential.span_range_derivation]
+      trivial
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨s, rfl⟩ := hx
+      obtain ⟨b, rfl⟩ := (Ideal.Quotient.mk_surjective : Function.Surjective q) s
+      exact hD b
+    | zero => exact g.hom.map_zero.trans h.hom.map_zero.symm
+    | add x y _ _ hx hy =>
+      change g.hom (Submodule.Quotient.mk x + Submodule.Quotient.mk y) =
+        h.hom (Submodule.Quotient.mk x + Submodule.Quotient.mk y)
+      rw [g.hom.map_add, h.hom.map_add, hx, hy]
+    | smul s x _ hx =>
+      obtain ⟨b, rfl⟩ := (Ideal.Quotient.mk_surjective : Function.Surjective q) s
+      change g.hom (b • Submodule.Quotient.mk x) = h.hom (b • Submodule.Quotient.mk x)
+      rw [g.hom.map_smul, h.hom.map_smul, hx]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Stable transitions send the differential of an original coefficient to its target differential. -/
+theorem stableStageMap_differential {i j : ℕ+} (hij : j ≤ i) (b : B) :
+    let Si := stableStageRing δ p h_nilpotent i
+    let Sj := stableStageRing δ p h_nilpotent j
+    let qi : B →+* Si := Ideal.Quotient.mk
+      (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent i : ℕ))
+    let qj : B →+* Sj := Ideal.Quotient.mk
+      (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent j : ℕ))
+    letI : Algebra A Si := (qi.comp f).toAlgebra
+    letI : Algebra A Sj := (qj.comp f).toAlgebra
+    stableStageMap f δ p h_nilpotent hij
+        (Submodule.Quotient.mk (KaehlerDifferential.D A Si (qi b))) =
+      Submodule.Quotient.mk (KaehlerDifferential.D A Sj (qj b)) := by
+  let Si := stableStageRing δ p h_nilpotent i
+  let Sj := stableStageRing δ p h_nilpotent j
+  let qi : B →+* Si := Ideal.Quotient.mk
+    (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent i : ℕ))
+  let qj : B →+* Sj := Ideal.Quotient.mk
+    (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent j : ℕ))
+  letI : Algebra A Si := (qi.comp f).toAlgebra
+  letI : Algebra A Sj := (qj.comp f).toAlgebra
+  letI : Algebra Si Sj := (stableStageRingHom δ p h_nilpotent hij).toAlgebra
+  letI : IsScalarTower A Si Sj := IsScalarTower.of_algebraMap_eq
+    (fun a => (Ideal.Quotient.factor_mk
+      (Ideal.pow_le_pow_right (Nat.add_le_add_right hij
+        (DividedPowers.PrincipalCompletion.stableOffset p h_nilpotent))) (f a)).symm)
+  letI : Algebra B Si := qi.toAlgebra
+  letI : Algebra B Sj := qj.toAlgebra
+  letI : Module B (KaehlerDifferential A Si) := (stableKaehlerStage f δ p h_nilpotent i).isModule
+  letI : Module B (KaehlerDifferential A Sj) := (stableKaehlerStage f δ p h_nilpotent j).isModule
+  letI : IsScalarTower B Si (KaehlerDifferential A Si) := IsScalarTower.of_compHom B Si _
+  letI : IsScalarTower B Sj (KaehlerDifferential A Sj) := IsScalarTower.of_compHom B Sj _
+  change Submodule.Quotient.mk
+      (KaehlerDifferential.map A A Si Sj (KaehlerDifferential.D A Si (qi b))) =
+    Submodule.Quotient.mk (KaehlerDifferential.D A Sj (qj b))
+  rw [KaehlerDifferential.map_D]
+  rfl
+
 /-- A stable differential transition at an unchanged index is the identity. -/
 theorem stableStageMap_id (e : ℕ+) :
-    stableStageMap f δ p h_nilpotent (le_refl e) = 𝟙 (stableStage f δ p h_nilpotent e) := sorry
+    stableStageMap f δ p h_nilpotent (le_refl e) = 𝟙 (stableStage f δ p h_nilpotent e) := by
+  apply stableStage_hom_ext f δ p h_nilpotent e
+  dsimp only
+  intro b
+  exact stableStageMap_differential f δ p h_nilpotent (le_refl e) b
 
 /-- Stable differential transitions compose along inequalities of indices. -/
 theorem stableStageMap_comp {i j k : ℕ+} (hij : j ≤ i) (hjk : k ≤ j) :
     stableStageMap f δ p h_nilpotent (hjk.trans hij) =
-      stableStageMap f δ p h_nilpotent hij ≫ stableStageMap f δ p h_nilpotent hjk := sorry
+      stableStageMap f δ p h_nilpotent hij ≫ stableStageMap f δ p h_nilpotent hjk := by
+  apply stableStage_hom_ext f δ p h_nilpotent i
+  dsimp only
+  intro b
+  rw [ModuleCat.comp_apply, stableStageMap_differential,
+    stableStageMap_differential, stableStageMap_differential]
 
 /-- The inverse system of stable quotient divided-power differential modules. -/
 noncomputable def stableSystem : PNatInverseSystem (ModuleCat.{u} B) where
@@ -261,7 +398,30 @@ theorem originalStageKaehlerMap_relations (e : ℕ+) :
     letI : IsScalarTower B S (KaehlerDifferential A S) := IsScalarTower.of_compHom B S (KaehlerDifferential A S)
     KaehlerDifferential.DeRham.dividedPowerRelations f δ ≤
       ((KaehlerDifferential.DeRham.dividedPowerRelations (q.comp f) S.dividedPowers).restrictScalars B).comap
-        (originalStageKaehlerMap f δ p h_nilpotent e) := sorry
+        (originalStageKaehlerMap f δ p h_nilpotent e) := by
+  let S := stableStageRing δ p h_nilpotent e
+  let q : B →+* S := Ideal.Quotient.mk (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ))
+  letI : Algebra A B := f.toAlgebra
+  letI : Algebra A S := (q.comp f).toAlgebra
+  letI : Algebra B S := q.toAlgebra
+  letI : IsScalarTower A B S := IsScalarTower.of_algebraMap_eq (fun _ ↦ rfl)
+  letI : Module B (KaehlerDifferential A S) := (stableKaehlerStage f δ p h_nilpotent e).isModule
+  letI : IsScalarTower B S (KaehlerDifferential A S) := IsScalarTower.of_compHom B S _
+  apply Submodule.span_le.mpr
+  rintro _ ⟨n, x, hx, hn, rfl⟩
+  change KaehlerDifferential.map A A B S
+      (KaehlerDifferential.D A B (δ.dpow n x) -
+        δ.dpow (n - 1) x • KaehlerDifferential.D A B x) ∈
+    KaehlerDifferential.DeRham.dividedPowerRelations (q.comp f) S.dividedPowers
+  rw [map_sub, map_smul, KaehlerDifferential.map_D, KaehlerDifferential.map_D]
+  change KaehlerDifferential.D A S (q (δ.dpow n x)) -
+      q (δ.dpow (n - 1) x) • KaehlerDifferential.D A S (q x) ∈
+    KaehlerDifferential.DeRham.dividedPowerRelations (q.comp f) S.dividedPowers
+  have hδ (k : ℕ) : q (δ.dpow k x) = S.dividedPowers.dpow k (q x) :=
+    (DividedPowers.Quotient.dpow_apply δ
+      (DividedPowers.PrincipalCompletion.stableOffset_isStable δ p h_nilpotent (e : ℕ)) hx).symm
+  rw [hδ n, hδ (n - 1)]
+  exact Submodule.subset_span ⟨n, q x, Ideal.mem_map_of_mem q hx, hn, rfl⟩
 
 /-- The original divided-power differential map to a stable quotient differential. -/
 noncomputable def originalStageLinearMap (e : ℕ+) :
@@ -287,13 +447,68 @@ noncomputable def originalStageLinearMap (e : ℕ+) :
       (originalStageKaehlerMap f δ p h_nilpotent e)
       (originalStageKaehlerMap_relations f δ p h_nilpotent e)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Original differential maps commute with every stable quotient transition. -/
+theorem originalStageLinearMap_comp {i j : ℕ+} (hij : j ≤ i) :
+    letI : Algebra A B := f.toAlgebra
+    originalStageLinearMap f δ p h_nilpotent j =
+      (stableStageMap f δ p h_nilpotent hij).hom.comp
+        (originalStageLinearMap f δ p h_nilpotent i) := by
+  letI : Algebra A B := f.toAlgebra
+  let Q := KaehlerDifferential.DeRham.dividedPowerRelations f δ
+  have h : (originalStageLinearMap f δ p h_nilpotent j).comp Q.mkQ =
+      ((stableStageMap f δ p h_nilpotent hij).hom.comp
+        (originalStageLinearMap f δ p h_nilpotent i)).comp Q.mkQ := by
+    apply LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation A B)
+    intro b
+    simp only [LinearMap.comp_apply]
+    have hD (e : ℕ+) :
+        let S := stableStageRing δ p h_nilpotent e
+        let q : B →+* S := Ideal.Quotient.mk
+          (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ))
+        letI : Algebra A S := (q.comp f).toAlgebra
+        originalStageLinearMap f δ p h_nilpotent e
+            (Q.mkQ (KaehlerDifferential.D A B b)) =
+          Submodule.Quotient.mk (KaehlerDifferential.D A S (q b)) := by
+      let S := stableStageRing δ p h_nilpotent e
+      let q : B →+* S := Ideal.Quotient.mk
+        (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ))
+      letI : Algebra A S := (q.comp f).toAlgebra
+      letI : Algebra B S := q.toAlgebra
+      letI : IsScalarTower A B S := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+      letI : Module B (KaehlerDifferential A S) := (stableKaehlerStage f δ p h_nilpotent e).isModule
+      letI : IsScalarTower B S (KaehlerDifferential A S) := IsScalarTower.of_compHom B S _
+      change Submodule.Quotient.mk (KaehlerDifferential.map A A B S
+        (KaehlerDifferential.D A B b)) = _
+      rw [KaehlerDifferential.map_D]
+      rfl
+    rw [hD j, hD i, stableStageMap_differential]
+  apply LinearMap.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Q.mkQ_surjective x
+  exact congrArg (fun g => g x) h
+
 /-- The shifted principal-power submodule lies in the kernel of the original differential comparison. -/
 theorem originalStageLinearMap_pow_smul (e : ℕ+) :
     -- Local instance justification (noncanonical choice): the principal-power submodule uses the differential for the explicit base map f.
     letI : Algebra A B := f.toAlgebra
     Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ) •
         (⊤ : Submodule B (KaehlerDifferential.DeRham.dividedPowerDifferential f δ)) ≤
-      LinearMap.ker (originalStageLinearMap f δ p h_nilpotent e) := sorry
+      LinearMap.ker (originalStageLinearMap f δ p h_nilpotent e) := by
+  letI : Algebra A B := f.toAlgebra
+  let S := stableStageRing δ p h_nilpotent e
+  let q : B →+* S := Ideal.Quotient.mk (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ))
+  letI : Algebra A S := (q.comp f).toAlgebra
+  letI : Algebra B S := q.toAlgebra
+  apply Submodule.smul_le.mpr
+  intro r hr x _
+  rw [LinearMap.mem_ker, map_smul]
+  change q r • originalStageLinearMap f δ p h_nilpotent e x = 0
+  have hqr : q r = 0 := by
+    change (Ideal.Quotient.mk (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ)) r :
+      B ⧸ Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ)) = 0
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr hr
+  rw [hqr, zero_smul]
 
 /-- The comparison from the shifted original differential quotient to a stable stage. -/
 noncomputable def originalStageComparison (e : ℕ+) :
@@ -307,6 +522,25 @@ noncomputable def originalStageComparison (e : ℕ+) :
       (⊤ : Submodule B (KaehlerDifferential.DeRham.dividedPowerDifferential f δ))).liftQ
       (originalStageLinearMap f δ p h_nilpotent e)
       (originalStageLinearMap_pow_smul f δ p h_nilpotent e)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem originalStageComparison_isIso (e : ℕ+) :
+    IsIso (originalStageComparison f δ p h_nilpotent e) := by
+  let n := DividedPowers.PrincipalCompletion.nilpotenceIndex p h_nilpotent + 1
+  have hpow : Ideal.span {(p : B)} ^ n ≤ J := by
+    rw [Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem]
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    change (p : B ⧸ J) ^ (DividedPowers.PrincipalCompletion.nilpotenceIndex p h_nilpotent + 1) = 0
+    rw [pow_succ, DividedPowers.PrincipalCompletion.nilpotenceIndex_spec, zero_mul]
+  let cmp := CrystallineOmega.actualStageComparison f δ p n hpow e
+  have heq : originalStageComparison f δ p h_nilpotent e = cmp.inv := by
+    ext x
+    induction x using Submodule.Quotient.induction_on with
+    | H x =>
+      induction x using Submodule.Quotient.induction_on with
+      | H x => rfl
+  rw [heq]
+  infer_instance
 
 /-- The Kähler map of evaluation from the completion to a stable quotient. -/
 noncomputable def completionStageKaehlerMap (e : ℕ+) :
@@ -361,7 +595,30 @@ theorem completionStageKaehlerMap_relations (e : ℕ+) :
     (KaehlerDifferential.DeRham.dividedPowerRelations (qB.comp f)
       (completedRing δ p h_nilpotent).dividedPowers).restrictScalars B ≤
       ((KaehlerDifferential.DeRham.dividedPowerRelations (qS.comp f) S.dividedPowers).restrictScalars B).comap
-        (completionStageKaehlerMap f δ p h_nilpotent e) := sorry
+        (completionStageKaehlerMap f δ p h_nilpotent e) := by
+  let R := AdicCompletion (Ideal.span {(p : B)}) B
+  let S := stableStageRing δ p h_nilpotent e
+  let qB : B →+* R := algebraMap B R
+  let qS : B →+* S := Ideal.Quotient.mk (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ))
+  letI : Algebra A R := (qB.comp f).toAlgebra
+  letI : Algebra A S := (qS.comp f).toAlgebra
+  letI : Algebra R S := (AdicCompletion.evalₐ (Ideal.span {(p : B)})
+    (offsetIndex p h_nilpotent e : ℕ)).toAlgebra
+  letI : IsScalarTower A R S := IsScalarTower.of_algebraMap_eq
+    (fun scalar ↦ ((AdicCompletion.evalₐ (Ideal.span {(p : B)})
+      (offsetIndex p h_nilpotent e : ℕ)).commutes (f scalar)).symm)
+  let hDP := DividedPowers.QuotientPowerTower.eval_isDPMorphism
+    δ (Ideal.span {(p : B)})
+    (DividedPowers.PrincipalCompletion.stableOffset p h_nilpotent)
+    (DividedPowers.PrincipalCompletion.stableOffset_isStable δ p h_nilpotent)
+    (DividedPowers.PrincipalCompletion.stableOffset_pow_le δ p h_nilpotent)
+    (completedRing δ p h_nilpotent).dividedPowers
+    (DividedPowers.PrincipalCompletion.powers_isDPMorphism δ p
+      (DividedPowers.PrincipalCompletion.stableOffset p h_nilpotent)
+      (DividedPowers.PrincipalCompletion.stableOffset_pow_le δ p h_nilpotent)) e
+  have h := CrystallinePDDeRham.kaehlerMap_relations A R S
+    (completedRing δ p h_nilpotent).dividedPowers S.dividedPowers hDP
+  exact h
 
 /-- Evaluation on the completed divided-power differential, with restricted scalar actions. -/
 noncomputable def completionStageLinearMap (e : ℕ+) :
@@ -393,6 +650,87 @@ noncomputable def completionStageLinearMap (e : ℕ+) :
       (completionStageKaehlerMap_relations f δ p h_nilpotent e) ∘ₗ
     (Submodule.Quotient.restrictScalarsEquiv B sourceRelations).symm.toLinearMap
 
+set_option backward.isDefEq.respectTransparency false in
+private theorem kaehlerMap_comp_apply
+    (R S T : Type u) [CommRing R] [CommRing S] [CommRing T]
+    [Algebra A R] [Algebra A S] [Algebra A T]
+    [Algebra R S] [Algebra S T] [Algebra R T]
+    [IsScalarTower A R S] [IsScalarTower A R T] [IsScalarTower A S T]
+    [IsScalarTower R S T] (ω : KaehlerDifferential A R) :
+    KaehlerDifferential.map A A S T (KaehlerDifferential.map A A R S ω) =
+      KaehlerDifferential.map A A R T ω := by
+  have h : ((KaehlerDifferential.map A A S T).restrictScalars R).comp
+      (KaehlerDifferential.map A A R S) = KaehlerDifferential.map A A R T := by
+    apply LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation A R)
+    intro r
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      KaehlerDifferential.map_D, ← IsScalarTower.algebraMap_apply R S T]
+  exact congrArg (fun g => g ω) h
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem completion_eval_compat (I : Ideal B) {m n : ℕ} (h : m ≤ n)
+    (r : AdicCompletion I B) :
+    Ideal.Quotient.factor (Ideal.pow_le_pow_right h) (AdicCompletion.evalₐ I n r) =
+      AdicCompletion.evalₐ I m r := by
+  obtain ⟨a, rfl⟩ := AdicCompletion.mk_surjective I B r
+  rw [AdicCompletion.evalₐ_mk, AdicCompletion.evalₐ_mk, Ideal.Quotient.factor_mk]
+  exact congrArg (Ideal.Quotient.factor
+    (show (I ^ m • ⊤ : Ideal B) ≤ I ^ m by simp)) (AdicCompletion.AdicCauchySequence.mk_eq_mk h a)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Completed differential evaluations commute with every stable quotient transition. -/
+theorem completionStageLinearMap_comp {i j : ℕ+} (hij : j ≤ i) :
+    completionStageLinearMap f δ p h_nilpotent j =
+      (stableStageMap f δ p h_nilpotent hij).hom.comp
+        (completionStageLinearMap f δ p h_nilpotent i) := by
+  let R := AdicCompletion (Ideal.span {(p : B)}) B
+  let Si := stableStageRing δ p h_nilpotent i
+  let Sj := stableStageRing δ p h_nilpotent j
+  let qB : B →+* R := algebraMap B R
+  let qi : B →+* Si := Ideal.Quotient.mk
+    (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent i : ℕ))
+  let qj : B →+* Sj := Ideal.Quotient.mk
+    (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent j : ℕ))
+  let evi : R →+* Si := (AdicCompletion.evalₐ (Ideal.span {(p : B)})
+    (offsetIndex p h_nilpotent i : ℕ)).toRingHom
+  let evj : R →+* Sj := (AdicCompletion.evalₐ (Ideal.span {(p : B)})
+    (offsetIndex p h_nilpotent j : ℕ)).toRingHom
+  let φ : Si →+* Sj := stableStageRingHom δ p h_nilpotent hij
+  letI : Algebra A R := (qB.comp f).toAlgebra
+  letI : Algebra A Si := (qi.comp f).toAlgebra
+  letI : Algebra A Sj := (qj.comp f).toAlgebra
+  letI : Algebra R Si := evi.toAlgebra
+  letI : Algebra R Sj := evj.toAlgebra
+  letI : Algebra Si Sj := φ.toAlgebra
+  letI : IsScalarTower A R Si := IsScalarTower.of_algebraMap_eq
+    (fun a => ((AdicCompletion.evalₐ (Ideal.span {(p : B)})
+      (offsetIndex p h_nilpotent i : ℕ)).commutes (f a)).symm)
+  letI : IsScalarTower A R Sj := IsScalarTower.of_algebraMap_eq
+    (fun a => ((AdicCompletion.evalₐ (Ideal.span {(p : B)})
+      (offsetIndex p h_nilpotent j : ℕ)).commutes (f a)).symm)
+  letI : IsScalarTower A Si Sj := IsScalarTower.of_algebraMap_eq
+    (fun a => (Ideal.Quotient.factor_mk
+      (Ideal.pow_le_pow_right (Nat.add_le_add_right hij
+        (DividedPowers.PrincipalCompletion.stableOffset p h_nilpotent))) (f a)).symm)
+  letI : IsScalarTower R Si Sj := IsScalarTower.of_algebraMap_eq
+    (fun r => (completion_eval_compat (Ideal.span {(p : B)})
+      (Nat.add_le_add_right hij (DividedPowers.PrincipalCompletion.stableOffset p h_nilpotent)) r).symm)
+  letI : Algebra B Si := qi.toAlgebra
+  letI : Algebra B Sj := qj.toAlgebra
+  letI : Module B (KaehlerDifferential A R) := (completedKaehlerModule f p).isModule
+  letI : Module B (KaehlerDifferential A Si) := (stableKaehlerStage f δ p h_nilpotent i).isModule
+  letI : Module B (KaehlerDifferential A Sj) := (stableKaehlerStage f δ p h_nilpotent j).isModule
+  letI : IsScalarTower B R (KaehlerDifferential A R) := IsScalarTower.of_compHom B R _
+  letI : IsScalarTower B Si (KaehlerDifferential A Si) := IsScalarTower.of_compHom B Si _
+  letI : IsScalarTower B Sj (KaehlerDifferential A Sj) := IsScalarTower.of_compHom B Sj _
+  ext ω
+  induction ω using Submodule.Quotient.induction_on with
+  | H ω =>
+    change Submodule.Quotient.mk (KaehlerDifferential.map A A R Sj ω) =
+      Submodule.Quotient.mk
+        (KaehlerDifferential.map A A Si Sj (KaehlerDifferential.map A A R Si ω))
+    exact congrArg Submodule.Quotient.mk (kaehlerMap_comp_apply R Si Sj ω).symm
+
 /-- The shifted completed principal-power submodule lies in the evaluation differential kernel. -/
 theorem completionStageLinearMap_pow_smul (e : ℕ+) :
     let R := AdicCompletion (Ideal.span {(p : B)}) B
@@ -407,7 +745,38 @@ theorem completionStageLinearMap_pow_smul (e : ℕ+) :
       IsScalarTower.of_compHom B R (completedDifferential f δ p h_nilpotent)
     (Ideal.span {(p : R)} ^ (offsetIndex p h_nilpotent e : ℕ) •
       (⊤ : Submodule R (completedDifferential f δ p h_nilpotent))).restrictScalars B ≤
-      LinearMap.ker (completionStageLinearMap f δ p h_nilpotent e) := sorry
+      LinearMap.ker (completionStageLinearMap f δ p h_nilpotent e) := by
+  let R := AdicCompletion (Ideal.span {(p : B)}) B
+  let S := stableStageRing δ p h_nilpotent e
+  let q : B →+* S := Ideal.Quotient.mk (Ideal.span {(p : B)} ^ (offsetIndex p h_nilpotent e : ℕ))
+  letI : Algebra A R := ((algebraMap B R).comp f).toAlgebra
+  letI : Algebra A S := (q.comp f).toAlgebra
+  letI : Algebra B S := q.toAlgebra
+  letI : Module B (completedDifferential f δ p h_nilpotent) := (completedModule f δ p h_nilpotent).isModule
+  letI : SMul B (completedDifferential f δ p h_nilpotent) := (completedModule f δ p h_nilpotent).isModule.toSMul
+  letI : IsScalarTower B R (completedDifferential f δ p h_nilpotent) :=
+    IsScalarTower.of_compHom B R _
+  change ∀ ω, ω ∈ Ideal.span {(p : R)} ^ (offsetIndex p h_nilpotent e : ℕ) •
+      (⊤ : Submodule R (completedDifferential f δ p h_nilpotent)) →
+    completionStageLinearMap f δ p h_nilpotent e ω = 0
+  intro ω hω
+  refine Submodule.smul_induction_on hω ?_ ?_
+  · intro r hr x _
+    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hr
+    obtain ⟨s, rfl⟩ := hr
+    rw [mul_smul]
+    change completionStageLinearMap f δ p h_nilpotent e
+      (((p : B) ^ (offsetIndex p h_nilpotent e : ℕ)) • (s • x)) = 0
+    have hq : q ((p : B) ^ (offsetIndex p h_nilpotent e : ℕ)) = 0 := by
+      apply Ideal.Quotient.eq_zero_iff_mem.mpr
+      rw [Ideal.span_singleton_pow]
+      exact Ideal.mem_span_singleton_self _
+    exact ((completionStageLinearMap f δ p h_nilpotent e).map_smul _ _).trans
+      ((congrArg (fun a : S ↦ a • completionStageLinearMap f δ p h_nilpotent e (s • x)) hq).trans
+        (zero_smul S _))
+  · intro x y hx hy
+    exact ((completionStageLinearMap f δ p h_nilpotent e).map_add x y).trans
+      ((congrArg₂ (· + ·) hx hy).trans (add_zero 0))
 
 /-- The comparison from the shifted completed differential quotient to a stable stage. -/
 noncomputable def completionStageComparison (e : ℕ+) :
@@ -432,6 +801,7 @@ noncomputable def completionStageComparison (e : ℕ+) :
 
 variable [Fact (Nat.Prime p)] [Algebra (Int.LocalizationAtPrime p) A]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The shifted original quotient comparisons define a natural cone over the stable differential system. -/
 theorem originalStageComparison_naturality {index target : OrderDual ℕ+} (transition : index ⟶ target) :
     𝟙 (limit (originalSystem f δ p)) ≫
@@ -439,7 +809,35 @@ theorem originalStageComparison_naturality {index target : OrderDual ℕ+} (tran
           originalStageComparison f δ p h_nilpotent (OrderDual.ofDual target)) =
       ((originalSystem f δ p).limitProjection (offsetIndex p h_nilpotent (OrderDual.ofDual index)) ≫
         originalStageComparison f δ p h_nilpotent (OrderDual.ofDual index)) ≫
-          (stableSystem f δ p h_nilpotent).map transition := sorry
+          (stableSystem f δ p h_nilpotent).map transition := by
+  let i := OrderDual.ofDual index
+  let j := OrderDual.ofDual target
+  have hij : j ≤ i := leOfHom transition
+  let shifted : OrderDual.toDual (offsetIndex p h_nilpotent i) ⟶
+      OrderDual.toDual (offsetIndex p h_nilpotent j) :=
+    homOfLE (show offsetIndex p h_nilpotent j ≤ offsetIndex p h_nilpotent i from
+      Nat.add_le_add_right hij _)
+  have hproj : (originalSystem f δ p).limitProjection (offsetIndex p h_nilpotent i) ≫
+      (originalSystem f δ p).map shifted =
+        (originalSystem f δ p).limitProjection (offsetIndex p h_nilpotent j) :=
+    limit.w (originalSystem f δ p) shifted
+  have hstage : (originalSystem f δ p).map shifted ≫
+      originalStageComparison f δ p h_nilpotent j =
+        originalStageComparison f δ p h_nilpotent i ≫
+          (stableSystem f δ p h_nilpotent).map transition := by
+    ext x
+    induction x using Submodule.Quotient.induction_on with
+    | H x =>
+      change originalStageLinearMap f δ p h_nilpotent j x =
+        stableStageMap f δ p h_nilpotent hij (originalStageLinearMap f δ p h_nilpotent i x)
+      exact congrArg (fun g => g x) (originalStageLinearMap_comp f δ p h_nilpotent hij)
+  calc
+    _ = ((originalSystem f δ p).limitProjection (offsetIndex p h_nilpotent i) ≫
+        (originalSystem f δ p).map shifted) ≫ originalStageComparison f δ p h_nilpotent j := by
+      simpa only [Category.id_comp] using
+        congrArg (fun g => g ≫ originalStageComparison f δ p h_nilpotent j) hproj.symm
+    _ = _ := by rw [Category.assoc, hstage, ← Category.assoc]
+
 
 /-- The cone induced by the shifted original differential quotient comparisons. -/
 noncomputable def originalLimitComparisonCone : Cone (stableSystem f δ p h_nilpotent) where
@@ -459,11 +857,46 @@ noncomputable def originalLimitComparison :
 theorem originalLimitComparison_comp_limitProjection (e : ℕ+) :
     originalLimitComparison f δ p h_nilpotent ≫ (stableSystem f δ p h_nilpotent).limitProjection e =
       (originalSystem f δ p).limitProjection (offsetIndex p h_nilpotent e) ≫
-        originalStageComparison f δ p h_nilpotent e := sorry
+        originalStageComparison f δ p h_nilpotent e := by
+  exact limit.lift_π (originalLimitComparisonCone f δ p h_nilpotent) (OrderDual.toDual e)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical comparison from original differential quotients to stable quotient differentials is invertible. -/
-instance originalLimitComparison_isIso : IsIso (originalLimitComparison f δ p h_nilpotent) := sorry
+instance originalLimitComparison_isIso : IsIso (originalLimitComparison f δ p h_nilpotent) := by
+  let shift : OrderDual ℕ+ ⥤ OrderDual ℕ+ :=
+    { obj i := OrderDual.toDual (offsetIndex p h_nilpotent (OrderDual.ofDual i))
+      map t := homOfLE (show offsetIndex p h_nilpotent (OrderDual.ofDual _) ≤
+          offsetIndex p h_nilpotent (OrderDual.ofDual _) from
+        Nat.add_le_add_right (leOfHom t) _)
+      map_id _ := Subsingleton.elim _ _
+      map_comp _ _ := Subsingleton.elim _ _ }
+  letI : shift.Initial := Functor.initial_of_exists_of_isCofiltered shift
+    (fun i => ⟨i, ⟨homOfLE (show OrderDual.ofDual i ≤
+      offsetIndex p h_nilpotent (OrderDual.ofDual i) from Nat.le_add_right _ _)⟩⟩)
+    (fun {_} {c} _ _ => ⟨c, 𝟙 c, Subsingleton.elim _ _⟩)
+  let α : shift ⋙ originalSystem f δ p ⟶ stableSystem f δ p h_nilpotent :=
+    { app i := originalStageComparison f δ p h_nilpotent (OrderDual.ofDual i)
+      naturality := by
+        intro i j t
+        ext x
+        induction x using Submodule.Quotient.induction_on with
+        | H x =>
+          change originalStageLinearMap f δ p h_nilpotent (OrderDual.ofDual j) x =
+            stableStageMap f δ p h_nilpotent (leOfHom t)
+              (originalStageLinearMap f δ p h_nilpotent (OrderDual.ofDual i) x)
+          exact congrArg (fun g => g x) (originalStageLinearMap_comp f δ p h_nilpotent (leOfHom t)) }
+  letI : ∀ i, IsIso (α.app i) := fun i => originalStageComparison_isIso f δ p h_nilpotent (OrderDual.ofDual i)
+  letI : IsIso α := NatIso.isIso_of_isIso_app α
+  have heq : originalLimitComparison f δ p h_nilpotent =
+      limit.pre (originalSystem f δ p) shift ≫ limMap α := by
+    apply limit.hom_ext
+    intro i
+    rw [Category.assoc, limMap_π, ← Category.assoc, limit.pre_π]
+    exact originalLimitComparison_comp_limitProjection f δ p h_nilpotent (OrderDual.ofDual i)
+  rw [heq]
+  infer_instance
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The shifted completed quotient comparisons define a natural cone over the stable differential system. -/
 theorem completionStageComparison_naturality {index target : OrderDual ℕ+} (transition : index ⟶ target) :
     𝟙 (limit (completedSystem f δ p h_nilpotent)) ≫
@@ -473,7 +906,35 @@ theorem completionStageComparison_naturality {index target : OrderDual ℕ+} (tr
       ((completedSystem f δ p h_nilpotent).limitProjection
         (offsetIndex p h_nilpotent (OrderDual.ofDual index)) ≫
           completionStageComparison f δ p h_nilpotent (OrderDual.ofDual index)) ≫
-            (stableSystem f δ p h_nilpotent).map transition := sorry
+            (stableSystem f δ p h_nilpotent).map transition := by
+  let i := OrderDual.ofDual index
+  let j := OrderDual.ofDual target
+  have hij : j ≤ i := leOfHom transition
+  let shifted : OrderDual.toDual (offsetIndex p h_nilpotent i) ⟶
+      OrderDual.toDual (offsetIndex p h_nilpotent j) :=
+    homOfLE (show offsetIndex p h_nilpotent j ≤ offsetIndex p h_nilpotent i from
+      Nat.add_le_add_right hij _)
+  have hproj : (completedSystem f δ p h_nilpotent).limitProjection (offsetIndex p h_nilpotent i) ≫
+      (completedSystem f δ p h_nilpotent).map shifted =
+        (completedSystem f δ p h_nilpotent).limitProjection (offsetIndex p h_nilpotent j) :=
+    limit.w (completedSystem f δ p h_nilpotent) shifted
+  have hstage : (completedSystem f δ p h_nilpotent).map shifted ≫
+      completionStageComparison f δ p h_nilpotent j =
+        completionStageComparison f δ p h_nilpotent i ≫
+          (stableSystem f δ p h_nilpotent).map transition := by
+    ext x
+    induction x using Submodule.Quotient.induction_on with
+    | H x =>
+      change completionStageLinearMap f δ p h_nilpotent j x =
+        stableStageMap f δ p h_nilpotent hij (completionStageLinearMap f δ p h_nilpotent i x)
+      exact congrArg (fun g => g x) (completionStageLinearMap_comp f δ p h_nilpotent hij)
+  calc
+    _ = ((completedSystem f δ p h_nilpotent).limitProjection (offsetIndex p h_nilpotent i) ≫
+        (completedSystem f δ p h_nilpotent).map shifted) ≫ completionStageComparison f δ p h_nilpotent j := by
+      simpa only [Category.id_comp] using
+        congrArg (fun g => g ≫ completionStageComparison f δ p h_nilpotent j) hproj.symm
+    _ = _ := by rw [Category.assoc, hstage, ← Category.assoc]
+
 
 /-- The cone induced by the shifted completed differential quotient comparisons. -/
 noncomputable def completionLimitComparisonCone : Cone (stableSystem f δ p h_nilpotent) where
@@ -494,7 +955,8 @@ noncomputable def completionLimitComparison :
 theorem completionLimitComparison_comp_limitProjection (e : ℕ+) :
     completionLimitComparison f δ p h_nilpotent ≫ (stableSystem f δ p h_nilpotent).limitProjection e =
       (completedSystem f δ p h_nilpotent).limitProjection (offsetIndex p h_nilpotent e) ≫
-        completionStageComparison f δ p h_nilpotent e := sorry
+        completionStageComparison f δ p h_nilpotent e := by
+  exact limit.lift_π (completionLimitComparisonCone f δ p h_nilpotent) (OrderDual.toDual e)
 
 /-- The canonical comparison from completed differential quotients to stable quotient differentials is invertible. -/
 instance completionLimitComparison_isIso : IsIso (completionLimitComparison f δ p h_nilpotent) := sorry

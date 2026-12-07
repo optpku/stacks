@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FppfEtale.Proper
@@ -32,6 +26,7 @@ inverse image on sheaves of sets and on torsion bounded-below complexes. -/
   ∀ {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) [Proper f],
     IsIso (smallFppfPushforwardHom f))
 
+@[stacks 0DGJ]
 #check (AlgebraicGeometry.AlgebraicSpace.FppfEtale.proper_derivedPushforward :
   ∀ {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) [Proper f]
     (K : DerivedCategory.Plus (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u + 1}))

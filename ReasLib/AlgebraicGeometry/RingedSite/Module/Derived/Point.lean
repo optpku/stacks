@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Grp.Presheaf.Derived
@@ -81,6 +75,7 @@ variable [UnivLE.{max u v, w}]
 /-- Derived extension of scalars along a morphism of ring sheaves on a chaotic site. -/
 @[stacks 06YY "chaotic derived extension of scalars"]
 noncomputable abbrev tensor (α : O ⟶ O') [UnivLE.{max u v, z}]
+    [UnivLE.{w, z}]
     [RingedSite.SameSite.HasPullbackDerived.{u, v, w, z} α] :
     ModuleDerived.{z} (RingedSite.ofRingSheaf (⊥ : GrothendieckTopology C) O) ⥤
       ModuleDerived.{z} (RingedSite.ofRingSheaf (⊥ : GrothendieckTopology C) O') :=
@@ -110,6 +105,39 @@ noncomputable abbrev unitComparisonIso (α : O ⟶ O')
   asIso (unitComparison α)
 
 namespace tensor
+
+/-- The augmentation comparison is characterized by the extension/restriction unit and
+the localization counit of derived extension. This is a property of a specified natural
+transformation, not a choice of an isomorphism from `IsIsomorphic`. -/
+def IsLowerShriekComparison (α : O ⟶ O')
+    [HasColimitsOfShape Cᵒᵖ AddCommGrpCat.{w}]
+    [Functor.HasLeftDerivedFunctor
+      (categoryOverPointColimitToDerived C AddCommGrpCat.{w})
+      (HomotopyCategory.quasiIso (Cᵒᵖ ⥤ AddCommGrpCat.{w}) (up ℤ))]
+    [RingedSite.SameSite.HasPullbackDerived.{u, v, w, w} α]
+    (c : lowerShriek (X := RingedSite.ofRingSheaf (⊥ : GrothendieckTopology C) O) ⟶
+      tensor α ⋙ lowerShriek
+        (X := RingedSite.ofRingSheaf (⊥ : GrothendieckTopology C) O')) : Prop :=
+  let f := RingedSite.SameSite.hom α
+  let U₁ := underlyingAbelianPresheafFunctor.{w}
+    (RingedSite.ofRingSheaf (⊥ : GrothendieckTopology C) O)
+  let U₂ := underlyingAbelianPresheafFunctor.{w}
+    (RingedSite.ofRingSheaf (⊥ : GrothendieckTopology C) O')
+  let η : U₁ ⟶ f.modulePullback ⋙ U₂ :=
+    Functor.whiskerRight (modulePullbackPushforwardAdjunction f).unit U₁
+  let P := categoryOverPointDerivedColimit C AddCommGrpCat.{w}
+  ∀ K : ModuleHomotopy.{w} (RingedSite.ofRingSheaf (⊥ : GrothendieckTopology C) O),
+    c.app (DerivedCategory.Qh.obj K) ≫
+        (lowerShriek (X := RingedSite.ofRingSheaf (⊥ : GrothendieckTopology C) O')).map
+          (((modulePullbackToDerived f).totalLeftDerivedCounit
+            DerivedCategory.Qh (ModuleQis _)).app K) =
+      P.map (U₁.mapDerivedCategoryFactorsh.hom.app K ≫
+        DerivedCategory.Qh.map
+          ((η.mapHomotopyCategory (up ℤ)).app K ≫
+            (Functor.mapHomotopyCategoryCompIso
+              (Iso.refl (f.modulePullback ⋙ U₂)) (up ℤ)).inv.app K) ≫
+        U₂.mapDerivedCategoryFactorsh.inv.app
+          ((f.modulePullback.mapHomotopyCategory (up ℤ)).obj K))
 
 /-- Given a pointlike cosimplicial object and an invertible unit comparison, derived extension
 of scalars on a chaotic site preserves the lower-shriek functor to a point. -/
@@ -161,6 +189,7 @@ variable {R R' : Sheaf (⊥ : GrothendieckTopology C) CommRingCat.{w}}
 formed by forgetting commutativity of the structure sheaves. -/
 @[stacks 06YY "commutative chaotic derived extension of scalars"]
 noncomputable abbrev tensor (α : R ⟶ R') [UnivLE.{max u v, z}]
+    [UnivLE.{w, z}]
     [_root_.RingedSite.SameSite.HasPullbackDerived.{u, v, w, z}
       (O := R.ringSheafOfComm) (O' := R'.ringSheafOfComm)
       (CategoryTheory.Sheaf.ringSheafOfCommMap (𝒪₁ := R) (𝒪₂ := R') α)] :
@@ -216,6 +245,7 @@ noncomputable abbrev functor
     (O : Sheaf (⊥ : GrothendieckTopology C) RingCat.{w})
     (β : O ⟶ (constantSheaf (⊥ : GrothendieckTopology C) RingCat).obj (RingCat.of B))
     [UnivLE.{max u v, z}]
+    [UnivLE.{w, z}]
     [_root_.RingedSite.SameSite.HasPullbackDerived.{u, v, w, z} β]
     [HasColimitsOfShape Cᵒᵖ (_root_.ModuleCat.{z} B)]
     [Functor.HasLeftDerivedFunctor
@@ -294,6 +324,7 @@ noncomputable abbrev functor
     (β : R ⟶ (constantSheaf (⊥ : GrothendieckTopology C) CommRingCat).obj
       (CommRingCat.of B))
     [UnivLE.{max u v, z}]
+    [UnivLE.{w, z}]
     [_root_.RingedSite.SameSite.HasPullbackDerived.{u, v, w, z}
       (Constant.Comm.map (C := C) (B := B) β)]
     [HasColimitsOfShape Cᵒᵖ (_root_.ModuleCat.{z} B)]

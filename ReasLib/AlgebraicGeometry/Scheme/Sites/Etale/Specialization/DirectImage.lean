@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Abelian.Sheafification
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.StalkBaseChange
 public import ReasLib.AlgebraicGeometry.Scheme.Henselization.Comparison
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -18,38 +13,18 @@ open CategoryTheory CategoryTheory.Functor CategoryTheory.Limits AlgebraicGeomet
 
 noncomputable section
 
-/- Private implementation visibility justification: comparison types use canonical
-sheafification and abelian-category evidence without exporting auxiliary infrastructure. -/
+/- Private implementation visibility justification: comparison types use the private
+derived-sections abbreviation with the shared public sheafification certificate. -/
 set_option backward.privateInPublic true
 
 universe u
 
 namespace AlgebraicGeometry.Scheme.Etale
 
-/-- Abelian-group presheaves on the small étale site have canonical left-exact sheafification. -/
-private abbrev sectionsSheafification (T : Scheme.{u}) :
-    HasSheafify T.smallEtaleTopology AddCommGrpCat.{u + 1} :=
-  (@instHasSheafifyOfPreservesLimitsForgetOfHasFiniteLimitsOfSmallOppositeCover
-          T.Etale inferInstance T.smallEtaleTopology AddCommGrpCat.{u + 1} inferInstance
-          (fun P U cover ↦ inferInstance) (fun U ↦ inferInstance)
-          _ _ inferInstance inferInstance
-          (fun U ↦ @PreservesFilteredColimitsOfSize.preserves_filtered_colimits _ _ _ _
-            (CategoryTheory.forget AddCommGrpCat.{u + 1})
-            AddCommGrpCat.FilteredColimits.forget_preservesFilteredColimits
-            (T.smallEtaleTopology.Cover U)ᵒᵖ inferInstance
-            (@isFiltered_op_of_isCofiltered (T.smallEtaleTopology.Cover U) inferInstance
-              (isCofiltered_of_semilatticeInf_nonempty (T.smallEtaleTopology.Cover U)))) inferInstance
-          (fun {U} cover ↦ inferInstance) inferInstance inferInstance (fun U ↦ inferInstance))
-
-/-- Abelian étale sheaves form an abelian category via left-exact sheafification. -/
-private abbrev sectionsAbelian (T : Scheme.{u}) :
-    CategoryTheory.Abelian (Sheaf T.smallEtaleTopology AddCommGrpCat.{u + 1}) :=
-  @sheafIsAbelian _ _ _ _ inferInstance _ (sectionsSheafification T)
-
 /-- Derived global étale sections with canonical sheafification. -/
 private abbrev globalSectionsDerived (T : Scheme.{u}) :=
   @siteAbelianSectionsDerived.{u + 1, u, u + 1} T.Etale inferInstance
-    T.smallEtaleTopology (globalEtale T) (sectionsSheafification T) inferInstance
+    T.smallEtaleTopology (globalEtale T) (Abelian.sectionsSheafification T) inferInstance
 
 variable {X S : Scheme.{u}} (f : X ⟶ S) (s t : GeometricPoint S)
 variable (point : Spec (.of t.K) ⟶ strictHenselizationAt S s)
@@ -85,7 +60,7 @@ theorem strictHenselizationFiberMap_snd :
 transported by composition of inverse images. -/
 def strictHenselizationCohomologyPullback
     (K : @DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})
-      inferInstance (sectionsAbelian X) inferInstance) :
+      inferInstance (Abelian.sectionsAbelian X) inferInstance) :
     (globalSectionsDerived (pullback f (StrictHenselization.toScheme S s))).obj
         ((Derived.inverseImage (pullback.fst f (StrictHenselization.toScheme S s))).obj K) ⟶
       (globalSectionsDerived (pullback f (StrictHenselization.toScheme S t))).obj
@@ -102,10 +77,10 @@ def strictHenselizationCohomologyPullback
 localization of the geometric stalk specialization transformation. -/
 def derivedPushforward_specializationMap
     (K : @DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})
-      inferInstance (sectionsAbelian X) inferInstance) :
-    (@ExactFunctor.mapDerivedCategory _ _ (sectionsAbelian S) _ _ _ _ _ (etaleStalkExact s)).obj ((Derived.directImage f).obj K) ⟶
-      (@ExactFunctor.mapDerivedCategory _ _ (sectionsAbelian S) _ _ _ _ _ (etaleStalkExact t)).obj ((Derived.directImage f).obj K) :=
-  (@ExactFunctor.MapDerivedCategory.map _ _ (sectionsAbelian S) _ _ _ _ _ _ _
+      inferInstance (Abelian.sectionsAbelian X) inferInstance) :
+    (@ExactFunctor.mapDerivedCategory _ _ (Abelian.sectionsAbelian S) _ _ _ _ _ (etaleStalkExact s)).obj ((Derived.directImage f).obj K) ⟶
+      (@ExactFunctor.mapDerivedCategory _ _ (Abelian.sectionsAbelian S) _ _ _ _ _ (etaleStalkExact t)).obj ((Derived.directImage f).obj K) :=
+  (@ExactFunctor.MapDerivedCategory.map _ _ (Abelian.sectionsAbelian S) _ _ _ _ _ _ _
     (ObjectProperty.homMk
     ((StrictHenselianNeighborhood.canonical s).specializationPoint
       point point_over).sheafFiber : etaleStalkExact s ⟶ etaleStalkExact t)).app
@@ -129,7 +104,7 @@ specialization commutes with pullback on strict-henselian fibers through the can
 invertible stalk-to-cohomology maps. -/
 theorem derivedPushforward_specialization_commSq [QuasiCompact f] [QuasiSeparated f]
     (K : @DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})
-      inferInstance (sectionsAbelian X) inferInstance) :
+      inferInstance (Abelian.sectionsAbelian X) inferInstance) :
     CommSq
       (derivedPushforward_specializationMap f s t point point_over K.obj)
       (Cohomology.etaleStalkToStrictHenselizationCohomology f s K.obj)

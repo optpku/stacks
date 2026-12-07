@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.LocallyRingedSpace.Module.MeromorphicSection.Tensor
@@ -44,39 +38,6 @@ namespace AlgebraicGeometry
 
 variable {X : Scheme.{u}}
 
-/-- The stalk of a constant presheaf is canonically its constant value. -/
-private noncomputable def constantPresheafStalkIsoForMeromorphicSections
-    {Y : TopCat.{u}} (C : Type v) [Category.{u} C]
-    [CategoryTheory.Limits.HasColimits C] (A : C) (x : Y) :
-    TopCat.Presheaf.stalk ((Functor.const (Opens Y)ᵒᵖ).obj A) x ≅ A := by
-  let P : Y.Presheaf C := (Functor.const (Opens Y)ᵒᵖ).obj A
-  let c : CategoryTheory.Limits.Cocone ((OpenNhds.inclusion x).op ⋙ P) :=
-    CategoryTheory.Limits.Cocone.mk A
-      { app := fun _ ↦ 𝟙 A
-        naturality := fun _ _ _ ↦ by
-          change 𝟙 A ≫ 𝟙 A = 𝟙 A ≫ 𝟙 A
-          simp }
-  let q : P.stalk x ⟶ A := CategoryTheory.Limits.colimit.desc _ c
-  refine
-    { hom := q
-      inv := P.Γgerm x
-      hom_inv_id := ?_
-      inv_hom_id := ?_ }
-  · apply TopCat.Presheaf.stalk_hom_ext P
-    intro U hxU
-    erw [← Category.assoc]
-    dsimp only [q, TopCat.Presheaf.germ]
-    erw [CategoryTheory.Limits.colimit.ι_desc]
-    dsimp only [c]
-    erw [Category.id_comp, Category.comp_id]
-    have e :=
-      (P.map_germ_eq_Γgerm (i := homOfLE (show U ≤ ⊤ from le_top)) x hxU).symm
-    erw [Category.id_comp] at e
-    exact eq_of_heq (heq_of_eq e)
-  · change P.Γgerm x ≫ q = 𝟙 A
-    dsimp only [TopCat.Presheaf.Γgerm, q]
-    erw [CategoryTheory.Limits.colimit.ι_desc]
-
 /-- The stalk of a constant sheaf is canonically isomorphic to its constant value. -/
 private noncomputable def constantSheafStalkIsoForMeromorphicSections
     {Y : TopCat.{u}} (C : Type v) [Category.{u} C]
@@ -92,7 +53,7 @@ private noncomputable def constantSheafStalkIsoForMeromorphicSections
     dsimp only [a, P]
     exact TopCat.Presheaf.stalkFunctor_map_unit_toSheafify_isIso x C _
   exact (@asIso _ _ _ _ a ha).symm ≪≫
-    constantPresheafStalkIsoForMeromorphicSections C A x
+    constantPresheafStalkIso (Y := Y) C A x
 
 /-- Specialization maps of a sheaf isomorphic to a constant sheaf are isomorphisms. -/
 private theorem stalkSpecializesIsIsoOfIsomorphicConstant
@@ -105,15 +66,10 @@ private theorem stalkSpecializesIsIsoOfIsomorphicConstant
     {x y : Y} (h : x ⤳ y) : IsIso (F.presheaf.stalkSpecializes h) := by
   classical
   let P : Y.Presheaf C := (Functor.const (Opens Y)ᵒᵖ).obj A
-  let qx := constantPresheafStalkIsoForMeromorphicSections C A x
-  let qy := constantPresheafStalkIsoForMeromorphicSections C A y
-  have hP : P.stalkSpecializes h ≫ qx.hom = qy.hom := by
-    apply TopCat.Presheaf.stalk_hom_ext P
-    intro U hyU
-    erw [P.germ_stalkSpecializes_assoc]
-    dsimp only [qx, qy, constantPresheafStalkIsoForMeromorphicSections]
-    erw [CategoryTheory.Limits.colimit.ι_desc,
-      CategoryTheory.Limits.colimit.ι_desc]
+  let qx := constantPresheafStalkIso (Y := Y) C A x
+  let qy := constantPresheafStalkIso (Y := Y) C A y
+  have hP : P.stalkSpecializes h ≫ qx.hom = qy.hom :=
+    constantPresheaf_stalkSpecializes_comp_stalkIso Y C A x y h
   -- Local instance justification (proof-local temporary data): identify constant-presheaf stalks.
   letI hPsp : IsIso (P.stalkSpecializes h) := by
     -- Local instance justification (proof-local temporary data): use the constant-stalk comparison.
@@ -430,8 +386,8 @@ theorem exists_regularMeromorphicSection_of_isIntegral
       presheaf := K.1
       IsSheaf := K.2 }
   let t : G.sections := RingedSpace.sectionFromTop (X := Y) G m
-  let q := constantPresheafStalkIsoForMeromorphicSections
-    AddCommGrpCat A η
+  let q := constantPresheafStalkIso
+    (Y := X.toTopCat) AddCommGrpCat A η
   have hGenerator : Scheme.Modules.Invertible.stalkGenerator ℒ ≠ 0 :=
     Scheme.Modules.Invertible.stalkGenerator_ne_zero ℒ
   have hPGenerator : P.Γgerm η
@@ -441,7 +397,6 @@ theorem exists_regularMeromorphicSection_of_isIntegral
     apply (ConcreteCategory.bijective_of_isIso q.inv).1
     change P.Γgerm η (Scheme.Modules.Invertible.stalkGenerator ℒ) = q.inv 0
     rw [hzero, map_zero]
-    rfl
   -- Local instance justification (proof-local temporary data): sheafification preserves the generic stalk.
   letI haη : IsIso ((TopCat.Presheaf.stalkFunctor AddCommGrpCat η).map a) := by
     dsimp only [a, P]

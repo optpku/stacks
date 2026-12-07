@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.Degree.BaseChange
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.Presentation
 import StacksCheckRecall
 
 @[expose] public section
@@ -262,8 +257,28 @@ functor of points of the new base. -/
       (b : AlgebraicGeometry.Scheme.pulledBackGradedAlgebraSection g 𝒜 m U),
       (((degreeIso (n + m)).hom.val.app U).hom) (pullbackMul U n m a b) =
         𝒜'.mul U n m ((((degreeIso n).hom.val.app U).hom) a)
-          ((((degreeIso m).hom.val.app U).hom) b)),
+          ((((degreeIso m).hom.val.app U).hom) b))
+    (pullbackOne_eq :
+      pullbackOne = AlgebraicGeometry.Scheme.Modules.GradedAlgebra.pullbackOne g 𝒜)
+    (pullbackMul_eq :
+      pullbackMul = AlgebraicGeometry.Scheme.Modules.GradedAlgebra.pullbackMul g 𝒜),
     AlgebraicGeometry.Scheme.RelativeProjGradedPullback g 𝒜 𝒜')
+
+#check (AlgebraicGeometry.Scheme.RelativeProjGradedPullback.pullbackOne_eq :
+  ∀ {S S' : AlgebraicGeometry.Scheme.{u}}
+    {𝒜 : SheafOfModules.RingedSite.GradedAlgebraSheaf.{u, u} S.sheaf}
+    {g : S' ⟶ S}
+    {𝒜' : SheafOfModules.RingedSite.GradedAlgebraSheaf.{u, u} S'.sheaf}
+    (pullback : AlgebraicGeometry.Scheme.RelativeProjGradedPullback g 𝒜 𝒜'),
+    pullback.pullbackOne = AlgebraicGeometry.Scheme.Modules.GradedAlgebra.pullbackOne g 𝒜)
+
+#check (AlgebraicGeometry.Scheme.RelativeProjGradedPullback.pullbackMul_eq :
+  ∀ {S S' : AlgebraicGeometry.Scheme.{u}}
+    {𝒜 : SheafOfModules.RingedSite.GradedAlgebraSheaf.{u, u} S.sheaf}
+    {g : S' ⟶ S}
+    {𝒜' : SheafOfModules.RingedSite.GradedAlgebraSheaf.{u, u} S'.sheaf}
+    (pullback : AlgebraicGeometry.Scheme.RelativeProjGradedPullback g 𝒜 𝒜'),
+    pullback.pullbackMul = AlgebraicGeometry.Scheme.Modules.GradedAlgebra.pullbackMul g 𝒜)
 
 #check (AlgebraicGeometry.Scheme.RelativeProjGradedPullback.degreeMap :
   ∀ {S S' : AlgebraicGeometry.Scheme.{u}}
@@ -600,3 +615,18 @@ functor of points of the new base. -/
       g F_d 𝒜' F'_d comparison).inv.app T x =
         AlgebraicGeometry.Scheme.relativeProjDegreeFunctorBaseChangeIsoInvApp
           g F_d 𝒜' F'_d comparison T x)
+
+
+/- The absolute chart interface used in comparisons is anchored to genuine homogeneous
+localizations and the fraction-induced Serre comparison. -/
+#check @AlgebraicGeometry.SerrePresentationConstruction.Fractions.chartComparison
+#check @AlgebraicGeometry.SerrePresentationConstruction.Fractions.chartComparison_fraction
+#check @AlgebraicGeometry.SerrePresentationConstruction.Fractions.chartComparison_unique
+#check @AlgebraicGeometry.ProjTwistPresentation.presentationMap_eq_canonical
+#check @AlgebraicGeometry.projMapTheta_eq_canonical
+
+#check @AlgebraicGeometry.SerrePresentationConstruction.Fractions.targetPartialHom_chart
+
+-- Presentation comparisons are constructed from the canonical fraction map.
+#check @AlgebraicGeometry.ProjTwistPresentation.presentationMap
+#check @AlgebraicGeometry.ProjTwistPresentation.presentationMap_unique

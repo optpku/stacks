@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Noetherian.Ideal
@@ -25,7 +19,7 @@ variable {R A : Type u} {B : Type v} [CommRing R] [CommRing A] [CommRing B]
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) (φ : A →+* B)
 
 /- Exercise 111.55.1 (Definitions) (1): a Noetherian ring. -/
-@[stacks 07DF] #check (isNoetherianRing_iff_exists_finset_span R :
+@[stacks 07DF] #check (isNoetherianRing_iff_ideal_fg R :
   IsNoetherianRing R ↔
     ∀ ideal : Ideal R, ∃ generators : Finset R, Ideal.span (generators : Set R) = ideal)
 

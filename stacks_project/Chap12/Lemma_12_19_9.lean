@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict.Subquotient
@@ -17,12 +11,12 @@ universe v u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 
 open Hom
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable (A : FilteredObject C) {X Y : Subobject A.obj} (hXY : X ≤ Y)
+variable (A : DecreasingFilteredObject C) {X Y : Subobject A.obj} (hXY : X ≤ Y)
 
 /- Lemma 12.19.9 [0129] (1): the quotient filtration on `Y / X` agrees with the filtration induced
 from `A / X`. -/
@@ -38,4 +32,4 @@ strict. -/
 #check (Subobject.Subquotient.map_strict A hXY :
   Hom.Strict (Subobject.Subquotient.map A hXY))
 
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject

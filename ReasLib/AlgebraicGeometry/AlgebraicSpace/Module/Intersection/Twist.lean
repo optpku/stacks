@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
@@ -11,6 +5,9 @@ public import ReasLib.CategoryTheory.Monoidal.InvertiblePower
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.DirectImage
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.InverseImage
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Monoidal
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.InvertiblePullback
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.InvertibleFiniteLocallyFree
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Coherent.Tensor
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Noetherian
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Proper.Composition
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Proper.ClosedImmersion
@@ -41,6 +38,14 @@ namespace AlgebraicGeometry.AlgebraicSpace.Modules.Intersection
 -- Local instance justification (defeq pin): `HasInjectiveResolutions` and `higherDirectImage` pin the Abelian-induced `Preadditive`/`HasZeroMorphisms` instances for defeq of `higherDirectImage`.
 attribute [local instance 2000] Abelian.toPreadditive Preadditive.preadditiveHasZeroMorphisms
 
+/-- Integral tensor powers of an invertible object remain invertible. -/
+theorem isInvertibleObject_integralPower
+    {C : Type*} [Category C] [MonoidalCategory C]
+    (L : C) [isInvertibleObject L] (n : ℤ) :
+    isInvertibleObject (InvertiblePower.obj L n) := by
+  apply isInvertibleObject.ofTensorRight
+  exact Functor.isEquivalence_of_iso (InvertiblePower.evalFunctorIso L n)
+
 /-- The pullback to a closed subspace of one integral tensor power in a family of invertible
 modules on an algebraic space. -/
 noncomputable def pullbackTensorPower
@@ -55,7 +60,7 @@ theorem pullbackTensorPower_def
     (L : Fin d → X.Modules) [∀ j : Fin d, isInvertibleObject (L j)]
     (n : Fin d → ℤ) (j : Fin d) :
     pullbackTensorPower i L n j =
-      (AlgebraicSpace.Modules.pullback i).obj (InvertiblePower.obj (L j) (n j)) := sorry
+      (AlgebraicSpace.Modules.pullback i).obj (InvertiblePower.obj (L j) (n j)) := rfl
 
 /-- The ordered tensor twist on a closed subspace formed from a family of pulled-back integral
 tensor powers. -/
@@ -76,7 +81,7 @@ theorem pullbackTensorTwist_def
     pullbackTensorTwist i L n =
       (List.finRange d).foldr
         (fun j acc ↦ tensorObj (pullbackTensorPower i L n j) acc)
-        (SheafOfModules.unit (structureSheaf Z) : Z.Modules) := sorry
+        (SheafOfModules.unit (structureSheaf Z) : Z.Modules) := rfl
 
 /-- The concrete pullback tensor twist of invertible modules on a closed subspace of a
 locally Noetherian algebraic space proper over a field is coherent. -/
@@ -86,7 +91,19 @@ instance instIsCoherentPullbackTensorTwist
     [IsLocallyNoetherian X] [IsLocallyNoetherian Z] {d : ℕ}
     (L : Fin d → X.Modules) [∀ j : Fin d, isInvertibleObject (L j)]
     (n : Fin d → ℤ) :
-    (pullbackTensorTwist i L n).IsCoherent := sorry
+    (pullbackTensorTwist i L n).IsCoherent := by
+  have hpower (j : Fin d) : (pullbackTensorPower i L n j).IsCoherent := by
+    letI := isInvertibleObject_integralPower (L j) (n j)
+    change ((AlgebraicSpace.Modules.pullback i).obj
+      (InvertiblePower.obj (L j) (n j))).IsCoherent
+    infer_instance
+  unfold pullbackTensorTwist
+  induction List.finRange d with
+  | nil => exact structureSheaf_isCoherent Z
+  | cons j js ih =>
+      letI := hpower j
+      letI := ih
+      exact isCoherent_tensor
 
 /-- The ordered ambient tensor twist beginning with the pushforward of the structure module of a
 closed subspace and followed by integral powers of invertible modules. -/
@@ -108,7 +125,7 @@ theorem pushforwardStructureTwist_def
       (List.finRange d).foldl
         (fun acc j ↦ tensorObj acc (InvertiblePower.obj (L j) (n j)))
         ((AlgebraicSpace.Modules.pushforward i).obj
-          (SheafOfModules.unit (structureSheaf Z) : Z.Modules)) := sorry
+          (SheafOfModules.unit (structureSheaf Z) : Z.Modules)) := rfl
 
 /-- The ambient pushforward structure twist of a closed immersion of locally Noetherian
 algebraic spaces proper over a field is coherent. -/
@@ -118,7 +135,16 @@ instance instIsCoherentPushforwardStructureTwist
     [IsLocallyNoetherian X] [IsLocallyNoetherian Z] {d : ℕ}
     (L : Fin d → X.Modules) [∀ j : Fin d, isInvertibleObject (L j)]
     (n : Fin d → ℤ) :
-    (pushforwardStructureTwist i L n).IsCoherent := sorry
+    (pushforwardStructureTwist i L n).IsCoherent := by
+  have hfold (js : List (Fin d)) (F : X.Modules) [F.IsCoherent] :
+      (js.foldl (fun acc j ↦ tensorObj acc (InvertiblePower.obj (L j) (n j))) F).IsCoherent := by
+    induction js generalizing F with
+    | nil => simpa only [List.foldl_nil] using (inferInstance : F.IsCoherent)
+    | cons j js ih =>
+        letI := isInvertibleObject_integralPower (L j) (n j)
+        letI : (F ⊗ InvertiblePower.obj (L j) (n j)).IsCoherent := isCoherent_tensor
+        exact ih _
+  exact hfold _ _
 
 /-- The Euler characteristic of the pullback tensor twist on a closed subspace of an algebraic
 space proper over a field. -/
@@ -147,7 +173,7 @@ theorem eulerCharacteristic_def
     (n : Fin d → ℤ) :
     eulerCharacteristic i L n =
       AlgebraicGeometry.AlgebraicSpace.eulerCharacteristic
-        (𝟙 (Spec (CommRingCat.of k))) (i ≫ SchemeRealization.toBase X) (pullbackTensorTwist i L n) := sorry
+        (𝟙 (Spec (CommRingCat.of k))) (i ≫ SchemeRealization.toBase X) (pullbackTensorTwist i L n) := rfl
 
 /-- The Euler characteristic of the ambient pushforward structure twist equals that of the
 corresponding tensor twist restricted to the closed subspace. -/

@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.GlobalSections.MapToAffine
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.AffineSpectrum
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.GlobalSections.Abelian
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.GlobalSections.RestrictedPushforward.Coproduct
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Adjunction
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.BaseChange
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Adjunction

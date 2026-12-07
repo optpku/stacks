@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.InverseSystem.Milnor.Derived
+public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import Mathlib.Tactic.CrossRefAttribute
 
@@ -68,7 +63,8 @@ systems. -/
 @[reassoc]
 theorem π_map {Ksys Lsys : SequentialInverseSystem D}
     [HasProduct Ksys.family] [HasProduct Lsys.family] (φ : Ksys ⟶ Lsys) :
-    π Ksys ≫ map φ = SequentialInverseSystem.productMap φ ≫ π Lsys := sorry
+    π Ksys ≫ map φ = SequentialInverseSystem.productMap φ ≫ π Lsys := by
+  apply cokernel.π_desc
 
 section
 
@@ -81,12 +77,14 @@ abbrev functor : SequentialInverseSystem D ⥤ D :=
 /-- The object of the first-derived-limit functor is the Milnor cokernel model. -/
 @[simp]
 theorem functor_obj (Ksys : SequentialInverseSystem D) :
-    functor.obj Ksys = R1 Ksys := sorry
+    functor.obj Ksys = R1 Ksys := by
+  rfl
 
 /-- The morphism of the first-derived-limit functor is the map induced on Milnor cokernels. -/
 @[simp]
 theorem functor_map {Ksys Lsys : SequentialInverseSystem D} (φ : Ksys ⟶ Lsys) :
-    functor.map φ = map φ := sorry
+    functor.map φ = map φ := by
+  rfl
 
 end
 
@@ -144,7 +142,9 @@ theorem derivedLimitDifferenceMap_comp_π (Ksys : SequentialInverseSystem D)
     [HasProduct Ksys.family] (n : ℕ) :
     derivedLimitDifferenceMap Ksys ≫ Pi.π (inverseSystemFamily Ksys) n =
       Pi.π (inverseSystemFamily Ksys) n -
-        Pi.π (inverseSystemFamily Ksys) (n + 1) ≫ Ksys.transitionMap (Nat.le_succ n) := sorry
+        Pi.π (inverseSystemFamily Ksys) (n + 1) ≫ Ksys.transitionMap (Nat.le_succ n) := by
+  simp only [derivedLimitDifferenceMap, SequentialInverseSystem.milnorDifferenceMap,
+    Preadditive.sub_comp, Category.id_comp, Pi.map'_comp_π]
 
 /-- The Milnor difference endomorphism commutes with the product map induced by a morphism
 of inverse systems. -/
@@ -153,7 +153,14 @@ theorem derivedLimitDifferenceMap_naturality
     {Ksys Lsys : SequentialInverseSystem D}
     [HasProduct Ksys.family] [HasProduct Lsys.family] (φ : Ksys ⟶ Lsys) :
     derivedLimitDifferenceMap Ksys ≫ SequentialInverseSystem.productMap φ =
-      SequentialInverseSystem.productMap φ ≫ derivedLimitDifferenceMap Lsys := sorry
+      SequentialInverseSystem.productMap φ ≫ derivedLimitDifferenceMap Lsys := by
+  set_option backward.isDefEq.respectTransparency false in
+    simpa only [derivedLimitDifferenceMap,
+      SequentialInverseSystem.Milnor.ProductCone.difference_getLimitCone,
+    SequentialInverseSystem.Milnor.ProductCone.map_getLimitCone] using
+    (SequentialInverseSystem.Milnor.ProductCone.difference_naturality
+      (getLimitCone (Discrete.functor Ksys.family))
+      (getLimitCone (Discrete.functor Lsys.family)) φ)
 
 end SourceNames
 
@@ -198,7 +205,8 @@ noncomputable def toTriangle {Ksys : SequentialInverseSystem D} [HasProduct Ksys
 @[simp, stacks 08TC]
 theorem toTriangle_ι {Ksys : SequentialInverseSystem D} [HasProduct Ksys.family]
     {K : D} {ι : K ⟶ ∏ᶜ Ksys.family} (h : WithMap Ksys ι) :
-    h.toTriangle.ι = ι := sorry
+    h.toTriangle.ι = ι := by
+  rfl
 
 /-- The connecting morphism selected from a prescribed-map presentation completes a
 distinguished Milnor triangle. -/
@@ -207,14 +215,16 @@ theorem toTriangle_mem_distTriang
     {Ksys : SequentialInverseSystem D} [HasProduct Ksys.family]
     {K : D} {ι : K ⟶ ∏ᶜ Ksys.family} (h : WithMap Ksys ι) :
     Triangle.mk ι Ksys.milnorDifferenceMap h.toTriangle.δ ∈
-      distTriang D := sorry
+      distTriang D := by
+  exact h.toTriangle.mem_distTriang
 
 end WithMap
 
 /-- A Milnor triangle supplies the corresponding presentation with its first map prescribed. -/
 @[stacks 08TC]
 theorem withMap {Ksys : SequentialInverseSystem D} [HasProduct Ksys.family]
-    {K : D} (h : HasMilnorTriangle Ksys K) : WithMap Ksys h.ι := sorry
+    {K : D} (h : HasMilnorTriangle Ksys K) : WithMap Ksys h.ι := by
+  exact ⟨h.δ, h.mem_distTriang⟩
 
 /-- The distinguished triangle underlying a Milnor triangle. -/
 def triangle {Ksys : SequentialInverseSystem D} [HasProduct Ksys.family]
@@ -244,7 +254,17 @@ noncomputable def connecting {Ksys : SequentialInverseSystem D} [HasProduct Ksys
 theorem mem_distTriang {Ksys : SequentialInverseSystem D} [HasProduct Ksys.family]
     {K K' : D} (h : HasMilnorTriangle Ksys K) (e : K ≅ K') :
     Triangle.mk (inclusion h e) Ksys.milnorDifferenceMap
-      (connecting h e) ∈ distTriang D := sorry
+      (connecting h e) ∈ distTriang D := by
+  apply isomorphic_distinguished _ h.mem_distTriang
+  refine Triangle.isoMk _ _ e.symm (Iso.refl _) (Iso.refl _) ?_ ?_ ?_
+  · change (e.inv ≫ h.ι) ≫ 𝟙 _ = e.inv ≫ h.ι
+    exact Category.comp_id _
+  · change Ksys.milnorDifferenceMap ≫ 𝟙 _ = 𝟙 _ ≫ Ksys.milnorDifferenceMap
+    rw [Category.comp_id, Category.id_comp]
+  · change (h.δ ≫ (shiftFunctor D (1 : ℤ)).map e.hom) ≫
+      (shiftFunctor D (1 : ℤ)).map e.inv = 𝟙 _ ≫ h.δ
+    rw [Category.assoc, ← Functor.map_comp, e.hom_inv_id, Functor.map_id,
+      Category.comp_id, Category.id_comp]
 
 end ObjectIso
 
@@ -262,14 +282,16 @@ obtained by precomposing with the inverse isomorphism. -/
 @[simp, stacks 08TC]
 theorem of_iso_ι {Ksys : SequentialInverseSystem D} [HasProduct Ksys.family]
     {K K' : D} (h : HasMilnorTriangle Ksys K) (e : K ≅ K') :
-    (h.of_iso e).ι = e.inv ≫ h.ι := sorry
+    (h.of_iso e).ι = e.inv ≫ h.ι := by
+  rfl
 
 /-- The connecting map of a Milnor triangle transported along an isomorphism
 is obtained by postcomposing with the shifted forward isomorphism. -/
 @[simp, stacks 08TC]
 theorem of_iso_δ {Ksys : SequentialInverseSystem D} [HasProduct Ksys.family]
     {K K' : D} (h : HasMilnorTriangle Ksys K) (e : K ≅ K') :
-    (h.of_iso e).δ = h.δ ≫ (shiftFunctor D (1 : ℤ)).map e.hom := sorry
+    (h.of_iso e).δ = h.δ ≫ (shiftFunctor D (1 : ℤ)).map e.hom := by
+  rfl
 
 end HasMilnorTriangle
 
@@ -326,5 +348,92 @@ noncomputable def Comparison.ofDerivedLimit {Ksys : SequentialInverseSystem D} {
 end IsDerivedLimit
 
 end
+
+/-!
+## Cohomology maps of a specified Milnor triangle
+
+These maps consume the actual triangle. In particular they do not select arrows from
+`IsDerivedLimit.cohomologyShortExact` or select a Milnor presentation from `HomotopyLimit.IsOf`.
+-/
+
+namespace IsDerivedLimit
+
+open SequentialInverseSystem
+
+set_option backward.isDefEq.respectTransparency false
+set_option backward.defeqAttrib.useBackward true
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory C]
+
+/-- Projections of a specified Milnor triangle commute with the inverse-system transitions. -/
+@[reassoc]
+theorem stageProjection_step {S : SequentialInverseSystem (DerivedCategory C)}
+    {L : DerivedCategory C} (h : IsDerivedLimit S L) (n : ℕ) :
+    h.stageProjection (n + 1) ≫ S.stepMap n = h.stageProjection n := by
+  letI := h.hasProduct
+  have hz : h.ι ≫ S.milnorDifferenceMap = 0 :=
+    comp_distTriang_mor_zero₁₂ _ h.milnor.mem_distTriang
+  have hz' : h.ι ≫ (Pi.π S.family n -
+      Pi.π S.family (n + 1) ≫ S.transitionMap (Nat.le_succ n)) = 0 := by
+    rw [← derivedLimitDifferenceMap_comp_π, ← Category.assoc]
+    exact (congrArg (fun a => a ≫ Pi.π S.family n) hz).trans (by simp)
+  change (h.ι ≫ Pi.π S.family (n + 1)) ≫ S.stepMap n = h.ι ≫ Pi.π S.family n
+  exact (sub_eq_zero.mp (by
+    simpa only [Preadditive.comp_sub, Category.assoc] using hz')).symm
+
+/-- The canonical upper Milnor edge on cohomology of a specified derived limit. -/
+def cohomologyToLimit [HasLimitsOfShape ℕᵒᵖ C]
+    {S : SequentialInverseSystem (DerivedCategory C)} {L : DerivedCategory C}
+    (h : IsDerivedLimit S L) (p : ℤ) :
+    (DerivedCategory.homologyFunctor C p).obj L ⟶
+      limit (S ⋙ DerivedCategory.homologyFunctor C p) :=
+  limit.lift _ {
+    pt := (DerivedCategory.homologyFunctor C p).obj L
+    π := NatTrans.ofOpSequence (G := S ⋙ DerivedCategory.homologyFunctor C p)
+      (fun n => (DerivedCategory.homologyFunctor C p).map (h.stageProjection n)) (by
+        intro n
+        change (𝟙 _ ≫ (DerivedCategory.homologyFunctor C p).map (h.stageProjection n)) =
+          (DerivedCategory.homologyFunctor C p).map (h.stageProjection (n + 1)) ≫
+            (DerivedCategory.homologyFunctor C p).map (S.stepMap n)
+        rw [Category.id_comp, ← Functor.map_comp, stageProjection_step]) }
+
+/-- Projection formula for the upper Milnor edge. -/
+@[reassoc]
+theorem cohomologyToLimit_π [HasLimitsOfShape ℕᵒᵖ C]
+    {S : SequentialInverseSystem (DerivedCategory C)} {L : DerivedCategory C}
+    (h : IsDerivedLimit S L) (p : ℤ) (n : ℕ) :
+    h.cohomologyToLimit p ≫
+        limit.π (S ⋙ DerivedCategory.homologyFunctor C p) (op n) =
+      (DerivedCategory.homologyFunctor C p).map (h.stageProjection n) := by
+  apply limit.lift_π
+
+/-- Naturality of the upper Milnor edge, with compatibility stated on the actual
+stage projections rather than an arbitrary comparison isomorphism. -/
+theorem cohomologyToLimit_naturality [HasLimitsOfShape ℕᵒᵖ C]
+    {S T : SequentialInverseSystem (DerivedCategory C)} {L M : DerivedCategory C}
+    (hL : IsDerivedLimit S L) (hM : IsDerivedLimit T M) (a : S ⟶ T) (b : L ⟶ M)
+    (hb : ∀ n, b ≫ hM.stageProjection n = hL.stageProjection n ≫ a.app (op n)) (p : ℤ) :
+    (DerivedCategory.homologyFunctor C p).map b ≫ hM.cohomologyToLimit p =
+      hL.cohomologyToLimit p ≫ limMap
+        (Functor.whiskerRight a (DerivedCategory.homologyFunctor C p)) := by
+  apply limit.hom_ext
+  intro j
+  obtain ⟨n⟩ := j
+  calc
+    ((DerivedCategory.homologyFunctor C p).map b ≫ hM.cohomologyToLimit p) ≫
+        limit.π (T ⋙ DerivedCategory.homologyFunctor C p) (op n) =
+      (DerivedCategory.homologyFunctor C p).map b ≫
+        (DerivedCategory.homologyFunctor C p).map (hM.stageProjection n) := by
+          rw [Category.assoc, cohomologyToLimit_π]
+    _ = (DerivedCategory.homologyFunctor C p).map (hL.stageProjection n) ≫
+        (DerivedCategory.homologyFunctor C p).map (a.app (op n)) := by
+          rw [← Functor.map_comp, hb n, Functor.map_comp]
+    _ = (hL.cohomologyToLimit p ≫ limMap
+        (Functor.whiskerRight a (DerivedCategory.homologyFunctor C p))) ≫
+          limit.π (T ⋙ DerivedCategory.homologyFunctor C p) (op n) := by
+          rw [Category.assoc, limMap_π, ← Category.assoc, cohomologyToLimit_π]
+          rfl
+
+end IsDerivedLimit
 
 end CategoryTheory

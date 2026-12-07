@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.ConstructibleResolution
@@ -39,10 +33,6 @@ cohomology exactly when it admits an affine extension-by-zero finite-sum resolut
       (n : ℤ) [K.IsLE n],
     (∀ k : ℤ,
         IsConstructibleEtaleModule
-          (fun {Y} f ↦ ((Scheme.smallEtalePullback f).sheafPullback
-            (ModuleCat.{v} Λ) X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} (F : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
-            IsFiniteTypeLocallyConstantModule F)
           ((DerivedCategory.homologyFunctor
             (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) k).obj K)) ↔
       ∃ C : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) ℤ,
@@ -74,19 +64,11 @@ bounded-above resolution by flat constructible étale module sheaves. -/
       (n : ℤ) [K.IsLE n],
     (∀ k : ℤ,
         IsConstructibleEtaleModule
-          (fun {Y} f ↦ ((Scheme.smallEtalePullback f).sheafPullback
-            (ModuleCat.{v} Λ) X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} (F : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
-            IsFiniteTypeLocallyConstantModule F)
           ((DerivedCategory.homologyFunctor
             (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) k).obj K)) ↔
       ∃ C : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) ℤ,
         C.IsStrictlyLE n ∧
           (∀ i : ℤ,
-            IsConstructibleEtaleModule
-              (fun {Y} f ↦ ((Scheme.smallEtalePullback f).sheafPullback
-                (ModuleCat.{v} Λ) X.smallEtaleTopology Y.smallEtaleTopology).obj)
-              (fun {Y} (F : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
-                IsFiniteTypeLocallyConstantModule F) (C.X i) ∧
+            IsConstructibleEtaleModule (C.X i) ∧
               IsFlat (C.X i)) ∧
             Nonempty (K ≅ DerivedCategory.Q.obj C))

@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Additive
-public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.Adequacy.AffineEquivalence
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.Adequacy.AssociatedExt
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Acyclic.Characterization
 
 @[expose] public section
@@ -53,11 +47,90 @@ noncomputable instance ambientAbelian (τ : StandardTopology) (A : CommRingCat.{
   has_kernels := ambient_hasKernels τ A
   has_cokernels := ambient_hasCokernels τ A
 
-/-- The right adjoint of the affine-adequate inclusion, as a functor on the
-ambient module category of the big `τ`-site of `Spec A`. -/
+/-- The affine-adequate coreflector evaluates on affines, applies the specified
+generator-colimit coreflector, and realizes the result by actual sheafification. -/
 noncomputable def coreflector (τ : StandardTopology) (A : CommRingCat.{u}) :
     ambientModuleCat τ A ⥤ AffineAdeq τ A :=
-  (inclusion τ A).rightAdjoint
+  affineEvaluationSheafFunctor A (𝟙 (Scheme.Spec.obj (op A))) ⋙
+    ModuleValuedFunctor.TensorAdequate.coreflector A ⋙ adequateRealization τ A
+
+/-- The underlying sheaf of the coreflector is the actual sections sheafification
+of the specified module-valued coreflector. -/
+@[simp] theorem coreflector_obj (τ : StandardTopology) (A : CommRingCat.{u})
+    (F : ambientModuleCat τ A) :
+    ((coreflector τ A).obj F).obj =
+      (sectionsSheafificationFunctor τ A).obj
+        ((ModuleValuedFunctor.TensorAdequate.coreflector A).obj
+          (affineEvaluation F.val A (𝟙 (Scheme.Spec.obj (op A))))) := rfl
+
+/-- The map of the coreflector is realization of the specified colimit map. -/
+@[simp] theorem coreflector_map (τ : StandardTopology) (A : CommRingCat.{u})
+    {F G : ambientModuleCat τ A} (f : F ⟶ G) :
+    ((coreflector τ A).map f).hom =
+      (sectionsSheafificationFunctor τ A).map
+        ((ModuleValuedFunctor.TensorAdequate.coreflector A).map
+          ((affineEvaluationSheafFunctor A (𝟙 (Scheme.Spec.obj (op A)))).map f)) := rfl
+
+/-- Affine evaluation recovers the specified module-valued coreflector. -/
+noncomputable def coreflectorEvaluationIso (τ : StandardTopology) (A : CommRingCat.{u}) :
+    coreflector τ A ⋙ affineEvaluationAdequate τ A ≅
+      affineEvaluationSheafFunctor A (𝟙 (Scheme.Spec.obj (op A))) ⋙
+        ModuleValuedFunctor.TensorAdequate.coreflector A :=
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _
+      (Functor.associator _ _ _ ≪≫
+        Functor.isoWhiskerLeft (ModuleValuedFunctor.TensorAdequate.coreflector A)
+          (evaluationRealizationIso τ A) ≪≫ Functor.rightUnitor _)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Reconstruction of maps from a realization, followed by the specified
+module-valued coreflection, gives an adjunction without choosing preimages. -/
+noncomputable def realizationCoreflectionAdjunction
+    (τ : StandardTopology) (A : CommRingCat.{u}) :
+    realization τ A ⊣
+      affineEvaluationSheafFunctor A (𝟙 (Scheme.Spec.obj (op A))) ⋙
+        ModuleValuedFunctor.TensorAdequate.coreflector A :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := fun F G ↦ (affineReconstructionHomEquiv τ A F G).trans
+        ((ModuleValuedFunctor.TensorAdequate.inclusion_adjunction A).homEquiv F _)
+      homEquiv_naturality_left_symm := by
+        intro F' F G f g
+        change affineReconstruction τ A F' G
+            (((ModuleValuedFunctor.TensorAdequate.inclusion_adjunction A).homEquiv F' _).symm
+              (f ≫ g)) =
+          (sectionsSheafificationFunctor τ A).map f ≫
+            affineReconstruction τ A F G
+              (((ModuleValuedFunctor.TensorAdequate.inclusion_adjunction A).homEquiv F _).symm g)
+        rw [Adjunction.homEquiv_naturality_left_symm]
+        exact affineReconstruction_precomp τ A f G _
+      homEquiv_naturality_right := by
+        intro F G G' f g
+        change (ModuleValuedFunctor.TensorAdequate.inclusion_adjunction A).homEquiv F _
+            (sectionsSheafificationComparison τ A F ≫
+              (affineEvaluationSheafFunctor A (𝟙 (Scheme.Spec.obj (op A)))).map (f ≫ g)) =
+          (ModuleValuedFunctor.TensorAdequate.inclusion_adjunction A).homEquiv F _
+              (sectionsSheafificationComparison τ A F ≫
+                (affineEvaluationSheafFunctor A (𝟙 (Scheme.Spec.obj (op A)))).map f) ≫
+            (ModuleValuedFunctor.TensorAdequate.coreflector A).map
+              ((affineEvaluationSheafFunctor A (𝟙 (Scheme.Spec.obj (op A)))).map g)
+        rw [Functor.map_comp, ← Category.assoc, Adjunction.homEquiv_naturality_right] }
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The specified scheme coreflector is right adjoint to the inclusion. -/
+noncomputable def coreflectorAdjunction (τ : StandardTopology) (A : CommRingCat.{u}) :
+    inclusion τ A ⊣ coreflector τ A :=
+  ((realizationEquivalence τ A).toAdjunction.comp
+    (realizationCoreflectionAdjunction τ A)).ofNatIsoLeft
+      ((Functor.associator _ _ _).symm ≪≫
+        Functor.isoWhiskerRight (realizationUnitIso τ A).symm (inclusion τ A) ≪≫
+        Functor.leftUnitor _)
+
+/-- The specified coreflection counit is invertible on included adequate sheaves. -/
+instance coreflectorCounitAppIsIso (τ : StandardTopology) (A : CommRingCat.{u})
+    (F : AffineAdeq τ A) :
+    IsIso ((coreflectorAdjunction τ A).counit.app ((inclusion τ A).obj F)) := by
+  apply Adjunction.isIso_counit_app_of_iso
+  exact Iso.refl _
 
 /-- The affine-adequate category on the big `τ`-site of `Spec A` is a normal mono category. -/
 lemma affineAdeq_isNormalMonoCategory (τ : StandardTopology) (A : CommRingCat.{u}) :
@@ -91,7 +164,8 @@ noncomputable instance affineAdeqAbelian (τ : StandardTopology) (A : CommRingCa
 
 /-- The affine-adequate coreflector is additive. -/
 instance coreflectorAdditive (τ : StandardTopology) (A : CommRingCat.{u}) :
-    (coreflector τ A).Additive := sorry
+    (coreflector τ A).Additive :=
+  (coreflectorAdjunction τ A).right_adjoint_additive
 
 /-- Every positive-degree right-derived value of the affine-adequate coreflector
 is zero on an affine-adequate module sheaf. -/

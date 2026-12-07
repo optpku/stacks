@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.LocalCohomology.Cech
@@ -39,6 +33,7 @@ noncomputable def mapToDerivedCompletion (I : Ideal A) (hI : I.FG)
     (hRΓZ.homEquiv (RΓZ.obj K) (DerivedCategory.derivedCompletionOf I hI K)
       (hRΓZ.counit.app K ≫ DerivedCategory.toDerivedCompletion I hI K))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The local-cohomology comparison with derived completion is the image of the universal
 completion map under the ambient local-cohomology functor. -/
 theorem mapToDerivedCompletion_eq_map (I : Ideal A) (hI : I.FG)
@@ -47,7 +42,12 @@ theorem mapToDerivedCompletion_eq_map (I : Ideal A) (hI : I.FG)
     (K : DerivedCategory (ModuleCat A)) :
     mapToDerivedCompletion I hI RΓZ hRΓZ K =
       (RΓZ ⋙ IdealPowerTorsion.inclusion I).map
-        (DerivedCategory.toDerivedCompletion I hI K) := sorry
+        (DerivedCategory.toDerivedCompletion I hI K) := by
+  unfold mapToDerivedCompletion
+  apply congrArg ((IdealPowerTorsion.inclusion I).map)
+  rw [Adjunction.homEquiv_unit, RΓZ.map_comp, ← Category.assoc,
+    hRΓZ.right_triangle_components, Category.id_comp]
+  rfl
 
 /-- The canonical map from local cohomology to local cohomology after derived completion is an
 isomorphism. -/
@@ -74,7 +74,8 @@ theorem derivedCompletionCounit_naturality (I : Ideal A) (hI : I.FG)
     (K : DerivedCategory (ModuleCat A)) :
     hRΓZ.counit.app K ≫ DerivedCategory.toDerivedCompletion I hI K =
       DerivedCategory.toDerivedCompletion I hI (RΓZ.obj K).obj ≫
-        derivedCompletionCounit I hI RΓZ hRΓZ K := sorry
+        derivedCompletionCounit I hI RΓZ hRΓZ K := by
+  exact (DerivedCategory.toDerivedCompletion_naturality I hI (hRΓZ.counit.app K))
 
 /-- The map between derived completions induced by the local-cohomology counit is an
 isomorphism. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.Reconstruction
@@ -53,3 +47,28 @@ universe u
       [Nonempty (RingedSite.ToposHom.TwoIso.{u + 1, u, u + 1, u, u}
         g (ringedToposHom f))],
       IsIso f)
+
+-- The inverse-image comparison is specified before its invertibility is asserted.
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.inverseImageUnitsComparison
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.inverseImageUnitsComparison_isIso
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.inverseImageUnitsComparison_inclusion
+
+-- Actual inverse-image endpoints on affine represented slice tests.
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineTestActualComparison
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineTestActualRepresentableSliceComponent_app
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineTestActualRepresentableSliceComponent_chartRingMap
+
+-- Target naturality of the actual represented inverse-image comparison.
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineTestActualRepresentableSliceComponent_naturality
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineTestGeometricOfConjugateSection_target
+
+-- Full inverse-image comparison and its ringed mate for arbitrary target sheaves.
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineInverseImageComparison
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineInverseImageIso
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineNativeInverseImageIso
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineDirectImageIso
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineDirectImageIso_structureMap
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineRingedTwoIso
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineRingedTwoIso_app
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineSliceRestrictionIso_pasting
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineRingedTwoIso_chartRingMap

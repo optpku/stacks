@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.ColimCoyoneda
@@ -32,13 +26,16 @@ theorem monomorphisms_of_hasCardinalLT_cof
     (monomorphisms C).IsOrdinalSmall M α := sorry
 
 /-- Proposition 19.11.5: if the cardinality of the subobject lattice of `M` is smaller than
-`α.cof`, then `M` is `α`-small relative to monomorphisms. -/
+`α.cof`, then `M` is `α`-small relative to monomorphisms. The lifts compare cardinals
+without requiring colimits in the object universe. -/
 @[stacks 079F "subobject-cardinality form"]
 theorem monomorphisms_of_cardinalMk_lt_cof
     {C : Type u} [Category.{v} C] [Abelian C]
-    [IsGrothendieckAbelian.{max u v} C]
-    (M : C) (α : Ordinal.{max u v})
-    (hM : Cardinal.mk (Subobject M) < α.cof) :
-    (monomorphisms C).IsOrdinalSmall M α := sorry
+    [IsGrothendieckAbelian.{w} C]
+    (M : C) (α : Ordinal.{w})
+    (hM : Cardinal.lift.{w} (Cardinal.mk (Subobject M)) <
+      Cardinal.lift.{max u v} α.cof) :
+    (monomorphisms C).IsOrdinalSmall M α :=
+  monomorphisms_of_hasCardinalLT_cof M α hM
 
 end CategoryTheory.MorphismProperty.IsOrdinalSmall

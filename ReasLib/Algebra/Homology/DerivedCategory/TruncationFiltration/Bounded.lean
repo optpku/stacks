@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.TruncationFiltration
@@ -40,9 +34,6 @@ attribute [local instance] HasDerivedCategory.standard
 namespace CategoryTheory.DerivedCategory.TruncationFilteredPreimage
 
 variable {R : Type u} [CommRing R]
-variable [LocallySmall.{0} (ModuleCat R)] [WellPowered.{0} (ModuleCat R)]
-  [HasWidePullbacks (ModuleCat R)] [HasCoproducts (ModuleCat R)]
-  [InitialMonoClass (ModuleCat R)]
 
 local notation "Mod" => ModuleCat R
 local notation "DbMod" => Dᵇ(Mod)

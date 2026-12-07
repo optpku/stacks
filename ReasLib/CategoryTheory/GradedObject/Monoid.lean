@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
@@ -52,20 +46,30 @@ noncomputable def oneHom (A : GradedObject I C) (one : 𝟙_ C ⟶ A 0) :
 /-- The degree-zero component of the assembled graded unit is the supplied unit map. -/
 @[simp]
 theorem oneHom_zero (A : GradedObject I C) (one : 𝟙_ C ⟶ A 0) :
-    oneHom A one 0 = tensorUnit₀.hom ≫ one := sorry
+    oneHom A one 0 = tensorUnit₀.hom ≫ one := by
+  simp only [oneHom, eqToHom_refl, Category.comp_id]
+  rfl
 
 /-- Away from degree zero, the assembled graded unit is the unique map from the initial
 component of the graded tensor unit. -/
 theorem oneHom_of_ne_zero (A : GradedObject I C) (one : 𝟙_ C ⟶ A 0)
     (n : I) (h : n ≠ 0) :
-    oneHom A one n = (isInitialTensorUnitApply n h).to (A n) := sorry
+    oneHom A one n = (isInitialTensorUnitApply n h).to (A n) := by
+  simp only [oneHom, dif_neg h]
 
 /-- A morphism of graded objects commutes with assembled units as soon as its degree-zero
 component preserves the supplied unit. -/
 theorem oneHom_naturality {A B : GradedObject I C}
     (oneA : 𝟙_ C ⟶ A 0) (oneB : 𝟙_ C ⟶ B 0) (f : A ⟶ B)
     (h : oneA ≫ f 0 = oneB) :
-    oneHom A oneA ≫ f = oneHom B oneB := sorry
+    oneHom A oneA ≫ f = oneHom B oneB := by
+  apply GradedObject.hom_ext
+  intro n
+  by_cases hn : n = 0
+  · subst n
+    change oneHom A oneA 0 ≫ f 0 = oneHom B oneB 0
+    rw [oneHom_zero, oneHom_zero, Category.assoc, h]
+  · exact (isInitialTensorUnitApply n hn).hom_ext _ _
 
 end Unit
 
@@ -87,14 +91,18 @@ theorem ι_mulHom (A : GradedObject I C) [HasTensor A A]
     (mul : ∀ i j : I, A i ⊗ A j ⟶ A (i + j))
     (i j n : I) (h : i + j = n) :
     ιTensorObj A A i j n h ≫ mulHom A mul n =
-      mul i j ≫ eqToHom (congrArg A h) := sorry
+      mul i j ≫ eqToHom (congrArg A h) := by
+  unfold mulHom
+  apply ι_tensorObjDesc
 
 /-- On the summand indexed by `(i, j)`, assembled multiplication is exactly the supplied
 homogeneous multiplication map. -/
 @[reassoc (attr := simp)]
 theorem ι_mulHom_add (A : GradedObject I C) [HasTensor A A]
     (mul : ∀ i j : I, A i ⊗ A j ⟶ A (i + j)) (i j : I) :
-    ιTensorObj A A i j (i + j) rfl ≫ mulHom A mul (i + j) = mul i j := sorry
+    ιTensorObj A A i j (i + j) rfl ≫ mulHom A mul (i + j) = mul i j := by
+  simpa only [eqToHom_refl, Category.comp_id] using
+    ι_mulHom A mul i j (i + j) rfl
 
 /-- A morphism of graded objects commutes with assembled multiplication as soon as it preserves
 every homogeneous multiplication map. -/
@@ -103,7 +111,15 @@ theorem mulHom_naturality {A B : GradedObject I C} [HasTensor A A] [HasTensor B 
     (mulB : ∀ i j : I, B i ⊗ B j ⟶ B (i + j)) (f : A ⟶ B)
     (h : ∀ i j : I, mulA i j ≫ f (i + j) =
       (f i ⊗ₘ f j) ≫ mulB i j) :
-    mulHom A mulA ≫ f = tensorHom f f ≫ mulHom B mulB := sorry
+    mulHom A mulA ≫ f = tensorHom f f ≫ mulHom B mulB := by
+  apply GradedObject.hom_ext
+  intro n
+  change mulHom A mulA n ≫ f n = tensorHom f f n ≫ mulHom B mulB n
+  apply tensorObj_ext
+  intro i j hij
+  subst n
+  simpa only [Category.assoc, ι_tensorHom_assoc, ι_mulHom, ι_mulHom_assoc,
+    eqToHom_refl, Category.comp_id, Category.id_comp] using h i j
 
 end Multiplication
 
@@ -124,14 +140,18 @@ theorem ι_actionHom (M A : GradedObject I C) [HasTensor M A]
     (act : ∀ i j : I, M i ⊗ A j ⟶ M (i + j))
     (i j n : I) (h : i + j = n) :
     ιTensorObj M A i j n h ≫ actionHom M A act n =
-      act i j ≫ eqToHom (congrArg M h) := sorry
+      act i j ≫ eqToHom (congrArg M h) := by
+  unfold actionHom
+  apply ι_tensorObjDesc
 
 /-- On the summand indexed by `(i, j)`, an assembled graded action is exactly the supplied
 homogeneous action map. -/
 @[reassoc (attr := simp)]
 theorem ι_actionHom_add (M A : GradedObject I C) [HasTensor M A]
     (act : ∀ i j : I, M i ⊗ A j ⟶ M (i + j)) (i j : I) :
-    ιTensorObj M A i j (i + j) rfl ≫ actionHom M A act (i + j) = act i j := sorry
+    ιTensorObj M A i j (i + j) rfl ≫ actionHom M A act (i + j) = act i j := by
+  simpa only [eqToHom_refl, Category.comp_id] using
+    ι_actionHom M A act i j (i + j) rfl
 
 /-- Morphisms of graded objects commute with assembled actions when they preserve every
 homogeneous action map. -/
@@ -142,7 +162,15 @@ theorem actionHom_naturality {M N A B : GradedObject I C}
     (f : M ⟶ N) (g : A ⟶ B)
     (h : ∀ i j : I, actM i j ≫ f (i + j) =
       (f i ⊗ₘ g j) ≫ actN i j) :
-    actionHom M A actM ≫ f = tensorHom f g ≫ actionHom N B actN := sorry
+    actionHom M A actM ≫ f = tensorHom f g ≫ actionHom N B actN := by
+  apply GradedObject.hom_ext
+  intro n
+  change actionHom M A actM n ≫ f n = tensorHom f g n ≫ actionHom N B actN n
+  apply tensorObj_ext
+  intro i j hij
+  subst n
+  simpa only [Category.assoc, ι_tensorHom_assoc, ι_actionHom, ι_actionHom_assoc,
+    eqToHom_refl, Category.comp_id, Category.id_comp] using h i j
 
 end Action
 
@@ -189,7 +217,7 @@ theorem mon_X (A : GradedObject ℕ C) (one : 𝟙_ C ⟶ A 0)
     (mul_one : A ◁ oneHom A one ≫ mulHom A mul = (ρ_ A).hom)
     (mul_assoc : (mulHom A mul ▷ A) ≫ mulHom A mul =
       (α_ A A A).hom ≫ (A ◁ mulHom A mul) ≫ mulHom A mul) :
-    (mon A one mul one_mul mul_one mul_assoc).X = A := sorry
+    (mon A one mul one_mul mul_one mul_assoc).X = A := rfl
 
 /-- The unit of the bundled graded monoid is the unit assembled from degree zero. -/
 @[simp]
@@ -199,7 +227,7 @@ theorem mon_one (A : GradedObject ℕ C) (one : 𝟙_ C ⟶ A 0)
     (mul_one : A ◁ oneHom A one ≫ mulHom A mul = (ρ_ A).hom)
     (mul_assoc : (mulHom A mul ▷ A) ≫ mulHom A mul =
       (α_ A A A).hom ≫ (A ◁ mulHom A mul) ≫ mulHom A mul) :
-    η[(mon A one mul one_mul mul_one mul_assoc).X] = oneHom A one := sorry
+    η[(mon A one mul one_mul mul_one mul_assoc).X] = oneHom A one := rfl
 
 /-- The multiplication of the bundled graded monoid is the multiplication assembled from its
 homogeneous components. -/
@@ -210,7 +238,7 @@ theorem mon_mul (A : GradedObject ℕ C) (one : 𝟙_ C ⟶ A 0)
     (mul_one : A ◁ oneHom A one ≫ mulHom A mul = (ρ_ A).hom)
     (mul_assoc : (mulHom A mul ▷ A) ≫ mulHom A mul =
       (α_ A A A).hom ≫ (A ◁ mulHom A mul) ≫ mulHom A mul) :
-    μ[(mon A one mul one_mul mul_one mul_assoc).X] = mulHom A mul := sorry
+    μ[(mon A one mul one_mul mul_one mul_assoc).X] = mulHom A mul := rfl
 
 /-- Restricting bundled graded multiplication to the summand of degrees `(i, j)` recovers the
 supplied homogeneous multiplication. -/
@@ -223,7 +251,9 @@ theorem ι_mon_mul_add (A : GradedObject ℕ C) (one : 𝟙_ C ⟶ A 0)
       (α_ A A A).hom ≫ (A ◁ mulHom A mul) ≫ mulHom A mul)
     (i j : ℕ) :
     ιTensorObj A A i j (i + j) rfl ≫
-      μ[(mon A one mul one_mul mul_one mul_assoc).X] (i + j) = mul i j := sorry
+      μ[(mon A one mul one_mul mul_one mul_assoc).X] (i + j) = mul i j := by
+  change ιTensorObj A A i j (i + j) rfl ≫ mulHom A mul (i + j) = mul i j
+  exact ι_mulHom_add A mul i j
 
 end NatMonoid
 

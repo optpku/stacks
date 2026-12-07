@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.ProjectionFormula
@@ -29,45 +23,56 @@ by `ULift.ringEquiv`. Both tensor expressions are bounded below. -/
     ∀ {X Y : Scheme.{u}}
     [HasSheafify X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))]
     [HasSheafify Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))]
+    [∀ V : X.Etale, HasWeakSheafify (X.smallEtaleTopology.over V) (ModuleCat.{u} (ULift.{u} ℤ))]
+    [∀ V : Y.Etale, HasWeakSheafify (Y.smallEtaleTopology.over V) (ModuleCat.{u} (ULift.{u} ℤ))]
+    [(X.smallEtaleTopology.W (A := ModuleCat.{u} (ULift.{u} ℤ))).IsMonoidal]
+    [(Y.smallEtaleTopology.W (A := ModuleCat.{u} (ULift.{u} ℤ))).IsMonoidal]
+
+    [MonoidalPreadditive (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
+    [MonoidalPreadditive (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
+    [∀ G₁ G₂ : GradedObject ℤ
+    (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))), GradedObject.HasTensor G₁ G₂]
+    [∀ G₁ G₂ : GradedObject ℤ
+    (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))), GradedObject.HasTensor G₁ G₂]
+
+    [∀ G₁ G₂ G₃ : GradedObject ℤ (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))),
+  GradedObject.HasGoodTensor₁₂Tensor G₁ G₂ G₃]
+    [∀ G₁ G₂ G₃ : GradedObject ℤ (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))),
+  GradedObject.HasGoodTensorTensor₂₃ G₁ G₂ G₃]
+    [∀ G₁ G₂ G₃ G₄ : GradedObject ℤ (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))),
+  GradedObject.HasTensor₄ObjExt G₁ G₂ G₃ G₄]
+    [HomotopyCategory.Koszul.TensorDescends (C := (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))))]
+    [∀ G₁ G₂ G₃ : GradedObject ℤ (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))),
+  GradedObject.HasGoodTensor₁₂Tensor G₁ G₂ G₃]
+    [∀ G₁ G₂ G₃ : GradedObject ℤ (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))),
+  GradedObject.HasGoodTensorTensor₂₃ G₁ G₂ G₃]
+    [∀ G₁ G₂ G₃ G₄ : GradedObject ℤ (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))),
+  GradedObject.HasTensor₄ObjExt G₁ G₂ G₃ G₄]
+    [HomotopyCategory.Koszul.TensorDescends (C := (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))))]
+
     [HasDerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
     [HasDerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
-    [((X.smallEtaleTopology.W :
-        MorphismProperty (X.Etaleᵒᵖ ⥤ ModuleCat.{u} (ULift.{u} ℤ)))).IsMonoidal]
-    [MonoidalPreadditive (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
-    [((Y.smallEtaleTopology.W :
-        MorphismProperty (Y.Etaleᵒᵖ ⥤ ModuleCat.{u} (ULift.{u} ℤ)))).IsMonoidal]
-    [MonoidalPreadditive (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
-    [∀ (K L : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))) ℤ),
-        HomologicalComplex.HasMapBifunctor K L
-          (curriedTensor (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))) (ComplexShape.up ℤ)]
-    [∀ (K L : CochainComplex (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))) ℤ),
-        HomologicalComplex.HasMapBifunctor K L
-          (curriedTensor (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))) (ComplexShape.up ℤ)]
-    [hXTensor :
-        DerivedTensor.Right.Has (C := Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
-    [hYTensor :
-        DerivedTensor.Right.Has (C := Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
+
+    [DerivedTensor.Bifunctor.Has
+    (C := Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
+    [DerivedTensor.Bifunctor.Has
+    (C := Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
+
     [X.smallEtaleTopology.HasSheafCompose
-        (forget₂ (ModuleCat.{u} (ULift.{u} ℤ)) AddCommGrpCat.{u})]
+      (forget₂ (ModuleCat.{u} (ULift.{u} ℤ)) AddCommGrpCat.{u})]
     (f : X ⟶ Y) [IsProper f]
+    [∀ F : Y.Etaleᵒᵖ ⥤ ModuleCat.{u} (ULift.{u} ℤ),
+  (smallEtalePullback f).op.HasLeftKanExtension F]
     [((smallEtalePullback f).sheafPushforwardContinuous
-        (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology).Additive]
+    (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology).Additive]
     [HasRightDerivedFunctor
-      (RightDerived.Cochain.toDerived
-        ((smallEtalePullback f).sheafPushforwardContinuous
-          (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology))
-      (HomologicalComplex.quasiIso
-        (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))) (ComplexShape.up ℤ))]
-    [((smallEtalePullback f).sheafPushforwardContinuous
-        (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology).IsRightAdjoint]
-    [((smallEtalePullback f).sheafPullback
-        (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology).Additive]
-    [PreservesFiniteLimits
-      ((smallEtalePullback f).sheafPullback
-        (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology)]
-    [PreservesFiniteColimits
-      ((smallEtalePullback f).sheafPullback
-        (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology)]
+  (CategoryTheory.Functor.RightDerived.Cochain.toDerived
+    ((smallEtalePullback f).sheafPushforwardContinuous
+      (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology))
+  (HomologicalComplex.quasiIso
+    (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))) (ComplexShape.up ℤ))]
+    [IsGrothendieckAbelian (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))]
+
     (E : DerivedCategory.Plus (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))))
     (hE : ∀ i : ℤ,
       IsLocallyTorsion
@@ -77,27 +82,16 @@ by `ULift.ringEquiv`. Both tensor expressions are bounded below. -/
               (Sheaf X.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ))) i).obj E)))
     (K : DerivedCategory.Plus (Sheaf Y.smallEtaleTopology (ModuleCat.{u} (ULift.{u} ℤ)))),
     (∃ n : ℤ,
-      (DerivedCategory.Plus.ι.obj E ⊗ᴸ
-        ((smallEtalePullback f).sheafPullback
-          (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology).mapDerivedCategory.obj
-            (DerivedCategory.Plus.ι.obj K)).IsGE n) ∧
+      (DerivedTensor.Bifunctor.obj (DerivedCategory.Plus.ι.obj E)
+        ((Etale.etaleModuleDerivedInverseImage f (ULift.{u} ℤ)).obj
+          (DerivedCategory.Plus.ι.obj K))).IsGE n) ∧
     (∃ n : ℤ,
-      ((RightDerived.Cochain.functor
-          ((smallEtalePullback f).sheafPushforwardContinuous
-            (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology)).obj
-              (DerivedCategory.Plus.ι.obj E) ⊗ᴸ DerivedCategory.Plus.ι.obj K).IsGE n) ∧
-    Nonempty
-      ((RightDerived.Cochain.functor
-          ((smallEtalePullback f).sheafPushforwardContinuous
-            (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology)).obj
-              (DerivedCategory.Plus.ι.obj E) ⊗ᴸ DerivedCategory.Plus.ι.obj K ≅
-        (RightDerived.Cochain.functor
-          ((smallEtalePullback f).sheafPushforwardContinuous
-            (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology)).obj
-          (DerivedCategory.Plus.ι.obj E ⊗ᴸ
-            ((smallEtalePullback f).sheafPullback
-              (ModuleCat.{u} (ULift.{u} ℤ)) Y.smallEtaleTopology X.smallEtaleTopology).mapDerivedCategory.obj
-                (DerivedCategory.Plus.ι.obj K))))
+      (DerivedTensor.Bifunctor.obj
+        ((Etale.etaleDerivedPushforward f).obj (DerivedCategory.Plus.ι.obj E))
+        (DerivedCategory.Plus.ι.obj K)).IsGE n) ∧
+    IsIso (Etale.moduleDerivedProjectionFormulaHom f (ULift.{u} ℤ)
+      (hTensorTarget := Etale.moduleDerivedInverseImageTensorTarget_isLeftDerivedFunctor f _)
+      (DerivedCategory.Plus.ι.obj E) (DerivedCategory.Plus.ι.obj K)))
 
 end
 

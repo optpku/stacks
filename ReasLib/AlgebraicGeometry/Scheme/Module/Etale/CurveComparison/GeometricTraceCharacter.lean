@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.DualSheafTracePairing
@@ -16,6 +10,28 @@ noncomputable section
 universe u
 
 namespace ActualGeometricTraceCharacter
+/-- The normalized embedding of degree modulo n into rational characters. -/
+def normalizedCharacter (n : ℕ) : ZMod n →+ AddCircle (1 : ℚ) where
+  toFun z := ↑((z.val : ℚ) / (n : ℚ))
+  map_zero' := by
+    simp only [ZMod.val_zero, Nat.cast_zero, zero_div, AddCircle.coe_zero]
+  map_add' x y := by
+    by_cases hn : n = 0
+    · subst n
+      simp only [Nat.cast_zero, div_zero, AddCircle.coe_zero, add_zero]
+    letI : NeZero n := ⟨hn⟩
+    have hnq : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+    rw [ZMod.val_add, ← AddCircle.coe_add, ← add_div, ← Nat.cast_add]
+    apply sub_eq_zero.mp
+    rw [← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
+    refine ⟨-(((x.val + y.val) / n : ℕ) : ℤ), ?_⟩
+    simp only [zsmul_eq_mul, Int.cast_neg, Int.cast_natCast, mul_one]
+    rw [← sub_div, eq_div_iff hnq]
+    have h := congrArg (fun t : ℕ ↦ (t : ℚ)) (Nat.mod_add_div (x.val + y.val) n)
+    push_cast at h ⊢
+    nlinarith only [h]
+
+
 variable {k : Type u} [Field k] [IsAlgClosed k]
 variable (X C : SchemeOverField k) [Curve C] [Smooth C.hom] [Projective C.hom]
 variable (j : X.left ⟶ C.left) [IsOpenImmersion j]
@@ -36,12 +52,6 @@ variable [∀ G : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1},
 variable (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} n)))
 variable [Sheaf.IsFiniteTypeLocallyConstantModule F]
 
-
-/-- The normalized embedding of degree modulo n into rational characters. -/
-def normalizedCharacter : ZMod n →+ AddCircle (1 : ℚ) where
-  toFun z := ↑((z.val : ℚ) / (n : ℚ))
-  map_zero' := sorry
-  map_add' := sorry
 
 /-- The geometric compact-support class determines its actual trace character
 on dual-sheaf cohomology. All maps precede the perfection theorem. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
@@ -126,10 +120,24 @@ noncomputable def augmentation
         ((HomotopyCategory.Plus.quotient X.Modules).obj
           ((plusFunctor 𝒰).obj ℱ)))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The localized Čech augmentation of an open cover is invertible. -/
 theorem augmentation_isIso
     (𝒰 : ι → X.Opens) (h𝒰 : IsOpenCover 𝒰) (ℱ : X.Modules) :
-    IsIso (augmentation 𝒰 ℱ) := sorry
+    IsIso (augmentation 𝒰 ℱ) := by
+  letI := openCoverModuleCechAugmentation_quasiIso_of_isOpenCover 𝒰 h𝒰 ℱ
+  haveI : QuasiIso (HomologicalComplex.extendMap
+      ((openCoverModuleCechAugmentation 𝒰).app ℱ) ComplexShape.embeddingUpNat) :=
+    inferInstance
+  haveI : IsIso (DerivedCategory.Q.map (HomologicalComplex.extendMap
+      ((openCoverModuleCechAugmentation 𝒰).app ℱ) ComplexShape.embeddingUpNat)) :=
+    inferInstance
+  haveI : IsIso (DerivedCategory.Plus.ι.map (augmentation 𝒰 ℱ)) := by
+    dsimp only [augmentation]
+    rw [Functor.map_preimage]
+    simp only [Functor.map_comp]
+    infer_instance
+  exact isIso_of_fully_faithful DerivedCategory.Plus.ι _
 
 /-- The quotient comparison for the pushforward of bounded-below complexes. -/
 noncomputable def pushforwardQuotientIso (f : X ⟶ S) :

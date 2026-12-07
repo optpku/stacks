@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
@@ -33,7 +27,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
-variable [MonoidalCategory X.Modules] [BraidedCategory X.Modules] [MonoidalClosed X.Modules]
 
 /-- The set of points `x` where a section `s : 𝟙_ X.Modules ⟶ ℱ` induces an isomorphism on
 the stalk at `x`. -/

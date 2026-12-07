@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Subspace
@@ -321,11 +315,21 @@ theorem memDomain_iff_exists_epi {T : Over S} [CompactSpace T.left]
       ∃ d : ℕ, 1 ≤ d ∧ Epi (restrictedDegreeMap f deg L ψ w d) :=
   sorry
 
+/-- Epimorphicity of a restricted degree map is inherited by quasi-compact open
+restrictions of the test. -/
+theorem restrictedDegreeMap_epi_restrict {T : Over S} (w : ofOver T ⟶ X)
+    (d : ℕ) (hEpi : Epi (restrictedDegreeMap f deg L ψ w d))
+    (V : T.left.Opens) [CompactSpace V.toScheme] :
+    Epi (restrictedDegreeMap f deg L ψ (ofOverMap (openOverι T V) ≫ w) d) :=
+  sorry
+
+
 /-- A globally epimorphic positive-degree restriction lies in `U(ψ)`. -/
 theorem memDomain_of_epi {T : Over S} (w : ofOver T ⟶ X) (d : ℕ)
     (hd : 1 ≤ d) (hEpi : Epi (restrictedDegreeMap f deg L ψ w d)) :
-    memDomain f deg L ψ w :=
-  sorry
+    memDomain f deg L ψ w := by
+  intro V _
+  exact ⟨d, hd, restrictedDegreeMap_epi_restrict f deg L ψ w d hEpi V⟩
 
 /-- Membership in the surjectivity domain is preserved by precomposition. -/
 theorem memDomain_precomp {T T' : Over S} (g : T' ⟶ T)
@@ -521,14 +525,44 @@ def ThetaCompatible
 theorem domain_pointsSet_eq (x : Points X) :
     x ∈ (domain f deg L ψ).pointsSet ↔
       ∃ (T : Over S) (w : ofOver T ⟶ X),
-        (∃ y : Points (ofOver T), Points.map w y = x) ∧ memDomain f deg L ψ w :=
-  sorry
+        (∃ y : Points (ofOver T), Points.map w y = x) ∧ memDomain f deg L ψ w := by
+  constructor
+  · rintro ⟨y, rfl⟩
+    induction y using Quotient.inductionOn with
+    | h p =>
+      let t : (domainSubfunctor f deg L ψ).toFunctor.obj (op (Over.mk p.structureHom)) :=
+        yonedaEquiv p.hom
+      refine ⟨Over.mk p.structureHom, pointHom t.1, ?_, t.2⟩
+      have ht : pointHom t.1 = p.hom ≫ (domain f deg L ψ).ι := by
+        apply yonedaEquiv.injective
+        change (yonedaEquiv (X := Over.mk p.structureHom) (F := X.functorOfPoints))
+          ((yonedaEquiv (X := Over.mk p.structureHom) (F := X.functorOfPoints)).symm t.1) = t.1
+        exact Equiv.apply_symm_apply _ _
+      rw [ht]
+      refine ⟨Points.mk (FieldValuedPoint.of p.K p.structureHom (𝟙 _)), ?_⟩
+      change Points.mk _ = Points.mk _
+      congr 1
+  · rintro ⟨T, w, ⟨y, rfl⟩, hw⟩
+    have hmem : (yonedaEquiv w) ∈ (domainSubfunctor f deg L ψ).obj (op T) := by
+      change memDomain f deg L ψ (pointHom (yonedaEquiv w))
+      simpa only [pointHom, Equiv.symm_apply_apply] using hw
+    let v : ofOver T ⟶ (domain f deg L ψ).X :=
+      yonedaEquiv.symm ⟨yonedaEquiv w, hmem⟩
+    have hv : v ≫ (domain f deg L ψ).ι = w := by
+      apply yonedaEquiv.injective
+      change ((yonedaEquiv (X := T) (F := (domainSubfunctor f deg L ψ).toFunctor))
+        ((yonedaEquiv (X := T) (F := (domainSubfunctor f deg L ψ).toFunctor)).symm
+          ⟨yonedaEquiv w, hmem⟩)).1 = yonedaEquiv w
+      rw [Equiv.apply_symm_apply]
+    exact ⟨Points.map v y, by rw [← Points.map_comp, hv]⟩
 
 
 /-- Yoneda evaluation of a domain test belongs to the domain subfunctor. -/
 theorem factorsThroughLift_mem {T : Over S} (w : ofOver T ⟶ X)
     (hw : memDomain f deg L ψ w) :
-    (yonedaEquiv w) ∈ (domainSubfunctor f deg L ψ).obj (op T) := sorry
+    (yonedaEquiv w) ∈ (domainSubfunctor f deg L ψ).obj (op T) := by
+  change memDomain f deg L ψ (pointHom (yonedaEquiv w))
+  simpa only [pointHom, Equiv.symm_apply_apply] using hw
 
 /-- A test morphism `w` that lies in `U(ψ)` factors through the open inclusion. -/
 def factorsThroughLift {T : Over S} (w : ofOver T ⟶ X)
@@ -539,17 +573,12 @@ def factorsThroughLift {T : Over S} (w : ofOver T ⟶ X)
 /-- The lift along `U(ψ) ⊂ X` recovers `w`. -/
 theorem factorsThroughLift_comp {T : Over S} (w : ofOver T ⟶ X)
     (hw : memDomain f deg L ψ w) :
-    factorsThroughLift f deg L ψ w hw ≫ (domain f deg L ψ).ι = w :=
-  sorry
-
-
-/-- Epimorphicity of a restricted degree map is inherited by quasi-compact open
-restrictions of the test. -/
-theorem restrictedDegreeMap_epi_restrict {T : Over S} (w : ofOver T ⟶ X)
-    (d : ℕ) (hEpi : Epi (restrictedDegreeMap f deg L ψ w d))
-    (V : T.left.Opens) [CompactSpace V.toScheme] :
-    Epi (restrictedDegreeMap f deg L ψ (ofOverMap (openOverι T V) ≫ w) d) :=
-  sorry
+    factorsThroughLift f deg L ψ w hw ≫ (domain f deg L ψ).ι = w := by
+  apply yonedaEquiv.injective
+  change ((yonedaEquiv (X := T) (F := (domainSubfunctor f deg L ψ).toFunctor))
+    ((yonedaEquiv (X := T) (F := (domainSubfunctor f deg L ψ).toFunctor)).symm
+      ⟨yonedaEquiv w, factorsThroughLift_mem f deg L ψ w hw⟩)).1 = yonedaEquiv w
+  rw [Equiv.apply_symm_apply]
 
 
 /-- Fixed-degree classifying points on quasi-compact opens form a compatible family. -/

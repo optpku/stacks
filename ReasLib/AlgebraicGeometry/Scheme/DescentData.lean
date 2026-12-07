@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Descent.DescentDataPrime
@@ -42,11 +36,12 @@ noncomputable def ofObj (V : Over S) : DescentData X f :=
 
 /-- The component of `ofObj V` at `i` is the pullback of `V` along `f i`. -/
 theorem ofObj_obj (V : Over S) (i : I) :
-    (ofObj X f V).obj i = (Over.pullback (f i)).obj V := sorry
+    (ofObj X f V).obj i = (Over.pullback (f i)).obj V := rfl
 
 /-- Two morphisms of scheme descent data are equal when all component maps agree. -/
 theorem hom_ext {D E : DescentData X f} {a b : D ⟶ E}
-    (h : ∀ i, a.hom i = b.hom i) : a = b := sorry
+    (h : ∀ i, a.hom i = b.hom i) : a = b :=
+  Pseudofunctor.DescentData.hom_ext h
 
 /-- The chosen pairwise- and triple-pullback presentation of scheme descent data. -/
 abbrev Chosen
@@ -75,7 +70,25 @@ theorem ofIso_self
           (sq₃ i j k).p (sq₃ i j k).p₁ (sq₃ i j k).p₃)
     (i : I) :
     Pseudofunctor.DescentData'.pullHom' (fun a b ↦ (φ a b).hom)
-      (f i) (𝟙 (X i)) (𝟙 (X i)) = 𝟙 _ := sorry
+      (f i) (𝟙 (X i)) (𝟙 (X i)) = 𝟙 _ := by
+  let α := fun a b ↦ (φ a b).hom
+  have he := Pseudofunctor.DescentData'.comp_pullHom'' α hφ
+    (f i) (𝟙 (X i)) (𝟙 (X i)) (𝟙 (X i)) (by simp) (by simp) (by simp)
+  let e := Pseudofunctor.DescentData'.pullHom' α (f i) (𝟙 (X i)) (𝟙 (X i))
+  haveI : IsIso e := by
+    let p := (sq i i).isPullback.lift (𝟙 (X i)) (𝟙 (X i)) (by simp)
+    have hp₁ : p ≫ (sq i i).p₁ = 𝟙 (X i) := (sq i i).isPullback.lift_fst ..
+    have hp₂ : p ≫ (sq i i).p₂ = 𝟙 (X i) := (sq i i).isPullback.lift_snd ..
+    let e₁ := (Cat.Hom.toNatIso (overPseudofunctor.mapComp'
+      (sq i i).p₁.op.toLoc p.op.toLoc (𝟙 (X i)).op.toLoc
+      (by simp only [← Quiver.Hom.comp_toLoc, ← op_comp, hp₁]))).app (V i)
+    let e₂ := (Cat.Hom.toNatIso (overPseudofunctor.mapComp'
+      (sq i i).p₂.op.toLoc p.op.toLoc (𝟙 (X i)).op.toLoc
+      (by simp only [← Quiver.Hom.comp_toLoc, ← op_comp, hp₂]))).app (V i)
+    exact (e₁ ≪≫ (overPseudofunctor.map p.op.toLoc).toFunctor.mapIso (φ i i) ≪≫
+      e₂.symm).isIso_hom
+  apply (cancel_epi e).mp
+  simpa only [Category.comp_id] using he
 
 /-- Construct a chosen presentation from component schemes, pairwise isomorphisms, and their
 triple-overlap cocycle. -/
@@ -111,7 +124,7 @@ theorem ofIso_obj
           (sq₃ i j k).p (sq₃ i j k).p₂ (sq₃ i j k).p₃ =
         Pseudofunctor.DescentData'.pullHom' (fun a b ↦ (φ a b).hom)
           (sq₃ i j k).p (sq₃ i j k).p₁ (sq₃ i j k).p₃)
-    (i : I) : (ofIso X f sq sq₃ V φ hφ).obj i = V i := sorry
+    (i : I) : (ofIso X f sq sq₃ V φ hφ).obj i = V i := rfl
 
 /-- The pairwise comparison map of a chosen presentation built by `ofIso` is the forward map of
 the supplied isomorphism. -/
@@ -127,7 +140,7 @@ theorem ofIso_hom
           (sq₃ i j k).p (sq₃ i j k).p₂ (sq₃ i j k).p₃ =
         Pseudofunctor.DescentData'.pullHom' (fun a b ↦ (φ a b).hom)
           (sq₃ i j k).p (sq₃ i j k).p₁ (sq₃ i j k).p₃)
-    (i j : I) : (ofIso X f sq sq₃ V φ hφ).hom i j = (φ i j).hom := sorry
+    (i j : I) : (ofIso X f sq sq₃ V φ hφ).hom i j = (φ i j).hom := rfl
 
 /-- The pairwise comparison morphism of chosen scheme descent data, as an isomorphism over the
 chosen overlap. -/
@@ -167,7 +180,8 @@ theorem cocycle (D : Chosen X f sq sq₃) (i j k : I) :
         (sq₃ i j k).p (sq₃ i j k).p₂ (sq₃ i j k).p₃ =
       Pseudofunctor.DescentData'.pullHom'
         (fun a b ↦ (iso X f sq sq₃ D a b).hom)
-        (sq₃ i j k).p (sq₃ i j k).p₁ (sq₃ i j k).p₃ := sorry
+        (sq₃ i j k).p (sq₃ i j k).p₁ (sq₃ i j k).p₃ :=
+  D.pullHom'_hom_comp i j k
 
 /-- A morphism of chosen scheme descent data commutes with every pairwise comparison
 isomorphism. -/
@@ -175,7 +189,8 @@ theorem hom_comm {D E : Chosen X f sq sq₃} (ψ : D ⟶ E) (i j : I) :
     (overPseudofunctor.map (sq i j).p₁.op.toLoc).toFunctor.map (ψ.hom i) ≫
         (iso X f sq sq₃ E i j).hom =
       (iso X f sq sq₃ D i j).hom ≫
-        (overPseudofunctor.map (sq i j).p₂.op.toLoc).toFunctor.map (ψ.hom j) := sorry
+        (overPseudofunctor.map (sq i j).p₂.op.toLoc).toFunctor.map (ψ.hom j) :=
+  ψ.comm i j
 
 /-- The canonical equivalence from the chosen-overlap presentation to the
 representation-independent category of scheme descent data. -/
@@ -184,12 +199,12 @@ noncomputable abbrev equivalence : Chosen X f sq sq₃ ≌ DescentData X f :=
 
 /-- The chosen-to-canonical equivalence retains every component scheme over `X i`. -/
 theorem equivalence_functor_obj_obj (D : Chosen X f sq sq₃) (i : I) :
-    ((equivalence X f sq sq₃).functor.obj D).obj i = D.obj i := sorry
+    ((equivalence X f sq sq₃).functor.obj D).obj i = D.obj i := rfl
 
 /-- The chosen-to-canonical equivalence retains every component of a descent morphism. -/
 theorem equivalence_functor_map_hom {D E : Chosen X f sq sq₃}
     (ψ : D ⟶ E) (i : I) :
-    ((equivalence X f sq sq₃).functor.map ψ).hom i = ψ.hom i := sorry
+    ((equivalence X f sq sq₃).functor.map ψ).hom i = ψ.hom i := rfl
 
 end Chosen
 

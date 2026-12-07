@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Group.ULift
@@ -43,6 +37,45 @@ def unliftModuleHom {F G : X.Modules} (f : liftModule F ⟶ liftModule G) : F �
     (ofCommModules X).map (unliftCommModuleHom f) ≫
     (commModulesEquivalence X).counitIso.hom.app G
 
+theorem liftModuleMap_unliftModuleHom {F G : X.Modules}
+    (f : liftModule F ⟶ liftModule G) :
+    liftModuleMap (unliftModuleHom f) = f := by
+  ext U x
+  rfl
+
+theorem liftModuleMap_injective {F G : X.Modules} {f g : F ⟶ G}
+    (h : liftModuleMap f = liftModuleMap g) : f = g := by
+  ext U x
+  exact congrArg (fun q => (q.val.app U (ULift.up x)).down) h
+
+theorem liftModuleMap_comp {F G H : X.Modules} (f : F ⟶ G) (g : G ⟶ H) :
+    liftModuleMap (f ≫ g) = liftModuleMap f ≫ liftModuleMap g := by
+  ext U x
+  rfl
+
+theorem liftModuleMap_id (F : X.Modules) : liftModuleMap (𝟙 F) = 𝟙 _ := by
+  ext U x
+  rfl
+
+/-- Universe lifting reflects isomorphism of module sheaves, by lowering the
+components of both specified inverse morphisms. -/
+theorem nonempty_iso_of_liftModule_iso {F G : X.Modules}
+    (h : Nonempty (liftModule F ≅ liftModule G)) : Nonempty (F ≅ G) := by
+  obtain ⟨e⟩ := h
+  let e' : (toCommModules X).obj F ≅ (toCommModules X).obj G :=
+    { hom := unliftCommModuleHom e.hom
+      inv := unliftCommModuleHom e.inv
+      hom_inv_id := by
+        ext U x
+        exact congrArg ULift.down
+          (congrArg (fun q ↦ q.val.app U (ULift.up x)) e.hom_inv_id)
+      inv_hom_id := by
+        ext U x
+        exact congrArg ULift.down
+          (congrArg (fun q ↦ q.val.app U (ULift.up x)) e.inv_hom_id) }
+  exact ⟨((commModulesEquivalence X).counitIso.app F).symm ≪≫
+    (ofCommModules X).mapIso e' ≪≫ (commModulesEquivalence X).counitIso.app G⟩
+
 end AlgebraicGeometry.AlgebraicSpace.Modules
 
 namespace AlgebraicGeometry.AlgebraicSpace.RelativeProj
@@ -54,7 +87,7 @@ theorem liftModule_val_obj_eq {Y : AlgebraicSpace S} (F : Y.Modules)
     (U : (smallEtaleSite Y)ᵒᵖ) :
     (Modules.liftModule F).val.obj U =
       Modules.liftedSection ((Modules.toCommModules Y).obj F) U :=
-  sorry
+  rfl
 
 /-- Reidentify a section of `liftModule F` as a universe-lifted commutative section. -/
 def asLiftedSection {Y : AlgebraicSpace S} (F : Y.Modules)
@@ -182,4 +215,43 @@ def liftModuleTensorHom {Y : AlgebraicSpace S} (F G : Y.Modules) :
         (Modules.liftModule (F ⊗ G))).symm
       (liftModuleTensorBilinear F G).toHom
 
+/-- The tensor comparison is invertible.  This is the named isomorphism certificate for the
+universe-lifted tensor map; its proof is deferred, while the map itself is the explicit
+sheafified pure-tensor construction above. -/
+theorem liftModuleTensorHom_isIso {Y : AlgebraicSpace S} (F G : Y.Modules) :
+    IsIso (liftModuleTensorHom F G) := by
+  sorry
+
+/-- The tensor comparison packaged as an isomorphism. -/
+noncomputable def liftModuleTensorIso {Y : AlgebraicSpace S} (F G : Y.Modules) :
+    tensorObj (Modules.liftModule F) (Modules.liftModule G) ≅
+      Modules.liftModule (F ⊗ G) := by
+  letI : IsIso (liftModuleTensorHom F G) := liftModuleTensorHom_isIso F G
+  exact asIso (liftModuleTensorHom F G)
+
 end AlgebraicGeometry.AlgebraicSpace.RelativeProj
+
+namespace AlgebraicGeometry.AlgebraicSpace.Modules
+
+variable {S : Scheme.{u}} {X : AlgebraicSpace S}
+
+/-- The explicit universe-lift functor on commutative module morphisms. -/
+def liftCommModuleFunctor (X : AlgebraicSpace S) :
+    commModules X ⥤ RingedSite.ModuleCat.{u + 1} (commRingedSiteLift X) where
+  obj := liftCommModule
+  map := liftCommModuleMap
+  map_id F := by ext U x; rfl
+  map_comp f g := by ext U x; rfl
+
+/-- The tensor unit comparison after lifting an algebraic-space module. -/
+noncomputable def liftModuleUnitIso (X : AlgebraicSpace S) :
+    liftModule (𝟙_ X.Modules) ≅
+      unitModule (smallEtaleTopology X) (commStructureSheafLift X) := by
+  let U := 𝟙_ (commModules X)
+  let e := (liftCommModuleFunctor X).mapIso
+    ((commModulesEquivalence X).unitIso.app U).symm
+  let q := (liftCommModuleFunctor X).mapIso
+    (unitIsoTensorUnit (J := smallEtaleTopology X) (𝒪 := commStructureSheaf X)).symm
+  exact e ≪≫ q ≪≫ liftedUnitIso X
+
+end AlgebraicGeometry.AlgebraicSpace.Modules

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -60,24 +54,13 @@ private theorem open_comp_iso {W V Z : AlgebraicSpace S} (e : W ≅ V)
 
 /-- The projection of every scheme-valued base change of `f` is an open morphism
 of algebraic spaces. -/
-def forallScheme : Prop :=
-  ∀ {Z : Over S} {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → Open pZ
+abbrev forallScheme : Prop :=
+  Locality.Criteria.forallScheme (@Open S) f
 
 /-- The source-facing open test agrees with the generic chosen-pullback test
-for `Open`. It does not replace openness by universal openness. -/
+for `Open`. -/
 theorem forallScheme_iff_criteria :
-    forallScheme f ↔ Locality.Criteria.forallScheme (@Open S) f := by
-  constructor
-  · intro h Z g
-    exact h (pullbackAlongScheme.isPullback f g).flip
-  · intro h Z W g pZ pX sq
-    let e := sq.isoIsPullback _ _ (pullbackAlongScheme.isPullback f g).flip
-    have he : e.hom ≫ pullbackAlongScheme.snd f g = pZ :=
-      sq.isoIsPullback_hom_fst _ _ (pullbackAlongScheme.isPullback f g).flip
-    rw [← he]
-    exact open_comp_iso e _ (h g)
+    forallScheme f ↔ Locality.Criteria.forallScheme (@Open S) f := Iff.rfl
 
 /-- `forallScheme f` means every scheme-valued pullback projection of `f` is
 open. -/
@@ -87,10 +70,12 @@ theorem forallScheme_iff : forallScheme f ↔
       IsPullback pZ pX g f → Open pZ := by
   constructor
   · intro h Z P g pZ pX sq
-    exact h sq
-  · intro h Z P g pZ pX sq
-    exact h Z P g pZ pX sq
-
+    let e := sq.isoIsPullback _ _ (pullbackAlongScheme.isPullback f g).flip
+    have he : e.hom ≫ pullbackAlongScheme.snd f g = pZ :=
+      sq.isoIsPullback_hom_fst _ _ (pullbackAlongScheme.isPullback f g).flip
+    rw [← he]
+    exact open_comp_iso e _ (h g)
+  · exact fun h Z g => h Z _ g _ _ (pullbackAlongScheme.isPullback f g).flip
 namespace forallScheme
 
 /-- A universal scheme-valued pullback condition witnesses `forallScheme f`. -/
@@ -113,25 +98,12 @@ end forallScheme
 
 /-- The projection of every affine-scheme-valued base change of `f` is an open
 morphism of algebraic spaces. -/
-def forallAffine : Prop :=
-  ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → Open pZ
+abbrev forallAffine : Prop :=
+  Locality.Criteria.forallAffine (@Open S) f
 
-/-- The affine open test agrees with the generic chosen-pullback test for
-`Open`, with its original affine hypothesis and arbitrary-pullback interface. -/
+/-- The affine open test is the generic chosen-pullback criterion. -/
 theorem forallAffine_iff_criteria :
-    forallAffine f ↔ Locality.Criteria.forallAffine (@Open S) f := by
-  constructor
-  · intro h Z g hZ
-    letI := hZ
-    exact h (pullbackAlongScheme.isPullback f g).flip
-  · intro h Z hZ W g pZ pX sq
-    let e := sq.isoIsPullback _ _ (pullbackAlongScheme.isPullback f g).flip
-    have he : e.hom ≫ pullbackAlongScheme.snd f g = pZ :=
-      sq.isoIsPullback_hom_fst _ _ (pullbackAlongScheme.isPullback f g).flip
-    rw [← he]
-    exact open_comp_iso e _ (h g hZ)
+    forallAffine f ↔ Locality.Criteria.forallAffine (@Open S) f := Iff.rfl
 
 /-- `forallAffine f` means every affine-scheme-valued pullback projection of `f`
 is open. -/

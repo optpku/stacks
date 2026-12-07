@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -91,7 +85,7 @@ def of (carrier : Type u) [CommRing carrier]
 open. -/
 theorem spec (ξ : ObjectOverSpec X) :
     ξ.toS.MapsIntoAffineOpen ∧ X.p.obj ξ.obj = Over.mk ξ.toS :=
-  sorry
+  ⟨ξ.mapsIntoAffineOpen, ξ.over_obj⟩
 
 /-- The morphism `Spec(B) ⟶ Spec(A)` over `S` induced by a ring map compatible
 with the structure morphisms. -/
@@ -129,7 +123,7 @@ restriction arrow `y ⟶ x` over `Spec(B) ⟶ Spec(A)`. -/
 theorem Hom.spec {ξ η : ObjectOverSpec X} (f : Hom ξ η) :
     Spec.map (CommRingCat.ofHom f.toRingHom) ≫ ξ.toS = η.toS ∧
       X.p.IsHomLift (specOverMap f.toRingHom f.toS_comp) f.restriction :=
-  sorry
+  ⟨f.toS_comp, f.isHomLift⟩
 
 /-- The morphism `Spec(B) ⟶ Spec(A)` over `S` induced by a morphism of objects
 over spectra. -/
@@ -140,21 +134,46 @@ def Hom.overMap {ξ η : ObjectOverSpec X} (f : Hom ξ η) :
 /-- `Hom.overMap` is `Spec` of the stored ring homomorphism. -/
 theorem Hom.overMap_left {ξ η : ObjectOverSpec X} (f : Hom ξ η) :
     (Hom.overMap f).left = Spec.map (CommRingCat.ofHom f.toRingHom) :=
-  sorry
+  rfl
 
 /-- Identity morphism of an object over a spectrum. -/
 def Hom.id (ξ : ObjectOverSpec X) : Hom ξ ξ where
   toRingHom := RingHom.id ξ.carrier
-  toS_comp := sorry
+  toS_comp := by simp [CommRingCat.ofHom_id]
   restriction := 𝟙 ξ.obj
-  isHomLift := sorry
+  isHomLift := by
+    have hmap :
+        specOverMap (ξ := ξ) (η := ξ) (RingHom.id ξ.carrier)
+            (by simp [CommRingCat.ofHom_id]) = 𝟙 (Over.mk ξ.toS) := by
+      apply Over.OverMorphism.ext
+      simp [specOverMap, CommRingCat.ofHom_id]
+      rfl
+    exact hmap.symm ▸ CategoryTheory.IsHomLift.id ξ.over_obj
 
 /-- Composition of morphisms of objects over spectra, covariant in `A → B`. -/
 def Hom.comp {ξ η ζ : ObjectOverSpec X} (f : Hom ξ η) (g : Hom η ζ) : Hom ξ ζ where
   toRingHom := g.toRingHom.comp f.toRingHom
-  toS_comp := sorry
+  toS_comp := by
+    simp only [CommRingCat.ofHom_comp, Spec.map_comp]
+    rw [Category.assoc, f.toS_comp, g.toS_comp]
   restriction := g.restriction ≫ f.restriction
-  isHomLift := sorry
+  isHomLift := by
+    letI := f.isHomLift
+    letI := g.isHomLift
+    have hmap :
+        specOverMap (g.toRingHom.comp f.toRingHom)
+            (by
+              simp only [CommRingCat.ofHom_comp, Spec.map_comp]
+              rw [Category.assoc, f.toS_comp, g.toS_comp]) =
+          specOverMap g.toRingHom g.toS_comp ≫ specOverMap f.toRingHom f.toS_comp := by
+      apply Over.OverMorphism.ext
+      simp [specOverMap, CommRingCat.ofHom_comp, Spec.map_comp]
+      rfl
+    rw [hmap]
+    exact CategoryTheory.IsHomLift.comp X.p
+      (specOverMap g.toRingHom g.toS_comp)
+      (specOverMap f.toRingHom f.toS_comp)
+      g.restriction f.restriction
 
 end ObjectOverSpec
 
@@ -210,7 +229,7 @@ theorem spec (σ : DeformationSituation X) :
     σ.toS.MapsIntoAffineOpen ∧ σ.toCarrier.IsSquareZeroExtension ∧
       X.p.obj σ.obj = Over.mk σ.toS ∧
         Spec.map (CommRingCat.ofHom σ.toCarrier) ≫ σ.sourceToS = σ.toS :=
-  sorry
+  ⟨σ.mapsIntoAffineOpen, σ.extension.property, σ.over_obj, σ.toS_comp⟩
 
 /-- The kernel `I = Ker(A' → A)` as an `A`-module. -/
 def kernelModule (σ : DeformationSituation X) : ModuleCat.{u} σ.carrier :=
@@ -221,19 +240,14 @@ object of `ModuleCat A`. -/
 theorem kernelModule_obj (σ : DeformationSituation X) :
     σ.kernelModule =
       ModuleCat.of σ.carrier (RingHom.ker σ.toCarrier) :=
-  sorry
+  rfl
 
 /-- The algebraic square-zero kernel module and the geometric kernel module have
 the same underlying kernel. -/
 def kernelModuleComparison (σ : DeformationSituation X) :
     RingHom.SquareZeroExtension.KernelModule σ.toCarrier ≃ₗ[σ.carrier]
-      σ.kernelModule where
-  toFun x := x
-  invFun x := x
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' := sorry
+      σ.kernelModule :=
+  RingHom.SquareZeroExtension.kernelModuleComparison σ.toCarrier
 
 /-- The kernel comparison acts as the identity on kernel elements. -/
 theorem kernelModuleComparison_apply (σ : DeformationSituation X)
@@ -244,7 +258,7 @@ theorem kernelModuleComparison_apply (σ : DeformationSituation X)
 /-- The kernel ideal of a deformation situation has square zero. -/
 theorem ker_sq_eq_bot (σ : DeformationSituation X) :
     RingHom.ker σ.toCarrier ^ 2 = ⊥ :=
-  sorry
+  σ.extension.property.ker_sq_eq_bot
 
 /-- The thickening `Spec(A) ⟶ Spec(A')` over `S`. -/
 def thickening (σ : DeformationSituation X) :
@@ -273,7 +287,7 @@ def ObjectLift.of (σ : DeformationSituation X) (obj' : X.total) (hom : σ.obj �
 /-- An object lift is an arrow `x ⟶ x'` over `Spec(A) ⟶ Spec(A')`. -/
 theorem ObjectLift.spec {σ : DeformationSituation X} (ℓ : ObjectLift σ) :
     X.p.IsHomLift (thickening σ) ℓ.hom :=
-  sorry
+  ℓ.isHomLift
 
 /-- A morphism of deformation situations, covariant in `A → B`: ring maps
 `A → B` and `A' → B'` making the square commute, together with a restriction
@@ -311,29 +325,31 @@ theorem Hom.spec {σ τ : DeformationSituation X} (f : Hom σ τ) :
     τ.toCarrier.comp f.toSourceHom = f.toRingHom.comp σ.toCarrier ∧
       Spec.map (CommRingCat.ofHom f.toRingHom) ≫ σ.toS = τ.toS ∧
         X.p.IsHomLift (ObjectOverSpec.specOverMap f.toRingHom f.toS_comp) f.restriction :=
-  sorry
+  ⟨f.commSq, f.toS_comp, f.isHomLift⟩
 
 /-- The image of a kernel element under the source ring map of a morphism of
 deformation situations remains in the kernel. -/
 theorem Hom.kernelMap_mem {σ τ : DeformationSituation X} (f : Hom σ τ)
     (x : RingHom.ker σ.toCarrier) :
-    f.toSourceHom x.1 ∈ RingHom.ker τ.toCarrier :=
-  sorry
+    f.toSourceHom x.1 ∈ RingHom.ker τ.toCarrier := by
+  change τ.toCarrier (f.toSourceHom x.1) = 0
+  rw [← RingHom.comp_apply, f.commSq]
+  exact (congrArg f.toRingHom (show σ.toCarrier x.1 = 0 from x.property)).trans
+    (map_zero f.toRingHom)
 
 /-- The `A`-linear map `Ker(A' → A) → Ker(B' → B)` induced by a morphism of
 deformation situations. -/
 def Hom.kernelMap {σ τ : DeformationSituation X} (f : Hom σ τ) :
     σ.kernelModule ⟶ (ModuleCat.restrictScalars f.toRingHom).obj τ.kernelModule :=
-  ConcreteCategory.ofHom
-    { toFun := fun x ↦ ⟨f.toSourceHom x.1, Hom.kernelMap_mem f x⟩
-      map_add' := sorry
-      map_smul' := sorry }
+  letI : Module σ.carrier τ.kernelModule := Module.compHom _ f.toRingHom
+  ModuleCat.ofHom
+    { RingHom.SquareZeroExtension.kernelLinearMap f.toSourceHom f.toRingHom f.commSq with }
 
 /-- `kernelMap` sends a kernel element to its image under the source ring map. -/
 theorem Hom.kernelMap_apply {σ τ : DeformationSituation X} (f : Hom σ τ)
     (x : σ.kernelModule) :
     f.kernelMap x = ⟨f.toSourceHom x.1, Hom.kernelMap_mem f x⟩ :=
-  sorry
+  rfl
 
 end DeformationSituation
 

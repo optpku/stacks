@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Pullback
@@ -57,7 +51,9 @@ theorem stalkMapUnderlying_add
     {ℱ 𝒢 : PresheafOfModules 𝒪} (f : ℱ ⟶ 𝒢) (x : Z)
     (m n : TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) ℱ.presheaf x) :
     stalkMapUnderlying f x (m + n) =
-      stalkMapUnderlying f x m + stalkMapUnderlying f x n := sorry
+      stalkMapUnderlying f x m + stalkMapUnderlying f x n := by
+  exact ((TopCat.Presheaf.stalkFunctor AddCommGrpCat x).map
+    ((PresheafOfModules.toPresheaf 𝒪).map f)).hom.map_add m n
 
 /-- The underlying stalk map induced by a module-presheaf morphism is linear over the stalk
 ring. -/
@@ -67,7 +63,21 @@ theorem stalkMapUnderlying_smul
     (m : TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) ℱ.presheaf x) :
     stalkMapUnderlying f x (r • m) =
       (r • stalkMapUnderlying f x m :
-        TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) 𝒢.presheaf x) := sorry
+        TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) 𝒢.presheaf x) := by
+  obtain ⟨U, hU, a, rfl⟩ := TopCat.Presheaf.exists_germ_eq 𝒪 r
+  obtain ⟨V, hVU, hV, b, rfl⟩ :=
+    TopCat.Presheaf.exists_le_germ_eq ℱ.presheaf m hU
+  rw [← 𝒪.germ_res_apply (homOfLE hVU) x hV a,
+    ← PresheafOfModules.germ_ringCat_smul ℱ x V hV]
+  have hmap (s : ℱ.obj (Opposite.op V)) :
+      stalkMapUnderlying f x (TopCat.Presheaf.germ ℱ.presheaf V x hV s) =
+        TopCat.Presheaf.germ 𝒢.presheaf V x hV (f.app (Opposite.op V) s) :=
+    TopCat.Presheaf.stalkFunctor_map_germ_apply V x hV
+      ((PresheafOfModules.toPresheaf _).map f) s
+  rw [hmap, hmap]
+  exact (congrArg (fun s => TopCat.Presheaf.germ 𝒢.presheaf V x hV s)
+    ((f.app (Opposite.op V)).hom.map_smul (𝒪.map (homOfLE hVU).op a) b)).trans
+      (PresheafOfModules.germ_ringCat_smul 𝒢 x V hV _ _)
 
 /-- The morphism of stalk modules induced by a morphism of presheaves of modules over a fixed
 ring presheaf. -/
@@ -84,7 +94,8 @@ noncomputable def stalkMap
 theorem stalkMap_hom_apply
     {ℱ 𝒢 : PresheafOfModules 𝒪} (f : ℱ ⟶ 𝒢) (x : Z)
     (m : TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) ℱ.presheaf x) :
-    (stalkMap f x).hom m = stalkMapUnderlying f x m := sorry
+    (stalkMap f x).hom m = stalkMapUnderlying f x m := by
+  rfl
 
 /-- Taking a module-presheaf morphism to stalk modules sends the germ of a section to the germ of
 its sectionwise image. -/
@@ -93,16 +104,32 @@ theorem stalkMap_germ
     (U : TopologicalSpace.Opens Z) (x : Z) (hx : x ∈ U) (m : ℱ.obj (Opposite.op U)) :
     (stalkMap f x).hom
         (TopCat.Presheaf.germ ℱ.presheaf U x hx m) =
-      TopCat.Presheaf.germ 𝒢.presheaf U x hx (f.app (Opposite.op U) m) := sorry
+      TopCat.Presheaf.germ 𝒢.presheaf U x hx (f.app (Opposite.op U) m) := by
+  exact TopCat.Presheaf.stalkFunctor_map_germ_apply U x hx
+    ((PresheafOfModules.toPresheaf _).map f) m
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Taking stalk-module maps preserves identity morphisms. -/
 theorem stalkMap_id (ℱ : PresheafOfModules 𝒪) (x : Z) :
-    stalkMap (𝟙 ℱ) x = 𝟙 (stalkModuleCat ℱ x) := sorry
+    stalkMap (𝟙 ℱ) x = 𝟙 (stalkModuleCat ℱ x) := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro m
+  exact ConcreteCategory.congr_hom
+    (((PresheafOfModules.toPresheaf 𝒪) ⋙
+      TopCat.Presheaf.stalkFunctor (X := Z) AddCommGrpCat x).map_id ℱ) m
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Taking stalk-module maps preserves composition. -/
 theorem stalkMap_comp
     {ℱ 𝒢 ℋ : PresheafOfModules 𝒪} (f : ℱ ⟶ 𝒢) (g : 𝒢 ⟶ ℋ) (x : Z) :
-    stalkMap (f ≫ g) x = stalkMap f x ≫ stalkMap g x := sorry
+    stalkMap (f ≫ g) x = stalkMap f x ≫ stalkMap g x := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro m
+  exact ConcreteCategory.congr_hom
+    (((PresheafOfModules.toPresheaf 𝒪) ⋙
+      TopCat.Presheaf.stalkFunctor (X := Z) AddCommGrpCat x).map_comp f g) m
 
 /-- Taking the stalk of a presheaf of modules at `x` is a functor to modules over the stalk ring
 `𝒪ₓ`. -/
@@ -152,7 +179,8 @@ theorem germToStalk_apply
     (x : Z) (U : TopologicalSpace.Opens Z) (hx : x ∈ U)
     (m : ℱ.obj (Opposite.op U)) :
     germToStalk ℱ x U hx m =
-      TopCat.Presheaf.germ ℱ.presheaf U x hx m := sorry
+      TopCat.Presheaf.germ ℱ.presheaf U x hx m := by
+  rfl
 
 /-- The underlying stalk map of a morphism of module presheaves over an underlying
 commutative-ring presheaf is linear over the commutative-ring stalk. -/
@@ -162,7 +190,21 @@ theorem stalkMapUnderlying_smul_commRing
     (m : TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) ℱ.presheaf x) :
     stalkMapUnderlying f x (r • m) =
       (r • stalkMapUnderlying f x m :
-        TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) 𝒢.presheaf x) := sorry
+        TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) 𝒢.presheaf x) := by
+  obtain ⟨U, hU, a, rfl⟩ := TopCat.Presheaf.exists_germ_eq 𝒪c r
+  obtain ⟨V, hVU, hV, b, rfl⟩ :=
+    TopCat.Presheaf.exists_le_germ_eq ℱ.presheaf m hU
+  rw [← 𝒪c.germ_res_apply (homOfLE hVU) x hV a,
+    ← PresheafOfModules.germ_smul ℱ x V hV]
+  have hmap (s : ℱ.obj (Opposite.op V)) :
+      stalkMapUnderlying f x (TopCat.Presheaf.germ ℱ.presheaf V x hV s) =
+        TopCat.Presheaf.germ 𝒢.presheaf V x hV (f.app (Opposite.op V) s) :=
+    TopCat.Presheaf.stalkFunctor_map_germ_apply V x hV
+      ((PresheafOfModules.toPresheaf _).map f) s
+  rw [hmap, hmap]
+  exact (congrArg (fun s => TopCat.Presheaf.germ 𝒢.presheaf V x hV s)
+    ((f.app (Opposite.op V)).hom.map_smul (𝒪c.map (homOfLE hVU).op a) b)).trans
+      (PresheafOfModules.germ_smul 𝒢 x V hV _ _)
 
 /-- The morphism of stalk modules over `𝒪cₓ` induced by a morphism of module presheaves over the
 underlying ring presheaf of `𝒪c`. -/
@@ -181,7 +223,8 @@ theorem stalkMapOfCommRing_hom_apply
     {ℱ 𝒢 : PresheafOfModules (CategoryTheory.Presheaf.ringPresheafOfComm 𝒪c)}
     (f : ℱ ⟶ 𝒢) (x : Z)
     (m : TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) ℱ.presheaf x) :
-    (stalkMapOfCommRing f x).hom m = stalkMapUnderlying f x m := sorry
+    (stalkMapOfCommRing f x).hom m = stalkMapUnderlying f x m := by
+  rfl
 
 /-- The commutative-ring stalk-module map sends the germ of a section to the germ of its
 sectionwise image. -/
@@ -191,19 +234,35 @@ theorem stalkMapOfCommRing_germ
     (m : ℱ.obj (Opposite.op U)) :
     (stalkMapOfCommRing f x).hom
         (TopCat.Presheaf.germ ℱ.presheaf U x hx m) =
-      TopCat.Presheaf.germ 𝒢.presheaf U x hx (f.app (Opposite.op U) m) := sorry
+      TopCat.Presheaf.germ 𝒢.presheaf U x hx (f.app (Opposite.op U) m) := by
+  exact TopCat.Presheaf.stalkFunctor_map_germ_apply U x hx
+    ((PresheafOfModules.toPresheaf _).map f) m
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Taking commutative-ring stalk-module maps preserves identity morphisms. -/
 theorem stalkMapOfCommRing_id
     (ℱ : PresheafOfModules (CategoryTheory.Presheaf.ringPresheafOfComm 𝒪c)) (x : Z) :
-    stalkMapOfCommRing (𝟙 ℱ) x = 𝟙 (stalkModuleCatOfCommRing ℱ x) := sorry
+    stalkMapOfCommRing (𝟙 ℱ) x = 𝟙 (stalkModuleCatOfCommRing ℱ x) := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro m
+  exact ConcreteCategory.congr_hom
+    (((PresheafOfModules.toPresheaf (CategoryTheory.Presheaf.ringPresheafOfComm 𝒪c)) ⋙
+      TopCat.Presheaf.stalkFunctor (X := Z) AddCommGrpCat x).map_id ℱ) m
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Taking commutative-ring stalk-module maps preserves composition. -/
 theorem stalkMapOfCommRing_comp
     {ℱ 𝒢 ℋ : PresheafOfModules (CategoryTheory.Presheaf.ringPresheafOfComm 𝒪c)}
     (f : ℱ ⟶ 𝒢) (g : 𝒢 ⟶ ℋ) (x : Z) :
     stalkMapOfCommRing (f ≫ g) x =
-      stalkMapOfCommRing f x ≫ stalkMapOfCommRing g x := sorry
+      stalkMapOfCommRing f x ≫ stalkMapOfCommRing g x := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro m
+  exact ConcreteCategory.congr_hom
+    (((PresheafOfModules.toPresheaf (CategoryTheory.Presheaf.ringPresheafOfComm 𝒪c)) ⋙
+      TopCat.Presheaf.stalkFunctor (X := Z) AddCommGrpCat x).map_comp f g) m
 
 /-- Taking stalks at `x` defines a functor from modules over the underlying ring presheaf of
 `𝒪c` to modules over the commutative-ring stalk `𝒪cₓ`. -/

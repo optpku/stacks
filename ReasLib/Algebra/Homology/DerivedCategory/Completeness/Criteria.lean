@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import ReasLib.Algebra.Homology.DerivedCategory.Completeness.LocalizationAway
+public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.Model.RHom.Closed
+public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.RHom
 public import ReasLib.CategoryTheory.DerivedCategory.Ext
 public import ReasLib.CategoryTheory.Pretriangulated.HomotopyLimit.Vanishing
 import Mathlib.Tactic.CrossRefAttribute
@@ -124,10 +120,9 @@ theorem extVanishing_iff_derivedHomVanishing (f : A)
 theorem t_isZero_iff_cohomologyTVanishing
     [MonoidalCategory (DerivedCategory (ModuleCat A))]
     [BraidedCategory (DerivedCategory (ModuleCat A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat A)))
-    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat A))
+    (C : InternalHom.RHom.ClosedComparison (A := A))
     (f : A) (K : DerivedCategory (ModuleCat A)) :
-    IsZero (localizationAwayT H f K) ↔ cohomologyTVanishing H f K := sorry
+    IsZero (localizationAwayT C.closed f K) ↔ cohomologyTVanishing C.closed f K := sorry
 
 /-- Cohomologywise `T`-vanishing is equivalent to simultaneous `Hom` and `Ext^1` vanishing on
 every cohomology module. -/
@@ -135,14 +130,13 @@ every cohomology module. -/
 theorem cohomologyTVanishing_iff_lowExtVanishing
     [MonoidalCategory (DerivedCategory (ModuleCat A))]
     [BraidedCategory (DerivedCategory (ModuleCat A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat A)))
-    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat A))
+    (C : InternalHom.RHom.ClosedComparison (A := A))
     (f : A) (K : DerivedCategory (ModuleCat A)) :
-    cohomologyTVanishing H f K ↔ cohomologyLowExtVanishing f K := sorry
+    cohomologyTVanishing C.closed f K ↔ cohomologyLowExtVanishing f K := sorry
 
-/-- The source-facing object `T(K, f)` vanishes exactly when the internal Hom selected by `H`
-vanishes.  This is a definitional comparison and requires no tensor compatibility. -/
-@[stacks 091P "T vanishing and derived internal-Hom vanishing"]
+/-- The selected object `T(K, f)` is definitionally the internal Hom selected by `H`.
+This comparison requires no compatibility with canonical derived tensoring. -/
+@[stacks 091P "T vanishing and selected internal-Hom vanishing"]
 theorem t_isZero_iff_rhom_isZero
     [MonoidalCategory (DerivedCategory (ModuleCat A))]
     (H : MonoidalClosed (DerivedCategory (ModuleCat A)))
@@ -153,17 +147,34 @@ theorem t_isZero_iff_rhom_isZero
           ((DerivedCategory.singleFunctor (ModuleCat A) (0 : ℤ)).obj
             (ModuleCat.of A (Localization.Away f))) K) := Iff.rfl
 
+/-- The source-facing object `T(K, f)` vanishes exactly when the canonical derived `RHom` from
+`A_f[0]` to `K` vanishes.  The explicit closed comparison records the compatibility needed to
+identify the selected internal-Hom presentation of `T` with canonical `RHom`. -/
+@[stacks 091P "T vanishing and derived internal-Hom vanishing"]
+theorem t_isZero_iff_canonicalRHom_isZero
+    [MonoidalCategory (DerivedCategory (ModuleCat A))]
+    [BraidedCategory (DerivedCategory (ModuleCat A))]
+    (M : InternalHom.RHom.ClosedComparison (A := A))
+    (f : A) (K : DerivedCategory (ModuleCat A)) :
+    IsZero (localizationAwayT M.closed f K) ↔
+      IsZero
+        (InternalHom.RHom.obj (A := A)
+          ((DerivedCategory.singleFunctor (ModuleCat A) (0 : ℤ)).obj
+            (ModuleCat.of A (Localization.Away f))) K) := by
+  exact (M.objIso
+    ((DerivedCategory.singleFunctor (ModuleCat A) (0 : ℤ)).obj
+      (ModuleCat.of A (Localization.Away f))) K).isZero_iff.symm
+
 /-- For any explicit product cone of the multiplication tower, the general homotopy-limit
 vanishing criterion specializes to `T(K, f)`. -/
 @[stacks 091P "T vanishing and Milnor product-difference criterion"]
 theorem t_isZero_iff_productDifference_isIso
     [MonoidalCategory (DerivedCategory (ModuleCat A))]
     [BraidedCategory (DerivedCategory (ModuleCat A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat A)))
-    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat A))
+    (C : InternalHom.RHom.ClosedComparison (A := A))
     (f : A) (K : DerivedCategory (ModuleCat A))
     (P : ProductCone f K) :
-    IsZero (localizationAwayT H f K) ↔ productDifferenceIsIsoAt f K P := sorry
+    IsZero (localizationAwayT C.closed f K) ↔ productDifferenceIsIsoAt f K P := sorry
 
 /-- The source-facing product criterion, with independence from the selected product cone made
 explicit. -/
@@ -171,10 +182,9 @@ explicit. -/
 theorem t_isZero_iff_productDifferenceIsIso
     [MonoidalCategory (DerivedCategory (ModuleCat A))]
     [BraidedCategory (DerivedCategory (ModuleCat A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat A)))
-    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat A))
+    (C : InternalHom.RHom.ClosedComparison (A := A))
     (f : A) (K : DerivedCategory (ModuleCat A)) :
-    (IsZero (localizationAwayT H f K) ∧ Nonempty (ProductCone f K)) ↔
+    (IsZero (localizationAwayT C.closed f K) ∧ Nonempty (ProductCone f K)) ↔
       productDifferenceIsIso f K := sorry
 
 end CategoryTheory.DerivedCategory.LocalizationAway

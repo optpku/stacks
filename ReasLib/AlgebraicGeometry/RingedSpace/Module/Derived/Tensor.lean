@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.KFlatResolution
@@ -18,9 +12,9 @@ public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Basic
 # Derived tensor products of modules on ringed spaces
 
 This file assembles the K-flat localization model of the derived category from the canonical
-tensor-totalization instances on `Modules X`. Concrete monoidal data require the three explicit
-proof boundaries in `ModuleDerived.KFlat`; placeholder proofs of those facts are intentionally not
-installed as instances because localization uses them to choose functor and inverse data.
+tensor-totalization instances on `Modules X`. The opens-site cell replacement supplies K-flat
+resolutions, and the proved generic tensor and localization theorems supply the structural
+instances. Thus the chosen tensor and unit are the existing K-flat localization construction.
 -/
 
 open AlgebraicGeometry
@@ -61,7 +55,24 @@ presentation. This named theorem prevents downstream users from rebuilding the o
 presentation solely to state the localization property. -/
 @[stacks 0FPB "K-flat resolutions on ringed spaces"]
 theorem modulesHasKFlatResolutions (X : RingedSpace.{u}) :
-    HomotopyCategory.KFlat.HasResolutions (Modules X) := sorry
+    HomotopyCategory.KFlat.HasResolutions (Modules X) := by
+  exact SheafOfModules.RingedSite.KFlat.hasResolutions (O := X.sheaf)
+
+namespace KFlat
+
+/-- Tensoring K-flat homotopy objects of modules on a ringed space preserves
+quasi-isomorphisms, for the canonical totalized tensor product. -/
+instance modulesTensorDescends (X : RingedSpace.{u})
+    [HomotopyTensorDescends X] : TensorDescends X :=
+  HomotopyCategory.KFlat.quasiIsoIsMonoidal (C := Modules X)
+
+/-- The opens-site cell resolution supplies the geometric input for the proved
+K-flat localization theorem. No resolution object is selected from an unproved existence. -/
+instance modulesIsLocalization (X : RingedSpace.{u}) : IsLocalization X := by
+  letI := modulesHasKFlatResolutions X
+  exact CategoryTheory.DerivedCategory.KFlat.localizationIsLocalization (C := Modules X)
+
+end KFlat
 
 /-- The derived category of modules on a ringed space carries the tensor product obtained by
 localizing K-flat complexes. -/

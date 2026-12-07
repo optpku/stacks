@@ -1,22 +1,19 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Geometrically.Irreducible
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.AlgebraicGeometry.ValuativeCriterion
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.Topology.Algebra.RestrictedProduct.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.OverField
+public import ReasLib.AlgebraicGeometry.Scheme.OverField.FunctionField
 public import ReasLib.AlgebraicGeometry.Scheme.Variety.Curve
 public import ReasLib.AlgebraicGeometry.Scheme.Variety.Curve.ClosedPoint
+public import ReasLib.NumberTheory.FunctionField.Adeles
 
 /-!
 # Function-field adeles of a smooth projective curve
@@ -28,7 +25,7 @@ irreducible smooth projective curve, together with the restricted product
 
 @[expose] public section
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme
+open AlgebraicGeometry AlgebraicGeometry.Scheme CategoryTheory
 open IsDedekindDomain Matrix
 open scoped RestrictedProduct
 
@@ -40,6 +37,41 @@ namespace AlgebraicGeometry.SchemeOverField
 
 variable {k : Type u} [Field k]
 variable (X : SchemeOverField k)
+
+section PlaceCenterDiagram
+
+attribute [local instance] functionFieldAlgebra
+
+/-- Constants in a place, with their specified embedding into the function field.
+This restriction uses the defining containment, without choosing any preimages. -/
+def placeConstants [Variety X] (v : FunctionField.Place k X.left.functionField) :
+    k →+* v.valuationSubring :=
+  (algebraMap k X.left.functionField).codRestrict _ v.containsConstants
+
+@[simp] theorem placeConstants_coe [Variety X]
+    (v : FunctionField.Place k X.left.functionField) (a : k) :
+    (placeConstants X v a : X.left.functionField) = functionFieldAlgebraMap X a := rfl
+
+/-- The canonical diagram whose lifts are centers of a place on `X`.
+Its construction needs neither properness nor a rational parameter. -/
+def placeValuativeCommSq [Variety X]
+    (v : FunctionField.Place k X.left.functionField) : ValuativeCommSq X.hom where
+  R := v.valuationSubring
+  K := X.left.functionField
+  i₁ := X.left.fromSpecStalk (genericPoint X.left)
+  i₂ := Spec.map (CommRingCat.ofHom (placeConstants X v))
+  commSq := ⟨by
+    rw [← Scheme.SpecMap_stalkMap_fromSpecStalk, Spec.fromSpecStalk_eq,
+      ← Spec.map_comp, ← Spec.map_comp]
+    rfl⟩
+
+/-- Separatedness makes a center lift unique, independently of its existence. -/
+theorem placeValuativeCommSq_lift_subsingleton [Variety X]
+    (v : FunctionField.Place k X.left.functionField) :
+    Subsingleton (placeValuativeCommSq X v).commSq.LiftStruct :=
+  IsSeparated.valuativeCriterion X.hom (placeValuativeCommSq X v)
+
+end PlaceCenterDiagram
 
 /-- The stalk of a smooth curve at a closed point is a discrete valuation ring. -/
 instance instIsDiscreteValuationRing_closedPointStalk [Curve X] [Smooth X.hom]
@@ -83,6 +115,215 @@ theorem place_asIdeal [Curve X] [Smooth X.hom] (v : closedPoints X.left) :
 theorem place_ne_bot [Curve X] [Smooth X.hom] (v : closedPoints X.left) :
     (place X v).asIdeal ≠ ⊥ := (place X v).ne_bot
 
+/-- The canonical stalk map is a bijection onto its image in the function field. -/
+theorem closedPointStalk_rangeRestrict_bijective [IsIntegral X.left]
+    (v : closedPoints X.left) :
+    Function.Bijective
+      (algebraMap (X.left.presheaf.stalk v.1) X.left.functionField).rangeRestrict := by
+  constructor
+  · intro a b h
+    exact IsFractionRing.injective (X.left.presheaf.stalk v.1) X.left.functionField
+      (congrArg Subtype.val h)
+  · exact RingHom.rangeRestrict_surjective _
+
+/-- The place of `k(X) / k` at a closed point. Its subring is explicitly the
+image of the stalk in `k(X)`, with the scalar structure induced by the structure
+morphism of `X`. No rational parameter or choice of a valuation center is involved. -/
+def closedPointPlace [Curve X] [Smooth X.hom] (v : closedPoints X.left) :
+    @FunctionField.Place k X.left.functionField _ _ (functionFieldAlgebra X) := by
+  letI : Algebra k X.left.functionField := functionFieldAlgebra X
+  exact {
+    valuationSubring :=
+      { (algebraMap (X.left.presheaf.stalk v.1) X.left.functionField).range with
+        mem_or_inv_mem' := ValuationRing.isInteger_or_isInteger (X.left.presheaf.stalk v.1) }
+    containsConstants := by
+      intro x
+      let h := (genericPoint_spec X.left).specializes (Set.mem_univ v.1)
+      have heq :
+          algebraMap (X.left.presheaf.stalk v.1) X.left.functionField
+            ((X.hom.stalkMap v.1).hom
+              ((StructureSheaf.toStalk k (X.hom v.1)).hom x)) =
+            functionFieldAlgebraMap X x := by
+        change X.left.presheaf.stalkSpecializes h
+          (X.hom.stalkMap v.1 ((StructureSheaf.toStalk k (X.hom v.1)).hom x)) = _
+        rw [← X.hom.stalkSpecializes_stalkMap_apply (genericPoint X.left) v.1 h]
+        have ht := DFunLike.congr_fun (CommRingCat.hom_ext_iff.mp
+          (StructureSheaf.toStalk_stalkSpecializes (R := k)
+            (X.hom.base.hom.map_specializes h))) x
+        exact congrArg (X.hom.stalkMap (genericPoint X.left)) ht
+      exact ⟨_, heq⟩
+    isDiscreteValuationRing := by
+      exact IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
+        (RingEquiv.ofBijective
+          (algebraMap (X.left.presheaf.stalk v.1) X.left.functionField).rangeRestrict
+          (closedPointStalk_rangeRestrict_bijective X v)) }
+
+/-- The valuation subring attached to a closed point is exactly the image of
+its stalk in the function field. This characterizes the forward comparison
+without selecting a point from an existence theorem. -/
+theorem mem_closedPointPlace_iff [Curve X] [Smooth X.hom] (v : closedPoints X.left)
+    (f : X.left.functionField) :
+    letI : Algebra k X.left.functionField := functionFieldAlgebra X
+    f ∈ (closedPointPlace X v).valuationSubring ↔
+      ∃ a : X.left.presheaf.stalk v.1,
+        algebraMap (X.left.presheaf.stalk v.1) X.left.functionField a = f := Iff.rfl
+
+section ClosedPointComparison
+
+attribute [local instance] functionFieldAlgebra
+
+/-- The stalk is canonically isomorphic to the valuation subring of its place.
+The bijectivity certificate is proved from the fraction-ring embedding. -/
+def closedPointStalkEquiv [Curve X] [Smooth X.hom] (v : closedPoints X.left) :
+    X.left.presheaf.stalk v.1 ≃+* (closedPointPlace X v).valuationSubring :=
+  RingEquiv.ofBijective
+    (algebraMap (X.left.presheaf.stalk v.1) X.left.functionField).rangeRestrict
+    (closedPointStalk_rangeRestrict_bijective X v)
+
+/-- The stalk comparison is the original embedding into the function field. -/
+@[simp] theorem closedPointStalkEquiv_apply [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) (a : X.left.presheaf.stalk v.1) :
+    (closedPointStalkEquiv X v a : X.left.functionField) =
+      algebraMap (X.left.presheaf.stalk v.1) X.left.functionField a := rfl
+
+/-- The canonical map from the spectrum of the place ring back to the curve.
+It is induced by the proved stalk equivalence and the canonical stalk morphism. -/
+def closedPointCenterMap [Curve X] [Smooth X.hom] (v : closedPoints X.left) :
+    Spec (CommRingCat.of (closedPointPlace X v).valuationSubring) ⟶ X.left :=
+  Spec.map (CommRingCat.ofHom (closedPointStalkEquiv X v).toRingHom) ≫
+    X.left.fromSpecStalk v.1
+
+/-- On the generic point the closed-point center map is the original function-field map. -/
+theorem closedPointCenterMap_generic [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) :
+    Spec.map (CommRingCat.ofHom
+        (algebraMap (closedPointPlace X v).valuationSubring X.left.functionField)) ≫
+      closedPointCenterMap X v = X.left.fromSpecStalk (genericPoint X.left) := by
+  rw [closedPointCenterMap, ← Spec.map_comp_assoc]
+  have h : CommRingCat.ofHom (closedPointStalkEquiv X v).toRingHom ≫
+      CommRingCat.ofHom
+        (algebraMap (closedPointPlace X v).valuationSubring X.left.functionField) =
+      CommRingCat.ofHom
+        (algebraMap (X.left.presheaf.stalk v.1) X.left.functionField) := by
+    rfl
+  rw [h]
+  exact Scheme.SpecMap_stalkSpecializes_fromSpecStalk
+    ((genericPoint_spec X.left).specializes (Set.mem_univ v.1))
+
+/-- The closed point of the place ring maps to the specified closed point of the curve. -/
+@[simp] theorem closedPointCenterMap_closedPoint [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) :
+    closedPointCenterMap X v
+      (IsLocalRing.closedPoint (closedPointPlace X v).valuationSubring) = v.1 := by
+  letI : IsLocalHom (closedPointStalkEquiv X v).toRingHom :=
+    IsLocalHom.of_surjective _ (closedPointStalkEquiv X v).surjective
+  change X.left.fromSpecStalk v.1
+    (PrimeSpectrum.comap (closedPointStalkEquiv X v).toRingHom
+      (IsLocalRing.closedPoint (closedPointPlace X v).valuationSubring)) = v.1
+  rw [IsLocalRing.comap_closedPoint, Scheme.fromSpecStalk_closedPoint]
+
+/-- The closed-point center map respects the given structure morphism to `Spec k`. -/
+theorem closedPointCenterMap_over [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) :
+    closedPointCenterMap X v ≫ X.hom =
+      (placeValuativeCommSq X (closedPointPlace X v)).i₂ := by
+  change _ = Spec.map (CommRingCat.ofHom (placeConstants X (closedPointPlace X v)))
+  rw [closedPointCenterMap, Category.assoc,
+    ← Scheme.SpecMap_stalkMap_fromSpecStalk, Spec.fromSpecStalk_eq,
+    ← Spec.map_comp, ← Spec.map_comp]
+  congr 1
+  ext a
+  change algebraMap (X.left.presheaf.stalk v.1) X.left.functionField
+    ((X.hom.stalkMap v.1).hom
+      ((StructureSheaf.toStalk k (X.hom v.1)).hom a)) = functionFieldAlgebraMap X a
+  let h := (genericPoint_spec X.left).specializes (Set.mem_univ v.1)
+  change X.left.presheaf.stalkSpecializes h
+    (X.hom.stalkMap v.1 ((StructureSheaf.toStalk k (X.hom v.1)).hom a)) = _
+  rw [← X.hom.stalkSpecializes_stalkMap_apply (genericPoint X.left) v.1 h]
+  have ht := DFunLike.congr_fun (CommRingCat.hom_ext_iff.mp
+    (StructureSheaf.toStalk_stalkSpecializes (R := k)
+      (X.hom.base.hom.map_specializes h))) a
+  exact congrArg (X.hom.stalkMap (genericPoint X.left)) ht
+
+/-- A closed point supplies an explicit center lift for its place. -/
+def closedPointCenterLift [Curve X] [Smooth X.hom] (v : closedPoints X.left) :
+    (placeValuativeCommSq X (closedPointPlace X v)).commSq.LiftStruct where
+  l := closedPointCenterMap X v
+  fac_left := closedPointCenterMap_generic X v
+  fac_right := closedPointCenterMap_over X v
+
+/-- Any center lift of a place already coming from a closed point recovers that point. -/
+theorem closedPointCenterLift_point [Curve X] [Smooth X.hom]
+    (v : FunctionField.Place k X.left.functionField) (x : closedPoints X.left)
+    (hx : closedPointPlace X x = v)
+    (L : (placeValuativeCommSq X v).commSq.LiftStruct) :
+    L.l (IsLocalRing.closedPoint v.valuationSubring) = x.1 := by
+  subst v
+  have h := @Subsingleton.elim _ (placeValuativeCommSq_lift_subsingleton X _)
+    L (closedPointCenterLift X x)
+  rw [h]
+  exact closedPointCenterMap_closedPoint X x
+
+/-- Distinct closed points give distinct places; properness is needed only for surjectivity. -/
+theorem closedPointPlace_injective [Curve X] [Smooth X.hom] :
+    Function.Injective (closedPointPlace X) := by
+  intro x y h
+  apply Subtype.ext
+  exact (closedPointCenterMap_closedPoint X x).symm.trans
+    (closedPointCenterLift_point X (closedPointPlace X x) y h.symm
+      (closedPointCenterLift X x))
+
+/-- Normalized additive orders on DVRs are preserved by ring isomorphisms. -/
+theorem closedPointPlace_addVal_map {A B : Type u} [CommRing A] [IsDomain A]
+    [IsDiscreteValuationRing A] [CommRing B] [IsDomain B]
+    [IsDiscreteValuationRing B] (e : A ≃+* B) (a : A) :
+    IsDiscreteValuationRing.addVal B (e a) = IsDiscreteValuationRing.addVal A a := by
+  by_cases ha : a = 0
+  · simp [ha]
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible A
+  obtain ⟨n, z, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ha hπ
+  rw [IsDiscreteValuationRing.addVal_def' z hπ n]
+  have h := IsDiscreteValuationRing.addVal_def' (Units.map e.toMonoidHom z)
+    ((MulEquiv.irreducible_iff e).mpr hπ) n
+  change IsDiscreteValuationRing.addVal B (e (z : A) * e π ^ n) = (n : ℕ∞) at h
+  simpa only [map_mul, map_pow] using h
+
+/-- The normalized integer valuations agree under the canonical stalk comparison. -/
+theorem closedPointPlace_intValuation [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) (a : X.left.presheaf.stalk v.1) :
+    letI := (closedPointPlace X v).isDiscreteValuationRing
+    (FunctionField.Place.maximalIdeal k X.left.functionField (closedPointPlace X v)).intValuation
+        (closedPointStalkEquiv X v a) = (place X v).intValuation a := by
+  letI := (closedPointPlace X v).isDiscreteValuationRing
+  change (IsDiscreteValuationRing.maximalIdeal _).intValuation _ =
+    (IsDiscreteValuationRing.maximalIdeal _).intValuation _
+  rw [IsDiscreteValuationRing.intValuation_maximalIdeal,
+    IsDiscreteValuationRing.intValuation_maximalIdeal,
+    closedPointPlace_addVal_map (closedPointStalkEquiv X v)]
+
+/-- The two presentations give the same normalized valuation on the function field. -/
+theorem closedPointPlace_valuation [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) :
+    letI := (closedPointPlace X v).isDiscreteValuationRing
+    (FunctionField.Place.maximalIdeal k X.left.functionField (closedPointPlace X v)).valuation
+        X.left.functionField = (place X v).valuation X.left.functionField := by
+  letI := (closedPointPlace X v).isDiscreteValuationRing
+  ext f
+  obtain ⟨a, b, hb, rfl⟩ :=
+    IsFractionRing.div_surjective (X.left.presheaf.stalk v.1) f
+  have hmap (a : X.left.presheaf.stalk v.1) :
+      algebraMap (closedPointPlace X v).valuationSubring X.left.functionField
+        (closedPointStalkEquiv X v a) =
+      algebraMap (X.left.presheaf.stalk v.1) X.left.functionField a := rfl
+  rw [map_div₀, map_div₀, ← hmap a, ← hmap b,
+    HeightOneSpectrum.valuation_of_algebraMap,
+    HeightOneSpectrum.valuation_of_algebraMap,
+    closedPointPlace_intValuation, closedPointPlace_intValuation, hmap a, hmap b,
+    HeightOneSpectrum.valuation_of_algebraMap,
+    HeightOneSpectrum.valuation_of_algebraMap]
+
+end ClosedPointComparison
+
 /-- The completion `K_v` of the function field at a closed point. -/
 abbrev completion [Curve X] [Smooth X.hom] (v : closedPoints X.left) :=
   (place X v).adicCompletion X.left.functionField
@@ -98,7 +339,135 @@ abbrev completionIntegers [Curve X] [Smooth X.hom] (v : closedPoints X.left) :=
 /-- Membership in `O_v` is the valuation inequality `Valued.v x ≤ 1`. -/
 theorem mem_completionIntegers [Curve X] [Smooth X.hom] (v : closedPoints X.left)
     (x : completion X v) :
-    x ∈ completionIntegers X v ↔ Valued.v x ≤ 1 := sorry
+    x ∈ completionIntegers X v ↔ Valued.v x ≤ 1 := Iff.rfl
+
+section ClosedPointCompletionComparison
+
+attribute [local instance] functionFieldAlgebra FunctionField.Place.isDiscreteValuationRing
+
+/-- The maximal-ideal completion of the valuation subring at a closed point.
+This is the intrinsic adic completion, without a chosen rational parameter. -/
+abbrev closedPointPlaceCompletion [Curve X] [Smooth X.hom] (v : closedPoints X.left) :=
+  (FunctionField.Place.maximalIdeal k X.left.functionField (closedPointPlace X v)).adicCompletion
+    X.left.functionField
+
+/-- The integer subring of the intrinsic place completion. -/
+abbrev closedPointPlaceCompletionIntegers [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) :=
+  (FunctionField.Place.maximalIdeal k X.left.functionField (closedPointPlace X v)).adicCompletionIntegers
+    X.left.functionField
+
+/-- Compatibility with the place-completion facade when a rational presentation is supplied.
+The intrinsic completion and its comparison do not require that presentation. -/
+theorem closedPointPlaceCompletion_eq [Curve X] [Smooth X.hom]
+    [Algebra (RatFunc k) X.left.functionField]
+    [IsScalarTower k (RatFunc k) X.left.functionField]
+    [FunctionField k X.left.functionField] (v : closedPoints X.left) :
+    closedPointPlaceCompletion X v =
+      FunctionField.Place.completion k X.left.functionField (closedPointPlace X v) := rfl
+
+/-- The intrinsic and presented place completions have the same integer subring. -/
+theorem closedPointPlaceCompletionIntegers_eq [Curve X] [Smooth X.hom]
+    [Algebra (RatFunc k) X.left.functionField]
+    [IsScalarTower k (RatFunc k) X.left.functionField]
+    [FunctionField k X.left.functionField] (v : closedPoints X.left) :
+    closedPointPlaceCompletionIntegers X v =
+      FunctionField.Place.completionIntegers k X.left.functionField (closedPointPlace X v) := rfl
+
+def closedPointValuationCompletionCongr {K : Type u} [Field K]
+    (v w : Valuation K (WithZero (Multiplicative ℤ))) (h : v = w) :
+    v.Completion ≃+* w.Completion := by
+  subst w
+  exact RingEquiv.refl _
+
+theorem closedPointValuationCompletionCongr_coe {K : Type u} [Field K]
+    (v w : Valuation K (WithZero (Multiplicative ℤ))) (h : v = w) (a : K) :
+    closedPointValuationCompletionCongr v w h (a : v.Completion) = (a : w.Completion) := by
+  subst w
+  rfl
+
+theorem closedPointValuationCompletionCongr_valuation {K : Type u} [Field K]
+    (v w : Valuation K (WithZero (Multiplicative ℤ))) (h : v = w) (a : v.Completion) :
+    Valued.v (closedPointValuationCompletionCongr v w h a) = Valued.v a := by
+  subst w
+  rfl
+
+theorem closedPointValuationCompletionCongr_continuous {K : Type u} [Field K]
+    (v w : Valuation K (WithZero (Multiplicative ℤ))) (h : v = w) :
+    Continuous (closedPointValuationCompletionCongr v w h) := by
+  subst w
+  exact continuous_id
+
+/-- The local comparison is induced by the identity on the function field,
+using equality of the normalized valuations, rather than an arbitrary field isomorphism. -/
+def closedPointCompletionEquiv [Curve X] [Smooth X.hom] (v : closedPoints X.left) :
+    completion X v ≃+*
+      closedPointPlaceCompletion X v :=
+  (HeightOneSpectrum.adicCompletion.equiv X.left.functionField (place X v)).trans
+    ((closedPointValuationCompletionCongr _ _ (closedPointPlace_valuation X v).symm).trans
+      (HeightOneSpectrum.adicCompletion.equiv X.left.functionField
+        (FunctionField.Place.maximalIdeal k X.left.functionField
+          (closedPointPlace X v))).symm)
+
+/-- The local comparison preserves the embedding of the function field. -/
+@[simp] theorem closedPointCompletionEquiv_algebraMap [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) (f : X.left.functionField) :
+    closedPointCompletionEquiv X v (algebraMap X.left.functionField (completion X v) f) =
+      algebraMap X.left.functionField
+        (closedPointPlaceCompletion X v) f := by
+  apply HeightOneSpectrum.adicCompletion.ext
+  exact closedPointValuationCompletionCongr_coe _ _ _ f
+
+/-- The completion comparison as an isomorphism of algebras over the function field. -/
+def closedPointCompletionAlgEquiv [Curve X] [Smooth X.hom] (v : closedPoints X.left) :
+    completion X v ≃ₐ[X.left.functionField] closedPointPlaceCompletion X v where
+  __ := closedPointCompletionEquiv X v
+  commutes' := closedPointCompletionEquiv_algebraMap X v
+
+/-- The local comparison is continuous for the completion topologies. -/
+theorem closedPointCompletionEquiv_continuous [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) : Continuous (closedPointCompletionEquiv X v) :=
+  (HeightOneSpectrum.adicCompletion.continuous_ofCompletion _ _).comp
+    ((closedPointValuationCompletionCongr_continuous _ _ _).comp
+      (HeightOneSpectrum.adicCompletion.continuous_toCompletion _ _))
+
+/-- The local comparison preserves the normalized valuation, including its scale. -/
+@[simp] theorem closedPointCompletionEquiv_valuation [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) (a : completion X v) :
+    Valued.v (closedPointCompletionEquiv X v a) = Valued.v a :=
+  closedPointValuationCompletionCongr_valuation _ _ _ a.toCompletion
+
+/-- The local comparison identifies the two integer subrings. -/
+@[simp] theorem closedPointCompletionEquiv_mem_integers [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) (a : completion X v) :
+    closedPointCompletionEquiv X v a ∈
+        closedPointPlaceCompletionIntegers X v ↔
+      a ∈ completionIntegers X v := by
+  change Valued.v (closedPointCompletionEquiv X v a) ≤ 1 ↔ Valued.v a ≤ 1
+  rw [closedPointCompletionEquiv_valuation]
+
+/-- The canonical isomorphism of the integer subrings of the local completions. -/
+def closedPointCompletionIntegersEquiv [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) :
+    completionIntegers X v ≃+*
+      closedPointPlaceCompletionIntegers X v where
+  toFun a := ⟨closedPointCompletionEquiv X v a,
+    (closedPointCompletionEquiv_mem_integers X v a).mpr a.2⟩
+  invFun a := ⟨(closedPointCompletionEquiv X v).symm a,
+    (closedPointCompletionEquiv_mem_integers X v _).mp (by simpa using a.2)⟩
+  left_inv a := Subtype.ext ((closedPointCompletionEquiv X v).symm_apply_apply a)
+  right_inv a := Subtype.ext ((closedPointCompletionEquiv X v).apply_symm_apply a)
+  map_mul' a b := Subtype.ext ((closedPointCompletionEquiv X v).map_mul a b)
+  map_add' a b := Subtype.ext ((closedPointCompletionEquiv X v).map_add a b)
+
+/-- The integer-ring comparison is the restriction of the completion comparison. -/
+@[simp] theorem closedPointCompletionIntegersEquiv_coe [Curve X] [Smooth X.hom]
+    (v : closedPoints X.left) (a : completionIntegers X v) :
+    (closedPointCompletionIntegersEquiv X v a :
+        closedPointPlaceCompletion X v) =
+      closedPointCompletionEquiv X v a := rfl
+
+end ClosedPointCompletionComparison
 
 /-- The adele ring `A = Πʳ_v K_v` of the function field of `X`. -/
 abbrev adeleRing [Curve X] [Smooth X.hom] [Projective X.hom]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
@@ -14,6 +8,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import ReasLib.RingTheory.Sequence.Koszul.Family
 import Mathlib.Tactic.CrossRefAttribute
+open scoped TensorProduct
 
 /-!
 # Koszul regularity
@@ -37,7 +32,7 @@ Koszul complexes.
 
 noncomputable section
 
-universe u
+universe u v
 
 open CategoryTheory CategoryTheory.Limits HomologicalComplex MonoidalCategory ModuleCat
 
@@ -45,26 +40,61 @@ namespace RingTheory.Sequence
 
 variable {R : Type u} [CommRing R]
 
+/- A left tensor functor whose coefficient module may live in a different universe from the
+ring. `ModuleCat`'s monoidal instance is universe-homogeneous, so this is the explicit mixed-
+universe construction used by the regularity predicates below. -/
+noncomputable abbrev tensorLeftMixed (R : Type u) [CommRing R]
+    (M : Type v) [AddCommGroup M] [Module R M] :
+    ModuleCat.{u} R ⥤ ModuleCat.{max u v} R where
+  obj X := ModuleCat.of R (M ⊗[R] X)
+  map f := ModuleCat.ofHom (TensorProduct.map (LinearMap.id : M →ₗ[R] M) f.hom)
+  map_id X := by
+    apply ModuleCat.hom_ext
+    exact TensorProduct.map_id (R := R) (M := M) (N := X)
+  map_comp f g := by
+    apply ModuleCat.hom_ext
+    exact TensorProduct.map_comp (f₂ := (LinearMap.id : M →ₗ[R] M))
+      (g₂ := g.hom) (f₁ := (LinearMap.id : M →ₗ[R] M)) (g₁ := f.hom)
+
+instance tensorLeftMixed_preservesZeroMorphisms (R : Type u) [CommRing R]
+    (M : Type v) [AddCommGroup M] [Module R M] :
+    (tensorLeftMixed R M).PreservesZeroMorphisms where
+  map_zero X Y := by
+    apply ModuleCat.hom_ext
+    exact TensorProduct.map_zero_right (LinearMap.id : M →ₗ[R] M)
+
 /-- The finite-family Koszul complex of `f` after tensoring on the left with the coefficient
 module `M`. -/
 @[stacks 062E "Koszul complex tensored with a coefficient module"]
-abbrev koszulComplexOnTensorLeft (R : Type u) [CommRing R] (M : Type u)
+abbrev koszulComplexOnTensorLeft (R : Type u) [CommRing R] (M : Type v)
     [AddCommGroup M] [Module R M] {r : ℕ} (f : Fin r → R) :
-  ChainComplex (ModuleCat R) ℕ :=
-  ((tensorLeft (of R M)).mapHomologicalComplex (ComplexShape.down ℕ)).obj
+  ChainComplex (ModuleCat.{max u v} R) ℕ :=
+  ((tensorLeftMixed R M).mapHomologicalComplex (ComplexShape.down ℕ)).obj
     (KoszulComplex.family f)
+
+/-- In the homogeneous universe case, the mixed-universe implementation is the usual categorical
+left tensor functor. -/
+@[simp]
+theorem koszulComplexOnTensorLeft_same_universe (R : Type u) [CommRing R]
+    (M : Type u) [AddCommGroup M] [Module R M] {r : ℕ} (f : Fin r → R) :
+    koszulComplexOnTensorLeft R M f =
+      ((tensorLeft (of R M)).mapHomologicalComplex (ComplexShape.down ℕ)).obj
+        (KoszulComplex.family f) := by
+  apply HomologicalComplex.ext rfl
+  intro i j hij
+  rfl
 
 /-- A finite family is `M`-Koszul-regular when every positive homology object of its tensor
 Koszul complex vanishes. -/
 @[stacks 062E "Definition 15.30.1 (1), module Koszul-regular finite families"]
-noncomputable abbrev IsKoszulRegularOn (M : Type u) [AddCommGroup M] [Module R M]
+noncomputable abbrev IsKoszulRegularOn (M : Type v) [AddCommGroup M] [Module R M]
     {r : ℕ} (f : Fin r → R) : Prop :=
   ∀ i : ℕ, 1 ≤ i → IsZero ((koszulComplexOnTensorLeft R M f).homology i)
 
 /-- A finite family is `M`-`H_1`-regular when the first homology object of its tensor Koszul
 complex vanishes. -/
 @[stacks 062E "Definition 15.30.1 (2), module H1-regular finite families"]
-noncomputable def IsH1RegularOn (M : Type u) [AddCommGroup M] [Module R M]
+noncomputable def IsH1RegularOn (M : Type v) [AddCommGroup M] [Module R M]
     {r : ℕ} (f : Fin r → R) : Prop :=
   IsZero ((koszulComplexOnTensorLeft R M f).homology 1)
 
@@ -112,7 +142,7 @@ namespace IsH1RegularOn
 /-- If adjoining `f` and adjoining `g` to the same prefix both give `M`-`H₁`-regular families,
 then adjoining `f * g` does as well. -/
 @[stacks 062G "Lemma 15.30.4 (1)"]
-theorem snoc_mul {M : Type u} [AddCommGroup M] [Module R M]
+theorem snoc_mul {M : Type v} [AddCommGroup M] [Module R M]
     {r : ℕ} {fs : Fin r → R} {f g : R}
     (hf : IsH1RegularOn M (Fin.snoc fs f)) (hg : IsH1RegularOn M (Fin.snoc fs g)) :
     IsH1RegularOn M (Fin.snoc fs (f * g)) := sorry
@@ -124,7 +154,7 @@ namespace IsKoszulRegularOn
 /-- If adjoining `f` and adjoining `g` to the same prefix both give `M`-Koszul-regular families,
 then adjoining `f * g` does as well. -/
 @[stacks 062G "Lemma 15.30.4 (2)"]
-theorem snoc_mul {M : Type u} [AddCommGroup M] [Module R M]
+theorem snoc_mul {M : Type v} [AddCommGroup M] [Module R M]
     {r : ℕ} {fs : Fin r → R} {f g : R}
     (hf : IsKoszulRegularOn M (Fin.snoc fs f))
     (hg : IsKoszulRegularOn M (Fin.snoc fs g)) :
@@ -222,7 +252,7 @@ namespace IsWeaklyRegular
 
 /-- A weakly regular list on `M` induces a Koszul-regular finite family through `List.get`. -/
 @[stacks 062F "weakly regular sequences are Koszul-regular"]
-theorem isKoszulRegularOn {M : Type u} [AddCommGroup M] [Module R M]
+theorem isKoszulRegularOn {M : Type v} [AddCommGroup M] [Module R M]
     {rs : List R} (hreg : IsWeaklyRegular M rs) : IsKoszulRegularOn M rs.get := sorry
 
 end IsWeaklyRegular
@@ -242,7 +272,7 @@ namespace IsRegular
 
 /-- A regular list on `M` induces a Koszul-regular finite family through `List.get`. -/
 @[stacks 062F "regular sequences are Koszul-regular"]
-theorem isKoszulRegularOn {M : Type u} [AddCommGroup M] [Module R M]
+theorem isKoszulRegularOn {M : Type v} [AddCommGroup M] [Module R M]
     {rs : List R} (hreg : IsRegular M rs) : IsKoszulRegularOn M rs.get := by
   exact hreg.toIsWeaklyRegular.isKoszulRegularOn
 
@@ -250,7 +280,7 @@ end IsRegular
 
 /-- An `M`-Koszul-regular finite family is `M`-`H_1`-regular. -/
 @[stacks 0CEM "Koszul-regular implies H1-regular"]
-theorem isH1RegularOn_of_isKoszulRegularOn {M : Type u} [AddCommGroup M] [Module R M]
+theorem isH1RegularOn_of_isKoszulRegularOn {M : Type v} [AddCommGroup M] [Module R M]
     {r : ℕ} {f : Fin r → R} (hKoszul : IsKoszulRegularOn M f) : IsH1RegularOn M f := by
   exact hKoszul 1 le_rfl
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Composition
@@ -46,14 +40,16 @@ def element {A : Type u} (f : PrincipalOpenIndex A) : A := f
 /-- The principal open presented by a ring element is contained in itself. -/
 theorem basicOpen_le_self {A : Type u} [CommRing A]
     (f : PrincipalOpenIndex A) :
-    PrimeSpectrum.basicOpen f.element ≤ PrimeSpectrum.basicOpen f.element := sorry
+    PrimeSpectrum.basicOpen f.element ≤ PrimeSpectrum.basicOpen f.element := by
+  exact le_rfl
 
 /-- Inclusions between principal opens presented by ring elements are transitive. -/
 theorem basicOpen_le_trans {A : Type u} [CommRing A]
     (f g q : PrincipalOpenIndex A)
     (hfg : PrimeSpectrum.basicOpen f.element ≤ PrimeSpectrum.basicOpen g.element)
     (hgq : PrimeSpectrum.basicOpen g.element ≤ PrimeSpectrum.basicOpen q.element) :
-    PrimeSpectrum.basicOpen f.element ≤ PrimeSpectrum.basicOpen q.element := sorry
+    PrimeSpectrum.basicOpen f.element ≤ PrimeSpectrum.basicOpen q.element := by
+  exact hfg.trans hgq
 
 /-- The canonical preorder on ring-element presentations induced by inclusion of principal
 opens. -/
@@ -74,12 +70,14 @@ noncomputable def principalOpenMap {A : Type u} [CommRing A]
 /-- The principal-open map attached to an identity is an identity. -/
 theorem principalOpenMap_id (A : Type u) [CommRing A]
     (f : PrincipalOpenIndex A) :
-    principalOpenMap (𝟙 f) = 𝟙 (PrimeSpectrum.basicOpen f.element) := sorry
+    principalOpenMap (𝟙 f) = 𝟙 (PrimeSpectrum.basicOpen f.element) := by
+  simp [principalOpenMap]
 
 /-- Principal-open maps preserve composition. -/
 theorem principalOpenMap_comp (A : Type u) [CommRing A]
     {f g q : PrincipalOpenIndex A} (i : f ⟶ g) (j : g ⟶ q) :
-    principalOpenMap (i ≫ j) = principalOpenMap i ≫ principalOpenMap j := sorry
+    principalOpenMap (i ≫ j) = principalOpenMap i ≫ principalOpenMap j := by
+  simp [principalOpenMap, homOfLE_comp]
 
 /-- The inclusion of the presented principal-open basis into all opens of `Spec(A)`. -/
 noncomputable def principalOpenFunctor (A : Type u) [CommRing A] :
@@ -92,7 +90,9 @@ noncomputable def principalOpenFunctor (A : Type u) [CommRing A] :
 /-- The opens in the image of `principalOpenFunctor` form the standard basis of `Spec(A)`. -/
 theorem principalOpenFunctor_isBasis (A : Type u) [CommRing A] :
     Opens.IsBasis (Set.range fun f : PrincipalOpenIndex A ↦
-      (principalOpenFunctor A).obj f) := sorry
+      (principalOpenFunctor A).obj f) := by
+  change Opens.IsBasis (Set.range (@PrimeSpectrum.basicOpen A _))
+  exact PrimeSpectrum.isBasis_basic_opens
 
 /-- The localized `Ext^n` group attached to the principal open `D(f)`. -/
 noncomputable abbrev affineExtValue {A : Type u} [CommRing A]
@@ -133,7 +133,8 @@ noncomputable def affineExtRestrictionFunction {A : Type u} [CommRing A]
 theorem affineExtRestrictionFunction_map_zero {A : Type u} [CommRing A]
     (K L : DerivedCategory (ModuleCat.{u} A)) (n : ℤ) {f g : A}
     (h : PrimeSpectrum.basicOpen g ≤ PrimeSpectrum.basicOpen f) :
-    affineExtRestrictionFunction K L n h 0 = 0 := sorry
+    affineExtRestrictionFunction K L n h 0 = 0 := by
+  simp [affineExtRestrictionFunction, Functor.shiftedHomMap]
 
 /-- Canonical affine-Ext restriction preserves addition. -/
 theorem affineExtRestrictionFunction_map_add {A : Type u} [CommRing A]
@@ -142,7 +143,8 @@ theorem affineExtRestrictionFunction_map_add {A : Type u} [CommRing A]
     (x y : affineExtValue K L n f) :
     affineExtRestrictionFunction K L n h (x + y) =
       affineExtRestrictionFunction K L n h x +
-        affineExtRestrictionFunction K L n h y := sorry
+        affineExtRestrictionFunction K L n h y := by
+  simp [affineExtRestrictionFunction, Functor.shiftedHomMap]
 
 /-- Restriction in localized affine `Ext` along an inclusion of principal opens. -/
 noncomputable def affineExtRestriction {A : Type u} [CommRing A]
@@ -182,7 +184,8 @@ noncomputable def affineExtBasisPresheaf {A : Type u} [CommRing A]
 theorem affineExtBasisPresheaf_obj {A : Type u} [CommRing A]
     (K L : DerivedCategory (ModuleCat.{u} A)) (n : ℤ) (f : A) :
     (affineExtBasisPresheaf K L n).obj (op (PrincipalOpenIndex.of f)) =
-      affineExtValue K L n f := sorry
+      affineExtValue K L n f := by
+  rfl
 
 /-- The map of the affine-Ext basis presheaf along `D(g) ⊆ D(f)` is the canonical derived
 localization/base-change restriction. -/
@@ -190,7 +193,8 @@ theorem affineExtBasisPresheaf_map {A : Type u} [CommRing A]
     (K L : DerivedCategory (ModuleCat.{u} A)) (n : ℤ)
     {f g : PrincipalOpenIndex A} (i : g ⟶ f) :
     (affineExtBasisPresheaf K L n).map i.op =
-      affineExtRestriction K L n (leOfHom i) := sorry
+      affineExtRestriction K L n (leOfHom i) := by
+  rfl
 
 /-- The presheaf on all opens obtained by right Kan extending localized affine `Ext` from the
 principal-open basis. -/

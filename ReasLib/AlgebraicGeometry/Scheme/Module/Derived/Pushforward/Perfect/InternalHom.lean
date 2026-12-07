@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Perfect.Duality
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.InternalHom.Triangulated
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CohomologyBaseChange.InternalHomPushforward.Flat
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Pushforward.Perfect.Tensor
 
@@ -34,7 +29,6 @@ theorem pushforward_internalHom_isPerfect
     [KFlat.HomotopyTensorDescends X.toRingedSpace]
     [KFlat.TensorDescends X.toRingedSpace]
     [KFlat.IsLocalization X.toRingedSpace]
-    [MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)]
     (E : RingedSpace.ModuleDerived X.toRingedSpace)
     (hE : RingedSpace.ModuleDerived.IsPerfect E)
     (G : CochainComplex X.Modules ℤ)
@@ -45,7 +39,8 @@ theorem pushforward_internalHom_isPerfect
       (RingedSpace.ModuleDerived.cohomologySheaf (DerivedCategory.Q.obj G) i)] :
     RingedSpace.ModuleDerived.IsPerfect
       ((RingedSpace.moduleDerivedPushforward f.toShHom).obj
-        (E ⟹ DerivedCategory.Q.obj G)) := sorry
+        ((RingedSpace.ModuleDerived.InternalHom.targetFunctor X.toRingedSpace E).obj
+          (DerivedCategory.Q.obj G))) := sorry
 
 /-- If `f : X ⟶ S` is of finite presentation, `E` is perfect, and `G` is a bounded
 complex whose terms are finitely presented, flat over `S`, and have proper support over `S`,

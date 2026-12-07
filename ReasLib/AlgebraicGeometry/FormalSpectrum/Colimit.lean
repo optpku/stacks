@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -21,6 +15,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import ReasLib.AlgebraicGeometry.FormalSpectrum.WeakIdeal
 public import ReasLib.AlgebraicGeometry.FormalSpectrum.QuotientDiagram
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Thickening
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Fppf.Sheafification
 
 /-!
 # Formal spectra as colimits of affine thickenings
@@ -42,8 +37,7 @@ namespace AlgebraicGeometry.AffineFormalAlgebraicSpace
 /-- The formal spectrum is the fppf-sheaf colimit of the weak-ideal quotient spectra. -/
 def spf (A : Type u) [CommRing A] [TopologicalSpace A]
     [TopologicalRing.IsWeaklyAdmissibleRing A] {S : Scheme.{u}}
-    (structureHom : Spec (.of A) ⟶ S)
-    [HasWeakSheafify (Scheme.fppfTopology.over S) (Type u)] :
+    (structureHom : Spec (.of A) ⟶ S) :
     Sheaf (Scheme.fppfTopology.over S) (Type u) :=
   colimit (thickenings A structureHom ⋙ yoneda ⋙
     presheafToSheaf (Scheme.fppfTopology.over S) (Type u))
@@ -51,8 +45,7 @@ def spf (A : Type u) [CommRing A] [TopologicalSpace A]
 /-- The formal spectrum equals the sheaf colimit of its quotient-stage diagram. -/
 theorem spf_eq (A : Type u) [CommRing A] [TopologicalSpace A]
     [TopologicalRing.IsWeaklyAdmissibleRing A] {S : Scheme.{u}}
-    (structureHom : Spec (.of A) ⟶ S)
-    [HasWeakSheafify (Scheme.fppfTopology.over S) (Type u)] :
+    (structureHom : Spec (.of A) ⟶ S) :
     spf A structureHom =
       colimit (thickenings A structureHom ⋙ yoneda ⋙
         presheafToSheaf (Scheme.fppfTopology.over S) (Type u)) := sorry
@@ -61,7 +54,6 @@ theorem spf_eq (A : Type u) [CommRing A] [TopologicalSpace A]
 def spfι (A : Type u) [CommRing A] [TopologicalSpace A]
     [TopologicalRing.IsWeaklyAdmissibleRing A] {S : Scheme.{u}}
     (structureHom : Spec (.of A) ⟶ S)
-    [HasWeakSheafify (Scheme.fppfTopology.over S) (Type u)]
     (I : WeakIdealOfDefinition A) :
     (presheafToSheaf (Scheme.fppfTopology.over S) (Type u)).obj
         (yoneda.obj (stage A structureHom I)) ⟶ spf A structureHom :=
@@ -71,8 +63,7 @@ def spfι (A : Type u) [CommRing A] [TopologicalSpace A]
 /-- The quotient-spectrum map to the formal spectrum is the corresponding colimit leg. -/
 theorem spfι_eq (A : Type u) [CommRing A] [TopologicalSpace A]
     [TopologicalRing.IsWeaklyAdmissibleRing A] {S : Scheme.{u}}
-    (structureHom : Spec (.of A) ⟶ S)
-    [HasWeakSheafify (Scheme.fppfTopology.over S) (Type u)] (I : WeakIdealOfDefinition A) :
+    (structureHom : Spec (.of A) ⟶ S) (I : WeakIdealOfDefinition A) :
     spfι A structureHom I =
       colimit.ι (thickenings A structureHom ⋙ yoneda ⋙
         presheafToSheaf (Scheme.fppfTopology.over S) (Type u)) I := sorry
@@ -80,8 +71,7 @@ theorem spfι_eq (A : Type u) [CommRing A] [TopologicalSpace A]
 /-- The formal spectrum is isomorphic to the sheafification of its presheaf colimit. -/
 def spf_iso_sheafify_presheafColimit (A : Type u) [CommRing A] [TopologicalSpace A]
     [TopologicalRing.IsWeaklyAdmissibleRing A] {S : Scheme.{u}}
-    (structureHom : Spec (.of A) ⟶ S)
-    [HasWeakSheafify (Scheme.fppfTopology.over S) (Type u)] :
+    (structureHom : Spec (.of A) ⟶ S) :
     spf A structureHom ≅
       (presheafToSheaf (Scheme.fppfTopology.over S) (Type u)).obj
         (colimit (thickenings A structureHom ⋙ yoneda)) :=
@@ -92,8 +82,7 @@ def spf_iso_sheafify_presheafColimit (A : Type u) [CommRing A] [TopologicalSpace
 representable onto it and from another onto the first map's self-pullback. -/
 theorem spf_existsPresentation (A : Type u) [CommRing A] [TopologicalSpace A]
     [TopologicalRing.IsWeaklyAdmissibleRing A] {S : Scheme.{u}}
-    (structureHom : Spec (.of A) ⟶ S)
-    [HasWeakSheafify (Scheme.fppfTopology.over S) (Type u)] :
+    (structureHom : Spec (.of A) ⟶ S) :
     ∃ (U R : Over S)
       (π : (presheafToSheaf (Scheme.fppfTopology.over S) (Type u)).obj (yoneda.obj U) ⟶
         spf A structureHom)

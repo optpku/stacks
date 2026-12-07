@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Curve.Vanishing
@@ -12,6 +6,10 @@ import StacksCheckRecall
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 open AlgebraicGeometry.Scheme.Etale
 open CategoryTheory.Sheaf
+
+-- Match the Abelian parent structures used by the upstream cohomology declarations.
+attribute [local instance 1001] CategoryTheory.Abelian.toPreadditive
+  CategoryTheory.Preadditive.preadditiveHasZeroMorphisms
 
 universe u
 

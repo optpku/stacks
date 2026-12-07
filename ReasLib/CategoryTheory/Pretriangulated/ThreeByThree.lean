@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Triangulated
@@ -391,12 +385,78 @@ theorem middleToRight_hom₃ (E : ThreeByThree sq) :
 three-by-three extension. -/
 @[stacks 05R0]
 theorem nonempty_of_commSq [IsTriangulated C] (sq : CommSq f u v f') :
-    Nonempty (ThreeByThree sq) := sorry
+    Nonempty (ThreeByThree sq) := by
+  obtain ⟨Z, g, h, hTop⟩ := distinguished_cocone_triangle f
+  obtain ⟨Z', g', h', hMiddle⟩ := distinguished_cocone_triangle f'
+  obtain ⟨X'', j, k, hLeft⟩ := distinguished_cocone_triangle u
+  obtain ⟨Y'', l, m, hCenter⟩ := distinguished_cocone_triangle v
+  obtain ⟨A, p, q, hDiagonal⟩ := distinguished_cocone_triangle (f ≫ v)
+  -- The two factorizations of the diagonal give compatible comparisons with its cone.
+  obtain ⟨o₁⟩ := IsTriangulated.octahedron_axiom
+    (show f ≫ v = f ≫ v from rfl) hTop hCenter hDiagonal
+  obtain ⟨o₂⟩ := IsTriangulated.octahedron_axiom sq.w.symm hLeft hMiddle hDiagonal
+  obtain ⟨Z'', n, s, hBottom⟩ := distinguished_cocone_triangle (o₂.m₁ ≫ o₁.m₃)
+  -- A third octahedron supplies the right column, with its required rotation sign.
+  have hRotated : Triangle.mk o₁.m₃ (m ≫ g⟦(1 : ℤ)⟧') (-o₁.m₁⟦(1 : ℤ)⟧') ∈
+      distTriang C := rot_of_distTriang _ o₁.mem
+  obtain ⟨o₃⟩ := IsTriangulated.octahedron_axiom
+    (show o₂.m₁ ≫ o₁.m₃ = o₂.m₁ ≫ o₁.m₃ from rfl) o₂.mem hRotated hBottom
+  refine ⟨⟨{
+    topRight := Z
+    middleRight := Z'
+    bottomLeft := X''
+    bottomMiddle := Y''
+    bottomRight := Z''
+    top₂ := g
+    top₃ := h
+    middle₂ := g'
+    middle₃ := h'
+    left₂ := j
+    left₃ := k
+    center₂ := l
+    center₃ := m
+    right₁ := o₁.m₁ ≫ o₂.m₃
+    right₂ := o₃.m₁
+    right₃ := o₃.m₃
+    bottom₁ := o₂.m₁ ≫ o₁.m₃
+    bottom₂ := n
+    bottom₃ := s }, ?_⟩⟩
+  refine ⟨hTop, hMiddle, hLeft, hCenter, ?_, ?_, ?_, ?_, hBottom, ?_, ?_, ?_, ?_, ?_⟩
+  · change g ≫ (o₁.m₁ ≫ o₂.m₃) = v ≫ g'
+    rw [← Category.assoc, o₁.comm₁, Category.assoc, o₂.comm₃]
+  · change h ≫ u⟦(1 : ℤ)⟧' = (o₁.m₁ ≫ o₂.m₃) ≫ h'
+    rw [Category.assoc, ← o₂.comm₄, ← Category.assoc, o₁.comm₂]
+  · change j ≫ (o₂.m₁ ≫ o₁.m₃) = f' ≫ l
+    rw [← Category.assoc, o₂.comm₁, Category.assoc, o₁.comm₃]
+  · change k ≫ f⟦(1 : ℤ)⟧' = (o₂.m₁ ≫ o₁.m₃) ≫ m
+    rw [Category.assoc, ← o₁.comm₄, ← Category.assoc, o₂.comm₂]
+  · change Triangle.mk (o₁.m₁ ≫ o₂.m₃) o₃.m₁ o₃.m₃ ∈ distTriang C
+    apply (rotate_distinguished_triangle _).mpr
+    change Triangle.mk o₃.m₁ o₃.m₃ (-((o₁.m₁ ≫ o₂.m₃)⟦(1 : ℤ)⟧')) ∈ distTriang C
+    rw [Functor.map_comp, ← Preadditive.neg_comp]
+    exact o₃.mem
+  · refine ⟨?_⟩
+    change g' ≫ o₃.m₁ = l ≫ n
+    calc
+      g' ≫ o₃.m₁ = (p ≫ o₂.m₃) ≫ o₃.m₁ :=
+        congrArg (fun a => a ≫ o₃.m₁) o₂.comm₃.symm
+      _ = p ≫ o₁.m₃ ≫ n := by rw [Category.assoc, o₃.comm₁]
+      _ = l ≫ n := by rw [← Category.assoc, o₁.comm₃]
+  · exact ⟨o₃.comm₂.symm⟩
+  · exact ⟨o₃.comm₃⟩
+  · change s ≫ k⟦(1 : ℤ)⟧' = -(o₃.m₃ ≫ h⟦(1 : ℤ)⟧')
+    calc
+      s ≫ k⟦(1 : ℤ)⟧' = (s ≫ o₂.m₁⟦(1 : ℤ)⟧') ≫ q⟦(1 : ℤ)⟧' := by
+        rw [Category.assoc, ← Functor.map_comp, o₂.comm₂]
+      _ = (o₃.m₃ ≫ (-o₁.m₁⟦(1 : ℤ)⟧')) ≫ q⟦(1 : ℤ)⟧' := by rw [o₃.comm₄]
+      _ = -(o₃.m₃ ≫ h⟦(1 : ℤ)⟧') := by
+        rw [Preadditive.comp_neg, Preadditive.neg_comp, Category.assoc,
+          ← Functor.map_comp, o₁.comm₂]
 
 /-- Stacks 05R0: equation form of `nonempty_of_commSq`. -/
 @[stacks 05R0]
 theorem nonempty_of_comm [IsTriangulated C] (comm : f ≫ v = u ≫ f') :
-    Nonempty (ThreeByThree (CommSq.mk comm)) := sorry
+    Nonempty (ThreeByThree (CommSq.mk comm)) := nonempty_of_commSq (CommSq.mk comm)
 
 end ThreeByThree
 

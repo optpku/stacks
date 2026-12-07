@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Equivalence
@@ -56,7 +50,21 @@ theorem comparison.unitIso.app.naturality
     {U : C} {P Q : Functor.Fiber (PseudoPullback F G).p U} (φ : P ⟶ Q) :
     φ ≫ (comparison.unitIso.app F G Q).hom =
       (comparison.unitIso.app F G P).hom ≫
-        (Fiber.comparison F G U ⋙ comparisonInverse F G U).map φ := sorry
+        (Fiber.comparison F G U ⋙ comparisonInverse F G U).map φ := by
+  rcases P with ⟨⟨U, P⟩, rfl⟩
+  rcases Q with ⟨⟨V, Q⟩, hQ⟩
+  change V = U at hQ
+  subst V
+  change φ ≫ 𝟙 _ = 𝟙 _ ≫ _
+  rw [Category.comp_id, Category.id_comp]
+  apply Functor.Fiber.hom_ext
+  apply PseudoPullback.hom_ext
+  · change PseudoPullback.fstMap φ.1 =
+      𝟙 _ ≫ PseudoPullback.fstMap φ.1 ≫ 𝟙 _
+    simp
+  · change PseudoPullback.sndMap φ.1 =
+      𝟙 _ ≫ PseudoPullback.sndMap φ.1 ≫ 𝟙 _
+    simp
 
 /-- The unit from the identity on the actual fibre to comparison followed by its explicit
 inverse. -/
@@ -73,26 +81,30 @@ reconstructed endpoint. -/
 theorem comparison.unitIso.app.hom.fiberInclusion
     {U : C} (P : Functor.Fiber (PseudoPullback F G).p U) :
     HEq (Functor.Fiber.fiberInclusion.map (comparison.unitIso.app F G P).hom)
-      (𝟙 P.1) := sorry
+      (𝟙 P.1) := by
+  rcases P with ⟨P, rfl⟩
+  rfl
 
 /-- Forgetting an inverse unit component gives the total identity morphism, up to its
 reconstructed endpoint. -/
 theorem comparison.unitIso.app.inv.fiberInclusion
     {U : C} (P : Functor.Fiber (PseudoPullback F G).p U) :
     HEq (Functor.Fiber.fiberInclusion.map (comparison.unitIso.app F G P).inv)
-      (𝟙 P.1) := sorry
+      (𝟙 P.1) := by
+  rcases P with ⟨P, rfl⟩
+  rfl
 
 /-- The forward component of the packaged unit is its explicit objectwise component. -/
 @[simp]
 theorem comparison.unitIso.hom.app
     {U : C} (P : Functor.Fiber (PseudoPullback F G).p U) :
-    (comparison.unitIso F G U).hom.app P = (comparison.unitIso.app F G P).hom := sorry
+    (comparison.unitIso F G U).hom.app P = (comparison.unitIso.app F G P).hom := rfl
 
 /-- The inverse component of the packaged unit is its explicit objectwise component. -/
 @[simp]
 theorem comparison.unitIso.inv.app
     {U : C} (P : Functor.Fiber (PseudoPullback F G).p U) :
-    (comparison.unitIso F G U).inv.app P = (comparison.unitIso.app F G P).inv := sorry
+    (comparison.unitIso F G U).inv.app P = (comparison.unitIso.app F G P).inv := rfl
 
 /-- The objectwise counit of the fibre comparison equivalence. -/
 def comparison.counitIso.app
@@ -105,7 +117,16 @@ theorem comparison.counitIso.app.naturality
     {U : C} {P Q : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)} (φ : P ⟶ Q) :
     (comparisonInverse F G U ⋙ Fiber.comparison F G U).map φ ≫
         (comparison.counitIso.app F G Q).hom =
-      (comparison.counitIso.app F G P).hom ≫ φ := sorry
+      (comparison.counitIso.app F G P).hom ≫ φ := by
+  change _ ≫ 𝟙 Q = 𝟙 P ≫ φ
+  rw [Category.comp_id, Category.id_comp]
+  apply CategoricalPullback.hom_ext
+  · apply Subtype.ext
+    change 𝟙 _ ≫ φ.fst.1 ≫ 𝟙 _ = φ.fst.1
+    simp
+  · apply Subtype.ext
+    change 𝟙 _ ≫ φ.snd.1 ≫ 𝟙 _ = φ.snd.1
+    simp
 
 /-- The counit from the explicit inverse followed by the fibre comparison to the identity on
 the categorical-pullback model. -/
@@ -121,27 +142,27 @@ def comparison.counitIso (U : C) :
 @[simp]
 theorem comparison.counitIso.app.hom
     {U : C} (P : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)) :
-    (comparison.counitIso.app F G P).hom = 𝟙 P := sorry
+    (comparison.counitIso.app F G P).hom = 𝟙 P := rfl
 
 /-- The inverse objectwise counit component is the identity morphism. -/
 @[simp]
 theorem comparison.counitIso.app.inv
     {U : C} (P : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)) :
-    (comparison.counitIso.app F G P).inv = 𝟙 P := sorry
+    (comparison.counitIso.app F G P).inv = 𝟙 P := rfl
 
 /-- The forward component of the packaged counit is its explicit objectwise component. -/
 @[simp]
 theorem comparison.counitIso.hom.app
     {U : C} (P : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)) :
     (comparison.counitIso F G U).hom.app P =
-      (comparison.counitIso.app F G P).hom := sorry
+      (comparison.counitIso.app F G P).hom := rfl
 
 /-- The inverse component of the packaged counit is its explicit objectwise component. -/
 @[simp]
 theorem comparison.counitIso.inv.app
     {U : C} (P : (F.fiberFunctor U) ⊡ (G.fiberFunctor U)) :
     (comparison.counitIso F G U).inv.app P =
-      (comparison.counitIso.app F G P).inv := sorry
+      (comparison.counitIso.app F G P).inv := rfl
 
 /-- Explicit quasi-inverse data for the canonical comparison from the actual pseudo-pullback
 fibre to its categorical-pullback model. -/
@@ -154,13 +175,15 @@ noncomputable def comparison.quasiInverse (U : C) :
 
 /-- The canonical fibre comparison is an equivalence. -/
 instance comparison.isEquivalence {U : C} :
-    (Fiber.comparison F G U).IsEquivalence := sorry
+    (Fiber.comparison F G U).IsEquivalence := by
+  exact (comparison.quasiInverse F G U).isEquivalence
 /- Proof strategy: apply `Functor.QuasiInverse.isEquivalence` to
 `comparison.quasiInverse F G U`. -/
 
 /-- The explicit inverse fibre comparison is an equivalence. -/
 instance comparisonInverse.isEquivalence {U : C} :
-    (comparisonInverse F G U).IsEquivalence := sorry
+    (comparisonInverse F G U).IsEquivalence := by
+  exact (comparison.quasiInverse F G U).symm.isEquivalence
 /- Proof strategy: apply `Functor.QuasiInverse.isEquivalence` to
 `(comparison.quasiInverse F G U).symm`. -/
 

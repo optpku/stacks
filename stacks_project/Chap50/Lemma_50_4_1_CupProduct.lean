@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.CupProduct
@@ -41,10 +35,6 @@ sections object from their reusable mathematical owner. -/
 /- The compatibility surface retains the complete type of the degreewise cup product. -/
 #check (cohomologyCupProduct :
   (p : X ⟶ S) →
-  [MonoidalCategory (coefficientDerived p)] →
-  [(DerivedCategory.Qh : HomotopyCategory (coefficientModules p) (up ℤ) ⥤
-    coefficientDerived p).Monoidal] →
-  [(globalDerivedFunctor p).LaxMonoidal] →
   (i j : ℤ) →
     cohomology p i ⊗ cohomology p j ⟶ cohomology p (i + j))
 

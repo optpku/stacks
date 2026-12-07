@@ -1,18 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.EffectiveCartier.IdealSheaf
-public import ReasLib.AlgebraicGeometry.Scheme.Divisor.Picard
-public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Proper
-public import ReasLib.AlgebraicGeometry.Scheme.OverField.Sections
-public import ReasLib.AlgebraicGeometry.Scheme.Variety.Curve
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Picard
 
 @[expose] public section
 
@@ -55,29 +44,15 @@ theorem linearlyEquivalent_trans (X : Scheme.{u}) (D E F : X.IdealSheafData)
     [IsEffectiveCartierDivisor F.subschemeι] :
     linearlyEquivalent X D E → linearlyEquivalent X E F → linearlyEquivalent X D F := sorry
 
-/-- On a smooth projective curve, linear equivalence is equality of the associated Picard classes. -/
+/-- On any scheme, linear equivalence of effective Cartier divisors is equality of their
+associated Picard classes. -/
 theorem linearlyEquivalent_iff_picardClass_eq
-    {k : Type u} [Field k] [IsAlgClosed k]
-    (X : SchemeOverField k) [AlgebraicGeometry.Curve X] [Smooth X.hom] [Projective X.hom]
-    (D E : X.left.IdealSheafData)
+    (X : Scheme.{u}) (D E : X.IdealSheafData)
     [IsEffectiveCartierDivisor D.subschemeι]
     [IsEffectiveCartierDivisor E.subschemeι] :
-    linearlyEquivalent X.left D E ↔
+    linearlyEquivalent X D E ↔
       Scheme.Modules.picardClass D.associatedSheaf =
-        Scheme.Modules.picardClass E.associatedSheaf := sorry
-
-/-- On a smooth projective curve, linear equivalence is equality of the associated Weil divisor
-class-group images. -/
-theorem linearlyEquivalent_iff_weilDivisorClass_eq
-    {k : Type u} [Field k] [IsAlgClosed k]
-    (X : SchemeOverField k) [AlgebraicGeometry.Curve X] [Smooth X.hom] [Projective X.hom]
-    (D E : X.left.IdealSheafData)
-    [IsEffectiveCartierDivisor D.subschemeι]
-    [IsEffectiveCartierDivisor E.subschemeι] :
-    let toCl := @Scheme.picardToWeilDivisorClassGroup X.left
-      (LocallyOfFiniteType.isLocallyNoetherian X.hom) inferInstance
-    linearlyEquivalent X.left D E ↔
-      toCl (Scheme.Modules.picardClass D.associatedSheaf) =
-        toCl (Scheme.Modules.picardClass E.associatedSheaf) := sorry
+        Scheme.Modules.picardClass E.associatedSheaf :=
+  (Scheme.PicardGroup.picardClass_eq_iff D.associatedSheaf E.associatedSheaf).symm
 
 end AlgebraicGeometry.Scheme.IdealSheafData

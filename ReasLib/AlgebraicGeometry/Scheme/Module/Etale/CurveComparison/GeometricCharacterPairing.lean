@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.GeometricCharacterEndpoint
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
@@ -54,13 +48,29 @@ def ordinaryHomologyIso (i : ℤ) :
 
 /-- The quotient from cycles to the actual cohomology of discrete modules is surjective. -/
 theorem ordinary_cycles_surjective (i : ℤ) :
-    Function.Surjective ((finiteComplex R X η hR M).homologyπ i).hom.hom.hom := by sorry
+    Function.Surjective ((finiteComplex R X η hR M).homologyπ i).hom.hom.hom := by
+  letI := ObjectProperty.preservesEpimorphisms_ι_of_isNormalMonoCategory
+    (openStabilizer Rᵐᵒᵖ Gal(AlgebraicClosure k/k))
+  letI := NormalMonoCategory.preservesEpimorphisms_of_preservesCokernels
+    (Action.forget (ModuleCat.{u + 1} Rᵐᵒᵖ) Gal(AlgebraicClosure k/k))
+  apply (ModuleCat.epi_iff_surjective _).mp
+  exact inferInstanceAs (Epi
+    (((openStabilizer Rᵐᵒᵖ Gal(AlgebraicClosure k/k)).ι ⋙
+      Action.forget (ModuleCat.{u + 1} Rᵐᵒᵖ) Gal(AlgebraicClosure k/k)).map
+        ((finiteComplex R X η hR M).homologyπ i)))
 
 /-- Choose representatives only through the actual surjective cycles quotient. -/
 def ordinaryCycle (i : ℤ) (y : ((ordinaryComplex R X η M).homology i).obj.V) :
     ((finiteComplex R X η hR M).cycles i).obj.V :=
   Function.surjInv (ordinary_cycles_surjective R X η hR M i)
     ((ordinaryHomologyIso R X η hR M i).inv.hom.hom.hom y)
+
+/-- The chosen cycle has exactly the class transported by the specified comparison. -/
+theorem ordinaryCycle_spec (i : ℤ) (y : ((ordinaryComplex R X η M).homology i).obj.V) :
+    ((finiteComplex R X η hR M).homologyπ i).hom.hom.hom
+      (ordinaryCycle R X η hR M i y) =
+        (ordinaryHomologyIso R X η hR M i).inv.hom.hom.hom y :=
+  Function.surjInv_eq _ _
 
 /-- The completed coefficient category has the usual surjective cycles quotient. -/
 theorem character_cycles_surjective (i : ℤ) :
@@ -70,6 +80,12 @@ theorem character_cycles_surjective (i : ℤ) :
 def characterCycle (i : ℤ) (x : (characterComplex R X η hR M).homology i) :
     (characterComplex R X η hR M).cycles i :=
   Function.surjInv (character_cycles_surjective R X η hR M i) x
+
+/-- The chosen character cycle represents the supplied homology class. -/
+theorem characterCycle_spec (i : ℤ) (x : (characterComplex R X η hR M).homology i) :
+    ((characterComplex R X η hR M).homologyπ i).hom
+      (characterCycle R X η hR M i x) = x :=
+  Function.surjInv_eq _ _
 
 /-- Evaluation of actual cycle representatives. Changing either representative
 changes the value by zero, since the opposite representative is a cycle.

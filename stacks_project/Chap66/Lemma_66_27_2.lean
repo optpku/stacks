@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.SmallRelocalization
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.Reconstruction
 import StacksCheckRecall
 
 @[expose] public section
@@ -25,3 +19,13 @@ is two-isomorphic to localization at the sheaf parameter of the commutative squa
       ((ringedSite Y).localization (smallEtaleSite.mk q)) _ _
       (etaleRelocalizeConjugateScheme p g q)
       (Relocalization.parameterRingedHom p g f q hcomm))
+
+-- The explicit parameter square and its mate under the specified Over adjunctions.
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.localSliceRestrictionMap
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.localSliceRestrictionMate
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.localSliceRestrictionMate_eq
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.localSliceRestrictionMate_app
+-- Full comparisons at both parameters occur in these pasting identities.
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineSliceRestrictionMap_pasting
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineSliceRestrictionIso_pasting
+#check @AlgebraicGeometry.AlgebraicSpace.EtaleReconstruction.affineSliceRestrictionMap_representable

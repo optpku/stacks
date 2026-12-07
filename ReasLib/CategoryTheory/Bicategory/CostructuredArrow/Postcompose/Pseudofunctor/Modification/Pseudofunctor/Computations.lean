@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.CostructuredArrow.Postcompose.Pseudofunctor.Modification.Pseudofunctor
@@ -45,7 +39,7 @@ underlying target `1`-morphism. -/
 theorem obj
     (K : Pseudofunctor A C) (f : (X ⟶ Y)ᵒᵖ) :
     (postcompose.pseudofunctor K X Y).obj (LocallyDiscrete.mk f) =
-      postcompose K f.unop := sorry
+      postcompose K f.unop := rfl
 
 /-- The morphism action of target-hom postcomposition is the contravariant
 strong transformation induced by the underlying target `2`-morphism. -/
@@ -53,7 +47,7 @@ strong transformation induced by the underlying target `2`-morphism. -/
 theorem map
     (K : Pseudofunctor A C) {f g : (X ⟶ Y)ᵒᵖ} (η : f ⟶ g) :
     (postcompose.pseudofunctor K X Y).map η.toLoc =
-      postcompose.cellStrongTrans K η.unop := sorry
+      postcompose.cellStrongTrans K η.unop := rfl
 
 /-- The identity comparison of target-hom postcomposition is the explicit
 target-cell identity comparison. -/
@@ -62,7 +56,7 @@ theorem mapId
     (K : Pseudofunctor A C) (f : (X ⟶ Y)ᵒᵖ) :
     (postcompose.pseudofunctor K X Y).mapId
         (LocallyDiscrete.mk f) =
-      postcompose.cellMapId K f.unop := sorry
+      postcompose.cellMapId K f.unop := rfl
 
 /-- The composition comparison of target-hom postcomposition is the explicit
 target-cell comparison with the two underlying cells in reversed order. -/
@@ -71,7 +65,7 @@ theorem mapComp
     (K : Pseudofunctor A C) {f g h : (X ⟶ Y)ᵒᵖ}
     (η : f ⟶ g) (θ : g ⟶ h) :
     (postcompose.pseudofunctor K X Y).mapComp η.toLoc θ.toLoc =
-      postcompose.cellMapComp K θ.unop η.unop := sorry
+      postcompose.cellMapComp K θ.unop η.unop := rfl
 
 /-! Base-facing computation formulas for the opposite locally discrete domain. -/
 
@@ -83,14 +77,14 @@ its opposite object. -/
 theorem obj
     (K : Pseudofunctor A C) (f : X ⟶ Y) :
     (postcompose.pseudofunctor K X Y).obj (LocallyDiscrete.mk f.op) =
-      postcompose K f := sorry
+      postcompose K f := rfl
 
 /-- The morphism action, written for an underlying target `2`-morphism. -/
 @[simp]
 theorem map
     (K : Pseudofunctor A C) {f g : X ⟶ Y} (η : f ⟶ g) :
     (postcompose.pseudofunctor K X Y).map η.op.toLoc =
-      postcompose.cellStrongTrans K η := sorry
+      postcompose.cellStrongTrans K η := rfl
 
 /-- The component of the base-facing target-cell action is the explicit
 contravariant costructured-arrow component. -/
@@ -98,7 +92,7 @@ contravariant costructured-arrow component. -/
 theorem map.app
     {f g : X ⟶ Y} (η : f ⟶ g) (S : ColaxCostructuredArrow K X) :
     ((postcompose.pseudofunctor K X Y).map η.op.toLoc).app S =
-      postcompose.cellComponent η S := sorry
+      postcompose.cellComponent η S := rfl
 
 /-- The strong naturality of the base-facing target-cell action is the
 explicit costructured-arrow naturality isomorphism. -/
@@ -107,7 +101,7 @@ theorem map.naturality
     {f g : X ⟶ Y} (η : f ⟶ g)
     {S T : ColaxCostructuredArrow K X} (u : S ⟶ T) :
     ((postcompose.pseudofunctor K X Y).map η.op.toLoc).naturality u =
-      postcompose.cellNaturality η u := sorry
+      postcompose.cellNaturality η u := rfl
 
 /-- The base-facing identity comparison is the explicit target-cell identity
 comparison. -/
@@ -115,7 +109,7 @@ comparison. -/
 theorem mapId
     (K : Pseudofunctor A C) (f : X ⟶ Y) :
     (postcompose.pseudofunctor K X Y).mapIdOp f =
-      postcompose.cellMapId K f := sorry
+      postcompose.cellMapId K f := rfl
 
 /-- The base-facing composition comparison is the explicit comparison for the
 reversed target-cell action. -/
@@ -124,7 +118,7 @@ theorem mapComp
     (K : Pseudofunctor A C) {f g h : X ⟶ Y}
     (η : f ⟶ g) (θ : g ⟶ h) :
     (postcompose.pseudofunctor K X Y).mapCompOp θ η =
-      postcompose.cellMapComp K η θ := sorry
+      postcompose.cellMapComp K η θ := rfl
 
 /-! Component and source-cell formulas for the base-facing comparisons. -/
 
@@ -134,7 +128,7 @@ explicit target-cell identity component. -/
 theorem mapId.hom.app
     (f : X ⟶ Y) (S : ColaxCostructuredArrow K X) :
     ((postcompose.pseudofunctor K X Y).mapIdOp f).hom.as.app S =
-      (postcompose.cellMapId.app f S).hom := sorry
+      (postcompose.cellMapId.app f S).hom := rfl
 
 /-- The inverse component of the base-facing identity comparison is the
 inverse explicit target-cell identity component. -/
@@ -142,7 +136,7 @@ inverse explicit target-cell identity component. -/
 theorem mapId.inv.app
     (f : X ⟶ Y) (S : ColaxCostructuredArrow K X) :
     ((postcompose.pseudofunctor K X Y).mapIdOp f).inv.as.app S =
-      (postcompose.cellMapId.app f S).inv := sorry
+      (postcompose.cellMapId.app f S).inv := rfl
 
 /-- The source cell of a forward base-facing identity-comparison component is
 the identity `2`-morphism. -/
@@ -151,7 +145,7 @@ theorem mapId.hom.app.map₂
     (f : X ⟶ Y) (S : ColaxCostructuredArrow K X) :
     ColaxCostructuredArrow.map₂ (K := K) (X := Y)
         (((postcompose.pseudofunctor K X Y).mapIdOp f).hom.as.app S) =
-      𝟙 (𝟙 S.left) := sorry
+      𝟙 (𝟙 S.left) := rfl
 
 /-- The source cell of an inverse base-facing identity-comparison component is
 the identity `2`-morphism. -/
@@ -160,7 +154,7 @@ theorem mapId.inv.app.map₂
     (f : X ⟶ Y) (S : ColaxCostructuredArrow K X) :
     ColaxCostructuredArrow.map₂ (K := K) (X := Y)
         (((postcompose.pseudofunctor K X Y).mapIdOp f).inv.as.app S) =
-      𝟙 (𝟙 S.left) := sorry
+      𝟙 (𝟙 S.left) := rfl
 
 /-- The forward component of the base-facing composition comparison is the
 explicit target-cell composition component. -/
@@ -169,7 +163,7 @@ theorem mapComp.hom.app
     {f g h : X ⟶ Y} (η : f ⟶ g) (θ : g ⟶ h)
     (S : ColaxCostructuredArrow K X) :
     ((postcompose.pseudofunctor K X Y).mapCompOp θ η).hom.as.app S =
-      (postcompose.cellMapComp.app η θ S).hom := sorry
+      (postcompose.cellMapComp.app η θ S).hom := rfl
 
 /-- The inverse component of the base-facing composition comparison is the
 inverse explicit target-cell composition component. -/
@@ -178,7 +172,7 @@ theorem mapComp.inv.app
     {f g h : X ⟶ Y} (η : f ⟶ g) (θ : g ⟶ h)
     (S : ColaxCostructuredArrow K X) :
     ((postcompose.pseudofunctor K X Y).mapCompOp θ η).inv.as.app S =
-      (postcompose.cellMapComp.app η θ S).inv := sorry
+      (postcompose.cellMapComp.app η θ S).inv := rfl
 
 /-- The source cell of a forward base-facing composition-comparison component
 is the inverse right-unitor cell on the unchanged source map. -/
@@ -188,7 +182,7 @@ theorem mapComp.hom.app.map₂
     (S : ColaxCostructuredArrow K X) :
     ColaxCostructuredArrow.map₂ (K := K) (X := Y)
         (((postcompose.pseudofunctor K X Y).mapCompOp θ η).hom.as.app S) =
-      (ρ_ (𝟙 S.left)).inv := sorry
+      (ρ_ (𝟙 S.left)).inv := rfl
 
 /-- The source cell of an inverse base-facing composition-comparison component
 is the right-unitor cell inverse to the chosen forward source comparison. -/
@@ -198,7 +192,7 @@ theorem mapComp.inv.app.map₂
     (S : ColaxCostructuredArrow K X) :
     ColaxCostructuredArrow.map₂ (K := K) (X := Y)
         (((postcompose.pseudofunctor K X Y).mapCompOp θ η).inv.as.app S) =
-      (ρ_ (𝟙 S.left)).hom := sorry
+      (ρ_ (𝟙 S.left)).hom := rfl
 
 end base
 

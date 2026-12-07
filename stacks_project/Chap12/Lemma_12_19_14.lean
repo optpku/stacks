@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict.Homology
@@ -25,12 +19,12 @@ universe u v
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
-open FilteredObject
+open DecreasingFilteredObject
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable {A B D : FilteredObject C}
+variable {A B D : DecreasingFilteredObject C}
 
 /- Lemma 12.19.14 [0128]: for a complex `A ⟶ B ⟶ D` of filtered objects with strict
 differentials, `gr^p (ker β / im α)` is canonically the homology of the graded complex. -/
@@ -38,8 +32,8 @@ differentials, `gr^p (ker β / im α)` is canonically the homology of the graded
 #check (Graded.ShortComplex.Homology.iso :
   (f : A ⟶ B) → (g : B ⟶ D) → (hfg : f ≫ g = 0) →
     Strict f → Strict g → (p : ℤ) →
-      (FilteredObject.Subobject.Subquotient.object B
+      (DecreasingFilteredObject.Subobject.Subquotient.object B
         (image_le_kernel f.hom g.hom (hom_comp_eq_zero f g hfg))).gradedPiece p ≅
         (Graded.ShortComplex.of f g hfg p).homology)
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.SchemePushforward
+public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.GeometricDiagonal
 public import ReasLib.AlgebraicGeometry.Grassmannian.BaseChange
 
 @[expose] public section
@@ -43,10 +37,31 @@ theorem grassmannian_isNonemptyEquidimensional
     T.IsNonemptyEquidimensional G (l * (n - l)) := sorry
 
 /-- The cycle-class map commutes with pushforward along the projection of a
-product with `G(l, n)`. -/
+product with `G(l, n)`. The Chow comparison anchors the supplied pushforward
+to geometric proper pushforward, including its grading. The geometric Cartier,
+blowup and diagonal conditions identify the cycle class and trace normalization
+used in Stacks, Tag 0FIQ; an abstract diagonal relation alone is insufficient. -/
 theorem cycleClass_pushforward_grassmannianProjection
     (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
-      cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation]
+      cyclePullback cyclePushforward pointCycle H Picard)
+    (C : @WeilCohomology.SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+      T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+    (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2)
+    (hCartier : T.HasGeometricCartierFirstChern c1)
+    (hA1 : T.HasGeometricClopenInjectivity)
+    (hA4 : T.HasGeometricCartierVanishing c1)
+    (hA7 : T.HasGeometricBlowupInjectivity)
+    (hC : @WeilCohomology.SchemeChowComparison.RespectsOperations k _ V _
+      T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      C cyclePullback cyclePushforward)
+    (hCgrade : @WeilCohomology.SchemeChowComparison.RespectsGradedPushforward k _ V _
+      T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+      (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      cyclePullback cyclePushforward C)
+    (hCdiagonal : T.HasGeometricDiagonal C)
+    (hpointUnit : T.cycleClass point (1 : CH point) = 1)
     {l n : ℕ} {hl : 0 < l} {hln : l < n}
     (P : Grassmannian.Model.{u} l n hl hln) {G X : V}
     (eG : T.scheme.obj G ≅ Over.mk (Grassmannian.toBase P (Spec (.of k))))
@@ -56,7 +71,9 @@ theorem cycleClass_pushforward_grassmannianProjection
         (T.product_isNonemptyEquidimensional hX
           (T.grassmannian_isNonemptyEquidimensional P eG))
         hX (fst X G) (T.cycleClass (product X G) alpha) := by
-  have hdiagonal : T.HasDiagonalClassRelation := inferInstance
+  letI : T.HasDiagonalClassRelation :=
+    T.hasDiagonalClassRelation_of_geometricDiagonal C c1 hCartier hA1 hA4 hA7
+      hC hCgrade hCdiagonal hpointUnit
   sorry
 
 end WeilCohomology.SchemePreWeilTheory

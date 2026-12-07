@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Over
@@ -45,9 +39,11 @@ variable [HasSheafify (JC.over U) (Type w)]
 variable [∀ P : (Over U)ᵒᵖ ⥤ Type w, (Over.forget U).op.HasLeftKanExtension P]
 variable [∀ P : (Over U)ᵒᵖ ⥤ Type w, (Over.map c).op.HasPointwiseRightKanExtension P]
 
-/-- Localizing a continuous inverse image at `c : U ⟶ u.obj V` commutes with the two slice
-lower-shriek functors. -/
-theorem inverseImageOverPullback :
+/-- Localizing a left exact continuous inverse image at `c : U ⟶ u.obj V` commutes with
+restriction to the two slice sites.  Exactness of the slice inverse image alone does not
+imply this compatibility with the ambient inverse image. -/
+theorem inverseImageOverPullback
+    [PreservesFiniteLimits (u.sheafPullback (Type w) JD JC)] :
     IsIsomorphic
       (u.sheafPullback (Type w) JD JC ⋙ JC.overPullback (Type w) U)
       (JD.overPullback (Type w) V ⋙ (u.localizedMorphismOfTopoi c).inverseImage) := sorry

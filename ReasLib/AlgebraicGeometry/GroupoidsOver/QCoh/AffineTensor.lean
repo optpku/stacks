@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.Associated
@@ -316,13 +310,18 @@ def affineTensorComparison (F : QCoh X ⥤ ModuleCat.{u} B) [F.Braided] [Preserv
   naturality _ _ f := affineTensorComparison_naturality F g f
 
 /-- A right exact symmetric monoidal functor preserving direct sums evaluates
-affine pushforwards by extension of scalars to their evaluated structure algebra. -/
+pushforwards along affine morphisms from affine schemes by extension of scalars
+to their evaluated structure algebra.
+
+The proof of Stacks tag `0GRK` uses that `g` is affine. Over an arbitrary base `S`,
+affineness of the relative diagonal of `X` alone does not imply this, so we require
+affineness of `g` itself. -/
 instance affineTensorFunctor
-    [Affine (diagonal.{u + 1, u, u + 1} X)]
     (F : QCoh X ⥤ ModuleCat.{u} B) [F.Braided]
     [PreservesFiniteColimits F]
     [∀ J : Type u, PreservesColimitsOfShape (Discrete J) F]
     {U : Over S} [IsAffine U.left] (g : GroupoidsOver.slice U ⟶ X)
+    [Groupoids.Hom.Affine g]   -- base-6 repair 2026-11-07 (RL-8062):  now also names GroupoidsOver.Affine (objects)
     [AlgebraicStack.QuasiCompact g] [AlgebraicStack.QuasiSeparated g] :
     IsIso (affineTensorComparison F g) := sorry
 

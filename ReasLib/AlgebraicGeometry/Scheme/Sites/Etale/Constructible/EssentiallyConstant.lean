@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible
@@ -31,19 +25,9 @@ theorem indObject_isEssentiallyConstant
     {I : Type (u + 1)} [SmallCategory I] [IsFiltered I]
     (F : I ⥤ Sheaf X.smallEtaleTopology (Type (u + 1))) [HasColimit F]
     (h_obj : ∀ i,
-      IsConstructibleEtaleSet
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology (Type (u + 1))) ↦
-          IsFiniteLocallyConstant G) (F.obj i))
+      IsConstructibleEtaleSet (F.obj i))
     (h_colim :
-      IsConstructibleEtaleSet
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology (Type (u + 1))) ↦
-          IsFiniteLocallyConstant G) (colimit F)) :
+      IsConstructibleEtaleSet (colimit F)) :
       IsFiltered.IsEssentiallyConstant F ∧
       Nonempty (Ind.yoneda.obj (colimit F) ≅ (Ind.lim I).obj F) := sorry
 
@@ -58,19 +42,9 @@ theorem indObject_isEssentiallyConstant
     {I : Type (u + 1)} [SmallCategory I] [IsFiltered I]
     (F : I ⥤ Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) [HasColimit F]
     (h_obj : ∀ i,
-      IsConstructibleEtaleAddCommGrp
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1}) ↦
-          IsFiniteLocallyConstantAddCommGrp G) (F.obj i))
+      IsConstructibleEtaleAddCommGrp.{u, u + 1} (F.obj i))
     (h_colim :
-      IsConstructibleEtaleAddCommGrp
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1}) ↦
-          IsFiniteLocallyConstantAddCommGrp G) (colimit F)) :
+      IsConstructibleEtaleAddCommGrp.{u, u + 1} (colimit F)) :
       IsFiltered.IsEssentiallyConstant F ∧
       Nonempty (Ind.yoneda.obj (colimit F) ≅ (Ind.lim I).obj F) := sorry
 
@@ -93,19 +67,9 @@ theorem indObject_isEssentiallyConstant
     {I : Type (max (u + 1) w)} [SmallCategory I] [IsFiltered I]
     (F : I ⥤ Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)) [HasColimit F]
     (h_obj : ∀ i,
-      IsConstructibleEtaleModule
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ)) ↦
-          IsFiniteTypeLocallyConstantModule G) (F.obj i))
+      IsConstructibleEtaleModule (F.obj i))
     (h_colim :
-      IsConstructibleEtaleModule
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ)) ↦
-          IsFiniteTypeLocallyConstantModule G) (colimit F)) :
+      IsConstructibleEtaleModule (colimit F)) :
       IsFiltered.IsEssentiallyConstant F ∧
       Nonempty (Ind.yoneda.obj (colimit F) ≅ (Ind.lim I).obj F) := sorry
 

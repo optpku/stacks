@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.SupportedOn.Finiteness
 public import ReasLib.Algebra.Category.ModuleCat.SupportedOn.Annihilator
+public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Intrinsic
 
 @[expose] public section
 
@@ -18,15 +13,13 @@ universe u
 
 namespace CategoryTheory.ModuleCat.SupportedOn
 
-/-- For a finite module over a Noetherian ring admitting a dualizing complex,
+/-- For a finite module over a Noetherian ring admitting an intrinsic dualizing complex,
 cohomology supported on a specialization-stable subset `T` is finite through
 degree `s` exactly when the localized depth-plus-quotient-dimension inequality
 holds along every prime chain from outside `T` into `T`. -/
 theorem cohomology_finite_iff_depth_add_quotientDim
     {A : Type u} [CommRing A] [IsNoetherianRing A]
-    [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex H)
+    (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizing)
     (T : Set (PrimeSpectrum A)) (hT : StableUnderSpecialization T) (s : ℕ)
     (M : Type u) [AddCommGroup M] [Module A M] [Module.Finite A M] :
     (∀ i : ℕ, i ≤ s →

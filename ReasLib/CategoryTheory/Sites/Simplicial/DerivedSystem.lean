@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
@@ -197,7 +191,8 @@ theorem spec (K : DerivedSystem J fInv compIso) :
     ∀ {l m n : SimplexCategory} (ψ : l ⟶ m) (φ : m ⟶ n),
       K.map (ψ ≫ φ) =
         (derivedInverseImageCompIso J fInv ψ φ (compIso ψ φ)).hom.app (K.obj l) ≫
-          (fInv φ).mapDerivedCategory.map (K.map ψ) ≫ K.map φ := sorry
+          (fInv φ).mapDerivedCategory.map (K.map ψ) ≫ K.map φ := by
+  exact K.map_comp
 
 /-- The objects of a system constructed from explicit data are the supplied objects. -/
 theorem of_obj
@@ -210,7 +205,8 @@ theorem of_obj
         (derivedInverseImageCompIso J fInv ψ φ (compIso ψ φ)).hom.app (obj l) ≫
           (fInv φ).mapDerivedCategory.map (map ψ) ≫ map φ)
     (n : SimplexCategory) :
-    (of context obj map map_comp).obj n = obj n := sorry
+    (of context obj map map_comp).obj n = obj n := by
+  rfl
 
 /-- The transitions of a system constructed from explicit data are the supplied maps. -/
 theorem of_map
@@ -223,7 +219,8 @@ theorem of_map
         (derivedInverseImageCompIso J fInv ψ φ (compIso ψ φ)).hom.app (obj l) ≫
           (fInv φ).mapDerivedCategory.map (map ψ) ≫ map φ)
     {m n : SimplexCategory} (φ : m ⟶ n) :
-    (of context obj map map_comp).map φ = map φ := sorry
+    (of context obj map map_comp).map φ = map φ := by
+  rfl
 
 /-- A morphism of simplicial derived systems is a stagewise family commuting with transitions. -/
 structure Hom (K L : DerivedSystem J fInv compIso) where
@@ -248,13 +245,16 @@ theorem homMk_app {K L : DerivedSystem J fInv compIso}
     (naturality : ∀ {m n : SimplexCategory} (φ : m ⟶ n),
       K.map φ ≫ app n = (fInv φ).mapDerivedCategory.map (app m) ≫ L.map φ)
     (n : SimplexCategory) :
-    (homMk app naturality).app n = app n := sorry
+    (homMk app naturality).app n = app n := by
+  rfl
 
 /-- Identity components commute with all transitions of a derived system. -/
 theorem Hom.id_naturality (K : DerivedSystem J fInv compIso) :
     ∀ {m n : SimplexCategory} (φ : m ⟶ n),
       K.map φ ≫ 𝟙 (K.obj n) =
-        (fInv φ).mapDerivedCategory.map (𝟙 (K.obj m)) ≫ K.map φ := sorry
+        (fInv φ).mapDerivedCategory.map (𝟙 (K.obj m)) ≫ K.map φ := by
+  intro m n φ
+  simp
 
 /-- The identity morphism of a derived system has identity components. -/
 def Hom.id (K : DerivedSystem J fInv compIso) : Hom K K :=
@@ -265,7 +265,10 @@ theorem Hom.comp_naturality {K L M : DerivedSystem J fInv compIso}
     (α : Hom K L) (β : Hom L M) :
     ∀ {m n : SimplexCategory} (φ : m ⟶ n),
       K.map φ ≫ (α.app n ≫ β.app n) =
-        (fInv φ).mapDerivedCategory.map (α.app m ≫ β.app m) ≫ M.map φ := sorry
+        (fInv φ).mapDerivedCategory.map (α.app m ≫ β.app m) ≫ M.map φ := by
+  intro m n φ
+  rw [Functor.map_comp, ← Category.assoc, α.naturality φ,
+    Category.assoc, β.naturality φ, Category.assoc]
 
 /-- Composition of derived-system morphisms is stagewise composition. -/
 def Hom.comp {K L M : DerivedSystem J fInv compIso}
@@ -278,7 +281,8 @@ def IsCartesian (K : DerivedSystem J fInv compIso) : Prop :=
 
 /-- Cartesianness is equivalent to invertibility of every transition. -/
 theorem isCartesian_iff (K : DerivedSystem J fInv compIso) :
-    IsCartesian K ↔ ∀ {m n : SimplexCategory} (φ : m ⟶ n), IsIso (K.map φ) := sorry
+    IsCartesian K ↔ ∀ {m n : SimplexCategory} (φ : m ⟶ n), IsIso (K.map φ) := by
+  rfl
 
 end DerivedSystem
 

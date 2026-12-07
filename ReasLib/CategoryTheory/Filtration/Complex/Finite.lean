@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Definition
@@ -47,7 +41,7 @@ abbrev HasFiniteFiltrations (K : FilteredComplex 𝒜) : Prop :=
 
 end FilteredComplex
 
-namespace FilteredObject
+namespace DecreasingFilteredObject
 
 /-! ## Associated graded functors on finite filtered objects -/
 
@@ -60,22 +54,16 @@ variable (C : Type u) [Category.{v} C] [HasZeroObject C] [HasZeroMorphisms C]
 
 namespace Finite.AssociatedGraded
 
-/-- The associated-graded functor restricted to finite filtered objects. -/
-@[stacks 05RZ "finite filtered associated graded functor"]
-noncomputable def functor :
-    FilteredObject.Finite.category C ⥤ GradedObject ℤ C :=
-  FilteredObject.Finite.inclusion C ⋙ associatedGradedFunctor
-
 /-- Evaluation of `Finite.AssociatedGraded.functor` on a finite filtered object. -/
 @[stacks 05RZ "finite filtered associated graded functor", simp]
-theorem obj (A : FilteredObject.Finite.category C) :
+theorem obj (A : DecreasingFilteredObject.Finite.category C) :
     (functor C).obj A = A.obj.associatedGraded := rfl
 
 /-- Evaluation of `Finite.AssociatedGraded.functor` on a morphism of finite filtered objects. -/
 @[stacks 05RZ "finite filtered associated graded functor", simp]
-theorem map {A B : FilteredObject.Finite.category C} (f : A ⟶ B) :
+theorem map {A B : DecreasingFilteredObject.Finite.category C} (f : A ⟶ B) :
     (functor C).map f =
-      ((FilteredObject.Finite.inclusion C).map f).associatedGradedMap := rfl
+      ((DecreasingFilteredObject.Finite.inclusion C).map f).associatedGradedMap := rfl
 
 end Finite.AssociatedGraded
 
@@ -94,7 +82,7 @@ namespace Finite.Forget
 /-- The finite filtered forgetful functor is additive. -/
 @[stacks 05RZ "finite filtered forgetful functor"]
 instance additive : (Finite.Forget.functor C).Additive :=
-  inferInstanceAs ((Finite.inclusion C ⋙ FilteredObject.forget).Additive)
+  inferInstanceAs ((Finite.inclusion C ⋙ DecreasingFilteredObject.forget).Additive)
 
 end Finite.Forget
 
@@ -123,13 +111,13 @@ instance preservesZeroMorphisms :
 /-- The associated-graded functor on cochain complexes of finite filtered objects. -/
 @[stacks 05RZ "finite filtered associated graded cochain functor"]
 noncomputable abbrev cochain :
-    CochainComplex (FilteredObject.Finite.category C) ℤ ⥤ CochainComplex (GradedObject ℤ C) ℤ :=
+    CochainComplex (DecreasingFilteredObject.Finite.category C) ℤ ⥤ CochainComplex (GradedObject ℤ C) ℤ :=
   (Finite.AssociatedGraded.functor C).mapHomologicalComplex (ComplexShape.up ℤ)
 
 /-- The associated-graded functor induced on the homotopy category of finite filtered complexes. -/
 @[stacks 05RZ "finite filtered associated graded homotopy functor"]
 noncomputable def homotopy :
-    HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ) ⥤
+    HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ) ⥤
       HomotopyCategory (GradedObject ℤ C) (ComplexShape.up ℤ) :=
   (Finite.AssociatedGraded.functor C).mapHomotopyCategory (ComplexShape.up ℤ)
 
@@ -167,7 +155,7 @@ namespace Finite.CochainComplex
 the finite associated-graded cochain functor is a quasi-isomorphism. -/
 @[stacks 05RZ "finite filtered cochain quasi-isomorphism"]
 abbrev quasiIso
-    {K L : CochainComplex (FilteredObject.Finite.category C) ℤ} (f : K ⟶ L) : Prop :=
+    {K L : CochainComplex (DecreasingFilteredObject.Finite.category C) ℤ} (f : K ⟶ L) : Prop :=
   QuasiIso ((Finite.AssociatedGraded.cochain C).map f)
 
 end Finite.CochainComplex
@@ -178,14 +166,14 @@ namespace Finite.Homotopy
 image is a quasi-isomorphism. -/
 @[stacks 05RZ "finite filtered quasi-isomorphism"]
 noncomputable def quasiIso :
-    MorphismProperty (HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)) :=
+    MorphismProperty (HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)) :=
   (HomotopyCategory.quasiIso (GradedObject ℤ C) (ComplexShape.up ℤ)).inverseImage
     (Finite.AssociatedGraded.homotopy C)
 
 /-- Membership in `Finite.Homotopy.quasiIso` is detected after applying the finite associated-graded
 homotopy functor. -/
 @[stacks 05RZ "finite filtered quasi-isomorphism"]
-theorem quasiIso_iff {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)}
+theorem quasiIso_iff {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)}
     (f : K ⟶ L) :
     quasiIso C f ↔
       HomotopyCategory.quasiIso (GradedObject ℤ C) (ComplexShape.up ℤ)
@@ -195,9 +183,9 @@ theorem quasiIso_iff {K L : HomotopyCategory (FilteredObject.Finite.category C) 
 exactly when the original cochain map is one. -/
 @[stacks 05RZ "finite filtered cochain quasi-isomorphism"]
 theorem quasiIso_quotient_map_iff
-    {K L : CochainComplex (FilteredObject.Finite.category C) ℤ} (f : K ⟶ L) :
+    {K L : CochainComplex (DecreasingFilteredObject.Finite.category C) ℤ} (f : K ⟶ L) :
     quasiIso C
-        ((HomotopyCategory.quotient (FilteredObject.Finite.category C) (ComplexShape.up ℤ)).map f) ↔
+        ((HomotopyCategory.quotient (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)).map f) ↔
       Finite.CochainComplex.quasiIso C f := by
   change HomotopyCategory.quasiIso (GradedObject ℤ C) (ComplexShape.up ℤ)
     ((HomotopyCategory.quotient (GradedObject ℤ C) (ComplexShape.up ℤ)).map
@@ -210,14 +198,14 @@ theorem quasiIso_quotient_map_iff
 every degree. -/
 @[stacks 05RZ "finite filtered acyclic complex"]
 noncomputable def acyclic :
-    ObjectProperty (HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)) :=
+    ObjectProperty (HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)) :=
     (HomotopyCategory.Homology.acyclic (GradedObject ℤ C)).inverseImage
     (Finite.AssociatedGraded.homotopy C)
 
 /-- Membership in `Finite.Homotopy.acyclic` is detected after applying the finite associated-graded
 homotopy functor. -/
 @[stacks 05RZ "finite filtered acyclic complex"]
-theorem acyclic_iff (K : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)) :
+theorem acyclic_iff (K : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)) :
     acyclic C K ↔
       HomotopyCategory.Homology.acyclic (GradedObject ℤ C)
         ((Finite.AssociatedGraded.homotopy C).obj K) := Iff.rfl
@@ -228,6 +216,6 @@ end Homology
 
 end Homotopy
 
-end FilteredObject
+end DecreasingFilteredObject
 
 end CategoryTheory

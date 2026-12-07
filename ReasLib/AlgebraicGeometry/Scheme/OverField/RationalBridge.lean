@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
@@ -11,10 +5,15 @@ public import Mathlib.FieldTheory.SeparableDegree
 public import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.Closure
 public import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.IrreducibleComponent
 public import ReasLib.AlgebraicGeometry.Scheme.GlobalSections
+public import ReasLib.AlgebraicGeometry.Scheme.GlobalSections.Proper
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.Intersection
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.ClosedImmersion.Complement
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Cohomology.GlobalSections
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.Nodal
+public import ReasLib.AlgebraicGeometry.Scheme.OverField.Nodal.ClosedSubscheme
+public import ReasLib.AlgebraicGeometry.Scheme.OverField.Nodal.Properties
+public import ReasLib.AlgebraicGeometry.Scheme.OverField.GlobalSections.DimensionOne
+public import ReasLib.Topology.KrullDimension.IrreducibleComponents
 
 @[expose] public section
 
@@ -38,7 +37,7 @@ noncomputable abbrev componentScheme
 theorem componentScheme_spec
     {k : Type u} [Field k] (X : SchemeOverField k)
     (Z : irreducibleComponents X.left) :
-    (componentScheme X Z).hom = X.left.irreducibleComponentSubschemeι Z ≫ X.hom := sorry
+    (componentScheme X Z).hom = X.left.irreducibleComponentSubschemeι Z ≫ X.hom := rfl
 
 /-- The open complement of the chosen reduced component. -/
 noncomputable def complement
@@ -56,7 +55,7 @@ noncomputable abbrev complementScheme
 theorem complementScheme_spec
     {k : Type u} [Field k] (X : SchemeOverField k)
     (Z : irreducibleComponents X.left) :
-    (complementScheme X Z).hom = schemeTheoreticClosureι (complement X Z) ≫ X.hom := sorry
+    (complementScheme X Z).hom = schemeTheoreticClosureι (complement X Z) ≫ X.hom := rfl
 
 /-- The vanishing ideal sheaf of the chosen reduced component. -/
 noncomputable def componentIdeal
@@ -86,7 +85,7 @@ theorem intersectionScheme_spec
     (intersectionScheme X Z).hom =
       Scheme.IdealSheafData.inclusion
         (le_sup_left : componentIdeal X Z ≤ componentIdeal X Z ⊔ complementIdeal X Z) ≫
-        X.left.irreducibleComponentSubschemeι Z ≫ X.hom := sorry
+        X.left.irreducibleComponentSubschemeι Z ≫ X.hom := rfl
 
 /-- The canonical inclusion of the intersection into the component. -/
 noncomputable def intersectionToComponent
@@ -120,7 +119,17 @@ noncomputable def sectionRank
 theorem sectionAlgebra_map
     {k : Type u} [Field k] (C D : SchemeOverField k) (i : D.left ⟶ C.left) :
     @algebraMap (Scheme.globalSectionsRing C.left) (Scheme.globalSectionsRing D.left)
-      _ _ (sectionAlgebra C D i) = i.appTop.hom := sorry
+      _ _ (sectionAlgebra C D i) = i.appTop.hom := by
+  let φ := Scheme.homToSpecGlobalSectionsEquiv D.left
+    (Scheme.globalSectionsRing C.left) (i ≫ C.left.toSpecΓ)
+  have hφ : (ΓSpec.adjunction.homEquiv D.left
+      (Opposite.op (Scheme.globalSectionsRing C.left))) φ.op = i ≫ C.left.toSpecΓ := by
+    exact (ΓSpec.adjunction.homEquiv D.left _).apply_symm_apply _
+  have h := ΓSpecIso_inv_ΓSpec_adjunction_homEquiv φ
+  rw (transparency := .default)
+    [hφ, Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop] at h
+  rw (transparency := .default) [Iso.inv_hom_id_assoc] at h
+  exact congrArg (fun f ↦ f.hom) h.symm
 
 /-- Global sections of the target form a field and the source section algebra has degree two. -/
 structure SectionDegreeTwo
@@ -141,7 +150,8 @@ def SectionDegreeTwo.ofMap
 theorem SectionDegreeTwo.spec
     {k : Type u} [Field k] {C D : SchemeOverField k} {i : D.left ⟶ C.left}
     (h : SectionDegreeTwo C D i) :
-    IsField (Scheme.globalSectionsRing C.left) ∧ sectionRank C D i = 2 := sorry
+    IsField (Scheme.globalSectionsRing C.left) ∧ sectionRank C D i = 2 :=
+  ⟨h.base_isField, h.degree⟩
 
 end RationalBridge
 
@@ -185,13 +195,44 @@ theorem spec
         (intersectionToComponent X B.component)) ∧
       Scheme.Hom.cohomologyFinrank (componentScheme X B.component).hom
         (SheafOfModules.unit (componentScheme X B.component).left.ringCatSheaf :
-          (componentScheme X B.component).left.Modules) 1 = 0 := sorry
+          (componentScheme X B.component).left.Modules) 1 = 0 :=
+  ⟨⟨B.complement_nonempty, B.sectionDegree⟩, B.genus_zero⟩
 
 /-- The attachment section algebra of a rational bridge has rank two. -/
 theorem sectionDegree_spec
     {k : Type u} [Field k] {X : SchemeOverField k} (B : RationalBridge X) :
     sectionRank (componentScheme X B.component) (intersectionScheme X B.component)
-      (intersectionToComponent X B.component) = 2 := sorry
+      (intersectionToComponent X B.component) = 2 :=
+  B.sectionDegree.degree
+
+private theorem complement_eq_openComplement
+    {k : Type u} [Field k] (X : SchemeOverField k)
+    (Z : irreducibleComponents X.left) :
+    complement X Z = (componentIdeal X Z).openComplement := by
+  ext x
+  change x ∉ Set.range (X.left.irreducibleComponentSubschemeι Z) ↔
+    x ∉ (componentIdeal X Z).support
+  rw [Scheme.IdealSheafData.range_subschemeι]
+  rfl
+
+private theorem component_dimension
+    {k : Type u} [Field k] (X : SchemeOverField k) [IsProper X.hom]
+    (h_dimension : topologicalKrullDim X.left = 1)
+    (hΓ : Function.Bijective (Scheme.Hom.globalSectionsMap X.hom))
+    (Z : irreducibleComponents X.left) :
+    topologicalKrullDim (componentScheme X Z).left = 1 := by
+  letI : EquidimensionalSpace X.left :=
+    SchemeOverField.equidimensionalSpace_of_dim_one_of_globalSectionsMap_bijective
+      X h_dimension hΓ
+  letI : Nonempty (irreducibleComponents X.left) := ⟨Z⟩
+  have h : topologicalKrullDim X.left = topologicalKrullDim (Z : Set X.left) := by
+    rw [topologicalKrullDim_eq_iSup_irreducibleComponents]
+    simp_rw [EquidimensionalSpace.topologicalKrullDim_eq (X := X.left) _ Z]
+    simp
+  change topologicalKrullDim ((componentIdeal X Z).support : Set X.left) = 1
+  unfold componentIdeal
+  rw [Scheme.IdealSheafData.support_vanishingIdeal]
+  exact h.symm.trans h_dimension
 
 variable {k : Type u} [Field k] (X : SchemeOverField k) [h_proper : IsProper X.hom]
   (h_dimension : topologicalKrullDim X.left = 1)
@@ -204,7 +245,26 @@ include h_proper h_dimension hΓ h_nodal
 theorem intersection_isNode (p : (intersectionScheme X B.component).left) :
     SchemeOverField.isNode X
       (X.left.irreducibleComponentSubschemeι B.component
-        (intersectionToComponent X B.component p)) := sorry
+        (intersectionToComponent X B.component p)) := by
+  letI : EquidimensionalSpace X.left :=
+    SchemeOverField.equidimensionalSpace_of_dim_one_of_globalSectionsMap_bijective
+      X h_dimension hΓ
+  letI : IsReduced (componentIdeal X B.component).subscheme := by
+    unfold componentIdeal
+    infer_instance
+  letI : IrreducibleSpace (componentIdeal X B.component).subscheme :=
+    inferInstanceAs (IrreducibleSpace (X.left.irreducibleComponentSubscheme B.component))
+  have h := SchemeOverField.intersection_points_areNodes X h_dimension h_nodal
+    (componentIdeal X B.component) (component_dimension X h_dimension hΓ B.component)
+  rw [← complement_eq_openComplement X B.component] at h
+  have hn := h p
+  change SchemeOverField.isNode X
+    ((Scheme.IdealSheafData.inclusion
+      (le_sup_left : componentIdeal X B.component ≤
+        componentIdeal X B.component ⊔ complementIdeal X B.component) ≫
+      (componentIdeal X B.component).subschemeι) p)
+  rw [Scheme.IdealSheafData.inclusion_subschemeι]
+  exact hn
 
 /-- Both the component and its complementary closure are smooth at every attachment point. -/
 theorem intersection_smooth (p : (intersectionScheme X B.component).left) :
@@ -219,7 +279,27 @@ theorem componentSections_finite_separable :
     @Module.Finite k (Scheme.globalSectionsRing (componentScheme X B.component).left)
       _ _ componentAlgebra.toModule ∧
       @Algebra.IsSeparable k (Scheme.globalSectionsRing (componentScheme X B.component).left)
-        _ _ componentAlgebra := sorry
+        _ _ componentAlgebra := by
+  letI : EquidimensionalSpace X.left :=
+    SchemeOverField.equidimensionalSpace_of_dim_one_of_globalSectionsMap_bijective
+      X h_dimension hΓ
+  letI : IsReduced (componentIdeal X B.component).subscheme := by
+    unfold componentIdeal
+    infer_instance
+  letI : IrreducibleSpace (componentIdeal X B.component).subscheme :=
+    inferInstanceAs (IrreducibleSpace (X.left.irreducibleComponentSubscheme B.component))
+  letI : Fact (topologicalKrullDim (componentScheme X B.component).left = 1) :=
+    ⟨component_dimension X h_dimension hΓ B.component⟩
+  letI : Fact (SchemeOverField.atWorstNodal (componentScheme X B.component)) :=
+    ⟨SchemeOverField.atWorstNodal_of_reducedClosedSubscheme X h_dimension h_nodal
+      (componentIdeal X B.component) (component_dimension X h_dimension hΓ B.component)⟩
+  letI : IsProper (componentScheme X B.component).hom := by
+    change IsProper (X.left.irreducibleComponentSubschemeι B.component ≫ X.hom)
+    infer_instance
+  letI : IrreducibleSpace (componentScheme X B.component).left :=
+    inferInstanceAs (IrreducibleSpace (componentIdeal X B.component).subscheme)
+  exact ⟨globalSectionsFiniteDimensional (componentScheme X B.component).hom,
+    globalSectionsIsSeparable (componentScheme X B.component).hom⟩
 
 /-- The attachment section algebra is either a separable quadratic field or the split product
 of two copies of the component section field. -/

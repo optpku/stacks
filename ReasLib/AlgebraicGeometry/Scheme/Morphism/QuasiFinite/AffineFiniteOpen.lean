@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Etale.QuasiFinite
@@ -169,6 +163,62 @@ def tensorResidueEquiv (p : PrimeSpectrum R) (q : PrimeSpectrum S)
       map_mul' := forward.map_mul
       map_add' := forward.map_add }
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The actual residue map of an affine scheme morphism is the native ideal residue map. -/
+theorem specResidueFieldMap {A B : CommRingCat.{u}} (φ : A ⟶ B) (q : Spec B) :
+    (Scheme.Spec.residueFieldIso A (Spec.map φ q)).inv ≫
+        (Spec.map φ).residueFieldMap q ≫ (Scheme.Spec.residueFieldIso B q).hom =
+      CommRingCat.ofHom (Ideal.ResidueField.map (Spec.map φ q).asIdeal q.asIdeal φ.hom rfl) := by
+  have H : CommRingCat.ofHom (algebraMap A (Spec.map φ q).asIdeal.ResidueField) ≫
+      (Scheme.Spec.residueFieldIso A (Spec.map φ q)).inv ≫
+      (Spec.map φ).residueFieldMap q ≫ (Scheme.Spec.residueFieldIso B q).hom =
+      φ ≫ CommRingCat.ofHom (algebraMap B q.asIdeal.ResidueField) := by
+    rw [Scheme.Spec.algebraMap_residueFieldIso_inv_assoc]
+    change (Scheme.ΓSpecIso A).inv ≫ (Spec A).Γevaluation (Spec.map φ q) ≫
+      (Spec.map φ).residueFieldMap q ≫ (Scheme.Spec.residueFieldIso B q).hom = _
+    rw [Scheme.Γevaluation_naturality_assoc, ← Scheme.ΓSpecIso_inv_naturality_assoc]
+    change φ ≫ (Scheme.ΓSpecIso B).inv ≫
+      (Spec B).presheaf.germ ⊤ q trivial ≫ (Spec B).residue q ≫
+        (Scheme.Spec.residueFieldIso B q).hom = _
+    rw [← Scheme.Spec.algebraMap_residueFieldIso_inv_assoc]
+    simp
+  apply CommRingCat.hom_ext
+  apply Ideal.ResidueField.ringHom_ext
+  ext a
+  change (((Scheme.Spec.residueFieldIso A (Spec.map φ q)).inv ≫
+    (Spec.map φ).residueFieldMap q ≫ (Scheme.Spec.residueFieldIso B q).hom).hom
+      (algebraMap A (Spec.map φ q).asIdeal.ResidueField a)) =
+    Ideal.ResidueField.map (Spec.map φ q).asIdeal q.asIdeal φ.hom rfl
+      (algebraMap A (Spec.map φ q).asIdeal.ResidueField a)
+  rw [Ideal.ResidueField.map_algebraMap]
+  exact congrArg (fun k : A ⟶ CommRingCat.of q.asIdeal.ResidueField ↦ k.hom a) H
+
+/-- The same affine residue map after identifying its image point with a specified prime. -/
+theorem specResidueFieldMap_eq {A B : CommRingCat.{u}} (φ : A ⟶ B)
+    (q : Spec B) (p : Spec A) (hp : AlgebraicGeometry.Spec.map φ q = p) :
+    (AlgebraicGeometry.Spec.map φ).residueFieldMap q =
+      ((Spec A).residueFieldCongr hp).hom ≫ (Scheme.Spec.residueFieldIso A p).hom ≫
+        CommRingCat.ofHom (Ideal.ResidueField.map p.asIdeal q.asIdeal φ.hom
+          (congrArg PrimeSpectrum.asIdeal hp).symm) ≫
+        (Scheme.Spec.residueFieldIso B q).inv := by
+  subst p
+  apply (cancel_epi (Scheme.Spec.residueFieldIso A (AlgebraicGeometry.Spec.map φ q)).inv).mp
+  apply (cancel_mono (Scheme.Spec.residueFieldIso B q).hom).mp
+  simpa only [Scheme.residueFieldCongr_refl, Iso.refl_hom, Category.id_comp,
+    Iso.inv_hom_id_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id] using
+    specResidueFieldMap φ q
+
+/-- Composition of actual residue maps, with both selected point equations made explicit. -/
+theorem residueFieldMap_comp_transport {A B C : Scheme.{u}}
+    (r : A ⟶ B) (q : B ⟶ C) (t : A ⟶ C) (e : r ≫ q = t)
+    (a : A) (b : B) (c : C) (hb : r a = b) (hc : q b = c) (ht : t a = c) :
+    (C.residueFieldCongr ht).inv ≫ t.residueFieldMap a =
+      (C.residueFieldCongr hc).inv ≫ q.residueFieldMap b ≫
+        (B.residueFieldCongr hb).inv ≫ r.residueFieldMap a := by
+  subst b c t
+  simp [Scheme.residueFieldMap_comp]
+
+set_option maxHeartbeats 1000000 in
 /-- Convert the actual native 00UJ witnesses into the affine scheme data.
 All object and inverse fields below have explicit constructions. -/
 def ofNative (p : PrimeSpectrum R) (q : PrimeSpectrum S)
@@ -206,7 +256,13 @@ def ofNative (p : PrimeSpectrum R) (q : PrimeSpectrum S)
       (Scheme.Spec.residueFieldIso (CommRingCat.of Rprime) PPt).symm
   -- D1: native Spec residue isos identify the canonical residue map with ep.
   have baseIso_hom : baseIso.hom = h.residueFieldMap PPt := by
-    sorry
+    change ((Spec (CommRingCat.of R)).residueFieldCongr hpoint).hom ≫
+      (Scheme.Spec.residueFieldIso (CommRingCat.of R) p).hom ≫
+        CommRingCat.ofHom (Ideal.ResidueField.map p.asIdeal P (algebraMap R Rprime)
+          (P.over_def p.asIdeal)) ≫
+        (Scheme.Spec.residueFieldIso (CommRingCat.of Rprime) PPt).inv = _
+    exact (specResidueFieldMap_eq (CommRingCat.ofHom (algebraMap R Rprime))
+      PPt p hpoint).symm
   have elementary : E.IsElementary := by
     change IsIso (h.residueFieldMap PPt)
     rw [← baseIso_hom]
@@ -250,17 +306,54 @@ def ofNative (p : PrimeSpectrum R) (q : PrimeSpectrum S)
   have chart_snd :
       tMap ≫ AlgebraicGeometry.Spec.map
         (CommRingCat.ofHom (algebraMap Rprime (Rprime ⊗[R] S))) = pV := by
-    sorry
+    change (V.ι ≫ (pullbackSymmetry (baseMap (R := R) (S := S)) h).hom ≫
+      (pullbackSpecIso R Rprime S).hom) ≫ _ = _
+    rw [Category.assoc, Category.assoc, pullbackSpecIso_hom_fst']
+    change V.ι ≫ (pullbackSymmetry (baseMap (R := R) (S := S)) h).hom ≫
+      pullback.fst h (baseMap (R := R) (S := S)) = _
+    rw [pullbackSymmetry_hom_comp_fst]
+
   have chart_fst :
       tMap ≫ AlgebraicGeometry.Spec.map
         (CommRingCat.ofHom
           (Algebra.TensorProduct.includeRight : S →ₐ[R] Rprime ⊗[R] S).toRingHom) =
         qV := by
-    sorry
+    change (V.ι ≫ (pullbackSymmetry (baseMap (R := R) (S := S)) h).hom ≫
+      (pullbackSpecIso R Rprime S).hom) ≫ _ = _
+    rw [Category.assoc, Category.assoc]
+    change V.ι ≫ (pullbackSymmetry (baseMap (R := R) (S := S)) h).hom ≫
+      (pullbackSpecIso R Rprime S).hom ≫ AlgebraicGeometry.Spec.map
+        (CommRingCat.ofHom (Algebra.TensorProduct.includeRight : S →ₐ[R]
+          Rprime ⊗[R] S).toRingHom) = _
+    have hright : CommRingCat.ofHom
+        (Algebra.TensorProduct.includeRight : S →ₐ[R] Rprime ⊗[R] S).toRingHom =
+        CommRingCat.ofHom (RingHomClass.toRingHom
+          (Algebra.TensorProduct.includeRight : S →ₐ[R] Rprime ⊗[R] S)) := by
+      ext s
+      rfl
+    rw [hright, pullbackSpecIso_hom_snd]
+    change V.ι ≫ (pullbackSymmetry (baseMap (R := R) (S := S)) h).hom ≫
+      pullback.snd h (baseMap (R := R) (S := S)) = _
+    rw [pullbackSymmetry_hom_comp_snd]
+
   -- D4: the localization isomorphism identifies this precise structure arrow.
   have finite_arrow : pV = finiteIso.hom ≫ AlgebraicGeometry.Spec.map
       (CommRingCat.ofHom (algebraMap Rprime (Localization.Away e))) := by
-    sorry
+    rw [← chart_snd, chart_inverse]
+    have htower : CommRingCat.ofHom (algebraMap Rprime (Localization.Away e)) =
+        CommRingCat.ofHom (algebraMap Rprime (Rprime ⊗[R] S)) ≫
+          CommRingCat.ofHom (algebraMap (Rprime ⊗[R] S) (Localization.Away e)) := by
+      ext r
+      exact IsScalarTower.algebraMap_apply Rprime (Rprime ⊗[R] S) (Localization.Away e) r
+    have hh : (basicOpenIsoSpecAway (R := CommRingCat.of (Rprime ⊗[R] S)) e).hom ≫
+        AlgebraicGeometry.Spec.map (CommRingCat.ofHom
+          (algebraMap (Rprime ⊗[R] S) (Localization.Away e))) = D.ι :=
+      basicOpenIsoSpecAway_hom_SpecMap (R := CommRingCat.of (Rprime ⊗[R] S)) e
+    rw [htower, AlgebraicGeometry.Spec.map_comp]
+    simpa only [finiteIso, awayIso, Iso.trans_hom, Iso.symm_hom, Category.assoc] using
+      congrArg (fun k : D.toScheme ⟶ Spec (CommRingCat.of (Rprime ⊗[R] S)) ↦
+        dIso.inv ≫ k ≫ AlgebraicGeometry.Spec.map
+          (CommRingCat.ofHom (algebraMap Rprime (Rprime ⊗[R] S)))) hh.symm
   letI : Module.Finite Rprime (Localization.Away e) := hfinite
   letI : IsFinite (AlgebraicGeometry.Spec.map
       (CommRingCat.ofHom (algebraMap Rprime (Localization.Away e)))) :=
@@ -337,7 +430,28 @@ def ofNative (p : PrimeSpectrum R) (q : PrimeSpectrum S)
       residueEquiv.symm a = qV.residueFieldMap v
         (((Spec (CommRingCat.of S)).residueFieldCongr hqV).inv
           ((Scheme.Spec.residueFieldIso (CommRingCat.of S) q).inv a)) := by
-    sorry
+    let φ : CommRingCat.of S ⟶ CommRingCat.of (Rprime ⊗[R] S) :=
+      CommRingCat.ofHom
+        (Algebra.TensorProduct.includeRight : S →ₐ[R] Rprime ⊗[R] S).toRingHom
+    have hn := residueFieldMap_comp_transport tMap (AlgebraicGeometry.Spec.map φ)
+      qV chart_fst v Q q point_tensor hqQ hqV
+    have hr : (Scheme.Spec.residueFieldIso (CommRingCat.of S) q).inv ≫
+        ((Spec (CommRingCat.of S)).residueFieldCongr hqV).inv ≫ qV.residueFieldMap v =
+        CommRingCat.ofHom (Ideal.ResidueField.map q.asIdeal Pprime φ.hom
+          hPprimeq.symm) ≫
+          (Scheme.Spec.residueFieldIso (CommRingCat.of (Rprime ⊗[R] S)) Q).inv ≫
+          ((Spec (CommRingCat.of (Rprime ⊗[R] S))).residueFieldCongr point_tensor).inv ≫
+          tMap.residueFieldMap v := by
+      rw [hn, specResidueFieldMap_eq φ Q q hqQ]
+      simp only [Category.assoc, Iso.inv_hom_id_assoc]
+    intro a
+    change (CommRingCat.ofHom (Ideal.ResidueField.map q.asIdeal Pprime φ.hom
+        hPprimeq.symm) ≫
+      (Scheme.Spec.residueFieldIso (CommRingCat.of (Rprime ⊗[R] S)) Q).inv ≫
+      ((Spec (CommRingCat.of (Rprime ⊗[R] S))).residueFieldCongr point_tensor).inv ≫
+      tMap.residueFieldMap v) a = _
+    exact congrArg (fun k : CommRingCat.of q.asIdeal.ResidueField ⟶
+      V.toScheme.residueField v ↦ k a) hr.symm
   exact
     { N := N
       V := V

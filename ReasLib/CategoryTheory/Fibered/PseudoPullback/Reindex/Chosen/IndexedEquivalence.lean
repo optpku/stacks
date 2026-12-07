@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Reindex.Chosen.Pseudofunctor
@@ -46,7 +40,11 @@ theorem functor.naturality.id
         ((𝟭 C).obj U) ((𝟭 C).map (𝟙 U))
         ((𝟭 C).map_id U)).inv.toNatTrans.app
           ((BasedCategory.PseudoPullback.Fiber.comparison
-          (toBasedFunctor F) (toBasedFunctor G) U).obj P) := sorry
+          (toBasedFunctor F) (toBasedFunctor G) U).obj P) := by
+  exact BasedCategory.PseudoPullback.Fiber.reindex.indexed.functor.naturality.id
+    (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
+    (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
+    X.chosenCleavage Y.chosenCleavage S.chosenCleavage P
 
 /-- Composition coherence for the selected indexed equivalence between actual pseudo-pullback
 fibers and their categorical-pullback models. -/
@@ -73,7 +71,11 @@ theorem functor.naturality.comp
               (toBasedFunctor F) (toBasedFunctor G)).p).map f.op.toLoc).toFunctor.obj P) ≫
         ((FiberedCategoryOver.PseudoPullback.reindex.chosen.pseudofunctor F G).map
           ((𝟭 C).map g).op.toLoc).toFunctor.map
-            ((iso F G f).hom.app P) := sorry
+            ((iso F G f).hom.app P) := by
+  exact BasedCategory.PseudoPullback.Fiber.reindex.indexed.functor.naturality.comp
+    (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
+    (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
+    X.chosenCleavage Y.chosenCleavage S.chosenCleavage f g P
 
 /-- The selected equivalences from actual pseudo-pullback fibers to their categorical-pullback
 models form a coherent indexed functor over `𝟭 C`. -/
@@ -97,7 +99,7 @@ theorem functor.eqExplicit (F : X ⟶ S) (G : Y ⟶ S) :
       BasedCategory.PseudoPullback.Fiber.reindex.indexed.functor
         (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
         (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
-        X.chosenCleavage Y.chosenCleavage S.chosenCleavage := sorry
+        X.chosenCleavage Y.chosenCleavage S.chosenCleavage := rfl
 
 /-- Components of the selected actual-to-modeled indexed functor are the canonical comparison
 functors; each component is an equivalence. -/
@@ -106,7 +108,7 @@ theorem functor.app
     (F : X ⟶ S) (G : Y ⟶ S) (U : C) :
     (functor F G).app U =
       (BasedCategory.PseudoPullback.Fiber.comparison
-        (toBasedFunctor F) (toBasedFunctor G) U) := sorry
+        (toBasedFunctor F) (toBasedFunctor G) U) := rfl
 
 /-- Naturality of the selected actual-to-modeled indexed functor is the selected reindexing
 comparison. -/
@@ -114,7 +116,7 @@ comparison. -/
 theorem functor.naturality
     (F : X ⟶ S) (G : Y ⟶ S) {U V : C} (f : V ⟶ U) :
     (functor F G).naturality f =
-      iso F G f := sorry
+      iso F G f := rfl
 
 /-- Restricted-morphism transport through the selected actual-to-modeled indexed functor is
 conjugation by the two selected reindexing comparisons. -/
@@ -139,7 +141,7 @@ theorem functor.mapHom
       (iso F G f₁).inv.app P ≫
         (BasedCategory.PseudoPullback.Fiber.comparison
           (toBasedFunctor F) (toBasedFunctor G) V).map φ ≫
-        (iso F G f₂).hom.app Q := sorry
+        (iso F G f₂).hom.app Q := rfl
 
 /-- The selected indexed comparison from actual pseudo-pullback fibers to their
 categorical-pullback models is an equivalence on every fiber. This instance bridges the
@@ -147,7 +149,11 @@ selected `reindex.chosen.pseudofunctor` façade to the corresponding explicit-cl
 instance. -/
 instance functor.isFiberwiseEquivalence
     (F : X ⟶ S) (G : Y ⟶ S) :
-    (functor F G).FiberwiseEquivalence := sorry
+    (functor F G).FiberwiseEquivalence :=
+  BasedCategory.PseudoPullback.Fiber.reindex.indexed.functor.isFiberwiseEquivalence
+    (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
+    (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
+    X.chosenCleavage Y.chosenCleavage S.chosenCleavage
 
 namespace fst
 
@@ -173,7 +179,11 @@ theorem naturality
         ((CartesianBasedFunctor.Indexed.chosen.functor
           (BasedCategory.PseudoPullback.cartesianFst
             (toCartesianBasedFunctor F)
-            (toCartesianBasedFunctor G))).naturality f).hom.app P := sorry
+            (toCartesianBasedFunctor G))).naturality f).hom.app P := by
+  exact BasedCategory.PseudoPullback.Fiber.reindex.indexed.fst.naturality
+    (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
+    (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
+    X.chosenCleavage Y.chosenCleavage S.chosenCleavage f P
 
 /-- The selected first projection of the modeled fiber equivalence agrees, as an indexed
 functor, with the actual first projection of the fibred pseudo-pullback. -/
@@ -199,7 +209,7 @@ theorem iso.app
     Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.isoApp
         (iso F G) U =
       BasedCategory.PseudoPullback.Fiber.comparison.fstIso
-        (toBasedFunctor F) (toBasedFunctor G) U := sorry
+        (toBasedFunctor F) (toBasedFunctor G) U := rfl
 
 end fst
 
@@ -227,7 +237,11 @@ theorem naturality
         ((CartesianBasedFunctor.Indexed.chosen.functor
           (BasedCategory.PseudoPullback.cartesianSnd
             (toCartesianBasedFunctor F)
-            (toCartesianBasedFunctor G))).naturality f).hom.app P := sorry
+            (toCartesianBasedFunctor G))).naturality f).hom.app P := by
+  exact BasedCategory.PseudoPullback.Fiber.reindex.indexed.snd.naturality
+    (toCartesianBasedFunctor F) (toCartesianBasedFunctor G)
+    (FiberedCategoryOver.PseudoPullback.chosenCleavage F G)
+    X.chosenCleavage Y.chosenCleavage S.chosenCleavage f P
 
 /-- The selected second projection of the modeled fiber equivalence agrees, as an indexed
 functor, with the actual second projection of the fibred pseudo-pullback. -/
@@ -253,7 +267,7 @@ theorem iso.app
     Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.isoApp
         (iso F G) U =
       BasedCategory.PseudoPullback.Fiber.comparison.sndIso
-        (toBasedFunctor F) (toBasedFunctor G) U := sorry
+        (toBasedFunctor F) (toBasedFunctor G) U := rfl
 
 end snd
 

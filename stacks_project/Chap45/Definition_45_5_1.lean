@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 public import ReasLib.AlgebraicGeometry.ChowMotive.ChowGroup
 import StacksCheckRecall
 
@@ -21,7 +17,8 @@ universe u
 @[stacks 0FGL] #check
   (ChowMotive.chowGroup :
     ∀ {k : Type u} [Field k],
-      ChowMotive k (fun _ ↦ Correspondence.GradedCategory k) →
+      CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k) →
         ℤ → ModuleCat.{u + 1} ℚ)
 
 #check (ChowMotive.chowRealization :
@@ -30,7 +27,24 @@ universe u
 
 #check (ChowMotive.chowGroup_eq_range :
   ∀ {k : Type u} [Field k],
-    ∀ (M : ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) (i : ℤ),
+    ∀ (M : CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k)) (i : ℤ),
       ChowMotive.chowGroup M i =
         ModuleCat.of ℚ
           (LinearMap.range ((ChowMotive.chowRealization k i).map M.p).hom))
+
+/- Degree transport in the realization uses the actual dimension blocks. -/
+#check (ChowMotive.strataMatrixCastDegree :
+  ∀ {k : Type u} [Field k] {X Y : SchemeOverField k}
+    [Smooth X.hom] [Projective X.hom] [Smooth Y.hom] [Projective Y.hom]
+    {r s : ℤ}, r = s → Rational X Y r →
+      ∀ a : Strata.Index X, ∀ b : Strata.Index Y,
+        Rational (Strata.object X a) (Strata.object Y b) s)
+
+#check (ChowMotive.strataMatrixCastDegree_apply :
+  ∀ {k : Type u} [Field k] {X Y : SchemeOverField k}
+    [Smooth X.hom] [Projective X.hom] [Smooth Y.hom] [Projective Y.hom]
+    {r s : ℤ} (h : r = s) (c : Rational X Y r)
+    (a : Strata.Index X) (b : Strata.Index Y),
+      ChowMotive.strataMatrixCastDegree h c a b =
+        castDegree h (Strata.block X Y r a b c))

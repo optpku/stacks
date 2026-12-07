@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.DeligneSystem.ProExtension
@@ -37,7 +31,9 @@ noncomputable def extension
 /-- The chosen Deligne system has the prescribed restricted value. -/
 theorem extension_value
     (K : Dᵇ[SheafOfModules.isCoherent U.ringCatSheaf]) :
-    (extension j K).value = K := sorry
+    (extension j K).value = K :=
+  Classical.choose_spec (exists_deligneSystem_withValue K :
+    ∃ S : DeligneSystem j, S.value = K)
 
 /-- The selected Deligne system's value, identified with the object it extends. -/
 noncomputable def extensionValueIso

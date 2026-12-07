@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
@@ -16,8 +10,8 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-/-- A monomorphism of schemes is injective on its underlying points. -/
-theorem injectiveOfMono {X Y : Scheme.{u}} (f : X ⟶ Y) [Mono f] :
-    Function.Injective f := sorry
+/-- A compatibility alias for the existing universally-injective API. -/
+abbrev injectiveOfMono {X Y : Scheme.{u}} (f : X ⟶ Y) [Mono f] :
+    Function.Injective f := AlgebraicGeometry.Scheme.Hom.injective f
 
 end AlgebraicGeometry.Scheme.Hom

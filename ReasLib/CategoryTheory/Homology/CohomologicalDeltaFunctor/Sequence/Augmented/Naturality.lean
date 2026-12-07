@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Homology.CohomologicalDeltaFunctor.Category
@@ -50,62 +44,65 @@ exact-window naturality map. -/
 theorem map_δ₀ (F : CohomologicalDeltaFunctor A B)
     {S T : ShortComplex A} (hS : S.ShortExact) (hT : T.ShortExact)
     (φ : S ⟶ T) :
-    δ₀Functor.map (map F hS hT φ) = exactWindow.map F hS hT φ 0 := sorry
+    δ₀Functor.map (map F hS hT φ) = exactWindow.map F hS hT φ 0 := rfl
 
 /-- The zero-object component of an augmented-window map is the identity. -/
 @[simp]
 theorem map_app_zero (F : CohomologicalDeltaFunctor A B)
     {S T : ShortComplex A} (hS : S.ShortExact) (hT : T.ShortExact)
     (φ : S ⟶ T) :
-    (map F hS hT φ).app 0 = 𝟙 (0 : B) := sorry
+    (map F hS hT φ).app 0 = 𝟙 (0 : B) := rfl
 
 /-- The `F⁰(X₁)` component of an augmented-window map. -/
 @[simp]
 theorem map_app_one (F : CohomologicalDeltaFunctor A B)
     {S T : ShortComplex A} (hS : S.ShortExact) (hT : T.ShortExact)
     (φ : S ⟶ T) :
-    (map F hS hT φ).app 1 = (F.F 0).obj.map φ.τ₁ := sorry
+    (map F hS hT φ).app 1 = (F.F 0).obj.map φ.τ₁ := rfl
 
 /-- The `F⁰(X₂)` component of an augmented-window map. -/
 @[simp]
 theorem map_app_two (F : CohomologicalDeltaFunctor A B)
     {S T : ShortComplex A} (hS : S.ShortExact) (hT : T.ShortExact)
     (φ : S ⟶ T) :
-    (map F hS hT φ).app 2 = (F.F 0).obj.map φ.τ₂ := sorry
+    (map F hS hT φ).app 2 = (F.F 0).obj.map φ.τ₂ := rfl
 
 /-- The `F⁰(X₃)` component of an augmented-window map. -/
 @[simp]
 theorem map_app_three (F : CohomologicalDeltaFunctor A B)
     {S T : ShortComplex A} (hS : S.ShortExact) (hT : T.ShortExact)
     (φ : S ⟶ T) :
-    (map F hS hT φ).app 3 = (F.F 0).obj.map φ.τ₃ := sorry
+    (map F hS hT φ).app 3 = (F.F 0).obj.map φ.τ₃ := rfl
 
 /-- The `F¹(X₁)` component of an augmented-window map. -/
 @[simp]
 theorem map_app_four (F : CohomologicalDeltaFunctor A B)
     {S T : ShortComplex A} (hS : S.ShortExact) (hT : T.ShortExact)
     (φ : S ⟶ T) :
-    (map F hS hT φ).app 4 = (F.F 1).obj.map φ.τ₁ := sorry
+    (map F hS hT φ).app 4 = (F.F 1).obj.map φ.τ₁ := rfl
 
 /-- The `F¹(X₂)` component of an augmented-window map. -/
 @[simp]
 theorem map_app_five (F : CohomologicalDeltaFunctor A B)
     {S T : ShortComplex A} (hS : S.ShortExact) (hT : T.ShortExact)
     (φ : S ⟶ T) :
-    (map F hS hT φ).app 5 = (F.F 1).obj.map φ.τ₂ := sorry
+    (map F hS hT φ).app 5 = (F.F 1).obj.map φ.τ₂ := rfl
 
 /-- The `F¹(X₃)` component of an augmented-window map. -/
 @[simp]
 theorem map_app_six (F : CohomologicalDeltaFunctor A B)
     {S T : ShortComplex A} (hS : S.ShortExact) (hT : T.ShortExact)
     (φ : S ⟶ T) :
-    (map F hS hT φ).app 6 = (F.F 1).obj.map φ.τ₃ := sorry
+    (map F hS hT φ).app 6 = (F.F 1).obj.map φ.τ₃ := rfl
 
 /-- Augmented-window maps preserve identities of short exact complexes. -/
 @[simp]
 theorem map_id (F : CohomologicalDeltaFunctor A B) {S : ShortComplex A}
     (hS : S.ShortExact) :
-    map F hS hS (𝟙 S) = 𝟙 (F.augmentedWindow hS) := sorry
+    map F hS hS (𝟙 S) = 𝟙 (F.augmentedWindow hS) := by
+  apply hom_ext_succ
+  · rfl
+  · exact exactWindow.map_id F hS 0
 
 /-- Augmented-window maps preserve composition of maps of short exact
 complexes. -/
@@ -114,7 +111,10 @@ theorem map_comp (F : CohomologicalDeltaFunctor A B)
     {S T U : ShortComplex A} (hS : S.ShortExact) (hT : T.ShortExact)
     (hU : U.ShortExact) (φ : S ⟶ T) (ψ : T ⟶ U) :
     map F hS hU (φ ≫ ψ) =
-      map F hS hT φ ≫ map F hT hU ψ := sorry
+      map F hS hT φ ≫ map F hT hU ψ := by
+  apply hom_ext_succ
+  · exact (Category.id_comp _).symm
+  · exact exactWindow.map_comp F hS hT hU φ ψ 0
 
 /-- A morphism of cohomological delta functors induces a map between their
 augmented low-degree windows. -/
@@ -128,13 +128,19 @@ def modelMap {F G : CohomologicalDeltaFunctor A B} (τ : F ⟶ G)
 @[simp]
 theorem modelMap_id (F : CohomologicalDeltaFunctor A B)
     {S : ShortComplex A} (hS : S.ShortExact) :
-    modelMap (𝟙 F) hS = 𝟙 (F.augmentedWindow hS) := sorry
+    modelMap (𝟙 F) hS = 𝟙 (F.augmentedWindow hS) := by
+  apply hom_ext_succ
+  · rfl
+  · apply hom_ext₅ <;> rfl
 
 /-- Augmented model maps preserve composition. -/
 @[simp]
 theorem modelMap_comp {F G H : CohomologicalDeltaFunctor A B}
     (τ : F ⟶ G) (σ : G ⟶ H) {S : ShortComplex A}
     (hS : S.ShortExact) :
-    modelMap (τ ≫ σ) hS = modelMap τ hS ≫ modelMap σ hS := sorry
+    modelMap (τ ≫ σ) hS = modelMap τ hS ≫ modelMap σ hS := by
+  apply hom_ext_succ
+  · exact (Category.id_comp _).symm
+  · apply hom_ext₅ <;> rfl
 
 end CategoryTheory.CohomologicalDeltaFunctor.augmentedWindow

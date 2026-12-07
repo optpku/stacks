@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.DoldKan.Normalized.MooreComparison
@@ -13,10 +7,10 @@ public import Mathlib.Tactic.CrossRefAttribute
 /-!
 # Normalized comparison compatibility facade
 
-The source quotient versus `QInfty` image comparison, including its canonical split section,
-lives in `QImage.NormalizedComparison` under source/image hypotheses.  The independent comparison
-with the transported Moore model lives in `Normalized.MooreComparison`.  This historical import
-path re-exports both APIs without adding an Abelian wrapper around the reusable quotient bridge.
+The actual first-coface quotient is compared to the transported `QInfty` quotient using their
+sections and projectors. Historical degreewise quotient comparisons remain under
+`DoldKan.degenerate.normalized.transported.comparison`; `Normalized.MooreComparison` continues
+to own the independent historical Moore comparison.
 -/
 
 @[expose] public section

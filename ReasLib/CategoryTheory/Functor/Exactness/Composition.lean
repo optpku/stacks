@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Exactness.Additive
@@ -25,7 +19,6 @@ noncomputable section
 namespace CategoryTheory
 
 /-- The composite of two left exact functors is left exact. -/
-@[stacks 015F "composition of left exact functors"]
 theorem leftExactFunctor_comp
     {A : Type u₁} [Category.{v₁} A] {B : Type u₂} [Category.{v₂} B]
     {D : Type u₃} [Category.{v₃} D] {F : Functor A B} {G : Functor B D}
@@ -33,7 +26,6 @@ theorem leftExactFunctor_comp
     leftExactFunctor A D (F ⋙ G) := sorry
 
 /-- The composite of two right exact functors is right exact. -/
-@[stacks 015F "composition of right exact functors"]
 theorem rightExactFunctor_comp
     {A : Type u₁} [Category.{v₁} A] {B : Type u₂} [Category.{v₂} B]
     {D : Type u₃} [Category.{v₃} D] {F : Functor A B} {G : Functor B D}
@@ -41,7 +33,6 @@ theorem rightExactFunctor_comp
     rightExactFunctor A D (F ⋙ G) := sorry
 
 /-- The composite of two exact functors is exact. -/
-@[stacks 015F "composition of exact functors"]
 theorem exactFunctor_comp
     {A : Type u₁} [Category.{v₁} A] {B : Type u₂} [Category.{v₂} B]
     {D : Type u₃} [Category.{v₃} D] {F : Functor A B} {G : Functor B D}
@@ -55,7 +46,6 @@ variable {B : Type u₂} [Category.{v₂} B]
 variable {D : Type u₃} [Category.{v₃} D]
 
 /-- The bundled composite of two left exact functors. -/
-@[stacks 015F "composition of bundled left exact functors"]
 noncomputable abbrev comp (F : LeftExactFunctor A B) (G : LeftExactFunctor B D) :
     LeftExactFunctor A D :=
   ((LeftExactFunctor.whiskeringLeft A B D).obj F).obj G
@@ -69,7 +59,6 @@ variable {B : Type u₂} [Category.{v₂} B]
 variable {D : Type u₃} [Category.{v₃} D]
 
 /-- The bundled composite of two right exact functors. -/
-@[stacks 015F "composition of bundled right exact functors"]
 noncomputable abbrev comp (F : RightExactFunctor A B) (G : RightExactFunctor B D) :
     RightExactFunctor A D :=
   ((RightExactFunctor.whiskeringLeft A B D).obj F).obj G
@@ -85,7 +74,6 @@ variable {D : Type u₃} [Category.{v₃} D]
 /-- The bundled composite of two exact functors.  Bundling owns the canonical
 finite-limit and finite-colimit instances, so downstream APIs do not need
 local instances for the underlying composite. -/
-@[stacks 015F "composition of bundled exact functors"]
 noncomputable abbrev comp (F : ExactFunctor A B) (G : ExactFunctor B D) :
     ExactFunctor A D :=
   ((ExactFunctor.whiskeringLeft A B D).obj F).obj G

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Module.Tensor
@@ -38,7 +32,7 @@ universe u v w
     {X : Scheme.{u}} {x₀ : X ⟶ I.subscheme}
     {h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))}
     (F : CrisModuleSheaf S I γ h_compatible X x₀)
-    (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
     (i : ℕ),
     CrisModuleSheaf S I γ h_compatible X x₀)
 

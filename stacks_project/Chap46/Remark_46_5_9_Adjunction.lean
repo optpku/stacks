@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.Adequacy.Adjunction
@@ -28,13 +22,13 @@ variable (S : Scheme.{u}) (τ : StandardTopology)
   SheafOfModules.isQuasicoherent
       (Scheme.AssociatedModule.smallStructureSheaf .zariski S) ≤
     ObjectProperty.inverseImage
-      (SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ))
+      (SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        (@SheafOfModules.affineEvaluationBundled S τ))
       (Scheme.SiteRestriction.bigToZariski τ S).modulePullback)
 
 #check (smallZariskiPushforward_mapsTo S τ :
-  SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-      (@affineEvaluationUnderlying S τ) ≤
+  SheafOfModules.IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+      (@SheafOfModules.affineEvaluationBundled S τ) ≤
     ObjectProperty.inverseImage
       (SheafOfModules.isQuasicoherent
         (Scheme.AssociatedModule.smallStructureSheaf .zariski S))
@@ -43,12 +37,12 @@ variable (S : Scheme.{u}) (τ : StandardTopology)
 #check (smallZariskiPullback S τ :
   (SheafOfModules.isQuasicoherent
       (Scheme.AssociatedModule.smallStructureSheaf .zariski S)).FullSubcategory ⥤
-    SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionUnderlying
-      (@affineEvaluationUnderlying S τ))
+    SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionFunctor
+      (@SheafOfModules.affineEvaluationBundled S τ))
 
 #check (smallZariskiPushforward S τ :
-  SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionUnderlying
-      (@affineEvaluationUnderlying S τ) ⥤
+  SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionFunctor
+      (@SheafOfModules.affineEvaluationBundled S τ) ⥤
     (SheafOfModules.isQuasicoherent
       (Scheme.AssociatedModule.smallStructureSheaf .zariski S)).FullSubcategory)
 
@@ -57,12 +51,12 @@ variable (S : Scheme.{u}) (τ : StandardTopology)
 
 #check (associated S τ :
     Scheme.QCoh S ⥤
-      SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ))
+      SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionFunctor
+        (@SheafOfModules.affineEvaluationBundled S τ))
 
 #check (zariskiRestriction S τ :
-    SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionUnderlying
-        (@affineEvaluationUnderlying S τ) ⥤ Scheme.QCoh S)
+    SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionFunctor
+        (@SheafOfModules.affineEvaluationBundled S τ) ⥤ Scheme.QCoh S)
 
 #check (adjunction S τ : associated S τ ⊣ zariskiRestriction S τ)
 

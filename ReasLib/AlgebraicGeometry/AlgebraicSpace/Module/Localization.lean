@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Basic
@@ -31,8 +25,14 @@ an algebraic space is left exact. The adjunction is the actual dense-subsite con
 `smallEtaleTopology_over_hasWeakSheafify`. -/
 instance smallEtaleTopology_over_hasSheafify_addCommGrp {S : Scheme.{u}}
     (X : AlgebraicSpace S) (U : smallEtaleSite X) :
-    HasSheafify ((smallEtaleTopology X).over U) AddCommGrpCat.{u} where
-  isRightAdjoint := inferInstance
-  isLeftExact := sorry
+    HasSheafify ((smallEtaleTopology X).over U) AddCommGrpCat.{u} := by
+  let V := AtlasInput.scheme X
+  let a := AtlasInput.map X
+  letI : AlgebraicSpace.Etale a := AtlasInput.etale X
+  let G := CostructuredArrow.toOver (PullbackFactory.SmallAtlas.inclusion V a) U
+  let K := (smallEtaleTopology X).over U
+  letI : G.IsCoverDense K :=
+    PullbackFactory.SmallAtlas.over_coverDense V a (AtlasInput.locallySurjective X) U
+  exact (CategoryTheory.additiveSheafification_of_small_coverDense G K).1
 
 end AlgebraicGeometry.AlgebraicSpace

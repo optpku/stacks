@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Pi
@@ -65,7 +59,7 @@ theorem isZariskiOpenIn_iff (U Z : Set (σ → k)) :
 
 /-- A function on a subset of affine space is regular if it is Zariski-locally a ratio of
 polynomials with nonvanishing denominator. -/
-def IsRegular {Z : Set (σ → k)} (φ : Z → k) : Prop :=
+def IsRegularFunction {Z : Set (σ → k)} (φ : Z → k) : Prop :=
   ∀ z : Z, ∃ U : Set (σ → k), IsZariskiOpenIn U Z ∧ z.val ∈ U ∧
     ∃ f g : MvPolynomial σ k,
       (∀ u ∈ U, eval u g ≠ 0) ∧
@@ -73,7 +67,7 @@ def IsRegular {Z : Set (σ → k)} (φ : Z → k) : Prop :=
 
 /-- Regularity is the existence of local polynomial ratios with nonvanishing denominator. -/
 theorem isRegular_iff {Z : Set (σ → k)} (φ : Z → k) :
-    IsRegular φ ↔
+    IsRegularFunction φ ↔
       ∀ z : Z, ∃ U : Set (σ → k), IsZariskiOpenIn U Z ∧ z.val ∈ U ∧
         ∃ f g : MvPolynomial σ k,
           (∀ u ∈ U, eval u g ≠ 0) ∧
@@ -82,12 +76,12 @@ theorem isRegular_iff {Z : Set (σ → k)} (φ : Z → k) :
 
 /-- A function on a subset of affine space is polynomial if it is given by evaluation of a
 polynomial. -/
-def IsPolynomial {Z : Set (σ → k)} (φ : Z → k) : Prop :=
+def IsPolynomialFunction {Z : Set (σ → k)} (φ : Z → k) : Prop :=
   ∃ p : MvPolynomial σ k, ∀ z : Z, φ z = eval z.val p
 
 /-- Polynomial functions are those given by evaluation of a polynomial. -/
 theorem isPolynomial_iff {Z : Set (σ → k)} (φ : Z → k) :
-    IsPolynomial φ ↔ ∃ p : MvPolynomial σ k, ∀ z : Z, φ z = eval z.val p :=
+    IsPolynomialFunction φ ↔ ∃ p : MvPolynomial σ k, ∀ z : Z, φ z = eval z.val p :=
   Iff.rfl
 
 private theorem zeroLocus_mul_eq_union {I J : Ideal (MvPolynomial σ k)} :
@@ -112,7 +106,7 @@ private theorem zeroLocus_mul_eq_union {I J : Ideal (MvPolynomial σ k)} :
 
 /-- Polynomial functions are regular. -/
 theorem isRegular_of_isPolynomial {Z : Set (σ → k)} {φ : Z → k}
-    (hφ : IsPolynomial φ) : IsRegular φ :=
+    (hφ : IsPolynomialFunction φ) : IsRegularFunction φ :=
   by
     rcases hφ with ⟨p, hp⟩
     intro z
@@ -127,7 +121,7 @@ theorem isRegular_of_isPolynomial {Z : Set (σ → k)} {φ : Z → k}
 
 /-- Regular functions are closed under pointwise addition. -/
 theorem isRegular_add {Z : Set (σ → k)} {φ ψ : Z → k}
-    (hφ : IsRegular φ) (hψ : IsRegular ψ) : IsRegular (φ + ψ) :=
+    (hφ : IsRegularFunction φ) (hψ : IsRegularFunction ψ) : IsRegularFunction (φ + ψ) :=
   by
     intro z
     rcases hφ z with ⟨U, hU, hzU, f, g, hg, hf⟩
@@ -151,7 +145,7 @@ theorem isRegular_add {Z : Set (σ → k)} {φ ψ : Z → k}
 
 /-- Regular functions are closed under pointwise multiplication. -/
 theorem isRegular_mul {Z : Set (σ → k)} {φ ψ : Z → k}
-    (hφ : IsRegular φ) (hψ : IsRegular ψ) : IsRegular (φ * ψ) :=
+    (hφ : IsRegularFunction φ) (hψ : IsRegularFunction ψ) : IsRegularFunction (φ * ψ) :=
   by
     intro z
     rcases hφ z with ⟨U, hU, hzU, f, g, hg, hf⟩
@@ -175,7 +169,7 @@ theorem isRegular_mul {Z : Set (σ → k)} {φ ψ : Z → k}
 
 /-- Constant functions on affine space are regular. -/
 theorem isRegular_const {Z : Set (σ → k)} (c : k) :
-    IsRegular (algebraMap k (Z → k) c) :=
+    IsRegularFunction (algebraMap k (Z → k) c) :=
   by
     intro z
     refine ⟨Z, ?_, z.property, MvPolynomial.C c, 1, ?_, ?_⟩
@@ -189,33 +183,26 @@ theorem isRegular_const {Z : Set (σ → k)} (c : k) :
 
 /-- The algebra of regular functions on a subset of affine space. -/
 def regularFunctions (Z : Set (σ → k)) : Subalgebra k (Z → k) where
-  carrier := {φ | IsRegular φ}
+  carrier := {φ | IsRegularFunction φ}
   add_mem' := isRegular_add
   mul_mem' := isRegular_mul
   algebraMap_mem' := isRegular_const
 
 /-- Membership in `regularFunctions Z` is regularity. -/
 theorem mem_regularFunctions_iff {Z : Set (σ → k)} {φ : Z → k} :
-    φ ∈ regularFunctions Z ↔ IsRegular φ :=
+    φ ∈ regularFunctions Z ↔ IsRegularFunction φ :=
   Iff.rfl
-
-/-- The identification of a scalar with a point of the affine line. -/
-def affineLinePoint (x : k) : Fin 1 → k := fun _ ↦ x
-
-/-- Evaluating `affineLinePoint x` at the unique index recovers `x`. -/
-theorem affineLinePoint_apply (x : k) (i : Fin 1) : affineLinePoint x i = x :=
-  rfl
 
 /-- Over an algebraically closed field, every regular function on affine space is polynomial. -/
 theorem isPolynomial_of_isRegular_univ {k : Type u} [Field k] [IsAlgClosed k]
-    {n : ℕ} (φ : ∀ (x : (Set.univ : Set (Fin n → k))), k) (hφ : IsRegular φ) :
-    IsPolynomial φ :=
+    {n : ℕ} (φ : ∀ (x : (Set.univ : Set (Fin n → k))), k) (hφ : IsRegularFunction φ) :
+    IsPolynomialFunction φ :=
   sorry
 
 /-- Every function on a locally closed affine subset over a finite field is regular. -/
 theorem isRegular_of_finite {k : Type u} [Field k] [Finite k] {n : ℕ}
     {Z : Set (Fin n → k)} (hZ : IsZariskiLocallyClosed Z) (φ : Z → k) :
-    IsRegular φ :=
+    IsRegularFunction φ :=
   by
     classical
     letI : Fintype k := Fintype.ofFinite k

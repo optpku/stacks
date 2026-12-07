@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap50.Lemma_50_3_5_DerivedDeRham
@@ -58,5 +52,9 @@ namespace AlgebraicGeometry.Scheme.DeRham
         (abutmentIso : ∀ n : ℤ,
           K.underlying.homology n ≅ @relativeAbutment X Y S f a b sq n hRelative),
         E.IsBounded ∧ Converges K E)
+
+-- The geometric first page is attached to the actual supplied filtered resolution.
+#check @RelativeSpectralSequence.wedgeRelativePageOneIso
+#check @RelativeSpectralSequence.wedgeRelativePageOneIso_hom
 
 end AlgebraicGeometry.Scheme.DeRham

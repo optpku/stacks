@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Abelian.Extension.BaerSum
@@ -11,6 +5,7 @@ public import ReasLib.CategoryTheory.Abelian.Extension.Classification
 public import ReasLib.CategoryTheory.Abelian.Extension.Ext
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.ModuleExtension
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.FirstOrderThickening
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings.Exact
 
 @[expose] public section
 
@@ -50,16 +45,19 @@ def toFixedEndpoint (E : ModuleExtension hπ.isSquareZero F K c) :
 
 /-- The underlying fixed-endpoint extension recovers the mixed-scalar inclusion and projection. -/
 theorem toFixedEndpoint_spec (E : ModuleExtension hπ.isSquareZero F K c) :
-    (toFixedEndpoint E).f = E.incl ∧ (toFixedEndpoint E).g = E.proj := sorry
+    (toFixedEndpoint E).f = E.incl ∧ (toFixedEndpoint E).g = E.proj := by
+  exact ⟨rfl, rfl⟩
 
 /-- Restriction of the maps of a short exact sequence preserves their zero composite. -/
 theorem restrictExtension_zero (ξ : CategoryTheory.Extension K F) :
-    (restrictionAlong π).map ξ.f ≫ (restrictionAlong π).map ξ.g = 0 := sorry
+    (restrictionAlong π).map ξ.f ≫ (restrictionAlong π).map ξ.g = 0 := by
+  rw [← Functor.map_comp, ξ.zero, Functor.map_zero]
 
 /-- Restriction of scalars preserves the short exact sequence of an extension. -/
 theorem restrictExtension_shortExact (ξ : CategoryTheory.Extension K F) :
     (ShortComplex.mk ((restrictionAlong π).map ξ.f) ((restrictionAlong π).map ξ.g)
-      (restrictExtension_zero ξ)).ShortExact := sorry
+      (restrictExtension_zero ξ)).ShortExact := by
+  exact ξ.shortExact.map_of_exact (restrictionAlong π)
 
 /-- Restriction of scalars along π applied to a fixed-endpoint extension of 𝒪-modules. -/
 noncomputable def restrictExtension (ξ : CategoryTheory.Extension K F) :
@@ -73,7 +71,8 @@ noncomputable def restrictExtension (ξ : CategoryTheory.Extension K F) :
 /-- Restriction of scalars along π acts on the endpoint maps of a fixed-endpoint extension. -/
 theorem restrictExtension_map (ξ : CategoryTheory.Extension K F) :
     (restrictExtension ξ).f = (restrictionAlong π).map ξ.f ∧
-      (restrictExtension ξ).g = (restrictionAlong π).map ξ.g := sorry
+      (restrictExtension ξ).g = (restrictionAlong π).map ξ.g := by
+  exact ⟨rfl, rfl⟩
 
 /-- The Baer sum with a restricted extension preserves the prescribed infinitesimal action. -/
 theorem vaddExtension_compatible (ξ : CategoryTheory.Extension K F)
@@ -99,7 +98,8 @@ noncomputable def vaddExtension (ξ : CategoryTheory.Extension K F)
 infinitesimal map. -/
 theorem infMap_vaddExtension (ξ : CategoryTheory.Extension K F)
     (E : ModuleExtension hπ.isSquareZero F K c) :
-    infMap hπ.isSquareZero (vaddExtension ξ E).toExtension = c := sorry
+    infMap hπ.isSquareZero (vaddExtension ξ E).toExtension = c := by
+  exact infMap_eq (vaddExtension ξ E)
 
 /-- Baer-sum translation preserves isomorphism of the underlying fixed-endpoint extensions. -/
 theorem vaddExtension_isIsomorphic
@@ -107,7 +107,24 @@ theorem vaddExtension_isIsomorphic
     {E E' : ModuleExtension hπ.isSquareZero F K c}
     (hE : IsIsomorphic (toFixedEndpoint E) (toFixedEndpoint E')) :
     IsIsomorphic (toFixedEndpoint (vaddExtension ξ E))
-      (toFixedEndpoint (vaddExtension ξ' E')) := sorry
+      (toFixedEndpoint (vaddExtension ξ' E')) := by
+  obtain ⟨e⟩ := hξ
+  let m : restrictExtension ξ ⟶ restrictExtension ξ' :=
+    { hom := (restrictionAlong π).map e.hom.hom
+      comm_f := by
+        change (restrictionAlong π).map ξ.f ≫
+            (restrictionAlong π).map e.hom.hom = (restrictionAlong π).map ξ'.f
+        rw [← Functor.map_comp]
+        exact congrArg (fun k ↦ (restrictionAlong π).map k) e.hom.comm_f
+      comm_g := by
+        change (restrictionAlong π).map e.hom.hom ≫
+            (restrictionAlong π).map ξ'.g = (restrictionAlong π).map ξ.g
+        rw [← Functor.map_comp]
+        exact congrArg (fun k ↦ (restrictionAlong π).map k) e.hom.comm_g }
+  have hm : IsIsomorphic (restrictExtension ξ) (restrictExtension ξ') :=
+    (CategoryTheory.Extension.isIsomorphic_iff_nonempty_hom).2 ⟨m⟩
+  simpa [vaddExtension, toFixedEndpoint] using
+    (CategoryTheory.Extension.isIsomorphic_baerSum hE hm)
 
 /-- The setoid of extensions with prescribed c, identifying those whose underlying
 mixed-scalar sequences are isomorphic as fixed-endpoint extensions. -/
@@ -131,10 +148,54 @@ theorem vadd_mk (ξ : CategoryTheory.Extension K F)
     (E : ModuleExtension hπ.isSquareZero F K c) :
     vadd (Quotient.mk (isIsomorphicSetoid (CategoryTheory.Extension K F)) ξ)
       (Quotient.mk (isomorphicSetoid c) E) =
-      Quotient.mk (isomorphicSetoid c) (vaddExtension ξ E) := sorry
+      Quotient.mk (isomorphicSetoid c) (vaddExtension ξ E) := by
+  rfl
 
 /-- The split 𝒪-module extension acts trivially on isomorphism classes. -/
-theorem vadd_zero (E : IsoClass c) : vadd (0 : ExtensionClass K F) E = E := sorry
+theorem vadd_zero (E : IsoClass c) : vadd (0 : ExtensionClass K F) E = E := by
+  refine Quotient.inductionOn E ?_
+  intro E
+  change Quotient.mk (isomorphicSetoid c)
+      (vaddExtension (Extension.split K F) E) =
+    Quotient.mk (isomorphicSetoid c) E
+  apply Quotient.sound
+  let S := restrictExtension (π := π) (Extension.split K F)
+  let A := (restrictionAlong π).obj K
+  let B := (restrictionAlong π).obj F
+  let m : S ⟶ Extension.split A B :=
+    { hom := biprod.lift ((restrictionAlong π).map biprod.fst)
+        ((restrictionAlong π).map biprod.snd)
+      comm_f := by
+        change (restrictionAlong π).map (biprod.inl : K ⟶ K ⊞ F) ≫
+            biprod.lift ((restrictionAlong π).map biprod.fst)
+              ((restrictionAlong π).map biprod.snd) = biprod.inl
+        apply biprod.hom_ext
+        · rw [Category.assoc, biprod.lift_fst]
+          rw [← Functor.map_comp]
+          simp
+        · rw [Category.assoc, biprod.lift_snd]
+          rw [← Functor.map_comp]
+          simp
+      comm_g := by
+        change biprod.lift ((restrictionAlong π).map biprod.fst)
+              ((restrictionAlong π).map biprod.snd) ≫
+            (biprod.snd : A ⊞ B ⟶ B) =
+          (restrictionAlong π).map (biprod.snd : K ⊞ F ⟶ F)
+        rw [biprod.lift_snd] }
+  have hS : IsIsomorphic S (Extension.split A B) :=
+    (CategoryTheory.Extension.isIsomorphic_iff_nonempty_hom).2 ⟨m⟩
+  have hSclass : (⟦S⟧ : ExtensionClass A B) = ⟦Extension.split A B⟧ :=
+    ExtensionClass.mk_eq_mk_of_isIsomorphic hS
+  have hclass :
+      (⟦Extension.baerSum (toFixedEndpoint E) S⟧ : ExtensionClass A B) =
+        ⟦toFixedEndpoint E⟧ := by
+    rw [← ExtensionClass.baerSum_mk, hSclass]
+    change (⟦toFixedEndpoint E⟧ : ExtensionClass A B) + 0 =
+      ⟦toFixedEndpoint E⟧
+    exact add_zero _
+  change IsIsomorphic (Extension.baerSum (toFixedEndpoint E) S)
+      (toFixedEndpoint E)
+  exact Quotient.exact hclass
 
 /-- The Baer-sum action is an action of the extension group. -/
 theorem vadd_add (ξ η : ExtensionClass K F) (E : IsoClass c) :
@@ -152,7 +213,11 @@ variable [HasExt.{w} (ringedSiteModuleCategory.{u, v, max u v, max u v} J 𝒪)]
 𝒪-module extension. -/
 theorem vadd_congr_toExt {ξ η : ExtensionClass K F}
     (h : ExtensionClass.toExt ξ = ExtensionClass.toExt η) (E : IsoClass c) :
-    vadd ξ E = vadd η E := sorry
+    vadd ξ E = vadd η E := by
+  have hξ : ξ = η :=
+    (ExtensionClass.toExt_bijective (C := ringedSiteModuleCategory.{u, v, max u v, max u v} J 𝒪)
+      (A := K) (B := F)).injective h
+  rw [hξ]
 
 /-- If a prescribed extension exists, its fixed-endpoint isomorphism classes admit a unique
 translation by Ext¹ between any two classes. -/
@@ -160,7 +225,26 @@ theorem isoClass_principalHomogeneous
     (h_exists : Nonempty (ModuleExtension hπ.isSquareZero F K c))
     (E E' : IsoClass c) :
     ∃! x : Ext F K 1,
-      ∀ ξ : ExtensionClass K F, ExtensionClass.toExt ξ = x ↔ vadd ξ E = E' := sorry
+      ∀ ξ : ExtensionClass K F, ExtensionClass.toExt ξ = x ↔ vadd ξ E = E' := by
+  obtain ⟨ξ₀, hξ₀, huniq⟩ := existsUnique_vadd h_exists E E'
+  let x₀ : Ext F K 1 := ExtensionClass.toExt ξ₀
+  have h_inj : Function.Injective
+      (ExtensionClass.toExt : ExtensionClass K F → Ext F K 1) :=
+    (ExtensionClass.toExt_bijective
+      (C := ringedSiteModuleCategory.{u, v, max u v, max u v} J 𝒪)
+      (A := K) (B := F)).injective
+  refine ⟨x₀, ?_, ?_⟩
+  · intro ξ
+    constructor
+    · intro hx
+      have hξ : ξ = ξ₀ := h_inj (by simpa [x₀] using hx)
+      simpa [hξ] using hξ₀
+    · intro hx
+      have hξ : ξ = ξ₀ := huniq ξ hx
+      simpa [x₀, hξ]
+  · intro x hx
+    have hx₀ : ExtensionClass.toExt ξ₀ = x := (hx ξ₀).2 hξ₀
+    simpa [x₀] using hx₀.symm
 
 end ModuleExtension
 end SheafOfModules.RingedSite.FirstOrderThickening

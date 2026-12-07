@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.NormalizedDualizing.Trace
@@ -89,7 +83,12 @@ theorem normalizedDualizingTrace_eq_evaluationAtOne
     (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj.obj)
     (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
-      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj.obj) :
+      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj.obj
+      (@Hom.NormalizedDualizingComplex.RelativeTo.isDualizing _ _ _ Y.obj.hom
+        (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj.obj hY)
+      ωX.obj.obj) :
     ∃ (e :
       ((DerivedCategory.cohomologyIn
           (RingedSpace.quasiCoherentModuleProperty Y.obj.left.toRingedSpace)).ι).obj
@@ -110,6 +109,6 @@ theorem normalizedDualizingTrace_eq_evaluationAtOne
                 (RingedSpace.quasiCoherentModuleProperty X.obj.left.toRingedSpace)).obj ωX)
             ((toUnbounded
                 (RingedSpace.quasiCoherentModuleProperty Y.obj.left.toRingedSpace)).obj ωY)
-            hX hY) := sorry
+            hX hY A N) := sorry
 
 end AlgebraicGeometry.Scheme.DerivedQCoh

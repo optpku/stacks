@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.IdealPower.Torsion
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat
+public import ReasLib.Algebra.Homology.DerivedCategory.ModuleEmbedding
 public import ReasLib.CategoryTheory.Adjunction.Derived.Unbounded
+public import Mathlib.Algebra.Homology.LocalCohomology
 
 /-!
 # Derived ideal-power torsion
@@ -56,6 +52,29 @@ right-derived primary-component functor. -/
 noncomputable def derivedAdjunctionOfFG (I : Ideal A) (_ : I.FG) :
     derivedInclusion I ⊣ derivedTorsion I :=
   derivedAdjunction I
+
+/--
+Over a Noetherian ring, the cohomology of the canonical derived torsion functor on a
+degree-zero module agrees functorially with Mathlib's Ext-colimit local cohomology.  The
+functor-level statement records the naturality in the module, rather than only an
+objectwise existence of an isomorphism.
+-/
+theorem derivedTorsion_homologyFunctor_isomorphic_localCohomology
+    [IsNoetherianRing A] (I : Ideal A) (i : ℕ) :
+    IsIsomorphic
+      (ModuleCat.single0Functor ⋙ (derivedTorsion I) ⋙ (derivedInclusion I) ⋙
+        (DerivedCategory.homologyFunctor (ModuleCat.{u} A) (i : ℤ)))
+      (localCohomology I i) := sorry
+
+/-- The corresponding degree-`i` cohomology modules are isomorphic on every degree-zero module. -/
+theorem derivedTorsion_homology_isomorphic_localCohomology
+    [IsNoetherianRing A] (I : Ideal A) (M : ModuleCat.{u} A) (i : ℕ) :
+    IsIsomorphic
+      ((DerivedCategory.homologyFunctor (ModuleCat.{u} A) (i : ℤ)).obj
+        ((derivedInclusion I).obj ((derivedTorsion I).obj (ModuleCat.single0 M))))
+      ((localCohomology I i).obj M) := by
+  rcases derivedTorsion_homologyFunctor_isomorphic_localCohomology I i with ⟨e⟩
+  exact ⟨e.app M⟩
 
 /-- The total right-derived primary-component functor is canonically a right adjoint. -/
 instance derivedTorsionIsRightAdjoint (I : Ideal A) :

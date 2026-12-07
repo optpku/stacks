@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.StructureSheaf
@@ -62,7 +56,7 @@ abbrev modulePullback (τ : StandardTopology) {X Y : Scheme.{u}} (f : X ⟶ Y) :
 abbrev moduleLowerShriek (τ : StandardTopology) {X Y : Scheme.{u}} (f : X ⟶ Y) :
     SheafOfModules.{u + 1} (structureSheaf τ X) ⥤
       SheafOfModules.{u + 1} (structureSheaf τ Y) :=
-  RingedSite.Cocontinuous.moduleLowerShriek
+  RingedSite.Cocontinuous.moduleLowerShriek.{u, u + 1}
     (J := τ.overTopology X) (K := τ.overTopology Y)
     (Over.map f) (structureSheaf τ Y)
 
@@ -95,7 +89,7 @@ theorem additiveLowerShriek_exact (τ : StandardTopology)
 noncomputable def moduleLowerShriekAdjunction (τ : StandardTopology)
     {X Y : Scheme.{u}} (f : X ⟶ Y) :
     moduleLowerShriek τ f ⊣ modulePullback τ f :=
-  RingedSite.Cocontinuous.moduleLowerShriek.adjunction
+  RingedSite.Cocontinuous.moduleLowerShriek.adjunction.{u, u + 1}
     (J := τ.overTopology X) (K := τ.overTopology Y)
     (Over.map f) (structureSheaf τ Y)
 

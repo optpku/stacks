@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.Basic
@@ -57,6 +51,21 @@ abbrev mul (d m n : ℕ) :
     Eq.mp (congrArg (fun i : ℕ ↦ (𝒜 i : Type u)) (Nat.add_mul m n d).symm) <|
       (⟨(x : A) * (y : A), SetLike.mul_mem_graded x.prop y.prop⟩ : 𝒜 (m * d + n * d))
 
+omit [CommRing A] [AddSubgroupClass σ A] [GradedRing 𝒜] in
+private theorem coe_eq_mp {i j : ℕ} (h : i = j) (x : 𝒜 i) :
+    ((Eq.mp (congrArg (fun k : ℕ ↦ (𝒜 k : Type u)) h) x : 𝒜 j) : A) = x := by
+  cases h
+  rfl
+
+@[simp] private theorem coe_one (d : ℕ) : (one 𝒜 d : A) = 1 := by
+  exact coe_eq_mp 𝒜 (Nat.zero_mul d).symm (1 : 𝒜 0)
+
+@[simp] private theorem coe_mul (d m n : ℕ)
+    (x : degree 𝒜 d m) (y : degree 𝒜 d n) :
+    (mul 𝒜 d m n x y : A) = (x : A) * (y : A) := by
+  exact coe_eq_mp 𝒜 (Nat.add_mul m n d).symm
+    (⟨(x : A) * (y : A), SetLike.mul_mem_graded x.prop y.prop⟩ : 𝒜 (m * d + n * d))
+
 /-- The Veronese unit supplies the canonical graded unit. -/
 noncomputable instance instGOne (d : ℕ) :
     GradedMonoid.GOne (degree 𝒜 d) where
@@ -64,21 +73,29 @@ noncomputable instance instGOne (d : ℕ) :
 
 /-- Multiplication by zero on the right vanishes in homogeneous Veronese pieces. -/
 theorem mul_zero (d : ℕ) {m n : ℕ} (x : degree 𝒜 d m) :
-    mul 𝒜 d m n x (0 : degree 𝒜 d n) = 0 := sorry
+    mul 𝒜 d m n x (0 : degree 𝒜 d n) = 0 := by
+  apply Subtype.ext
+  simp
 
 /-- Multiplication by zero on the left vanishes in homogeneous Veronese pieces. -/
 theorem zero_mul (d : ℕ) {m n : ℕ} (y : degree 𝒜 d n) :
-    mul 𝒜 d m n (0 : degree 𝒜 d m) y = 0 := sorry
+    mul 𝒜 d m n (0 : degree 𝒜 d m) y = 0 := by
+  apply Subtype.ext
+  simp
 
 /-- Homogeneous Veronese multiplication distributes over addition on the right. -/
 theorem mul_add (d : ℕ) {m n : ℕ}
     (x : degree 𝒜 d m) (y z : degree 𝒜 d n) :
-    mul 𝒜 d m n x (y + z) = mul 𝒜 d m n x y + mul 𝒜 d m n x z := sorry
+    mul 𝒜 d m n x (y + z) = mul 𝒜 d m n x y + mul 𝒜 d m n x z := by
+  apply Subtype.ext
+  simp [_root_.mul_add]
 
 /-- Homogeneous Veronese multiplication distributes over addition on the left. -/
 theorem add_mul (d : ℕ) {m n : ℕ}
     (x y : degree 𝒜 d m) (z : degree 𝒜 d n) :
-    mul 𝒜 d m n (x + y) z = mul 𝒜 d m n x z + mul 𝒜 d m n y z := sorry
+    mul 𝒜 d m n (x + y) z = mul 𝒜 d m n x z + mul 𝒜 d m n y z := by
+  apply Subtype.ext
+  simp [_root_.add_mul]
 
 /-- The homogeneous Veronese multiplication is additive in both variables. -/
 noncomputable instance instGNonUnitalNonAssocSemiring (d : ℕ) :
@@ -91,24 +108,41 @@ noncomputable instance instGNonUnitalNonAssocSemiring (d : ℕ) :
 
 /-- The graded Veronese unit is a left identity. -/
 theorem one_mul (d : ℕ) (x : GradedMonoid (degree 𝒜 d)) :
-    (1 : GradedMonoid (degree 𝒜 d)) * x = x := sorry
+    (1 : GradedMonoid (degree 𝒜 d)) * x = x := by
+  rcases x with ⟨m, x⟩
+  apply Sigma.subtype_ext (Nat.zero_add m)
+  change (mul 𝒜 d 0 m (one 𝒜 d) x : A) = (x : A)
+  simp
 
 /-- The graded Veronese unit is a right identity. -/
 theorem mul_one (d : ℕ) (x : GradedMonoid (degree 𝒜 d)) :
-    x * (1 : GradedMonoid (degree 𝒜 d)) = x := sorry
+    x * (1 : GradedMonoid (degree 𝒜 d)) = x := by
+  rcases x with ⟨m, x⟩
+  apply Sigma.subtype_ext (Nat.add_zero m)
+  change (mul 𝒜 d m 0 x (one 𝒜 d) : A) = (x : A)
+  simp
 
 /-- Homogeneous Veronese multiplication is associative. -/
 theorem mul_assoc (d : ℕ) (x y z : GradedMonoid (degree 𝒜 d)) :
-    x * y * z = x * (y * z) := sorry
+    x * y * z = x * (y * z) := by
+  rcases x with ⟨i, x⟩
+  rcases y with ⟨j, y⟩
+  rcases z with ⟨k, z⟩
+  apply Sigma.subtype_ext (Nat.add_assoc i j k)
+  change (mul 𝒜 d (i + j) k (mul 𝒜 d i j x y) z : A) =
+    (mul 𝒜 d i (j + k) x (mul 𝒜 d j k y z) : A)
+  simp [_root_.mul_assoc]
 
 /-- The default zeroth graded power is the Veronese unit. -/
 theorem gnpow_zero (d : ℕ) (x : GradedMonoid (degree 𝒜 d)) :
-    GradedMonoid.mk _ (GradedMonoid.GMonoid.gnpowRec 0 x.snd) = 1 := sorry
+    GradedMonoid.mk _ (GradedMonoid.GMonoid.gnpowRec 0 x.snd) = 1 := by
+  exact GradedMonoid.GMonoid.gnpowRec_zero x
 
 /-- The default successor graded power is multiplication by its base. -/
 theorem gnpow_succ (d : ℕ) (n : ℕ) (x : GradedMonoid (degree 𝒜 d)) :
     GradedMonoid.mk _ (GradedMonoid.GMonoid.gnpowRec n.succ x.snd) =
-      GradedMonoid.mk _ (GradedMonoid.GMonoid.gnpowRec n x.snd) * x := sorry
+      GradedMonoid.mk _ (GradedMonoid.GMonoid.gnpowRec n x.snd) * x := by
+  exact GradedMonoid.GMonoid.gnpowRec_succ n x
 
 /-- The homogeneous Veronese pieces form a graded monoid. -/
 noncomputable instance instGMonoid (d : ℕ) :
@@ -121,7 +155,12 @@ noncomputable instance instGMonoid (d : ℕ) :
 
 /-- Homogeneous Veronese multiplication is commutative. -/
 theorem mul_comm (d : ℕ) (x y : GradedMonoid (degree 𝒜 d)) :
-    x * y = y * x := sorry
+    x * y = y * x := by
+  rcases x with ⟨i, x⟩
+  rcases y with ⟨j, y⟩
+  apply Sigma.subtype_ext (Nat.add_comm i j)
+  change (mul 𝒜 d i j x y : A) = (mul 𝒜 d j i y x : A)
+  simp [_root_.mul_comm]
 
 /-- The homogeneous Veronese pieces form a graded commutative monoid. -/
 noncomputable instance instGCommMonoid (d : ℕ) :
@@ -130,11 +169,13 @@ noncomputable instance instGCommMonoid (d : ℕ) :
 
 /-- The canonical natural-number cast in degree zero sends zero to zero. -/
 theorem natCast_zero (d : ℕ) :
-    (0 : ℕ) • one 𝒜 d = 0 := sorry
+    (0 : ℕ) • one 𝒜 d = 0 := by
+  exact zero_nsmul _
 
 /-- The canonical natural-number cast in degree zero respects successors. -/
 theorem natCast_succ (d n : ℕ) :
-    (n + 1) • one 𝒜 d = n • one 𝒜 d + one 𝒜 d := sorry
+    (n + 1) • one 𝒜 d = n • one 𝒜 d + one 𝒜 d := by
+  simpa using succ_nsmul (one 𝒜 d) n
 
 /-- The homogeneous Veronese pieces form a graded semiring. -/
 noncomputable instance instGSemiring (d : ℕ) :
@@ -147,11 +188,13 @@ noncomputable instance instGSemiring (d : ℕ) :
 
 /-- The canonical integer cast extends the natural-number cast. -/
 theorem intCast_ofNat (d n : ℕ) :
-    (n : ℤ) • one 𝒜 d = n • one 𝒜 d := sorry
+    (n : ℤ) • one 𝒜 d = n • one 𝒜 d := by
+  exact natCast_zsmul _ _
 
 /-- The canonical integer cast has the expected negative-successor value. -/
 theorem intCast_negSucc (d n : ℕ) :
-    Int.negSucc n • one 𝒜 d = -((n + 1) • one 𝒜 d) := sorry
+    Int.negSucc n • one 𝒜 d = -((n + 1) • one 𝒜 d) := by
+  exact negSucc_zsmul _ _
 
 /-- The homogeneous Veronese pieces form a graded ring. -/
 noncomputable instance instGRing (d : ℕ) :

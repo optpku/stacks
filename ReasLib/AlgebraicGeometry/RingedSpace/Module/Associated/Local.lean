@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Compactness.LocallyCompact
@@ -57,15 +51,28 @@ namespace IsAssociatedOn
 /-- Being associated on a fixed open is closed under module-sheaf isomorphisms. -/
 instance isClosedUnderIsomorphisms (U : Opens X) :
     ObjectProperty.IsClosedUnderIsomorphisms
-      (fun F : X.Modules => IsAssociatedOn F U) := sorry
+      (fun F : X.Modules => IsAssociatedOn F U) := by
+  constructor
+  intro F G e hF
+  change (Associated.functor
+      (X := X.restrict U.isOpenEmbedding)
+      (RingHom.id (RingedSpace.globalSectionsRing (X.restrict U.isOpenEmbedding)))).essImage
+    ((X.moduleRestrictionToOpen U).obj G)
+  exact Functor.essImage.ofIso ((X.moduleRestrictionToOpen U).mapIso e) hF
 
 /-- Transport association on an open across a module-sheaf isomorphism. -/
 theorem of_iso {F G : X.Modules} (e : F ≅ G) (U : Opens X)
-    (hF : IsAssociatedOn F U) : IsAssociatedOn G U := sorry
+    (hF : IsAssociatedOn F U) : IsAssociatedOn G U := by
+  change (Associated.functor
+      (X := X.restrict U.isOpenEmbedding)
+      (RingHom.id (RingedSpace.globalSectionsRing (X.restrict U.isOpenEmbedding)))).essImage
+    ((X.moduleRestrictionToOpen U).obj G)
+  exact Functor.essImage.ofIso ((X.moduleRestrictionToOpen U).mapIso e) hF
 
 /-- Association on an open is equivalent on isomorphic module sheaves. -/
 theorem iff_of_iso {F G : X.Modules} (e : F ≅ G) (U : Opens X) :
-    IsAssociatedOn F U ↔ IsAssociatedOn G U := sorry
+    IsAssociatedOn F U ↔ IsAssociatedOn G U := by
+  exact ⟨of_iso e U, of_iso e.symm U⟩
 
 /-- A module sheaf is associated on `U` exactly when its restriction is isomorphic to the
 associated sheaf of some module over the global-sections ring of `X|_U`. -/
@@ -78,12 +85,35 @@ theorem iffExistsIso (F : X.Modules) (U : Opens X) :
           ((X.moduleRestrictionToOpen U).obj F ≅
             obj (X := X.restrict U.isOpenEmbedding)
               (RingHom.id
-                (RingedSpace.globalSectionsRing (X.restrict U.isOpenEmbedding))) M) := sorry
+                (RingedSpace.globalSectionsRing (X.restrict U.isOpenEmbedding))) M) := by
+  change (∃ M, Nonempty
+      (Associated.obj (X := X.restrict U.isOpenEmbedding)
+        (RingHom.id (RingedSpace.globalSectionsRing (X.restrict U.isOpenEmbedding))) M ≅
+        (X.moduleRestrictionToOpen U).obj F)) ↔ _
+  constructor
+  · rintro ⟨M, ⟨e⟩⟩
+    exact ⟨M, ⟨e.symm⟩⟩
+  · rintro ⟨M, ⟨e⟩⟩
+    exact ⟨M, ⟨e.symm⟩⟩
 
 /-- Being associated on an open is preserved by restriction to a smaller open. -/
 @[stacks 01BK "restriction"]
 theorem mono {F : X.Modules} {W U : Opens X} (hFU : IsAssociatedOn F U) (hWU : W ≤ U) :
-    IsAssociatedOn F W := sorry
+    IsAssociatedOn F W := by
+  rw [iffExistsIso] at hFU ⊢
+  obtain ⟨M, ⟨e⟩⟩ := hFU
+  let g := RingedSpace.restrictedMorphismBetweenOpens X hWU
+  let α : RingedSpace.globalSectionsRing (X.restrict U.isOpenEmbedding) →+*
+      RingedSpace.globalSectionsRing (X.restrict W.isOpenEmbedding) :=
+    Associated.BaseChange.hom g (RingHom.id _)
+  let N : ModuleCat (RingedSpace.globalSectionsRing (X.restrict W.isOpenEmbedding)) :=
+    (ModuleCat.extendScalars α).obj M
+  refine ⟨N, ⟨?_⟩⟩
+  let e₁ := (OpenSubspace.Restriction.compIso X hWU).app F |>.symm
+  let e₂ := (RingedSpace.moduleRestrictionBetweenOpens X hWU).mapIso e
+  let e₃ := Associated.obj.pullbackIso g (RingHom.id _) M
+  let e₄ := Associated.obj.extendScalarsIso α M
+  exact e₁ ≪≫ e₂ ≪≫ e₃ ≪≫ e₄
 
 end IsAssociatedOn
 
@@ -92,15 +122,21 @@ namespace IsAssociatedAt
 /-- Being associated at a point is closed under module-sheaf isomorphisms. -/
 instance isClosedUnderIsomorphisms (x : X) :
     ObjectProperty.IsClosedUnderIsomorphisms
-      (fun F : X.Modules => IsAssociatedAt F x) := sorry
+      (fun F : X.Modules => IsAssociatedAt F x) := by
+  constructor
+  intro F G e hF
+  rcases hF with ⟨U, hxU, hFU⟩
+  exact ⟨U, hxU, IsAssociatedOn.of_iso e U hFU⟩
 
 /-- Transport pointwise association across a module-sheaf isomorphism. -/
 theorem of_iso {F G : X.Modules} (e : F ≅ G) (x : X)
-    (hF : IsAssociatedAt F x) : IsAssociatedAt G x := sorry
+    (hF : IsAssociatedAt F x) : IsAssociatedAt G x := by
+  exact ObjectProperty.prop_of_iso (fun H : X.Modules => IsAssociatedAt H x) e hF
 
 /-- Pointwise association is equivalent on isomorphic module sheaves. -/
 theorem iff_of_iso {F G : X.Modules} (e : F ≅ G) (x : X) :
-    IsAssociatedAt F x ↔ IsAssociatedAt G x := sorry
+    IsAssociatedAt F x ↔ IsAssociatedAt G x := by
+  exact ⟨of_iso e x, of_iso e.symm x⟩
 
 /-- Lemma 17.10.8 (01BK): a quasi-coherent module sheaf is associated at every point admitting
 a basis of compact neighborhoods. -/
@@ -116,20 +152,27 @@ namespace IsLocallyAssociated
 /-- Local association is closed under module-sheaf isomorphisms. -/
 instance isClosedUnderIsomorphisms :
     ObjectProperty.IsClosedUnderIsomorphisms
-      (IsLocallyAssociated : ObjectProperty X.Modules) := sorry
+      (IsLocallyAssociated : ObjectProperty X.Modules) := by
+  constructor
+  intro F G e hF x
+  exact IsAssociatedAt.of_iso e x (hF x)
 
 /-- Transport local association across a module-sheaf isomorphism. -/
 theorem of_iso {F G : X.Modules} (e : F ≅ G)
-    (hF : IsLocallyAssociated F) : IsLocallyAssociated G := sorry
+    (hF : IsLocallyAssociated F) : IsLocallyAssociated G := by
+  exact ObjectProperty.prop_of_iso (IsLocallyAssociated : ObjectProperty X.Modules) e hF
 
 /-- Local association is equivalent on isomorphic module sheaves. -/
 theorem iff_of_iso {F G : X.Modules} (e : F ≅ G) :
-    IsLocallyAssociated F ↔ IsLocallyAssociated G := sorry
+    IsLocallyAssociated F ↔ IsLocallyAssociated G := by
+  exact ⟨of_iso e, of_iso e.symm⟩
 
 /-- On a locally compact ringed space, every quasi-coherent module sheaf is locally associated. -/
 @[stacks 01BK "locally compact space"]
 theorem ofIsQuasicoherent (F : X.Modules) [F.IsQuasicoherent] [LocallyCompactSpace X] :
-    IsLocallyAssociated F := sorry
+    IsLocallyAssociated F := by
+  intro x
+  exact IsAssociatedAt.ofIsQuasicoherent F (compact_basis_nhds x)
 
 end IsLocallyAssociated
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Coordinate
@@ -54,7 +48,12 @@ coordinate section. -/
 @[simp, stacks 01KX "projectivization coordinate map on variables"]
 theorem coordinateMap_coordinate (i : Fin (n + 1)) :
     (coordinateMap k n).hom (MvPolynomial.X i) =
-      coordinateOnPuncture (projectiveIndex n) k (ULift.up i) := sorry
+      coordinateOnPuncture (projectiveIndex n) k (ULift.up i) := by
+  change globalSectionsComparison (projectiveIndex n) k
+      (MvPolynomial.rename (Equiv.ulift.symm : Fin (n + 1) ≃ projectiveIndex n)
+        (MvPolynomial.X i)) = _
+  rw [MvPolynomial.rename_X]
+  rfl
 
 /-- On the `i`-th coordinate open, projectivization is the ratio-coordinate map into
 `D₊(X_i)`. -/
@@ -103,7 +102,9 @@ def IsProjectivization
 /-- The canonical projectivization has the standard ratio-coordinate restrictions. -/
 @[stacks 01KX "canonical projectivization chart specification"]
 theorem IsProjectivization.canonical :
-    IsProjectivization (toProjectiveSpace k n) := sorry
+    IsProjectivization (toProjectiveSpace k n) := by
+  intro i
+  exact (coordinateOpenCover (projectiveIndex n) k).ι_glueMorphisms _ _ (ULift.up i)
 
 /-- A projectivization restricts on each coordinate open to the corresponding ratio-coordinate
 map. -/
@@ -120,13 +121,18 @@ abbrev IsProjectivization.chartMap
 theorem IsProjectivization.eq
     {q q' : (puncturedOpen (projectiveIndex n) k).toScheme ⟶ ProjectiveSpace.scheme k n}
     (hq : IsProjectivization q) (hq' : IsProjectivization q') :
-    q = q' := sorry
+    q = q' := by
+  apply (coordinateOpenCover (projectiveIndex n) k).hom_ext
+  intro i
+  exact (hq i.down).trans (hq' i.down).symm
 
 /-- The coordinate ratio maps glue to a unique projectivization of punctured affine space. -/
 @[stacks 01KX "unique projectivization of punctured affine space"]
 theorem existsUnique_projectivization :
     ∃! q : (puncturedOpen (projectiveIndex n) k).toScheme ⟶ ProjectiveSpace.scheme k n,
-      IsProjectivization q := sorry
+      IsProjectivization q := by
+  exact ⟨toProjectiveSpace k n, IsProjectivization.canonical k n,
+    fun q hq => hq.eq k n (IsProjectivization.canonical k n)⟩
 
 /-- Under a projectivization, the inverse image of a standard projective basic open is the basic
 open of the corresponding coordinate on punctured affine space. -/
@@ -157,7 +163,8 @@ open. -/
 @[reassoc (attr := simp), stacks 01KX "canonical projectivization charts"]
 theorem toProjectiveSpace_chartMap (i : Fin (n + 1)) :
     (coordinateOpenCover (projectiveIndex n) k).f (ULift.up i) ≫ toProjectiveSpace k n =
-      Projectivization.chartMap k n i := sorry
+      Projectivization.chartMap k n i :=
+  IsProjectivization.canonical k n i
 
 /-- The inverse image of a standard projective basic open under the canonical projectivization is
 the corresponding coordinate open in punctured affine space. -/
@@ -166,16 +173,19 @@ theorem toProjectiveSpace_preimage_basicOpen (i : Fin (n + 1)) :
     toProjectiveSpace k n ⁻¹ᵁ
         Proj.basicOpen (ProjectiveSpace.grading k n) (MvPolynomial.X i) =
       (puncturedOpen (projectiveIndex n) k).toScheme.basicOpen
-        (coordinateOnPuncture (projectiveIndex n) k (ULift.up i)) := sorry
+        (coordinateOnPuncture (projectiveIndex n) k (ULift.up i)) :=
+  (IsProjectivization.canonical k n).preimage_basicOpen k n i
 
 /-- The canonical projectivization commutes with the structure morphisms to `Spec(k)`. -/
 @[reassoc, stacks 01KX "canonical projectivization structure map"]
 theorem toProjectiveSpace_toBase :
     toProjectiveSpace k n ≫ ProjectiveSpace.toSpec k n =
-      (puncturedOpen (projectiveIndex n) k).ι ≫ toBase (projectiveIndex n) k := sorry
+      (puncturedOpen (projectiveIndex n) k).ι ≫ toBase (projectiveIndex n) k :=
+  (IsProjectivization.canonical k n).toBase k n
 
 /-- The canonical projectivization of punctured affine space is surjective. -/
 @[stacks 01KX, instance]
-theorem toProjectiveSpace_surjective : Surjective (toProjectiveSpace k n) := sorry
+theorem toProjectiveSpace_surjective : Surjective (toProjectiveSpace k n) :=
+  (IsProjectivization.canonical k n).surjective k n
 
 end AlgebraicGeometry.PuncturedAffineSpace

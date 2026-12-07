@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
@@ -16,6 +10,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.GeometricPoint
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.InverseImageStalk
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.ConstantPullback
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Pullback
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Pullback.KanExtension
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.DirectImage.BaseChange
 public import ReasLib.CategoryTheory.Sites.Cohomology.SectionsComparison
 public import ReasLib.CategoryTheory.Sites.Cohomology.Map
@@ -35,17 +30,22 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
 open AlgebraicGeometry.Scheme AlgebraicGeometry.Scheme.Hom
 open scoped AlgebraicGeometry
 
+set_option backward.isDefEq.respectTransparency false
+
 noncomputable section
 
 universe u
 
 namespace AlgebraicGeometry.Scheme.Etale
 
+local instance (S : Scheme.{u}) : HasWeakSheafify S.smallEtaleTopology AddCommGrpCat.{u} :=
+  HasSheafify.isRightAdjoint (J := S.smallEtaleTopology) (A := AddCommGrpCat.{u})
+
 /-- Small-étale pullback admits left Kan extensions of abelian presheaves. -/
 instance smallEtalePullback_op_hasLeftKanExtension
     {S T : Scheme.{u}} (f : T ⟶ S) (G : S.Etaleᵒᵖ ⥤ AddCommGrpCat.{u}) :
     (smallEtalePullback f).op.HasLeftKanExtension G :=
-  sorry
+  smallEtaleHasLeftKanExtension f G
 
 variable {k : Type u} [Field k]
 
@@ -59,7 +59,7 @@ abbrev specPointSmallEtale :
 theorem specPointSmallEtale_spec :
     specPointSmallEtale =
       Scheme.pointSmallEtale (FieldExtension.specMap k (AlgebraicClosure k)) :=
-  sorry
+  rfl
 
 /-- The geometric point `Spec (AlgebraicClosure k) ⟶ Spec k`. -/
 abbrev specGeometricPoint : Scheme.GeometricPoint (Spec (CommRingCat.of k)) :=
@@ -70,7 +70,7 @@ abbrev specGeometricPoint : Scheme.GeometricPoint (Spec (CommRingCat.of k)) :=
 theorem specGeometricPoint_hom :
     (specGeometricPoint).hom =
       FieldExtension.specMap k (AlgebraicClosure k) :=
-  sorry
+  rfl
 
 /-- The automorphism of the geometric point `Spec (AlgebraicClosure k) ⟶ Spec k`
 induced by a Galois element. -/
@@ -80,15 +80,31 @@ def specPointGaloisIso (σ : Gal(AlgebraicClosure k/k)) :
   Over.isoMk
     { hom := FieldExtension.Galois.baseAut k (AlgebraicClosure k) σ
       inv := FieldExtension.Galois.baseAut k (AlgebraicClosure k) σ⁻¹
-      hom_inv_id := sorry
-      inv_hom_id := sorry }
+      hom_inv_id := by
+        change FieldExtension.Galois.baseAut k (AlgebraicClosure k) σ ≫
+          FieldExtension.Galois.baseAut k (AlgebraicClosure k) σ⁻¹ =
+            𝟙 (Spec (.of (AlgebraicClosure k)))
+        dsimp [FieldExtension.Galois.baseAut]
+        rw [← Spec.map_comp, ← Spec.map_id]
+        congr 1
+        ext x
+        simp
+      inv_hom_id := by
+        change FieldExtension.Galois.baseAut k (AlgebraicClosure k) σ⁻¹ ≫
+          FieldExtension.Galois.baseAut k (AlgebraicClosure k) σ =
+            𝟙 (Spec (.of (AlgebraicClosure k)))
+        dsimp [FieldExtension.Galois.baseAut]
+        rw [← Spec.map_comp, ← Spec.map_id]
+        congr 1
+        ext x
+        simp }
     (FieldExtension.Galois.baseAut_over k (AlgebraicClosure k) σ)
 
 /-- The underlying scheme automorphism of `specPointGaloisIso` is Galois `baseAut`. -/
 theorem specPointGaloisIso_hom (σ : Gal(AlgebraicClosure k/k)) :
     (specPointGaloisIso σ).hom.left =
       FieldExtension.Galois.baseAut k (AlgebraicClosure k) σ :=
-  sorry
+  rfl
 
 variable (X : SchemeOverField k)
 variable (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u})
@@ -107,7 +123,7 @@ theorem geometricEtaleCohomology_spec :
       ((etaleAbelianSheafPullback
           (FieldExtension.toSource k (AlgebraicClosure k) X.hom)).obj F).H'
         j (globalEtale (FieldExtension.baseChange k (AlgebraicClosure k) X.hom)) :=
-  sorry
+  rfl
 
 /-- Coefficient identification `(Spec(σ) × id_X)^{-1} (F|_{X_{k̄}}) ≅ F|_{X_{k̄}}`
 coming from `Galois.map σ ≫ toSource = toSource`. -/
@@ -139,7 +155,7 @@ theorem galoisPastingIso_spec (σ : Gal(AlgebraicClosure k/k)) :
             (fun h : FieldExtension.baseChange k (AlgebraicClosure k) X.hom ⟶ X.left ↦
               etaleAbelianSheafPullback h)
             (FieldExtension.Galois.map_toSource k (AlgebraicClosure k) X.hom σ))).app F :=
-  sorry
+  rfl
 
 /-- The Galois action `σ · ξ := (Spec(σ) × id_X)^* ξ` on geometric étale cohomology. -/
 def galoisAction_geometricEtaleCohomology (σ : Gal(AlgebraicClosure k/k)) :
@@ -161,7 +177,7 @@ theorem galoisAction_geometricEtaleCohomology_spec (σ : Gal(AlgebraicClosure k/
               (FieldExtension.toSource k (AlgebraicClosure k) X.hom)).obj F) j ≫
         Sheaf.cohomologyMap (galoisPastingIso X F σ).hom j
           (globalEtale (FieldExtension.baseChange k (AlgebraicClosure k) X.hom)) :=
-  sorry
+  rfl
 
 /-- The `G_k`-module `H^j(X_{k̄}, F|_{X_{k̄}})`. -/
 def geometricEtaleCohomologyGaloisModule :
@@ -176,13 +192,13 @@ def geometricEtaleCohomologyGaloisModule :
 theorem geometricEtaleCohomologyGaloisModule_V :
     (geometricEtaleCohomologyGaloisModule X F j).V =
       geometricEtaleCohomology X F j :=
-  sorry
+  rfl
 
 /-- Evaluating the geometric cohomology Galois module recovers the pullback action. -/
 theorem geometricEtaleCohomologyGaloisModule_ρ (σ : Gal(AlgebraicClosure k/k)) :
     (geometricEtaleCohomologyGaloisModule X F j).ρ σ =
       galoisAction_geometricEtaleCohomology X F j σ :=
-  sorry
+  rfl
 
 /-- The stalk `(R^j α_* F)_{Spec(k̄)}` of the higher direct image along the structure
 morphism `α = X.hom`. -/
@@ -196,7 +212,7 @@ theorem higherDirectImageStalk_spec :
     higherDirectImageStalk X F j =
       (specPointSmallEtale).sheafFiber.obj
         (Sheaf.higherDirectImage (smallEtalePullback X.hom) F j) :=
-  sorry
+  rfl
 
 /-- Galois precomposition of pointed étale lifts commutes with restriction of sections
 of the higher direct image. -/
@@ -213,8 +229,17 @@ theorem galoisAction_higherDirectImageStalk_compatible (σ : Gal(AlgebraicClosur
           ((geometricPointFiberMap (FieldExtension.specMap k (AlgebraicClosure k))
               (specPointGaloisIso σ)).app V
             ((specPointSmallEtale).fiber.map iUV x))
-          (Sheaf.higherDirectImage (smallEtalePullback X.hom) F j).obj :=
-  sorry
+          (Sheaf.higherDirectImage (smallEtalePullback X.hom) F j).obj := by
+  intro U V iUV x
+  let H : Sheaf (Spec (CommRingCat.of k)).smallEtaleTopology AddCommGrpCat.{u} :=
+    Sheaf.higherDirectImage (smallEtalePullback X.hom) F j
+  let P := H.obj
+  let transform : (specPointSmallEtale (k := k)).fiber ⟶
+      (specPointSmallEtale (k := k)).fiber := geometricPointFiberMap (FieldExtension.specMap k (AlgebraicClosure k))
+    (specPointGaloisIso σ)
+  exact ((specPointSmallEtale).toPresheafFiber_w iUV (transform.app U x) P).trans
+    (congrArg (fun y ↦ (specPointSmallEtale).toPresheafFiber V y P)
+      (ConcreteCategory.congr_hom (transform.naturality iUV) x))
 
 /-- The action on the higher-direct-image stalk induced by precomposition of pointed
 étale lifts with a Galois automorphism. -/
@@ -239,28 +264,63 @@ theorem galoisAction_higherDirectImageStalk_spec (σ : Gal(AlgebraicClosure k/k)
       (specPointSmallEtale).toPresheafFiber U
         ((geometricPointFiberMap (FieldExtension.specMap k (AlgebraicClosure k))
             (specPointGaloisIso σ)).app U x)
-        (Sheaf.higherDirectImage (smallEtalePullback X.hom) F j).obj :=
-  sorry
+        (Sheaf.higherDirectImage (smallEtalePullback X.hom) F j).obj := by
+  exact (specPointSmallEtale).toPresheafFiber_presheafFiberDesc _ _ U x
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The `G_k`-module `(R^j α_* F)_{Spec(k̄)}` with its natural Galois action. -/
 def higherDirectImageStalkGaloisModule :
     Action AddCommGrpCat.{u} Gal(AlgebraicClosure k/k) where
   V := higherDirectImageStalk X F j
   ρ :=
     { toFun := fun σ ↦ galoisAction_higherDirectImageStalk X F j σ
-      map_one' := sorry
-      map_mul' := sorry }
+      map_one' := by
+        apply (specPointSmallEtale).presheafFiber_hom_ext
+          (P := (Sheaf.higherDirectImage (smallEtalePullback X.hom) F j).obj)
+        intro U x
+        rw [galoisAction_higherDirectImageStalk_spec]
+        change (specPointSmallEtale).toPresheafFiber U
+            ((geometricPointFiberMap (FieldExtension.specMap k (AlgebraicClosure k))
+                (specPointGaloisIso 1)).app U x) _ =
+          (specPointSmallEtale).toPresheafFiber U x _ ≫ 𝟙 _
+        rw [Category.comp_id]
+        congr 1
+        apply Over.OverMorphism.ext
+        change FieldExtension.Galois.baseAut k (AlgebraicClosure k) 1 ≫ x.left = x.left
+        rw [show FieldExtension.Galois.baseAut k (AlgebraicClosure k) 1 = 𝟙 _ from
+          Spec.map_id _, Category.id_comp]
+      map_mul' := by
+        intro σ τ
+        apply (specPointSmallEtale).presheafFiber_hom_ext
+          (P := (Sheaf.higherDirectImage (smallEtalePullback X.hom) F j).obj)
+        intro U x
+        change _ = _ ≫ (galoisAction_higherDirectImageStalk X F j τ ≫
+          galoisAction_higherDirectImageStalk X F j σ)
+        rw [galoisAction_higherDirectImageStalk_spec, ← Category.assoc,
+          galoisAction_higherDirectImageStalk_spec, galoisAction_higherDirectImageStalk_spec]
+        congr 1
+        apply Over.OverMorphism.ext
+        change FieldExtension.Galois.baseAut k (AlgebraicClosure k) (σ * τ) ≫ x.left =
+          FieldExtension.Galois.baseAut k (AlgebraicClosure k) σ ≫
+            (FieldExtension.Galois.baseAut k (AlgebraicClosure k) τ ≫ x.left)
+        have h : FieldExtension.Galois.baseAut k (AlgebraicClosure k) (σ * τ) =
+            FieldExtension.Galois.baseAut k (AlgebraicClosure k) σ ≫
+              FieldExtension.Galois.baseAut k (AlgebraicClosure k) τ := by
+          dsimp [FieldExtension.Galois.baseAut]
+          rw [← Spec.map_comp]
+          congr 1
+        rw [h, Category.assoc] }
 
 /-- The underlying additive group of the higher-direct-image stalk Galois module. -/
 theorem higherDirectImageStalkGaloisModule_V :
     (higherDirectImageStalkGaloisModule X F j).V = higherDirectImageStalk X F j :=
-  sorry
+  rfl
 
 /-- Evaluating the stalk Galois module recovers the action by precomposition of pointed lifts. -/
 theorem higherDirectImageStalkGaloisModule_ρ (σ : Gal(AlgebraicClosure k/k)) :
     (higherDirectImageStalkGaloisModule X F j).ρ σ =
       galoisAction_higherDirectImageStalk X F j σ :=
-  sorry
+  rfl
 
 /- Private implementation visibility justification: expose the concrete endpoint transport
 body to the exported comparison without introducing a public name or an inference instance. -/
@@ -308,6 +368,8 @@ private def geometricHigherDirectImageFiberIso :
   let pushforward := (smallEtalePullback projection).sheafPushforwardContinuous
     AddCommGrpCat.{u} (Spec (.of (AlgebraicClosure k))).smallEtaleTopology
     (FieldExtension.baseChange k (AlgebraicClosure k) X.hom).smallEtaleTopology
+  letI : PreservesFiniteLimits (point.sheafFiber (A := AddCommGrpCat.{u})) := by
+    exact preservesFiniteLimits_of_natIso (identityPointSectionsIso (AlgebraicClosure k)).symm
   let pointAdditive : point.sheafFiber.Additive :=
     Functor.additive_of_preserves_binary_products point.sheafFiber
   let fiberSectionsIso :=
@@ -388,7 +450,7 @@ theorem higherDirectImageStalkComparison_spec :
           ((HigherDirectImage.baseChange X.hom projection sourceMap baseMap
             (pullback.condition ..) j).app F) ≫
         ((geometricHigherDirectImageFiberIso X j).app
-          ((etaleAbelianSheafPullback sourceMap).obj F)).hom := sorry
+          ((etaleAbelianSheafPullback sourceMap).obj F)).hom := rfl
 
 /-- The canonical geometric-stalk comparison is an isomorphism of Galois actions. -/
 @[stacks 03ST]

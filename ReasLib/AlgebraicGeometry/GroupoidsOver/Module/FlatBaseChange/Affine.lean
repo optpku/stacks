@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Morphism.Affine
@@ -54,7 +48,9 @@ instance directImage_preservesCoproducts (I : Type u) :
 
 /-- Every positive-degree higher direct image along an affine morphism of
 algebraic stacks vanishes on locally quasi-coherent modules with flat base change. -/
-theorem higherDirectImage_isZero (F : LQCohFbc X) (i : ℕ) (hi : 0 < i) :
+theorem higherDirectImage_isZero
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
+    (F : LQCohFbc X) (i : ℕ) (hi : 0 < i) :
     IsZero ((higherDirectImageFunctor f i).obj F) :=
   sorry
 

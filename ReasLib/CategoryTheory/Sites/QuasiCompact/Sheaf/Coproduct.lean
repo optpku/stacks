@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
@@ -39,6 +33,25 @@ universe u v
 namespace CategoryTheory.Sheaf.LocalSurjectivity
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+
+/-- A pullback of a locally surjective map of set-valued sheaves is locally surjective. -/
+theorem pullback_snd
+    {F G H : Sheaf J (Type (max u v))} (f : F ⟶ H) (g : G ⟶ H)
+    [HasPullback f g] (hf : IsLocallySurjective f) :
+    IsLocallySurjective (Limits.pullback.snd f g) := by
+  letI := hf
+  constructor
+  intro U s
+  refine J.superset_covering ?_ (Presheaf.imageSieve_mem J f.hom (g.hom.app _ s))
+  intro V φ hφ
+  obtain ⟨t, ht⟩ := hφ
+  have ht' : f.hom.app (op V) t = g.hom.app (op V) (G.obj.map φ.op s) :=
+    ht.trans (g.hom.naturality_apply φ.op s).symm
+  let E := sheafToPresheaf J (Type (max u v)) ⋙
+    (evaluation Cᵒᵖ (Type (max u v))).obj (op V)
+  have hc := (IsPullback.of_hasPullback f g).map E
+  obtain ⟨z, _, hz⟩ := Types.exists_of_isPullback hc t (G.obj.map φ.op s) ht'
+  exact ⟨z, hz⟩
 
 /-- A finite coproduct of componentwise locally surjective maps of sheaves is locally
 surjective. -/
@@ -158,18 +171,84 @@ variable {J : GrothendieckTopology C} [HasWeakSheafify J (Type (max u v))]
 /-- Quasi-compact sheaf objects are stable under isomorphism. -/
 instance isClosedUnderIsomorphisms :
     ObjectProperty.IsClosedUnderIsomorphisms
-      (IsQuasiCompactObject : ObjectProperty (Sheaf J (Type (max u v)))) := sorry
+      (IsQuasiCompactObject : ObjectProperty (Sheaf J (Type (max u v)))) where
+  of_iso {F G} e hF := by
+    constructor
+    intro ι X _ π hπ
+    letI : IsLocallySurjective π := hπ
+    obtain ⟨T, hT, hπT⟩ := hF.finiteSubcoproduct X (π ≫ e.inv) inferInstance
+    have he : Sigma.descReindex X (π ≫ e.inv) (Subtype.val : T → ι) ≫ e.hom =
+        Sigma.descReindex X π (Subtype.val : T → ι) := by
+      simp only [Sigma.descReindex, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    letI : IsLocallySurjective
+        (Sigma.descReindex X (π ≫ e.inv) (Subtype.val : T → ι)) := hπT
+    refine ⟨T, hT, ?_⟩
+    rw [← he]
+    infer_instance
 
 /-- A finite coproduct of quasi-compact sheaves is quasi-compact. -/
 theorem finiteCoproduct
     {α : Type*} [Finite α] (F : α → Sheaf J (Type (max u v))) [HasCoproduct F]
     (hF : ∀ a, IsQuasiCompactObject (F a)) :
-    IsQuasiCompactObject (∐ F) := sorry
+    IsQuasiCompactObject (∐ F) := by
+  classical
+  constructor
+  intro ι X _ π hπ
+  let a : ∀ i, X i ⟶ ∐ F := fun i ↦ Sigma.ι X i ≫ π
+  have ha : IsLocallySurjective (Sigma.desc a) := by
+    have he : Sigma.desc a = π := by
+      apply Sigma.hom_ext
+      intro i
+      exact Sigma.ι_desc a i
+    rwa [he]
+  let P := fun j i ↦ pullback (a i) (Sigma.ι F j)
+  let b := fun j i ↦ pullback.snd (a i) (Sigma.ι F j)
+  have hb (j : α) : IsLocallySurjective (Sigma.desc (b j)) :=
+    LocalSurjectivity.sigmaDesc_pullbackSnd (Sigma.ι F j) X a ha
+  have hfinite (j : α) := (hF j).finiteSubcoproduct (P j) (Sigma.desc (b j)) (hb j)
+  choose T hT hbT using hfinite
+  let Q : Set ι := ⋃ j, T j
+  have hQ : Q.Finite := Set.finite_iUnion hT
+  let πQ := Sigma.descReindex X π (Subtype.val : Q → ι)
+  have hfac (j : α) :
+      ∃ q : (∐ fun i : T j ↦ P j i.val) ⟶ ∐ fun i : Q ↦ X i.val,
+        q ≫ πQ =
+          Sigma.descReindex (P j) (Sigma.desc (b j)) (Subtype.val : T j → ι) ≫
+            Sigma.ι F j := by
+    refine ⟨Sigma.desc fun i ↦ pullback.fst (a i.val) (Sigma.ι F j) ≫
+      Sigma.ι (fun i : Q ↦ X i.val)
+        ⟨i.val, Set.mem_iUnion.mpr ⟨j, i.property⟩⟩, ?_⟩
+    apply Sigma.hom_ext
+    intro i
+    simp only [Sigma.ι_desc_assoc, Category.assoc, πQ, Sigma.descReindex,
+      Sigma.ι_comp_map'_assoc, Category.id_comp]
+    exact pullback.condition
+  letI : Epi πQ := ⟨fun {Z} f g hfg ↦ by
+    apply Sigma.hom_ext
+    intro j
+    letI : IsLocallySurjective
+        (Sigma.descReindex (P j) (Sigma.desc (b j)) (Subtype.val : T j → ι)) := hbT j
+    apply (cancel_epi
+      (Sigma.descReindex (P j) (Sigma.desc (b j)) (Subtype.val : T j → ι))).1
+    obtain ⟨q, hq⟩ := hfac j
+    calc
+      _ = q ≫ (πQ ≫ f) := by
+        simpa only [Category.assoc] using (congrArg (· ≫ f) hq).symm
+      _ = q ≫ (πQ ≫ g) := congrArg (q ≫ ·) hfg
+      _ = _ := by
+        simpa only [Category.assoc] using congrArg (· ≫ g) hq⟩
+  exact ⟨Q, hQ, (Sheaf.isLocallySurjective_iff_epi _).2 inferInstance⟩
 
 /-- Lemma 7.17.6 (0GMQ): quasi-compact sheaf objects are closed under finite coproducts. -/
 @[stacks 0GMQ]
 instance isClosedUnderFiniteCoproducts :
     ObjectProperty.IsClosedUnderFiniteCoproducts
-      (IsQuasiCompactObject : ObjectProperty (Sheaf J (Type (max u v)))) := sorry
+      (IsQuasiCompactObject : ObjectProperty (Sheaf J (Type (max u v)))) where
+  isClosedUnderColimitsOfShape α _ :=
+    ObjectProperty.IsClosedUnderColimitsOfShape.mk' (by
+      rintro _ ⟨F, hF⟩
+      exact ObjectProperty.prop_of_iso _
+        (HasColimit.isoOfNatIso (Discrete.natIsoFunctor (F := F))).symm
+        (finiteCoproduct (fun a ↦ F.obj ⟨a⟩) (fun a ↦ hF ⟨a⟩)))
 
 end CategoryTheory.Sheaf.IsQuasiCompactObject

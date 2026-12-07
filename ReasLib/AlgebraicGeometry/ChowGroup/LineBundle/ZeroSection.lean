@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.FirstChern.Relative
@@ -62,9 +56,8 @@ noncomputable def gysinAt
     (h_regular : RingedSpace.IsRegularSection (inverseLine X ℒ P) σ)
     (e : X ≅ zeroSchemeOver X ℒ P σ)
     (h_e : e.hom.left ≫
-        @Scheme.zeroSchemeι (totalOver X ℒ P).left _ (inverseLine X ℒ P)
-          (Scheme.Modules.Invertible.tensorRight_isEquivalence
-            (inverseLine_invertible X ℒ P)) σ =
+        @Scheme.zeroSchemeι (totalOver X ℒ P).left (inverseLine X ℒ P)
+          (inverseLine_invertible X ℒ P) σ =
       zeroSection X ℒ P) (n : ℤ) :
     @RelativeChow S inferInstance δ inferInstance (totalOver X ℒ P)
         (totalOver_locallyOfFiniteType X ℒ P) n →+
@@ -82,9 +75,8 @@ theorem gysinAt_def
     (h_regular : RingedSpace.IsRegularSection (inverseLine X ℒ P) σ)
     (e : X ≅ zeroSchemeOver X ℒ P σ)
     (h_e : e.hom.left ≫
-        @Scheme.zeroSchemeι (totalOver X ℒ P).left _ (inverseLine X ℒ P)
-          (Scheme.Modules.Invertible.tensorRight_isEquivalence
-            (inverseLine_invertible X ℒ P)) σ =
+        @Scheme.zeroSchemeι (totalOver X ℒ P).left (inverseLine X ℒ P)
+          (inverseLine_invertible X ℒ P) σ =
       zeroSection X ℒ P) (n : ℤ) :
     gysinAt δ X ℒ P σ h_regular e h_e n =
       (@ChowGroup.map S inferInstance δ inferInstance (zeroSchemeOver X ℒ P σ) X
@@ -101,9 +93,8 @@ noncomputable def pullback
     (h_regular : RingedSpace.IsRegularSection (inverseLine X ℒ P) σ)
     (e : X ≅ zeroSchemeOver X ℒ P σ)
     (h_e : e.hom.left ≫
-        @Scheme.zeroSchemeι (totalOver X ℒ P).left _ (inverseLine X ℒ P)
-          (Scheme.Modules.Invertible.tensorRight_isEquivalence
-            (inverseLine_invertible X ℒ P)) σ =
+        @Scheme.zeroSchemeι (totalOver X ℒ P).left (inverseLine X ℒ P)
+          (inverseLine_invertible X ℒ P) σ =
       zeroSection X ℒ P) (k : ℤ) :
     @RelativeChow S inferInstance δ inferInstance (totalOver X ℒ P)
         (totalOver_locallyOfFiniteType X ℒ P) (k + 1) →+
@@ -119,9 +110,8 @@ theorem pullback_def
     (h_regular : RingedSpace.IsRegularSection (inverseLine X ℒ P) σ)
     (e : X ≅ zeroSchemeOver X ℒ P σ)
     (h_e : e.hom.left ≫
-        @Scheme.zeroSchemeι (totalOver X ℒ P).left _ (inverseLine X ℒ P)
-          (Scheme.Modules.Invertible.tensorRight_isEquivalence
-            (inverseLine_invertible X ℒ P)) σ =
+        @Scheme.zeroSchemeι (totalOver X ℒ P).left (inverseLine X ℒ P)
+          (inverseLine_invertible X ℒ P) σ =
       zeroSection X ℒ P) (k : ℤ) :
     pullback δ X ℒ P σ h_regular e h_e k =
       (@ChowGroup.reindex X.left (LocallyOfFiniteType.isLocallyNoetherian X.hom)
@@ -177,9 +167,8 @@ theorem pullback_comp_flatPullback
     (h_regular : RingedSpace.IsRegularSection (inverseLine X ℒ P) σ)
     (e : X ≅ zeroSchemeOver X ℒ P σ)
     (h_e : e.hom.left ≫
-        @Scheme.zeroSchemeι (totalOver X ℒ P).left _ (inverseLine X ℒ P)
-          (Scheme.Modules.Invertible.tensorRight_isEquivalence
-            (inverseLine_invertible X ℒ P)) σ =
+        @Scheme.zeroSchemeι (totalOver X ℒ P).left (inverseLine X ℒ P)
+          (inverseLine_invertible X ℒ P) σ =
       zeroSection X ℒ P) (k : ℤ) :
     (pullback δ X ℒ P σ h_regular e h_e k).comp
         (@ChowGroup.flatPullback S inferInstance δ inferInstance (totalOver X ℒ P) X
@@ -200,9 +189,8 @@ theorem gysinAt_comp_pushforward
     (h_regular : RingedSpace.IsRegularSection (inverseLine X ℒ P) σ)
     (e : X ≅ zeroSchemeOver X ℒ P σ)
     (h_e : e.hom.left ≫
-        @Scheme.zeroSchemeι (totalOver X ℒ P).left _ (inverseLine X ℒ P)
-          (Scheme.Modules.Invertible.tensorRight_isEquivalence
-            (inverseLine_invertible X ℒ P)) σ =
+        @Scheme.zeroSchemeι (totalOver X ℒ P).left (inverseLine X ℒ P)
+          (inverseLine_invertible X ℒ P) σ =
       zeroSection X ℒ P) (k : ℤ) :
     (gysinAt δ X ℒ P σ h_regular e h_e k).comp
         (pushforward δ X ℒ P k) =

@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Proetale
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.CategoryTheory.Sites.Pullback
+public import ReasLib.CategoryTheory.Functor.LeftKanExtension.Flat
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.SmallToBig
 public import ReasLib.CategoryTheory.Sites.MorphismOfSites
 public import ReasLib.CategoryTheory.Sites.Topos.Continuous
@@ -25,7 +20,7 @@ This is the underlying functor of the comparison morphism of sites
 
 @[expose] public section
 
-open CategoryTheory Opposite
+open CategoryTheory CategoryTheory.Limits Opposite
 open AlgebraicGeometry
 open AlgebraicGeometry.Scheme.Etale.SmallToBig
 open scoped MorphismOfTopoiIn
@@ -49,16 +44,48 @@ theorem etaleToProEt_def (X : Scheme.{u}) :
       MorphismProperty.Over.changeProp X etale_le_weaklyEtale le_rfl :=
   sorry
 
+/-- The comparison inclusion preserves the finite limits computed over `X`. -/
+instance etaleToProEt_preservesFiniteLimits (X : Scheme.{u}) :
+    PreservesFiniteLimits (etaleToProEt X) := by
+  letI : PreservesFiniteLimits (etaleToProEt X ⋙ ProEt.forget X) :=
+    inferInstanceAs <| PreservesFiniteLimits (Etale.forget X)
+  exact preservesFiniteLimits_of_reflects_of_preserves _ (ProEt.forget X)
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The inclusion of small étale sites into small pro-étale sites is continuous. -/
 instance etaleToProEt_isContinuous (X : Scheme.{u}) :
-    Functor.IsContinuous (etaleToProEt X) X.smallEtaleTopology (ProEt.topology X) :=
-  sorry
+    Functor.IsContinuous (etaleToProEt X) X.smallEtaleTopology (ProEt.topology X) := by
+  letI := flat_of_preservesFiniteLimits (etaleToProEt X)
+  rw [Functor.isContinuous_iff_coverPreserving]
+  constructor
+  intro U R hR
+  obtain ⟨𝒰, h, p, hp⟩ := (mem_smallGrothendieckTopology U R).1 hR
+  have hcov : Sieve.generate ((𝒰.toPresieveOverProp p).map (etaleToProEt X)) ∈
+      ProEt.topology X ((etaleToProEt X).obj U) := by
+    apply Precoverage.generate_mem_toGrothendieck
+    change ((𝒰.toPresieveOverProp p).map (etaleToProEt X)).map
+      (ProEt.forget X ⋙ Over.forget X) ∈ proetalePrecoverage _
+    rw [Cover.toPresieveOverProp, Presieve.map_ofArrows, Presieve.map_ofArrows]
+    exact etalePrecoverage_le_proetalePrecoverage _ 𝒰.mem₀
+  apply GrothendieckTopology.superset_covering _ _ hcov
+  rw [Sieve.generate_map_eq_functorPushforward]
+  exact (Sieve.functorPushforward_monotone (etaleToProEt X) U)
+    ((Sieve.generate_le_iff _ _).2 hp)
 
 /-- The inclusion of small étale sites into small pro-étale sites is a morphism
 of sites. -/
 instance etaleToProEt_isMorphismOfSites (X : Scheme.{u}) :
-    IsMorphismOfSites X.smallEtaleTopology (ProEt.topology X) (etaleToProEt X) :=
-  sorry
+    IsMorphismOfSites X.smallEtaleTopology (ProEt.topology X) (etaleToProEt X) := by
+  letI := flat_of_preservesFiniteLimits (etaleToProEt X)
+  letI : ∀ P : X.Etaleᵒᵖ ⥤ Type (u + 1), (etaleToProEt X).op.HasLeftKanExtension P :=
+    fun P => Functor.hasLeftKanExtension_type_of_site_univLE (etaleToProEt X) P
+  letI : PreservesFiniteLimits ((etaleToProEt X).op.lan :
+      (X.Etaleᵒᵖ ⥤ Type (u + 1)) ⥤ X.ProEtᵒᵖ ⥤ Type (u + 1)) :=
+    Functor.typePresheafLan_preservesFiniteLimits.{u + 1, u + 1, u, u + 1, u}
+      (etaleToProEt X)
+  exact { toIsContinuous := inferInstance
+          preservesFiniteLimits_sheafPullback :=
+            Functor.sheafPullbackConstruction.preservesFiniteLimits _ _ _ _ }
 
 /-- Direct image `ε_*` of sheaves along the étale-to-pro-étale comparison. -/
 abbrev etaleToProEtSheaf (X : Scheme.{u}) (A : Type u₁) [Category.{v₁} A] :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.OpenImmersion
@@ -140,9 +134,12 @@ instance smallZariskiRangeFunctor_isMorphismOfSites (X : Scheme.{u}) :
   change IsMorphismOfSites X.smallZariskiTopology
     (Opens.grothendieckTopology (X : TopCat)) (smallZariskiOpenEquivalence X).inverse
   letI := (smallZariskiOpenEquivalence X).isEquivalence_inverse
-  refine { toIsContinuous := ⟨fun G ↦ ?_⟩, toRepresentablyFlat := inferInstance }
-  exact (isSheaf_iff_isSheaf_of_type _ _).mp
-    ((smallZariskiSheafEquiv X (Type (u + 1))).inverse.obj G).property
+  letI : (smallZariskiOpenEquivalence X).inverse.IsContinuous
+      X.smallZariskiTopology (Opens.grothendieckTopology (X : TopCat)) := by
+    refine ⟨fun G ↦ ?_⟩
+    exact (isSheaf_iff_isSheaf_of_type _ _).mp
+      ((smallZariskiSheafEquiv X (Type (u + 1))).inverse.obj G).property
+  exact IsMorphismOfSites.mk' _ _ _
 
 /-- The component of the structure-sheaf map of `opensToSmallZariski` at an open immersion
 `U ⟶ X` is the identity on `Γ(X, U.opensRange)`, i.e. the unit/counit comparison of

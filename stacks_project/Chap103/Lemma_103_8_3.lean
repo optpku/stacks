@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.HigherDirectImage.Restriction
@@ -42,3 +36,8 @@ explicit coefficient lifting. -/
               (TwoFibreProduct.snd.{u + 1, u, u + 1, u}
                 (YonedaSlice.representative (⟨y, rfl⟩ : Y.p.Fiber (Y.p.obj y))) f)) ⋙
             (pi U _ eU).modulePushforward.{u}).obj F) i))))
+
+/- The canonical represented-square comparison is invertible; the original
+coefficient-universe endpoints are identified by the accompanying bridge. -/
+@[stacks 0GQH] #check @AlgebraicGeometry.GroupoidsOver.moduleHigherDirectImage_restrictSmallEtale_comparison_isIso
+#check @AlgebraicGeometry.GroupoidsOver.moduleHigherDirectImage_restrictSmallEtale_endpoints

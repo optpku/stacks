@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.PrincipalParts.FirstOrder
@@ -22,6 +16,7 @@ term to the ambient tensor product `Ω(phi) ⊗ F`.
 @[expose] public section
 
 open CategoryTheory
+open CategoryTheory.Limits
 open CategoryTheory.MonoidalCategory
 open PresheafOfModules.DifferentialsConstruction
 
@@ -39,6 +34,8 @@ variable [J.WEqualsLocallyBijective AddCommGrpCat.{max u v}]
 variable {O₁ O₂ : Sheaf J CommRingCat.{max u v}}
 
 namespace Presentation
+
+set_option backward.isDefEq.respectTransparency false
 
 /-- The cotangent tensor presheaf whose sheafification presents the left term of the first
 principal-parts sequence. -/
@@ -73,14 +70,66 @@ noncomputable def projection (phi : O₁ ⟶ O₂)
 /-- Naturality of the sheafified principal-parts projection. -/
 theorem projection_naturality (phi : O₁ ⟶ O₂)
     {F G : ringedSiteModuleCategory J O₂} (alpha : F ⟶ G) :
-    PrincipalParts.map phi 1 alpha ≫ projection phi G = projection phi F ≫ alpha := sorry
+    PrincipalParts.map phi 1 alpha ≫ projection phi G = projection phi F ≫ alpha := by
+  have hval : alpha.val ≫ (valRestrictionIso O₂ G).hom =
+      (valRestrictionIso O₂ F).hom ≫ (moduleSheafificationRightAdjoint O₂).map alpha := by
+    ext X x
+    rfl
+  have hsheaf : (moduleSheafification O₂).map alpha.val ≫
+        (moduleSheafificationValIso O₂ G).hom =
+      (moduleSheafificationValIso O₂ F).hom ≫ alpha := by
+    have hc := (moduleSheafificationCounit O₂).naturality alpha
+    change (moduleSheafification O₂).map ((moduleSheafificationRightAdjoint O₂).map alpha) ≫
+        (moduleSheafificationCounit O₂).app G =
+      (moduleSheafificationCounit O₂).app F ≫ alpha at hc
+    change (moduleSheafification O₂).map alpha.val ≫
+        ((moduleSheafification O₂).map (valRestrictionIso O₂ G).hom ≫
+          (moduleSheafificationCounit O₂).app G) =
+      ((moduleSheafification O₂).map (valRestrictionIso O₂ F).hom ≫
+        (moduleSheafificationCounit O₂).app F) ≫ alpha
+    rw [← Category.assoc, ← Functor.map_comp, hval, Functor.map_comp]
+    simp only [Category.assoc, hc]
+    rfl
+  have hp := PresheafOfModules.PrincipalParts.FirstOrder.projection_naturality
+    (phi := phi.hom) alpha.val
+  change (moduleSheafification O₂).map
+        (PresheafOfModules.PrincipalParts.map phi.hom F.val 1 alpha.val) ≫
+      ((moduleSheafification O₂).map
+          (PresheafOfModules.PrincipalParts.FirstOrder.projection phi.hom G.val) ≫
+        (moduleSheafificationValIso O₂ G).hom) =
+    ((moduleSheafification O₂).map
+        (PresheafOfModules.PrincipalParts.FirstOrder.projection phi.hom F.val) ≫
+      (moduleSheafificationValIso O₂ F).hom) ≫ alpha
+  rw [← Category.assoc, ← Functor.map_comp]
+  calc
+    _ = (moduleSheafification O₂).map
+          (PresheafOfModules.PrincipalParts.FirstOrder.projection phi.hom F.val ≫
+            alpha.val) ≫ (moduleSheafificationValIso O₂ G).hom :=
+      congrArg (fun f => (moduleSheafification O₂).map f ≫
+        (moduleSheafificationValIso O₂ G).hom) hp
+    _ = _ := by
+      rw [Functor.map_comp, Category.assoc, hsheaf, Category.assoc]
 
 namespace Presentation
 
 /-- The two arrows of the sheafified presentation compose to zero. -/
 theorem zero (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    cotangentTo phi F ≫ projection phi F = 0 := sorry
+    cotangentTo phi F ≫ projection phi F = 0 := by
+  have h := congrArg (fun f => (moduleSheafification O₂).map f ≫
+      (moduleSheafificationValIso O₂ F).hom)
+      (PresheafOfModules.PrincipalParts.FirstOrder.zero
+        (O₁ := O₁.obj) (O₂ := O₂.obj) phi.hom F.val)
+  change ((moduleSheafification O₂).map
+      (PresheafOfModules.PrincipalParts.FirstOrder.cotangentTo phi.hom F.val) ≫
+    (moduleSheafification O₂).map
+      (PresheafOfModules.PrincipalParts.FirstOrder.projection phi.hom F.val)) ≫
+      (moduleSheafificationValIso O₂ F).hom = 0
+  rw [← Functor.map_comp]
+  calc
+    _ = (moduleSheafification O₂).map 0 ≫
+        (moduleSheafificationValIso O₂ F).hom := h
+    _ = 0 := by simp
 
 /-- The first principal-parts short complex in its sheafified cotangent presentation. -/
 noncomputable def sequence (phi : O₁ ⟶ O₂)
@@ -101,7 +150,19 @@ noncomputable abbrev cotangentMap (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
 /-- Naturality of the sheafified cotangent-presentation arrow. -/
 theorem cotangentTo_naturality (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
     cotangentMap phi alpha ≫ cotangentTo phi G =
-      cotangentTo phi F ≫ PrincipalParts.map phi 1 alpha := sorry
+      cotangentTo phi F ≫ PrincipalParts.map phi 1 alpha := by
+  change (moduleSheafification O₂).map
+        (PresheafOfModules.PrincipalParts.FirstOrder.cotangentMap phi.hom alpha.val) ≫
+      (moduleSheafification O₂).map
+        (PresheafOfModules.PrincipalParts.FirstOrder.cotangentTo phi.hom G.val) =
+    (moduleSheafification O₂).map
+        (PresheafOfModules.PrincipalParts.FirstOrder.cotangentTo phi.hom F.val) ≫
+      (moduleSheafification O₂).map
+        (PresheafOfModules.PrincipalParts.map phi.hom F.val 1 alpha.val)
+  rw [← Functor.map_comp, ← Functor.map_comp]
+  exact congrArg (moduleSheafification O₂).map
+    (PresheafOfModules.PrincipalParts.FirstOrder.cotangentTo_naturality
+      (phi := phi.hom) alpha.val)
 
 /-- The morphism between sheafified-presentation sequences induced by a module-sheaf morphism. -/
 noncomputable def sequenceMap (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
@@ -112,24 +173,63 @@ noncomputable def sequenceMap (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
 /-- Presentation-sequence functoriality preserves identity morphisms. -/
 @[simp]
 theorem sequenceMap_id (phi : O₁ ⟶ O₂) :
-    sequenceMap phi (𝟙 F) = 𝟙 (sequence phi F) := sorry
+    sequenceMap phi (𝟙 F) = 𝟙 (sequence phi F) := by
+  apply ShortComplex.hom_ext
+  · change cotangentMap phi (𝟙 F) = 𝟙 (cotangent phi F)
+    have h := congrArg (moduleSheafification O₂).map
+      (PresheafOfModules.PrincipalParts.FirstOrder.cotangentMap_id
+        (O₁ := O₁.obj) (O₂ := O₂.obj) phi.hom (F := F.val))
+    unfold cotangentMap
+    rw [show ((𝟙 F : F ⟶ F).val) = 𝟙 F.val by rfl]
+    rw [← (moduleSheafification O₂).map_id]
+    exact h
+  · change PrincipalParts.map phi 1 (𝟙 F) = 𝟙 (PrincipalParts.sheaf phi F 1)
+    exact PrincipalParts.map_id phi 1
+  · rfl
 
 /-- Presentation-sequence functoriality preserves composition. -/
 @[simp]
 theorem sequenceMap_comp (phi : O₁ ⟶ O₂)
     (alpha : F ⟶ G) (beta : G ⟶ H) :
-    sequenceMap phi (alpha ≫ beta) = sequenceMap phi alpha ≫ sequenceMap phi beta := sorry
+    sequenceMap phi (alpha ≫ beta) = sequenceMap phi alpha ≫ sequenceMap phi beta := by
+  apply ShortComplex.hom_ext
+  · change cotangentMap phi (alpha ≫ beta) = cotangentMap phi alpha ≫ cotangentMap phi beta
+    have h := congrArg (moduleSheafification O₂).map
+      (PresheafOfModules.PrincipalParts.FirstOrder.cotangentMap_comp
+        (O₁ := O₁.obj) (O₂ := O₂.obj) phi.hom alpha.val beta.val)
+    unfold cotangentMap
+    rw [show ((alpha ≫ beta : F ⟶ H).val) = alpha.val ≫ beta.val by rfl]
+    rw [← Functor.map_comp]
+    exact h
+  · change PrincipalParts.map phi 1 (alpha ≫ beta) =
+      PrincipalParts.map phi 1 alpha ≫ PrincipalParts.map phi 1 beta
+    exact PrincipalParts.map_comp phi 1 alpha beta
+  · rfl
 
 /-- The cotangent-presentation map preserves identity morphisms. -/
 @[simp]
 theorem cotangentMap_id (phi : O₁ ⟶ O₂) :
-    cotangentMap phi (𝟙 F) = 𝟙 (cotangent phi F) := sorry
+    cotangentMap phi (𝟙 F) = 𝟙 (cotangent phi F) := by
+  have h := congrArg (moduleSheafification O₂).map
+    (PresheafOfModules.PrincipalParts.FirstOrder.cotangentMap_id
+      (O₁ := O₁.obj) (O₂ := O₂.obj) phi.hom (F := F.val))
+  unfold cotangentMap
+  rw [show ((𝟙 F : F ⟶ F).val) = 𝟙 F.val by rfl]
+  rw [← (moduleSheafification O₂).map_id]
+  exact h
 
 /-- The cotangent-presentation map preserves composition. -/
 @[simp]
 theorem cotangentMap_comp (phi : O₁ ⟶ O₂)
     (alpha : F ⟶ G) (beta : G ⟶ H) :
-    cotangentMap phi (alpha ≫ beta) = cotangentMap phi alpha ≫ cotangentMap phi beta := sorry
+    cotangentMap phi (alpha ≫ beta) = cotangentMap phi alpha ≫ cotangentMap phi beta := by
+  have h := congrArg (moduleSheafification O₂).map
+    (PresheafOfModules.PrincipalParts.FirstOrder.cotangentMap_comp
+      (O₁ := O₁.obj) (O₂ := O₂.obj) phi.hom alpha.val beta.val)
+  unfold cotangentMap
+  rw [show ((alpha ≫ beta : F ⟶ H).val) = alpha.val ≫ beta.val by rfl]
+  rw [← Functor.map_comp]
+  exact h
 
 /-- Sheafified cotangent presentations form a functor in the module sheaf. -/
 noncomputable def cotangentFunctor (phi : O₁ ⟶ O₂) :
@@ -154,7 +254,33 @@ end PresentationFunctoriality
 sequence is short exact. -/
 theorem shortExact [HasSheafify J AddCommGrpCat.{max u v}]
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) :
-    (sequence phi F).ShortExact := sorry
+    (sequence phi F).ShortExact := by
+  have h := moduleSheafificationExact O₂
+  letI : PreservesFiniteLimits (moduleSheafification O₂) := h.1
+  letI : PreservesFiniteColimits (moduleSheafification O₂) := h.2
+  letI : (moduleSheafification O₂).PreservesZeroMorphisms := by infer_instance
+  let M : PresheafOfModules (CategoryTheory.Presheaf.ringPresheafOfComm O₂.obj) ⥤
+      ringedSiteModuleCategory J O₂ := moduleSheafification O₂
+  letI : PreservesFiniteLimits M := by
+    dsimp [M]
+    exact h.1
+  letI : PreservesFiniteColimits M := by
+    dsimp [M]
+    exact h.2
+  letI : M.PreservesZeroMorphisms := by infer_instance
+  let e : ((PresheafOfModules.PrincipalParts.FirstOrder.sequence phi.hom F.val).map M) ≅
+      sequence phi F :=
+    ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (moduleSheafificationValIso O₂ F)
+      (by rfl)
+      (by
+        dsimp [M]
+        change (𝟙 _ ≫
+          ((moduleSheafification O₂).map
+            (PresheafOfModules.PrincipalParts.FirstOrder.projection phi.hom F.val) ≫
+            (moduleSheafificationValIso O₂ F).hom)) = _
+        exact Category.id_comp _)
+  exact ShortComplex.shortExact_of_iso e
+    ((PresheafOfModules.PrincipalParts.FirstOrder.shortExact phi.hom F.val).map_of_exact M)
 
 end Presentation
 
@@ -183,7 +309,9 @@ noncomputable def cotangentTo (phi : O₁ ⟶ O₂)
 
 /-- The canonical cotangent and projection arrows compose to zero. -/
 theorem zero (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) :
-    cotangentTo phi F ≫ projection phi F = 0 := sorry
+    cotangentTo phi F ≫ projection phi F = 0 := by
+  unfold cotangentTo
+  simp [Category.assoc, Presentation.zero]
 
 /-- The canonical first principal-parts short complex
 `Ω(phi) ⊗[O₂] F ⟶ P¹(phi, F) ⟶ F`. -/
@@ -205,12 +333,14 @@ noncomputable abbrev cotangentMap (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
 /-- Cotangent tensor functoriality preserves identity morphisms. -/
 @[simp]
 theorem cotangentMap_id (phi : O₁ ⟶ O₂) :
-    cotangentMap phi (𝟙 F) = 𝟙 (cotangentTensor phi F) := sorry
+    cotangentMap phi (𝟙 F) = 𝟙 (cotangentTensor phi F) := by
+  exact MonoidalCategory.id_tensorHom_id _ _
 
 /-- Cotangent tensor functoriality preserves composition. -/
 @[simp]
 theorem cotangentMap_comp (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) (beta : G ⟶ H) :
-    cotangentMap phi (alpha ≫ beta) = cotangentMap phi alpha ≫ cotangentMap phi beta := sorry
+    cotangentMap phi (alpha ≫ beta) = cotangentMap phi alpha ≫ cotangentMap phi beta := by
+  exact (MonoidalCategory.tensorHom_comp_tensorHom (𝟙 _) alpha (𝟙 _) beta).symm
 
 /-- Tensoring with `Ω(phi)` defines an endofunctor on module sheaves. -/
 noncomputable def cotangentFunctor (phi : O₁ ⟶ O₂) :
@@ -224,7 +354,83 @@ noncomputable def cotangentFunctor (phi : O₁ ⟶ O₂) :
 in the module sheaf. -/
 theorem cotangentComparison_naturality (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
     cotangentMap phi alpha ≫ (cotangentComparison phi G).hom =
-      (cotangentComparison phi F).hom ≫ Presentation.cotangentMap phi alpha := sorry
+      (cotangentComparison phi F).hom ≫ Presentation.cotangentMap phi alpha := by
+  have hval : alpha.val ≫ (valRestrictionIso O₂ G).hom =
+      (valRestrictionIso O₂ F).hom ≫
+        (moduleSheafificationRightAdjoint O₂).map alpha := by
+    ext X x
+    rfl
+  have hsheaf : (moduleSheafification O₂).map alpha.val ≫
+        (moduleSheafificationValIso O₂ G).hom =
+      (moduleSheafificationValIso O₂ F).hom ≫ alpha := by
+    have hc := (moduleSheafificationCounit O₂).naturality alpha
+    change (moduleSheafification O₂).map
+          ((moduleSheafificationRightAdjoint O₂).map alpha) ≫
+        (moduleSheafificationCounit O₂).app G =
+      (moduleSheafificationCounit O₂).app F ≫ alpha at hc
+    change (moduleSheafification O₂).map alpha.val ≫
+        ((moduleSheafification O₂).map (valRestrictionIso O₂ G).hom ≫
+          (moduleSheafificationCounit O₂).app G) =
+      ((moduleSheafification O₂).map (valRestrictionIso O₂ F).hom ≫
+        (moduleSheafificationCounit O₂).app F) ≫ alpha
+    rw [← Category.assoc, ← Functor.map_comp, hval, Functor.map_comp]
+    simp only [Category.assoc, hc]
+    rfl
+  have hinv : alpha ≫ (moduleSheafificationValIso O₂ G).inv =
+      (moduleSheafificationValIso O₂ F).inv ≫
+        (moduleSheafification O₂).map alpha.val := by
+    apply (cancel_mono (moduleSheafificationValIso O₂ G).hom).1
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    rw [hsheaf]
+    simp
+  have htensor :
+      (𝟙 (relativeDifferentials phi) ⊗ₘ alpha) ≫
+          (𝟙 (relativeDifferentials phi) ⊗ₘ
+            (moduleSheafificationValIso O₂ G).inv) =
+        (𝟙 (relativeDifferentials phi) ⊗ₘ
+            (moduleSheafificationValIso O₂ F).inv) ≫
+          (𝟙 (relativeDifferentials phi) ⊗ₘ
+            (moduleSheafification O₂).map alpha.val) := by
+    simpa only [MonoidalCategory.tensorHom_comp_tensorHom, Category.id_comp,
+      Category.comp_id] using
+      congrArg (fun f => (𝟙 (relativeDifferentials phi)) ⊗ₘ f) hinv
+  unfold cotangentComparison
+  simp only [Iso.trans_hom, MonoidalCategory.tensorIso_hom, Iso.refl_hom,
+    Iso.symm_hom]
+  change (𝟙 (relativeDifferentials phi) ⊗ₘ alpha) ≫
+      (𝟙 (relativeDifferentials phi) ⊗ₘ (moduleSheafificationValIso O₂ G).inv) ≫
+        (ModuleSheafification.tensorIso O₂ (relativeDifferentials' phi.hom) G.val).hom =
+    (𝟙 (relativeDifferentials phi) ⊗ₘ (moduleSheafificationValIso O₂ F).inv) ≫
+        (ModuleSheafification.tensorIso O₂ (relativeDifferentials' phi.hom) F.val).hom ≫
+      (moduleSheafification O₂).map
+        (PresheafOfModules.PrincipalParts.FirstOrder.cotangentMap phi.hom alpha.val)
+  rw [← Category.assoc, htensor]
+  rw [Category.assoc]
+  have hμ := Functor.LaxMonoidal.μ_natural (moduleSheafification O₂)
+    (𝟙 (relativeDifferentials' phi.hom)) alpha.val
+  have hsid := (moduleSheafification O₂).map_id (relativeDifferentials' phi.hom)
+  rw [← hsid]
+  have hμG :
+      (ModuleSheafification.tensorIso O₂ (relativeDifferentials' phi.hom) G.val).hom =
+        Functor.LaxMonoidal.μ (moduleSheafification O₂)
+          (relativeDifferentials' phi.hom) G.val := rfl
+  have hμF :
+      (ModuleSheafification.tensorIso O₂ (relativeDifferentials' phi.hom) F.val).hom =
+        Functor.LaxMonoidal.μ (moduleSheafification O₂)
+          (relativeDifferentials' phi.hom) F.val := rfl
+  rw [hμG, hμF]
+  calc
+    _ = ((moduleSheafification O₂).map
+          (𝟙 (relativeDifferentials' phi.hom)) ⊗ₘ
+          (moduleSheafificationValIso O₂ F).inv) ≫
+        (Functor.LaxMonoidal.μ (moduleSheafification O₂)
+            (relativeDifferentials' phi.hom) F.val ≫
+          (moduleSheafification O₂).map
+            (𝟙 (relativeDifferentials' phi.hom) ⊗ₘ alpha.val)) := by
+      exact congrArg (fun f =>
+        ((moduleSheafification O₂).map (𝟙 (relativeDifferentials' phi.hom)) ⊗ₘ
+          (moduleSheafificationValIso O₂ F).inv) ≫ f) hμ
+    _ = _ := by rfl
 
 namespace CotangentComparison
 
@@ -233,7 +439,11 @@ namespace CotangentComparison
   stacks 0G3V "inverse cotangent presentation comparison naturality"]
 theorem inv_naturality (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
     Presentation.cotangentMap phi alpha ≫ (cotangentComparison phi G).inv =
-      (cotangentComparison phi F).inv ≫ cotangentMap phi alpha := sorry
+      (cotangentComparison phi F).inv ≫ cotangentMap phi alpha := by
+  apply (cancel_mono (cotangentComparison phi G).hom).1
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [cotangentComparison_naturality]
+  simp
 
 /-- The forward cotangent comparisons form a natural transformation. -/
 @[stacks 09CW "forward cotangent presentation comparison natural transformation",
@@ -255,25 +465,29 @@ noncomputable def invNatTrans (phi : O₁ ⟶ O₂) :
 @[simp, stacks 09CW "forward cotangent presentation comparison component",
   stacks 0G3V "forward cotangent presentation comparison component"]
 theorem natTrans_app (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) :
-    (natTrans phi).app F = (cotangentComparison phi F).hom := sorry
+    (natTrans phi).app F = (cotangentComparison phi F).hom := rfl
 
 /-- A component of the inverse cotangent comparison is the objectwise inverse map. -/
 @[simp, stacks 09CW "inverse cotangent presentation comparison component",
   stacks 0G3V "inverse cotangent presentation comparison component"]
 theorem invNatTrans_app (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) :
-    (invNatTrans phi).app F = (cotangentComparison phi F).inv := sorry
+    (invNatTrans phi).app F = (cotangentComparison phi F).inv := rfl
 
 /-- The forward cotangent comparison followed by its inverse is the identity. -/
 @[simp, stacks 09CW "cotangent presentation comparison forward-inverse law",
   stacks 0G3V "cotangent presentation comparison forward-inverse law"]
 theorem hom_inv_id (phi : O₁ ⟶ O₂) :
-    natTrans phi ≫ invNatTrans phi = 𝟙 _ := sorry
+    natTrans phi ≫ invNatTrans phi = 𝟙 _ := by
+  refine NatTrans.ext (funext fun F => ?_)
+  exact (cotangentComparison phi F).hom_inv_id
 
 /-- The inverse cotangent comparison followed by its forward map is the identity. -/
 @[simp, stacks 09CW "cotangent presentation comparison inverse-forward law",
   stacks 0G3V "cotangent presentation comparison inverse-forward law"]
 theorem inv_hom_id (phi : O₁ ⟶ O₂) :
-    invNatTrans phi ≫ natTrans phi = 𝟙 _ := sorry
+    invNatTrans phi ≫ natTrans phi = 𝟙 _ := by
+  refine NatTrans.ext (funext fun F => ?_)
+  exact (cotangentComparison phi F).inv_hom_id
 
 end CotangentComparison
 
@@ -292,39 +506,45 @@ noncomputable def cotangentComparisonNatIso (phi : O₁ ⟶ O₂) :
 @[simp, stacks 09CW "cotangent presentation comparison natural isomorphism hom",
   stacks 0G3V "cotangent presentation comparison natural isomorphism hom"]
 theorem cotangentComparisonNatIso_hom (phi : O₁ ⟶ O₂) :
-    (cotangentComparisonNatIso phi).hom = CotangentComparison.natTrans phi := sorry
+    (cotangentComparisonNatIso phi).hom = CotangentComparison.natTrans phi := rfl
 
 /-- The inverse natural transformation of `cotangentComparisonNatIso` is explicit. -/
 @[simp, stacks 09CW "cotangent presentation comparison natural isomorphism inverse",
   stacks 0G3V "cotangent presentation comparison natural isomorphism inverse"]
 theorem cotangentComparisonNatIso_inv (phi : O₁ ⟶ O₂) :
-    (cotangentComparisonNatIso phi).inv = CotangentComparison.invNatTrans phi := sorry
+    (cotangentComparisonNatIso phi).inv = CotangentComparison.invNatTrans phi := rfl
 
 /-- The component of the cotangent comparison natural isomorphism is the canonical objectwise
 comparison. -/
 @[simp]
 theorem cotangentComparisonNatIso_app (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (cotangentComparisonNatIso phi).app F = cotangentComparison phi F := sorry
+    (cotangentComparisonNatIso phi).app F = cotangentComparison phi F := by
+  apply Iso.ext
+  rfl
 
 /-- The forward component of the cotangent comparison natural isomorphism is the forward
 objectwise comparison. -/
 @[simp]
 theorem cotangentComparisonNatIso_hom_app (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (cotangentComparisonNatIso phi).hom.app F = (cotangentComparison phi F).hom := sorry
+    (cotangentComparisonNatIso phi).hom.app F = (cotangentComparison phi F).hom := rfl
 
 /-- The inverse component of the cotangent comparison natural isomorphism is the inverse
 objectwise comparison. -/
 @[simp]
 theorem cotangentComparisonNatIso_inv_app (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (cotangentComparisonNatIso phi).inv.app F = (cotangentComparison phi F).inv := sorry
+    (cotangentComparisonNatIso phi).inv.app F = (cotangentComparison phi F).inv := rfl
 
 /-- Naturality of the canonical cotangent arrow. -/
 theorem cotangentTo_naturality (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
     cotangentMap phi alpha ≫ cotangentTo phi G =
-      cotangentTo phi F ≫ PrincipalParts.map phi 1 alpha := sorry
+      cotangentTo phi F ≫ PrincipalParts.map phi 1 alpha := by
+  unfold cotangentTo
+  rw [← Category.assoc, cotangentComparison_naturality]
+  rw [Category.assoc, Presentation.cotangentTo_naturality]
+  simp [Category.assoc]
 
 /-- The canonical cotangent arrows form a natural transformation into first principal parts. -/
 noncomputable def cotangentToNatTrans (phi : O₁ ⟶ O₂) :
@@ -348,13 +568,21 @@ noncomputable def sequenceMap (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
 /-- Canonical sequence functoriality preserves identity morphisms. -/
 @[simp]
 theorem sequenceMap_id (phi : O₁ ⟶ O₂) :
-    sequenceMap phi (𝟙 F) = 𝟙 (sequence phi F) := sorry
+    sequenceMap phi (𝟙 F) = 𝟙 (sequence phi F) := by
+  apply ShortComplex.hom_ext
+  · exact cotangentMap_id phi
+  · exact PrincipalParts.map_id phi 1
+  · rfl
 
 /-- Canonical sequence functoriality preserves composition. -/
 @[simp]
 theorem sequenceMap_comp (phi : O₁ ⟶ O₂)
     (alpha : F ⟶ G) (beta : G ⟶ H) :
-    sequenceMap phi (alpha ≫ beta) = sequenceMap phi alpha ≫ sequenceMap phi beta := sorry
+    sequenceMap phi (alpha ≫ beta) = sequenceMap phi alpha ≫ sequenceMap phi beta := by
+  apply ShortComplex.hom_ext
+  · exact cotangentMap_comp phi alpha beta
+  · exact PrincipalParts.map_comp phi 1 alpha beta
+  · rfl
 
 /-- The canonical first-principal-parts sequence is functorial in the module sheaf. -/
 noncomputable def sequenceFunctor (phi : O₁ ⟶ O₂) :
@@ -369,7 +597,8 @@ first-principal-parts sequences. -/
 theorem sequenceIso_comm₁₂ (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
     (cotangentComparison phi F).hom ≫ (Presentation.sequence phi F).f =
-      (sequence phi F).f ≫ (Iso.refl (PrincipalParts.sheaf phi F 1)).hom := sorry
+      (sequence phi F).f ≫ (Iso.refl (PrincipalParts.sheaf phi F 1)).hom := by
+  simp [sequence, Presentation.sequence, cotangentTo, Category.assoc]
 
 /-- The identity comparisons on the middle and right terms intertwine the projection arrows of
 the canonical and presentation first-principal-parts sequences. -/
@@ -377,7 +606,8 @@ theorem sequenceIso_comm₂₃ (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
     (Iso.refl (PrincipalParts.sheaf phi F 1)).hom ≫
         (Presentation.sequence phi F).g =
-      (sequence phi F).g ≫ (Iso.refl F).hom := sorry
+      (sequence phi F).g ≫ (Iso.refl F).hom := by
+  simp [sequence, Presentation.sequence, projection, Category.assoc]
 
 /-- The canonical and sheafified-presentation first-principal-parts sequences are isomorphic;
 only their cotangent terms require a nonidentity comparison. -/
@@ -395,47 +625,53 @@ comparison as its left component. -/
 @[simp]
 theorem sequenceIso_hom_τ₁ (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (sequenceIso phi F).hom.τ₁ = (cotangentComparison phi F).hom := sorry
+    (sequenceIso phi F).hom.τ₁ = (cotangentComparison phi F).hom := rfl
 
 /-- The forward comparison of first-principal-parts sequences is the identity on the middle
 principal-parts sheaf. -/
 @[simp]
 theorem sequenceIso_hom_τ₂ (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (sequenceIso phi F).hom.τ₂ = 𝟙 (PrincipalParts.sheaf phi F 1) := sorry
+    (sequenceIso phi F).hom.τ₂ = 𝟙 (PrincipalParts.sheaf phi F 1) := rfl
 
 /-- The forward comparison of first-principal-parts sequences is the identity on the original
 module sheaf. -/
 @[simp]
 theorem sequenceIso_hom_τ₃ (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (sequenceIso phi F).hom.τ₃ = 𝟙 F := sorry
+    (sequenceIso phi F).hom.τ₃ = 𝟙 F := rfl
 
 /-- The inverse comparison of first-principal-parts sequences has the inverse cotangent
 comparison as its left component. -/
 @[simp]
 theorem sequenceIso_inv_τ₁ (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (sequenceIso phi F).inv.τ₁ = (cotangentComparison phi F).inv := sorry
+    (sequenceIso phi F).inv.τ₁ = (cotangentComparison phi F).inv := rfl
 
 /-- The inverse comparison of first-principal-parts sequences is the identity on the middle
 principal-parts sheaf. -/
 @[simp]
 theorem sequenceIso_inv_τ₂ (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (sequenceIso phi F).inv.τ₂ = 𝟙 (PrincipalParts.sheaf phi F 1) := sorry
+    (sequenceIso phi F).inv.τ₂ = 𝟙 (PrincipalParts.sheaf phi F 1) := rfl
 
 /-- The inverse comparison of first-principal-parts sequences is the identity on the original
 module sheaf. -/
 @[simp]
 theorem sequenceIso_inv_τ₃ (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (sequenceIso phi F).inv.τ₃ = 𝟙 F := sorry
+    (sequenceIso phi F).inv.τ₃ = 𝟙 F := rfl
 
 /-- The objectwise sequence comparisons are natural in the module sheaf. -/
 theorem sequenceIso_naturality (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
     sequenceMap phi alpha ≫ (sequenceIso phi G).hom =
-      (sequenceIso phi F).hom ≫ Presentation.sequenceMap phi alpha := sorry
+      (sequenceIso phi F).hom ≫ Presentation.sequenceMap phi alpha := by
+  apply ShortComplex.hom_ext
+  · exact cotangentComparison_naturality phi alpha
+  · change PrincipalParts.map phi 1 alpha ≫ 𝟙 _ = 𝟙 _ ≫ PrincipalParts.map phi 1 alpha
+    simp
+  · change alpha ≫ 𝟙 G = 𝟙 F ≫ alpha
+    simp
 
 namespace SequenceComparison
 
@@ -444,7 +680,13 @@ namespace SequenceComparison
   stacks 0G3V "inverse presentation sequence comparison naturality"]
 theorem inv_naturality (phi : O₁ ⟶ O₂) (alpha : F ⟶ G) :
     Presentation.sequenceMap phi alpha ≫ (sequenceIso phi G).inv =
-      (sequenceIso phi F).inv ≫ sequenceMap phi alpha := sorry
+      (sequenceIso phi F).inv ≫ sequenceMap phi alpha := by
+  apply ShortComplex.hom_ext
+  · exact CotangentComparison.inv_naturality phi alpha
+  · change PrincipalParts.map phi 1 alpha ≫ 𝟙 _ = 𝟙 _ ≫ PrincipalParts.map phi 1 alpha
+    simp
+  · change alpha ≫ 𝟙 G = 𝟙 F ≫ alpha
+    simp
 
 /-- The forward presentation-sequence comparisons form a natural transformation. -/
 @[stacks 09CW "forward presentation sequence comparison natural transformation",
@@ -466,25 +708,29 @@ noncomputable def invNatTrans (phi : O₁ ⟶ O₂) :
 @[simp, stacks 09CW "forward presentation sequence comparison component",
   stacks 0G3V "forward presentation sequence comparison component"]
 theorem natTrans_app (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) :
-    (natTrans phi).app F = (sequenceIso phi F).hom := sorry
+    (natTrans phi).app F = (sequenceIso phi F).hom := rfl
 
 /-- A component of the inverse presentation-sequence comparison is the objectwise inverse map. -/
 @[simp, stacks 09CW "inverse presentation sequence comparison component",
   stacks 0G3V "inverse presentation sequence comparison component"]
 theorem invNatTrans_app (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) :
-    (invNatTrans phi).app F = (sequenceIso phi F).inv := sorry
+    (invNatTrans phi).app F = (sequenceIso phi F).inv := rfl
 
 /-- The forward presentation-sequence comparison followed by its inverse is the identity. -/
 @[simp, stacks 09CW "presentation sequence comparison forward-inverse law",
   stacks 0G3V "presentation sequence comparison forward-inverse law"]
 theorem hom_inv_id (phi : O₁ ⟶ O₂) :
-    natTrans phi ≫ invNatTrans phi = 𝟙 _ := sorry
+    natTrans phi ≫ invNatTrans phi = 𝟙 _ := by
+  refine NatTrans.ext (funext fun F => ?_)
+  exact (sequenceIso phi F).hom_inv_id
 
 /-- The inverse presentation-sequence comparison followed by its forward map is the identity. -/
 @[simp, stacks 09CW "presentation sequence comparison inverse-forward law",
   stacks 0G3V "presentation sequence comparison inverse-forward law"]
 theorem inv_hom_id (phi : O₁ ⟶ O₂) :
-    invNatTrans phi ≫ natTrans phi = 𝟙 _ := sorry
+    invNatTrans phi ≫ natTrans phi = 𝟙 _ := by
+  refine NatTrans.ext (funext fun F => ?_)
+  exact (sequenceIso phi F).inv_hom_id
 
 end SequenceComparison
 
@@ -503,59 +749,63 @@ noncomputable def sequenceNatIso (phi : O₁ ⟶ O₂) :
 @[simp, stacks 09CW "presentation sequence comparison natural isomorphism hom",
   stacks 0G3V "presentation sequence comparison natural isomorphism hom"]
 theorem sequenceNatIso_hom (phi : O₁ ⟶ O₂) :
-    (sequenceNatIso phi).hom = SequenceComparison.natTrans phi := sorry
+    (sequenceNatIso phi).hom = SequenceComparison.natTrans phi := rfl
 
 /-- The inverse natural transformation of `sequenceNatIso` is explicit. -/
 @[simp, stacks 09CW "presentation sequence comparison natural isomorphism inverse",
   stacks 0G3V "presentation sequence comparison natural isomorphism inverse"]
 theorem sequenceNatIso_inv (phi : O₁ ⟶ O₂) :
-    (sequenceNatIso phi).inv = SequenceComparison.invNatTrans phi := sorry
+    (sequenceNatIso phi).inv = SequenceComparison.invNatTrans phi := rfl
 
 /-- The component of the natural sequence comparison is the objectwise sequence isomorphism. -/
 @[simp]
 theorem sequenceNatIso_app (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (sequenceNatIso phi).app F = sequenceIso phi F := sorry
+    (sequenceNatIso phi).app F = sequenceIso phi F := by
+  apply Iso.ext
+  rfl
 
 /-- The forward component of the natural sequence comparison is the forward objectwise
 comparison. -/
 @[simp]
 theorem sequenceNatIso_hom_app (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (sequenceNatIso phi).hom.app F = (sequenceIso phi F).hom := sorry
+    (sequenceNatIso phi).hom.app F = (sequenceIso phi F).hom := rfl
 
 /-- The inverse component of the natural sequence comparison is the inverse objectwise
 comparison. -/
 @[simp]
 theorem sequenceNatIso_inv_app (phi : O₁ ⟶ O₂)
     (F : ringedSiteModuleCategory J O₂) :
-    (sequenceNatIso phi).inv.app F = (sequenceIso phi F).inv := sorry
+    (sequenceNatIso phi).inv.app F = (sequenceIso phi F).inv := rfl
 
 end Functoriality
 
 /-- The left object of the canonical first-principal-parts sequence is `Ω(phi) ⊗[O₂] F`. -/
 @[simp]
 theorem sequence_X₁ (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) :
-    (sequence phi F).X₁ = cotangentTensor phi F := sorry
+    (sequence phi F).X₁ = cotangentTensor phi F := rfl
 
 /-- The middle object of the canonical first-principal-parts sequence is the first
 principal-parts sheaf. -/
 @[simp]
 theorem sequence_X₂ (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) :
-    (sequence phi F).X₂ = PrincipalParts.sheaf phi F 1 := sorry
+    (sequence phi F).X₂ = PrincipalParts.sheaf phi F 1 := rfl
 
 /-- The right object of the canonical first-principal-parts sequence is the original module
 sheaf. -/
 @[simp]
 theorem sequence_X₃ (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) :
-    (sequence phi F).X₃ = F := sorry
+    (sequence phi F).X₃ = F := rfl
 
 /-- The canonical functorial first-principal-parts sequence is short
 exact. -/
 @[stacks 09CW "short exact", stacks 0G3V "short exact"]
 theorem shortExact [HasSheafify J AddCommGrpCat.{max u v}]
     (phi : O₁ ⟶ O₂) (F : ringedSiteModuleCategory J O₂) :
-    (sequence phi F).ShortExact := sorry
+    (sequence phi F).ShortExact := by
+  exact ShortComplex.shortExact_of_iso (sequenceIso phi F).symm
+    (Presentation.shortExact phi F)
 
 end CanonicalTensor
 

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap45.Lemma_45_14_7_Theory
+public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.GeometricDiagonal
 import StacksCheckRecall
 
 @[expose] public section
@@ -35,7 +30,6 @@ variable [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Pica
 
 /- Lemma 45.14.7 (1): data (D0), (D1), and (D2') satisfying axioms
 (A1)–(A7) satisfy axiom (B)(a): exterior product is a Künneth isomorphism
-/- 抽象层对角类 mixin：待 RL-2194 完成锚定后移除。 -/
 for smooth-projective objects. -/
 @[stacks 0FIL] #check (WeilCohomology.kunnethMap_bijective_of_axiomsA1ToA7 :
   ∀ (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
@@ -45,9 +39,33 @@ for smooth-projective objects. -/
 /- Lemma 45.14.7 (2): data (D0), (D1), and (D2') satisfying axioms
 (A1)–(A7) satisfy axiom (B)(b): under the Künneth isomorphism, integration on a
 product is the tensor product of the two zero-extended integration maps. -/
-@[stacks 0FIL] #check (WeilCohomology.integral_eq_tensorProductTrace_of_axiomsA1ToA7 :
+@[stacks 0FIL] #check ((by
+    intro T C c1 hCartier hA1 hA4 hA7 hC hCgrade hCdiagonal hpointUnit
+    letI : T.HasDiagonalClassRelation :=
+      T.hasDiagonalClassRelation_of_geometricDiagonal C c1 hCartier hA1 hA4 hA7
+        hC hCgrade hCdiagonal hpointUnit
+    intro X Y d e hX hY
+    exact WeilCohomology.integral_eq_tensorProductTrace_of_axiomsA1ToA7 T X Y hX hY) :
   ∀ (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
-    cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation] (X Y : V) {d e : ℕ}
+    cyclePullback cyclePushforward pointCycle H Picard)
+      (C : @WeilCohomology.SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+        T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+      (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2)
+      (hCartier : T.HasGeometricCartierFirstChern c1)
+      (hA1 : T.HasGeometricClopenInjectivity)
+      (hA4 : T.HasGeometricCartierVanishing c1)
+      (hA7 : T.HasGeometricBlowupInjectivity)
+      (hC : @WeilCohomology.SchemeChowComparison.RespectsOperations k _ V _
+        T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+        C cyclePullback cyclePushforward)
+      (hCgrade : @WeilCohomology.SchemeChowComparison.RespectsGradedPushforward k _ V _
+        T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+        cyclePullback cyclePushforward C)
+      (hCdiagonal : T.HasGeometricDiagonal C)
+      (hpointUnit : T.cycleClass point (1 : CH point) = 1) (X Y : V) {d e : ℕ}
     (hX : T.IsNonemptyEquidimensional X d) (hY : T.IsNonemptyEquidimensional Y e),
     T.integral (T.product_isNonemptyEquidimensional hX hY) =
       tensorProductTrace (T.kunnethMap X Y)
@@ -56,9 +74,33 @@ product is the tensor product of the two zero-extended integration maps. -/
 
 /- Lemma 45.14.7 (3): evaluating axiom (B)(b) on an exterior product gives the
 product of the two zero-extended integrals. -/
-@[stacks 0FIL] #check (WeilCohomology.integral_kunnethMap_tmul_of_axiomsA1ToA7 :
+@[stacks 0FIL] #check ((by
+    intro T C c1 hCartier hA1 hA4 hA7 hC hCgrade hCdiagonal hpointUnit
+    letI : T.HasDiagonalClassRelation :=
+      T.hasDiagonalClassRelation_of_geometricDiagonal C c1 hCartier hA1 hA4 hA7
+        hC hCgrade hCdiagonal hpointUnit
+    intro X Y d e hX hY a b
+    exact WeilCohomology.integral_kunnethMap_tmul_of_axiomsA1ToA7 T X Y hX hY a b) :
   ∀ (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
-    cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation] (X Y : V) {d e : ℕ}
+    cyclePullback cyclePushforward pointCycle H Picard)
+      (C : @WeilCohomology.SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+        T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+      (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2)
+      (hCartier : T.HasGeometricCartierFirstChern c1)
+      (hA1 : T.HasGeometricClopenInjectivity)
+      (hA4 : T.HasGeometricCartierVanishing c1)
+      (hA7 : T.HasGeometricBlowupInjectivity)
+      (hC : @WeilCohomology.SchemeChowComparison.RespectsOperations k _ V _
+        T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+        C cyclePullback cyclePushforward)
+      (hCgrade : @WeilCohomology.SchemeChowComparison.RespectsGradedPushforward k _ V _
+        T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+        cyclePullback cyclePushforward C)
+      (hCdiagonal : T.HasGeometricDiagonal C)
+      (hpointUnit : T.cycleClass point (1 : CH point) = 1) (X Y : V) {d e : ℕ}
     (hX : T.IsNonemptyEquidimensional X d) (hY : T.IsNonemptyEquidimensional Y e)
     (a : H X) (b : H Y),
     T.integral (T.product_isNonemptyEquidimensional hX hY)
@@ -66,9 +108,33 @@ product of the two zero-extended integrals. -/
       T.integral hX a * T.integral hY b)
 
 /- The product-trace identity on the source's external dimension twists. -/
-@[stacks 0FIL] #check (WeilCohomology.twistedIntegral_kunnethMap_tmul_of_axiomsA1ToA7 :
+@[stacks 0FIL] #check ((by
+    intro T C c1 hCartier hA1 hA4 hA7 hC hCgrade hCdiagonal hpointUnit
+    letI : T.HasDiagonalClassRelation :=
+      T.hasDiagonalClassRelation_of_geometricDiagonal C c1 hCartier hA1 hA4 hA7
+        hC hCgrade hCdiagonal hpointUnit
+    intro X Y d e hX hY a b
+    exact WeilCohomology.twistedIntegral_kunnethMap_tmul_of_axiomsA1ToA7 T hX hY a b) :
   ∀ (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
-    cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation] (X Y : V) {d e : ℕ}
+    cyclePullback cyclePushforward pointCycle H Picard)
+      (C : @WeilCohomology.SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+        T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+      (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2)
+      (hCartier : T.HasGeometricCartierFirstChern c1)
+      (hA1 : T.HasGeometricClopenInjectivity)
+      (hA4 : T.HasGeometricCartierVanishing c1)
+      (hA7 : T.HasGeometricBlowupInjectivity)
+      (hC : @WeilCohomology.SchemeChowComparison.RespectsOperations k _ V _
+        T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+        C cyclePullback cyclePushforward)
+      (hCgrade : @WeilCohomology.SchemeChowComparison.RespectsGradedPushforward k _ V _
+        T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+        cyclePullback cyclePushforward C)
+      (hCdiagonal : T.HasGeometricDiagonal C)
+      (hpointUnit : T.cycleClass point (1 : CH point) = 1) (X Y : V) {d e : ℕ}
     (hX : T.IsNonemptyEquidimensional X d) (hY : T.IsNonemptyEquidimensional Y e)
     (a : T.twistedCohomology X d) (b : T.twistedCohomology Y e),
     T.twistedIntegral (T.product_isNonemptyEquidimensional hX hY)

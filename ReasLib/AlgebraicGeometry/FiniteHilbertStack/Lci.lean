@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
@@ -64,7 +58,7 @@ theorem Obj.isLci_iff (F : X ⟶ Y) {d : ℕ} (ξ : Obj F d) :
                 (YonedaSlice.representative ξ.y) F) →
           AlgebraicSpace.Unramified (relativeSpaceHom F ξ Xy e) ∧
             AlgebraicSpace.IsLocalCompleteIntersection (relativeSpaceHom F ξ Xy e) :=
-  sorry
+  Iff.rfl
 
 /-- On a compatible presentation, an LCI-locus object has unramified `relativeSpaceHom`. -/
 theorem Obj.isLci_unramified (F : X ⟶ Y) {d : ℕ} {ξ : Obj F d}
@@ -75,7 +69,7 @@ theorem Obj.isLci_unramified (F : X ⟶ Y) {d : ℕ} {ξ : Obj F d}
         TwoFibreProduct.fst.{u + 1, u, u + 1, u}
           (YonedaSlice.representative ξ.y) F)) :
     AlgebraicSpace.Unramified (relativeSpaceHom F ξ Xy e) :=
-  sorry
+  (hξ Xy fy e h_fst).1
 
 /-- On a compatible presentation, an LCI-locus object has local complete intersection
 `relativeSpaceHom`. -/
@@ -87,7 +81,7 @@ theorem Obj.isLci_lci (F : X ⟶ Y) {d : ℕ} {ξ : Obj F d}
         TwoFibreProduct.fst.{u + 1, u, u + 1, u}
           (YonedaSlice.representative ξ.y) F)) :
     AlgebraicSpace.IsLocalCompleteIntersection (relativeSpaceHom F ξ Xy e) :=
-  sorry
+  (hξ Xy fy e h_fst).2
 
 /-- The object property on `H_d(X/Y)` cut out by the LCI locus. -/
 def lci (F : X ⟶ Y) (d : ℕ) : ObjectProperty (Obj F d) :=
@@ -96,7 +90,7 @@ def lci (F : X ⟶ Y) (d : ℕ) : ObjectProperty (Obj F d) :=
 /-- The object property `lci F d` is the LCI-locus predicate on objects of `H_d(X/Y)`. -/
 theorem lci_iff (F : X ⟶ Y) (d : ℕ) (ξ : Obj F d) :
     lci F d ξ ↔ Obj.IsLci F ξ :=
-  sorry
+  Iff.rfl
 
 /-- The LCI locus is closed under isomorphisms in `H_d(X/Y)`. -/
 instance lci.isClosedUnderIsomorphisms (F : X ⟶ Y) (d : ℕ) :
@@ -114,7 +108,7 @@ def lciP (F : 𝒳 ⟶ 𝒴) (d : ℕ) :
 theorem lciP_obj (F : 𝒳 ⟶ 𝒴) (d : ℕ)
     (ξ : (lci (asGroupoidsOverMor F) d).FullSubcategory) :
     (lciP F d).obj ξ = ξ.obj.U :=
-  sorry
+  rfl
 
 /-- The restricted LCI projection is a stack in groupoids over `(Sch/S)_fppf`. -/
 theorem lciP_isStack (F : 𝒳 ⟶ 𝒴)
@@ -136,7 +130,7 @@ theorem lciStack_p (F : 𝒳 ⟶ 𝒴)
     [Groupoids.Hom.Flat (asGroupoidsOverMor F)]
     [Groupoids.Hom.LocallyOfFinitePresentation (asGroupoidsOverMor F)] (d : ℕ) :
     (lciStack F d).p = lciP F d :=
-  sorry
+  rfl
 
 /-- The inclusion of total categories `H_{d,lci}(𝒳/𝒴) ⟶ H_d(𝒳/𝒴)` lies over
 `(Sch/S)_fppf`. -/
@@ -145,7 +139,7 @@ theorem lciInclusion_w (F : 𝒳 ⟶ 𝒴)
     [Groupoids.Hom.LocallyOfFinitePresentation (asGroupoidsOverMor F)] (d : ℕ) :
     (lci (asGroupoidsOverMor F) d).ι ⋙ (stack (asGroupoidsOverMor F) d).p =
       (lciStack F d).p :=
-  sorry
+  rfl
 
 /-- The based inclusion of `H_{d,lci}(𝒳/𝒴)` into `H_d(𝒳/𝒴)`. -/
 def lciInclusionBased (F : 𝒳 ⟶ 𝒴)
@@ -169,7 +163,7 @@ theorem lciInclusion_obj (F : 𝒳 ⟶ 𝒴)
     [Groupoids.Hom.LocallyOfFinitePresentation (asGroupoidsOverMor F)] (d : ℕ)
     (ξ : (lci (asGroupoidsOverMor F) d).FullSubcategory) :
     (lciInclusionBased F d).obj ξ = ξ.obj :=
-  sorry
+  rfl
 
 /-- The forgetful 1-morphism `H_{d,lci}(𝒳/𝒴) ⟶ 𝒴`. -/
 def lciForgetToY (F : 𝒳 ⟶ 𝒴)
@@ -182,6 +176,6 @@ theorem lciInclusion_comp_forgetToY (F : 𝒳 ⟶ 𝒴)
     [Groupoids.Hom.Flat (asGroupoidsOverMor F)]
     [Groupoids.Hom.LocallyOfFinitePresentation (asGroupoidsOverMor F)] (d : ℕ) :
     lciInclusion F d ≫ forgetToY F d = lciForgetToY F d :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.FiniteHilbertStack

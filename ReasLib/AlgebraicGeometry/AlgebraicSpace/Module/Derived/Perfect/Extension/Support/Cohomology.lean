@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Perfect.Extension.Support
@@ -26,6 +20,16 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.AlgebraicSpace.DerivedQCoh
+
+-- Fix the finite-biproduct instance before elaborating the nested finite sums.
+local instance {S : Scheme.{u}} (X : AlgebraicSpace S) :
+    HasFiniteBiproducts (ModuleDerived X) :=
+  Pretriangulated.instHasFiniteBiproducts
+
+-- The direct `Fin` instance also keeps downstream restatements within the default budget.
+instance (priority := 2000) hasBiproductFin {C : Type*} [Category* C] [HasZeroMorphisms C]
+    [HasFiniteBiproducts C] {n : ℕ} (F : Fin n → C) : HasBiproduct F :=
+  (HasFiniteBiproducts.out n).has_biproduct F
 
 /-- On a quasi-compact, quasi-separated algebraic space, a map from a supported
 perfect derived module on a quasi-compact open subspace extends from a globally

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Curve.RelativeDualizingSheaf
@@ -36,42 +30,22 @@ commutes with arbitrary base change. -/
 @[stacks 0E6R]
 #check (AlgebraicGeometry.AlgebraicSpace.RelativeDualizingComplex.cohomologySheaf_isInvertible :
     ∀ {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
-    [∀ sq : EtaleSquare f,
-      (Functor.Homotopy.toDerived (Modules.restrictToScheme sq.left.left)).HasLeftDerivedFunctor
-        (HomotopyCategory.quasiIso (Modules (ofOver sq.left.left)) (ComplexShape.up ℤ))]
-    [∀ sq : EtaleSquare f,
-      ∀ U : TopologicalSpace.Opens (RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).carrier,
-      DerivedCategory.DerivedTensor.Right.Has
-        (C := RingedSpace.Modules
-          ((RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).restrict U.isOpenEmbedding))] [IsFamily f] [Gorenstein f]
+    [IsFamily f] [Gorenstein f]
     [RelativeDimension f 1] (C : RelativeDualizingComplex f),
     isInvertibleObject (cohomologySheaf C.complex (-1)))
 
 /- Formation of the relative dualizing sheaf commutes with arbitrary base
 change for Cohen–Macaulay families, hence for Gorenstein families. -/
-#check (AlgebraicGeometry.AlgebraicSpace.RelativeDualizingComplex.cohomologySheaf_baseChange :
+#check (AlgebraicGeometry.AlgebraicSpace.RelativeDualizingComplex.cohomologySheaf_baseChange_of_isFamily :
     ∀ {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (f : X ⟶ Y)
-    [∀ sq : EtaleSquare f,
-      (Functor.Homotopy.toDerived (Modules.restrictToScheme sq.left.left)).HasLeftDerivedFunctor
-        (HomotopyCategory.quasiIso (Modules (ofOver sq.left.left)) (ComplexShape.up ℤ))]
-    [∀ sq : EtaleSquare f,
-      ∀ U : TopologicalSpace.Opens (RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).carrier,
-      DerivedCategory.DerivedTensor.Right.Has
-        (C := RingedSpace.Modules
-          ((RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).restrict U.isOpenEmbedding))] [IsFamily f] [CohenMacaulay f] [RelativeDimension f 1]
+    [IsFamily f] [CohenMacaulay f] [RelativeDimension f 1]
     (C : RelativeDualizingComplex f) {X' Y' : AlgebraicSpace S}
-    (g' : X' ⟶ X) (f' : X' ⟶ Y')
-    [∀ sq : EtaleSquare f',
-      (Functor.Homotopy.toDerived (Modules.restrictToScheme sq.left.left)).HasLeftDerivedFunctor
-        (HomotopyCategory.quasiIso (Modules (ofOver sq.left.left)) (ComplexShape.up ℤ))]
-    [∀ sq : EtaleSquare f',
-      ∀ U : TopologicalSpace.Opens (RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).carrier,
-      DerivedCategory.DerivedTensor.Right.Has
-        (C := RingedSpace.Modules
-          ((RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).restrict U.isOpenEmbedding))] (g : Y' ⟶ Y)
-    [IsFamily f'] [CohenMacaulay f'] [RelativeDimension f' 1]
-    (sq : IsPullback g' f' f g) (C' : RelativeDualizingComplex f'),
+    (g' : X' ⟶ X) (f' : X' ⟶ Y') (g : Y' ⟶ Y)
+    (sq : IsPullback g' f' f g)
+    (C' : @RelativeDualizingComplex S X' Y' f'
+      (Proper.of_isPullback sq inferInstance) (Flat.of_isPullback sq inferInstance)
+      (FinitePresentation.of_isPullback sq inferInstance)),
     IsIsomorphic
       ((Modules.pullback g').obj (cohomologySheaf C.complex (-1)))
-      (cohomologySheaf C'.complex (-1)))
+      (cohomologySheaf (@C'.complex) (-1)))

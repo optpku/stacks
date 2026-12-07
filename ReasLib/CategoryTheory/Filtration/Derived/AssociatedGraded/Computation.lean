@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.AssociatedGraded
@@ -24,7 +18,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.Computation
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.Computation
 
 variable (C : Type u) [Category.{v} C] [Abelian C]
 variable [HasDerivedCategory (GradedObject ℤ C)]
@@ -33,7 +27,7 @@ variable [HasDerivedCategory (GradedObject ℤ C)]
 @[reassoc (attr := simp), stacks 05S3 "finite associated-graded derived computation"]
 theorem facIso_hom_naturality
     (h_inverts : AssociatedGraded.Inverts C)
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (AssociatedGraded.lift C h_inverts).map ((Quotient.functor C).map f) ≫
         (AssociatedGraded.facIso C h_inverts).hom.app L =
       (AssociatedGraded.facIso C h_inverts).hom.app K ≫
@@ -43,7 +37,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S3 "finite associated-graded derived computation"]
 theorem facIso_inv_naturality
     (h_inverts : AssociatedGraded.Inverts C)
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (AssociatedGraded.homotopy C).map f ≫
         (AssociatedGraded.facIso C h_inverts).inv.app L =
       (AssociatedGraded.facIso C h_inverts).inv.app K ≫
@@ -52,7 +46,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the canonical forward finite associated-graded comparison. -/
 @[reassoc (attr := simp), stacks 05S3 "canonical finite associated-graded derived computation"]
 theorem canonicalFacIso_hom_naturality
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (AssociatedGraded.canonicalLift C).map ((Quotient.functor C).map f) ≫
         (AssociatedGraded.canonicalFacIso C).hom.app L =
       (AssociatedGraded.canonicalFacIso C).hom.app K ≫
@@ -61,10 +55,10 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the canonical inverse finite associated-graded comparison. -/
 @[reassoc (attr := simp), stacks 05S3 "canonical finite associated-graded derived computation"]
 theorem canonicalFacIso_inv_naturality
-    {K L : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
+    {K L : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)} (f : K ⟶ L) :
     (AssociatedGraded.homotopy C).map f ≫
         (AssociatedGraded.canonicalFacIso C).inv.app L =
       (AssociatedGraded.canonicalFacIso C).inv.app K ≫
         (AssociatedGraded.canonicalLift C).map ((Quotient.functor C).map f) := sorry
 
-end CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.Computation
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.Computation

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.GlobalSections
@@ -73,6 +67,15 @@ abbrev Realization (X : RingedSpace.{u}) (K : FilteredComplex X.Modules) :=
   RightDerived.SpectralSequence.Realization (moduleGlobalSectionsFunctor X) K
 
 namespace Realization
+
+/-- The 0BKK realization with comparisons computed from the supplied filtered K-injective
+resolution and the actual derived global-sections unit. -/
+noncomputable abbrev ofResolution (X : RingedSpace.{u}) {K : FilteredComplex X.Modules}
+    (R : KInjectiveResolution K)
+    (E : FilteredComplex.AssociatedSpectralSequence (Filtered.model X R)) :
+    Realization X K :=
+  RightDerived.SpectralSequence.Realization.ofCanonicalResolution
+    (moduleGlobalSectionsFunctor X) R E
 
 /-- A compatible map between filtered hypercohomology spectral-sequence realizations. -/
 @[stacks 0BKK "map of filtered hypercohomology spectral-sequence realizations"]
@@ -250,7 +253,8 @@ theorem Map.target_hom {X : RingedSpace.{u}}
 spectral-sequence realization. -/
 @[stacks 0BKK]
 theorem nonempty (X : RingedSpace.{u}) (K : FilteredComplex X.Modules) :
-    Nonempty (Realization X K) := sorry
+    Nonempty (Realization X K) :=
+  RightDerived.SpectralSequence.Realization.nonempty (moduleGlobalSectionsFunctor X) K
 
 /-- A map of filtered complexes admits compatible hypercohomology spectral-sequence
 realizations. -/

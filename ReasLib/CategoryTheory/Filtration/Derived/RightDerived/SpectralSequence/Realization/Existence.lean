@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Realization.Map.Definition
+public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Realization.OfResolution
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -37,7 +31,10 @@ namespace SpectralSequence.Realization
 spectral-sequence realization. -/
 @[stacks 0BKK]
 theorem nonempty [IsGrothendieckAbelian.{w} A] (K : FilteredComplex A) :
-    Nonempty (Realization F K) := sorry
+    Nonempty (Realization F K) := by
+  obtain ⟨R⟩ := KInjectiveResolution.nonempty K
+  obtain ⟨E⟩ := FilteredComplex.AssociatedSpectralSequence.nonempty (model F R)
+  exact ⟨ofCanonicalResolution F R E⟩
 
 /-- A map of filtered complexes admits compatible choices of right-derived realizations. -/
 @[stacks 0BKK "functoriality"]

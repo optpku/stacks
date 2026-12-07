@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
@@ -55,7 +49,8 @@ abbrev coordinate (n : ℕ) (i : Fin (n + 1)) : MvPolynomial (Fin (n + 1)) R :=
 /-- The coordinate polynomial `T_i` has degree `1` in the standard grading on
 `R[T_0, ..., T_n]`. -/
 theorem coordinate_mem_grading_one (n : ℕ) (i : Fin (n + 1)) :
-    coordinate (R := R) n i ∈ grading R n 1 := sorry
+    coordinate (R := R) n i ∈ grading R n 1 :=
+  MvPolynomial.isHomogeneous_X R i
 
 /-- The standard chart `D₊(T_i)` on `scheme R n` is affine. -/
 @[stacks 01MB "projective coordinate chart affineness"]
@@ -76,13 +71,21 @@ abbrev coordinateBasicOpen (n : ℕ) (i : Fin (n + 1)) :
 degree-zero piece. -/
 theorem coordinates_generate (n : ℕ) :
     Algebra.adjoin (grading R n 0)
-      (Set.range (coordinate (R := R) n)) = ⊤ := sorry
+      (Set.range (coordinate (R := R) n)) = ⊤ := by
+  refine top_unique fun p hp ↦ ?_
+  clear hp
+  induction p using MvPolynomial.induction_on with
+  | C r => exact (Algebra.adjoin _ _).algebraMap_mem (degreeZeroC R n r)
+  | add p q hp hq => exact add_mem hp hq
+  | mul_X p i hp => exact mul_mem hp (Algebra.subset_adjoin ⟨i, rfl⟩)
 
 /-- The standard affine coordinate charts cover projective space. -/
 @[stacks 01NG "projective coordinate chart cover"]
 theorem iSup_coordinateBasicOpen_eq_top (n : ℕ) :
     (⨆ i : Fin (n + 1),
-      (coordinateBasicOpen (R := R) n i : (scheme R n).Opens)) = ⊤ := sorry
+      (coordinateBasicOpen (R := R) n i : (scheme R n).Opens)) = ⊤ :=
+  Proj.iSup_basicOpen_eq_top' (grading R n) (coordinate (R := R) n)
+    (fun i ↦ ⟨1, coordinate_mem_grading_one n i⟩) (coordinates_generate n)
 
 /-- The degree-zero homogeneous localization away from the coordinate `T_i`. -/
 abbrev coordinateAway (n : ℕ) (i : Fin (n + 1)) :=

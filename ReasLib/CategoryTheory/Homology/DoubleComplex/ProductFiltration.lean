@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
@@ -73,8 +67,8 @@ theorem filtration_monotone
 /-- Degree `n` of `Tot_π(A)` with the product-tail filtration
 `F^i Tot^n = ker(Tot^n ⟶ ∏_{p < i} A^{p, n-p})`. -/
 def filtrationObject
-    (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) (n : ℤ) : FilteredObject C :=
-  FilteredObject.mk ((complex K).X n)
+    (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) (n : ℤ) : DecreasingFilteredObject C :=
+  DecreasingFilteredObject.mk ((complex K).X n)
     (OrderHom.mk
       (fun p ↦ kernelSubobject (complement_π K n (OrderDual.ofDual p)))
       (filtration_monotone K n))
@@ -92,7 +86,7 @@ theorem filtration_d_preserves
 def filtration_d
     (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) (a b : ℤ) :
     filtrationObject K a ⟶ filtrationObject K b :=
-  FilteredObject.Hom.mk ((complex K).d a b) (filtration_d_preserves K a b)
+  DecreasingFilteredObject.Hom.mk ((complex K).d a b) (filtration_d_preserves K a b)
 
 /-- The product-tail differential vanishes off the cochain shape. -/
 theorem filtration_d_shape
@@ -145,10 +139,10 @@ theorem filtrationMap_preserves
 def filtrationMap
     {K L : HomologicalComplex₂ C (up ℤ) (up ℤ)} (f : K ⟶ L) :
     filtration K ⟶ filtration L where
-  f n := FilteredObject.Hom.mk (((functor (C := C)).map f).f n)
+  f n := DecreasingFilteredObject.Hom.mk (((functor (C := C)).map f).f n)
     (filtrationMap_preserves f n)
   comm' a b hab := by
-    apply FilteredObject.Hom.ext
+    apply DecreasingFilteredObject.Hom.ext
     exact ((functor (C := C)).map f).comm a b
 
 /-- The filtered product-total map preserves identity morphisms. -/
@@ -156,7 +150,7 @@ theorem filtrationMap_id (K : HomologicalComplex₂ C (up ℤ) (up ℤ)) :
     filtrationMap (𝟙 K) = 𝟙 (filtration K) := by
   apply HomologicalComplex.Hom.ext
   funext n
-  apply FilteredObject.Hom.ext
+  apply DecreasingFilteredObject.Hom.ext
   exact congrArg (fun f ↦ f.f n) ((functor (C := C)).map_id K)
 
 /-- The filtered product-total map preserves composition. -/
@@ -165,7 +159,7 @@ theorem filtrationMap_comp
     filtrationMap (f ≫ g) = filtrationMap f ≫ filtrationMap g := by
   apply HomologicalComplex.Hom.ext
   funext n
-  apply FilteredObject.Hom.ext
+  apply DecreasingFilteredObject.Hom.ext
   exact congrArg (fun f ↦ f.f n) ((functor (C := C)).map_comp f g)
 
 /-- The functor taking a double complex to its product total with the product-tail filtration. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Henselian
@@ -83,6 +77,37 @@ carrying the `IsHenselizationOf` structure. -/
 @[stacks 04GN "existence of henselizations"]
 theorem exists_henselization (R : Type u) [CommRing R] [IsLocalRing R] :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S), IsHenselizationOf R S := sorry
+
+/-- Transport henselization across an equivalence of base local rings.
+The equation fixes the transported scalar map; no algebra structure is chosen. -/
+theorem of_baseRingEquiv {R' : Type u} [CommRing R'] [IsLocalRing R']
+    [Algebra R' S] (e : R' ≃+* R)
+    (h : algebraMap R' S = (algebraMap R S).comp e.toRingHom) :
+    IsHenselizationOf R' S := by
+  haveI : IsLocalHom e.toRingHom := isLocalHom_toRingHom e
+  haveI : IsLocalHom ((algebraMap R S).comp e.toRingHom) :=
+    RingHom.isLocalHom_comp _ _
+  haveI : IsLocalHom (algebraMap R' S) := by
+    simpa only [h] using (inferInstance : IsLocalHom ((algebraMap R S).comp e.toRingHom))
+  refine
+    { toHenselianLocalRing := inferInstance
+      toIsLocalHom := inferInstance
+      isFilteredColimitOfEtale := ?_
+      map_maximalIdeal := ?_
+      residueField_bijective := ?_ }
+  · rw [h]
+    exact RingHom.IndEtale.comp_ringEquiv _ e
+      (IsHenselizationOf.isFilteredColimitOfEtale (R := R) (S := S))
+  · rw [h, ← Ideal.map_map]
+    exact (congrArg (Ideal.map (algebraMap R S))
+      (IsLocalRing.map_ringEquiv_maximalIdeal e)).trans
+      (IsHenselizationOf.map_maximalIdeal (R := R) (S := S))
+  · have hm : ResidueField.map (algebraMap R' S) =
+        (ResidueField.map (algebraMap R S)).comp (ResidueField.map e.toRingHom) := by
+      simpa only [h] using ResidueField.map_comp e.toRingHom (algebraMap R S)
+    rw [hm]
+    exact (IsHenselizationOf.residueField_bijective (R := R) (S := S)).comp
+      (ResidueField.mapEquiv e).bijective
 
 /-- The canonical residue-field equivalence induced by a henselization. -/
 @[stacks 04GN "henselization residue-field equivalence"]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Inertia.Setoids.AbsoluteMaps
@@ -43,21 +37,24 @@ def inertia.forget (X : StackOver.Sets.{u, v, max w vS, vS} J) :
 theorem inertia.forget.hom
     (X : StackOver.Sets.{u, v, max w vS, vS} J) :
     (inertia.forget X).hom =
-      StackOver.Setoids.inertia.forget X.toSetoids := sorry
+      StackOver.Setoids.inertia.forget X.toSetoids := by
+  rfl
 
 /-- Forgetting to set-fibred categories recovers neutral inertia forgetting directly. -/
 @[simp, stacks 042H "underlying set-fibred inertia forgetful morphism"]
 theorem inertia.forget.toSets
     (X : StackOver.Sets.{u, v, max w vS, vS} J) :
     Hom.toSetsMor (inertia.forget X) =
-      FiberedCategoryOver.Sets.Inertia.forget X.toSets := sorry
+      FiberedCategoryOver.Sets.Inertia.forget X.toSets := by
+  rfl
 
 /-- The based functor underlying inertia forgetting is the neutral forgetful map. -/
 @[simp]
 theorem inertia.forget.toBasedFunctor
     (X : StackOver.Sets.{u, v, max w vS, vS} J) :
     Hom.toBasedFunctor (inertia.forget X) =
-      BasedCategory.Inertia.forget X.toBasedCategory := sorry
+      BasedCategory.Inertia.forget X.toBasedCategory := by
+  rfl
 
 /-- Equip every object of a stack in sets with its identity automorphism. -/
 @[stacks 04Z3 "set-stack inertia neutral section"]
@@ -70,33 +67,39 @@ def inertia.identitySection
 theorem inertia.identitySection.hom
     (X : StackOver.Sets.{u, v, max w vS, vS} J) :
     (inertia.identitySection X).hom =
-      StackOver.Setoids.inertia.identitySection X.toSetoids := sorry
+      StackOver.Setoids.inertia.identitySection X.toSetoids := by
+  rfl
 
 /-- Forgetting to set-fibred categories recovers the neutral identity section directly. -/
 @[simp, stacks 04Z3 "underlying set-fibred inertia identity section"]
 theorem inertia.identitySection.toSets
     (X : StackOver.Sets.{u, v, max w vS, vS} J) :
     Hom.toSetsMor (inertia.identitySection X) =
-      FiberedCategoryOver.Sets.Inertia.identitySection X.toSets := sorry
+      FiberedCategoryOver.Sets.Inertia.identitySection X.toSets := by
+  rfl
 
 /-- The based functor underlying the inertia identity section is the neutral section. -/
 @[simp]
 theorem inertia.identitySection.toBasedFunctor
     (X : StackOver.Sets.{u, v, max w vS, vS} J) :
     Hom.toBasedFunctor (inertia.identitySection X) =
-      BasedCategory.Inertia.identitySection X.toBasedCategory := sorry
+      BasedCategory.Inertia.identitySection X.toBasedCategory := by
+  rfl
 
 /-- The inertia identity section is a right inverse to forgetting. -/
 @[simp]
 theorem inertia.identitySection.comp_forget
     (X : StackOver.Sets.{u, v, max w vS, vS} J) :
-    inertia.identitySection X ≫ inertia.forget X = 𝟙 X := sorry
+    inertia.identitySection X ≫ inertia.forget X = 𝟙 X := by
+  rfl
 
 /-- Discrete fibres make inertia forgetting a left inverse to the identity section. -/
 @[simp]
 theorem inertia.forget.comp_identitySection
     (X : StackOver.Sets.{u, v, max w vS, vS} J) :
-    inertia.forget X ≫ inertia.identitySection X = 𝟙 (inertia X) := sorry
+    inertia.forget X ≫ inertia.identitySection X = 𝟙 (inertia X) := by
+  apply Bicategory.InducedBicategory.hom_ext
+  exact StackOver.Setoids.inertia.forget.comp_identitySection X.toSetoids
 
 /-- Absolute inertia of a stack in sets is canonically equivalent to the original stack. -/
 @[stacks 04Z3 "set-stack inertia equivalence"]
@@ -109,27 +112,31 @@ def inertia.forget.equivalence
 @[simp]
 theorem inertia.forget.equivalence.hom
     (X : StackOver.Sets.{u, v, max w vS, vS} J) :
-    (inertia.forget.equivalence X).hom = inertia.forget X := sorry
+    (inertia.forget.equivalence X).hom = inertia.forget X := by
+  rfl
 
 /-- The inverse morphism of the inertia equivalence is the identity section. -/
 @[simp]
 theorem inertia.forget.equivalence.inv
     (X : StackOver.Sets.{u, v, max w vS, vS} J) :
-    (inertia.forget.equivalence X).inv = inertia.identitySection X := sorry
+    (inertia.forget.equivalence X).inv = inertia.identitySection X := by
+  rfl
 
 /-- Retaining and then forgetting a relative automorphism agrees with direct forgetting. -/
 @[simp]
 theorem relativeInertia.toInertia.comp_forget
     {X Y : StackOver.Sets.{u, v, max w vS, vS} J} (F : X ⟶ Y) :
     relativeInertia.toInertia F ≫ inertia.forget X =
-      relativeInertia.forget F := sorry
+      relativeInertia.forget F := by
+  rfl
 
 /-- The relative identity section followed by retention is the absolute identity section. -/
 @[simp]
 theorem relativeInertia.identitySection.comp_toInertia
     {X Y : StackOver.Sets.{u, v, max w vS, vS} J} (F : X ⟶ Y) :
     relativeInertia.identitySection F ≫ relativeInertia.toInertia F =
-      inertia.identitySection X := sorry
+      inertia.identitySection X := by
+  rfl
 
 end StackOver.Sets
 

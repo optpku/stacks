@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Yoneda
@@ -14,6 +8,8 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Subspace
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Pullback
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.IdealSubobject
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.IdealSheaf
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Quasicoherent.Pushforward
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.ClosedImmersion.QuasiCompact
 
 /-!
 # Closed subspaces cut out by ideal sheaves
@@ -75,8 +71,17 @@ theorem vanishes_iff {Y : AlgebraicSpace S} (f : Y ⟶ X) (I : IdealSubobject X)
 vanishing of a pulled-back ideal sheaf. -/
 theorem vanishes_map {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') (I : IdealSubobject X)
     {h : X.functorOfPoints.obj T} (hh : vanishes (homOfPoint h) I) :
-    vanishes (homOfPoint (X.functorOfPoints.map φ h)) I :=
-  sorry
+    vanishes (homOfPoint (X.functorOfPoints.map φ h)) I := by
+  let f : ofOver T'.unop ⟶ ofOver T.unop := yoneda.map φ.unop
+  have heq : homOfPoint (X.functorOfPoints.map φ h) = f ≫ homOfPoint h :=
+    yonedaEquiv_symm_map φ h
+  rw [heq]
+  change (Modules.pullback (f ≫ homOfPoint h)).map I.arrow = 0
+  change (Modules.pullback (homOfPoint h)).map I.arrow = 0 at hh
+  apply (cancel_epi ((Modules.pullbackCompIso f (homOfPoint h)).hom.app I.toModule)).mp
+  rw [comp_zero, ← (Modules.pullbackCompIso f (homOfPoint h)).hom.naturality]
+  change (Modules.pullback f).map ((Modules.pullback (homOfPoint h)).map I.arrow) ≫ _ = 0
+  rw [hh, Functor.map_zero, zero_comp]
 
 /-- Functor of points of the closed subspace of `X` cut out by an ideal sheaf:
 `T`-points are morphisms `T ⟶ X` along which the pulled-back inclusion of the
@@ -141,7 +146,23 @@ def affineMap (X : AlgebraicSpace S) (U : (AtlasInput.scheme X).left.affineOpens
 
 /-- Open restrictions of the supplied étale atlas remain étale over `X`. -/
 theorem affineMap_etale (X : AlgebraicSpace S)
-    (U : (AtlasInput.scheme X).left.affineOpens) : Etale (affineMap X U) := sorry
+    (U : (AtlasInput.scheme X).left.affineOpens) : Etale (affineMap X U) := by
+  letI : (MorphismProperty.over (@AlgebraicGeometry.Etale) (X := S)).IsStableUnderComposition :=
+    inferInstanceAs ((MorphismProperty.inverseImage (@AlgebraicGeometry.Etale)
+      (Over.forget S)).IsStableUnderComposition)
+  letI : (MorphismProperty.over (@AlgebraicGeometry.Etale) (X := S)).IsStableUnderBaseChange :=
+    ⟨fun h hg ↦ MorphismProperty.of_isPullback (P := @AlgebraicGeometry.Etale)
+      (h.map (Over.forget S)) hg⟩
+  refine ⟨fun φ hφ ↦ ?_⟩
+  change (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf
+    (φ ≫ (yoneda.map (Over.homMk U.1.ι rfl : affineOver X U ⟶ AtlasInput.scheme X) ≫
+      AtlasInput.map X))
+  rw [← Category.assoc]
+  exact MorphismProperty.comp_mem _ _ _
+    (MorphismProperty.comp_mem _ _ _ hφ
+      (MorphismProperty.relative_map (F := yoneda)
+        (show AlgebraicGeometry.Etale U.1.ι from inferInstance)))
+    (AtlasInput.representableEtale X)
 
 /-- The actual affine open, as an object on which the input ideal sheaf is evaluated. -/
 def chart (X : AlgebraicSpace S) (U : (AtlasInput.scheme X).left.affineOpens) :
@@ -178,12 +199,17 @@ theorem ambientMap_vanishes (I : IdealSubobject X) [IsQuasiCoherent I]
     (T : (Over S)ᵒᵖ) (h : (yoneda.obj (over I)).obj T) :
     vanishes (homOfPoint ((ambientMap I).app T h)) I := sorry
 
+set_option maxHeartbeats 800000 in
 /-- The actual atlas map into the vanishing subfunctor retains every ambient point. -/
 def map (I : IdealSubobject X) [IsQuasiCoherent I] :
     yoneda.obj (over I) ⟶ subschemeFunctor I where
   app T := TypeCat.ofHom fun h ↦
     ⟨(ambientMap I).app T h, ambientMap_vanishes I T h⟩
-  naturality := sorry
+  naturality {T T'} φ := by
+    apply ConcreteCategory.hom_ext (C := Type u)
+    intro h
+    apply Subtype.ext
+    exact (ambientMap I).naturality_apply φ h
 
 /-- On scheme-valued points, the atlas map is the ambient map with its vanishing law. -/
 theorem map_app (I : IdealSubobject X) [IsQuasiCoherent I]
@@ -200,9 +226,39 @@ theorem map_locallySurjective (I : IdealSubobject X) [IsQuasiCoherent I] :
 
 end SubschemeAtlas
 
+/-- The vanishing-functor inclusion is represented by closed immersions of schemes.
+This is stated before bundling the algebraic space so that it also supplies descent. -/
+theorem subschemeFunctorι_presheaf (I : IdealSubobject X) [IsQuasiCoherent I] :
+    (MorphismProperty.over (@AlgebraicGeometry.IsClosedImmersion)).presheaf
+      (subschemeFunctorι I) := sorry
+
+/-- The vanishing functor satisfies fppf descent: glue in the ambient space, then
+in the scheme representing the pullback of its inclusion along the glued point. -/
+theorem subschemeFunctor_isSheaf (I : IdealSubobject X) [IsQuasiCoherent I] :
+    Presheaf.IsSheaf (Scheme.fppfTopology.over S) (subschemeFunctor I) := by
+  rw [isSheaf_iff_isSheaf_of_type]
+  apply Presieve.isSheaf_of_yoneda
+  intro U R hR s
+  let hG := ((isSheaf_iff_isSheaf_of_type _ _).mp X.isSheaf) R hR
+  let g := hG.extend (s ≫ subschemeFunctorι I)
+  obtain ⟨V, q, p, hp⟩ := (subschemeFunctorι_presheaf I).1 g
+  let l := hp.lift s R.functorInclusion
+    (hG.functorInclusion_comp_extend (s ≫ subschemeFunctorι I)).symm
+  let hV := ((isSheaf_iff_isSheaf_of_type _ _).mp (ofOver_isSheaf V)) R hR
+  let t := hV.extend l
+  have ht : R.functorInclusion ≫ (t ≫ p) = s := by
+    rw [← Category.assoc, hV.functorInclusion_comp_extend]
+    exact hp.lift_fst _ _ _
+  refine ⟨t ≫ p, ht, ?_⟩
+  intro k hk
+  apply (cancel_mono (subschemeFunctorι I)).mp
+  apply hG.hom_ext
+  rw [← Category.assoc, hk, ← Category.assoc, ht]
+
 /-- The closed subspace of `X` cut out by a quasi-coherent ideal sheaf. -/
 def subscheme (I : IdealSubobject X) [IsQuasiCoherent I] : AlgebraicSpace S :=
-  ofFunctor (subschemeFunctor I) sorry (subschemeFunctor_representableDiagonal I)
+  ofFunctor (subschemeFunctor I) (subschemeFunctor_isSheaf I)
+    (subschemeFunctor_representableDiagonal I)
     ⟨SubschemeAtlas.over I, SubschemeAtlas.map I,
       SubschemeAtlas.map_etale I, SubschemeAtlas.map_locallySurjective I⟩
 
@@ -220,19 +276,19 @@ def subschemeι (I : IdealSubobject X) [IsQuasiCoherent I] : subscheme I ⟶ X :
 theorem subschemeι_app (I : IdealSubobject X) [IsQuasiCoherent I]
     (T : (Over S)ᵒᵖ) (h : (subschemeFunctor I).obj T) :
     (subschemeι I).app T h = h.val :=
-  sorry
+  rfl
 
 /-- The inclusion of the closed subspace cut out by `I` is a closed immersion. -/
 instance instIsClosedImmersion_subschemeι (I : IdealSubobject X)
     [IsQuasiCoherent I] : IsClosedImmersion (subschemeι I) :=
-  sorry
+  ⟨subschemeFunctorι_presheaf I⟩
 
 /-- The closed subspace cut out by `I` has functor of points `subschemeFunctor I`,
 and its inclusion into `X` is a closed immersion. -/
 theorem subscheme_spec (I : IdealSubobject X) [IsQuasiCoherent I] :
     (subscheme I).functorOfPoints = subschemeFunctor I ∧
       IsClosedImmersion (subschemeι I) :=
-  sorry
+  ⟨rfl, inferInstance⟩
 
 /-- The scheme-theoretic intersection of the closed subspaces cut out by
 quasi-coherent ideals `I` and `J` is the closed subspace cut out by `I ⊔ J`. -/
@@ -266,7 +322,7 @@ theorem schemeTheoreticIntersection_spec (I J : IdealSubobject X)
     [IsQuasiCoherent I] [IsQuasiCoherent J] :
     schemeTheoreticIntersection I J = subscheme (I ⊔ J) ∧
       IsClosedImmersion (schemeTheoreticIntersectionι I J) :=
-  sorry
+  ⟨rfl, inferInstance⟩
 
 /-- The scheme-theoretic union of the closed subspaces cut out by quasi-coherent
 ideals `I` and `J` is the closed subspace cut out by `I ⊓ J`. -/
@@ -300,7 +356,7 @@ theorem schemeTheoreticUnion_spec (I J : IdealSubobject X)
     [IsQuasiCoherent I] [IsQuasiCoherent J] :
     schemeTheoreticUnion I J = subscheme (I ⊓ J) ∧
       IsClosedImmersion (schemeTheoreticUnionι I J) :=
-  sorry
+  ⟨rfl, inferInstance⟩
 
 namespace ClosedSubspace
 
@@ -313,7 +369,7 @@ noncomputable abbrev idealSheaf {S : Scheme.{u}} {X : AlgebraicSpace S}
 theorem idealSheaf_eq {S : Scheme.{u}} {X : AlgebraicSpace S}
     (Z : ClosedSubspace X) :
     Z.idealSheaf = Hom.idealSheafSubobject Z.ι :=
-  sorry
+  rfl
 
 /-- The closed subspace of `X` cut out by a quasi-coherent ideal sheaf. -/
 noncomputable def ofQuasiCoherentIdeal {S : Scheme.{u}} {X : AlgebraicSpace S}
@@ -328,14 +384,14 @@ end ClosedSubspace
 scheme `S`, the sheaf `i_* 𝒪_Z` is a quasi-coherent `𝒪_X`-module. -/
 instance IsClosedImmersion.pushforwardUnit_isQuasicoherent {S : Scheme.{u}}
     {Z X : AlgebraicSpace S} (i : Z ⟶ X) [IsClosedImmersion i] :
-    ((Modules.pushforward i).obj (SheafOfModules.unit (structureSheaf Z))).IsQuasicoherent :=
-  sorry
+    ((Modules.pushforward i).obj (SheafOfModules.unit (structureSheaf Z))).IsQuasicoherent := by
+  infer_instance
 
 /-- The inclusion of the closed subspace cut out by `I` is `subschemeι I`. -/
 theorem ClosedSubspace.ofQuasiCoherentIdeal_ι {S : Scheme.{u}} {X : AlgebraicSpace S}
     (I : IdealSubobject X) [IsQuasiCoherent I] :
     (ClosedSubspace.ofQuasiCoherentIdeal I).ι = subschemeι I :=
-  sorry
+  rfl
 
 namespace Hom
 
@@ -356,19 +412,35 @@ end Hom
 
 namespace ClosedSubspace
 
-/-- Closed subspaces of `X` are determined up to isomorphism over
-`X` by their kernel ideal sheaves. -/
-theorem overIso_iff_idealSheaf_eq {S : Scheme.{u}} {X : AlgebraicSpace S}
-    (Z W : ClosedSubspace X) :
-    Nonempty (Over.mk Z.ι ≅ Over.mk W.ι) ↔ Z.idealSheaf = W.idealSheaf :=
-  sorry
-
 /-- The rule sending a closed subspace to its kernel ideal sheaf
 is inclusion-reversing. -/
 theorem idealSheaf_le_iff {S : Scheme.{u}} {X : AlgebraicSpace S}
     (Z W : ClosedSubspace X) :
     W.idealSheaf ≤ Z.idealSheaf ↔ ∃ f : Z.X ⟶ W.X, f ≫ W.ι = Z.ι :=
   sorry
+
+/-- Closed subspaces of `X` are determined up to isomorphism over
+`X` by their kernel ideal sheaves. -/
+theorem overIso_iff_idealSheaf_eq {S : Scheme.{u}} {X : AlgebraicSpace S}
+    (Z W : ClosedSubspace X) :
+    Nonempty (Over.mk Z.ι ≅ Over.mk W.ι) ↔ Z.idealSheaf = W.idealSheaf := by
+  constructor
+  · rintro ⟨e⟩
+    exact le_antisymm
+      ((idealSheaf_le_iff W Z).mpr ⟨e.inv.left, Over.w e.inv⟩)
+      ((idealSheaf_le_iff Z W).mpr ⟨e.hom.left, Over.w e.hom⟩)
+  · intro h
+    obtain ⟨f, hf⟩ := (idealSheaf_le_iff Z W).mp (le_of_eq h.symm)
+    obtain ⟨g, hg⟩ := (idealSheaf_le_iff W Z).mp (le_of_eq h)
+    letI : IsClosedImmersion Z.ι := Z.isClosedImmersion
+    letI : IsClosedImmersion W.ι := W.isClosedImmersion
+    refine ⟨Over.isoMk { hom := f, inv := g, hom_inv_id := ?_, inv_hom_id := ?_ } hf⟩
+    · apply (cancel_mono Z.ι).mp
+      change (f ≫ g) ≫ Z.ι = (𝟙 Z.X) ≫ Z.ι
+      simp only [Category.assoc, hg, hf, Category.id_comp]
+    · apply (cancel_mono W.ι).mp
+      change (g ≫ f) ≫ W.ι = (𝟙 W.X) ≫ W.ι
+      simp only [Category.assoc, hf, hg, Category.id_comp]
 
 end ClosedSubspace
 
@@ -384,7 +456,12 @@ theorem IsClosedImmersion.exists_lift_iff_vanishes {S : Scheme.{u}}
 when it exists. -/
 theorem IsClosedImmersion.existsUnique_lift_iff_vanishes {S : Scheme.{u}}
     {Y Z X : AlgebraicSpace S} (i : Z ⟶ X) [IsClosedImmersion i] (h : Y ⟶ X) :
-    (∃! φ : Y ⟶ Z, φ ≫ i = h) ↔ vanishes h (Hom.idealSheafSubobject i) :=
-  sorry
+    (∃! φ : Y ⟶ Z, φ ≫ i = h) ↔ vanishes h (Hom.idealSheafSubobject i) := by
+  rw [← IsClosedImmersion.exists_lift_iff_vanishes i h]
+  constructor
+  · rintro ⟨φ, hφ, _⟩
+    exact ⟨φ, hφ⟩
+  · rintro ⟨φ, hφ⟩
+    exact ⟨φ, hφ, fun ψ hψ ↦ (cancel_mono i).mp (hψ.trans hφ.symm)⟩
 
 end AlgebraicGeometry.AlgebraicSpace

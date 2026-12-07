@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.Adjunction.CompositionIso
@@ -21,6 +16,9 @@ public import ReasLib.CategoryTheory.Sites.Over.Derived.Unbounded
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.BaseChange.BoundedBelow
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.BaseChange.ZMod
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.Adjunction
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.SmallToBig.DerivedModels
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Fppf.EtaleInverseImage
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.H.DerivedComparison
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -71,6 +69,181 @@ instance isContinuous_smallEtalePullback_comp_relocalization :
 end
 
 variable (f : T ⟶ S)
+
+/-- Large-coefficient small étale sheafification is supplied by the explicit
+double-plus construction. The filtered-colimit witnesses are given objectwise. -/
+theorem largeSmallEtale_hasWeakSheafify (X : Scheme.{u}) :
+    HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u + 1} := by
+  letI (U : X.Etale) : PreservesColimitsOfShape (X.smallEtaleTopology.Cover U)ᵒᵖ
+      (CategoryTheory.forget AddCommGrpCat.{u + 1}) := by
+    letI : Nonempty (X.smallEtaleTopology.Cover U) := ⟨⊤⟩
+    letI : IsCofiltered (X.smallEtaleTopology.Cover U) :=
+      isCofiltered_of_semilatticeInf_nonempty _
+    letI : IsFiltered (X.smallEtaleTopology.Cover U)ᵒᵖ :=
+      isFiltered_op_of_isCofiltered (X.smallEtaleTopology.Cover U)
+    letI := AddCommGrpCat.FilteredColimits.forget_preservesFilteredColimits.{u + 1}
+    exact PreservesFilteredColimitsOfSize.preserves_filtered_colimits
+      (F := CategoryTheory.forget AddCommGrpCat.{u + 1}) _
+  exact (CategoryTheory.plusPlusAdjunction X.smallEtaleTopology AddCommGrpCat.{u + 1}).isRightAdjoint
+
+/-- The large-coefficient small étale pullback uses actual pointwise colimits
+for its left Kan extension, independently of legacy existence certificates. -/
+theorem smallEtalePullback_large_hasLeftKanExtension
+    (P : S.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :
+    (smallEtalePullback f).op.HasLeftKanExtension P := by
+  letI : (smallEtalePullback f).op.HasPointwiseLeftKanExtension P := fun Y => by
+    letI : Small.{u + 1} (CostructuredArrow (smallEtalePullback f).op Y) := small_self _
+    exact AddCommGrpCat.hasColimit (CostructuredArrow.proj (smallEtalePullback f).op Y ⋙ P)
+  exact Functor.HasLeftKanExtension.mk
+    ((smallEtalePullback f).op.pointwiseLeftKanExtension P)
+    ((smallEtalePullback f).op.pointwiseLeftKanExtensionUnit P)
+
+/-- A specified continuous adjunction for large small-étale coefficients.
+Its existence certificate uses the double-plus construction and pointwise colimits. -/
+instance (priority := 1100) largeSmallPushforward_isRightAdjoint :
+    ((smallEtalePullback f).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+      S.smallEtaleTopology T.smallEtaleTopology).IsRightAdjoint := by
+  letI : HasWeakSheafify T.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+    largeSmallEtale_hasWeakSheafify T
+  letI (P : S.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :
+      (smallEtalePullback f).op.HasLeftKanExtension P :=
+    smallEtalePullback_large_hasLeftKanExtension f P
+  exact (Functor.sheafPullbackConstruction.sheafAdjunctionContinuous
+    (smallEtalePullback f) AddCommGrpCat.{u + 1}
+    S.smallEtaleTopology T.smallEtaleTopology).isRightAdjoint
+
+/-- Large big-site direct image uses actual pointwise limits. -/
+instance (priority := 1100) largeOverMap_hasPointwiseRightKanExtension
+    (P : (Over T)ᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :
+    (Over.map f).op.HasPointwiseRightKanExtension P := by
+  intro Y
+  letI : Small.{u + 1} (StructuredArrow Y (Over.map f).op) := small_self _
+  letI : HasLimitsOfShape (StructuredArrow Y (Over.map f).op) AddCommGrpCat.{u + 1} :=
+    AddCommGrpCat.hasLimitsOfShape
+  exact Limits.hasLimitOfHasLimitsOfShape (StructuredArrow.proj Y (Over.map f).op ⋙ P)
+
+/-- Exact small étale inverse image with the specified large-coefficient adjunction. -/
+abbrev largeSmallPullbackExact (f : T ⟶ S) :
+    Sheaf S.smallEtaleTopology AddCommGrpCat.{u + 1} ⥤ₑ
+      Sheaf T.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+  by
+    letI : HasWeakSheafify T.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+      largeSmallEtale_hasWeakSheafify T
+    letI (P : S.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :
+        (smallEtalePullback f).op.HasLeftKanExtension P :=
+      smallEtalePullback_large_hasLeftKanExtension f P
+    letI := smallEtaleInverseImage_preservesFiniteLimits_addCommGrp.{u, u + 1} f
+    letI := (smallEtalePullback_sheafAdjunction f AddCommGrpCat.{u + 1}).isLeftAdjoint
+    exact ExactFunctor.of ((smallEtalePullback f).sheafPullback AddCommGrpCat.{u + 1}
+      S.smallEtaleTopology T.smallEtaleTopology)
+
+/-- The large inverse-image square, constructed using the specified adjunctions.
+In particular its small inverse image does not select data from legacy Kan certificates. -/
+def abelianSmallBigInverseImageSquare_large :
+    FppfEtale.piInverseImage S ⋙ etaleTopology.overMapPullback AddCommGrpCat.{u + 1} f ≅
+      (largeSmallPullbackExact f).obj ⋙ FppfEtale.piInverseImage T :=
+  let adjSmall := (smallEtalePullback f).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
+    S.smallEtaleTopology T.smallEtaleTopology
+  let adjBig := etaleTopology.overMapPushforwardAdjunction AddCommGrpCat.{u + 1} f
+  letI := adjBig.isRightAdjoint
+  let adjBigCont := (Over.pullback f).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
+    (etaleTopology.over S) (etaleTopology.over T)
+  Functor.isoWhiskerLeft (FppfEtale.piInverseImage S)
+      (Adjunction.leftAdjointUniq adjBig adjBigCont) ≪≫
+    Adjunction.leftAdjointCompIso (FppfEtale.piAdjunction S) adjBigCont
+      (adjSmall.comp (FppfEtale.piAdjunction T))
+      (Functor.sheafPushforwardContinuousComp'
+          (fppfSmallRelocalizationSiteIso f).symm AddCommGrpCat.{u + 1}
+          S.smallEtaleTopology (etaleTopology.over S) (etaleTopology.over T) ≪≫
+        (Functor.sheafPushforwardContinuousComp'
+          (Iso.refl (smallEtalePullback f ⋙ relocalizationFunctor (𝟙 T)))
+          AddCommGrpCat.{u + 1} S.smallEtaleTopology T.smallEtaleTopology
+          (etaleTopology.over T)).symm)
+
+/-- The specified square as an isomorphism of exact functors. -/
+def abelianSmallBigExactSquare_large :
+    (FppfEtale.piExact S).comp (etaleTopology.overMapPullbackExact f) ≅
+      (largeSmallPullbackExact f).comp (FppfEtale.piExact T) :=
+  (exactFunctor (Sheaf S.smallEtaleTopology AddCommGrpCat.{u + 1})
+    (Sheaf (etaleTopology.over T) AddCommGrpCat.{u + 1})).isoMk
+      (abelianSmallBigInverseImageSquare_large f)
+
+/-- The bounded-below square induced by the specified large-coefficient square. -/
+def plusSmallBigInverseImageSquare_large :
+    FppfEtale.piInverseImagePlus S ⋙
+        GrothendieckTopology.Derived.Over.Plus.pullback etaleTopology f ≅
+      ExactFunctor.Derived.Plus.functor (largeSmallPullbackExact f) ⋙
+        FppfEtale.piInverseImagePlus T :=
+  ExactFunctor.Derived.Plus.squareIso
+    (FppfEtale.piExact S) (etaleTopology.overMapPullbackExact f)
+    (largeSmallPullbackExact f) (FppfEtale.piExact T) (abelianSmallBigExactSquare_large f)
+
+/-- At the fppf comparison universe, big étale direct image is derived using
+proved bounded-below injective resolutions, rather than assumed existence. -/
+instance largeBigPushforward_hasRightDerivedFunctor :
+    ((Over.map f).sheafPushforwardCocontinuous AddCommGrpCat.{u + 1}
+      (etaleTopology.over T) (etaleTopology.over S)).toBoundedBelowDerived.HasRightDerivedFunctor
+      (HomotopyCategory.Plus.quasiIso
+        (Sheaf (etaleTopology.over T) AddCommGrpCat.{u + 1})) :=
+  DerivedModels.hasRightDerivedFunctor (etaleTopology.over T) _
+
+/-- The canonical small/big étale mate for all bounded-below `u + 1` coefficient complexes.
+Its inverse-image square is the specified exact-derived square; both adjunctions
+use the proved injective-resolution model. No coefficient-lifting restriction
+or derived-functor existence parameter is imposed. -/
+def plusSmallBigPushforwardHom_large :
+    Adjunction.Derived.Plus.right (FppfEtale.smallPushforwardAb f) ⋙
+        FppfEtale.piInverseImagePlus S ⟶
+      FppfEtale.piInverseImagePlus T ⋙
+        GrothendieckTopology.Derived.Over.Plus.pushforward etaleTopology f :=
+  DerivedBaseChange.map
+    (DerivedModels.adjunction T.smallEtaleTopology (largeSmallPullbackExact f)
+      (FppfEtale.smallPushforwardAb f)
+      (@smallEtalePullback_sheafAdjunction S T f AddCommGrpCat.{u + 1} _
+        (largeSmallEtale_hasWeakSheafify T)
+        (smallEtalePullback_large_hasLeftKanExtension f)))
+    (DerivedModels.adjunction (etaleTopology.over T)
+      (etaleTopology.overMapPullbackExact f)
+      ((Over.map f).sheafPushforwardCocontinuous AddCommGrpCat.{u + 1}
+        (etaleTopology.over T) (etaleTopology.over S))
+      (etaleTopology.overMapCocontinuousAdjunction AddCommGrpCat.{u + 1} f))
+    (plusSmallBigInverseImageSquare_large f)
+
+/-- The same specified inverse-image square on unbounded derived categories,
+with coefficients in `u + 1`. -/
+def unboundedSmallBigInverseImageSquare_large :
+    (FppfEtale.piExact S).mapDerivedCategory ⋙
+        (etaleTopology.overMapPullbackExact f).mapDerivedCategory ≅
+      (largeSmallPullbackExact f).mapDerivedCategory ⋙
+        (FppfEtale.piExact T).mapDerivedCategory :=
+  (ExactFunctor.MapDerivedCategory.compFunctorIso
+      (FppfEtale.piExact S) (etaleTopology.overMapPullbackExact f)).symm ≪≫
+    ExactFunctor.MapDerivedCategory.mapIso (abelianSmallBigExactSquare_large f) ≪≫
+    ExactFunctor.MapDerivedCategory.compFunctorIso
+      (largeSmallPullbackExact f) (FppfEtale.piExact T)
+
+/-- The canonical small/big mate on all unbounded `u + 1` coefficient complexes.
+The right adjoints use the existing K-injective derived owner in the proved
+Grothendieck abelian sheaf categories. Properness and cohomology conditions
+are imposed only when asserting invertibility of its bounded-below version. -/
+def unboundedSmallBigPushforwardHom_large :
+    Adjunction.Derived.KInjective.right (FppfEtale.smallPushforwardAb f) ⋙
+        (FppfEtale.piExact S).mapDerivedCategory ⟶
+      (FppfEtale.piExact T).mapDerivedCategory ⋙
+        Adjunction.Derived.KInjective.right
+          ((Over.map f).sheafPushforwardCocontinuous AddCommGrpCat.{u + 1}
+            (etaleTopology.over T) (etaleTopology.over S)) :=
+  DerivedBaseChange.map
+    (Adjunction.Derived.KInjective.adjunction (largeSmallPullbackExact f)
+      (FppfEtale.smallPushforwardAb f)
+      (@smallEtalePullback_sheafAdjunction S T f AddCommGrpCat.{u + 1} _
+        (largeSmallEtale_hasWeakSheafify T)
+        (smallEtalePullback_large_hasLeftKanExtension f)))
+    (Adjunction.Derived.KInjective.adjunction (etaleTopology.overMapPullbackExact f)
+      ((Over.map f).sheafPushforwardCocontinuous AddCommGrpCat.{u + 1}
+        (etaleTopology.over T) (etaleTopology.over S))
+      (etaleTopology.overMapCocontinuousAdjunction AddCommGrpCat.{u + 1} f))
+    (unboundedSmallBigInverseImageSquare_large f)
 
 /-- Site-level identification of the two paths around the small/big étale square, using
 `MorphismProperty.Over.pullbackCompForgetIso` and identity reindexing on slices. -/
@@ -167,36 +340,21 @@ section AbelianSheaves
 
 variable [HasSheafify S.smallEtaleTopology AddCommGrpCat.{u}]
 variable [HasSheafify T.smallEtaleTopology AddCommGrpCat.{u}]
-variable [HasSheafify (S.overGrothendieckTopology @Etale) AddCommGrpCat.{u}]
-variable [HasSheafify (T.overGrothendieckTopology @Etale) AddCommGrpCat.{u}]
-variable [∀ P : S.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-    (relocalizationFunctor (𝟙 S)).op.HasLeftKanExtension P]
-variable [∀ P : T.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-    (relocalizationFunctor (𝟙 T)).op.HasLeftKanExtension P]
 variable [∀ P : (Over T)ᵒᵖ ⥤ AddCommGrpCat.{u},
     (Over.map f).op.HasPointwiseRightKanExtension P]
 
 /-- Inverse-image square `π_S⁻¹ ⋙ f_big⁻¹ ≅ f_small⁻¹ ⋙ π_T⁻¹` on abelian sheaves. -/
 noncomputable def abelianSmallBigInverseImageSquare :
-    etalePiInverseImage S ⋙ bigAbelianInverseImage f ≅
-      etaleAbelianSheafPullback f ⋙ etalePiInverseImage T :=
+    etalePiInverseImage_affine S ⋙ bigAbelianInverseImage f ≅
+      etaleAbelianSheafPullback f ⋙ etalePiInverseImage_affine T :=
   let adjBig :=
     Scheme.etaleTopology.overMapPushforwardAdjunction AddCommGrpCat.{u} f
-  let adjπS := etalePiAdjunction S
-  let adjπT := etalePiAdjunction T
+  let adjπS := etalePiAdjunction_affine S
+  let adjπT := etalePiAdjunction_affine T
   let adjSmall :=
     (smallEtalePullback f).sheafAdjunctionContinuous AddCommGrpCat.{u}
       S.smallEtaleTopology T.smallEtaleTopology
-  let adjBigCont :=
-    (Over.pullback f).sheafAdjunctionContinuous AddCommGrpCat.{u}
-      (S.overGrothendieckTopology @Etale) (T.overGrothendieckTopology @Etale)
-  let isoPullback :
-      bigAbelianInverseImage f ≅
-        (Over.pullback f).sheafPullback AddCommGrpCat.{u}
-          (S.overGrothendieckTopology @Etale) (T.overGrothendieckTopology @Etale) :=
-    Adjunction.leftAdjointUniq adjBig adjBigCont
-  Functor.isoWhiskerLeft (etalePiInverseImage S) isoPullback ≪≫
-    Adjunction.leftAdjointCompIso adjπS adjBigCont (adjSmall.comp adjπT)
+  Adjunction.leftAdjointCompIso adjπS adjBig (adjSmall.comp adjπT)
       (Functor.sheafPushforwardContinuousComp'
           (smallBigRelocalizationSiteIso f).symm AddCommGrpCat.{u}
           S.smallEtaleTopology (S.overGrothendieckTopology @Etale)
@@ -208,8 +366,8 @@ noncomputable def abelianSmallBigInverseImageSquare :
 
 /-- Canonical abelian mate `π_S⁻¹ ∘ f_small,* ⟶ f_big,* ∘ π_T⁻¹`. -/
 noncomputable def abelianSmallBigPushforwardHom :
-    abelianPushforwardAlong f ⋙ etalePiInverseImage S ⟶
-      etalePiInverseImage T ⋙ bigAbelianPushforward f :=
+    abelianPushforwardAlong f ⋙ etalePiInverseImage_affine S ⟶
+      etalePiInverseImage_affine T ⋙ bigAbelianPushforward f :=
   DerivedBaseChange.map
     ((smallEtalePullback f).sheafAdjunctionContinuous AddCommGrpCat.{u}
       S.smallEtaleTopology T.smallEtaleTopology)
@@ -219,10 +377,6 @@ noncomputable def abelianSmallBigPushforwardHom :
 
 section AbelianDerived
 
-variable [PreservesFiniteLimits (etalePiInverseImage S)]
-variable [PreservesFiniteColimits (etalePiInverseImage S)]
-variable [PreservesFiniteLimits (etalePiInverseImage T)]
-variable [PreservesFiniteColimits (etalePiInverseImage T)]
 variable [PreservesFiniteLimits (bigAbelianInverseImage f)]
 variable [PreservesFiniteColimits (bigAbelianInverseImage f)]
 variable [(abelianPushforwardAlong f).Additive]
@@ -235,16 +389,10 @@ variable [HasDerivedCategory.{w}
     (Sheaf (T.overGrothendieckTopology @Etale) AddCommGrpCat.{u})]
 
 /-- Exact inverse image `π_S⁻¹` on abelian small-étale sheaves. -/
-noncomputable abbrev etalePiExact (X : Scheme.{u})
-    [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
-    [HasSheafify (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u}]
-    [∀ P : X.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-      (relocalizationFunctor (𝟙 X)).op.HasLeftKanExtension P]
-    [PreservesFiniteLimits (etalePiInverseImage X)]
-    [PreservesFiniteColimits (etalePiInverseImage X)] :
+noncomputable abbrev etalePiExact (X : Scheme.{u}) :
     Sheaf X.smallEtaleTopology AddCommGrpCat.{u} ⥤ₑ
       Sheaf (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u} :=
-  ExactFunctor.of (etalePiInverseImage X)
+  ExactFunctor.of (etalePiInverseImage_affine X)
 
 /-- Exact inverse image along the big étale morphism of `f`. -/
 noncomputable abbrev bigEtaleExact :
@@ -254,17 +402,11 @@ noncomputable abbrev bigEtaleExact :
 
 /-- Bounded-below derived inverse image `π_S⁻¹` on `D⁺`. -/
 noncomputable abbrev plusPiInverseImage (X : Scheme.{u})
-    [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
-    [HasSheafify (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u}]
     [Abelian (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
     [Abelian (Sheaf (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u})]
     [HasDerivedCategory.{w} (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
     [HasDerivedCategory.{w}
-      (Sheaf (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u})]
-    [∀ P : X.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-      (relocalizationFunctor (𝟙 X)).op.HasLeftKanExtension P]
-    [PreservesFiniteLimits (etalePiInverseImage X)]
-    [PreservesFiniteColimits (etalePiInverseImage X)] :
+      (Sheaf (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u})] :
     DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) ⥤
       DerivedCategory.Plus
         (Sheaf (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u}) :=
@@ -344,17 +486,11 @@ variable [IsGrothendieckAbelian
 
 /-- Unbounded derived inverse image `π_S⁻¹`. -/
 noncomputable abbrev unboundedPiInverseImage (X : Scheme.{u})
-    [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
-    [HasSheafify (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u}]
     [Abelian (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
     [Abelian (Sheaf (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u})]
     [HasDerivedCategory.{w} (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})]
     [HasDerivedCategory.{w}
-      (Sheaf (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u})]
-    [∀ P : X.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-      (relocalizationFunctor (𝟙 X)).op.HasLeftKanExtension P]
-    [PreservesFiniteLimits (etalePiInverseImage X)]
-    [PreservesFiniteColimits (etalePiInverseImage X)] :
+      (Sheaf (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u})] :
     DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) ⥤
       DerivedCategory
         (Sheaf (X.overGrothendieckTopology @Etale) AddCommGrpCat.{u}) :=

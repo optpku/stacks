@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Finite.Bounded
@@ -31,7 +25,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.Finite.Plus
+namespace CategoryTheory.DecreasingFilteredObject.Finite.Plus
 
 section Basic
 
@@ -42,34 +36,34 @@ variable (C : Type u) [Category.{v} C] [Preadditive C] [HasZeroObject C]
 maps are quasi-isomorphisms. -/
 @[stacks 05RZ "bounded-below finite filtered cochain quasi-isomorphism"]
 abbrev QuasiIso :
-    MorphismProperty (CochainComplex.Plus (FilteredObject.Finite.category C)) :=
-  fun _ _ f => FilteredObject.Finite.CochainComplex.quasiIso C f.hom
+    MorphismProperty (CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)) :=
+  fun _ _ f => DecreasingFilteredObject.Finite.CochainComplex.quasiIso C f.hom
 
 namespace QuasiIso
 
 /-- Membership in the bounded-below finite filtered quasi-isomorphism property is exactly the
 ambient cochain-level filtered quasi-isomorphism condition. -/
 @[stacks 05RZ "bounded-below finite filtered cochain quasi-isomorphism"]
-theorem iff {K L : CochainComplex.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+theorem iff {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     Plus.QuasiIso C f ↔
-      FilteredObject.Finite.CochainComplex.quasiIso C f.hom := sorry
+      DecreasingFilteredObject.Finite.CochainComplex.quasiIso C f.hom := sorry
 
 /-- A bounded-below finite filtered quasi-isomorphism yields its ambient cochain-level
 membership certificate. -/
 @[stacks 05RZ "bounded-below finite filtered cochain quasi-isomorphism"]
-theorem hom {K L : CochainComplex.Plus (FilteredObject.Finite.category C)}
+theorem hom {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     {f : K ⟶ L} (hf : Plus.QuasiIso C f) :
-    FilteredObject.Finite.CochainComplex.quasiIso C f.hom := sorry
+    DecreasingFilteredObject.Finite.CochainComplex.quasiIso C f.hom := sorry
 
 /-- Passing a bounded-below finite filtered map to the ambient homotopy category preserves and
 reflects membership in the filtered quasi-isomorphism property. -/
 @[stacks 05RZ "homotopy image of a bounded-below finite filtered quasi-isomorphism"]
 theorem quotient_iff
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     Plus.QuasiIso C f ↔
-      FilteredObject.Finite.Homotopy.quasiIso C
+      DecreasingFilteredObject.Finite.Homotopy.quasiIso C
         ((HomotopyCategory.quotient
-          (FilteredObject.Finite.category C) (up ℤ)).map f.hom) := sorry
+          (DecreasingFilteredObject.Finite.category C) (up ℤ)).map f.hom) := sorry
 
 end QuasiIso
 
@@ -84,7 +78,7 @@ theorem gradedPiece
     (C : Type u) [Category.{v} C] [Preadditive C] [HasZeroObject C]
     [HasCokernels C] [CategoryWithHomology C]
     [CategoryWithHomology (GradedObject ℤ C)]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     {f : K ⟶ L} (hf : Plus.QuasiIso C f) (p : ℤ) :
     _root_.QuasiIso (((GradedPiece.cochain C p).map f).hom) := sorry
 
@@ -93,7 +87,7 @@ ordinary quasi-isomorphism of underlying cochain complexes. -/
 @[stacks 05RZ "underlying map of a bounded-below finite filtered quasi-isomorphism"]
 theorem underlying
     (C : Type u) [Category.{v} C] [Abelian C]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category C)}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
     {f : K ⟶ L} (hf : Plus.QuasiIso C f) :
     _root_.QuasiIso (((Forget.cochain C).map f).hom) := sorry
 
@@ -102,7 +96,7 @@ end QuasiIso
 section Abelian
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable {K L : CochainComplex.Plus (FilteredObject.Finite.category C)}
+variable {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category C)}
 
 /-- A morphism of bounded-below complexes of finite filtered objects is a filtered
 quasi-isomorphism if and only if every induced filtration-stage map is a quasi-isomorphism. -/
@@ -132,4 +126,4 @@ theorem QuasiIso.isFilteredQuasiIso_iff (f : K ⟶ L) :
 
 end Abelian
 
-end CategoryTheory.FilteredObject.Finite.Plus
+end CategoryTheory.DecreasingFilteredObject.Finite.Plus

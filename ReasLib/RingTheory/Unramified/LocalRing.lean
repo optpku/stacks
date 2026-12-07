@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Unramified.LocalRing
@@ -22,6 +16,13 @@ theorem Algebra.FormallyUnramified.iff_localRingConditions
     Algebra.FormallyUnramified A B ↔
       (IsLocalRing.maximalIdeal A).map (algebraMap A B) = IsLocalRing.maximalIdeal B ∧
         (FiniteDimensional (IsLocalRing.ResidueField A) (IsLocalRing.ResidueField B) ∧
-          Algebra.IsSeparable (IsLocalRing.ResidueField A) (IsLocalRing.ResidueField B)) := sorry
+          Algebra.IsSeparable (IsLocalRing.ResidueField A) (IsLocalRing.ResidueField B)) := by
+  constructor
+  · intro h
+    letI := h
+    exact ⟨(Algebra.FormallyUnramified.iff_map_maximalIdeal_eq.mp h).2,
+      inferInstance, inferInstance⟩
+  · rintro ⟨h, _, hsep⟩
+    exact Algebra.FormallyUnramified.iff_map_maximalIdeal_eq.mpr ⟨hsep, h⟩
 
 end

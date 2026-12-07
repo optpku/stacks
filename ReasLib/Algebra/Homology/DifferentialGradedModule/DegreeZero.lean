@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -51,10 +45,68 @@ noncomputable def ofComplexActionZero
   toFun x := ModuleCat.castLinearMap (congrArg (restrictedTerm R A K) (add_zero p).symm)
     { toFun := fun a ↦ MulOpposite.op
           ((CochainDGAlgebra.ofAlgebraZeroIso R A).hom a) • x
-      map_add' := sorry
-      map_smul' := sorry }
-  map_add' := sorry
-  map_smul' := sorry
+      map_add' := by intros; simp only [map_add, MulOpposite.op_add, add_smul]
+      map_smul' := by
+        intro r a
+        simp only [map_smul, MulOpposite.op_smul, RingHom.id_apply]
+        change (r • MulOpposite.op ((CochainDGAlgebra.ofAlgebraZeroIso R A).hom a)) • x =
+          (algebraMap R (Aᵐᵒᵖ) r) •
+            (MulOpposite.op ((CochainDGAlgebra.ofAlgebraZeroIso R A).hom a) • x)
+        rw [Algebra.smul_def, mul_smul] }
+  map_add' := by
+    intro x y
+    have transport_add {N N' : ModuleCat.{w} R} (h : N = N')
+        (f g : (CochainDGAlgebra.ofAlgebra R A).X 0 →ₗ[R] N) :
+        ModuleCat.castLinearMap h (f + g) =
+          ModuleCat.castLinearMap h f + ModuleCat.castLinearMap h g := by
+      cases h
+      rfl
+    rw [← transport_add]
+    congr 1
+    ext a
+    exact smul_add _ x y
+  map_smul' := by
+    intro r x
+    have transport_smul {N N' : ModuleCat.{w} R} (h : N = N')
+        (f : (CochainDGAlgebra.ofAlgebra R A).X 0 →ₗ[R] N) :
+        ModuleCat.castLinearMap h (r • f) = r • ModuleCat.castLinearMap h f := by
+      cases h
+      rfl
+    simp only [RingHom.id_apply]
+    rw [← transport_smul]
+    congr 1
+    ext a
+    change MulOpposite.op ((CochainDGAlgebra.ofAlgebraZeroIso R A).hom a) •
+        ((algebraMap R (Aᵐᵒᵖ) r) • x) =
+      (algebraMap R (Aᵐᵒᵖ) r) •
+        (MulOpposite.op ((CochainDGAlgebra.ofAlgebraZeroIso R A).hom a) • x)
+    simp only [← mul_smul]
+    rw [Algebra.commutes]
+
+private theorem ofComplexActionZero_apply
+    (K : CochainComplex (ModuleCat.{w} (Aᵐᵒᵖ)) ℤ) (p : ℤ)
+    (x : restrictedTerm R A K p) (a : (CochainDGAlgebra.ofAlgebra R A).X 0) :
+    ofComplexActionZero R A K p x a =
+      cast (DifferentialGradedModule.zeroActionTarget p)
+        (MulOpposite.op ((CochainDGAlgebra.ofAlgebraZeroIso R A).hom a) • x) := by
+  have transport_apply {N N' : ModuleCat.{w} R} (h : N = N')
+      (f : (CochainDGAlgebra.ofAlgebra R A).X 0 →ₗ[R] N) (a) :
+      ModuleCat.castLinearMap h f a =
+        cast (congrArg (fun X : ModuleCat.{w} R ↦ (X : Type w)) h) (f a) := by
+    cases h
+    rfl
+  exact transport_apply _ _ a
+
+private theorem map_cast_terms {F G : ℤ → Type w} (f : ∀ n, F n → G n)
+    {i j : ℤ} (h : i = j) (x : F i) :
+    f j (cast (congrArg F h) x) = cast (congrArg G h) (f i x) := by
+  cases h
+  rfl
+
+private theorem zeroIso_hom_inv (a : A) :
+    (CochainDGAlgebra.ofAlgebraZeroIso R A).hom
+      ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv a) = a :=
+  ConcreteCategory.congr_hom (CochainDGAlgebra.ofAlgebraZeroIso R A).inv_hom_id a
 
 /-- The homogeneous action of the degree-zero DGA on a complex of ordinary right modules. -/
 noncomputable def ofComplexAction
@@ -73,8 +125,17 @@ noncomputable def ofComplex (K : CochainComplex (ModuleCat.{w} (Aᵐᵒᵖ)) ℤ
   d n := ((ModuleCat.restrictScalars (algebraMap R (Aᵐᵒᵖ))).map
     (K.d n (n + 1))).hom
   smul := ofComplexAction R A K
-  d_sq := sorry
-  smul_one := sorry
+  d_sq := by
+    intro n x
+    exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (K.d_comp_d n (n + 1) (n + 1 + 1))) x
+  smul_one := by
+    intro r p x
+    simp only [ofComplexAction, ofComplexActionZero_apply]
+    apply congrArg (cast (DifferentialGradedModule.zeroActionTarget p))
+    change MulOpposite.op ((CochainDGAlgebra.ofAlgebraZeroIso R A).hom
+      (r • (CochainDGAlgebra.ofAlgebraZeroIso R A).inv 1)) • x = _
+    rw [map_smul, zeroIso_hom_inv, Algebra.smul_def, mul_one]
+    rfl
   smul_mul := sorry
   comm_d := sorry
 
@@ -84,8 +145,25 @@ noncomputable def ofComplexHom
     {K L : CochainComplex (ModuleCat.{w} (Aᵐᵒᵖ)) ℤ} (f : K ⟶ L) :
     ofComplex R A K ⟶ ofComplex R A L where
   hom n := ((ModuleCat.restrictScalars (algebraMap R (Aᵐᵒᵖ))).map (f.f n)).hom
-  comm_d := sorry
-  comm_smul := sorry
+  comm_d := by
+    intro n x
+    exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (f.comm n (n + 1)).symm) x
+  comm_smul := by
+    intro p i x a
+    by_cases hi : i = 0
+    · subst i
+      change ((ModuleCat.restrictScalars (algebraMap R (Aᵐᵒᵖ))).map (f.f (p + 0))).hom
+        (ofComplexActionZero R A K p x a) = ofComplexActionZero R A L p _ a
+      rw [ofComplexActionZero_apply, ofComplexActionZero_apply]
+      rw [map_cast_terms (fun n ↦ ((ModuleCat.restrictScalars
+        (algebraMap R (Aᵐᵒᵖ))).map (f.f n)).hom) (add_zero p).symm]
+      exact congrArg (cast (DifferentialGradedModule.zeroActionTarget
+        (M := restrictedTerm R A L) p))
+        ((f.f p).hom.map_smul
+          (MulOpposite.op ((CochainDGAlgebra.ofAlgebraZeroIso R A).hom a)) x)
+    · change ((ModuleCat.restrictScalars (algebraMap R (Aᵐᵒᵖ))).map (f.f (p + i))).hom
+        (ofComplexAction R A K p i x a) = ofComplexAction R A L p i _ a
+      simp only [ofComplexAction, hi, LinearMap.zero_apply, map_zero]
 
 /-- The functor from complexes of ordinary right modules to DG modules over the degree-zero
 DGA. -/
@@ -94,8 +172,8 @@ noncomputable def ofComplexFunctor :
       DifferentialGradedModule.{uR, w} (CochainDGAlgebra.ofAlgebra R A) where
   obj := ofComplex R A
   map := ofComplexHom R A
-  map_id := sorry
-  map_comp := sorry
+  map_id := by intros; apply DifferentialGradedModule.hom_ext; intros; rfl
+  map_comp := by intros; apply DifferentialGradedModule.hom_ext; intros; rfl
 
 /-- Scalar multiplication by `Aᵐᵒᵖ` recovered from the degree-zero action of a DG module. -/
 @[reducible] noncomputable def toModuleSMul
@@ -110,7 +188,75 @@ degree-zero DGA. -/
     (M : DifferentialGradedModule.{uR, w} (CochainDGAlgebra.ofAlgebra R A)) (n : ℤ) :
     Module (Aᵐᵒᵖ) (M.X n) :=
   @Module.ofMinimalAxioms (Aᵐᵒᵖ) (M.X n) inferInstance inferInstance
-    (toModuleSMul R A M n) sorry sorry sorry sorry
+    (toModuleSMul R A M n)
+    (by
+      intro a x y
+      change cast _ (M.smul n 0 (x + y) _) = _
+      rw [map_add, LinearMap.add_apply]
+      have transport_add {i j : ℤ} (h : i = j) (x y : M.X i) :
+          cast (congrArg (fun k ↦ (M.X k : Type w)) h) (x + y) =
+            cast (congrArg (fun k ↦ (M.X k : Type w)) h) x +
+              cast (congrArg (fun k ↦ (M.X k : Type w)) h) y := by
+        cases h
+        rfl
+      exact transport_add (add_zero n) _ _)
+    (by
+      intro a b x
+      change cast _ (M.smul n 0 x
+        ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv (a + b).unop)) = _
+      rw [MulOpposite.unop_add, map_add, map_add]
+      have transport_add {i j : ℤ} (h : i = j) (x y : M.X i) :
+          cast (congrArg (fun k ↦ (M.X k : Type w)) h) (x + y) =
+            cast (congrArg (fun k ↦ (M.X k : Type w)) h) x +
+              cast (congrArg (fun k ↦ (M.X k : Type w)) h) y := by
+        cases h
+        rfl
+      exact transport_add (add_zero n) _ _)
+    (by
+      intro a b x
+      have h := M.smul_mul n 0 0 x
+        ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv b.unop)
+        ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv a.unop)
+      change M.smul n 0 x ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv
+        ((CochainDGAlgebra.ofAlgebraZeroIso R A).hom
+          ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv b.unop) *
+         (CochainDGAlgebra.ofAlgebraZeroIso R A).hom
+          ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv a.unop))) = _ at h
+      rw [zeroIso_hom_inv, zeroIso_hom_inv] at h
+      change cast _ (M.smul n 0 x
+        ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv (b.unop * a.unop))) =
+        (fun k (y : M.X k) ↦ cast
+          (DifferentialGradedModule.zeroActionTarget (M := M.X) k).symm
+          (M.smul k 0 y ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv a.unop))) n
+          (cast _ (M.smul n 0 x ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv b.unop)))
+      have ht := map_cast_terms
+        (F := fun k ↦ (M.X k : Type w)) (G := fun k ↦ (M.X k : Type w))
+        (fun k (y : M.X k) ↦ cast
+          (DifferentialGradedModule.zeroActionTarget (M := M.X) k).symm
+          (M.smul k 0 y ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv a.unop)))
+        (add_zero n)
+        (M.smul n 0 x ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv b.unop))
+      have h' := congrArg
+        (cast (DifferentialGradedModule.zeroActionTarget (M := M.X) n).symm) h
+      change cast _ (M.smul n 0 x
+        ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv (b.unop * a.unop))) =
+          cast _ (cast _ (M.smul (n + 0) 0
+            (M.smul n 0 x ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv b.unop))
+            ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv a.unop))) at h'
+      rw [cast_cast] at h'
+      simp only [cast_cast] at ht
+      exact h'.trans ht.symm)
+    (by
+      intro x
+      change cast _ (M.smul n 0 x
+        ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv (1 : A))) = x
+      have hu := M.smul_one (1 : R) n x
+      rw [one_smul R, one_smul R] at hu
+      have h := congrArg (cast (DifferentialGradedModule.zeroActionTarget (M := M.X) n).symm) hu
+      change cast _ (M.smul n 0 x
+        ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv (1 : A))) =
+          cast _ (cast _ x) at h
+      simpa only [cast_cast, cast_eq] using h)
 
 /-- One term of a DG module over the degree-zero DGA, regarded as an ordinary right `A`-module. -/
 noncomputable def toModule
@@ -124,7 +270,7 @@ noncomputable def toModuleDifferential
     toModule R A M n ⟶ toModule R A M (n + 1) :=
   ModuleCat.ofHom (X := toModule R A M n) (Y := toModule R A M (n + 1))
     { toFun := M.d n
-      map_add' := sorry
+      map_add' := (M.d n).map_add
       map_smul' := sorry }
 
 /-- A DG module over the degree-zero DGA, regarded as a complex of ordinary right `A`-modules. -/
@@ -132,7 +278,10 @@ noncomputable def toModuleDifferential
 noncomputable def toComplex
     (M : DifferentialGradedModule.{uR, w} (CochainDGAlgebra.ofAlgebra R A)) :
     CochainComplex (ModuleCat.{w} (Aᵐᵒᵖ)) ℤ :=
-  CochainComplex.of (toModule R A M) (toModuleDifferential R A M) sorry
+  CochainComplex.of (toModule R A M) (toModuleDifferential R A M) (by
+    intro n
+    ext x
+    exact M.d_sq n x)
 
 /-- A morphism of DG modules over the degree-zero DGA induces a cochain map of ordinary right
 modules. -/
@@ -141,9 +290,22 @@ noncomputable def toComplexHom
     toComplex R A M ⟶ toComplex R A N where
   f n := ModuleCat.ofHom (X := toModule R A M n) (Y := toModule R A N n)
     { toFun := f.hom n
-      map_add' := sorry
-      map_smul' := sorry }
-  comm' := sorry
+      map_add' := (f.hom n).map_add
+      map_smul' := by
+        intro a x
+        change f.hom n (cast _ (M.smul n 0 x
+          ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv a.unop))) =
+            cast _ (N.smul n 0 (f.hom n x)
+              ((CochainDGAlgebra.ofAlgebraZeroIso R A).inv a.unop))
+        rw [map_cast_terms (fun n ↦ f.hom n) (add_zero n)]
+        exact congrArg (cast (DifferentialGradedModule.zeroActionTarget (M := N.X) n).symm)
+          (f.comm_smul n 0 x _) }
+  comm' := by
+    intro i j h
+    obtain rfl : i + 1 = j := h
+    ext x
+    simp only [toComplex, CochainComplex.of_d]
+    exact (f.comm_d i x).symm
 
 /-- The functor from DG modules over the degree-zero DGA to complexes of ordinary right
 modules. -/
@@ -152,8 +314,8 @@ noncomputable def toComplexFunctor :
       CochainComplex (ModuleCat.{w} (Aᵐᵒᵖ)) ℤ where
   obj := toComplex R A
   map := toComplexHom R A
-  map_id := sorry
-  map_comp := sorry
+  map_id := by intros; ext n x; rfl
+  map_comp := by intros; ext n x; rfl
 
 /-- The identity maps on the underlying terms identify conversion to a degree-zero DG module
 and back with the original ordinary complex. -/
@@ -163,25 +325,37 @@ def toComplexOfComplexApp (K : CochainComplex (ModuleCat.{w} (Aᵐᵒᵖ)) ℤ) 
     { f := fun n ↦ ModuleCat.ofHom
         (X := toModule R A (ofComplex R A K) n) (Y := K.X n)
         { toFun := fun x ↦ x
-          map_add' := sorry
+          map_add' := by intros; rfl
           map_smul' := sorry }
-      comm' := sorry }
+      comm' := by
+        intro i j h
+        obtain rfl : i + 1 = j := h
+        ext x
+        simp only [toComplex, CochainComplex.of_d]
+        rfl }
   inv :=
     { f := fun n ↦ ModuleCat.ofHom
         (X := K.X n) (Y := toModule R A (ofComplex R A K) n)
         { toFun := fun x ↦ x
-          map_add' := sorry
+          map_add' := by intros; rfl
           map_smul' := sorry }
-      comm' := sorry }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+      comm' := by
+        intro i j h
+        obtain rfl : i + 1 = j := h
+        ext x
+        simp only [toComplex, CochainComplex.of_d]
+        rfl }
+  hom_inv_id := by ext n x; rfl
+  inv_hom_id := by ext n x; rfl
 
 /-- The termwise identity comparison `toComplexOfComplexApp` is natural. -/
 theorem toComplexOfComplexApp_naturality
     {K L : CochainComplex (ModuleCat.{w} (Aᵐᵒᵖ)) ℤ} (f : K ⟶ L) :
     (ofComplexFunctor R A ⋙ toComplexFunctor R A).map f ≫
         (toComplexOfComplexApp R A L).hom =
-      (toComplexOfComplexApp R A K).hom ≫ f := sorry
+      (toComplexOfComplexApp R A K).hom ≫ f := by
+  ext n x
+  rfl
 
 /-- Converting ordinary complexes to degree-zero DG modules and back is naturally isomorphic
 to the identity functor. -/
@@ -199,26 +373,35 @@ def ofComplexToComplexApp
   hom :=
     { hom := fun _ ↦
         { toFun := fun x ↦ x
-          map_add' := sorry
+          map_add' := by intros; rfl
           map_smul' := sorry }
-      comm_d := sorry
+      comm_d := by
+        intros
+        simp only [ofComplex, toComplex, CochainComplex.of_d]
+        rfl
       comm_smul := sorry }
   inv :=
     { hom := fun _ ↦
         { toFun := fun x ↦ x
-          map_add' := sorry
+          map_add' := by intros; rfl
           map_smul' := sorry }
-      comm_d := sorry
+      comm_d := by
+        intros
+        simp only [ofComplex, toComplex, CochainComplex.of_d]
+        rfl
       comm_smul := sorry }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by apply DifferentialGradedModule.hom_ext; intros; rfl
+  inv_hom_id := by apply DifferentialGradedModule.hom_ext; intros; rfl
 
 /-- The degreewise identity comparison `ofComplexToComplexApp` is natural. -/
 theorem ofComplexToComplexApp_naturality
     {M N : DifferentialGradedModule.{uR, w} (CochainDGAlgebra.ofAlgebra R A)} (f : M ⟶ N) :
     (toComplexFunctor R A ⋙ ofComplexFunctor R A).map f ≫
         (ofComplexToComplexApp R A N).hom =
-      (ofComplexToComplexApp R A M).hom ≫ f := sorry
+      (ofComplexToComplexApp R A M).hom ≫ f := by
+  apply DifferentialGradedModule.hom_ext
+  intros
+  rfl
 
 /-- Converting degree-zero DG modules to ordinary complexes and back is naturally isomorphic
 to the identity functor. -/

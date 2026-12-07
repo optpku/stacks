@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.FiniteQuotientComplexReplacement
@@ -25,8 +19,22 @@ abbrev finiteModel := FiniteCurveComplexModel.finiteCochain R G K
 instance finiteModel_finite (i : ℤ) : Finite ((finiteModel R G K).X i).obj.V :=
   FiniteCurveComplexModel.finite_terms R G K i
 
-instance finiteModel_nonnegative : CochainComplex.IsStrictlyGE (finiteModel R G K) 0 := by sorry
-instance finiteModel_upper : CochainComplex.IsStrictlyLE (finiteModel R G K) 2 := by sorry
+instance finiteModel_nonnegative : CochainComplex.IsStrictlyGE (finiteModel R G K) 0 := by
+  dsimp only [finiteModel, FiniteCurveComplexModel.finiteCochain]
+  infer_instance
+instance finiteModel_upper : CochainComplex.IsStrictlyLE (finiteModel R G K) 2 := by
+  apply (CochainComplex.isStrictlyLE_iff _ 2).2
+  intro i hi
+  let L := FiniteThreeTermModel.cochain R G
+    (FiniteThreeTermModel.model R G (FiniteCurveComplexModel.window R G K))
+  have hi0 : 0 ≤ i := by omega
+  lift i to ℕ using hi0 with n
+  rcases n with _ | _ | _ | n
+  · omega
+  · omega
+  · omega
+  · exact (CategoryTheory.Limits.isZero_zero _).of_iso
+      (L.extendXIso ComplexShape.embeddingUpNat (i := n + 3) rfl)
 
 /-- Finite quotient free replacement of the actual finite subcomplex of truncation. -/
 abbrev complex := FiniteQuotientComplexReplacement.complex R G (finiteModel R G K)

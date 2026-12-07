@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.CompleteIntersection56
@@ -19,6 +13,10 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.ProjectiveSpace.CompleteIntersection56
+
+local instance instIsLocallyNoetherian_projectiveSpace (k : Type u) [Field k] :
+    IsLocallyNoetherian (ProjectiveSpace.scheme k 3) :=
+  LocallyOfFiniteType.isLocallyNoetherian (toSpec k 3)
 
 /-- Euler characteristic of `i^* O(n)` on a type (5, 6) complete-intersection curve equals
 the alternating combination of Euler characteristics of `O(n)`, `O(n - 5)`, `O(n - 6)`,

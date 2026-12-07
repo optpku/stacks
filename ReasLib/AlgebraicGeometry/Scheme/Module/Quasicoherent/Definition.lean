@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -17,7 +11,9 @@ open AlgebraicGeometry
 
 namespace SheafOfModules
 
-/-- A scheme module is quasi-coherent when its underlying sheaf of modules is quasi-coherent. -/
-def isQuasicoherentModule {X : Scheme.{u}} (F : X.Modules) : Prop := F.IsQuasicoherent
+/-- Compatibility alias for `SheafOfModules.IsQuasicoherent` on scheme modules.
+Use `F.IsQuasicoherent` directly. -/
+@[deprecated IsQuasicoherent (since := "2026-11-14")]
+abbrev isQuasicoherentModule {X : Scheme.{u}} (F : X.Modules) : Prop := F.IsQuasicoherent
 
 end SheafOfModules

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Module.Depth.Extension
@@ -34,7 +28,9 @@ universe u
       (φ : F ⟶ (Scheme.Modules.pushforward j).obj ((Scheme.Modules.pullback j).obj F))
       (hφ : AlgebraicGeometry.Scheme.Modules.IsDepthTwoExtension j F
         ((Scheme.Modules.pushforward j).obj ((Scheme.Modules.pullback j).obj F)) φ),
-      φ = (Scheme.Modules.pullbackPushforwardAdjunction j).unit.app F)
+      ∃! e : (Scheme.Modules.pushforward j).obj ((Scheme.Modules.pullback j).obj F) ≅
+        (Scheme.Modules.pushforward j).obj ((Scheme.Modules.pullback j).obj F),
+        φ ≫ e.hom = (Scheme.Modules.pullbackPushforwardAdjunction j).unit.app F)
 
 /- Lemma 51.15.2 -/
 @[stacks 0DX4] #check

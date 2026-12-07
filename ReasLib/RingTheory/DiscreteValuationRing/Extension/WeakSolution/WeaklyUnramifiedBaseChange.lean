@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DiscreteValuationRing.Extension.WeakSolution
 public import ReasLib.RingTheory.DiscreteValuationRing.Extension.TotalRamification
 public import ReasLib.FieldTheory.TensorProduct.Branch
+import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.Tactic.CrossRefAttribute
 
 @[expose] public section
@@ -65,19 +60,19 @@ namespace WeaklyUnramifiedTower
 /-- The first adjacent weakly unramified clause. -/
 @[stacks 09EY "left normalized weak ramification"]
 theorem left (h : WeaklyUnramifiedTower A₁ B₁ C₁) :
-    WeaklyUnramified A₁ B₁ := sorry
+    WeaklyUnramified A₁ B₁ := h.weak_left
 -- Proof strategy: return the `weak_left` field of `h`.
 
 /-- The second adjacent weakly unramified clause. -/
 @[stacks 09EY "right normalized weak ramification"]
 theorem right (h : WeaklyUnramifiedTower A₁ B₁ C₁) :
-    WeaklyUnramified B₁ C₁ := sorry
+    WeaklyUnramified B₁ C₁ := h.weak_right
 -- Proof strategy: return the `weak_right` field of `h`.
 
 /-- The two adjacent clauses bundled by `WeaklyUnramifiedTower`. -/
 @[stacks 09EY "normalized tower specification"]
 theorem spec (h : WeaklyUnramifiedTower A₁ B₁ C₁) :
-    WeaklyUnramified A₁ B₁ ∧ WeaklyUnramified B₁ C₁ := sorry
+    WeaklyUnramified A₁ B₁ ∧ WeaklyUnramified B₁ C₁ := ⟨h.left, h.right⟩
 -- Proof strategy: pair `h.left` and `h.right`.
 
 end WeaklyUnramifiedTower
@@ -180,7 +175,8 @@ theorem spec
           (A := A) (B := B) (K := K) (L := L) (K1 := K1))
         (integralClosure.BaseChange.towerAlgebra
           (B := B) (C := C) (K := K) (L := L) (M := M) (K1 := K1))
-        h.leftExtension h.rightExtension := sorry
+        h.leftExtension h.rightExtension :=
+  ⟨⟨h.left_isField, h.right_isField⟩, h.normalized⟩
 -- Proof strategy: pair the structure fields `h.left_isField` and `h.right_isField`, then return
 -- `h.normalized` with the domain, DVR, algebra, and extension arguments fixed by the displayed
 -- fields of `h`.
@@ -188,7 +184,8 @@ theorem spec
 /-- The iterated tensor product used by the second normalized map is a field. -/
 @[stacks 09EY "source normalized iterated tensor field"]
 theorem composite_isField (h : SourceTower A B C K L M K1) :
-    IsField (FieldExtension.TensorProduct.composite K L M K1) := sorry
+    IsField (FieldExtension.TensorProduct.composite K L M K1) :=
+  FieldExtension.TensorProduct.composite_isField_iff.mpr h.right_isField
 -- Proof strategy: apply `FieldExtension.TensorProduct.composite_isField_iff.mpr` to
 -- `h.right_isField`; the canonical equivalence identifies the iterated tensor product with
 -- `M ⊗[K] K1`.
@@ -200,7 +197,22 @@ theorem left (h : SourceTower A B C K L M K1) :
       (integralClosure A K1) (integralClosure B (L ⊗[K] K1)) inferInstance inferInstance
       (integralClosure.BaseChange.rawAlgebra
         (A := A) (B := B) (K := K) (L := L) (K1 := K1))
-      h.sourceDomain h.sourceDVR h.middleDomain h.middleDVR h.leftExtension := sorry
+      h.sourceDomain h.sourceDVR h.middleDomain h.middleDVR h.leftExtension :=
+  letI : IsDomain (integralClosure A K1) := h.sourceDomain
+  letI : IsDiscreteValuationRing (integralClosure A K1) := h.sourceDVR
+  letI : IsDomain (integralClosure B (L ⊗[K] K1)) := h.middleDomain
+  letI : IsDiscreteValuationRing (integralClosure B (L ⊗[K] K1)) := h.middleDVR
+  letI : IsDomain (integralClosure C (M ⊗[K] K1)) := h.targetDomain
+  letI : IsDiscreteValuationRing (integralClosure C (M ⊗[K] K1)) := h.targetDVR
+  letI : Algebra (integralClosure A K1) (integralClosure B (L ⊗[K] K1)) :=
+    integralClosure.BaseChange.rawAlgebra (A := A) (B := B) (K := K) (L := L) (K1 := K1)
+  letI : Algebra (integralClosure B (L ⊗[K] K1)) (integralClosure C (M ⊗[K] K1)) :=
+    integralClosure.BaseChange.towerAlgebra (B := B) (C := C) (K := K) (L := L) (M := M) (K1 := K1)
+  letI : IsExtensionOfDiscreteValuationRings (integralClosure A K1)
+      (integralClosure B (L ⊗[K] K1)) := h.leftExtension
+  letI : IsExtensionOfDiscreteValuationRings (integralClosure B (L ⊗[K] K1))
+      (integralClosure C (M ⊗[K] K1)) := h.rightExtension
+  h.normalized.weak_left
 -- Proof strategy: project the left clause from `h.normalized`, keeping the explicit domain, DVR,
 -- raw-algebra, and extension fields of `h` as the typeclass arguments.
 
@@ -211,7 +223,22 @@ theorem right (h : SourceTower A B C K L M K1) :
       (integralClosure B (L ⊗[K] K1)) (integralClosure C (M ⊗[K] K1)) inferInstance inferInstance
       (integralClosure.BaseChange.towerAlgebra
         (B := B) (C := C) (K := K) (L := L) (M := M) (K1 := K1))
-      h.middleDomain h.middleDVR h.targetDomain h.targetDVR h.rightExtension := sorry
+      h.middleDomain h.middleDVR h.targetDomain h.targetDVR h.rightExtension :=
+  letI : IsDomain (integralClosure B (L ⊗[K] K1)) := h.middleDomain
+  letI : IsDiscreteValuationRing (integralClosure B (L ⊗[K] K1)) := h.middleDVR
+  letI : IsDomain (integralClosure C (M ⊗[K] K1)) := h.targetDomain
+  letI : IsDiscreteValuationRing (integralClosure C (M ⊗[K] K1)) := h.targetDVR
+  letI : IsDomain (integralClosure A K1) := h.sourceDomain
+  letI : IsDiscreteValuationRing (integralClosure A K1) := h.sourceDVR
+  letI : Algebra (integralClosure A K1) (integralClosure B (L ⊗[K] K1)) :=
+    integralClosure.BaseChange.rawAlgebra (A := A) (B := B) (K := K) (L := L) (K1 := K1)
+  letI : Algebra (integralClosure B (L ⊗[K] K1)) (integralClosure C (M ⊗[K] K1)) :=
+    integralClosure.BaseChange.towerAlgebra (B := B) (C := C) (K := K) (L := L) (M := M) (K1 := K1)
+  letI : IsExtensionOfDiscreteValuationRings (integralClosure A K1)
+      (integralClosure B (L ⊗[K] K1)) := h.leftExtension
+  letI : IsExtensionOfDiscreteValuationRings (integralClosure B (L ⊗[K] K1))
+      (integralClosure C (M ⊗[K] K1)) := h.rightExtension
+  h.normalized.weak_right
 -- Proof strategy: project the right clause from `h.normalized`, keeping the explicit domain, DVR,
 -- tower-algebra, and extension fields of `h` as the typeclass arguments.
 
@@ -252,7 +279,31 @@ integral closure over the base DVR. -/
 theorem integralClosure_isDVR_of_totallyRamified
     [FiniteDimensional K K1] [Algebra.IsSeparable K K1]
     [DVR.Field.IsTotallyRamified A K K1] :
-    IsDiscreteValuationRing (integralClosure A K1) := sorry
+    IsDiscreteValuationRing (integralClosure A K1) := by
+  letI : IsDedekindDomain (integralClosure A K1) :=
+    integralClosure.isDedekindDomain A K K1
+  have lies (P : Ideal (integralClosure A K1)) [P.IsMaximal] :
+      P.LiesOver (IsLocalRing.maximalIdeal A) :=
+    ⟨(IsLocalRing.eq_maximalIdeal (inferInstance : (P.under A).IsMaximal)).symm⟩
+  letI : IsLocalRing (integralClosure A K1) := by
+    obtain ⟨P, hP⟩ := Ideal.exists_maximal (α := integralClosure A K1)
+    letI := hP
+    letI := lies P
+    apply IsLocalRing.of_unique_max_ideal
+    refine ⟨P, hP, ?_⟩
+    intro Q hQ
+    letI := hQ
+    letI := lies Q
+    exact DVR.Field.IsTotallyRamified.unique_maximalIdeal (A := A) (K := K) Q P
+  refine { not_a_field' := ?_ }
+  apply IsLocalRing.isField_iff_maximalIdeal_eq.not.mp
+  intro h
+  have hinj : Function.Injective (algebraMap A K1) := by
+    rw [IsScalarTower.algebraMap_eq A K K1]
+    exact (algebraMap K K1).injective.comp (IsFractionRing.injective A K)
+  exact IsDiscreteValuationRing.not_isField A
+    (isField_of_isIntegral_of_isField
+      (fun x y hxy => hinj (congrArg Subtype.val hxy)) h)
 -- Proof strategy: use finiteness and separability to make the integral closure a Dedekind domain;
 -- `DVR.Field.IsTotallyRamified.unique_branch` makes it local, and the Dedekind-local
 -- characterization supplies its discrete valuation ring structure.
@@ -277,7 +328,14 @@ theorem target_isDomain_of_weaklyUnramified_of_totallyRamified
     [FiniteDimensional K K1] [Algebra.IsSeparable K K1]
     [IsExtensionOfDiscreteValuationRings.WeaklyUnramified A B]
     [DVR.Field.IsTotallyRamified A K K1] :
-    IsDomain (integralClosure B (FieldExtension.TensorProduct.reduced K L K1)) := sorry
+    IsDomain (integralClosure B (FieldExtension.TensorProduct.reduced K L K1)) := by
+  have h := tensorField_of_weaklyUnramified_of_totallyRamified
+    (A := A) (B := B) (K := K) (L := L) (K1 := K1)
+  have hr : IsField (FieldExtension.TensorProduct.reduced K L K1) :=
+    (FieldExtension.TensorProduct.tensorEquivReduced
+      (K := K) (L := L) (K1 := K1)).symm.toRingEquiv.toMulEquiv.isField h
+  letI := hr.toField
+  infer_instance
 -- Proof strategy: obtain `IsField (L ⊗[K] K1)` from
 -- `tensorField_of_weaklyUnramified_of_totallyRamified`; finite separability makes the nilradical
 -- quotient map an equivalence, so the reduced tensor product is the same field, and its integral

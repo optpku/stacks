@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.StrictTransform
@@ -70,17 +64,44 @@ instance instIsBlowupStrictTransformFst
 
 namespace Scheme.Modules
 
-/-- A quasicoherent module's strict transform along a blowup is isomorphic to the pushforward
-of its strict transform relative to the induced blowup of the source scheme. -/
+/-- The relative strict-transform quotient, transported by pullback composition
+and transposed along the canonical comparison morphism of ambient schemes. -/
+noncomputable def strictTransformRelativeπ
+    {S S' X : Scheme.{u}} (I : S.IdealSheafData) (b : S' ⟶ S)
+    (f : X ⟶ S) (ℱ : X.Modules) :
+    (strictTransformPullbackFunctor b f).obj ℱ ⟶
+      (Scheme.Modules.pushforward (strictTransformRelativeMap b (I.comap b) f)).obj
+        (strictTransformModule
+          (strictTransformFst b (I.comap b) f)
+          ((I.comap f).comap (strictTransformFst b (I.comap b) f)) (𝟙 X) ℱ) := by
+  let E := I.comap b
+  let p := strictTransformFst b E f
+  let D := (I.comap f).comap p
+  let m := strictTransformRelativeMap b E f
+  let r := pullback.fst f b
+  let s := pullback.fst (𝟙 X) p
+  have h : m ≫ r = s := by
+    dsimp [m, r, s, strictTransformRelativeMap, strictTransformFst, strictTransformSnd,
+      pullback.map]
+    apply pullback.lift_fst
+  exact (Scheme.Modules.pullbackPushforwardAdjunction m).homEquiv _ _
+    ((Scheme.Modules.pullbackComp m r).hom.app ℱ ≫
+      eqToHom (congrArg (fun q ↦ (Scheme.Modules.pullback q).obj ℱ) h) ≫
+      strictTransformπ p D (𝟙 X) ℱ)
+
+/-- A quasicoherent module's strict transform along a blowup is canonically isomorphic to the
+pushforward of its strict transform relative to the induced blowup of the source scheme,
+compatibly with the canonical quotient maps. -/
 theorem strictTransformModule_isomorphic_pushforward_relativeStrictTransform
     {S S' X : Scheme.{u}} (I : S.IdealSheafData) (b : S' ⟶ S) [IsBlowup b I]
     (f : X ⟶ S) (ℱ : X.Modules) [ℱ.IsQuasicoherent] :
-    IsIsomorphic
-      (strictTransformModule b (I.comap b) f ℱ)
+    ∃ e : strictTransformModule b (I.comap b) f ℱ ≅
       ((Scheme.Modules.pushforward (strictTransformRelativeMap b (I.comap b) f)).obj
         (strictTransformModule
           (strictTransformFst b (I.comap b) f)
-          ((I.comap f).comap (strictTransformFst b (I.comap b) f)) (𝟙 X) ℱ)) := sorry
+          ((I.comap f).comap (strictTransformFst b (I.comap b) f)) (𝟙 X) ℱ)),
+      strictTransformπ b (I.comap b) f ℱ ≫ e.hom =
+        strictTransformRelativeπ I b f ℱ := sorry
 
 end Scheme.Modules
 

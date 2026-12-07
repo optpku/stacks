@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.Homotopy
@@ -61,7 +55,11 @@ choice of a representative isomorphism. -/
 theorem isIsomorphic_of_isIsomorphic
     (L : C ⥤ D) (W : MorphismProperty C)
     (α : F ⟶ L ⋙ RF) (α' : F' ⟶ L ⋙ RF')
-    (h : IsIsomorphic F F') : IsIsomorphic RF RF' := sorry
+    [L.IsLocalization W]
+    [RF.IsRightDerivedFunctor α W] [RF'.IsRightDerivedFunctor α' W]
+    (h : IsIsomorphic F F') : IsIsomorphic RF RF' := by
+  rcases h with ⟨e⟩
+  exact ⟨natIsoOfIso L W α α' e⟩
 
 
 -- The isomorphism data are Mathlib's right-derived uniqueness construction; only its

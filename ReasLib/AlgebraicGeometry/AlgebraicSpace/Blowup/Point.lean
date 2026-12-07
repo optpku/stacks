@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ClosedPoints
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Blowup.RelativeProj
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Blowup.UniversalProperty
 
 /-!
 # Blowing up a decent algebraic space at a closed point
@@ -68,7 +63,34 @@ subspace of that point. -/
 theorem atPoint_eq {S : Scheme.{u}} {X : AlgebraicSpace S} [IsDecent X]
     (x : Points X) (hx : x ∈ closedPoints (Points X)) :
     atPoint x hx = Blowup.along (ClosedSubspace.ofClosedPoint x hx) :=
+  rfl
+
+/-- The blowup at a prescribed closed point exists. Decency suffices; local
+Noetherianity additionally implies properness (Stacks 0BHE). This
+is a proposition about the existing Rees-Proj presentation type and does not
+select a presentation from an unproved existence statement. -/
+theorem atPoint_nonempty {S : Scheme.{u}} {X : AlgebraicSpace S} [IsDecent X]
+    (x : Points X) (hx : x ∈ closedPoints (Points X)) :
+    Nonempty (atPoint x hx) :=
   sorry
+
+/-- Every Rees-Proj presentation of the blowup at a closed point satisfies the
+blowup universal property for the residue-field closed subspace. -/
+theorem isBlowup_atPoint {S : Scheme.{u}} {X : AlgebraicSpace S} [IsDecent X]
+    (x : Points X) (hx : x ∈ closedPoints (Points X)) (π : atPoint x hx) :
+    IsBlowup (alongHom (ClosedSubspace.ofClosedPoint x hx) π)
+      (ClosedSubspace.ofClosedPoint x hx) :=
+  isBlowup_along (ClosedSubspace.ofClosedPoint x hx) π
+
+/-- There is a blowup morphism at every closed point of a decent algebraic
+space, with the center and universal property specified by Stacks 0BHE. -/
+theorem exists_isBlowup_atPoint {S : Scheme.{u}} {X : AlgebraicSpace S} [IsDecent X]
+    (x : Points X) (hx : x ∈ closedPoints (Points X)) :
+    ∃ (X' : AlgebraicSpace S) (f : X' ⟶ X),
+      IsBlowup f (ClosedSubspace.ofClosedPoint x hx) := by
+  obtain ⟨π⟩ := atPoint_nonempty x hx
+  exact ⟨alongSpace (ClosedSubspace.ofClosedPoint x hx) π,
+    alongHom (ClosedSubspace.ofClosedPoint x hx) π, isBlowup_atPoint x hx π⟩
 
 end Blowup
 

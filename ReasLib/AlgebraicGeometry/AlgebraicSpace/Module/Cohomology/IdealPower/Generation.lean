@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Cohomology.IdealPower
@@ -44,7 +38,16 @@ theorem product_le (I : Ideal A)
     (f : X ⟶ ofOver (Over.mk (𝟙 (Spec (CommRingCat.of A))))) (F : X.Modules)
     {m n : ℕ} (h : m ≤ n) :
     product I f F n ≤ product I f F m :=
-  sorry
+  by
+    have hsucc (k : ℕ) : product I f F (k + 1) ≤ product I f F k := by
+      change idealPowerSmulSubobject (pullbackIdeal I f) (⊤ : Subobject F) (k + 1) ≤
+        idealPowerSmulSubobject (pullbackIdeal I f) (⊤ : Subobject F) k
+      rw [idealPowerSmulSubobject_succ]
+      refine imageSubobject_le _
+        (action (pullbackIdeal I f)
+          (idealPowerSmulSubobject (pullbackIdeal I f) (⊤ : Subobject F) k : X.Modules)) ?_
+      rfl
+    exact Nat.le_induction le_rfl (fun k _ hk ↦ (hsucc k).trans hk) n h
 
 /-- The inclusion `I^n F ⟶ I^m F` of ideal-power products for `m ≤ n`. -/
 def productInclusion (I : Ideal A)
@@ -59,7 +62,7 @@ theorem productInclusion_eq (I : Ideal A)
     {m n : ℕ} (h : m ≤ n) :
     productInclusion I f F h =
       Subobject.ofLE (product I f F n) (product I f F m) (product_le I f F h) :=
-  sorry
+  rfl
 
 /-- Degree-adjusted action `I^(n-c) ⊗ I^c F → I^n F`, reindexing `(n-c)+c = n`. -/
 def actionMapTo (I : Ideal A)
@@ -77,7 +80,7 @@ theorem actionMapTo_eq (I : Ideal A)
       actionMap I f F a ≫
         eqToHom (congrArg (fun k ↦ (product I f F k : X.Modules))
           (Nat.sub_add_cancel h)) :=
-  sorry
+  rfl
 
 /-- The cohomology object `H^p(X, I^n F)` as an `A`-module. -/
 abbrev stage (I : Ideal A)
@@ -97,7 +100,7 @@ theorem stage_eq (I : Ideal A)
     stage I f F p n =
       GradedCohomology.cohomologyOver (𝟙 (Spec (CommRingCat.of A))) f
         (product I f F n : X.Modules) p :=
-  sorry
+  rfl
 
 /-- The canonical transition `H^p(X, I^n F) ⟶ H^p(X, I^m F)` for `m ≤ n`. -/
 def transition (I : Ideal A)
@@ -118,7 +121,7 @@ theorem transition_eq (I : Ideal A)
     transition I f F p h =
       GradedCohomology.cohomologyOverMap (𝟙 (Spec (CommRingCat.of A))) f
         (productInclusion I f F h) p :=
-  sorry
+  rfl
 
 /-- Coefficient action of `a : I^(n-c)` on `H^p(X, I^c F)`. -/
 def mulMapApp (I : Ideal A)
@@ -141,7 +144,7 @@ theorem mulMapApp_eq (I : Ideal A)
     mulMapApp I f F p c n h a =
       GradedCohomology.cohomologyOverMap (𝟙 (Spec (CommRingCat.of A))) f
         (actionMapTo I f F c n h a) p :=
-  sorry
+  rfl
 
 /-- The cohomological coefficient action is additive in the ideal coefficient. -/
 theorem mulMapApp_add (I : Ideal A)
@@ -195,7 +198,7 @@ theorem mulMap_eq (I : Ideal A)
     [HasInjectiveResolutions X.Modules] (p c n : ℕ) (h : c ≤ n) :
     mulMap I f F p c n h = ModuleCat.ofHom (Y := stage I f F p n)
     (TensorProduct.lift (mulMapBilinear I f F p c n h)) :=
-  sorry
+  rfl
 
 /-- Multiplication on a pure tensor is the canonical cohomological coefficient action. -/
 theorem mulMap_tmul (I : Ideal A)
@@ -206,7 +209,11 @@ theorem mulMap_tmul (I : Ideal A)
     (a : (I ^ (n - c) : Ideal A)) (x : stage I f F p c) :
     (mulMap I f F p c n h).hom (a ⊗ₜ[A] x) =
       (mulMapApp I f F p c n h a).hom x :=
-  sorry
+  by
+    change (TensorProduct.lift (mulMapBilinear I f F p c n h)
+      (a ⊗ₜ[A] x)) = _
+    rw [TensorProduct.lift.tmul]
+    rfl
 
 /-- A single integer `c` witnessing both generation clauses for `H^p(X, I^n F)`. -/
 structure IsGenerationBound (I : Ideal A)
@@ -251,7 +258,12 @@ theorem isGenerationBound_iff (I : Ideal A)
         (∀ (n m : ℕ), c ≤ m →
           LinearMap.range (transition I f F p (Nat.le_add_right n m)).hom ≤
             Ideal.PowerSubmodule.stage I (stage I f F p n) (m - c)) :=
-  sorry
+  by
+    constructor
+    · intro h
+      exact ⟨h.mul_surjective, h.image_le⟩
+    · rintro ⟨hm, hi⟩
+      exact IsGenerationBound.of I f F p c hm hi
 
 /-- For a coherent module on an algebraic space proper over a Noetherian affine base,
 every cohomological degree admits a bound giving surjective ideal-power multiplication

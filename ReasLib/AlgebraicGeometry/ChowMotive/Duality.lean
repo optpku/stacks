@@ -1,13 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
+public import Mathlib.RingTheory.KrullDimension.Field
 public import ReasLib.AlgebraicGeometry.ChowMotive
+public import ReasLib.Topology.KrullDimension.Hausdorff
+public import ReasLib.AlgebraicGeometry.Scheme.OverField.Dimension
 public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 public import ReasLib.AlgebraicGeometry.Correspondence.GraphEvaluation
 public import ReasLib.AlgebraicGeometry.Correspondence.Transpose
@@ -31,34 +28,42 @@ variable {k : Type u} [Field k]
 
 /-- The motive `h(X)` of a smooth projective scheme, with identity projector. -/
 def h (X : SchemeOverField k) [Smooth X.hom] [Projective X.hom] :
-    ChowMotive k (fun _ ↦ Correspondence.GradedCategory k) :=
+    Karoubi (Correspondence.GradedCategory k) :=
   (GradedCategory.ofScheme X 0 :
-    ChowMotive k (fun _ ↦ Correspondence.GradedCategory k))
+    Karoubi (Correspondence.GradedCategory k))
 
 /-- The underlying graded object of `h(X)` is `X` in Tate degree zero. -/
 theorem h_def (X : SchemeOverField k) [Smooth X.hom] [Projective X.hom] :
     h X = (GradedCategory.ofScheme X 0 :
-      ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) :=
+      Karoubi (Correspondence.GradedCategory k)) :=
   rfl
 
 /-- The Tate twist `h(X)(n)` of the motive of `X`. -/
 def tateTwist (X : SchemeOverField k) [Smooth X.hom] [Projective X.hom]
-    (n : ℤ) : ChowMotive k (fun _ ↦ Correspondence.GradedCategory k) :=
+    (n : ℤ) : Karoubi (Correspondence.GradedCategory k) :=
   (GradedCategory.ofScheme X n :
-    ChowMotive k (fun _ ↦ Correspondence.GradedCategory k))
+    Karoubi (Correspondence.GradedCategory k))
 
 /-- The underlying graded object of `h(X)(n)` is `X` in Tate degree `n`. -/
 theorem tateTwist_def (X : SchemeOverField k) [Smooth X.hom] [Projective X.hom]
     (n : ℤ) : tateTwist X n = (GradedCategory.ofScheme X n :
-      ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) :=
+      Karoubi (Correspondence.GradedCategory k)) :=
   rfl
 
 /-- The point is equidimensional. -/
-instance point_equidimensional : EquidimensionalSpace (SchemeOverField.point k).left := sorry
+instance point_equidimensional : EquidimensionalSpace (SchemeOverField.point k).left := by
+  letI : IsIso (SchemeOverField.point k).hom := SchemeOverField.pointHomIsIso k
+  exact (Scheme.Hom.homeomorph (SchemeOverField.point k).hom).equidimensionalSpace_iff.mpr inferInstance
 
 /-- The point has topological Krull dimension zero. -/
 theorem point_dimension :
-    topologicalKrullDim (SchemeOverField.point k).left = (0 : WithBot ℕ∞) := sorry
+    topologicalKrullDim (SchemeOverField.point k).left = (0 : WithBot ℕ∞) := by
+  letI : IsIso (SchemeOverField.point k).hom := SchemeOverField.pointHomIsIso k
+  rw [IsHomeomorph.topologicalKrullDim_eq _
+    (Scheme.Hom.homeomorph (SchemeOverField.point k).hom).isHomeomorph]
+  change topologicalKrullDim (PrimeSpectrum k) = (0 : WithBot ℕ∞)
+  rw [PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim]
+  exact_mod_cast ringKrullDim_eq_zero_of_field k
 
 /-- A product of equidimensional smooth projective schemes is equidimensional. -/
 instance product_equidimensional (X Y : Correspondence.Category k)
@@ -71,7 +76,20 @@ theorem product_dimension (X Y : Correspondence.Category k)
     (d e : ℕ) (hXdim : topologicalKrullDim X.scheme.left = (d : WithBot ℕ∞))
     (hYdim : topologicalKrullDim Y.scheme.left = (e : WithBot ℕ∞)) :
     topologicalKrullDim (Correspondence.Category.product X Y).scheme.left =
-      (d + e : ℕ) := sorry
+      (d + e : ℕ) := by
+  calc
+    topologicalKrullDim (Correspondence.Category.product X Y).scheme.left =
+        topologicalKrullDim (X.scheme ⨯ Y.scheme).left := by
+      rw [Correspondence.Category.scheme_product]
+    _ = topologicalKrullDim
+        (CategoryTheory.Limits.pullback X.scheme.hom Y.scheme.hom : Scheme) := by
+      exact IsHomeomorph.topologicalKrullDim_eq _
+        (Scheme.homeoOfIso (Over.prodLeftIsoPullback X.scheme Y.scheme)).isHomeomorph
+    _ = topologicalKrullDim X.scheme.left + topologicalKrullDim Y.scheme.left := by
+      exact SchemeOverField.topologicalKrullDim_pullback_eq_add X.scheme Y.scheme
+    _ = (d + e : ℕ) := by
+      rw [hXdim, hYdim]
+      norm_num
 
 /-- Equidimensionality of a scheme is retained when it is placed in the correspondence
 category via `GradedCategory.ofScheme`. -/
@@ -150,20 +168,24 @@ theorem diagonalEvaluation_degree (d : ℕ) :
 def diagonalCoevaluation (X : SchemeOverField k) [Smooth X.hom] [Projective X.hom]
     [EquidimensionalSpace X.left]
     (d : ℕ) (hXdim : topologicalKrullDim X.left = (d : WithBot ℕ∞)) :
-    𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) ⟶
+    𝟙_ (Karoubi (Correspondence.GradedCategory k)) ⟶
       h X ⊗ tateTwist X d where
   f := Correspondence.castDegree (diagonalCoevaluation_degree d)
     (diagonalCoevaluationCorrespondence (GradedCategory.ofScheme X 0).1 d
       ((GradedCategory.ofScheme_scheme X 0).symm ▸ hXdim))
-  comm := sorry
+  comm := by
+    change (𝟙 _) ≫ _ ≫ ((𝟙 _) ⊗ₘ (𝟙 _)) = _
+    simp
 
 /-- The evaluation morphism `h(X)(d) ⊗ h(X) ⟶ 𝟙` represented by the diagonal class. -/
 def diagonalEvaluation (X : SchemeOverField k) [Smooth X.hom] [Projective X.hom]
     (d : ℕ) : tateTwist X d ⊗ h X ⟶
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) where
+      𝟙_ (Karoubi (Correspondence.GradedCategory k)) where
   f := Correspondence.castDegree (diagonalEvaluation_degree d)
     (diagonalEvaluationCorrespondence (GradedCategory.ofScheme X 0).1 d)
-  comm := sorry
+  comm := by
+    change ((𝟙 _) ⊗ₘ (𝟙 _)) ≫ _ ≫ (𝟙 _) = _
+    simp
 
 /-- The exact pairing whose two morphisms are the diagonal class of `X`. -/
 @[implicit_reducible]

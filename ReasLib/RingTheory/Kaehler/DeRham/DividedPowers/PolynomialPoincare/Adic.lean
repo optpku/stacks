@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Kaehler.DeRham.Connection.Adic
@@ -61,7 +55,9 @@ theorem completedBaseDifferential_of (degree : ℕ)
     (form : exteriorPower.form B (formB A B δ) degree) :
     completedBaseDifferential A B δ p degree
         (AdicCompletion.of (principalIdealB B p) _ form) =
-      AdicCompletion.of (principalIdealB B p) _ (canonicalFamily A B δ degree form) := sorry
+      AdicCompletion.of (principalIdealB B p) _ (canonicalFamily A B δ degree form) := by
+  exact AdicCompletion.completeAddMap_of B B p
+    (canonicalFamily A B δ degree).toAddMonoidHom form
 
 /-- Completing the polynomial differential preserves its values on algebraic forms. -/
 theorem completedPolynomialDifferential_of (degree : ℕ)
@@ -71,7 +67,10 @@ theorem completedPolynomialDifferential_of (degree : ℕ)
         (AdicCompletion.of (principalIdealB B p) _ form) =
       AdicCompletion.of (principalIdealB B p) _
         (canonicalFamily A (DPPolynomial B ι)
-          (DPPolynomial.dividedPowers (ι := ι) δ) degree form) := sorry
+          (DPPolynomial.dividedPowers (ι := ι) δ) degree form) := by
+  exact AdicCompletion.completeAddMap_of B B p
+    (canonicalFamily A (DPPolynomial B ι)
+      (DPPolynomial.dividedPowers (ι := ι) δ) degree).toAddMonoidHom form
 
 /-- The completed base wedge specializes to the canonical exterior wedge. -/
 theorem completedBaseLeftWedge_of (degree : ℕ) (first : formB A B δ)
@@ -79,7 +78,9 @@ theorem completedBaseLeftWedge_of (degree : ℕ) (first : formB A B δ)
     completedBaseLeftWedge A B δ p degree
         (AdicCompletion.of (principalIdealB B p) _ first)
         (AdicCompletion.of (principalIdealB B p) _ second) =
-      AdicCompletion.of (principalIdealB B p) _ (wedge B 1 degree first second) := sorry
+      AdicCompletion.of (principalIdealB B p) _ (wedge B 1 degree first second) := by
+  exact AdicCompletion.completeBilinear_of B p ((canonicalCalculus A B δ).leftWedge degree)
+    first second
 
 /-- The restricted polynomial wedge is the canonical polynomial exterior wedge. -/
 theorem polynomialLeftWedge_apply (degree : ℕ)
@@ -87,7 +88,8 @@ theorem polynomialLeftWedge_apply (degree : ℕ)
     (second : exteriorPower.form (DPPolynomial B ι)
       (formB A (DPPolynomial B ι) (DPPolynomial.dividedPowers (ι := ι) δ)) degree) :
     polynomialLeftWedge A B δ ι degree first second =
-      wedge (DPPolynomial B ι) 1 degree first second := sorry
+      wedge (DPPolynomial B ι) 1 degree first second := by
+  rfl
 
 /-- Wedge by a completed base one-form first applies the completed canonical form map. -/
 theorem completedPolynomialLeftWedge_apply (degree : ℕ)
@@ -95,7 +97,7 @@ theorem completedPolynomialLeftWedge_apply (degree : ℕ)
     (second : completedPolynomialForm A B δ ι p degree) :
     completedPolynomialLeftWedge A B δ ι p degree first second =
       AdicCompletion.completeBilinear B p (polynomialLeftWedge A B δ ι degree)
-        (completedFormComparison A B δ ι p 1 first) second := sorry
+        (completedFormComparison A B δ ι p 1 first) second := rfl
 
 /-- Completed form comparison agrees with scalar extension on pure uncompleted forms. -/
 theorem completedFormComparison_of (degree : ℕ)
@@ -103,12 +105,16 @@ theorem completedFormComparison_of (degree : ℕ)
     completedFormComparison A B δ ι p degree
         (AdicCompletion.of (principalIdealB B p) _ form) =
       AdicCompletion.of (principalIdealB B p) _
-        (Connection.inducedForm (coefficientFormMap A B δ ι) degree form) := sorry
+        (Connection.inducedForm (coefficientFormMap A B δ ι) degree form) := by
+  exact AdicCompletion.map_of (principalIdealB B p)
+    (Connection.inducedForm (coefficientFormMap A B δ ι) degree) form
 
 /-- The completed derivation extends the original divided-power derivation. -/
 theorem completedDerivation_of (coefficient : B) :
     completedDerivation A B δ p (AdicCompletion.of (principalIdealB B p) B coefficient) =
-      AdicCompletion.of (principalIdealB B p) _ (derivationB A B δ coefficient) := sorry
+      AdicCompletion.of (principalIdealB B p) _ (derivationB A B δ coefficient) := by
+  exact AdicCompletion.completeAddMap_of B B p
+    (derivationB A B δ).toLinearMap.toAddMonoidHom coefficient
 
 end CompletedForms
 
@@ -185,19 +191,19 @@ theorem adicPolynomialTerm_zero :
     adicPolynomialTerm A B δ ι p M 0 =
       AddCommGrpCat.of
         (completedTensorB (completedRingB B p) p M
-          (AdicCompletion (principalIdealB B p) (DPPolynomial B ι))) := sorry
+          (AdicCompletion (principalIdealB B p) (DPPolynomial B ι))) := rfl
 
 /-- The completed polynomial complex has the explicitly constructed target terms. -/
 theorem adicPolynomialComplex_X (conn : Connection.Adic A B δ p M)
     (hconn : Connection.Adic.IsIntegrable A B δ p conn) (degree : ℕ) :
     (adicPolynomialComplex A B δ ι p conn hconn).X degree =
-      adicPolynomialTerm A B δ ι p M degree := sorry
+      adicPolynomialTerm A B δ ι p M degree := rfl
 
 /-- The completed comparison has the specified coefficient-and-form components. -/
 theorem adicComparison_component (conn : Connection.Adic A B δ p M)
     (hconn : Connection.Adic.IsIntegrable A B δ p conn) (degree : ℕ) :
     (adicComparison A B δ ι p conn hconn).f degree =
-      adicComparisonComponent A B δ ι p M degree := sorry
+      adicComparisonComponent A B δ ι p M degree := rfl
 
 /-- The induced differential obeys the tensor Leibniz formula, including in degree zero. -/
 theorem adicPolynomialDifferential_tmul (conn : Connection.Adic A B δ p M) (degree : ℕ)
@@ -205,7 +211,7 @@ theorem adicPolynomialDifferential_tmul (conn : Connection.Adic A B δ p M) (deg
     adicPolynomialDifferential A B δ ι p conn degree
         (AdicCompletion.of (principalIdealB (completedRingB B p) p) _
           (element ⊗ₜ[completedRingB B p] form)) =
-      adicPolynomialPairing A B δ ι p conn degree element form := sorry
+      adicPolynomialPairing A B δ ι p conn degree element form := rfl
 
 /-- Degree-zero completed comparison is the completed coefficient-extension map. -/
 theorem adicComparison_zero (conn : Connection.Adic A B δ p M)
@@ -213,7 +219,7 @@ theorem adicComparison_zero (conn : Connection.Adic A B δ p M)
     (adicComparison A B δ ι p conn hconn).f 0 element =
       AdicCompletion.of (principalIdealB (completedRingB B p) p) _
         (element ⊗ₜ[completedRingB B p]
-          AdicCompletion.of (principalIdealB B p) (DPPolynomial B ι) 1) := sorry
+          AdicCompletion.of (principalIdealB B p) (DPPolynomial B ι) 1) := rfl
 
 /-- p-adic completion preserves the de Rham comparison for completed-valued connections. -/
 theorem dpPolynomial_completedDeRhamComparison_quasiIso

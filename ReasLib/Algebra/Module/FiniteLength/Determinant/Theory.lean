@@ -1,16 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.FiniteLength.Determinant.Exact.Naturality
 public import ReasLib.Algebra.Module.FiniteLength.Determinant.Exact.ThreeByThree
 public import ReasLib.Algebra.Module.FiniteLength.Determinant.Exact.ExteriorPower
-public import Mathlib.CategoryTheory.Core
-public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
+public import ReasLib.Algebra.Module.FiniteLength.Determinant.Functor
 
 /-!
 # Theories of finite-length determinant lines
@@ -34,16 +27,16 @@ namespace Module.FiniteLengthDeterminant
 namespace Theory
 
 /-- The property that a bundled module has finite length. -/
-def moduleProperty (R : Type u) [CommRing R] : ObjectProperty (ModuleCat.{v} R) :=
-  fun M ↦ IsFiniteLength R M
+abbrev moduleProperty (R : Type u) [CommRing R] : ObjectProperty (ModuleCat.{v} R) :=
+  Module.FiniteLengthDeterminant.moduleProperty R
 
 /-- Membership in `moduleProperty R` is finite length of the underlying module. -/
 theorem mem_moduleProperty_iff (R : Type u) [CommRing R] (M : ModuleCat.{v} R) :
     moduleProperty R M ↔ IsFiniteLength R M := Iff.rfl
 
 /-- The property that a bundled vector space is one-dimensional. -/
-def lineProperty (κ : Type u) [Field κ] : ObjectProperty (ModuleCat.{v} κ) :=
-  fun L ↦ Module.finrank κ L = 1
+abbrev lineProperty (κ : Type u) [Field κ] : ObjectProperty (ModuleCat.{v} κ) :=
+  Module.FiniteLengthDeterminant.lineProperty κ
 
 /-- Membership in `lineProperty κ` is equality of the dimension with one. -/
 theorem mem_lineProperty_iff (κ : Type u) [Field κ] (L : ModuleCat.{v} κ) :
@@ -51,11 +44,11 @@ theorem mem_lineProperty_iff (κ : Type u) [Field κ] (L : ModuleCat.{v} κ) :
 
 /-- The groupoid of finite-length `R`-modules and their isomorphisms. -/
 abbrev ModuleCore (R : Type u) [CommRing R] :=
-  Core ((moduleProperty.{u, v} R).FullSubcategory)
+  Module.FiniteLengthDeterminant.ModuleCore.{u, v} R
 
 /-- The groupoid of one-dimensional `κ`-vector spaces and their isomorphisms. -/
 abbrev LineCore (κ : Type u) [Field κ] :=
-  Core ((lineProperty.{u, v} κ).FullSubcategory)
+  Module.FiniteLengthDeterminant.LineCore.{u, v} κ
 
 variable (R : Type u) [CommRing R] [IsLocalRing R]
 
@@ -146,47 +139,30 @@ theorem restriction_map (D : Theory.{u, v} R) {M N : ResidueCore.{u, v} R}
     (f : M ⟶ N) : D.restriction.map f = D.toFunctor.map f.hom := rfl
 
 /-- The canonical determinant line attached to a finite-length module-core object. -/
-def canonicalObj (X : ModuleCore.{u, v} R) :
+abbrev canonicalObj (X : ModuleCore.{u, v} R) :
     LineCore.{u, max u v} (IsLocalRing.ResidueField R) :=
-  ⟨⟨ModuleCat.of (IsLocalRing.ResidueField R)
-      (Module.FiniteLengthDeterminant R X.of.obj X.of.property),
-    finrank_eq_one X.of.obj X.of.property⟩⟩
+  Module.FiniteLengthDeterminant.coreLine R X
 
 /-- The canonical determinant-line morphism induced by a module-core morphism. -/
-def canonicalMap (R : Type u) [CommRing R] [IsLocalRing R]
+abbrev canonicalMap (R : Type u) [CommRing R] [IsLocalRing R]
     {X Y : ModuleCore.{u, v} R} (f : X ⟶ Y) :
     canonicalObj X ⟶ canonicalObj Y :=
-  ⟨ObjectProperty.isoMk (lineProperty (IsLocalRing.ResidueField R))
-    (Module.FiniteLengthDeterminant.mapEquiv X.of.property Y.of.property
-      ((moduleProperty R).ι.mapIso f.iso).toLinearEquiv).toModuleIso⟩
+  Module.FiniteLengthDeterminant.coreLineMap R f
 
 /-- The canonical determinant-line map preserves identity morphisms. -/
 theorem canonicalMap_id (X : ModuleCore.{u, v} R) :
-    canonicalMap R (𝟙 X) = 𝟙 (canonicalObj X) := by
-  apply Core.hom_ext
-  apply ObjectProperty.hom_ext
-  apply ModuleCat.hom_ext
-  exact congrArg LinearEquiv.toLinearMap
-    (Module.FiniteLengthDeterminant.mapEquiv_refl X.of.property)
+    canonicalMap R (𝟙 X) = 𝟙 (canonicalObj X) :=
+  Module.FiniteLengthDeterminant.coreLineMap_id R X
 
 /-- The canonical determinant-line map preserves composition. -/
 theorem canonicalMap_comp {X Y Z : ModuleCore.{u, v} R} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    canonicalMap R (f ≫ g) = canonicalMap R f ≫ canonicalMap R g := by
-  apply Core.hom_ext
-  apply ObjectProperty.hom_ext
-  apply ModuleCat.hom_ext
-  exact congrArg LinearEquiv.toLinearMap
-    (Module.FiniteLengthDeterminant.mapEquiv_trans X.of.property Y.of.property Z.of.property
-      ((moduleProperty R).ι.mapIso f.iso).toLinearEquiv
-      ((moduleProperty R).ι.mapIso g.iso).toLinearEquiv).symm
+    canonicalMap R (f ≫ g) = canonicalMap R f ≫ canonicalMap R g :=
+  Module.FiniteLengthDeterminant.coreLineMap_comp R f g
 
 /-- The concrete determinant functor on finite-length modules and isomorphisms. -/
-def canonicalFunctor : ModuleCore.{u, v} R ⥤
-    LineCore.{u, max u v} (IsLocalRing.ResidueField R) where
-  obj := canonicalObj
-  map := canonicalMap R
-  map_id := canonicalMap_id
-  map_comp := canonicalMap_comp
+abbrev canonicalFunctor : ModuleCore.{u, v} R ⥤
+    LineCore.{u, max u v} (IsLocalRing.ResidueField R) :=
+  Module.FiniteLengthDeterminant.functor R
 
 /-- The canonical functor sends an object to its explicitly bundled determinant line. -/
 theorem canonicalFunctor_obj (X : ModuleCore.{u, v} R) :
@@ -199,11 +175,12 @@ theorem canonicalFunctor_map {X Y : ModuleCore.{u, v} R} (f : X ⟶ Y) :
 /-- The canonical determinant theory built from determinant symbols and short-exact
 concatenation. -/
 def canonical (R : Type u) [CommRing R] [IsLocalRing R] : Theory.{u, v} R where
-  toFunctor := canonicalFunctor
+  toFunctor := Module.FiniteLengthDeterminant.functor R
   comparison := fun S h₁ h₂ h₃ hS ↦ exactEquiv S h₁ h₂ h₃ hS
 
-/-- The functor field of the canonical theory is `canonicalFunctor`. -/
-theorem canonical_toFunctor : (canonical R).toFunctor = canonicalFunctor := rfl
+/-- The functor field of the canonical theory is the existing determinant functor. -/
+theorem canonical_toFunctor :
+    (canonical R).toFunctor = Module.FiniteLengthDeterminant.functor R := rfl
 
 /-- The comparison field of the canonical theory is the concrete `exactEquiv`. -/
 theorem canonical_comparison (S : ShortComplex (ModuleCat.{v} R))

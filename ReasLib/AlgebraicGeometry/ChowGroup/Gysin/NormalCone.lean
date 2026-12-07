@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 
@@ -53,14 +47,13 @@ theorem zeroSection_pullback_fundamental
       @Scheme.zeroSchemeι
         (@AssociatedVectorBundle.totalOver _ (Over.mk (j ≫ p))
           (Hom.conormalSheaf j) (Scheme.NormalCone.conormalSheaf_invertible j)
-          PNY hPNY).left _
+          PNY hPNY).left
         (@AssociatedVectorBundle.inverseLine _ (Over.mk (j ≫ p))
           (Hom.conormalSheaf j) (Scheme.NormalCone.conormalSheaf_invertible j)
           PNY hPNY)
-        (Modules.Invertible.tensorRight_isEquivalence
-          (@AssociatedVectorBundle.inverseLine_invertible _
+        (@AssociatedVectorBundle.inverseLine_invertible _
             (Over.mk (j ≫ p)) (Hom.conormalSheaf j)
-            (Scheme.NormalCone.conormalSheaf_invertible j) PNY hPNY)) sigma =
+            (Scheme.NormalCone.conormalSheaf_invertible j) PNY hPNY) sigma =
       @AssociatedVectorBundle.zeroSection _ (Over.mk (j ≫ p))
         (Hom.conormalSheaf j) (Scheme.NormalCone.conormalSheaf_invertible j)
         PNY hPNY) :

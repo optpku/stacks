@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.Functoriality
 public import ReasLib.Algebra.Homology.DerivedCategory.Perfect
-public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent
+public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent.Model
 public import ReasLib.Algebra.Homology.DerivedCategory.InjectiveAmplitude
 public import ReasLib.Algebra.Homology.DerivedCategory.TorAmplitude
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
@@ -139,6 +133,31 @@ theorem comparisonOf_isIso_of_isPerfect_or_of_pseudoCoherent_boundedBelow_finite
       comparisonOf_isIso_of_isPseudoCoherent_of_boundedBelow_of_finiteInjectiveDimension
         H T K L M hK hL hM
 
+/-- The two sides of tensor-right evaluation stabilize in each cohomological degree along
+the canonical maps `τ≤n K ⟶ K`.  This is the support estimate in the proof of Stacks `0A69`;
+it does not assume pseudo-coherence of any truncation.
+
+The unresolved obligation is the uniform lower bound on the two images of `τ>n K`, from
+finite Tor dimension on the tensor side and the two finite injective dimensions on the
+iterated-Hom side. -/
+theorem comparisonOf_truncLE_homology_stable
+    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat.{u} A))
+    (K L M : DerivedCategory (ModuleCat.{u} A))
+    [DerivedTensor.Right.Has (C := ModuleCat.{u} A)]
+    (hL : L.HasFiniteInjectiveDimension)
+    (hM : M.HasFiniteInjectiveDimension)
+    (hLM : HasFiniteTorDimension (R := A) (RHom[H](L, M))) (i : ℤ) :
+    ∃ n : ℤ,
+      IsIso ((DerivedCategory.homologyFunctor (ModuleCat.{u} A) i).map
+        ((tensorMapOf H T ((DerivedCategory.TStructure.t.truncLEι n).app K)).app
+          (RHom[H](L, M)))) ∧
+      IsIso ((DerivedCategory.homologyFunctor (ModuleCat.{u} A) i).map
+        (mapOf H (mapOf H ((DerivedCategory.TStructure.t.truncLEι n).app K) (𝟙 L))
+          (𝟙 M))) := sorry
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- 15.99.2: The tensor-right comparison is invertible when `L` and `M` have finite injective
 dimension, `RHom[H](L, M)` has finite Tor dimension, and every standard lower truncation of `K`
 is pseudo-coherent. -/
@@ -153,7 +172,30 @@ theorem comparisonOf_isIso_of_finiteInjectiveDimension_of_finiteTorDimension_of_
     (hLM : HasFiniteTorDimension (R := A) (RHom[H](L, M)))
     (hK : ∀ n : ℤ,
       ((DerivedCategory.TStructure.t.truncLE n).obj K).IsPseudoCoherent) :
-    IsIso (comparisonOf H T K L M) := sorry
+    IsIso (comparisonOf H T K L M) := by
+  apply (DerivedCategory.isIso_iff (ModuleCat.{u} A) _).mpr
+  intro i
+  obtain ⟨n, hsource, htarget⟩ :=
+    comparisonOf_truncLE_homology_stable H T K L M hL hM hLM i
+  let f := (DerivedCategory.TStructure.t.truncLEι n).app K
+  letI := hsource
+  letI := htarget
+  letI := comparisonOf_isIso_of_isPseudoCoherent_of_boundedBelow_of_finiteInjectiveDimension
+    H T ((DerivedCategory.TStructure.t.truncLE n).obj K) L M (hK n)
+      (CategoryTheory.hasFiniteInjectiveDimension_exists_isGE L hL) hM
+  have hw := congrArg
+    (fun g => (DerivedCategory.homologyFunctor (ModuleCat.{u} A) i).map g)
+    (comparisonOf_natural_tensor H T (L := L) (M := M) f).w
+  simp only [Functor.map_comp] at hw
+  haveI : IsIso
+      ((DerivedCategory.homologyFunctor (ModuleCat.{u} A) i).map
+          ((tensorMapOf H T f).app (RHom[H](L, M))) ≫
+        (DerivedCategory.homologyFunctor (ModuleCat.{u} A) i).map
+          (comparisonOf H T K L M)) := by
+    exact (congrArg (fun g => IsIso g) hw).mpr (by infer_instance)
+  exact IsIso.of_isIso_comp_left
+    ((DerivedCategory.homologyFunctor (ModuleCat.{u} A) i).map
+      ((tensorMapOf H T f).app (RHom[H](L, M)))) _
 
 end TensorRight
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.Limits
@@ -13,8 +7,10 @@ import StacksCheckRecall
 # Remark 103.10.5
 
 On an algebraic stack, `QCoh` is abelian and its inclusion into `Mod` is right
-exact but not exact. Cokernels and images of a map `φ` of quasi-coherent
-modules agree in `Mod` and in `QCoh`, while the kernel computed in `Mod` lies
+exact but not exact. Cokernels of a map `φ` of quasi-coherent modules agree
+in `Mod` and in `QCoh`. For images we retain the canonical epimorphism from
+the included intrinsic image to the ambient big-fppf image; its kernel is
+parasitic, and it is invertible on flat test objects. The kernel of `φ` in `Mod` lies
 in `LQCoh^{fbc}` and `Q` of that kernel is the kernel in `QCoh`.
 -/
 
@@ -48,7 +44,7 @@ variable {F G : QCoh X} (φ : F ⟶ G)
 #check (AlgebraicGeometry.GroupoidsOver.QCoh.isQuasicoherent_cokernel φ :
   (cokernel ((QCoh.inclusion X).map φ)).IsQuasicoherent)
 
-/- The canonical image comparison is invertible and respects the image inclusions. -/
+/- The canonical image comparison respects the image inclusions; it need not be invertible. -/
 #check (AlgebraicGeometry.GroupoidsOver.QCoh.inclusion_imageComparison φ :
   (QCoh.inclusion X).obj (Abelian.image φ) ⟶ Abelian.image ((QCoh.inclusion X).map φ))
 
@@ -56,11 +52,21 @@ variable {F G : QCoh X} (φ : F ⟶ G)
   QCoh.inclusion_imageComparison φ ≫ Abelian.image.ι ((QCoh.inclusion X).map φ) =
     (QCoh.inclusion X).map (Abelian.image.ι φ))
 
-#check (AlgebraicGeometry.GroupoidsOver.QCoh.inclusion_imageComparison_isIso φ :
-  IsIso (QCoh.inclusion_imageComparison φ))
-
 #check (AlgebraicGeometry.GroupoidsOver.QCoh.isQuasicoherent_image φ :
-  (Abelian.image ((QCoh.inclusion X).map φ)).IsQuasicoherent)
+  ((QCoh.inclusion X).obj (Abelian.image φ)).IsQuasicoherent)
+
+#check (AlgebraicGeometry.GroupoidsOver.QCoh.inclusion_imageComparison_epi φ :
+  Epi (QCoh.inclusion_imageComparison φ))
+
+#check (AlgebraicGeometry.GroupoidsOver.QCoh.inclusion_imageComparison_kernel_isParasitic φ :
+  IsParasitic (kernel (QCoh.inclusion_imageComparison φ)).val)
+
+variable {U : Over S} (x : X.p.Fiber U)
+  (hx : AlgebraicGeometry.AlgebraicStack.Flat
+    (FiberedCategoryOver.Groupoids.YonedaSlice.representative x)) in
+#check (AlgebraicGeometry.GroupoidsOver.QCoh.inclusion_imageComparison_isIso_of_flat φ x hx :
+  IsIso ((QCoh.inclusion_imageComparison φ).val.app
+    (Opposite.op (CategoryTheory.Functor.Fiber.fiberInclusion.obj x))))
 
 /- The ambient kernel lies in locally quasi-coherent modules with flat base change. -/
 #check (AlgebraicGeometry.GroupoidsOver.QCoh.kernel_mem_lqcohFbc φ :

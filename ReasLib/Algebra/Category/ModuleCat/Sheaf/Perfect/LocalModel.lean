@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Additive
@@ -34,9 +28,10 @@ namespace SheafOfModules.CochainComplex
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 variable {R : Sheaf J RingCat.{w}}
 
-/-- Module sheaves over a sheaf of rings carry the canonical homology structure induced by their
-abelian category. -/
-noncomputable instance moduleCategoryWithHomology
+/-- Module sheaves over a sheaf of rings carry the canonical homology structure induced by
+their abelian category.  This is a named theorem for explicit local use; it is not a
+typeclass instance, since mathlib already provides the global instance generically. -/
+theorem moduleCategoryWithHomology
     (R : Sheaf J RingCat.{w}) [HasSheafify J AddCommGrpCat.{z}]
     [J.WEqualsLocallyBijective AddCommGrpCat.{z}] :
     CategoryWithHomology (SheafOfModules.{z} R) :=

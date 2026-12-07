@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DividedPowers.Envelope.TensorPower
@@ -78,17 +72,80 @@ def comparisonHom : sourceAlgebra p EP π hJP n hJn En hEP ⟶ targetAlgebra p E
     _ (CommAlgCat.algebra (sourceAlgebra p EP π hJP n hJn En hEP))
     _ (CommAlgCat.algebra (targetAlgebra p EP n)) f
 
-/-- The specified envelope comparison gives an isomorphism over the completed base ring. -/
+/-- Reverse completed coefficient extension, then complete the explicit coordinate evaluation. -/
+def comparisonInverse :
+    AdicCompletion.Nat.ring p (DPPolynomial (AdicCompletion.Nat.ring p EP.D) (ι × Fin n)) →+*
+      AdicCompletion.Nat.ring p En.D :=
+  (AdicCompletion.Nat.map p (fromPolynomial EP π hJP n hJn En hEP)).comp
+    (DPPolynomial.Completion.comparisonInverse p EP.D (ι × Fin n))
+
+/-- The explicit reverse map is a left inverse of the completed comparison. -/
+theorem comparisonInverse_comparison (x : AdicCompletion.Nat.ring p En.D) :
+    comparisonInverse p EP π hJP n hJn En hEP (comparison p EP π hJP n hJn En hEn x) = x := by
+  change AdicCompletion.Nat.map p (fromPolynomial EP π hJP n hJn En hEP)
+    (DPPolynomial.Completion.comparisonInverse p EP.D (ι × Fin n)
+      (DPPolynomial.Completion.comparison p EP.D (ι × Fin n)
+        (AdicCompletion.Nat.map p (toPolynomial EP π hJP n hJn En hEn) x))) = x
+  rw [DPPolynomial.Completion.comparisonInverse_comparison]
+  rw [← RingHom.comp_apply, ← AdicCompletion.Nat.map_comp]
+  have h : (fromPolynomial EP π hJP n hJn En hEP).comp
+      (toPolynomial EP π hJP n hJn En hEn) = RingHom.id En.D := by
+    apply RingHom.ext
+    intro y
+    exact fromPolynomial_toPolynomial EP π hJP n hJn En hEn hEP y
+  rw [h, AdicCompletion.Nat.map_id]
+  rfl
+
+/-- The explicit reverse map is a right inverse of the completed comparison. -/
+theorem comparison_comparisonInverse
+    (x : AdicCompletion.Nat.ring p
+      (DPPolynomial (AdicCompletion.Nat.ring p EP.D) (ι × Fin n))) :
+    comparison p EP π hJP n hJn En hEn (comparisonInverse p EP π hJP n hJn En hEP x) = x := by
+  change DPPolynomial.Completion.comparison p EP.D (ι × Fin n)
+    (AdicCompletion.Nat.map p (toPolynomial EP π hJP n hJn En hEn)
+      (AdicCompletion.Nat.map p (fromPolynomial EP π hJP n hJn En hEP)
+        (DPPolynomial.Completion.comparisonInverse p EP.D (ι × Fin n) x))) = x
+  have h : (toPolynomial EP π hJP n hJn En hEn).comp
+      (fromPolynomial EP π hJP n hJn En hEP) =
+        RingHom.id (DPPolynomial EP.D (ι × Fin n)) := by
+    apply RingHom.ext
+    intro y
+    exact toPolynomial_fromPolynomial EP π hJP n hJn En hEn hEP y
+  have hc := AdicCompletion.Nat.map_comp p
+    (fromPolynomial EP π hJP n hJn En hEP) (toPolynomial EP π hJP n hJn En hEn)
+  rw [h, AdicCompletion.Nat.map_id] at hc
+  change DPPolynomial.Completion.comparison p EP.D (ι × Fin n)
+    (((AdicCompletion.Nat.map p (toPolynomial EP π hJP n hJn En hEn)).comp
+      (AdicCompletion.Nat.map p (fromPolynomial EP π hJP n hJn En hEP)))
+      (DPPolynomial.Completion.comparisonInverse p EP.D (ι × Fin n) x)) = x
+  rw [← hc]
+  exact DPPolynomial.Completion.comparison_comparisonInverse p EP.D (ι × Fin n) x
+
+include hEn in
+/-- The reverse comparison respects scalars since the concrete forward and reverse maps
+are inverses and the forward comparison respects the zeroth-slot scalar map. -/
+theorem comparisonInverse_commutes (r : AdicCompletion.Nat.ring p EP.D) :
+    comparisonInverse p EP π hJP n hJn En hEP
+      (algebraMap (AdicCompletion.Nat.ring p EP.D)
+        (AdicCompletion.Nat.ring p
+          (DPPolynomial (AdicCompletion.Nat.ring p EP.D) (ι × Fin n))) r) =
+      AdicCompletion.Nat.map p (baseToTensor EP π hJP n hJn En hEP) r := by
+  rw [← RingHom.congr_fun (comparison_commutes p EP π hJP n hJn En hEn hEP) r]
+  exact comparisonInverse_comparison p EP π hJP n hJn En hEn hEP _
+
+/-- The specified envelope comparison gives an isomorphism over the completed base ring.
+Its reverse map is finite-stage coefficient evaluation followed by coordinate evaluation. -/
 def polynomialCompletionIsoCore :
     sourceAlgebra p EP π hJP n hJn En hEP ≅ targetAlgebra p EP n :=
   let S := sourceAlgebra p EP π hJP n hJn En hEP
   let T := targetAlgebra p EP n
+  let e : S ≃ₐ[AdicCompletion.Nat.ring p EP.D] T :=
+    { (comparisonHom p EP π hJP n hJn En hEn hEP).hom with
+      invFun := comparisonInverse p EP π hJP n hJn En hEP
+      left_inv := comparisonInverse_comparison p EP π hJP n hJn En hEn hEP
+      right_inv := comparison_comparisonInverse p EP π hJP n hJn En hEn hEP }
   @CommAlgCat.isoMk (AdicCompletion.Nat.ring p EP.D) _ S T _ _
-    (CommAlgCat.algebra S) (CommAlgCat.algebra T)
-    (@AlgEquiv.ofBijective (AdicCompletion.Nat.ring p EP.D) S T _ _ _
-      (CommAlgCat.algebra S) (CommAlgCat.algebra T)
-      (comparisonHom p EP π hJP n hJn En hEn hEP).hom
-      (comparison_bijective p EP π hJP n hJn En hEn hEP))
+    (CommAlgCat.algebra S) (CommAlgCat.algebra T) e
 
 /-- On a zeroth-slot polynomial, the completed isomorphism is completed coefficient inclusion. -/
 theorem polynomialCompletionIso_coprojection (f : MvPolynomial ι A) :
@@ -97,14 +154,36 @@ theorem polynomialCompletionIso_coprojection (f : MvPolynomial ι A) :
     AdicCompletion.of _ (DPPolynomial (AdicCompletion.Nat.ring p EP.D) (ι × Fin n))
       (algebraMap (AdicCompletion.Nat.ring p EP.D)
         (DPPolynomial (AdicCompletion.Nat.ring p EP.D) (ι × Fin n))
-        (AdicCompletion.of _ EP.D (EP.toD f))) := sorry
+        (AdicCompletion.of _ EP.D (EP.toD f))) := by
+  change comparison p EP π hJP n hJn En hEn (AdicCompletion.of _ En.D _) = _
+  unfold comparison DPPolynomial.Completion.comparison
+  rw [RingHom.comp_apply, AdicCompletion.Nat.map_of, AdicCompletion.Nat.map_of]
+  have ht := RingHom.congr_fun (toPolynomial_comp_toD EP π hJP n hJn En hEn)
+    (MvPolynomial.TensorPower.slot A ι n 0 f)
+  change toPolynomial EP π hJP n hJn En hEn
+    (En.toD (MvPolynomial.TensorPower.slot A ι n 0 f)) = _ at ht
+  have hs := RingHom.congr_fun (tensorMap_coprojection EP n) f
+  change tensorMap EP n (MvPolynomial.TensorPower.slot A ι n 0 f) = coefficientMap EP n f at hs
+  rw [ht, hs]
+  exact congrArg (AdicCompletion.of _ _)
+    (DPPolynomial.Completion.coefficientMap_algebraMap p EP.D (ι × Fin n) (EP.toD f))
 
 /-- The completed comparison carries zeroth-minus-positive coordinates to their indexed variables. -/
 theorem polynomialCompletionIso_difference (i : ι) (j : Fin n) :
     (polynomialCompletionIsoCore p EP π hJP n hJn En hEn hEP).hom.hom
       (AdicCompletion.of _ En.D (En.toD (MvPolynomial.TensorPower.difference A ι i j))) =
     AdicCompletion.of _ (DPPolynomial (AdicCompletion.Nat.ring p EP.D) (ι × Fin n))
-      (DPPolynomial.X (AdicCompletion.Nat.ring p EP.D) (i, j)) := sorry
+      (DPPolynomial.X (AdicCompletion.Nat.ring p EP.D) (i, j)) := by
+  change comparison p EP π hJP n hJn En hEn (AdicCompletion.of _ En.D _) = _
+  unfold comparison DPPolynomial.Completion.comparison
+  rw [RingHom.comp_apply, AdicCompletion.Nat.map_of, AdicCompletion.Nat.map_of]
+  have ht := RingHom.congr_fun (toPolynomial_comp_toD EP π hJP n hJn En hEn)
+    (MvPolynomial.TensorPower.difference A ι i j)
+  change toPolynomial EP π hJP n hJn En hEn
+    (En.toD (MvPolynomial.TensorPower.difference A ι i j)) = _ at ht
+  rw [ht, tensorMap_difference]
+  exact congrArg (AdicCompletion.of _ _)
+    (DPPolynomial.Completion.coefficientMap_X p EP.D (ι × Fin n) (i, j))
 
 end DividedPowerEnvelope.TensorPower
 

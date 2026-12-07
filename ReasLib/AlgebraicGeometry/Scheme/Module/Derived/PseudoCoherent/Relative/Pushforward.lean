@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import ReasLib.AlgebraicGeometry.Scheme.Reduction.Functor
 public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent.Relative.ChangeOfBase
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.PseudoCoherent.Pushforward
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Affine.ClosedEmbedding
@@ -34,12 +29,12 @@ theorem iff_pushforward_of_isFinite
         ((Scheme.DerivedQCoh.pushforwardCohomologyIn π).obj E).obj m := sorry
 
 /-- Relative `m`-pseudo-coherence is preserved and reflected by derived pushforward along a
-locally finite type morphism whose underlying map is a closed embedding. -/
+locally finite type morphism which induces a closed immersion on reductions. -/
 @[stacks 09VG]
 theorem iff_pushforward_of_isClosedEmbedding
     {X Y S : Scheme.{u}} (i : X ⟶ Y) (g : Y ⟶ S)
     [LocallyOfFiniteType i] [LocallyOfFiniteType g]
-    (hi : Topology.IsClosedEmbedding i.base) (E : DerivedCategory X.Modules) (m : ℤ) :
+    (hi : IsClosedImmersion (Scheme.reductionMap i)) (E : DerivedCategory X.Modules) (m : ℤ) :
     IsMPseudoCoherentOver (i ≫ g) E m ↔
       IsMPseudoCoherentOver g
         ((RingedSpace.moduleDerivedPushforward i.toShHom).obj E) m := sorry

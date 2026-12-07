@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.SheafTorsor.Restriction
@@ -165,6 +159,27 @@ def Hom.carrierIso {𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u}} {ξ ξ
 theorem Hom.carrierIso_isEquivariant {𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u}}
     {ξ ξ' : Obj 𝒢} (α : Hom ξ ξ') : IsEquivariant α.f (Hom.carrierIso α) :=
   (@Iso.hom _ Sheaf.Torsor.category _ _ α.iso).comm
+
+/-- Explicit pullback object, retaining the original torsor model and base map. -/
+def pullbackObj {𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u}}
+    {U : Over S} (ξ : Obj 𝒢) (f : U ⟶ ξ.U) : Obj 𝒢 :=
+  ofTorsor U (inverseImageTorsor f ξ.P)
+
+/-- The canonical arrow from the explicit pullback to the original object. -/
+def pullbackHom {𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u}}
+    {U : Over S} (ξ : Obj 𝒢) (f : U ⟶ ξ.U) : Hom (pullbackObj ξ f) ξ where
+  f := f
+  iso := @Iso.refl _ Sheaf.Torsor.category _
+
+/-- Pullback objects project to their specified new base. -/
+theorem pullbackObj_projection {𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u}}
+    {U : Over S} (ξ : Obj 𝒢) (f : U ⟶ ξ.U) :
+    (forget 𝒢).obj (pullbackObj ξ f) = U := rfl
+
+/-- The canonical pullback arrow projects to the supplied map. -/
+theorem pullbackHom_projection {𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u}}
+    {U : Over S} (ξ : Obj 𝒢) (f : U ⟶ ξ.U) :
+    (forget 𝒢).map (pullbackHom ξ f) = f := rfl
 
 /-- The forgetful functor `𝒢`-Torsors `⟶` `(Sch/S)_fppf` is fibered in groupoids. -/
 instance instIsFiberedInGroupoids (𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{u}) :

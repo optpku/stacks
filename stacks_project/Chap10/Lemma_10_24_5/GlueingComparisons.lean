@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import stacks_project.Chap10.Lemma_10_24_1
 public import ReasLib.Algebra.Category.ModuleCat.ChangeOfRings.Restrict
@@ -45,6 +39,8 @@ declarations.  They are construction laws, not competing mathematical owners.
 -/
 
 @[expose] public section
+
+open scoped ModuleCat.Algebra
 
 open CategoryTheory LinearMap LocalizedModule IsLocalizedModule
 
@@ -322,7 +318,9 @@ theorem toGluing_ofGluing (data : LocalizedModule.Away.Gluing f) :
 /-- Each local piece is already localized away from its defining element. -/
 instance localizedInstance (glue : AwayModuleGlueing f) (i : Fin n) :
     IsLocalizedModule.Away (f i)
-      (LinearMap.id : glue.localModule i →ₗ[R] glue.localModule i) := sorry
+      (LinearMap.id : glue.localModule i →ₗ[R] glue.localModule i) :=
+  isLocalizedModule_id (Submonoid.powers (f i)) (glue.localModule i)
+    (Localization.Away (f i))
 
 /-- The compatibility map whose kernel is the glued module. Its `(i,j)`-component is
 `m_i/1 - ψ_{ij}^{-1}(m_j/1)`.  The explicit source formula preserves the
@@ -873,7 +871,10 @@ theorem awayMulLinearEquiv_eq_baseMulEquiv
 the explicit target-branch normal forms for Lemma 10.24.5. -/
 theorem away_module_end_isUnit_of_dvd
     (M : Type v) [AddCommGroup M] [Module R M] (x r : R) (h : r ∣ x) :
-    IsUnit (algebraMap R (Module.End R (Away x M)) r) := sorry
+    IsUnit (algebraMap R (Module.End R (Away x M)) r) := by
+  rw [← (Algebra.lsmul R (A := Localization.Away x) R (Away x M)).commutes]
+  exact (IsLocalization.Away.isUnit_of_dvd (S := Localization.Away x)
+    (x := x) h).map _
 
 /-- Helper for Lemma 10.24.5: the iterated-localization comparison sends a double canonical
    generator to the corresponding direct-localization generator. -/

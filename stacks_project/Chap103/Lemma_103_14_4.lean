@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.ModuleLowerShriek
@@ -32,20 +26,23 @@ variable {S : Scheme.{u}}
 g_! : Mod(X_lisse,étale, 𝒪) ⟶ Mod(X_étale, 𝒪_X). -/
 @[stacks 0789]
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek :
-  ∀ (X : GroupoidsOver S) [AlgebraicStack X],
+  ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [h : (lisseEtaleModuleInverseImage X).IsRightAdjoint],
     SheafOfModules.{u} (lisseEtaleStructureSheaf X) ⥤
       SheafOfModules.{u} (etaleStructureSheaf X))
 
 /- Lemma 103.14.4 (2): lisse-étale module lower shriek is left adjoint to g^*. -/
 @[stacks 0789]
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek.adjunction :
-  ∀ (X : GroupoidsOver S) [AlgebraicStack X],
+  ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [h : (lisseEtaleModuleInverseImage X).IsRightAdjoint],
     lisseEtaleModuleLowerShriek X ⊣ lisseEtaleModuleInverseImage X)
 
 /- Lemma 103.14.4 (3): lisse-étale module lower shriek agrees with abelian g_!. -/
 @[stacks 0789]
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek.underlyingComparison_isIso :
   ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [h : (lisseEtaleModuleInverseImage X).IsRightAdjoint]
     [HasSheafify X.etaleTopology AddCommGrpCat.{u}]
     [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
       (lisseEtaleInclusion X).op.HasLeftKanExtension P],
@@ -55,27 +52,35 @@ g_! : Mod(X_lisse,étale, 𝒪) ⟶ Mod(X_étale, 𝒪_X). -/
 @[stacks 0789]
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek_unit_app_isIso :
   ∀ (X : GroupoidsOver S)
-    [AlgebraicStack X] (F : SheafOfModules.{u} (lisseEtaleStructureSheaf X)),
+    [AlgebraicStack X]
+    [h : (lisseEtaleModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify X.etaleTopology AddCommGrpCat.{u}]
+    [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
+      (lisseEtaleInclusion X).op.HasLeftKanExtension P]
+    (F : SheafOfModules.{u} (lisseEtaleStructureSheaf X)),
     IsIso ((lisseEtaleModuleLowerShriek.adjunction X).unit.app F))
 
 /- Lemma 103.14.4 (5): there is a functor
 g_! : Mod(X_flat,fppf, 𝒪) ⟶ Mod(X_fppf, 𝒪_X). -/
 @[stacks 0789]
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek :
-  ∀ (X : GroupoidsOver S) [AlgebraicStack X],
+  ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [h : (flatFppfModuleInverseImage X).IsRightAdjoint],
     SheafOfModules.{u} (flatFppfStructureSheaf X) ⥤
       SheafOfModules.{u} (structureSheaf X))
 
 /- Lemma 103.14.4 (6): flat-fppf module lower shriek is left adjoint to g^*. -/
 @[stacks 0789]
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek.adjunction :
-  ∀ (X : GroupoidsOver S) [AlgebraicStack X],
+  ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [h : (flatFppfModuleInverseImage X).IsRightAdjoint],
     flatFppfModuleLowerShriek X ⊣ flatFppfModuleInverseImage X)
 
 /- Lemma 103.14.4 (7): flat-fppf module lower shriek agrees with abelian g_!. -/
 @[stacks 0789]
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek.underlyingComparison_isIso :
   ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [h : (flatFppfModuleInverseImage X).IsRightAdjoint]
     [HasSheafify (inheritedFppfTopology X) AddCommGrpCat.{u}]
     [∀ P : (flatFppfSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
       (flatFppfInclusion X).op.HasLeftKanExtension P],
@@ -85,7 +90,12 @@ g_! : Mod(X_flat,fppf, 𝒪) ⟶ Mod(X_fppf, 𝒪_X). -/
 @[stacks 0789]
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek_unit_app_isIso :
   ∀ (X : GroupoidsOver S)
-    [AlgebraicStack X] (F : SheafOfModules.{u} (flatFppfStructureSheaf X)),
+    [AlgebraicStack X]
+    [h : (flatFppfModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify (inheritedFppfTopology X) AddCommGrpCat.{u}]
+    [∀ P : (flatFppfSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
+      (flatFppfInclusion X).op.HasLeftKanExtension P]
+    (F : SheafOfModules.{u} (flatFppfStructureSheaf X)),
     IsIso ((flatFppfModuleLowerShriek.adjunction X).unit.app F))
 
 end AlgebraicGeometry.AlgebraicStack

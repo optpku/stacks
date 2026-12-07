@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Derived.ComputesAt
+public import ReasLib.CategoryTheory.Filtered.EssentiallyConstant.Transport
 public import Mathlib.Tactic.CrossRefAttribute
 
 @[expose] public section
@@ -33,7 +28,13 @@ right-derived value, then that right-derived functor is source-defined everywher
 theorem RightDerived.EverywhereDefined.of_exists_computesAt
     (F : D ⥤ D') (S : MorphismProperty D) [S.ContainsIdentities]
     (h : ∀ X : D, ∃ (X' : D) (s : X ⟶ X'), S s ∧ RightDerived.ComputesAt F S X') :
-    Functor.RightDerived.EverywhereDefined F S := sorry
+    Functor.RightDerived.EverywhereDefined F S := by
+  refine ⟨fun X ↦ ?_⟩
+  obtain ⟨X', s, hs, hX'⟩ := h X
+  refine ⟨?_⟩
+  exact IsFiltered.IsEssentiallyConstant.whiskerEquivalence
+    (CostructuredArrow.mapIso (Localization.isoOfHom S.Q S s hs))
+    hX'.toDefinedAt.isEssentiallyConstant
 
 /-- Stacks 05T1: if every object maps through a denominator to one which computes the pointwise
 right-derived value of `F`, then `F` has a pointwise right-derived functor everywhere. -/
@@ -41,7 +42,9 @@ right-derived value of `F`, then `F` has a pointwise right-derived functor every
 theorem RightDerived.EverywhereDefined.hasPointwise_of_exists_computesAt
     (F : D ⥤ D') (S : MorphismProperty D) [S.ContainsIdentities]
     (h : ∀ X : D, ∃ (X' : D) (s : X ⟶ X'), S s ∧ RightDerived.ComputesAt F S X') :
-    F.HasPointwiseRightDerivedFunctor S := sorry
+    F.HasPointwiseRightDerivedFunctor S := by
+  letI := RightDerived.EverywhereDefined.of_exists_computesAt F S h
+  infer_instance
 
 /-- Stacks 05T1 (2): if every object receives a denominator from one which computes the
 left-derived value, then that left-derived functor is source-defined everywhere. -/
@@ -49,7 +52,13 @@ left-derived value, then that left-derived functor is source-defined everywhere.
 theorem LeftDerived.EverywhereDefined.of_exists_computesAt
     (F : D ⥤ D') (S : MorphismProperty D) [S.ContainsIdentities]
     (h : ∀ X : D, ∃ (X' : D) (s : X' ⟶ X), S s ∧ LeftDerived.ComputesAt F S X') :
-    Functor.LeftDerived.EverywhereDefined F S := sorry
+    Functor.LeftDerived.EverywhereDefined F S := by
+  refine ⟨fun X ↦ ?_⟩
+  obtain ⟨X', s, hs, hX'⟩ := h X
+  refine ⟨?_⟩
+  exact IsCofiltered.IsEssentiallyConstant.whiskerEquivalence
+    (StructuredArrow.mapIso (Localization.isoOfHom S.Q S s hs).symm)
+    hX'.toDefinedAt.isEssentiallyConstant
 
 /-- Stacks 05T1: if every object receives a denominator from one which computes the pointwise
 left-derived value of `F`, then `F` has a pointwise left-derived functor everywhere. -/
@@ -57,7 +66,9 @@ left-derived value of `F`, then `F` has a pointwise left-derived functor everywh
 theorem LeftDerived.EverywhereDefined.hasPointwise_of_exists_computesAt
     (F : D ⥤ D') (S : MorphismProperty D) [S.ContainsIdentities]
     (h : ∀ X : D, ∃ (X' : D) (s : X' ⟶ X), S s ∧ LeftDerived.ComputesAt F S X') :
-    F.HasPointwiseLeftDerivedFunctor S := sorry
+    F.HasPointwiseLeftDerivedFunctor S := by
+  letI := LeftDerived.EverywhereDefined.of_exists_computesAt F S h
+  infer_instance
 
 
 end CategoryTheory.Functor

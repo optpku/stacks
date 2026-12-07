@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.ClassGroup
@@ -132,7 +126,34 @@ theorem nonzeroMeromorphicSectionWeilDivisorClass_eq
     (s t : X.toLocallyRingedSpace.meromorphicSections L)
     (hs : s ≠ 0) (ht : t ≠ 0) :
     nonzeroMeromorphicSectionWeilDivisorClass X L s hs =
-      nonzeroMeromorphicSectionWeilDivisorClass X L t ht := sorry
+      nonzeroMeromorphicSectionWeilDivisorClass X L t ht := by
+  rcases nonzeroMeromorphicSectionWeilDivisorCoeff.exists_functionFieldUnit_sub
+      (X := X) L s t hs ht with ⟨f, hf⟩
+  have hdiv :
+      nonzeroMeromorphicSectionWeilDivisor X L s hs =
+        nonzeroMeromorphicSectionWeilDivisor X L t ht + principalWeilDivisor X f := by
+    apply WeilDivisor.ext X
+    intro Z
+    change nonzeroMeromorphicSectionWeilDivisorCoeff L s hs Z =
+      nonzeroMeromorphicSectionWeilDivisorCoeff L t ht Z +
+        X.ord (f : X.functionField) Z.genericPoint
+    exact hf Z
+  have hprincipal : weilDivisorClassGroupMk X (principalWeilDivisor X f) = 0 := by
+    exact (QuotientAddGroup.eq_zero_iff (principalWeilDivisor X f)).2
+      (principalWeilDivisor_mem_principalWeilDivisors X f)
+  calc
+    nonzeroMeromorphicSectionWeilDivisorClass X L s hs =
+        weilDivisorClassGroupMk X (nonzeroMeromorphicSectionWeilDivisor X L s hs) := rfl
+    _ = weilDivisorClassGroupMk X
+          (nonzeroMeromorphicSectionWeilDivisor X L t ht + principalWeilDivisor X f) := by
+      rw [hdiv]
+    _ = weilDivisorClassGroupMk X (nonzeroMeromorphicSectionWeilDivisor X L t ht) +
+          weilDivisorClassGroupMk X (principalWeilDivisor X f) := by
+      simpa using (weilDivisorClassGroupMk X).map_add
+        (nonzeroMeromorphicSectionWeilDivisor X L t ht) (principalWeilDivisor X f)
+    _ = weilDivisorClassGroupMk X (nonzeroMeromorphicSectionWeilDivisor X L t ht) := by
+      rw [hprincipal, add_zero]
+    _ = nonzeroMeromorphicSectionWeilDivisorClass X L t ht := rfl
 
 /-- The Weil divisor of the tensor product of nonzero meromorphic sections is the sum of their
 Weil divisors. -/
@@ -146,7 +167,17 @@ theorem nonzeroMeromorphicSectionWeilDivisor_tensor
         (X.toLocallyRingedSpace.meromorphicSectionTensor s t)
         (AlgebraicGeometry.meromorphicSectionTensor_ne_zero s t hs ht)) =
       nonzeroMeromorphicSectionWeilDivisor X L s hs +
-        nonzeroMeromorphicSectionWeilDivisor X N t ht := sorry
+        nonzeroMeromorphicSectionWeilDivisor X N t ht := by
+  apply WeilDivisor.ext X
+  intro Z
+  let hs' := (AlgebraicGeometry.isRegularMeromorphicSection_iff_ne_zero L s).2 hs
+  let ht' := (AlgebraicGeometry.isRegularMeromorphicSection_iff_ne_zero N t).2 ht
+  change @regularMeromorphicSectionOrderAlongPrimeDivisor X _ _ (L ⊗ N)
+      (isInvertibleObject.tensor L N)
+      (X.toLocallyRingedSpace.meromorphicSectionTensor s t) _ Z =
+    regularMeromorphicSectionOrderAlongPrimeDivisor s hs' Z +
+      regularMeromorphicSectionOrderAlongPrimeDivisor t ht' Z
+  exact regularMeromorphicSectionOrderAlongPrimeDivisor_tensor s t hs' ht' Z
 
 /-- The Weil divisor class of a tensor product of invertible modules is the sum of the classes
 defined by nonzero meromorphic sections of the two factors. -/
@@ -160,7 +191,12 @@ theorem nonzeroMeromorphicSectionWeilDivisorClass_tensor
         (X.toLocallyRingedSpace.meromorphicSectionTensor s t)
         (AlgebraicGeometry.meromorphicSectionTensor_ne_zero s t hs ht)) =
       nonzeroMeromorphicSectionWeilDivisorClass X L s hs +
-        nonzeroMeromorphicSectionWeilDivisorClass X N t ht := sorry
+        nonzeroMeromorphicSectionWeilDivisorClass X N t ht := by
+  rw [nonzeroMeromorphicSectionWeilDivisorClass_def,
+    nonzeroMeromorphicSectionWeilDivisorClass_def,
+    nonzeroMeromorphicSectionWeilDivisorClass_def,
+    nonzeroMeromorphicSectionWeilDivisor_tensor]
+  exact (weilDivisorClassGroupMk X).map_add _ _
 
 /-- The canonical Weil divisor class associated to an invertible module. -/
 noncomputable def invertibleModuleWeilDivisorClass
@@ -175,13 +211,35 @@ theorem invertibleModuleWeilDivisorClass_eq
     (L : X.Modules) [Modules.Invertible L]
     (s : X.toLocallyRingedSpace.meromorphicSections L) (hs : s ≠ 0) :
     invertibleModuleWeilDivisorClass X L =
-      nonzeroMeromorphicSectionWeilDivisorClass X L s hs := sorry
+      nonzeroMeromorphicSectionWeilDivisorClass X L s hs := by
+  exact nonzeroMeromorphicSectionWeilDivisorClass_eq X L
+    (Modules.Invertible.regularMeromorphicSection L) s
+    (Modules.Invertible.regularMeromorphicSection_ne_zero L) hs
 
 /-- The canonical divisor class sends tensor products of invertible modules to sums. -/
 theorem invertibleModuleWeilDivisorClass_tensor
     (L N : X.Modules) [Modules.Invertible L] [Modules.Invertible N] :
     invertibleModuleWeilDivisorClass X (L ⊗ N) =
       invertibleModuleWeilDivisorClass X L +
-        invertibleModuleWeilDivisorClass X N := sorry
+        invertibleModuleWeilDivisorClass X N := by
+  let s := Modules.Invertible.regularMeromorphicSection L
+  let t := Modules.Invertible.regularMeromorphicSection N
+  let hs := Modules.Invertible.regularMeromorphicSection_ne_zero L
+  let ht := Modules.Invertible.regularMeromorphicSection_ne_zero N
+  let hst := AlgebraicGeometry.meromorphicSectionTensor_ne_zero s t hs ht
+  calc
+    invertibleModuleWeilDivisorClass X (L ⊗ N) =
+        nonzeroMeromorphicSectionWeilDivisorClass X (L ⊗ N)
+          (X.toLocallyRingedSpace.meromorphicSectionTensor s t) hst := by
+      exact invertibleModuleWeilDivisorClass_eq X (L ⊗ N)
+        (X.toLocallyRingedSpace.meromorphicSectionTensor s t) hst
+    _ = nonzeroMeromorphicSectionWeilDivisorClass X L s hs +
+          nonzeroMeromorphicSectionWeilDivisorClass X N t ht := by
+      exact nonzeroMeromorphicSectionWeilDivisorClass_tensor
+        (X := X) (L := L) (N := N) s t hs ht
+    _ = invertibleModuleWeilDivisorClass X L +
+          invertibleModuleWeilDivisorClass X N := by
+      rw [← invertibleModuleWeilDivisorClass_eq X L s hs,
+        ← invertibleModuleWeilDivisorClass_eq X N t ht]
 
 end AlgebraicGeometry.Scheme

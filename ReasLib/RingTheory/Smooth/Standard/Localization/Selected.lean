@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
@@ -16,7 +10,7 @@ import Mathlib.Tactic.CrossRefAttribute
 
 This leaf relates embedding-indexed standard data and the global standard
 predicates to principal localizations. It also owns the presentation-independent
-eventual-power converses.
+strict eventual-power converse.
 -/
 
 @[expose] public section
@@ -97,17 +91,5 @@ theorem eventually_pow
     ∀ᶠ e : ℕ in Filter.atTop, IsStrictlyStandard R (a ^ e) := sorry
 
 end IsStrictlyStandard
-
-namespace IsElementaryStandard
-
-/-- For a finitely presented algebra, standard smoothness after inverting `a`
-eventually makes powers of `a` elementary standard. -/
-@[stacks 07EZ "eventual elementary standard powers"]
-theorem eventually_pow
-    [FinitePresentation R A] (a : A)
-    [h : IsStandardSmooth R (Localization.Away a)] :
-    ∀ᶠ e : ℕ in Filter.atTop, IsElementaryStandard R (a ^ e) := sorry
-
-end IsElementaryStandard
 
 end Algebra

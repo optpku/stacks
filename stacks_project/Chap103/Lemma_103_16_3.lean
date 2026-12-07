@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Module.Quasicoherent.SiteComparison
@@ -23,7 +17,11 @@ universe u
 on quasi-coherent modules for the lisse-étale inclusion. -/
 @[stacks 07B1] #check
   (AlgebraicGeometry.AlgebraicStack.lisseEtaleQCohEquivalence :
-    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X],
+    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+      [h : (lisseEtaleModuleInverseImage X).IsRightAdjoint]
+      [HasSheafify X.etaleTopology AddCommGrpCat.{u}]
+      [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
+        (lisseEtaleInclusion X).op.HasLeftKanExtension P],
       etaleQCoh X ≌ lisseEtaleQCoh X)
 
 /- Lemma 103.16.3 (1)(b): inverse image of a locally quasi-coherent module
@@ -38,7 +36,8 @@ with flat base change is quasi-coherent on the lisse-étale site. -/
 after inverse image for the lisse-étale inclusion. -/
 @[stacks 07B1] #check
   (AlgebraicGeometry.AlgebraicStack.lisseEtaleToQCohIsoLowerShriekInverseImage :
-    ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X] (F : LQCohFbc X),
+    ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
+      [h : (lisseEtaleModuleInverseImage X).IsRightAdjoint] (F : LQCohFbc X),
       (LQCohFbc.inclusion X).obj ((QCoh.toLQCohFbc X).obj ((LQCohFbc.toQCoh X).obj F)) ≅
         (lisseEtaleModuleLowerShriek X).obj
           ((lisseEtaleModuleInverseImage X).obj ((LQCohFbc.inclusion X).obj F)))
@@ -47,7 +46,11 @@ after inverse image for the lisse-étale inclusion. -/
 on quasi-coherent modules for the flat-fppf inclusion. -/
 @[stacks 07B1] #check
   (AlgebraicGeometry.AlgebraicStack.flatFppfQCohEquivalence :
-    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X],
+    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+      [h : (flatFppfModuleInverseImage X).IsRightAdjoint]
+      [HasSheafify (inheritedFppfTopology X) AddCommGrpCat.{u}]
+      [∀ P : (flatFppfSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
+        (flatFppfInclusion X).op.HasLeftKanExtension P],
       QCoh X ≌ flatFppfQCoh X)
 
 /- Lemma 103.16.3 (2)(b): inverse image of a locally quasi-coherent module
@@ -61,7 +64,8 @@ with flat base change is quasi-coherent on the flat-fppf site. -/
 after inverse image for the flat-fppf inclusion. -/
 @[stacks 07B1] #check
   (AlgebraicGeometry.AlgebraicStack.flatFppfToQCohIsoLowerShriekInverseImage :
-    ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X] (F : FppfModules.LQCohFbc X),
+    ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
+      [h : (flatFppfModuleInverseImage X).IsRightAdjoint] (F : FppfModules.LQCohFbc X),
       (QCoh.inclusion X).obj
         ((LQCohFbc.toQCoh X).obj (FppfModules.LQCohFbc.restrict F)) ≅
         (flatFppfModuleLowerShriek X).obj

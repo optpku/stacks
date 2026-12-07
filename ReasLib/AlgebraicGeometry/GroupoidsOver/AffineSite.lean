@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -40,7 +34,7 @@ theorem affineObjects_iff (x : X.total) :
   sorry
 
 /-- The full subcategory `𝒳_affine` of objects lying over affine schemes. -/
-abbrev affineSite := (affineObjects X).FullSubcategory
+abbrev affineSite := Affine X
 
 /-- The inclusion of an affine object is the underlying object of `X`. -/
 theorem affineInclusion_obj (x : affineSite X) :
@@ -57,17 +51,12 @@ theorem affineToOver_eq : affineToOver X = affineInclusion X ⋙ X.p :=
   sorry
 
 /-- The projection from affine objects to affine schemes over the base. -/
-def affineSiteToAffineOver : affineSite X ⥤ S.AffineOver where
-  obj x := Scheme.AffineOver.mk (X.p.obj x.obj).left x.property (X.p.obj x.obj).hom
-  map f := Scheme.AffineOver.homMk (X.p.map f.hom).left (Over.w (X.p.map f.hom))
-  map_id x := by
-    apply MorphismProperty.CostructuredArrow.Hom.ext
-    apply InducedCategory.hom_ext
-    exact congrArg (fun f ↦ f.left) (X.p.map_id x.obj)
-  map_comp f g := by
-    apply MorphismProperty.CostructuredArrow.Hom.ext
-    apply InducedCategory.hom_ext
-    exact congrArg (fun f ↦ f.left) (X.p.map_comp f.hom g.hom)
+abbrev affineSiteToAffineOver : affineSite X ⥤ S.AffineOver :=
+  affineProjection X
+
+/-- The legacy affine-site projection is the shared affine projection. -/
+theorem affineSiteToAffineOver_eq :
+    affineSiteToAffineOver X = affineProjection X := rfl
 
 /-- The affine projection sends an object to its underlying affine scheme over the base. -/
 theorem affineSiteToAffineOver_obj (x : affineSite X) :

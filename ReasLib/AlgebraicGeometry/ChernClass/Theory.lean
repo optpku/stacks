@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import ReasLib.AlgebraicGeometry.ChernClass.Domain
+public import ReasLib.AlgebraicGeometry.Scheme.Module.FiniteLocallyFree.RankLocus
 
 @[expose] public section
 
@@ -23,16 +18,14 @@ universe u v w x
 namespace AlgebraicGeometry.ChernClass
 
 /-- A graded cohomology theory on a geometric `Domain`, satisfying Stacks 0FI4 (1)--(5).
-The `domain` field preserves the existing three-argument API. The other seven fields are
+The geometric domain is the explicit parameter `D`; the seven fields are
 cohomological data and properties; the projective-bundle equivalence and O(P′) class are
 computed, rather than supplied as redundant caches. -/
 structure CohomologyTheory
-    {C : Type u} [Category.{v} C] (toScheme : C ⥤ Scheme.{w})
+    {C : Type u} [Category.{v} C] (toScheme : C ⥤ Scheme.{w}) (D : Domain toScheme)
     (A : Cᵒᵖ ⥤ RingCat.{x})
     (Agrade : ∀ X, ℕ → Submodule ℤ (A.obj (Opposite.op X)))
     [∀ X, GradedAlgebra (Agrade X)] where
-  /-- The supplied category of schemes and its geometric closure data. -/
-  domain : Domain toScheme
   /-- Pullback preserves every homogeneous degree. -/
   pullback_mem : ∀ {X' X : C} (f : X' ⟶ X) (i : ℕ) (a : Agrade X i),
     A.map f.op a ∈ Agrade X' i
@@ -40,8 +33,8 @@ structure CohomologyTheory
   clopenProduct : ∀ (X : C) (U : (toScheme.obj X).Opens)
       (hU : IsClopen (U : Set (toScheme.obj X))),
     Function.Bijective fun a : A.obj (Opposite.op X) ↦
-      (A.map (domain.clopenInclusion X U hU).op a,
-        A.map (domain.clopenInclusion X (clopenComplement U hU) hU.compl).op a)
+      (A.map (D.clopenInclusion X U hU).op a,
+        A.map (D.clopenInclusion X (clopenComplement U hU) hU.compl).op a)
   /-- The additive first Chern class with values in degree one. -/
   firstChernClass : ∀ X, (toScheme.obj X).PicardGroup →+ Agrade X 1
   /-- Stacks 0FI4 (1): first Chern classes are central in the cohomology algebra. -/
@@ -62,12 +55,12 @@ structure CohomologyTheory
       (r : ℕ) (h_E : Scheme.Modules.IsFiniteLocallyFreeOfRank r E.obj),
     Function.Bijective fun a : Fin r → A.obj (Opposite.op X) ↦
       ∑ i : Fin r,
-        (firstChernClass (domain.projectiveBundle X E)
+        (firstChernClass (D.projectiveBundle X E)
           (tautologicalPicardClass
-            (toScheme.map (domain.projectiveBundleProjection X E)) E.obj
-            (domain.projectiveBundleRepresentation X E)) :
-              A.obj (Opposite.op (domain.projectiveBundle X E))) ^ i.1 *
-          A.map (domain.projectiveBundleProjection X E).op (a i)
+            (toScheme.map (D.projectiveBundleProjection X E)) E.obj
+            (D.projectiveBundleRepresentation X E)) :
+              A.obj (Opposite.op (D.projectiveBundle X E))) ^ i.1 *
+          A.map (D.projectiveBundleProjection X E).op (a i)
   /-- Stacks 0FI4 (5): a class vanishing on the quotient divisor is annihilated by its first Chern class. -/
   cartierVanishing : ∀ (X : C)
       (E F : ObjectProperty.FullSubcategory
@@ -75,11 +68,11 @@ structure CohomologyTheory
       (r : ℕ) (h_E : Scheme.Modules.IsFiniteLocallyFreeOfRank (r + 1) E.obj)
       (h_F : Scheme.Modules.IsFiniteLocallyFreeOfRank r F.obj)
       (q : E ⟶ F) (h_q : Epi q.hom)
-      (a : A.obj (Opposite.op (domain.projectiveBundle X E))),
-    A.map (domain.projectiveBundleQuotient q h_q).op a = 0 →
-      a * (firstChernClass (domain.projectiveBundle X E)
-        (domain.quotientDivisorClass X E F r h_E h_F q h_q) :
-          A.obj (Opposite.op (domain.projectiveBundle X E))) = 0
+      (a : A.obj (Opposite.op (D.projectiveBundle X E))),
+    A.map (D.projectiveBundleQuotient q h_q).op a = 0 →
+      a * (firstChernClass (D.projectiveBundle X E)
+        (D.quotientDivisorClass X E F r h_E h_F q h_q) :
+          A.obj (Opposite.op (D.projectiveBundle X E))) = 0
 
 namespace CohomologyTheory
 
@@ -88,73 +81,77 @@ variable {A : Cᵒᵖ ⥤ RingCat.{x}}
     {Agrade : ∀ X, ℕ → Submodule ℤ (A.obj (Opposite.op X))}
     [∀ X, GradedAlgebra (Agrade X)]
 
-/-- Compatibility projection to the geometric domain. -/
-abbrev compactSpace (S : CohomologyTheory toScheme A Agrade) := @Domain.compactSpace _ _ toScheme S.domain
+/-- Compatibility projection returning the supplied geometric domain parameter. -/
+abbrev domain {D : Domain toScheme} (_S : CohomologyTheory toScheme D A Agrade) :
+    Domain toScheme := D
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev quasiSeparatedSpace (S : CohomologyTheory toScheme A Agrade) := @Domain.quasiSeparatedSpace _ _ toScheme S.domain
+abbrev compactSpace {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.compactSpace _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev clopenObject (S : CohomologyTheory toScheme A Agrade) := @Domain.clopenObject _ _ toScheme S.domain
+abbrev quasiSeparatedSpace {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.quasiSeparatedSpace _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev clopenIso (S : CohomologyTheory toScheme A Agrade) := @Domain.clopenIso _ _ toScheme S.domain
+abbrev clopenObject {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.clopenObject _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev clopenInclusion (S : CohomologyTheory toScheme A Agrade) := @Domain.clopenInclusion _ _ toScheme S.domain
+abbrev clopenIso {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.clopenIso _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev clopenInclusion_map (S : CohomologyTheory toScheme A Agrade) := @Domain.clopenInclusion_map _ _ toScheme S.domain
+abbrev clopenInclusion {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.clopenInclusion _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev clopenFactor (S : CohomologyTheory toScheme A Agrade) := @Domain.clopenFactor _ _ toScheme S.domain
+abbrev clopenInclusion_map {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.clopenInclusion_map _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev clopenFactor_map (S : CohomologyTheory toScheme A Agrade) := @Domain.clopenFactor_map _ _ toScheme S.domain
+abbrev clopenFactor {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.clopenFactor _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev projectiveBundle (S : CohomologyTheory toScheme A Agrade) := @Domain.projectiveBundle _ _ toScheme S.domain
+abbrev clopenFactor_map {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.clopenFactor_map _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev projectiveBundleProjection (S : CohomologyTheory toScheme A Agrade) := @Domain.projectiveBundleProjection _ _ toScheme S.domain
+abbrev projectiveBundle {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.projectiveBundle _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev projectiveBundleRepresentation (S : CohomologyTheory toScheme A Agrade) := @Domain.projectiveBundleRepresentation _ _ toScheme S.domain
+abbrev projectiveBundleProjection {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.projectiveBundleProjection _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev projectiveBundlePullback (S : CohomologyTheory toScheme A Agrade) := @Domain.projectiveBundlePullback _ _ toScheme S.domain
+abbrev projectiveBundleRepresentation {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.projectiveBundleRepresentation _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev projectiveBundlePullback_map (S : CohomologyTheory toScheme A Agrade) := @Domain.projectiveBundlePullback_map _ _ toScheme S.domain
+abbrev projectiveBundlePullback {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.projectiveBundlePullback _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev projectiveBundlePullback_comm (S : CohomologyTheory toScheme A Agrade) := @Domain.projectiveBundlePullback_comm _ _ toScheme S.domain
+abbrev projectiveBundlePullback_map {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.projectiveBundlePullback_map _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev projectiveBundlePullback_isPullback (S : CohomologyTheory toScheme A Agrade) := @Domain.projectiveBundlePullback_isPullback _ _ toScheme S.domain
+abbrev projectiveBundlePullback_comm {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.projectiveBundlePullback_comm _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev projectiveBundleQuotient (S : CohomologyTheory toScheme A Agrade) := @Domain.projectiveBundleQuotient _ _ toScheme S.domain
+abbrev projectiveBundlePullback_isPullback {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.projectiveBundlePullback_isPullback _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev projectiveBundleQuotient_map (S : CohomologyTheory toScheme A Agrade) := @Domain.projectiveBundleQuotient_map _ _ toScheme S.domain
+abbrev projectiveBundleQuotient {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.projectiveBundleQuotient _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev projectiveBundleQuotient_isClosed (S : CohomologyTheory toScheme A Agrade) := @Domain.projectiveBundleQuotient_isClosed _ _ toScheme S.domain
+abbrev projectiveBundleQuotient_map {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.projectiveBundleQuotient_map _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev quotient_isEffectiveCartier (S : CohomologyTheory toScheme A Agrade) := @Domain.quotient_isEffectiveCartier _ _ toScheme S.domain
+abbrev projectiveBundleQuotient_isClosed {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.projectiveBundleQuotient_isClosed _ _ toScheme S.domain
 
 /-- Compatibility projection to the geometric domain. -/
-abbrev quotientDivisorClass (S : CohomologyTheory toScheme A Agrade) := @Domain.quotientDivisorClass _ _ toScheme S.domain
+abbrev quotient_isEffectiveCartier {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.quotient_isEffectiveCartier _ _ toScheme S.domain
+
+/-- Compatibility projection to the geometric domain. -/
+abbrev quotientDivisorClass {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) := @Domain.quotientDivisorClass _ _ toScheme S.domain
 
 /-- Internal grading follows from the supplied `GradedAlgebra`, without an extra axiom. -/
-theorem grading_isInternal (S : CohomologyTheory toScheme A Agrade) (X : C) :
+theorem grading_isInternal {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) (X : C) :
     DirectSum.IsInternal (Agrade X) :=
   DirectSum.Decomposition.isInternal (Agrade X)
 
 /-- The equivalence derived from the explicit map and axiom 0FI4 (4). -/
-def projectiveBundleEquiv (S : CohomologyTheory toScheme A Agrade) (X : C)
+def projectiveBundleEquiv {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) (X : C)
       (E : ObjectProperty.FullSubcategory
         (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules))
       (r : ℕ) (h_E : Scheme.Modules.IsFiniteLocallyFreeOfRank r E.obj) :
@@ -171,7 +168,7 @@ def projectiveBundleEquiv (S : CohomologyTheory toScheme A Agrade) (X : C)
     ) (S.projectiveBundleMap_bijective X E r h_E)
 
 /-- The derived equivalence evaluates to the displayed sum. -/
-theorem projectiveBundleEquiv_apply (S : CohomologyTheory toScheme A Agrade) (X : C)
+theorem projectiveBundleEquiv_apply {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) (X : C)
       (E : ObjectProperty.FullSubcategory
         (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules))
       (r : ℕ) (h_E : Scheme.Modules.IsFiniteLocallyFreeOfRank r E.obj)
@@ -186,7 +183,7 @@ theorem projectiveBundleEquiv_apply (S : CohomologyTheory toScheme A Agrade) (X 
           A.map (S.projectiveBundleProjection X E).op (a i) := rfl
 
 /-- The quotient class is the Picard class of the actual associated divisor sheaf. -/
-theorem quotientDivisorClass_spec (S : CohomologyTheory toScheme A Agrade) (X : C)
+theorem quotientDivisorClass_spec {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade) (X : C)
       (E F : ObjectProperty.FullSubcategory
         (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules))
       (r : ℕ) (h_E : Scheme.Modules.IsFiniteLocallyFreeOfRank (r + 1) E.obj)
@@ -213,7 +210,7 @@ theorem quotientDivisorClass_eq
     {C : Type u} [Category.{v} C] {toScheme : C ⥤ Scheme.{w}}
     {A : Cᵒᵖ ⥤ RingCat.{x}}
     {Agrade : ∀ X, ℕ → Submodule ℤ (A.obj (Opposite.op X))}
-    [∀ X, GradedAlgebra (Agrade X)] (S : CohomologyTheory toScheme A Agrade)
+    [∀ X, GradedAlgebra (Agrade X)] {D : Domain toScheme} (S : CohomologyTheory toScheme D A Agrade)
     (X : C)
     (E F : ObjectProperty.FullSubcategory
       (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules))
@@ -234,6 +231,77 @@ theorem quotientDivisorClass_eq
             (toScheme.map (S.projectiveBundleQuotient q h_q)).toShHom)
           ⟨Scheme.Modules.Invertible.tensorRight_isEquivalence
             (S.quotient_isEffectiveCartier X E F r h_E h_F q h_q).invertibleIdealSheaf⟩) := rfl
+
+
+section CanonicalRankDescent
+
+variable {D : Domain toScheme}
+  (S : CohomologyTheory toScheme D A Agrade)
+
+/-- The categorical object presenting the actual rank locus, including the empty loci. -/
+def chernRankObject (X : C)
+    (E : ObjectProperty.FullSubcategory
+      (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules))
+    (r : ℕ) : C :=
+  S.domain.clopenObject X (@Scheme.Modules.rankClopen _ E.obj E.property r).toOpens
+    (@Scheme.Modules.fiberFinrank_isClopen _ E.obj E.property r)
+
+/-- The inclusion of a rank branch in the original scheme. -/
+def chernRankInclusion (X : C)
+    (E : ObjectProperty.FullSubcategory
+      (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules))
+    (r : ℕ) : S.chernRankObject X E r ⟶ X :=
+  D.clopenInclusion X (@Scheme.Modules.rankClopen _ E.obj E.property r).toOpens
+    (@Scheme.Modules.fiberFinrank_isClopen _ E.obj E.property r)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Transporting the rank-locus restriction along the domain's specified isomorphism
+preserves its constant rank. This is a property, not a choice of a restricted bundle. -/
+theorem chernRankBundle_rank (X : C)
+    (E : ObjectProperty.FullSubcategory
+      (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules))
+    (r : ℕ) : Scheme.Modules.IsFiniteLocallyFreeOfRank r
+      (Scheme.VectorBundleK0.pullbackObj (toScheme.map (S.chernRankInclusion X E r)) E).obj := by
+  letI := E.property
+  let U := Scheme.Modules.rankClopen E.obj r
+  let e := D.clopenIso X U.toOpens (Scheme.Modules.fiberFinrank_isClopen E.obj r)
+  letI : Scheme.Modules.IsFiniteLocallyFreeOfRank r
+      ((Scheme.Modules.pullback (Scheme.Opens.ι U.toOpens)).obj E.obj) :=
+    Scheme.Modules.rankClopenPullback_isFiniteLocallyFreeOfRank E.obj r
+  letI : SheafOfModules.IsFiniteLocallyFreeOfRank r
+      ((Scheme.Modules.pullback (Scheme.Opens.ι U.toOpens) ⋙
+        Scheme.Modules.pullback e.hom).obj E.obj) :=
+    Scheme.Modules.pullback_isFiniteLocallyFreeOfRank e.hom
+      ((Scheme.Modules.pullback (Scheme.Opens.ι U.toOpens)).obj E.obj) r
+  have hcomp : Scheme.Modules.IsFiniteLocallyFreeOfRank r
+      ((Scheme.Modules.pullback (e.hom ≫ Scheme.Opens.ι U.toOpens)).obj E.obj) :=
+    SheafOfModules.IsFiniteLocallyFreeOfRank.of_iso
+      ((Scheme.Modules.pullbackComp e.hom (Scheme.Opens.ι U.toOpens)).app E.obj)
+  exact (D.clopenInclusion_map X U.toOpens
+    (Scheme.Modules.fiberFinrank_isClopen E.obj r)).symm ▸ hcomp
+
+/-- The canonical restriction map to all rank branches. Only finitely many branches
+are nonempty, by quasi-compactness; the remaining factors are zero rings. -/
+def chernRankRestriction (X : C)
+    (E : ObjectProperty.FullSubcategory
+      (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules)) :
+    A.obj (Opposite.op X) ⟶ RingCat.of
+      (∀ r : ℕ, A.obj (Opposite.op (S.chernRankObject X E r))) :=
+  RingCat.ofHom
+    { toFun := fun a r ↦ A.map (S.chernRankInclusion X E r).op a
+      map_one' := funext fun r ↦ map_one _
+      map_mul' := fun a b ↦ funext fun r ↦ map_mul _ a b
+      map_zero' := funext fun r ↦ map_zero _
+      map_add' := fun a b ↦ funext fun r ↦ map_add _ a b }
+
+/-- Finite clopen descent, applied to the rank decomposition. The morphism to invert
+is specified above; no arbitrary gluing isomorphism is supplied. -/
+theorem chernRankRestriction_isIso [toScheme.Faithful] (X : C)
+    (E : ObjectProperty.FullSubcategory
+      (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules)) :
+    IsIso (S.chernRankRestriction X E) := sorry
+
+end CanonicalRankDescent
 
 end CohomologyTheory
 

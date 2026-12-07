@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Basic
@@ -60,14 +54,14 @@ abbrev inheritedRingedSite
 @[simp] theorem inheritedRingedSite_siteTopology
     (p : S ⥤ X.carrier)
     [p.IsContinuous (p.inheritedTopology X.siteTopology) X.siteTopology] :
-    p.inheritedRingedSite.siteTopology = p.inheritedTopology X.siteTopology := sorry
+    p.inheritedRingedSite.siteTopology = p.inheritedTopology X.siteTopology := rfl
 
 /-- The structure sheaf of `p.inheritedRingedSite` is
 `p.inheritedStructureSheaf`. -/
 @[simp] theorem inheritedRingedSite_structureSheaf
     (p : S ⥤ X.carrier)
     [p.IsContinuous (p.inheritedTopology X.siteTopology) X.siteTopology] :
-    p.inheritedRingedSite.structureSheaf = p.inheritedStructureSheaf := sorry
+    p.inheritedRingedSite.structureSheaf = p.inheritedStructureSheaf := rfl
 
 end
 
@@ -75,9 +69,16 @@ section
 
 variable {X : RingedSite.{u, v, max u v}} {S : Type u} [Category.{v} S]
 
-/-- The canonical morphism from `X` to the ringed site induced along `p`. -/
-@[stacks 08P8 "inherited projection ringed-site morphism"]
-abbrev inheritedProjectionRingedSiteHom
+/-- The canonical **reverse** ringed-site map induced along `p`.
+
+This is an auxiliary site-level presentation: because `RingedSite.Hom` has a
+contravariant base functor, its geometric direction is
+`Sh(X) → Sh(p.inheritedRingedSite)`.  The Stacks projection
+`Sh(p.inheritedRingedSite) → Sh(X)` is owned by
+`inheritedProjectionToposHom` in `Inherited/Topos.lean`.
+-/
+@[stacks 08P8 "auxiliary reverse ringed-site presentation"]
+abbrev inheritedProjectionRingedSiteHomOfSites
     (p : S ⥤ X.carrier)
     [hSite : IsMorphismOfSites (p.inheritedTopology X.siteTopology) X.siteTopology p] :
     RingedSite.Hom X p.inheritedRingedSite where
@@ -85,18 +86,18 @@ abbrev inheritedProjectionRingedSiteHom
   isMorphismOfSites := hSite
   structureSheafMap := 𝟙 p.inheritedStructureSheaf
 
-/-- The base functor of `p.inheritedProjectionRingedSiteHom` is `p`. -/
-@[simp] theorem inheritedProjectionRingedSiteHom_base
+/-- The base functor of `p.inheritedProjectionRingedSiteHomOfSites` is `p`. -/
+@[simp] theorem inheritedProjectionRingedSiteHomOfSites_base
     (p : S ⥤ X.carrier)
     [IsMorphismOfSites (p.inheritedTopology X.siteTopology) X.siteTopology p] :
-    p.inheritedProjectionRingedSiteHom.base = p := sorry
+    p.inheritedProjectionRingedSiteHomOfSites.base = p := rfl
 
-/-- The structure-sheaf map of `p.inheritedProjectionRingedSiteHom` is the
+/-- The structure-sheaf map of `p.inheritedProjectionRingedSiteHomOfSites` is the
 identity of the inherited structure sheaf. -/
-@[simp] theorem inheritedProjectionRingedSiteHom_structureSheafMap
+@[simp] theorem inheritedProjectionRingedSiteHomOfSites_structureSheafMap
     (p : S ⥤ X.carrier)
     [IsMorphismOfSites (p.inheritedTopology X.siteTopology) X.siteTopology p] :
-    p.inheritedProjectionRingedSiteHom.structureSheafMap = 𝟙 p.inheritedStructureSheaf := sorry
+    p.inheritedProjectionRingedSiteHomOfSites.structureSheafMap = 𝟙 p.inheritedStructureSheaf := rfl
 
 end
 

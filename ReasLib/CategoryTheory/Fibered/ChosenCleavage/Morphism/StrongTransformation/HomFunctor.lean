@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.ChosenCleavage.Morphism.Modification
@@ -43,12 +37,16 @@ modification. -/
 @[simp]
 theorem strongTransMap.as
     {F G : X ⟶ Y} (τ : F ⟶ G) :
-    (strongTransMap τ).as = strongTrans₂ τ := sorry
+    (strongTransMap τ).as = strongTrans₂ τ := rfl
 
 /-- The hom-category action on `2`-morphisms preserves identities. -/
 @[simp]
 theorem strongTransMap.id (F : X ⟶ Y) :
-    strongTransMap (𝟙 F) = 𝟙 (strongTrans F) := sorry
+    strongTransMap (𝟙 F) = 𝟙 (strongTrans F) := by
+  apply Pseudofunctor.StrongTrans.homCategory.ext
+  intro U
+  ext x
+  rfl
 
 /-- The hom-category action on `2`-morphisms preserves vertical composition. -/
 @[simp]
@@ -57,7 +55,12 @@ theorem strongTransMap.comp
     strongTransMap (τ ≫ σ) =
       Pseudofunctor.StrongTrans.Hom.of
         (Pseudofunctor.StrongTrans.Modification.vcomp
-          (strongTrans₂ τ) (strongTrans₂ σ)) := sorry
+          (strongTrans₂ τ) (strongTrans₂ σ)) := by
+  apply Pseudofunctor.StrongTrans.Hom.ext
+  apply Pseudofunctor.StrongTrans.Modification.ext
+  funext U
+  ext x
+  rfl
 
 variable (X Y) in
 /-- For fixed fibred source and target, passage to selected fiber strong transformations is a
@@ -78,20 +81,20 @@ noncomputable def strongTransHom :
 /-- The object action of `strongTransHom` is `strongTrans`. -/
 @[simp]
 theorem strongTransHom.obj (F : X ⟶ Y) :
-    (strongTransHom X Y).obj F = strongTrans F := sorry
+    (strongTransHom X Y).obj F = strongTrans F := rfl
 
 /-- The morphism action of `strongTransHom` is `strongTransMap`. -/
 @[simp]
 theorem strongTransHom.map
     {F G : X ⟶ Y} (τ : F ⟶ G) :
-    (strongTransHom X Y).map τ = strongTransMap τ := sorry
+    (strongTransHom X Y).map τ = strongTransMap τ := rfl
 
 /-- Forgetting the hom-category wrapper of the map action recovers the selected fiber
 modification. -/
 @[simp]
 theorem strongTransHom.map.as
     {F G : X ⟶ Y} (τ : F ⟶ G) :
-    ((strongTransHom X Y).map τ).as = strongTrans₂ τ := sorry
+    ((strongTransHom X Y).map τ).as = strongTrans₂ τ := rfl
 
 /-- The component of the hom-functor map is the Cat-bundled restriction of the owner
 `2`-morphism to the corresponding standard fiber. -/
@@ -99,7 +102,7 @@ theorem strongTransHom.map.as
 theorem strongTransHom.map.app
     {F G : X ⟶ Y} (τ : F ⟶ G) (U : LocallyDiscrete Cᵒᵖ) :
     (((strongTransHom X Y).map τ).as.app U) =
-      (fiberNatTrans τ (unop U.as)).toCatHom₂ := sorry
+      (fiberNatTrans τ (unop U.as)).toCatHom₂ := rfl
 
 /-- The objectwise component of the hom-functor map is the component of the owner
 `2`-morphism restricted to the standard fiber. -/
@@ -108,7 +111,7 @@ theorem strongTransHom.map.app.component
     {F G : X ⟶ Y} (τ : F ⟶ G) (U : LocallyDiscrete Cᵒᵖ)
     (x : X.p.Fiber (unop U.as)) :
     ((((strongTransHom X Y).map τ).as.app U).toNatTrans.app x) =
-      (fiberNatTrans τ (unop U.as)).app x := sorry
+      (fiberNatTrans τ (unop U.as)).app x := rfl
 
 /-- Forgetting an objectwise component of the hom-functor map recovers the original
 total-category component. -/
@@ -117,20 +120,22 @@ theorem strongTransHom.map.app.component.val
     {F G : X ⟶ Y} (τ : F ⟶ G) (U : LocallyDiscrete Cᵒᵖ)
     (x : X.p.Fiber (unop U.as)) :
     (((((strongTransHom X Y).map τ).as.app U).toNatTrans.app x).1) =
-      τ.hom.toNatTrans.app x.1 := sorry
+      τ.hom.toNatTrans.app x.1 := rfl
 
 /-- The hom-functor sends an identity owner `2`-morphism to the identity morphism of the
 corresponding selected fiber strong transformation. -/
 @[simp]
 theorem strongTransHom.map.id (F : X ⟶ Y) :
-    (strongTransHom X Y).map (𝟙 F) = 𝟙 (strongTrans F) := sorry
+    (strongTransHom X Y).map (𝟙 F) = 𝟙 (strongTrans F) := by
+  exact strongTransMap.id F
 
 /-- The hom-functor preserves vertical composition of owner `2`-morphisms. -/
 @[simp]
 theorem strongTransHom.map.comp
     {F G H : X ⟶ Y} (τ : F ⟶ G) (σ : G ⟶ H) :
     (strongTransHom X Y).map (τ ≫ σ) =
-      (strongTransHom X Y).map τ ≫ (strongTransHom X Y).map σ := sorry
+      (strongTransHom X Y).map τ ≫ (strongTransHom X Y).map σ := by
+  exact (strongTransHom X Y).map_comp τ σ
 
 end FiberedCategoryOver
 

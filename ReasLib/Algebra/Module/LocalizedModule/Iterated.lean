@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
+public import Mathlib.Algebra.Group.Submonoid.Membership
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -80,7 +75,59 @@ property of localization at the combined denominator submonoid. -/
 @[stacks 051T "iterated localized module property"]
 theorem iteratedMk_isLocalizedModule
     (S T : Submonoid R) (M : Type v) [AddCommMonoid M] [Module R M] :
-    IsLocalizedModule (S ⊔ T) (iteratedMkLinearMap S T M) := sorry
+    IsLocalizedModule (S ⊔ T) (iteratedMkLinearMap S T M) := by
+  have hT (t : T) : IsUnit
+      (algebraMap R (Module.End R (LocalizedModule S (LocalizedModule T M))) t) := by
+    have ht := (Module.End.isUnit_iff _).mp
+      (IsLocalizedModule.map_units (LocalizedModule.mkLinearMap T M) t)
+    rw [Module.End.isUnit_iff]
+    constructor
+    · intro x y hxy
+      induction x using LocalizedModule.induction_on with | _ m s =>
+        induction y using LocalizedModule.induction_on with | _ n t' =>
+          change (t : R) • LocalizedModule.mk m s =
+            (t : R) • LocalizedModule.mk n t' at hxy
+          rw [LocalizedModule.smul'_mk, LocalizedModule.smul'_mk,
+            LocalizedModule.mk_eq] at hxy
+          obtain ⟨c, hc⟩ := hxy
+          apply LocalizedModule.mk_eq.mpr
+          refine ⟨c, ht.injective ?_⟩
+          change (t : R) • (c • t' • m) = (t : R) • (c • s • n)
+          simpa only [Submonoid.smul_def, smul_comm (t : R)] using hc
+    · intro x
+      induction x using LocalizedModule.induction_on with | _ m s =>
+        obtain ⟨n, hn⟩ := ht.surjective m
+        refine ⟨LocalizedModule.mk n s, ?_⟩
+        change (t : R) • LocalizedModule.mk n s = LocalizedModule.mk m s
+        rw [LocalizedModule.smul'_mk]
+        exact congrArg (fun z ↦ LocalizedModule.mk z s) hn
+  constructor
+  · intro x
+    obtain ⟨s, hs, t, ht, hst⟩ := Submonoid.mem_sup.mp x.2
+    rw [← hst, map_mul]
+    exact (IsLocalizedModule.map_units
+      (LocalizedModule.mkLinearMap S (LocalizedModule T M)) ⟨s, hs⟩).mul (hT ⟨t, ht⟩)
+  · intro y
+    obtain ⟨⟨z, s⟩, hs⟩ := IsLocalizedModule.surj S
+      (LocalizedModule.mkLinearMap S (LocalizedModule T M)) y
+    obtain ⟨⟨m, t⟩, ht⟩ := IsLocalizedModule.surj T
+      (LocalizedModule.mkLinearMap T M) z
+    refine ⟨⟨m, ⟨s.1 * t.1, Submonoid.mul_mem_sup s.2 t.2⟩⟩, ?_⟩
+    change (s.1 * t.1) • y =
+      LocalizedModule.mkLinearMap S (LocalizedModule T M)
+        (LocalizedModule.mkLinearMap T M m)
+    change s.1 • y = LocalizedModule.mkLinearMap S (LocalizedModule T M) z at hs
+    change t.1 • z = LocalizedModule.mkLinearMap T M m at ht
+    rw [mul_comm s.1 t.1, mul_smul, hs, ← map_smul, ht]
+  · intro x y hxy
+    obtain ⟨s, hs⟩ := IsLocalizedModule.exists_of_eq
+      (S := S) (f := LocalizedModule.mkLinearMap S (LocalizedModule T M)) hxy
+    have hs' : LocalizedModule.mkLinearMap T M (s.1 • x) =
+        LocalizedModule.mkLinearMap T M (s.1 • y) := by
+      simpa only [Submonoid.smul_def, map_smul] using hs
+    obtain ⟨t, ht⟩ := IsLocalizedModule.exists_of_eq (S := T) hs'
+    refine ⟨⟨s.1 * t.1, Submonoid.mul_mem_sup s.2 t.2⟩, ?_⟩
+    simpa only [Submonoid.smul_def, mul_smul, smul_comm s.1 t.1] using ht
 
 /-- The comparison to the supremum localization agrees with the canonical
 localization map on the original module. -/

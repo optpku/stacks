@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.SpectralSequence.Grothendieck
@@ -19,6 +13,10 @@ open AlgebraicGeometry
 open AlgebraicGeometry.Scheme
 
 noncomputable section
+
+-- Use the canonical Abelian parent structures consistently in derived functors.
+attribute [local instance 1001] CategoryTheory.Abelian.toPreadditive
+  CategoryTheory.Preadditive.preadditiveHasZeroMorphisms
 
 universe u
 

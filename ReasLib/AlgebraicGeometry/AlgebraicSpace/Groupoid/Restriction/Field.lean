@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points
@@ -71,6 +65,32 @@ theorem fieldRestrictionOfHomOver_left {S : Scheme.{u}} {B : AlgebraicSpace S}
       ofOver (Over.mk (Spec.map (CommRingCat.ofHom ι) ≫ σ)) :=
   rfl
 
+-- These computation rules follow directly from the quotient construction of points.
+private theorem fieldRestriction_points_map_id {S : Scheme.{u}} {X : AlgebraicSpace S}
+    (x : Points X) : Points.map (𝟙 X) x = x := by
+  refine Quotient.inductionOn x ?_
+  intro p
+  rfl
+
+private theorem fieldRestriction_points_map_comp {S : Scheme.{u}}
+    {X Y Z : AlgebraicSpace S} (f : X ⟶ Y) (g : Y ⟶ Z) (x : Points X) :
+    Points.map (f ≫ g) x = Points.map g (Points.map f x) := by
+  refine Quotient.inductionOn x ?_
+  intro p
+  rfl
+
+/- The underlying spectrum of a field has only one point, also when its
+   structure morphism to the base is not the identity. -/
+private theorem fieldRestriction_ofOver_points_subsingleton {S : Scheme.{u}}
+    {k : Type u} [Field k] {τ : Spec (.of k) ⟶ S} :
+    ∀ x y : Points (ofOver (Over.mk τ)), x = y := by
+  intro x y
+  apply (ofOver.pointsEquiv (Over.mk τ)).symm.injective
+  have huniq : ∀ a b : PrimeSpectrum k, a = b := fun a b =>
+    ((inferInstance : Unique (PrimeSpectrum k)).uniq a).trans
+      ((inferInstance : Unique (PrimeSpectrum k)).uniq b).symm
+  exact huniq _ _
+
 section FieldRestriction
 
 variable {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GroupoidAlgebraicSpace B)
@@ -120,8 +140,14 @@ theorem pullbackToTargetSquare_universallyOpen :
 
 /-- The source map of the restricted groupoid is surjective. -/
 theorem restrictionSource_surjective :
-    AlgebraicSpace.Surjective (G.pullback (fieldRestrictionOfHom G eU ι)).s.left :=
-  sorry
+    AlgebraicSpace.Surjective (G.pullback (fieldRestrictionOfHom G eU ι)).s.left := by
+  constructor
+  intro x
+  refine ⟨Points.map ((G.pullback (fieldRestrictionOfHom G eU ι)).e.left) x, ?_⟩
+  rw [← fieldRestriction_points_map_comp]
+  have h : (G.pullback (fieldRestrictionOfHom G eU ι)).e.left ≫ (G.pullback (fieldRestrictionOfHom G eU ι)).s.left = 𝟙 _ :=
+    congrArg (fun f ↦ f.left) (G.pullback (fieldRestrictionOfHom G eU ι)).identity_source
+  rw [h, fieldRestriction_points_map_id]
 
 /-- The source map of the restricted groupoid is flat. -/
 theorem restrictionSource_flat :
@@ -135,8 +161,14 @@ theorem restrictionSource_universallyOpen :
 
 /-- The target map of the restricted groupoid is surjective. -/
 theorem restrictionTarget_surjective :
-    AlgebraicSpace.Surjective (G.pullback (fieldRestrictionOfHom G eU ι)).t.left :=
-  sorry
+    AlgebraicSpace.Surjective (G.pullback (fieldRestrictionOfHom G eU ι)).t.left := by
+  constructor
+  intro x
+  refine ⟨Points.map ((G.pullback (fieldRestrictionOfHom G eU ι)).e.left) x, ?_⟩
+  rw [← fieldRestriction_points_map_comp]
+  have h : (G.pullback (fieldRestrictionOfHom G eU ι)).e.left ≫ (G.pullback (fieldRestrictionOfHom G eU ι)).t.left = 𝟙 _ :=
+    congrArg (fun f ↦ f.left) (G.pullback (fieldRestrictionOfHom G eU ι)).identity_target
+  rw [h, fieldRestriction_points_map_id]
 
 /-- The target map of the restricted groupoid is flat. -/
 theorem restrictionTarget_flat :
@@ -165,8 +197,18 @@ theorem sourcePullbackFst_universallyOpen :
 
 /-- The projection `R ×_{s, U} U' ⟶ U'` is surjective. -/
 theorem sourcePullbackSnd_surjective :
-    AlgebraicSpace.Surjective (pullback.snd G.s (fieldRestrictionOfHom G eU ι)).left :=
-  sorry
+    AlgebraicSpace.Surjective (pullback.snd G.s (fieldRestrictionOfHom G eU ι)).left := by
+  let j := pullback.lift (f := G.s) (g := fieldRestrictionOfHom G eU ι)
+    (fieldRestrictionOfHom G eU ι ≫ G.e) (𝟙 _) (by simp [Category.assoc, G.identity_source])
+  have h : j ≫ pullback.snd G.s (fieldRestrictionOfHom G eU ι) = 𝟙 _ := by
+    exact Limits.pullback.lift_snd _ _ _
+  constructor
+  intro x
+  refine ⟨Points.map j.left x, ?_⟩
+  rw [← fieldRestriction_points_map_comp]
+  have hleft : j.left ≫ (pullback.snd G.s (fieldRestrictionOfHom G eU ι)).left = 𝟙 _ :=
+    congrArg (fun f ↦ f.left) h
+  rw [hleft, fieldRestriction_points_map_id]
 
 /-- The projection `R ×_{s, U} U' ⟶ U'` is flat. -/
 theorem sourcePullbackSnd_flat :
@@ -180,8 +222,18 @@ theorem sourcePullbackSnd_universallyOpen :
 
 /-- The projection `U' ×_{U, t} R ⟶ U'` is surjective. -/
 theorem targetPullbackFst_surjective :
-    AlgebraicSpace.Surjective (pullback.fst (fieldRestrictionOfHom G eU ι) G.t).left :=
-  sorry
+    AlgebraicSpace.Surjective (pullback.fst (fieldRestrictionOfHom G eU ι) G.t).left := by
+  let j := pullback.lift (f := fieldRestrictionOfHom G eU ι) (g := G.t)
+    (𝟙 _) (fieldRestrictionOfHom G eU ι ≫ G.e) (by simp [Category.assoc, G.identity_target])
+  have h : j ≫ pullback.fst (fieldRestrictionOfHom G eU ι) G.t = 𝟙 _ := by
+    exact Limits.pullback.lift_fst _ _ _
+  constructor
+  intro x
+  refine ⟨Points.map j.left x, ?_⟩
+  rw [← fieldRestriction_points_map_comp]
+  have hleft : j.left ≫ (pullback.fst (fieldRestrictionOfHom G eU ι) G.t).left = 𝟙 _ :=
+    congrArg (fun f ↦ f.left) h
+  rw [hleft, fieldRestriction_points_map_id]
 
 /-- The projection `U' ×_{U, t} R ⟶ U'` is flat. -/
 theorem targetPullbackFst_flat :
@@ -211,7 +263,23 @@ theorem targetPullbackSnd_universallyOpen :
 /-- The field-extension morphism `U' ⟶ U` is surjective. -/
 theorem fieldRestriction_surjective :
     AlgebraicSpace.Surjective (fieldRestrictionOfHom G eU ι).left :=
-  sorry
+  by
+    constructor
+    intro x
+    have hsub : ∀ a b : Points G.U.left, a = b := by
+      intro a b
+      calc
+        a = Points.map eU.inv (Points.map eU.hom a) := by
+          rw [← fieldRestriction_points_map_comp, eU.hom_inv_id, fieldRestriction_points_map_id]
+        _ = Points.map eU.inv (Points.map eU.hom b) := by
+          apply congrArg (Points.map eU.inv)
+          exact fieldRestriction_ofOver_points_subsingleton _ _
+        _ = b := by
+          rw [← fieldRestriction_points_map_comp, eU.hom_inv_id, fieldRestriction_points_map_id]
+    let τ' := Spec.map (CommRingCat.ofHom ι) ≫ σ
+    let y : Points (fieldRestrictionOfHomOver G eU ι).left :=
+      Points.mk (FieldValuedPoint.of k' τ' (𝟙 _))
+    exact ⟨y, hsub _ x⟩
 
 /-- The field-extension morphism `U' ⟶ U` is flat. -/
 theorem fieldRestriction_flat :
@@ -233,8 +301,14 @@ variable {k : Type u} [Field k] {σ : Spec (.of k) ⟶ S}
 /-- The source map of a groupoid in algebraic spaces on a field is surjective. -/
 theorem source_surjective_of_field
     (eU : G.U.left ≅ AlgebraicSpace.ofOver (Over.mk σ)) :
-    AlgebraicSpace.Surjective G.s.left :=
-  sorry
+    AlgebraicSpace.Surjective G.s.left := by
+  constructor
+  intro x
+  refine ⟨Points.map (G.e.left) x, ?_⟩
+  rw [← fieldRestriction_points_map_comp]
+  have h : G.e.left ≫ G.s.left = 𝟙 _ :=
+    congrArg (fun f ↦ f.left) G.identity_source
+  rw [h, fieldRestriction_points_map_id]
 
 /-- The source map of a groupoid in algebraic spaces on a field is flat. -/
 theorem source_flat_of_field
@@ -251,8 +325,14 @@ theorem source_universallyOpen_of_field
 /-- The target map of a groupoid in algebraic spaces on a field is surjective. -/
 theorem target_surjective_of_field
     (eU : G.U.left ≅ AlgebraicSpace.ofOver (Over.mk σ)) :
-    AlgebraicSpace.Surjective G.t.left :=
-  sorry
+    AlgebraicSpace.Surjective G.t.left := by
+  constructor
+  intro x
+  refine ⟨Points.map (G.e.left) x, ?_⟩
+  rw [← fieldRestriction_points_map_comp]
+  have h : G.e.left ≫ G.t.left = 𝟙 _ :=
+    congrArg (fun f ↦ f.left) G.identity_target
+  rw [h, fieldRestriction_points_map_id]
 
 /-- The target map of a groupoid in algebraic spaces on a field is flat. -/
 theorem target_flat_of_field
@@ -276,8 +356,26 @@ variable (eU : G.U.left ≅ AlgebraicSpace.ofOver (Over.mk σ)) (ι : k →+* k'
 
 /-- The arrow component of the restriction morphism is surjective. -/
 theorem pullbackHom_arrow_surjective :
-    AlgebraicSpace.Surjective (G.pullbackHom (fieldRestrictionOfHom G eU ι)).arrow.left :=
-  sorry
+    AlgebraicSpace.Surjective (G.pullbackHom (fieldRestrictionOfHom G eU ι)).arrow.left := by
+  have h : (G.pullbackHom (fieldRestrictionOfHom G eU ι)).arrow.left =
+      (pullbackToSourceSquare G (fieldRestrictionOfHom G eU ι)).left ≫
+        (pullback.fst G.s (fieldRestrictionOfHom G eU ι)).left := by
+    change (pullbackArrow G (fieldRestrictionOfHom G eU ι)).left = _
+    have hh : pullbackToSourceSquare G (fieldRestrictionOfHom G eU ι) ≫
+        pullback.fst G.s (fieldRestrictionOfHom G eU ι) =
+        pullbackArrow G (fieldRestrictionOfHom G eU ι) := by
+      exact Limits.pullback.lift_fst _ _ _
+    exact (congrArg (fun f ↦ f.left) hh).symm
+  rw [h]
+  constructor
+  intro x
+  obtain ⟨y, hy⟩ := (sourcePullbackFst_surjective G eU ι).map_surjective x
+  obtain ⟨z, hz⟩ := (pullbackToSourceSquare_surjective G eU ι).map_surjective y
+  refine ⟨z, ?_⟩
+  exact (fieldRestriction_points_map_comp
+    (X := (G.toPreRelation.pullback (fieldRestrictionOfHom G eU ι)).left.left)
+    (Y := (Limits.pullback G.s (fieldRestrictionOfHom G eU ι)).left)
+    (Z := G.R.left) _ _ z).trans (by rw [hz, hy])
 
 /-- The arrow component of the restriction morphism is flat. -/
 theorem pullbackHom_arrow_flat :

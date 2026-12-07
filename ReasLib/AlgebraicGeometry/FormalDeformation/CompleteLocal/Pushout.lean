@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Tower
@@ -78,7 +72,9 @@ instance instCommRing_pushoutTensor {R S1 S2 : CompleteLocalAlgCat Λ k}
 theorem pushoutScalarComm {R S : CompleteLocalAlgCat Λ k} (f : R ⟶ S) :
     -- Local instance justification (noncanonical choice): The R-algebra action on S is induced by the specified morphism f.
     letI := algebraOfHom f
-    SMulCommClass R.carrier Λ S.carrier := sorry
+    SMulCommClass R.carrier Λ S.carrier := by
+  letI := algebraOfHom f
+  infer_instance
 
 /-- The uncompleted pushout tensor is a `Λ`-algebra via the left factor. -/
 instance instAlgebra_pushoutTensor {R S1 S2 : CompleteLocalAlgCat Λ k}
@@ -124,7 +120,20 @@ def pushoutIncludeLeft {R S1 S2 : CompleteLocalAlgCat Λ k} (f : R ⟶ S1) (g : 
 theorem pushoutIncludeRight_commutes {R S1 S2 : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) (scalar : Λ) :
     pushoutIncludeRightRingHom f g (algebraMap Λ S2.carrier scalar) =
-      algebraMap Λ (pushoutTensor f g) scalar := sorry
+      algebraMap Λ (pushoutTensor f g) scalar := by
+  letI := algebraOfHom f
+  letI := algebraOfHom g
+  letI : Algebra R.carrier k := (residueFieldHom R).toRingHom.toAlgebra
+  letI : SMulCommClass R.carrier Λ S1.carrier := pushoutScalarComm f
+  change (1 : S1.carrier) ⊗ₜ[R.carrier] algebraMap Λ S2.carrier scalar =
+    algebraMap Λ S1.carrier scalar ⊗ₜ[R.carrier] 1
+  rw [← g.hom.commutes scalar, ← f.hom.commutes scalar]
+  change (1 : S1.carrier) ⊗ₜ[R.carrier] algebraMap R.carrier S2.carrier
+      (algebraMap Λ R.carrier scalar) =
+    algebraMap R.carrier S1.carrier (algebraMap Λ R.carrier scalar) ⊗ₜ[R.carrier] 1
+  exact (Algebra.TensorProduct.tmul_one_eq_one_tmul
+    (R := R.carrier) (A := S1.carrier) (B := S2.carrier)
+    (algebraMap Λ R.carrier scalar)).symm
 
 /-- Canonical `Λ`-algebra map `S2.carrier →ₐ[Λ] pushoutTensor f g`. -/
 def pushoutIncludeRight {R S1 S2 : CompleteLocalAlgCat Λ k} (f : R ⟶ S1) (g : R ⟶ S2) :
@@ -141,6 +150,62 @@ theorem pushoutIncludeRight_toRingHom {R S1 S2 : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) :
     (pushoutIncludeRight f g).toRingHom = pushoutIncludeRightRingHom f g := rfl
 
+/-- The tensor mediator as a ring map, for an explicitly specified action of `R` on
+an arbitrary commutative target ring. No compatibility with `Λ` is needed here. -/
+def pushoutTensorRingHom {R S1 S2 : CompleteLocalAlgCat Λ k} {A : Type u} [CommRing A]
+    (f : R ⟶ S1) (g : R ⟶ S2) (base : R.carrier →+* A)
+    (left : S1.carrier →+* A) (right : S2.carrier →+* A)
+    (hleft : ∀ r, left (f.hom r) = base r)
+    (hright : ∀ r, right (g.hom r) = base r) : pushoutTensor f g →+* A :=
+  letI := algebraOfHom f
+  letI := algebraOfHom g
+  -- The target action is the specified base map, not an ambient algebra structure.
+  letI := base.toAlgebra
+  (productMap
+    ({ left with commutes' := hleft } : S1.carrier →ₐ[R.carrier] A)
+    ({ right with commutes' := hright } : S2.carrier →ₐ[R.carrier] A)).toRingHom
+
+/-- The ring mediator recovers the left input on the left tensor inclusion. -/
+theorem pushoutTensorRingHom_comp_includeLeft
+    {R S1 S2 : CompleteLocalAlgCat Λ k} {A : Type u} [CommRing A]
+    (f : R ⟶ S1) (g : R ⟶ S2) (base : R.carrier →+* A)
+    (left : S1.carrier →+* A) (right : S2.carrier →+* A)
+    (hleft : ∀ r, left (f.hom r) = base r)
+    (hright : ∀ r, right (g.hom r) = base r) :
+    (pushoutTensorRingHom f g base left right hleft hright).comp
+      (pushoutIncludeLeftRingHom f g) = left := by
+  ext x
+  change left x * right 1 = left x
+  rw [map_one, mul_one]
+
+/-- The ring mediator recovers the right input on the right tensor inclusion. -/
+theorem pushoutTensorRingHom_comp_includeRight
+    {R S1 S2 : CompleteLocalAlgCat Λ k} {A : Type u} [CommRing A]
+    (f : R ⟶ S1) (g : R ⟶ S2) (base : R.carrier →+* A)
+    (left : S1.carrier →+* A) (right : S2.carrier →+* A)
+    (hleft : ∀ r, left (f.hom r) = base r)
+    (hright : ∀ r, right (g.hom r) = base r) :
+    (pushoutTensorRingHom f g base left right hleft hright).comp
+      (pushoutIncludeRightRingHom f g) = right := by
+  ext x
+  change left 1 * right x = right x
+  rw [map_one, one_mul]
+
+/-- Compatibility with `Λ` follows from the left input being a `Λ`-algebra map. -/
+theorem pushoutTensorRingHom_commutes
+    {R S1 S2 : CompleteLocalAlgCat Λ k} {A : Type u} [CommRing A] [Algebra Λ A]
+    (f : R ⟶ S1) (g : R ⟶ S2) (base : R.carrier →+* A)
+    (left : S1.carrier →ₐ[Λ] A) (right : S2.carrier →+* A)
+    (hleft : ∀ r, left (f.hom r) = base r)
+    (hright : ∀ r, right (g.hom r) = base r) (scalar : Λ) :
+    pushoutTensorRingHom f g base left.toRingHom right hleft hright
+      (algebraMap Λ (pushoutTensor f g) scalar) = algebraMap Λ A scalar := by
+  rw [← (pushoutIncludeLeft f g).commutes scalar]
+  change ((pushoutTensorRingHom f g base left.toRingHom right hleft hright).comp
+    (pushoutIncludeLeftRingHom f g)) (algebraMap Λ S1.carrier scalar) = _
+  rw [pushoutTensorRingHom_comp_includeLeft]
+  exact left.commutes scalar
+
 /-- The distinguished ideal `m = m_S1 ⊗ S2 + S1 ⊗ m_S2` of the uncompleted pushout tensor. -/
 def pushoutAdicIdeal {R S1 S2 : CompleteLocalAlgCat Λ k} (f : R ⟶ S1) (g : R ⟶ S2) :
     Ideal (pushoutTensor f g) :=
@@ -156,55 +221,65 @@ theorem pushoutAdicIdeal_eq {R S1 S2 : CompleteLocalAlgCat Λ k} (f : R ⟶ S1) 
 /-- The left span map intertwines the canonical residue maps. -/
 theorem pushoutResidueLeft_commutes {R S1 : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (scalar : R.carrier) :
-    residueFieldHom S1 (f.hom scalar) = residueFieldHom R scalar := sorry
+    residueFieldHom S1 (f.hom scalar) = residueFieldHom R scalar := by
+  change residueIsoHom S1 (residue S1.carrier (f.hom scalar)) =
+    residueIsoHom R (residue R.carrier scalar)
+  have h := DFunLike.congr_fun f.residue_compat (residue R.carrier scalar)
+  change residueIsoHom S1 (residueMap f.hom f.isLocalHom (residue R.carrier scalar)) =
+    residueIsoHom R (residue R.carrier scalar) at h
+  letI : IsLocalHom f.hom := f.isLocalHom
+  simpa only [residueMap, IsLocalRing.ResidueField.mapAlgHom_residue] using h
 
 /-- The right span map intertwines the canonical residue maps. -/
 theorem pushoutResidueRight_commutes {R S2 : CompleteLocalAlgCat Λ k}
     (g : R ⟶ S2) (scalar : R.carrier) :
-    residueFieldHom S2 (g.hom scalar) = residueFieldHom R scalar := sorry
+    residueFieldHom S2 (g.hom scalar) = residueFieldHom R scalar := by
+  change residueIsoHom S2 (residue S2.carrier (g.hom scalar)) =
+    residueIsoHom R (residue R.carrier scalar)
+  have h := DFunLike.congr_fun g.residue_compat (residue R.carrier scalar)
+  change residueIsoHom S2 (residueMap g.hom g.isLocalHom (residue R.carrier scalar)) =
+    residueIsoHom R (residue R.carrier scalar) at h
+  letI : IsLocalHom g.hom := g.isLocalHom
+  simpa only [residueMap, IsLocalRing.ResidueField.mapAlgHom_residue] using h
+
+/-- The residue mediator before imposing compatibility with `Λ`. -/
+def pushoutResidueRingHom {R S1 S2 : CompleteLocalAlgCat Λ k}
+    (f : R ⟶ S1) (g : R ⟶ S2) : pushoutTensor f g →+* k :=
+  pushoutTensorRingHom f g (residueFieldHom R).toRingHom
+    (residueFieldHom S1).toRingHom (residueFieldHom S2).toRingHom
+    (pushoutResidueLeft_commutes f) (pushoutResidueRight_commutes g)
 
 /-- The tensor product of the residue maps preserves the base algebra map. -/
 theorem pushoutResidueBase_commutes {R S1 S2 : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) :
-    -- Local instance justification (noncanonical choice): The R-algebra action on S1 is induced by f.
-    letI := algebraOfHom f
-    -- Local instance justification (noncanonical choice): The R-algebra action on S2 is induced by g.
-    letI := algebraOfHom g
-    -- Local instance justification (noncanonical choice): The R-algebra action on k is the specified residue map of R.
-    letI := algebraOfResidueFieldHom R
-    let left : S1.carrier →ₐ[R.carrier] k :=
-      { (residueFieldHom S1).toRingHom with commutes' := pushoutResidueLeft_commutes f }
-    let right : S2.carrier →ₐ[R.carrier] k :=
-      { (residueFieldHom S2).toRingHom with commutes' := pushoutResidueRight_commutes g }
-    ∀ scalar : Λ, (productMap left right).toRingHom
-      (algebraMap Λ (pushoutTensor f g) scalar) = algebraMap Λ k scalar := sorry
+    ∀ scalar : Λ, pushoutResidueRingHom f g
+      (algebraMap Λ (pushoutTensor f g) scalar) = algebraMap Λ k scalar :=
+  pushoutTensorRingHom_commutes f g (residueFieldHom R).toRingHom
+    (residueFieldHom S1) (residueFieldHom S2).toRingHom
+    (pushoutResidueLeft_commutes f) (pushoutResidueRight_commutes g)
 
 /-- The canonical `Λ`-algebra map `C →ₐ[Λ] k` induced by the two residue identifications. -/
 def pushoutResidueFieldHom {R S1 S2 : CompleteLocalAlgCat Λ k} (f : R ⟶ S1) (g : R ⟶ S2) :
     pushoutTensor f g →ₐ[Λ] k :=
-  -- Local instance justification (noncanonical choice): Algebra of S1 over R.carrier is that of f, not a unique ambient Algebra on the carriers.
-  letI := algebraOfHom f
-  -- Local instance justification (noncanonical choice): Algebra of S2 over R.carrier is that of g, not a unique ambient Algebra on the carriers.
-  letI := algebraOfHom g
-  -- Local instance justification (noncanonical choice): Algebra of k over R.carrier is that of residueFieldHom, not a unique ambient Algebra on the carriers.
-  letI := algebraOfResidueFieldHom R
-  let left : S1.carrier →ₐ[R.carrier] k :=
-    { (residueFieldHom S1).toRingHom with commutes' := pushoutResidueLeft_commutes f }
-  let right : S2.carrier →ₐ[R.carrier] k :=
-    { (residueFieldHom S2).toRingHom with commutes' := pushoutResidueRight_commutes g }
-  { (productMap left right).toRingHom with commutes' := pushoutResidueBase_commutes f g }
+  { pushoutResidueRingHom f g with commutes' := pushoutResidueBase_commutes f g }
 
 /-- `pushoutResidueFieldHom` recovers the first residue map on the left inclusion. -/
 theorem pushoutResidueFieldHom_comp_includeLeft {R S1 S2 : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) :
     (pushoutResidueFieldHom f g).toRingHom.comp (pushoutIncludeLeftRingHom f g) =
-      (residueFieldHom S1).toRingHom := sorry
+      (residueFieldHom S1).toRingHom :=
+  pushoutTensorRingHom_comp_includeLeft f g (residueFieldHom R).toRingHom
+    (residueFieldHom S1).toRingHom (residueFieldHom S2).toRingHom
+    (pushoutResidueLeft_commutes f) (pushoutResidueRight_commutes g)
 
 /-- `pushoutResidueFieldHom` recovers the second residue map on the right inclusion. -/
 theorem pushoutResidueFieldHom_comp_includeRight {R S1 S2 : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) :
     (pushoutResidueFieldHom f g).toRingHom.comp (pushoutIncludeRightRingHom f g) =
-      (residueFieldHom S2).toRingHom := sorry
+      (residueFieldHom S2).toRingHom :=
+  pushoutTensorRingHom_comp_includeRight f g (residueFieldHom R).toRingHom
+    (residueFieldHom S1).toRingHom (residueFieldHom S2).toRingHom
+    (pushoutResidueLeft_commutes f) (pushoutResidueRight_commutes g)
 
 /-- A right inverse obtained by lifting the given residue class in `S1` and including it
 in the tensor. `Quotient.out` selects a representative of this existing quotient class. -/
@@ -232,7 +307,9 @@ theorem pushoutAdicIdeal_eq_ker {R S1 S2 : CompleteLocalAlgCat Λ k} (f : R ⟶ 
 
 /-- The source ideal `m` is maximal. -/
 theorem pushoutAdicIdeal_isMaximal {R S1 S2 : CompleteLocalAlgCat Λ k}
-    (f : R ⟶ S1) (g : R ⟶ S2) : (pushoutAdicIdeal f g).IsMaximal := sorry
+    (f : R ⟶ S1) (g : R ⟶ S2) : (pushoutAdicIdeal f g).IsMaximal := by
+  rw [pushoutAdicIdeal_eq_ker f g]
+  exact RingHom.ker_isMaximal_of_surjective _ (pushoutResidueFieldHom_surjective f g)
 
 /-- The source ideal `m` is maximal. -/
 instance inst_pushoutAdicIdeal_isMaximal {R S1 S2 : CompleteLocalAlgCat Λ k}
@@ -241,17 +318,42 @@ instance inst_pushoutAdicIdeal_isMaximal {R S1 S2 : CompleteLocalAlgCat Λ k}
 
 /-- The source ideal `m` is finitely generated. -/
 theorem pushoutAdicIdeal_fg {R S1 S2 : CompleteLocalAlgCat Λ k} (f : R ⟶ S1) (g : R ⟶ S2) :
-    (pushoutAdicIdeal f g).FG := sorry
+    (pushoutAdicIdeal f g).FG := by
+  rw [pushoutAdicIdeal_eq f g]
+  exact Submodule.FG.sup
+    ((S1.maximalIdeal.fg_of_isNoetherianRing).map _)
+    ((S2.maximalIdeal.fg_of_isNoetherianRing).map _)
 
 /-- The completed pushout tensor is a local ring. -/
 instance inst_pushoutAdicCompletion_isLocalRing {R S1 S2 : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) :
-    IsLocalRing (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g)) := sorry
+    IsLocalRing (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g)) := by
+  letI : (pushoutAdicIdeal f g).IsMaximal := pushoutAdicIdeal_isMaximal f g
+  letI : IsAdicComplete ((pushoutAdicIdeal f g).map
+      (algebraMap (pushoutTensor f g)
+        (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g))))
+      (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g)) :=
+    AdicCompletion.isAdicComplete_self _ (pushoutAdicIdeal_fg f g)
+  letI : ((pushoutAdicIdeal f g).map
+      (algebraMap (pushoutTensor f g)
+        (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g)))).IsMaximal :=
+    AdicCompletion.isMaximal_map_of_le _ _ le_rfl (pushoutAdicIdeal_fg f g)
+  exact isLocalRing_of_isAdicComplete_maximal
+    ((pushoutAdicIdeal f g).map
+      (algebraMap (pushoutTensor f g)
+        (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g))))
 
 /-- The completion of the tensor at the sum of the extended maximal ideals is Noetherian. -/
 instance inst_pushoutAdicCompletion_isNoetherianRing {R S1 S2 : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) :
-    IsNoetherianRing (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g)) := sorry
+    IsNoetherianRing (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g)) := by
+  letI : IsNoetherianRing
+      (pushoutTensor f g ⧸ pushoutAdicIdeal f g) := by
+    apply isNoetherianRing_of_ringEquiv k
+    exact ((Ideal.quotientEquivAlgOfEq Λ (pushoutAdicIdeal_eq_ker f g)).trans
+      (Ideal.quotientKerAlgEquivOfRightInverse
+        (pushoutResidueFieldHom_rightInverse f g))).symm.toRingEquiv
+  exact AdicCompletion.isNoetherianRing (pushoutAdicIdeal f g) (pushoutAdicIdeal_fg f g)
 
 /-- The completed pushout tensor is a complete local ring. -/
 instance inst_pushoutAdicCompletion_isCompleteLocalRing {R S1 S2 : CompleteLocalAlgCat Λ k}
@@ -262,7 +364,8 @@ instance inst_pushoutAdicCompletion_isCompleteLocalRing {R S1 S2 : CompleteLocal
 instance inst_pushoutAdicCompletion_isScalarTower {R S1 S2 : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) :
     IsScalarTower Λ (pushoutTensor f g)
-      (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g)) := sorry
+      (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g)) := by
+  infer_instance
 
 /-- The maximal ideal of the completed pushout tensor is the extension of `pushoutAdicIdeal`. -/
 theorem pushoutAdicCompletion_maximalIdeal_eq {R S1 S2 : CompleteLocalAlgCat Λ k}
@@ -270,7 +373,12 @@ theorem pushoutAdicCompletion_maximalIdeal_eq {R S1 S2 : CompleteLocalAlgCat Λ 
     IsLocalRing.maximalIdeal (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g)) =
       (pushoutAdicIdeal f g).map
         (algebraMap (pushoutTensor f g)
-          (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g))) := sorry
+          (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g))) := by
+  letI : IsLocalRing
+      (AdicCompletion (pushoutAdicIdeal f g) (pushoutTensor f g)) :=
+    inst_pushoutAdicCompletion_isLocalRing f g
+  exact (IsLocalRing.eq_maximalIdeal
+    (AdicCompletion.isMaximal_map_of_le _ _ le_rfl (pushoutAdicIdeal_fg f g))).symm
 
 /-- Residue identification of the completed pushout tensor with `k`. -/
 def pushoutAdicCompletionResidueFieldIso {R S1 S2 : CompleteLocalAlgCat Λ k}
@@ -368,55 +476,48 @@ theorem pushoutInr_hom {R S1 S2 : CompleteLocalAlgCat Λ k} (f : R ⟶ S1) (g : 
 theorem pushout_condition {R S1 S2 : CompleteLocalAlgCat Λ k} (f : R ⟶ S1) (g : R ⟶ S2) :
     f ≫ pushoutInl f g = g ≫ pushoutInr f g := sorry
 
+/-- The uncompleted mediator as a ring map, with the target action induced by `f ≫ h1`. -/
+def pushoutLiftRingHom {R S1 S2 T : CompleteLocalAlgCat Λ k}
+    (f : R ⟶ S1) (g : R ⟶ S2) (h1 : S1 ⟶ T) (h2 : S2 ⟶ T)
+    (hcomm : f ≫ h1 = g ≫ h2) : pushoutTensor f g →+* T.carrier :=
+  pushoutTensorRingHom f g (f ≫ h1).hom.toRingHom h1.hom.toRingHom h2.hom.toRingHom
+    (fun _ ↦ rfl) (fun r ↦ congrArg (fun φ : R ⟶ T => φ.hom r) hcomm.symm)
+
 /-- The tensor map of a commuting pair of morphisms preserves base scalars. -/
 theorem pushoutLift_commutes {R S1 S2 T : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) (h1 : S1 ⟶ T) (h2 : S2 ⟶ T)
     (hcomm : f ≫ h1 = g ≫ h2) :
-  -- Local instance justification (noncanonical choice): Algebra of S1 over R.carrier is that of f, not a unique ambient Algebra on the carriers.
-  letI := algebraOfHom f
-  -- Local instance justification (noncanonical choice): Algebra of S2 over R.carrier is that of g, not a unique ambient Algebra on the carriers.
-  letI := algebraOfHom g
-  -- Local instance justification (noncanonical choice): Algebra of T over R.carrier is that of f ≫ h1, not a unique ambient Algebra on the carriers.
-  letI := algebraOfHom (f ≫ h1)
-  let left : S1.carrier →ₐ[R.carrier] T.carrier :=
-    { h1.hom.toRingHom with commutes' := fun _ ↦ rfl }
-  let right : S2.carrier →ₐ[R.carrier] T.carrier :=
-    { h2.hom.toRingHom with
-      commutes' := fun r ↦ congrArg (fun φ : R ⟶ T => φ.hom r) hcomm.symm }
-  ∀ scalar : Λ, (productMap left right).toRingHom
-    (algebraMap Λ (pushoutTensor f g) scalar) = algebraMap Λ T.carrier scalar := sorry
-
+    ∀ scalar : Λ, pushoutLiftRingHom f g h1 h2 hcomm
+      (algebraMap Λ (pushoutTensor f g) scalar) = algebraMap Λ T.carrier scalar :=
+  pushoutTensorRingHom_commutes f g (f ≫ h1).hom.toRingHom h1.hom h2.hom.toRingHom
+    (fun _ ↦ rfl) (fun r ↦ congrArg (fun φ : R ⟶ T => φ.hom r) hcomm.symm)
 
 /-- The uncompleted mediating map `C →ₐ[Λ] T.carrier` induced by a commuting square. -/
 def pushoutLift {R S1 S2 T : CompleteLocalAlgCat Λ k} (f : R ⟶ S1) (g : R ⟶ S2)
     (h1 : S1 ⟶ T) (h2 : S2 ⟶ T) (hcomm : f ≫ h1 = g ≫ h2) :
     pushoutTensor f g →ₐ[Λ] T.carrier :=
-  -- Local instance justification (noncanonical choice): Algebra of S1 over R.carrier is that of f, not a unique ambient Algebra on the carriers.
-  letI := algebraOfHom f
-  -- Local instance justification (noncanonical choice): Algebra of S2 over R.carrier is that of g, not a unique ambient Algebra on the carriers.
-  letI := algebraOfHom g
-  -- Local instance justification (noncanonical choice): Algebra of T over R.carrier is that of f ≫ h1, not a unique ambient Algebra on the carriers.
-  letI := algebraOfHom (f ≫ h1)
-  let left : S1.carrier →ₐ[R.carrier] T.carrier :=
-    { h1.hom.toRingHom with commutes' := fun _ ↦ rfl }
-  let right : S2.carrier →ₐ[R.carrier] T.carrier :=
-    { h2.hom.toRingHom with
-      commutes' := fun r ↦ congrArg (fun φ : R ⟶ T => φ.hom r) hcomm.symm }
-  { (productMap left right).toRingHom with commutes' := pushoutLift_commutes f g h1 h2 hcomm }
+  { pushoutLiftRingHom f g h1 h2 hcomm with
+    commutes' := pushoutLift_commutes f g h1 h2 hcomm }
 
 /-- `pushoutLift` recovers the first factor map on the left inclusion. -/
 theorem pushoutLift_comp_includeLeft {R S1 S2 T : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) (h1 : S1 ⟶ T) (h2 : S2 ⟶ T)
     (hcomm : f ≫ h1 = g ≫ h2) :
     (pushoutLift f g h1 h2 hcomm).toRingHom.comp (pushoutIncludeLeftRingHom f g) =
-      h1.hom.toRingHom := sorry
+      h1.hom.toRingHom :=
+  pushoutTensorRingHom_comp_includeLeft f g (f ≫ h1).hom.toRingHom
+    h1.hom.toRingHom h2.hom.toRingHom (fun _ ↦ rfl)
+    (fun r ↦ congrArg (fun φ : R ⟶ T => φ.hom r) hcomm.symm)
 
 /-- `pushoutLift` recovers the second factor map on the right inclusion. -/
 theorem pushoutLift_comp_includeRight {R S1 S2 T : CompleteLocalAlgCat Λ k}
     (f : R ⟶ S1) (g : R ⟶ S2) (h1 : S1 ⟶ T) (h2 : S2 ⟶ T)
     (hcomm : f ≫ h1 = g ≫ h2) :
     (pushoutLift f g h1 h2 hcomm).toRingHom.comp (pushoutIncludeRightRingHom f g) =
-      h2.hom.toRingHom := sorry
+      h2.hom.toRingHom :=
+  pushoutTensorRingHom_comp_includeRight f g (f ≫ h1).hom.toRingHom
+    h1.hom.toRingHom h2.hom.toRingHom (fun _ ↦ rfl)
+    (fun r ↦ congrArg (fun φ : R ⟶ T => φ.hom r) hcomm.symm)
 
 /-- Powers of `pushoutAdicIdeal` land in powers of the target maximal ideal. -/
 theorem pushoutLift_pow_eq_zero {R S1 S2 T : CompleteLocalAlgCat Λ k}
@@ -473,7 +574,10 @@ theorem pushoutDescHom_comp_eval {R S1 S2 T : CompleteLocalAlgCat Λ k}
     (hcomm : f ≫ h1 = g ≫ h2) (n : ℕ) :
     (Ideal.Quotient.mkₐ Λ (T.maximalIdeal ^ n)).comp
         (pushoutDescHom f g h1 h2 hcomm) =
-      pushoutDescHomFamily f g h1 h2 hcomm n := sorry
+      pushoutDescHomFamily f g h1 h2 hcomm n := by
+  ext x
+  simp [pushoutDescHom, pushoutDescHomFamily,
+    AdicCompletion.evalₐ_liftAlgHom]
 
 /-- The mediating algebra map from the completed tensor is local. -/
 theorem pushoutDesc_isLocalHom {R S1 S2 T : CompleteLocalAlgCat Λ k}

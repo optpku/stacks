@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.NaiveCotangent.ExtPresentation
@@ -67,9 +61,10 @@ def differencePresented (S₁ S₂ : Solution π hπ fSharp G c) :
     { epi := Difference.conormalComparison_epi S₁ S₂
       assignment := Difference.assignment_locallySurjective S₁ S₂
       evaluation := Difference.evaluation_locallySurjective S₁ S₂
-      quasiIso := @Presentation.toCanonicalMap_quasiIso _ _ _ _ _ _ _ _ _ _
-        (Difference.generators S₁ S₂) (Difference.assignment S₁ S₂)
-        (Difference.evaluation_locallySurjective S₁ S₂) }
+      quasiIso := by
+        letI := Difference.evaluation_locallySurjective S₁ S₂
+        exact Presentation.toCanonicalMap_quasiIso
+          (Difference.generators S₁ S₂) (Difference.assignment S₁ S₂) }
 
 /-- The difference is exactly the canonical common-presentation obstruction. -/
 theorem differencePresented_eq (S₁ S₂ : Solution π hπ fSharp G c) :
@@ -77,8 +72,9 @@ theorem differencePresented_eq (S₁ S₂ : Solution π hπ fSharp G c) :
     { epi := Difference.conormalComparison_epi S₁ S₂
       assignment := Difference.assignment_locallySurjective S₁ S₂
       evaluation := Difference.evaluation_locallySurjective S₁ S₂
-      quasiIso := @Presentation.toCanonicalMap_quasiIso _ _ _ _ _ _ _ _ _ _
-        (Difference.generators S₁ S₂) (Difference.assignment S₁ S₂)
-        (Difference.evaluation_locallySurjective S₁ S₂) } := rfl
+      quasiIso := by
+        letI := Difference.evaluation_locallySurjective S₁ S₂
+        exact Presentation.toCanonicalMap_quasiIso
+          (Difference.generators S₁ S₂) (Difference.assignment S₁ S₂) } := rfl
 
 end SheafOfModules.RingedSite.FirstOrderThickening.Solution

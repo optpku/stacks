@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Simplicial.RingedMorphism
@@ -67,6 +61,7 @@ Canonical shared mathematical interface. -/
 #check (CategoryTheory.Grothendieck.RingedMorphism.toToposHom_structureMap f :
     (toToposHom f).structureMap = f.structureMap)
 
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ n, HasSheafify (J n).toGrothendieck (Type w)]
 variable [∀ n, (J n).toGrothendieck.HasSheafCompose (CategoryTheory.forget RingCat.{w})]

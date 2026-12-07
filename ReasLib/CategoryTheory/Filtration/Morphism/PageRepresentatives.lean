@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
@@ -30,10 +24,10 @@ noncomputable section
 universe u v
 
 namespace CategoryTheory
-namespace FilteredObject.Hom
+namespace DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable {X Y : FilteredObject C}
+variable {X Y : DecreasingFilteredObject C}
 
 /-- The page-`r` cycle representative of a filtered morphism `f : X ⟶ Y` at filtration index
 `p`: `(X.filtration.stage p ⊓ (Subobject.pullback f.hom).obj
@@ -68,7 +62,7 @@ def imageRepresentative (f : X ⟶ Y) (p : ℤ) : Subobject Y.obj :=
 
 namespace Page
 
-variable {X0 X1 X2 X3 Y0 Y1 Y2 Y3 Z0 Z1 Z2 : FilteredObject C}
+variable {X0 X1 X2 X3 Y0 Y1 Y2 Y3 Z0 Z1 Z2 : DecreasingFilteredObject C}
 
 /-- The strict part of the page-`r` cycle representative of `f`, before adjoining the
 filtration-negligible summand in degree `p + 1`. -/
@@ -435,6 +429,6 @@ end Representative
 
 end BoundaryLimitRepresentatives
 
-end FilteredObject.Hom
+end DecreasingFilteredObject.Hom
 
 end CategoryTheory

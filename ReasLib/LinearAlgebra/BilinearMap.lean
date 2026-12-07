@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
@@ -35,7 +29,6 @@ variable [AddCommMonoid N] [Module R N]
 variable [AddCommMonoid P] [Module R P]
 
 /-- Scalar extension of a heterogeneous bilinear map. -/
-@[stacks 00DV "scalar extension of a bilinear map"]
 def baseChange₂ (f : M →ₗ[R] N →ₗ[R] P) :
     (S ⊗[R] M) →ₗ[S] (S ⊗[R] N) →ₗ[S] (S ⊗[R] P) :=
   TensorProduct.AlgebraTensorModule.lift <|

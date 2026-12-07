@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.PullbackCoherence
@@ -102,7 +96,18 @@ private theorem toGroupoid_laws {F F' : QCoh (SmallQuotient.quotientStack G)} (f
     let m := (restrict (Bicategory.Equivalence.id G.U.left.toGroupoids)).map
       ((pullback (SmallQuotient.atlas G)).map f)
     (AlgebraicSpace.QCoh.pullback G.t.left).map m ≫ action G F' =
-      action G F ≫ (AlgebraicSpace.QCoh.pullback G.s.left).map m := sorry
+      action G F ≫ (AlgebraicSpace.QCoh.pullback G.s.left).map m := by
+  let a := (pullback_comp (AlgebraicSpace.toGroupoids.map G.t.left)
+      (SmallQuotient.atlas G)).inv ≫
+    pullbackMap (SmallQuotient.sourceTargetIso G).hom ≫
+    (pullback_comp (AlgebraicSpace.toGroupoids.map G.s.left)
+      (SmallQuotient.atlas G)).hom
+  let b := whiskerLeft (pullback (SmallQuotient.atlas G))
+      (restrict_atlasPullbackIso_target G).inv ≫
+    whiskerRight a (restrict (Bicategory.Equivalence.id G.R.left.toGroupoids)) ≫
+    whiskerLeft (pullback (SmallQuotient.atlas G))
+      (restrict_atlasPullbackIso_source G).hom
+  exact b.naturality f
 
 /-- Atlas restriction with its canonical descent action defines an equivariant module. -/
 def toGroupoid : QCoh (SmallQuotient.quotientStack G) ⥤ G.QCoh where
@@ -147,7 +152,7 @@ private def objectPoint (x : (SmallQuotient.preQuotient G).total) : (objectGroup
 /-- Object-inclusion of `objectPoint x` recovers `x`. -/
 private theorem atlasToPreQuotient_objectPoint (x : (SmallQuotient.preQuotient G).total) :
     atlasToPreQuotientObj G (objectPoint G x) = x :=
-  sorry
+  rfl
 
 /-- Underlying sheaf of quasi-coherent pullback along the object inclusion. -/
 private def pullback_fromPreQuotient_compιIso (A : G.QCoh) :
@@ -367,53 +372,22 @@ private def piStar_gamma_linear (A : G.QCoh) (y : (objectGroupoids G).totalᵒ�
       map_add' := (piStar_gamma_eval_laws G A y).1
       map_smul' := (piStar_gamma_eval_laws G A y).2 }
 
-/-- A preimage section of a fixed linear map, with zero on an empty fibre. -/
-private def inverseSection {R : Type u} [Ring R] {M N : ModuleCat.{u} R}
-    (f : M ⟶ N) (y : N) : M := by
-  classical
-  exact if h : ∃ x, f x = y then h.choose else 0
-
-private theorem inverseSection_left {R : Type u} [Ring R]
-    {M N : ModuleCat.{u} R} (f : M ⟶ N) (hf : Function.Bijective f) :
-    Function.LeftInverse (inverseSection f) f := by
-  intro x
-  dsimp [inverseSection]
-  rw [dif_pos ⟨x, rfl⟩]
-  exact hf.1 (Exists.choose_spec (⟨x, rfl⟩ : ∃ y, f y = f x))
-
-private theorem inverseSection_right {R : Type u} [Ring R]
-    {M N : ModuleCat.{u} R} (f : M ⟶ N) (hf : Function.Bijective f) :
-    Function.RightInverse (inverseSection f) f := by
-  intro y
-  dsimp [inverseSection]
-  rw [dif_pos (hf.2 y)]
-  exact Exists.choose_spec (hf.2 y)
+/-- The canonical section comparison is an isomorphism by its sectionwise
+bijectivity. -/
+private theorem piStar_gamma_linear_isIso (A : G.QCoh)
+    (y : (objectGroupoids G).totalᵒᵖ) :
+    IsIso (piStar_gamma_linear G A y) := by
+  apply (ConcreteCategory.isIso_iff_bijective _).mpr
+  exact piStar_gamma_eval_bijective G A y
 
 set_option maxHeartbeats 800000 in
 /-- The canonical comparison of scalar-transported global sections with
-inverse-image evaluation, with inverse in the fibres of its forward map. -/
+inverse-image evaluation. -/
 private def piStar_gamma_evalIso (A : G.QCoh) (y : (objectGroupoids G).totalᵒᵖ) :
     atlasGammaSectionObj G A y ≅
       atlasPiStarSectionObj G A y := by
-  let f := piStar_gamma_linear G A y
-  let M : ModuleCat.{u} ((structureSheaf (objectGroupoids G)).obj.obj y) :=
-    atlasGammaSectionObj G A y
-  let N : ModuleCat.{u} ((structureSheaf (objectGroupoids G)).obj.obj y) :=
-    atlasPiStarSectionObj G A y
-  refine { hom := f, inv := ?_, hom_inv_id := ?_, inv_hom_id := ?_ }
-  · exact @ModuleCat.ofHom _ _ N M N.isAddCommGroup N.isModule M.isAddCommGroup M.isModule
-      ((piStar_gamma_linear G A y).hom.inverse
-    (inverseSection (piStar_gamma_linear G A y))
-    (inverseSection_left (piStar_gamma_linear G A y) (piStar_gamma_eval_bijective G A y))
-    (inverseSection_right (piStar_gamma_linear G A y) (piStar_gamma_eval_bijective G A y)))
-  · apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro t
-    exact inverseSection_left (piStar_gamma_linear G A y) (piStar_gamma_eval_bijective G A y) t
-  · apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro t
-    exact inverseSection_right (piStar_gamma_linear G A y) (piStar_gamma_eval_bijective G A y) t
+  letI := piStar_gamma_linear_isIso G A y
+  exact asIso (piStar_gamma_linear G A y)
 
 /-- Evaluation of object-inclusion pullback of the Γ-sheaf identifies with
 evaluation of `π_U^* A`. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Realization.Abutment
@@ -42,9 +36,5 @@ noncomputable instance sequenceMap_isIso (m : Map H f S T) [IsIso m.filteredMap]
 @[stacks 012C "page-component isomorphism transport for realization maps with abutment"]
 noncomputable instance sequenceMap_f_isIso (m : Map H f S T) (r : ℤ) (hr : 0 ≤ r)
     (p q : ℤ) [IsIso m.filteredMap] : IsIso ((m.sequenceMap.hom r hr).f (p, q)) := sorry
-
-variable (m : Map H f S T) [IsIso m.filteredMap]
-#synth IsIso m.sequenceMap
-#synth IsIso ((m.sequenceMap.hom 1).f (0, 0))
 
 end CategoryTheory.FilteredComplex.SpectralSequence.Realization.WithAbutment.Map

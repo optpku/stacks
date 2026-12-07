@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Duality
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Tensor.InternalHom
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Perfect.Dualizable
 public import ReasLib.CategoryTheory.Monoidal.Closed.Dualizable
 public import ReasLib.CategoryTheory.Monoidal.Closed.Duality.HomotopyColimit
@@ -51,7 +46,12 @@ variable [MonoidalClosed (ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O))]
 
 namespace IsPerfect
 
-/-- Lemma 21.48.4 (1): the closed-monoidal dual of a perfect derived module sheaf is perfect. -/
+/-- Lemma 21.48.4 (1): the closed-monoidal dual of a perfect derived module sheaf is perfect.
+
+For the canonical K-flat tensor in the max-universe site presentation, the concrete owner
+`Tensor.monoidalClosed` supplies the closed structure and
+`Tensor.canonicalTargetFunctorIsoIhom` identifies its internal Hom with the actual
+K-injective sheaf-valued derived RHom. -/
 @[stacks 08JJ "(1)"]
 theorem dual
     {K : ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O)}
@@ -118,5 +118,48 @@ theorem homotopyLimit_dualTensor_of_homotopyColimit
       ((ihom Khocolim).obj E) := sorry
 
 end IsPerfect
+
+end RingedSite.Hom.ModuleDerived
+
+
+namespace RingedSite.Hom.ModuleDerived
+
+section SheafRHom
+
+open CategoryTheory.MonoidalCategory
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+variable [J.HasSheafCompose
+  (forget₂ CommRingCat.{max u v} RingCat.{max u v})]
+variable [HasWeakSheafify J AddCommGrpCat.{max u v}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{max u v}]
+variable [UnivLE.{max u v, max u v}]
+variable (O : Sheaf J CommRingCat.{max u v})
+variable [∀ U : RingedSite.ofCommRingSheaf J O,
+  HasWeakSheafify
+    ((RingedSite.ofCommRingSheaf J O).localization U).siteTopology
+      AddCommGrpCat.{max u v}]
+variable [∀ U : RingedSite.ofCommRingSheaf J O,
+  ((RingedSite.ofCommRingSheaf J O).localization U).siteTopology.WEqualsLocallyBijective
+    AddCommGrpCat.{max u v}]
+variable [KFlat.HomotopyTensorDescends O] [KFlat.TensorDescends O]
+variable [KFlat.IsLocalization O]
+
+/-- The sheaf-valued derived dual of a perfect complex is perfect. This specialization of
+`IsPerfect.dual` uses the concrete K-injective RHom owner and constructs its closed structure;
+no closed structure is required from the caller. The tensor unit is the derived structure
+sheaf for the canonical K-flat tensor. -/
+@[stacks 08JJ "(1), sheaf-valued RHom"]
+theorem IsPerfect.dual_internalHom
+    {K : SheafOfModules.RingedSite.RingedSiteDerived.max J O}
+    (hK : K.IsPerfect) :
+    (InternalHom.obj K
+      (𝟙_ (SheafOfModules.RingedSite.RingedSiteDerived.max J O))).IsPerfect := by
+  letI := Tensor.monoidalClosed O
+  have h := IsPerfect.dual O hK
+  change (MonoidalClosed.ihomOf (Tensor.monoidalClosed O) K).obj _ |>.IsPerfect at h
+  simpa only [Tensor.monoidalClosed_ihom_obj] using h
+
+end SheafRHom
 
 end RingedSite.Hom.ModuleDerived

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.KrullDimension.Basic
@@ -28,3 +22,21 @@ is quasi-coherent. -/
         ∀ F : RingedSite.ModuleCat.{u}
           (ringedSite (Spec (CommRingCat.of R))),
           F.IsQuasicoherent)
+
+/- The local interfaces apply to arbitrary small étale modules. -/
+#check @AlgebraicGeometry.Scheme.AssociatedModule.SmallEtaleQuasicoherent.sectionTensorMap
+#check @AlgebraicGeometry.Scheme.AssociatedModule.SmallEtaleQuasicoherent.over_isQuasicoherent
+#check @AlgebraicGeometry.Scheme.AssociatedModule.SmallEtaleQuasicoherent.isQuasicoherent_iff_of_coversTop
+
+/- Check the affine criterion on arbitrary modules, including both affine
+hypotheses in its expanded condition. -/
+#check
+  (AlgebraicGeometry.Scheme.AssociatedModule.SmallEtaleQuasicoherent.affineTensorCondition_iff_isQuasicoherent :
+    ∀ (S : Scheme.{u})
+      (F : SheafOfModules.{u} (Scheme.AssociatedModule.smallStructureSheaf .etale S)),
+      (∀ (U V : SmallStandardTopology.etale.site S)
+        [IsAffine ((SmallStandardTopology.etale.toOver S).obj U).left]
+        [IsAffine ((SmallStandardTopology.etale.toOver S).obj V).left]
+        (f : V ⟶ U),
+        IsIso (AlgebraicGeometry.Scheme.AssociatedModule.SmallEtaleQuasicoherent.sectionTensorMap S F f)) ↔
+      F.IsQuasicoherent)

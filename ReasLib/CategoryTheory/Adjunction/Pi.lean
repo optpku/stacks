@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Basic
@@ -50,7 +44,17 @@ noncomputable def unitApp (X : C) :
 theorem unitApp_naturality {X Y : C} (f : X ⟶ Y) :
     (𝟭 C : C ⥤ C).map f ≫ unitApp L R adj Y =
       unitApp L R adj X ≫
-        (Functor.pi' L ⋙ (Functor.pi R ⋙ Limits.Pi.functor I)).map f := sorry
+        (Functor.pi' L ⋙ (Functor.pi R ⋙ Limits.Pi.functor I)).map f := by
+  set_option backward.defeqAttrib.useBackward true in
+  set_option backward.isDefEq.respectTransparency false in
+    apply Limits.Pi.hom_ext
+    intro i
+    change (f ≫ Limits.Pi.lift (fun j ↦ (adj j).unit.app Y)) ≫ Limits.Pi.π _ i =
+      (Limits.Pi.lift (fun j ↦ (adj j).unit.app X) ≫
+        Limits.Pi.map (fun j ↦ (R j).map ((L j).map f))) ≫ Limits.Pi.π _ i
+    rw [Category.assoc, Limits.Pi.lift_π, Category.assoc, Limits.Pi.map_π,
+      ← Category.assoc, Limits.Pi.lift_π]
+    exact (adj i).unit.naturality f
 
 /-- The unit assembled from the units of the indexed adjunctions. -/
 noncomputable def unit :
@@ -61,14 +65,18 @@ noncomputable def unit :
 /-- The assembled unit is the product lift of the component units. -/
 @[simp]
 theorem unit_app (X : C) :
-    (unit L R adj).app X = Limits.Pi.lift (fun i ↦ (adj i).unit.app X) := sorry
+    (unit L R adj).app X = Limits.Pi.lift (fun i ↦ (adj i).unit.app X) := by
+  rfl
 
 /-- Projecting the assembled unit to coordinate `i` recovers the unit of `adj i`. -/
 @[reassoc (attr := simp)]
 theorem unit_app_π (X : C) (i : I) :
     (unit L R adj).app X ≫
         Limits.Pi.π (fun j ↦ (R j).obj ((L j).obj X)) i =
-      (adj i).unit.app X := sorry
+      (adj i).unit.app X := by
+  set_option backward.defeqAttrib.useBackward true in
+  set_option backward.isDefEq.respectTransparency false in
+    exact Limits.Pi.lift_π (fun j ↦ (adj j).unit.app X) i
 
 /-- The component of the counit.  At coordinate `i`, first project the product of the `R j`,
 apply `L i`, and then apply the counit of `adj i`. -/
@@ -83,7 +91,18 @@ theorem counitApp_naturality {Y Z : ∀ i, D i} (f : Y ⟶ Z) :
     (((Functor.pi R ⋙ Limits.Pi.functor I) ⋙ Functor.pi' L).map f) ≫
         counitApp L R adj Z =
       counitApp L R adj Y ≫
-        (𝟭 (∀ i, D i) : (∀ i, D i) ⥤ (∀ i, D i)).map f := sorry
+        (𝟭 (∀ i, D i) : (∀ i, D i) ⥤ (∀ i, D i)).map f := by
+  set_option backward.defeqAttrib.useBackward true in
+  set_option backward.isDefEq.respectTransparency false in
+    funext i
+    change (L i).map (Limits.Pi.map (fun j ↦ (R j).map (f j))) ≫
+        ((L i).map (Limits.Pi.π _ i) ≫ (adj i).counit.app (Z i)) =
+      ((L i).map (Limits.Pi.π _ i) ≫ (adj i).counit.app (Y i)) ≫ f i
+    rw [← Category.assoc, ← Functor.map_comp, Limits.Pi.map_π,
+      Functor.map_comp, Category.assoc]
+    have h := (adj i).counit.naturality (f i)
+    dsimp only [Functor.comp_map, Functor.id_map] at h
+    rw [h, Category.assoc]
 
 /-- The counit assembled from product projections and the coordinate counits. -/
 noncomputable def counit :
@@ -97,19 +116,46 @@ noncomputable def counit :
 theorem counit_app_apply (Y : ∀ i, D i) (i : I) :
     ((counit L R adj).app Y) i =
       (L i).map (Limits.Pi.π (fun j ↦ (R j).obj (Y j)) i) ≫
-        (adj i).counit.app (Y i) := sorry
+        (adj i).counit.app (Y i) := by
+  rfl
 
 /-- The left triangle identity for the assembled unit and counit. -/
 theorem left_triangle (X : C) :
     (Functor.pi' L).map ((unit L R adj).app X) ≫
         (counit L R adj).app ((Functor.pi' L).obj X) =
-      𝟙 ((Functor.pi' L).obj X) := sorry
+      𝟙 ((Functor.pi' L).obj X) := by
+  set_option backward.defeqAttrib.useBackward true in
+  set_option backward.isDefEq.respectTransparency false in
+    funext i
+    change (L i).map ((unit L R adj).app X) ≫
+        ((L i).map (Limits.Pi.π _ i) ≫ (adj i).counit.app ((L i).obj X)) = 𝟙 _
+    erw [← Category.assoc, ← Functor.map_comp, unit_app_π L R adj X i]
+    exact (adj i).left_triangle_components X
 
 /-- The right triangle identity for the assembled unit and counit. -/
 theorem right_triangle (Y : ∀ i, D i) :
     (unit L R adj).app ((Functor.pi R ⋙ Limits.Pi.functor I).obj Y) ≫
         (Functor.pi R ⋙ Limits.Pi.functor I).map ((counit L R adj).app Y) =
-      𝟙 ((Functor.pi R ⋙ Limits.Pi.functor I).obj Y) := sorry
+      𝟙 ((Functor.pi R ⋙ Limits.Pi.functor I).obj Y) := by
+  set_option backward.defeqAttrib.useBackward true in
+  set_option backward.isDefEq.respectTransparency false in
+    apply Limits.Pi.hom_ext
+    intro i
+    change ((unit L R adj).app _ ≫
+        Limits.Pi.map (fun j ↦ (R j).map ((counit L R adj).app Y j))) ≫
+        Limits.Pi.π _ i = 𝟙 _ ≫ Limits.Pi.π _ i
+    erw [Category.assoc, Limits.Pi.map_π, ← Category.assoc,
+      unit_app_π L R adj ((Functor.pi R ⋙ Limits.Pi.functor I).obj Y) i]
+    change (adj i).unit.app (∏ᶜ fun j ↦ (R j).obj (Y j)) ≫
+        (R i).map ((L i).map (Limits.Pi.π (fun j ↦ (R j).obj (Y j)) i) ≫
+          (adj i).counit.app (Y i)) =
+      𝟙 (∏ᶜ fun j ↦ (R j).obj (Y j)) ≫ Limits.Pi.π (fun j ↦ (R j).obj (Y j)) i
+    rw [Functor.map_comp, ← Category.assoc]
+    have h := (adj i).unit.naturality (Limits.Pi.π (fun j ↦ (R j).obj (Y j)) i)
+    dsimp only [Functor.comp_map, Functor.id_map] at h
+    rw [← h]
+    simp only [Category.assoc, (adj i).right_triangle_components, Category.id_comp]
+    exact Category.comp_id _
 
 end Pi
 
@@ -128,12 +174,14 @@ namespace Pi
 /-- The unit of `Adjunction.pi` is the explicitly assembled product unit. -/
 @[simp]
 theorem adjunction_unit :
-    (Adjunction.pi L R adj).unit = unit L R adj := sorry
+    (Adjunction.pi L R adj).unit = unit L R adj := by
+  rfl
 
 /-- The counit of `Adjunction.pi` is the explicitly assembled coordinatewise counit. -/
 @[simp]
 theorem adjunction_counit :
-    (Adjunction.pi L R adj).counit = counit L R adj := sorry
+    (Adjunction.pi L R adj).counit = counit L R adj := by
+  rfl
 
 /-- The forward Hom equivalence of `Adjunction.pi`, after projection to coordinate `i`, is the
 forward Hom equivalence of `adj i`. -/
@@ -142,7 +190,13 @@ theorem homEquiv_apply_π (X : C) (Y : ∀ i, D i)
     (f : (Functor.pi' L).obj X ⟶ Y) (i : I) :
     (Adjunction.pi L R adj).homEquiv X Y f ≫
         Limits.Pi.π (fun j ↦ (R j).obj (Y j)) i =
-      (adj i).homEquiv X (Y i) (f i) := sorry
+      (adj i).homEquiv X (Y i) (f i) := by
+  set_option backward.defeqAttrib.useBackward true in
+  set_option backward.isDefEq.respectTransparency false in
+    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
+    change ((unit L R adj).app X ≫
+        Limits.Pi.map (fun j ↦ (R j).map (f j))) ≫ Limits.Pi.π _ i = _
+    erw [Category.assoc, Limits.Pi.map_π, ← Category.assoc, unit_app_π L R adj X i]
 
 /-- The inverse Hom equivalence of `Adjunction.pi` is computed coordinatewise after projecting
 from the product. -/
@@ -151,7 +205,13 @@ theorem homEquiv_symm_apply_apply (X : C) (Y : ∀ i, D i)
     (f : X ⟶ (Functor.pi R ⋙ Limits.Pi.functor I).obj Y) (i : I) :
     ((Adjunction.pi L R adj).homEquiv X Y).symm f i =
       ((adj i).homEquiv X (Y i)).symm
-        (f ≫ Limits.Pi.π (fun j ↦ (R j).obj (Y j)) i) := sorry
+        (f ≫ Limits.Pi.π (fun j ↦ (R j).obj (Y j)) i) := by
+  set_option backward.defeqAttrib.useBackward true in
+  set_option backward.isDefEq.respectTransparency false in
+    change (L i).map f ≫
+        ((L i).map (Limits.Pi.π _ i) ≫ (adj i).counit.app (Y i)) =
+      (L i).map (f ≫ Limits.Pi.π _ i) ≫ (adj i).counit.app (Y i)
+    rw [Functor.map_comp, Category.assoc]
 
 end Pi
 

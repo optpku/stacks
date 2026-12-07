@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.LocalSectionMul
@@ -68,6 +62,7 @@ theorem localSectionActionComplex_f
       SheafOfModules.sectionActionHom O
         ((DerivedCategory.Q.objPreimage K).X i) U f := sorry
 
+omit [UnivLE.{max u v, z}] in
 /-- Multiplication by a local section is natural in the module sheaf being restricted. -/
 theorem localSectionAction_naturality
     (U : C) (f : O.obj.obj (op U))
@@ -75,7 +70,8 @@ theorem localSectionAction_naturality
     (localizedRestriction.{z} (RingedSite.ofCommRingSheaf J O) U).map g ≫
         SheafOfModules.sectionActionHom O N U f =
       SheafOfModules.sectionActionHom O M U f ≫
-        (localizedRestriction.{z} (RingedSite.ofCommRingSheaf J O) U).map g := sorry
+        (localizedRestriction.{z} (RingedSite.ofCommRingSheaf J O) U).map g :=
+  (SheafOfModules.sectionActionHom_naturality O g U f).symm
 
 /-- Multiplication by `f` as a natural endomorphism of restriction to the localized site. -/
 noncomputable def localSectionActionNatTrans

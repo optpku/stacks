@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicCycle.Fundamental
 public import ReasLib.AlgebraicGeometry.ChowGroup.FirstChern
+public import ReasLib.AlgebraicGeometry.ChowGroup.WeilDivisor
 public import ReasLib.AlgebraicGeometry.ChowGroup.Pushforward
 public import ReasLib.AlgebraicGeometry.CycleGroup.Point
+public import ReasLib.AlgebraicGeometry.CycleGroup.Fundamental
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.EffectiveCartier
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.Factorization
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.Intersection
@@ -65,7 +61,7 @@ noncomputable def zeroPointIntersection (x : X) : X.IdealSheafData :=
 point-closure ideal. -/
 theorem zeroPointIntersection_def (x : X) :
     zeroPointIntersection ℒ s x =
-      zeroIdealSheaf ℒ s ⊔ (Scheme.PointClosure.reducedStructure x).ideal := sorry
+      zeroIdealSheaf ℒ s ⊔ (Scheme.PointClosure.reducedStructure x).ideal := rfl
 
 /-- The canonical closed immersion from `Z(s) ∩ closure({x})` to `Z(s)`. -/
 noncomputable def zeroPointIntersectionToZeroScheme (x : X) :
@@ -77,7 +73,8 @@ noncomputable def zeroPointIntersectionToZeroScheme (x : X) :
 closed-subscheme immersion. -/
 theorem zeroPointIntersectionToZeroScheme_comp (x : X) :
     zeroPointIntersectionToZeroScheme ℒ s x ≫ zeroSchemeι ℒ s =
-      (zeroPointIntersection ℒ s x).subschemeι := sorry
+      (zeroPointIntersection ℒ s x).subschemeι := by
+  exact Scheme.IdealSheafData.inclusion_subschemeι le_sup_left
 
 /-- The canonical map from the point intersection to the zero scheme is a closed immersion. -/
 instance zeroPointIntersectionToZeroScheme_isClosedImmersion (x : X) :
@@ -87,7 +84,13 @@ instance zeroPointIntersectionToZeroScheme_isClosedImmersion (x : X) :
 of `x`. -/
 theorem zeroIdealSheaf_le_pointClosureKer (x : X)
     (hx : x ∈ (zeroIdealSheaf ℒ s).support) :
-    zeroIdealSheaf ℒ s ≤ (Scheme.PointClosure.ι x).ker := sorry
+    zeroIdealSheaf ℒ s ≤ (Scheme.PointClosure.ι x).ker := by
+  change zeroIdealSheaf ℒ s ≤ (Scheme.PointClosure.reducedStructure x).ideal.subschemeι.ker
+  rw [Scheme.IdealSheafData.ker_subschemeι]
+  change zeroIdealSheaf ℒ s ≤ Scheme.IdealSheafData.vanishingIdeal
+    (Scheme.PointClosure.closedSubset x)
+  apply Scheme.IdealSheafData.le_support_iff_le_vanishingIdeal.mp
+  exact closure_minimal (Set.singleton_subset_iff.mpr hx) (zeroIdealSheaf ℒ s).support.isClosed
 
 /-- The canonical morphism from the reduced closure of a point contained in `Z(s)` to
 the zero scheme. -/
@@ -101,7 +104,8 @@ noncomputable def pointClosureToZeroScheme (x : X)
 theorem pointClosureToZeroScheme_comp (x : X)
     (hx : x ∈ (zeroIdealSheaf ℒ s).support) :
     pointClosureToZeroScheme ℒ s x hx ≫ zeroSchemeι ℒ s =
-      Scheme.PointClosure.ι x := sorry
+      Scheme.PointClosure.ι x := by
+  exact Scheme.IdealSheafData.lift_subschemeι _ _ _
 
 /-- The induced map from a contained reduced point closure to the zero scheme is a closed
 immersion. -/
@@ -118,7 +122,11 @@ theorem pointClosureFundamental_mem (k : ℤ) (x : X)
           (LocallyOfFiniteType.isLocallyNoetherian p) x)
         ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ) (k + 1) ∈
       AlgebraicCycle.dimensionSubgroup
-        ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ) (k + 1) := sorry
+        ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ) (k + 1) := by
+  letI : IsLocallyNoetherian (Scheme.PointClosure.scheme x) :=
+    @Scheme.PointClosure.scheme_isLocallyNoetherian X
+      (LocallyOfFiniteType.isLocallyNoetherian p) x
+  exact AlgebraicCycle.fundamental_mem_dimensionSubgroup _ _
 
 /-- The degree-`k + 1` fundamental cycle of the reduced closure of `x`. -/
 noncomputable def pointClosureFundamentalCycle (k : ℤ) (x : X)
@@ -141,7 +149,7 @@ theorem pointClosureFundamentalCycle_toAlgebraicCycle (k : ℤ) (x : X)
       @AlgebraicCycle.fundamental (Scheme.PointClosure.scheme x)
         (@Scheme.PointClosure.scheme_isLocallyNoetherian X
           (LocallyOfFiniteType.isLocallyNoetherian p) x)
-        ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ) (k + 1) := sorry
+        ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ) (k + 1) := rfl
 
 /-- The degree-`k` fundamental cycle of the scheme-theoretic intersection of `Z(s)` with
 the reduced closure of `x` is supported in degree `k`. -/
@@ -151,7 +159,11 @@ theorem zeroPointIntersectionFundamental_mem (k : ℤ) (x : X) :
           (LocallyOfFiniteType.isLocallyNoetherian p) (zeroPointIntersection ℒ s x))
         (((zeroPointIntersection ℒ s x).subschemeι ≫ p).relativeDimensionFunction δ) k ∈
       AlgebraicCycle.dimensionSubgroup
-        (((zeroPointIntersection ℒ s x).subschemeι ≫ p).relativeDimensionFunction δ) k := sorry
+        (((zeroPointIntersection ℒ s x).subschemeι ≫ p).relativeDimensionFunction δ) k := by
+  letI : IsLocallyNoetherian (zeroPointIntersection ℒ s x).subscheme :=
+    @Scheme.IdealSheafData.subschemeIsLocallyNoetherian X
+      (LocallyOfFiniteType.isLocallyNoetherian p) (zeroPointIntersection ℒ s x)
+  exact AlgebraicCycle.fundamental_mem_dimensionSubgroup _ _
 
 /-- The degree-`k` fundamental cycle of `Z(s) ∩ closure({x})`. -/
 noncomputable def zeroPointIntersectionFundamentalCycle (k : ℤ) (x : X) :
@@ -172,7 +184,7 @@ theorem zeroPointIntersectionFundamentalCycle_toAlgebraicCycle (k : ℤ) (x : X)
       @AlgebraicCycle.fundamental (zeroPointIntersection ℒ s x).subscheme
         (@Scheme.IdealSheafData.subschemeIsLocallyNoetherian X
           (LocallyOfFiniteType.isLocallyNoetherian p) (zeroPointIntersection ℒ s x))
-        (((zeroPointIntersection ℒ s x).subschemeι ≫ p).relativeDimensionFunction δ) k := sorry
+        (((zeroPointIntersection ℒ s x).subschemeι ≫ p).relativeDimensionFunction δ) k := rfl
 
 /-- The cycle on `Z(s)` contributed by a degree-`k + 1` point of `X`, using the intersection
 cycle off `Z(s)` and the restricted first-Chern cycle on `Z(s)`. -/
@@ -206,7 +218,9 @@ theorem gysinGeneratorCycle_of_not_mem (k : ℤ) (x : X)
       CycleGroup.mapHom (zeroPointIntersectionToZeroScheme ℒ s x)
         (((zeroPointIntersection ℒ s x).subschemeι ≫ p).relativeDimensionFunction δ)
         ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) k
-        (zeroPointIntersectionFundamentalCycle p δ ℒ s k x) := sorry
+        (zeroPointIntersectionFundamentalCycle p δ ℒ s k x) := by
+  classical
+  simp only [gysinGeneratorCycle, dif_neg hmem]
 
 /-- On `Z(s)`, the Gysin generator is the pushforward of first-Chern intersection with the
 fundamental cycle of the reduced point closure. -/
@@ -222,7 +236,9 @@ theorem gysinGeneratorCycle_of_mem (k : ℤ) (x : X)
             (LocallyOfFiniteType.isLocallyNoetherian p) x)
           ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ) inferInstance
           ((pullback (Scheme.PointClosure.ι x)).obj ℒ) inferInstance k
-          (pointClosureFundamentalCycle p δ k x hx)) := sorry
+            (pointClosureFundamentalCycle p δ k x hx)) := by
+  classical
+  simp only [gysinGeneratorCycle, dif_pos hmem]
 
 /-- The coefficient-weighted Gysin generator cycles of a degree-`k + 1` cycle form a locally
 finite family on `Z(s)`. -/
@@ -265,7 +281,8 @@ theorem gysinCycle_apply (k : ℤ)
           (if hx : p.relativeDimensionFunction δ x = k + 1 then
             (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) (k + 1) α x) •
               gysinGeneratorCycle p δ ℒ s k x hx
-          else 0) z := sorry
+          else 0) z := by
+  rfl
 
 /-- Taking the Chow class of the Gysin cycle sends zero to zero. -/
 theorem gysinCycleClass_zero (k : ℤ) :
@@ -273,7 +290,18 @@ theorem gysinCycleClass_zero (k : ℤ) :
         (@zeroSchemeIsLocallyNoetherian X (LocallyOfFiniteType.isLocallyNoetherian p)
           ℒ inferInstance s)
         ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) inferInstance k
-        (gysinCycle p δ ℒ s k 0) = 0 := sorry
+        (gysinCycle p δ ℒ s k 0) = 0 := by
+  have hz : gysinCycle p δ ℒ s k 0 = 0 := by
+    classical
+    apply Subtype.ext
+    apply Function.locallyFinsuppWithin.ext
+    intro y
+    change (∑ᶠ x : X, CycleGroup.toAlgebraicCycle _ k
+      (if hx : p.relativeDimensionFunction δ x = k + 1 then
+        (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) (k + 1) 0 x) •
+          gysinGeneratorCycle p δ ℒ s k x hx else 0) y) = 0
+    simp
+  rw [hz, map_zero]
 
 /-- Taking the Chow class of the Gysin cycle preserves addition. -/
 theorem gysinCycleClass_add (k : ℤ)
@@ -292,7 +320,28 @@ theorem gysinCycleClass_add (k : ℤ)
           (@zeroSchemeIsLocallyNoetherian X (LocallyOfFiniteType.isLocallyNoetherian p)
             ℒ inferInstance s)
           ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) inferInstance k
-          (gysinCycle p δ ℒ s k β) := sorry
+          (gysinCycle p δ ℒ s k β) := by
+  have hadd : gysinCycle p δ ℒ s k (α + β) =
+      gysinCycle p δ ℒ s k α + gysinCycle p δ ℒ s k β := by
+    classical
+    apply Subtype.ext
+    apply Function.locallyFinsuppWithin.ext
+    intro y
+    let term := fun (a : CycleGroup X (p.relativeDimensionFunction δ) (k + 1)) (x : X) ↦
+      CycleGroup.toAlgebraicCycle ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) k
+        (if hx : p.relativeDimensionFunction δ x = k + 1 then
+          (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) (k + 1) a x) •
+            gysinGeneratorCycle p δ ℒ s k x hx else 0) y
+    change (∑ᶠ x, term (α + β) x) = (∑ᶠ x, term α x) + ∑ᶠ x, term β x
+    have ht : ∀ x, term (α + β) x = term α x + term β x := by
+      intro x
+      dsimp [term]
+      split_ifs <;> simp [add_smul]
+    simp_rw [ht]
+    exact finsum_add_distrib
+      ((gysinGeneratorTermsLocallyFinite p δ ℒ s k α).point_finite y)
+      ((gysinGeneratorTermsLocallyFinite p δ ℒ s k β).point_finite y)
+  rw [hadd, map_add]
 
 /-- The Gysin homomorphism from degree-`k + 1` cycles on `X` to degree-`k` Chow classes
 on the zero scheme `Z(s)`. -/
@@ -319,7 +368,76 @@ theorem gysin_apply (k : ℤ)
         (@zeroSchemeIsLocallyNoetherian X (LocallyOfFiniteType.isLocallyNoetherian p)
           ℒ inferInstance s)
         ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) inferInstance k
-        (gysinCycle p δ ℒ s k α) := sorry
+        (gysinCycle p δ ℒ s k α) := rfl
+
+/-- The generic point of a reduced point closure has the relative dimension of the
+original point. Closed immersions preserve residue fields. -/
+theorem pointClosure_genericPoint_relativeDimensionFunction (x : X) :
+    (Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ
+        (genericPoint (Scheme.PointClosure.scheme x)) =
+      p.relativeDimensionFunction δ x := sorry
+
+/-- Replacing all selected first-Chern sections by arbitrary nonzero meromorphic sections
+on the integral point closures gives a locally finite weighted sum representing the same
+Chow class. No finiteness of the support of `α` is assumed. The existential witness is only
+a proof of local finiteness; every cycle in the sum is the existing divisor construction. -/
+theorem firstChernClassCapOfDimension_eq_of_meromorphicSections
+    {Y : Scheme.{u}} [IsLocallyNoetherian Y]
+    (d : Y → ℤ) [IsDimensionFunction d] (𝒩 : Y.Modules) [Invertible 𝒩]
+    (k : ℤ) (α : CycleGroup Y d (k + 1))
+    (σ : (x : Y) → d x = k + 1 →
+      (Scheme.PointClosure.scheme x).toLocallyRingedSpace.meromorphicSections
+        ((pullback (Scheme.PointClosure.ι x)).obj 𝒩))
+    (hσ : ∀ x hx, σ x hx ≠ 0) :
+    let terms : Y → CycleGroup Y d k := fun x ↦
+      if hx : d x = k + 1 then
+        (CycleGroup.toAlgebraicCycle d (k + 1) α x) •
+          WeilDivisor.pointClosureCycle d k x hx
+            (Scheme.nonzeroMeromorphicSectionWeilDivisor (Scheme.PointClosure.scheme x)
+              ((pullback (Scheme.PointClosure.ι x)).obj 𝒩) (σ x hx) (hσ x hx))
+      else 0
+    ∃ hlf : LocallyFinite fun x ↦ (CycleGroup.toAlgebraicCycle d k (terms x)).support,
+      firstChernClassCapOfDimension d 𝒩 k α =
+        chowClass d k (CycleGroup.locallyFiniteSum d k terms hlf) := sorry
+
+/-- The complete locally finite Gysin sum can be computed using any nonzero meromorphic
+section on each degree-`k + 1` integral point closure contained in `Z(s)`. Thus changing all
+these sections simultaneously leaves its Chow class unchanged. The off-`Z(s)` terms are
+the scheme-theoretic intersections, as in the definition of Gysin. -/
+theorem gysin_eq_of_meromorphicSections (k : ℤ)
+    (α : CycleGroup X (p.relativeDimensionFunction δ) (k + 1))
+    (σ : (x : X) → p.relativeDimensionFunction δ x = k + 1 →
+      x ∈ (zeroIdealSheaf ℒ s).support →
+      (Scheme.PointClosure.scheme x).toLocallyRingedSpace.meromorphicSections
+        ((pullback (Scheme.PointClosure.ι x)).obj ℒ))
+    (hσ : ∀ x hx hmem, σ x hx hmem ≠ 0) :
+    let terms : X → CycleGroup (zeroScheme ℒ s)
+        ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) k := fun x ↦
+      if hx : p.relativeDimensionFunction δ x = k + 1 then
+        (CycleGroup.toAlgebraicCycle (p.relativeDimensionFunction δ) (k + 1) α x) •
+          (@dite _ (x ∈ (zeroIdealSheaf ℒ s).support) (Classical.propDecidable _)
+            (fun hmem ↦ CycleGroup.mapHom (pointClosureToZeroScheme ℒ s x hmem)
+              ((Scheme.PointClosure.ι x ≫ p).relativeDimensionFunction δ)
+              ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) k
+              (MeromorphicSection.relativeDivisorCycle (Scheme.PointClosure.ι x ≫ p) δ
+                ((pullback (Scheme.PointClosure.ι x)).obj ℒ)
+                (σ x hx hmem) (hσ x hx hmem) k
+                ((pointClosure_genericPoint_relativeDimensionFunction p δ x).trans hx)))
+            (fun _ ↦ CycleGroup.mapHom (zeroPointIntersectionToZeroScheme ℒ s x)
+              (((zeroPointIntersection ℒ s x).subschemeι ≫ p).relativeDimensionFunction δ)
+              ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) k
+              (zeroPointIntersectionFundamentalCycle p δ ℒ s k x)))
+      else 0
+    ∃ hlf : LocallyFinite fun x ↦
+        (CycleGroup.toAlgebraicCycle
+          ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) k (terms x)).support,
+      gysin p δ ℒ s k α =
+        @chowClass (zeroScheme ℒ s)
+          (@zeroSchemeIsLocallyNoetherian X (LocallyOfFiniteType.isLocallyNoetherian p)
+            ℒ inferInstance s)
+          ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) inferInstance k
+          (CycleGroup.locallyFiniteSum
+            ((zeroSchemeι ℒ s ≫ p).relativeDimensionFunction δ) k terms hlf) := sorry
 
 /-- On a generator not contained in `Z(s)`, the Gysin homomorphism is the Chow class of the
 scheme-theoretic intersection `Z(s) ∩ closure({x})`. -/
@@ -373,6 +491,7 @@ theorem cartierIntersection_apply [IsEffectiveCartierDivisor (zeroSchemeι ℒ s
     (α : CycleGroup X (p.relativeDimensionFunction δ) (k + 1)) :
     cartierIntersection p δ ℒ s k α =
       ChowGroup.map δ (Over.mk (zeroSchemeι ℒ s ≫ p)) (Over.mk p)
-        (Over.homMk (zeroSchemeι ℒ s)) k (gysin p δ ℒ s k α) := sorry
+        (Over.homMk (zeroSchemeι ℒ s)) k (gysin p δ ℒ s k α) := by
+  rfl
 
 end AlgebraicGeometry.Scheme.Modules

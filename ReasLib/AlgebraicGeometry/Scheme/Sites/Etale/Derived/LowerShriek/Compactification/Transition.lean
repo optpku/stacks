@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.LowerShriek.Compactification.Composition
@@ -177,124 +171,120 @@ variable [(forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExten
 
 /-- Compatible diagram morphisms induce transitions between the interior compactification models. -/
 private def diagramInteriorTransition (φ : CompDiagram.DiagramHom X g C D) :=
-  let hSourceSheafify := inferInstanceAs (HasSheafify X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-  let hSourceOver := inferInstanceAs (∀ V : X.left.Etale, HasWeakSheafify (X.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ))
-  let hSourceDerived := inferInstanceAs (HasDerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hSourceCompose := inferInstanceAs (HasSheafCompose X.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hTargetDerived := inferInstanceAs (HasDerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hPSheafify := inferInstanceAs (HasSheafify (CompDiagram.interior X g C).smallEtaleTopology (ModuleCat.{u} Λ))
-  let hPOver := inferInstanceAs (∀ V : (CompDiagram.interior X g C).Etale, HasWeakSheafify ((CompDiagram.interior X g C).smallEtaleTopology.over V) (ModuleCat.{u} Λ))
-  let hPDerived := inferInstanceAs (HasDerivedCategory (Sheaf (CompDiagram.interior X g C).smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hPAbelian := inferInstanceAs (HasSheafify (CompDiagram.interior X g C).smallEtaleTopology AddCommGrpCat.{u})
-  let hPCompose := inferInstanceAs (HasSheafCompose (CompDiagram.interior X g C).smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hPPreserves := inferInstanceAs ((CompDiagram.interior X g C).smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hQSheafify := inferInstanceAs (HasSheafify (CompDiagram.interior X g D).smallEtaleTopology (ModuleCat.{u} Λ))
-  let hQOver := inferInstanceAs (∀ V : (CompDiagram.interior X g D).Etale, HasWeakSheafify ((CompDiagram.interior X g D).smallEtaleTopology.over V) (ModuleCat.{u} Λ))
-  let hQDerived := inferInstanceAs (HasDerivedCategory (Sheaf (CompDiagram.interior X g D).smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hQAbelian := inferInstanceAs (HasSheafify (CompDiagram.interior X g D).smallEtaleTopology AddCommGrpCat.{u})
-  let hQCompose := inferInstanceAs (HasSheafCompose (CompDiagram.interior X g D).smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hQPreserves := inferInstanceAs ((CompDiagram.interior X g D).smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hPModuleKan := inferInstanceAs (∀ F : X.left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
-    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g C))).op.HasLeftKanExtension F)
-  let hPAbelianKan := inferInstanceAs (∀ F : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g C))).op.HasLeftKanExtension F)
-  let hPKanCompose := inferInstanceAs ((forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
-    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g C))).op)
-  let hQModuleKan := inferInstanceAs (∀ F : X.left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
-    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g D))).op.HasLeftKanExtension F)
-  let hQAbelianKan := inferInstanceAs (∀ F : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g D))).op.HasLeftKanExtension F)
-  let hQKanCompose := inferInstanceAs ((forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
-    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g D))).op)
-  @isoOfHom Y X Λ inferInstance (CompDiagram.ofInterior X g C) (CompDiagram.ofInterior X g D) φ.homInterior
-    hSourceSheafify hSourceOver hSourceDerived
-    hPSheafify hPOver hPDerived hQSheafify hQOver hQDerived hTargetDerived
-    hPModuleKan hQModuleKan hSourceCompose hPCompose hQCompose
-    (inferInstanceAs (HasSheafify X.left.smallEtaleTopology AddCommGrpCat.{u}))
-    hPAbelian hQAbelian hPPreserves hQPreserves
-    hPAbelianKan hQAbelianKan hPKanCompose hQKanCompose
-    inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance
+  letI hSourceSheafify : HasSheafify X.left.smallEtaleTopology (ModuleCat.{u} Λ) := inferInstance
+  letI hSourceOver : ∀ V : X.left.Etale, HasWeakSheafify (X.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ) := inferInstance
+  letI hSourceDerived : HasDerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hSourceCompose : HasSheafCompose X.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hTargetDerived : HasDerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hPSheafify : HasSheafify (CompDiagram.interior X g C).smallEtaleTopology (ModuleCat.{u} Λ) := inferInstance
+  letI hPOver : ∀ V : (CompDiagram.interior X g C).Etale, HasWeakSheafify ((CompDiagram.interior X g C).smallEtaleTopology.over V) (ModuleCat.{u} Λ) := inferInstance
+  letI hPDerived : HasDerivedCategory (Sheaf (CompDiagram.interior X g C).smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hPAbelian : HasSheafify (CompDiagram.interior X g C).smallEtaleTopology AddCommGrpCat.{u} := inferInstance
+  letI hPCompose : HasSheafCompose (CompDiagram.interior X g C).smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hPPreserves : (CompDiagram.interior X g C).smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hQSheafify : HasSheafify (CompDiagram.interior X g D).smallEtaleTopology (ModuleCat.{u} Λ) := inferInstance
+  letI hQOver : ∀ V : (CompDiagram.interior X g D).Etale, HasWeakSheafify ((CompDiagram.interior X g D).smallEtaleTopology.over V) (ModuleCat.{u} Λ) := inferInstance
+  letI hQDerived : HasDerivedCategory (Sheaf (CompDiagram.interior X g D).smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hQAbelian : HasSheafify (CompDiagram.interior X g D).smallEtaleTopology AddCommGrpCat.{u} := inferInstance
+  letI hQCompose : HasSheafCompose (CompDiagram.interior X g D).smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hQPreserves : (CompDiagram.interior X g D).smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hPModuleKan : ∀ F : X.left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
+    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g C))).op.HasLeftKanExtension F := inferInstance
+  letI hPAbelianKan : ∀ F : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
+    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g C))).op.HasLeftKanExtension F := inferInstance
+  letI hPKanCompose : (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
+    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g C))).op := inferInstance
+  letI hQModuleKan : ∀ F : X.left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
+    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g D))).op.HasLeftKanExtension F := inferInstance
+  letI hQAbelianKan : ∀ F : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
+    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g D))).op.HasLeftKanExtension F := inferInstance
+  letI hQKanCompose : (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
+    (etaleRestriction (Of.ι (CompDiagram.ofInterior X g D))).op := inferInstance
+  isoOfHom X Λ (P := CompDiagram.ofInterior X g C) (Q := CompDiagram.ofInterior X g D) φ.homInterior
 
 /-- Compatible diagram morphisms induce transitions between the base compactification models. -/
 private def diagramBaseTransition (φ : CompDiagram.DiagramHom X g C D) :=
-  let hSourceSheafify := inferInstanceAs (HasSheafify Y.smallEtaleTopology (ModuleCat.{u} Λ))
-  let hSourceOver := inferInstanceAs (∀ V : Y.Etale, HasWeakSheafify (Y.smallEtaleTopology.over V) (ModuleCat.{u} Λ))
-  let hSourceDerived := inferInstanceAs (HasDerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hSourceCompose := inferInstanceAs (HasSheafCompose Y.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hTargetDerived := inferInstanceAs (HasDerivedCategory (Sheaf Z.smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hPSheafify := inferInstanceAs (HasSheafify C.P_g.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ))
-  let hPOver := inferInstanceAs (∀ V : C.P_g.obj.right.left.Etale, HasWeakSheafify (C.P_g.obj.right.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ))
-  let hPDerived := inferInstanceAs (HasDerivedCategory (Sheaf C.P_g.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hPAbelian := inferInstanceAs (HasSheafify C.P_g.obj.right.left.smallEtaleTopology AddCommGrpCat.{u})
-  let hPCompose := inferInstanceAs (HasSheafCompose C.P_g.obj.right.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hPPreserves := inferInstanceAs (C.P_g.obj.right.left.smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hQSheafify := inferInstanceAs (HasSheafify D.P_g.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ))
-  let hQOver := inferInstanceAs (∀ V : D.P_g.obj.right.left.Etale, HasWeakSheafify (D.P_g.obj.right.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ))
-  let hQDerived := inferInstanceAs (HasDerivedCategory (Sheaf D.P_g.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hQAbelian := inferInstanceAs (HasSheafify D.P_g.obj.right.left.smallEtaleTopology AddCommGrpCat.{u})
-  let hQCompose := inferInstanceAs (HasSheafCompose D.P_g.obj.right.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hQPreserves := inferInstanceAs (D.P_g.obj.right.left.smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hPModuleKan := inferInstanceAs (∀ F : Y.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
-    (etaleRestriction (Of.ι (C.P_g))).op.HasLeftKanExtension F)
-  let hPAbelianKan := inferInstanceAs (∀ F : Y.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-    (etaleRestriction (Of.ι (C.P_g))).op.HasLeftKanExtension F)
-  let hPKanCompose := inferInstanceAs ((forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
-    (etaleRestriction (Of.ι (C.P_g))).op)
-  let hQModuleKan := inferInstanceAs (∀ F : Y.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
-    (etaleRestriction (Of.ι (D.P_g))).op.HasLeftKanExtension F)
-  let hQAbelianKan := inferInstanceAs (∀ F : Y.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-    (etaleRestriction (Of.ι (D.P_g))).op.HasLeftKanExtension F)
-  let hQKanCompose := inferInstanceAs ((forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
-    (etaleRestriction (Of.ι (D.P_g))).op)
-  @isoOfHom Z (Over.mk g) Λ inferInstance C.P_g D.P_g φ.homBase
-    hSourceSheafify hSourceOver hSourceDerived
-    hPSheafify hPOver hPDerived hQSheafify hQOver hQDerived hTargetDerived
-    hPModuleKan hQModuleKan hSourceCompose hPCompose hQCompose
-    (inferInstanceAs (HasSheafify Y.smallEtaleTopology AddCommGrpCat.{u}))
-    hPAbelian hQAbelian hPPreserves hQPreserves
-    hPAbelianKan hQAbelianKan hPKanCompose hQKanCompose
-    inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance
+  letI hSourceSheafify : HasSheafify Y.smallEtaleTopology (ModuleCat.{u} Λ) := inferInstance
+  letI hSourceOver : ∀ V : Y.Etale, HasWeakSheafify (Y.smallEtaleTopology.over V) (ModuleCat.{u} Λ) := inferInstance
+  letI hSourceDerived : HasDerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hSourceCompose : HasSheafCompose Y.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hTargetDerived : HasDerivedCategory (Sheaf Z.smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hPSheafify : HasSheafify C.P_g.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ) := inferInstance
+  letI hPOver : ∀ V : C.P_g.obj.right.left.Etale, HasWeakSheafify (C.P_g.obj.right.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ) := inferInstance
+  letI hPDerived : HasDerivedCategory (Sheaf C.P_g.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hPAbelian : HasSheafify C.P_g.obj.right.left.smallEtaleTopology AddCommGrpCat.{u} := inferInstance
+  letI hPCompose : HasSheafCompose C.P_g.obj.right.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hPPreserves : C.P_g.obj.right.left.smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hQSheafify : HasSheafify D.P_g.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ) := inferInstance
+  letI hQOver : ∀ V : D.P_g.obj.right.left.Etale, HasWeakSheafify (D.P_g.obj.right.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ) := inferInstance
+  letI hQDerived : HasDerivedCategory (Sheaf D.P_g.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hQAbelian : HasSheafify D.P_g.obj.right.left.smallEtaleTopology AddCommGrpCat.{u} := inferInstance
+  letI hQCompose : HasSheafCompose D.P_g.obj.right.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hQPreserves : D.P_g.obj.right.left.smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hPModuleKan : ∀ F : Y.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
+    (etaleRestriction (Of.ι (C.P_g))).op.HasLeftKanExtension F := inferInstance
+  letI hPAbelianKan : ∀ F : Y.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
+    (etaleRestriction (Of.ι (C.P_g))).op.HasLeftKanExtension F := inferInstance
+  letI hPKanCompose : (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
+    (etaleRestriction (Of.ι (C.P_g))).op := inferInstance
+  letI hQModuleKan : ∀ F : Y.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
+    (etaleRestriction (Of.ι (D.P_g))).op.HasLeftKanExtension F := inferInstance
+  letI hQAbelianKan : ∀ F : Y.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
+    (etaleRestriction (Of.ι (D.P_g))).op.HasLeftKanExtension F := inferInstance
+  letI hQKanCompose : (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
+    (etaleRestriction (Of.ι (D.P_g))).op := inferInstance
+  letI : HasSheafify (Over.mk g).left.smallEtaleTopology (ModuleCat.{u} Λ) :=
+    hSourceSheafify
+  letI : ∀ U : (Over.mk g).left.Etale,
+      HasWeakSheafify ((Over.mk g).left.smallEtaleTopology.over U) (ModuleCat.{u} Λ) :=
+    hSourceOver
+  letI : HasDerivedCategory
+      (Sheaf (Over.mk g).left.smallEtaleTopology (ModuleCat.{u} Λ)) := hSourceDerived
+  letI : HasSheafCompose (Over.mk g).left.smallEtaleTopology
+      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := hSourceCompose
+  isoOfHom (Over.mk g) Λ (P := C.P_g) (Q := D.P_g) φ.homBase
 
 /-- Compatible diagram morphisms induce transitions between the composite compactification models. -/
 private def diagramCompositeTransition (φ : CompDiagram.DiagramHom X g C D) :=
-  let hSourceSheafify := inferInstanceAs (HasSheafify X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-  let hSourceOver := inferInstanceAs (∀ V : X.left.Etale, HasWeakSheafify (X.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ))
-  let hSourceDerived := inferInstanceAs (HasDerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hSourceCompose := inferInstanceAs (HasSheafCompose X.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hTargetDerived := inferInstanceAs (HasDerivedCategory (Sheaf Z.smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hPSheafify := inferInstanceAs (HasSheafify C.P_bar.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ))
-  let hPOver := inferInstanceAs (∀ V : C.P_bar.obj.right.left.Etale, HasWeakSheafify (C.P_bar.obj.right.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ))
-  let hPDerived := inferInstanceAs (HasDerivedCategory (Sheaf C.P_bar.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hPAbelian := inferInstanceAs (HasSheafify C.P_bar.obj.right.left.smallEtaleTopology AddCommGrpCat.{u})
-  let hPCompose := inferInstanceAs (HasSheafCompose C.P_bar.obj.right.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hPPreserves := inferInstanceAs (C.P_bar.obj.right.left.smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hQSheafify := inferInstanceAs (HasSheafify D.P_bar.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ))
-  let hQOver := inferInstanceAs (∀ V : D.P_bar.obj.right.left.Etale, HasWeakSheafify (D.P_bar.obj.right.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ))
-  let hQDerived := inferInstanceAs (HasDerivedCategory (Sheaf D.P_bar.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ)))
-  let hQAbelian := inferInstanceAs (HasSheafify D.P_bar.obj.right.left.smallEtaleTopology AddCommGrpCat.{u})
-  let hQCompose := inferInstanceAs (HasSheafCompose D.P_bar.obj.right.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hQPreserves := inferInstanceAs (D.P_bar.obj.right.left.smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}))
-  let hPModuleKan := inferInstanceAs (∀ F : X.left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
-    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g C))).op.HasLeftKanExtension F)
-  let hPAbelianKan := inferInstanceAs (∀ F : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g C))).op.HasLeftKanExtension F)
-  let hPKanCompose := inferInstanceAs ((forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
-    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g C))).op)
-  let hQModuleKan := inferInstanceAs (∀ F : X.left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
-    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g D))).op.HasLeftKanExtension F)
-  let hQAbelianKan := inferInstanceAs (∀ F : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
-    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g D))).op.HasLeftKanExtension F)
-  let hQKanCompose := inferInstanceAs ((forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
-    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g D))).op)
-  @isoOfHom Z (Over.mk (X.hom ≫ g)) Λ inferInstance (CompDiagram.ofComposite X g C) (CompDiagram.ofComposite X g D) φ.homComposite
-    hSourceSheafify hSourceOver hSourceDerived
-    hPSheafify hPOver hPDerived hQSheafify hQOver hQDerived hTargetDerived
-    hPModuleKan hQModuleKan hSourceCompose hPCompose hQCompose
-    (inferInstanceAs (HasSheafify X.left.smallEtaleTopology AddCommGrpCat.{u}))
-    hPAbelian hQAbelian hPPreserves hQPreserves
-    hPAbelianKan hQAbelianKan hPKanCompose hQKanCompose
-    inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance
-
+  letI hSourceSheafify : HasSheafify X.left.smallEtaleTopology (ModuleCat.{u} Λ) := inferInstance
+  letI hSourceOver : ∀ V : X.left.Etale, HasWeakSheafify (X.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ) := inferInstance
+  letI hSourceDerived : HasDerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hSourceCompose : HasSheafCompose X.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hTargetDerived : HasDerivedCategory (Sheaf Z.smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hPSheafify : HasSheafify C.P_bar.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ) := inferInstance
+  letI hPOver : ∀ V : C.P_bar.obj.right.left.Etale, HasWeakSheafify (C.P_bar.obj.right.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ) := inferInstance
+  letI hPDerived : HasDerivedCategory (Sheaf C.P_bar.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hPAbelian : HasSheafify C.P_bar.obj.right.left.smallEtaleTopology AddCommGrpCat.{u} := inferInstance
+  letI hPCompose : HasSheafCompose C.P_bar.obj.right.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hPPreserves : C.P_bar.obj.right.left.smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hQSheafify : HasSheafify D.P_bar.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ) := inferInstance
+  letI hQOver : ∀ V : D.P_bar.obj.right.left.Etale, HasWeakSheafify (D.P_bar.obj.right.left.smallEtaleTopology.over V) (ModuleCat.{u} Λ) := inferInstance
+  letI hQDerived : HasDerivedCategory (Sheaf D.P_bar.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ)) := inferInstance
+  letI hQAbelian : HasSheafify D.P_bar.obj.right.left.smallEtaleTopology AddCommGrpCat.{u} := inferInstance
+  letI hQCompose : HasSheafCompose D.P_bar.obj.right.left.smallEtaleTopology (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hQPreserves : D.P_bar.obj.right.left.smallEtaleTopology.PreservesSheafification (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := inferInstance
+  letI hPModuleKan : ∀ F : X.left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
+    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g C))).op.HasLeftKanExtension F := inferInstance
+  letI hPAbelianKan : ∀ F : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
+    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g C))).op.HasLeftKanExtension F := inferInstance
+  letI hPKanCompose : (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
+    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g C))).op := inferInstance
+  letI hQModuleKan : ∀ F : X.left.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ,
+    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g D))).op.HasLeftKanExtension F := inferInstance
+  letI hQAbelianKan : ∀ F : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},
+    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g D))).op.HasLeftKanExtension F := inferInstance
+  letI hQKanCompose : (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}).PreservesLeftKanExtensions
+    (etaleRestriction (Of.ι (CompDiagram.ofComposite X g D))).op := inferInstance
+  letI : HasSheafify (Over.mk (X.hom ≫ g)).left.smallEtaleTopology (ModuleCat.{u} Λ) :=
+    hSourceSheafify
+  letI : ∀ U : (Over.mk (X.hom ≫ g)).left.Etale,
+      HasWeakSheafify ((Over.mk (X.hom ≫ g)).left.smallEtaleTopology.over U) (ModuleCat.{u} Λ) :=
+    hSourceOver
+  letI : HasDerivedCategory
+      (Sheaf (Over.mk (X.hom ≫ g)).left.smallEtaleTopology (ModuleCat.{u} Λ)) := hSourceDerived
+  letI : HasSheafCompose (Over.mk (X.hom ≫ g)).left.smallEtaleTopology
+      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) := hSourceCompose
+  isoOfHom (Over.mk (X.hom ≫ g)) Λ (P := CompDiagram.ofComposite X g C) (Q := CompDiagram.ofComposite X g D) φ.homComposite
 /-- Compatible diagram morphisms induce the horizontal composite of the two compactification
 transitions on the iterated lower shriek models. -/
 @[no_expose]

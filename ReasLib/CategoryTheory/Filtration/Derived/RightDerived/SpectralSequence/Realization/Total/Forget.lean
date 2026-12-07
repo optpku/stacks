@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Realization.Total
@@ -53,12 +47,30 @@ abbrev toAssociatedMap {S T : Realization.Total F} (m : S ⟶ T) :
   filteredMap := m.displayed.filteredMap
   associationMap := m.displayed.toAssociationHom
 
+omit [HasDerivedCategory B] in
+private theorem associatedHom_ext_components
+    {S T : FilteredComplex.AssociatedSpectralSequence.Total (C := B)}
+    {f g : FilteredComplex.AssociatedSpectralSequence.Total.Hom S T}
+    (hFiltered : f.filteredMap = g.filteredMap)
+    (hSequence : f.sequenceMap = g.sequenceMap) : f = g := by
+  cases f with
+  | mk fFiltered fAssociation =>
+    cases g with
+    | mk gFiltered gAssociation =>
+      cases hFiltered
+      have hAssociation := FilteredComplex.Association.Hom.ext hSequence
+      cases hAssociation
+      rfl
+
 /-- Totalization preserves identity maps after forgetting construction-specific data. -/
 @[stacks 0BKK "identity computation for associated realization totalization"]
 theorem toAssociatedMap_id (S : Realization.Total F) :
     toAssociatedMap F (𝟙 S) =
       FilteredComplex.AssociatedSpectralSequence.Total.Hom.id
-        (toAssociated F S) := sorry
+        (toAssociated F S) := by
+  apply associatedHom_ext_components
+  · exact (filteredFunctor F).map_id S.obj.resolution.complex
+  · rfl
 
 /-- Totalization preserves composition after forgetting construction-specific data. -/
 @[stacks 0BKK "composition computation for associated realization totalization"]
@@ -66,7 +78,11 @@ theorem toAssociatedMap_comp {S T U : Realization.Total F}
     (m : S ⟶ T) (n : T ⟶ U) :
     toAssociatedMap F (m ≫ n) =
       FilteredComplex.AssociatedSpectralSequence.Total.Hom.comp
-        (toAssociatedMap F m) (toAssociatedMap F n) := sorry
+        (toAssociatedMap F m) (toAssociatedMap F n) := by
+  apply associatedHom_ext_components
+  · exact (filteredFunctor F).map_comp m.displayed.resolutionMap.hom
+      n.displayed.resolutionMap.hom
+  · rfl
 
 /-- Reindexing a total realization morphism along an equality of base arrows leaves its associated
 spectral-sequence morphism unchanged. -/
@@ -75,7 +91,8 @@ theorem toAssociatedMap_reindex {S T : Realization.Total F}
     {g : S.base ⟶ T.base} (m : S ⟶ T) (h : m.base = g) :
     toAssociatedMap F
         (CategoryTheory.DisplayedCategory.Total.Hom.reindex (f := m) h) =
-      toAssociatedMap F m := sorry
+      toAssociatedMap F m := by
+  rw [CategoryTheory.DisplayedCategory.Total.Hom.reindex_eq]
 
 /-- Forget total right-derived realizations to neutral associated spectral sequences. -/
 @[stacks 0BKK "associated-spectral-sequence functor from total right-derived realizations"]
@@ -111,71 +128,71 @@ noncomputable abbrev forgetUnderlying :
 /-- The neutral total object retains the filtered model of the realization. -/
 @[simp, stacks 0BKK "filtered model of an associated total right-derived realization"]
 theorem toAssociated_filtered (S : Realization.Total F) :
-    (toAssociated F S).filtered = S.obj.filtered := sorry
+    (toAssociated F S).filtered = S.obj.filtered := by rfl
 
 /-- The neutral total object retains the spectral sequence of the realization. -/
 @[simp, stacks 0BKK "sequence of an associated total right-derived realization"]
 theorem toAssociated_sequence (S : Realization.Total F) :
-    (toAssociated F S).sequence = S.obj.sequence := sorry
+    (toAssociated F S).sequence = S.obj.sequence := by rfl
 
 /-- The neutral total object retains the concrete association of the realization. -/
 @[simp, stacks 0BKK "association of an associated total right-derived realization"]
 theorem toAssociated_association (S : Realization.Total F) :
-    (toAssociated F S).association = S.obj.association := sorry
+    (toAssociated F S).association = S.obj.association := by rfl
 
 /-- The neutral total map retains the filtered component of a realization map. -/
 @[simp, stacks 0BKK "filtered component of an associated total realization map"]
 theorem toAssociatedMap_filteredMap {S T : Realization.Total F} (m : S ⟶ T) :
-    (toAssociatedMap F m).filteredMap = m.displayed.filteredMap := sorry
+    (toAssociatedMap F m).filteredMap = m.displayed.filteredMap := by rfl
 
 /-- The neutral total map retains the spectral-sequence component of a realization map. -/
 @[simp, stacks 0BKK "sequence component of an associated total realization map"]
 theorem toAssociatedMap_sequenceMap {S T : Realization.Total F} (m : S ⟶ T) :
     FilteredComplex.AssociatedSpectralSequence.Total.Hom.sequenceMap
-        (toAssociatedMap F m) = m.displayed.sequenceMap := sorry
+        (toAssociatedMap F m) = m.displayed.sequenceMap := by rfl
 
 /-- The associated-spectral-sequence functor evaluates to the neutral object retained by the
 realization. -/
 @[simp, stacks 0BKK "object of the associated-spectral-sequence projection"]
 theorem associatedFunctor_obj (S : Realization.Total F) :
-    (associatedFunctor F).obj S = toAssociated F S := sorry
+    (associatedFunctor F).obj S = toAssociated F S := by rfl
 
 /-- The associated-spectral-sequence functor maps by the retained neutral morphism. -/
 @[simp, stacks 0BKK "map of the associated-spectral-sequence projection"]
 theorem associatedFunctor_map {S T : Realization.Total F} (m : S ⟶ T) :
-    (associatedFunctor F).map m = toAssociatedMap F m := sorry
+    (associatedFunctor F).map m = toAssociatedMap F m := by rfl
 
 /-- The filtered-model projection evaluates to the stored filtered model. -/
 @[simp, stacks 0BKK "object of the filtered-model projection"]
 theorem forgetFiltered_obj (S : Realization.Total F) :
-    (forgetFiltered F).obj S = S.obj.filtered := sorry
+    (forgetFiltered F).obj S = S.obj.filtered := by rfl
 
 /-- The filtered-model projection maps by the filtered component of the realization map. -/
 @[simp, stacks 0BKK "map of the filtered-model projection"]
 theorem forgetFiltered_map {S T : Realization.Total F} (m : S ⟶ T) :
-    (forgetFiltered F).map m = m.displayed.filteredMap := sorry
+    (forgetFiltered F).map m = m.displayed.filteredMap := by rfl
 
 /-- The spectral-sequence projection evaluates to the stored sequence. -/
 @[simp, stacks 0BKK "object of the spectral-sequence projection"]
 theorem forgetSequence_obj (S : Realization.Total F) :
-    (forgetSequence F).obj S = S.obj.sequence := sorry
+    (forgetSequence F).obj S = S.obj.sequence := by rfl
 
 /-- The spectral-sequence projection maps by the sequence component of the realization map. -/
 @[simp, stacks 0BKK "map of the spectral-sequence projection"]
 theorem forgetSequence_map {S T : Realization.Total F} (m : S ⟶ T) :
-    (forgetSequence F).map m = m.displayed.sequenceMap := sorry
+    (forgetSequence F).map m = m.displayed.sequenceMap := by rfl
 
 /-- The underlying-complex projection evaluates to the underlying complex of the filtered
 model. -/
 @[simp, stacks 0BKK "object of the underlying-complex projection"]
 theorem forgetUnderlying_obj (S : Realization.Total F) :
-    (forgetUnderlying F).obj S = S.obj.filtered.underlying := sorry
+    (forgetUnderlying F).obj S = S.obj.filtered.underlying := by rfl
 
 /-- The underlying-complex projection maps by the underlying map of the filtered component. -/
 @[simp, stacks 0BKK "map of the underlying-complex projection"]
 theorem forgetUnderlying_map {S T : Realization.Total F} (m : S ⟶ T) :
     (forgetUnderlying F).map m =
-      FilteredComplex.underlyingMap m.displayed.filteredMap := sorry
+      FilteredComplex.underlyingMap m.displayed.filteredMap := by rfl
 
 end Total
 

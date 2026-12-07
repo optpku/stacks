@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap66.Definition_66_3_1_Separation
@@ -55,6 +49,11 @@ at every point. -/
 #check (AlgebraicGeometry.AlgebraicSpace.isDecent_iff_forallAffineEtaleFiniteAbove :
   ∀ {S : Scheme.{u}} (X : AlgebraicSpace S),
     IsDecent X ↔ ∀ x : Points X, forallAffineEtaleFiniteAbove X x)
+
+/- Decency directly implies the chart and self-relation finite-fibre test. -/
+#check (AlgebraicGeometry.AlgebraicSpace.forallAffineEtaleFiniteAbove_of_isDecent :
+  ∀ {S : Scheme.{u}} (X : AlgebraicSpace S) [IsDecent X] (x : Points X),
+    forallAffineEtaleFiniteAbove X x)
 
 /- Lemma 68.5.1 (2): (δ) implies (γ). -/
 @[stacks 03JX] #check (AlgebraicGeometry.AlgebraicSpace.instIsDecent_of_isReasonable :

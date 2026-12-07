@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Flat.BaseChange
@@ -17,9 +11,11 @@ import StacksCheckRecall
 Let `R → R'`, `R → A`, `R → B`, `R' → A'`, and `R' → B'` be the maps from
 Lemma 15.61.3, with `R'` flat over `R`.  If the two normalized maps
 `A ⊗[R] R' → A'` and `R' ⊗[R] B → B'` are flat, then for
-`M : D(A)` the canonical comparison on homology of
-`(M ⊗[A]^L (A ⊗[R] B))` after the induced map
-`A ⊗[R] B → A' ⊗[R'] B'` is an isomorphism.
+`M : D(A)` the canonical comparison
+`Hⁱ(M ⊗[R]^L B) ⊗[A ⊗[R] B] (A' ⊗[R'] B') →
+ Hⁱ((M ⊗[A]^L A') ⊗[R']^L B')`
+is an isomorphism of `A' ⊗[R'] B'`-modules. Both derived tensor products
+first restrict the left input to the indicated base ring.
 
 The explicit factor maps and the derived comparison are owned by the narrow
 `FlatBaseChange` leaf; this file is the source-facing recall.

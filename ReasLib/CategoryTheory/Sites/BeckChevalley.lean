@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Topos.Cocontinuous
 public import ReasLib.CategoryTheory.Sites.SheafificationComparison
 public import Mathlib.CategoryTheory.Adjunction.Mates
+public import Mathlib.CategoryTheory.Adjunction.Unique
 public import ReasLib.CategoryTheory.Sites.Over.Square
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -30,7 +25,7 @@ open CategoryTheory
 
 noncomputable section
 
-universe w v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
+universe w v₁ v₂ v₃ v₄ v₅ v₆ u₁ u₂ u₃ u₄ u₅ u₆
 
 namespace CategoryTheory
 
@@ -188,6 +183,203 @@ theorem comparison_isIso_of_final
     (sq : CatCommSq v' u' u v)
     (hfinal : ∀ V' : D', (TwoSquare.costructuredArrowRightwards sq.iso.hom V').Final) :
     IsIso (comparison J' J K' K sq) := sorry
+
+end BeckChevalley
+
+namespace BeckChevalley
+
+section Identity
+
+variable {C : Type u₁} [Category.{v₁} C] (J : GrothendieckTopology C)
+variable [∀ F : Cᵒᵖ ⥤ Type w, (𝟭 C).op.HasPointwiseRightKanExtension F]
+
+/-- The actual identity square of sites. -/
+@[implicit_reducible]
+def identitySquare : CatCommSq (𝟭 C) (𝟭 C) (𝟭 C) (𝟭 C) where
+  iso := Iso.refl _
+
+/-- Identity cocontinuous direct image is normalized using its actual right-Kan-extension
+adjunction with restriction. No invertibility certificate is used to select this data. -/
+noncomputable def identityPushforwardIso :
+    (𝟭 C).sheafPushforwardCocontinuous (Type w) J J ≅ 𝟭 (Sheaf J (Type w)) :=
+  Adjunction.rightAdjointUniq
+    ((𝟭 C).sheafAdjunctionCocontinuous (Type w) J J) Adjunction.id
+
+/-- Normalization of the source of identity site base change. -/
+noncomputable def identitySourceIso :
+    (𝟭 C).sheafPushforwardCocontinuous (Type w) J J ⋙
+      (𝟭 C).sheafPushforwardContinuous (Type w) J J ≅ 𝟭 (Sheaf J (Type w)) :=
+  Functor.isoWhiskerRight (identityPushforwardIso J) _ ≪≫
+    Functor.leftUnitor _ ≪≫ Functor.sheafPushforwardContinuousId _ _
+
+/-- Normalization of the target of identity site base change. -/
+noncomputable def identityTargetIso :
+    (𝟭 C).sheafPushforwardContinuous (Type w) J J ⋙
+      (𝟭 C).sheafPushforwardCocontinuous (Type w) J J ≅ 𝟭 (Sheaf J (Type w)) :=
+  Functor.isoWhiskerLeft _ (identityPushforwardIso J) ≪≫
+    Functor.rightUnitor _ ≪≫ Functor.sheafPushforwardContinuousId _ _
+
+/-- The specified site comparison for the identity square normalizes to the identity.
+Both normalizations use the right Kan extension adjunction, rather than an arbitrary iso. -/
+theorem comparison_identity [HasWeakSheafify J (Type w)] :
+    comparison J J J J (identitySquare (C := C)) =
+      (identitySourceIso J).hom ≫ (identityTargetIso J).inv := sorry
+
+end Identity
+
+section Composition
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+variable {E : Type u₃} [Category.{v₃} E]
+variable (J : GrothendieckTopology C) (K : GrothendieckTopology D)
+variable (L : GrothendieckTopology E) (u : C ⥤ D) (t : D ⥤ E)
+variable [u.IsCocontinuous J K] [t.IsCocontinuous K L]
+variable [∀ F : Cᵒᵖ ⥤ Type w, u.op.HasPointwiseRightKanExtension F]
+variable [∀ F : Dᵒᵖ ⥤ Type w, t.op.HasPointwiseRightKanExtension F]
+variable [∀ F : Cᵒᵖ ⥤ Type w, (u ⋙ t).op.HasPointwiseRightKanExtension F]
+
+/-- Composition of cocontinuous direct images. The presheaf isomorphism is the conjugate
+of the identity between the actual restriction functors; the fully faithful inclusion of
+sheaves lifts it with an explicit inverse on morphisms, not a choice from an existence proof. -/
+noncomputable def pushforwardCompIso :
+    letI := isCocontinuous_comp u t J K (L := L)
+    u.sheafPushforwardCocontinuous (Type w) J K ⋙
+      t.sheafPushforwardCocontinuous (Type w) K L ≅
+        (u ⋙ t).sheafPushforwardCocontinuous (Type w) J L := by
+  letI := isCocontinuous_comp u t J K (L := L)
+  let e : u.op.ran ⋙ t.op.ran ≅ (u ⋙ t).op.ran :=
+    Adjunction.rightAdjointUniq
+      ((t.op.ranAdjunction (Type w)).comp (u.op.ranAdjunction (Type w)))
+      ((u ⋙ t).op.ranAdjunction (Type w))
+  exact ((fullyFaithfulSheafToPresheaf L (Type w)).whiskeringRight
+    (Sheaf J (Type w))).preimageIso
+      (Functor.isoWhiskerLeft (sheafToPresheaf J (Type w)) e)
+
+/-- Composition of the chosen cocontinuous inverse images, using precisely the direct-image
+composition iso above and the existing adjunctions. -/
+noncomputable def pullbackCompIso
+    [HasWeakSheafify J (Type w)] [HasWeakSheafify K (Type w)] :
+    letI := isCocontinuous_comp u t J K (L := L)
+    (u ⋙ t).sheafPullbackCocontinuous (Type w) J L ≅
+      t.sheafPullbackCocontinuous (Type w) K L ⋙
+        u.sheafPullbackCocontinuous (Type w) J K := by
+  letI := isCocontinuous_comp u t J K (L := L)
+  exact (conjugateIsoEquiv
+    ((t.sheafPullbackCocontinuousAdjunction K L).comp
+      (u.sheafPullbackCocontinuousAdjunction J K))
+    ((u ⋙ t).sheafPullbackCocontinuousAdjunction J L)).symm
+      (pushforwardCompIso J K L u t)
+
+end Composition
+
+section HorizontalPasting
+
+open scoped TwoSquare
+
+variable {C₀ : Type u₁} {C₁ : Type u₂} {C₂ : Type u₃}
+variable {D₀ : Type u₄} {D₁ : Type u₅} {D₂ : Type u₆}
+variable [Category.{v₁} C₀] [Category.{v₂} C₁] [Category.{v₃} C₂]
+variable [Category.{v₄} D₀] [Category.{v₅} D₁] [Category.{v₆} D₂]
+variable (J₀ : GrothendieckTopology C₀) (J₁ : GrothendieckTopology C₁)
+variable (J₂ : GrothendieckTopology C₂) (K₀ : GrothendieckTopology D₀)
+variable (K₁ : GrothendieckTopology D₁) (K₂ : GrothendieckTopology D₂)
+variable {u₀ : C₀ ⥤ D₀} {u₁ : C₁ ⥤ D₁} {u₂ : C₂ ⥤ D₂}
+variable {v₀ : C₁ ⥤ C₀} {v₁ : D₁ ⥤ D₀} {v₂ : C₂ ⥤ C₁} {v₃ : D₂ ⥤ D₁}
+variable [u₀.IsCocontinuous J₀ K₀] [u₁.IsCocontinuous J₁ K₁]
+variable [u₂.IsCocontinuous J₂ K₂]
+variable [v₀.IsContinuous J₁ J₀] [v₁.IsContinuous K₁ K₀]
+variable [v₂.IsContinuous J₂ J₁] [v₃.IsContinuous K₂ K₁]
+variable [∀ F : C₀ᵒᵖ ⥤ Type w, u₀.op.HasPointwiseRightKanExtension F]
+variable [∀ F : C₁ᵒᵖ ⥤ Type w, u₁.op.HasPointwiseRightKanExtension F]
+variable [∀ F : C₂ᵒᵖ ⥤ Type w, u₂.op.HasPointwiseRightKanExtension F]
+variable [HasWeakSheafify J₀ (Type w)] [HasWeakSheafify J₁ (Type w)]
+variable [HasWeakSheafify J₂ (Type w)]
+
+/-- The mate of the pasted inverse-image comparisons is the pasted pair of the original
+site comparisons. All associators are supplied by `TwoSquare.hComp` and `vComp`. This law
+requires only continuity on the horizontal site functors, and no exactness or finality. -/
+theorem comparison_hcomp (sq : CatCommSq v₀ u₁ u₀ v₁)
+    (sq' : CatCommSq v₂ u₂ u₁ v₃) :
+    (mateEquiv (u₀.sheafPullbackCocontinuousAdjunction J₀ K₀)
+      (u₂.sheafPullbackCocontinuousAdjunction J₂ K₂)
+      (inverseImageComparison J₁ J₀ K₁ K₀ sq ≫ₕ
+        inverseImageComparison J₂ J₁ K₂ K₁ sq')).natTrans =
+      (TwoSquare.vComp (comparison J₁ J₀ K₁ K₀ sq)
+        (comparison J₂ J₁ K₂ K₁ sq')).natTrans :=
+  mateEquiv_vcomp _ _ _ _ _
+
+/-- Horizontal pasting for the comparison of the actual composite site square.
+The continuous direct-image composition isos account for both boundary transports. -/
+theorem comparison_hcomp_comp (sq : CatCommSq v₀ u₁ u₀ v₁)
+    (sq' : CatCommSq v₂ u₂ u₁ v₃) :
+    letI := Functor.isContinuous_comp v₂ v₀ J₂ J₁ J₀
+    letI := Functor.isContinuous_comp v₃ v₁ K₂ K₁ K₀
+    comparison J₂ J₀ K₂ K₀ (CatCommSq.hComp' sq' sq) =
+      Functor.whiskerLeft _
+          (Functor.sheafPushforwardContinuousComp v₃ v₁ (Type w) K₂ K₁ K₀).inv ≫
+        (TwoSquare.vComp (comparison J₁ J₀ K₁ K₀ sq)
+          (comparison J₂ J₁ K₂ K₁ sq')).natTrans ≫
+        Functor.whiskerRight
+          (Functor.sheafPushforwardContinuousComp v₂ v₀ (Type w) J₂ J₁ J₀).hom _ := sorry
+
+end HorizontalPasting
+
+section VerticalPasting
+
+open scoped TwoSquare
+
+variable {C₀ : Type u₁} {C₁ : Type u₂} {D₀ : Type u₃}
+variable {D₁ : Type u₄} {E₀ : Type u₅} {E₁ : Type u₆}
+variable [Category.{v₁} C₀] [Category.{v₂} C₁] [Category.{v₃} D₀]
+variable [Category.{v₄} D₁] [Category.{v₅} E₀] [Category.{v₆} E₁]
+variable (J₀ : GrothendieckTopology C₀) (J₁ : GrothendieckTopology C₁)
+variable (K₀ : GrothendieckTopology D₀) (K₁ : GrothendieckTopology D₁)
+variable (L₀ : GrothendieckTopology E₀) (L₁ : GrothendieckTopology E₁)
+variable {u₀ : C₀ ⥤ D₀} {u₁ : C₁ ⥤ D₁} {t₀ : D₀ ⥤ E₀} {t₁ : D₁ ⥤ E₁}
+variable {v₀ : C₁ ⥤ C₀} {v₁ : D₁ ⥤ D₀} {v₂ : E₁ ⥤ E₀}
+variable [u₀.IsCocontinuous J₀ K₀] [u₁.IsCocontinuous J₁ K₁]
+variable [t₀.IsCocontinuous K₀ L₀] [t₁.IsCocontinuous K₁ L₁]
+variable [v₀.IsContinuous J₁ J₀] [v₁.IsContinuous K₁ K₀]
+variable [v₂.IsContinuous L₁ L₀]
+variable [∀ F : C₀ᵒᵖ ⥤ Type w, u₀.op.HasPointwiseRightKanExtension F]
+variable [∀ F : C₁ᵒᵖ ⥤ Type w, u₁.op.HasPointwiseRightKanExtension F]
+variable [∀ F : D₀ᵒᵖ ⥤ Type w, t₀.op.HasPointwiseRightKanExtension F]
+variable [∀ F : D₁ᵒᵖ ⥤ Type w, t₁.op.HasPointwiseRightKanExtension F]
+variable [HasWeakSheafify J₀ (Type w)] [HasWeakSheafify J₁ (Type w)]
+variable [HasWeakSheafify K₀ (Type w)] [HasWeakSheafify K₁ (Type w)]
+
+/-- Vertical pasting uses the composite of the original sheaf adjunctions, with the
+right adjoints in reverse order. In particular it does not assume that the chosen right Kan
+extension for a composite is definitionally the composite of chosen right Kan extensions. -/
+theorem comparison_vcomp (sq : CatCommSq v₀ u₁ u₀ v₁)
+    (sq' : CatCommSq v₁ t₁ t₀ v₂) :
+    (mateEquiv
+      ((t₀.sheafPullbackCocontinuousAdjunction K₀ L₀).comp
+        (u₀.sheafPullbackCocontinuousAdjunction J₀ K₀))
+      ((t₁.sheafPullbackCocontinuousAdjunction K₁ L₁).comp
+        (u₁.sheafPullbackCocontinuousAdjunction J₁ K₁))
+      (inverseImageComparison K₁ K₀ L₁ L₀ sq' ≫ᵥ
+        inverseImageComparison J₁ J₀ K₁ K₀ sq)).natTrans =
+      (TwoSquare.hComp (comparison J₁ J₀ K₁ K₀ sq)
+        (comparison K₁ K₀ L₁ L₀ sq')).natTrans :=
+  mateEquiv_hcomp _ _ _ _ _ _
+
+/-- Vertical pasting for the comparison of the actual composite site square. Right Kan
+extensions for the two composite functors are explicit hypotheses, and the boundary isos are
+constructed from their actual adjunctions by `pushforwardCompIso`. -/
+theorem comparison_vcomp_comp
+    [∀ F : C₀ᵒᵖ ⥤ Type w, (u₀ ⋙ t₀).op.HasPointwiseRightKanExtension F]
+    [∀ F : C₁ᵒᵖ ⥤ Type w, (u₁ ⋙ t₁).op.HasPointwiseRightKanExtension F]
+    (sq : CatCommSq v₀ u₁ u₀ v₁) (sq' : CatCommSq v₁ t₁ t₀ v₂) :
+    letI := isCocontinuous_comp u₀ t₀ J₀ K₀ (L := L₀)
+    letI := isCocontinuous_comp u₁ t₁ J₁ K₁ (L := L₁)
+    comparison J₁ J₀ L₁ L₀ (CatCommSq.vComp' sq sq') =
+      Functor.whiskerRight (pushforwardCompIso J₀ K₀ L₀ u₀ t₀).inv _ ≫
+        (TwoSquare.hComp (comparison J₁ J₀ K₁ K₀ sq)
+          (comparison K₁ K₀ L₁ L₀ sq')).natTrans ≫
+        Functor.whiskerLeft _ (pushforwardCompIso J₁ K₁ L₁ u₁ t₁).hom := sorry
+
+end VerticalPasting
 
 end BeckChevalley
 

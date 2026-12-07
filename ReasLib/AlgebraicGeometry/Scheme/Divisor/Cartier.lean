@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Ring.Sheaf.Units.Map
@@ -14,6 +8,11 @@ public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.Topology.Sheaves.Stalks
+import Mathlib.Topology.Sheaves.Skyscraper
+import Mathlib.Topology.Sheaves.Abelian
+import Mathlib.Algebra.Category.Grp.EpiMono
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!
 # Cartier divisors
@@ -165,6 +164,68 @@ theorem cartierCokernelStalk_eq (x : X) :
 
 /-- The projection from meromorphic-unit germs to Cartier germs is surjective. -/
 theorem cartierCokernelStalk_surjective (x : X) :
-    Function.Surjective (cartierCokernelStalk x).hom := sorry
+    Function.Surjective (cartierCokernelStalk x).hom := by
+  let F := TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
+    TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x
+  let q := cokernel.π
+    (Sheaf.unitsAddMap X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom)
+  have hq : Epi q := coequalizer.π_epi
+  haveI : Epi (cartierCokernelStalk x) :=
+    @Functor.map_epi _ _ _ _ F inferInstance _ _ q hq
+  exact (AddCommGrpCat.epi_iff_surjective _).mp inferInstance
+
+/-! The stalk projection is used as the actual cokernel projection below.  Keeping this
+comparison next to the Cartier construction prevents downstream definitions from choosing a
+representative of a Cartier germ. -/
+
+/-- The stalk of the additive-units map. -/
+noncomputable def unitsAddMapStalk (x : X) :=
+  (TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x).map
+    (Sheaf.unitsAddMap X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom).hom
+
+/-- The stalk units map followed by the Cartier projection is zero. -/
+theorem unitsAddMapStalk_comp_cartierCokernelStalk (x : X) :
+    unitsAddMapStalk x ≫ cartierCokernelStalk x = 0 := by
+  let F := TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x
+  have h := congrArg (fun k => k.hom)
+    (unitsAddMap_toMeromorphic_comp_π X)
+  change F.map (Sheaf.unitsAddMap X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom).hom ≫
+      F.map (cokernel.π (Sheaf.unitsAddMap X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom)).hom = 0
+  rw [← F.map_comp]
+  have h' :
+      (Sheaf.unitsAddMap X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom).hom ≫
+          (cokernel.π (Sheaf.unitsAddMap X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom)).hom = 0 := by
+    exact h
+  have hmap := congrArg (fun k => F.map k) h'
+  calc
+    F.map ((Sheaf.unitsAddMap X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom).hom ≫
+        (cokernel.π (Sheaf.unitsAddMap X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom)).hom) =
+        F.map 0 := hmap
+    _ = 0 := Functor.map_zero F _ _
+
+/-- The canonical map from the cokernel of the stalk units map to the Cartier germ stalk. -/
+noncomputable def cartierCokernelStalkComparison (x : X) :
+    cokernel (unitsAddMapStalk x) ⟶
+      TopCat.Presheaf.stalk
+        (cartierDivisorAddPresheaf : TopCat.Presheaf AddCommGrpCat.{u} X.toTopCat) x :=
+  cokernel.desc (unitsAddMapStalk x) (cartierCokernelStalk x)
+    (unitsAddMapStalk_comp_cartierCokernelStalk x)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The stalk cokernel comparison is an isomorphism. -/
+theorem cartierCokernelStalkComparison_isIso (x : X) :
+    IsIso (cartierCokernelStalkComparison x) := by
+  classical
+  let F := TopCat.Sheaf.forget AddCommGrpCat.{u} X.toTopCat ⋙
+    TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x
+  letI hF : F.PreservesZeroMorphisms := ⟨fun A B ↦ by
+    change (TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x).map
+      (0 : A.1 ⟶ B.1) = 0
+    exact Functor.map_zero (TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x) A.1 B.1⟩
+  letI : PreservesColimitsOfShape WalkingParallelPair F :=
+    (_root_.stalkSkyscraperSheafAdjunction (C := AddCommGrpCat.{u}) x).leftAdjoint_preservesColimits.preservesColimitsOfShape
+  change IsIso (@cokernelComparison _ _ _ _ _
+    (Sheaf.unitsAddMap X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom) _ _ _ F hF _ _)
+  infer_instance
 
 end AlgebraicGeometry.Scheme

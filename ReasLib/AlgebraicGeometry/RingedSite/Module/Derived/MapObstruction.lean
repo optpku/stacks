@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
@@ -16,6 +10,7 @@ public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Exact
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Adjunction
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.CanonicalClass
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.ChangeOfRings
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.ChangeOfRings.ProjectionFormula
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Tensor
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Tensor.Bifunctor
 public import ReasLib.CategoryTheory.DerivedCategory.Ext
@@ -113,11 +108,6 @@ variable [(tensorO0 π).OplaxMonoidal]
 variable [(pushforwardO0 π).CommShift ℤ]
 variable [∀ (L : ModuleDerived.{w, u, v, w}
     (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)), (tensorLeft L).CommShift ℤ]
-variable [∀ (L : ModuleDerived.{w, u, v, w}
-    (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))
-    (M : ModuleDerived.{w, u, v, w}
-      (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)),
-  IsIso ((moduleDerivedAdjunction.{w} (sameSiteHom π)).projectionFormulaMate L M)]
 
 /-- The short complex `ℐ ⟶ 𝒪 ⟶ π_* 𝒪₀` of `𝒪`-modules. -/
 noncomputable def kernelModuleShortComplex :
@@ -273,7 +263,7 @@ theorem structureSheafSingle₀Iso_hom :
             (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))).inv.app
           (HomologicalComplex.tensorUnit
             (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) (up ℤ)) ≫
-        CategoryTheory.DerivedCategory.KFlat.mapUnitIso.inv := sorry
+        CategoryTheory.DerivedCategory.KFlat.mapUnitIso.inv := rfl
 
 /-- The kernel connecting morphism of `π`, transported to derived restriction of scalars of
 `𝒪₀[0]`. -/
@@ -291,10 +281,12 @@ noncomputable abbrev tensorPushforwardHom
       (pushforwardO0 π).obj ((tensorO0 π).obj L ⊗ M) :=
   (moduleDerivedAdjunction.{w} (sameSiteHom π)).projectionFormulaMate L M
 
-/-- Inverse of `tensorPushforwardHom`, from the same-site projection-formula isomorphism. -/
+/-- Inverse of the indicated component of `tensorPushforwardHom`. Only that component's
+invertibility is needed to construct the inverse; no all-object projection formula is assumed. -/
 noncomputable def tensorPushforwardInv
     (L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))
-    (M : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) :
+    (M : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))
+    [IsIso (tensorPushforwardHom π L M)] :
     (pushforwardO0 π).obj ((tensorO0 π).obj L ⊗ M) ⟶
       L ⊗ (pushforwardO0 π).obj M :=
   CategoryTheory.inv
@@ -304,7 +296,8 @@ noncomputable def tensorPushforwardInv
 `L ⊗ kernelConnecting` along the projection-formula comparison and the shift comparison of
 derived restriction of scalars. -/
 noncomputable def connectingPushforward
-    (L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)) :
+    (L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))
+    [IsIso (tensorPushforwardHom π L structureSheafSingle₀)] :
     (pushforwardO0 π).obj ((tensorO0 π).obj L) ⟶
       (pushforwardO0 π).obj
         ((((tensorO0 π).obj L) ⊗ kernelIdeal0Single π h_sq)⟦(1 : ℤ)⟧) :=
@@ -320,9 +313,11 @@ noncomputable def connectingPushforward
 
 /-- The canonical obstruction class `o(α₀)` in `Ext⁽1⁾(K₀, L₀ ⊗ ℐ)`, realized as the adjunction
 mate of the composite of the derived unit, the pushforward of `α₀`, and
-`connectingPushforward`. -/
+`connectingPushforward`. The construction uses only the projection formula at `L` and
+`𝒪₀[0]`; invertibility at the kernel is needed by the vanishing criterion, not by this data. -/
 noncomputable def mapObstruction
     {K L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)}
+    [IsIso (tensorPushforwardHom π L structureSheafSingle₀)]
     (α₀ : (tensorO0 π).obj K ⟶ (tensorO0 π).obj L) :
     Ext⁽(1 : ℤ)⁾((tensorO0 π).obj K,
       (tensorO0 π).obj L ⊗ kernelIdeal0Single π h_sq) :=
@@ -335,16 +330,19 @@ noncomputable def mapObstruction
 `K ⟶ π_* K₀ ⟶α₀ π_* L₀ ⟶ π_* ((L₀ ⊗ ℐ)⟦1⟧)` in `D(𝒪)`. -/
 theorem mapObstruction_spec
     {K L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)}
+    [IsIso (tensorPushforwardHom π L structureSheafSingle₀)]
     (α₀ : (tensorO0 π).obj K ⟶ (tensorO0 π).obj L) :
     ((moduleDerivedAdjunction.{w} (sameSiteHom π)).homEquiv K
         (((tensorO0 π).obj L ⊗ kernelIdeal0Single π h_sq)⟦(1 : ℤ)⟧))
       (mapObstruction π h_sq α₀) =
       (moduleDerivedAdjunction.{w} (sameSiteHom π)).unit.app K ≫
-        (pushforwardO0 π).map α₀ ≫ connectingPushforward π h_sq L := sorry
+        (pushforwardO0 π).map α₀ ≫ connectingPushforward π h_sq L := by
+  exact ((moduleDerivedAdjunction.{w} (sameSiteHom π)).homEquiv _ _).apply_symm_apply _
 
 /-- The obstruction class of a map obtained by derived extension of scalars vanishes. -/
 theorem mapObstruction_zero_of_tensorO0Map
     {K L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)}
+    [IsIso (tensorPushforwardHom π L structureSheafSingle₀)]
     (α : K ⟶ L) :
     mapObstruction π h_sq ((tensorO0 π).map α) = 0 := sorry
 
@@ -354,15 +352,126 @@ theorem pullbackDerived_isLE
     K.IsLE a → ((tensorO0 π).obj K).IsLE a := sorry
 
 /-- For bounded-above derived modules over a square-zero extension, the canonical obstruction
-to lifting a morphism between their derived reductions vanishes exactly when a lift exists. -/
+to lifting a morphism between their derived reductions vanishes exactly when a lift exists.
+Only the two projection-formula components at `L` with coefficients `𝒪₀[0]` and `ℐ[0]`
+are required. The canonical specialization below supplies them from the same-site comparison. -/
 theorem mapObstruction_eq_zero_iff
-    {K L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)} {a b : ℤ}
+    {K L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)}
+    [IsIso (tensorPushforwardHom π L structureSheafSingle₀)]
+    [IsIso (tensorPushforwardHom π L (kernelIdeal0Single π h_sq))]
+    {a b : ℤ}
     [K.IsLE a] [L.IsLE b]
     (α₀ : (tensorO0 π).obj K ⟶ (tensorO0 π).obj L) :
     mapObstruction π h_sq α₀ = 0 ↔
       ∃ α : K ⟶ L, (tensorO0 π).map α = α₀ := sorry
 
 end
+
+namespace Canonical
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+variable [J.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [UnivLE.{max u v, w}]
+variable [HasWeakSheafify J AddCommGrpCat.{w}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [HasWeakSheafify J CommRingCat.{w}]
+variable [J.WEqualsLocallyBijective CommRingCat.{w}]
+variable {𝒪 𝒪₀ : Sheaf J CommRingCat.{w}}
+
+variable (π : 𝒪 ⟶ 𝒪₀)
+variable [Sheaf.IsLocallySurjective π]
+variable (h_sq : KernelIdeal.IsSquareZero π)
+variable [MonoidalPreadditive (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))]
+variable [MonoidalPreadditive (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))]
+variable [∀ K L : CochainComplex (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)) ℤ,
+  HomologicalComplex.HasMapBifunctor K L
+    (curriedTensor (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))) (up ℤ)]
+variable [∀ K L : CochainComplex (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) ℤ,
+  HomologicalComplex.HasMapBifunctor K L
+    (curriedTensor (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))) (up ℤ)]
+variable [@DerivedTensor.Right.Has
+    (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)) _ _ _ _ _ _]
+variable [@DerivedTensor.Left.Has
+    (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)) _ _ _ _ _ _]
+variable [@DerivedTensor.Right.Has
+    (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) _ _ _ _ _ _]
+variable [@DerivedTensor.Left.Has
+    (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) _ _ _ _ _ _]
+variable [Functor.HasRightDerivedFunctor
+  (modulePushforwardToDerived.{w} (sameSiteHom π))
+  (ModuleQis.{w} (RingedSite.ofCommRingSheaf J 𝒪₀))]
+variable [DerivedAdjunction.HasPair.{w} (sameSiteHom π)]
+variable [KFlat.HomotopyTensorDescends 𝒪]
+variable [KFlat.TensorDescends 𝒪]
+variable [KFlat.IsLocalization 𝒪]
+variable [KFlat.HomotopyTensorDescends 𝒪₀]
+variable [KFlat.TensorDescends 𝒪₀]
+variable [KFlat.IsLocalization 𝒪₀]
+variable [Tensor.Has 𝒪₀]
+
+/-- The presheaf restriction along the same-site map has its usual scalar-extension
+left adjoint, in the original independent site and coefficient universes. -/
+theorem presheafPushforward_isRightAdjoint :
+    (PresheafOfModules.pushforward.{w} (sameSiteHom π).structureSheafMap.hom).IsRightAdjoint := by
+  change (PresheafOfModules.restrictScalars.{w}
+    (sameSiteHom π).structureSheafMap.hom).IsRightAdjoint
+  exact PresheafOfModules.ChangeOfRings.restrictScalars_isRightAdjoint_of_univLE
+    (C := C) (sameSiteHom π).structureSheafMap.hom
+
+attribute [local instance] presheafPushforward_isRightAdjoint
+
+/-- The fixed good-model monoidal structure on same-site derived extension of scalars.
+The comparison certificates are supplied by the existing canonical owner. -/
+@[implicit_reducible]
+noncomputable def tensorO0Monoidal : (tensorO0 π).Monoidal := by
+  letI := KFlat.TermwiseFlat.localizationIsLocalization 𝒪
+  exact modulePullbackDerived.canonicalMonoidal (sameSiteHom π)
+
+-- Pin the monoidal structure, rather than accepting an arbitrary oplax tensorator.
+attribute [local instance] tensorO0Monoidal
+
+/-- Restriction of scalars on a fixed site is exact, so its specified single-to-derived
+comparison is invertible. This is a property of the displayed map, not a chosen isomorphism. -/
+theorem pushforwardSingleUnit_isIso
+    (M : ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) :
+    IsIso (pushforwardSingleUnit π M) := sorry
+
+/-- The mixed projection formula for same-site scalar extension, with the fixed good-model
+monoidal structure. No perfectness or flatness of either derived object is required. -/
+theorem tensorPushforwardHom_isIso
+    (L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))
+    (M : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) :
+    IsIso (tensorPushforwardHom π L M) := by
+  letI := KFlat.TermwiseFlat.localizationIsLocalization 𝒪
+  exact SameSite.derivedMixedProjectionFormulaHom_isIso π L M
+
+-- These named property proofs supply only inverses of the specified canonical maps.
+attribute [local instance] pushforwardSingleUnit_isIso tensorPushforwardHom_isIso
+
+variable [(pushforwardO0 π).CommShift ℤ]
+variable [∀ (L : ModuleDerived.{w, u, v, w}
+    (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)), (tensorLeft L).CommShift ℤ]
+
+/-- Source-facing obstruction, using the fixed monoidal structure and internal comparison
+certificates. Its formula is the adjunction mate used by the generic construction. -/
+noncomputable def mapObstruction
+    {K L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)}
+    (α₀ : (tensorO0 π).obj K ⟶ (tensorO0 π).obj L) :
+    Ext⁽(1 : ℤ)⁾((tensorO0 π).obj K,
+      (tensorO0 π).obj L ⊗ kernelIdeal0Single π h_sq) :=
+  ModuleDerived.mapObstruction π h_sq α₀
+
+/-- The original vanishing criterion, with both mixed projection-formula components
+and the single-to-derived unit certificate obtained internally. -/
+theorem mapObstruction_eq_zero_iff
+    {K L : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)}
+    {a b : ℤ} [K.IsLE a] [L.IsLE b]
+    (α₀ : (tensorO0 π).obj K ⟶ (tensorO0 π).obj L) :
+    mapObstruction π h_sq α₀ = 0 ↔
+      ∃ α : K ⟶ L, (tensorO0 π).map α = α₀ :=
+  ModuleDerived.mapObstruction_eq_zero_iff π h_sq (a := a) (b := b) α₀
+
+end Canonical
 
 end RingedSite.Hom.ModuleDerived
 

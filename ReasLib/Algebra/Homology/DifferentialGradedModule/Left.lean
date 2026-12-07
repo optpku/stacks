@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Module
@@ -30,19 +24,19 @@ namespace LeftDifferentialGradedModule
 
 /-- The degree-zero left action on `M^p` has target `M^(0 + p)`. -/
 theorem zeroActionTarget {M : ℤ → ModuleCat.{v} R} (p : ℤ) :
-    (M p : Type v) = M (0 + p) := sorry
+    (M p : Type v) = M (0 + p) := by simp
 
 /-- Two successive homogeneous left actions have target `M^((i + j) + p)`. -/
 theorem mulActionTarget {M : ℤ → ModuleCat.{v} R} (p i j : ℤ) :
-    (M (i + (j + p)) : Type v) = M ((i + j) + p) := sorry
+    (M (i + (j + p)) : Type v) = M ((i + j) + p) := by simp [add_assoc]
 
 /-- The first left Leibniz summand has target `M^(i + p + 1)`. -/
 theorem dLeftActionTarget {M : ℤ → ModuleCat.{v} R} (p i : ℤ) :
-    (M ((i + 1) + p) : Type v) = M (i + p + 1) := sorry
+    (M ((i + 1) + p) : Type v) = M (i + p + 1) := by simp [add_assoc, add_comm]
 
 /-- The second left Leibniz summand has target `M^(i + p + 1)`. -/
 theorem dRightActionTarget {M : ℤ → ModuleCat.{v} R} (p i : ℤ) :
-    (M (i + (p + 1)) : Type v) = M (i + p + 1) := sorry
+    (M (i + (p + 1)) : Type v) = M (i + p + 1) := by simp [add_assoc]
 
 end LeftDifferentialGradedModule
 
@@ -80,7 +74,7 @@ variable {A : CochainDGAlgebra R}
 
 /-- Applying the differential twice to a homogeneous element gives zero. -/
 theorem d_sq_apply (M : LeftDifferentialGradedModule A) (n : ℤ) (x : M.X n) :
-    M.d (n + 1) (M.d n x) = 0 := sorry
+    M.d (n + 1) (M.d n x) = 0 := M.d_sq n x
 
 /-- A morphism of left differential graded modules. -/
 @[stacks 0FPZ "morphism of left differential graded modules"]
@@ -99,13 +93,13 @@ namespace Hom
 /-- The identity morphism commutes with the differential. -/
 theorem id_comm_d (M : LeftDifferentialGradedModule A) (n : ℤ) (x : M.X n) :
     (LinearMap.id : M.X (n + 1) →ₗ[R] M.X (n + 1)) (M.d n x) =
-      M.d n ((LinearMap.id : M.X n →ₗ[R] M.X n) x) := sorry
+      M.d n ((LinearMap.id : M.X n →ₗ[R] M.X n) x) := by rfl
 
 /-- The identity morphism commutes with the left action. -/
 theorem id_comm_smul (M : LeftDifferentialGradedModule A)
     (i p : ℤ) (a : A.X i) (x : M.X p) :
     (LinearMap.id : M.X (i + p) →ₗ[R] M.X (i + p)) (M.smul i p a x) =
-      M.smul i p a ((LinearMap.id : M.X p →ₗ[R] M.X p) x) := sorry
+      M.smul i p a ((LinearMap.id : M.X p →ₗ[R] M.X p) x) := by rfl
 
 /-- The identity left-DG-module morphism. -/
 def id (M : LeftDifferentialGradedModule A) : Hom M M where
@@ -117,13 +111,15 @@ def id (M : LeftDifferentialGradedModule A) : Hom M M where
 theorem comp_comm_d {L M N : LeftDifferentialGradedModule A}
     (g : Hom M N) (f : Hom L M) (n : ℤ) (x : L.X n) :
     (g.hom (n + 1)).comp (f.hom (n + 1)) (L.d n x) =
-      N.d n ((g.hom n).comp (f.hom n) x) := sorry
+      N.d n ((g.hom n).comp (f.hom n) x) := by
+  rw [LinearMap.comp_apply, f.comm_d, g.comm_d, LinearMap.comp_apply]
 
 /-- A composite of left-DG-module morphisms commutes with the left action. -/
 theorem comp_comm_smul {L M N : LeftDifferentialGradedModule A}
     (g : Hom M N) (f : Hom L M) (i p : ℤ) (a : A.X i) (x : L.X p) :
     (g.hom (i + p)).comp (f.hom (i + p)) (L.smul i p a x) =
-      N.smul i p a ((g.hom p).comp (f.hom p) x) := sorry
+      N.smul i p a ((g.hom p).comp (f.hom p) x) := by
+  rw [LinearMap.comp_apply, f.comm_smul, g.comm_smul, LinearMap.comp_apply]
 
 /-- Composition of left-DG-module morphisms. -/
 def comp {L M N : LeftDifferentialGradedModule A} (g : Hom M N) (f : Hom L M) : Hom L N where
@@ -133,27 +129,35 @@ def comp {L M N : LeftDifferentialGradedModule A} (g : Hom M N) (f : Hom L M) : 
 
 /-- The degreewise map of the identity morphism. -/
 @[simp] theorem id_hom (M : LeftDifferentialGradedModule A) (n : ℤ) :
-    (id M).hom n = LinearMap.id := sorry
+    (id M).hom n = LinearMap.id := by rfl
 
 /-- The identity morphism acts identically on homogeneous elements. -/
 @[simp] theorem id_apply (M : LeftDifferentialGradedModule A) (n : ℤ) (x : M.X n) :
-    (id M).hom n x = x := sorry
+    (id M).hom n x = x := by rfl
 
 /-- The degreewise map of a composite morphism. -/
 @[simp] theorem comp_hom {L M N : LeftDifferentialGradedModule A}
     (g : Hom M N) (f : Hom L M) (n : ℤ) :
-    (comp g f).hom n = (g.hom n).comp (f.hom n) := sorry
+    (comp g f).hom n = (g.hom n).comp (f.hom n) := by rfl
 
 /-- A composite morphism acts degreewise by function composition. -/
 @[simp] theorem comp_apply {L M N : LeftDifferentialGradedModule A}
     (g : Hom M N) (f : Hom L M) (n : ℤ) (x : L.X n) :
-    (comp g f).hom n x = g.hom n (f.hom n x) := sorry
+    (comp g f).hom n x = g.hom n (f.hom n x) := by rfl
 
 end Hom
 
 /-- Left-DG-module morphisms are determined by their homogeneous components. -/
 @[ext] theorem hom_ext {M N : LeftDifferentialGradedModule A} {f g : Hom M N}
-    (h : ∀ n : ℤ, ∀ x : M.X n, f.hom n x = g.hom n x) : f = g := sorry
+    (h : ∀ n : ℤ, ∀ x : M.X n, f.hom n x = g.hom n x) : f = g := by
+  cases f with
+  | mk f hf_d hf_s =>
+    cases g with
+    | mk g hg_d hg_s =>
+      congr
+      funext n
+      apply LinearMap.ext
+      exact h n
 
 /-- A left-DG-module morphism acts degreewise on homogeneous elements. -/
 instance instCoeFunHom {M : LeftDifferentialGradedModule.{u, v} A}
@@ -163,30 +167,39 @@ instance instCoeFunHom {M : LeftDifferentialGradedModule.{u, v} A}
 
 /-- Coercion to a function is the degreewise linear component. -/
 @[simp] theorem coe_apply {M N : LeftDifferentialGradedModule A}
-    (f : Hom M N) (n : ℤ) (x : M.X n) : f n x = f.hom n x := sorry
+    (f : Hom M N) (n : ℤ) (x : M.X n) : f n x = f.hom n x := by rfl
 
 /-- A left-DG-module morphism commutes with the differential. -/
 @[simp] theorem map_d_apply {M N : LeftDifferentialGradedModule A}
     (f : Hom M N) (n : ℤ) (x : M.X n) :
-    f (n + 1) (M.d n x) = N.d n (f n x) := sorry
+    f (n + 1) (M.d n x) = N.d n (f n x) := f.comm_d n x
 
 /-- A left-DG-module morphism is compatible with the left action. -/
 @[simp] theorem map_smul_apply {M N : LeftDifferentialGradedModule A}
     (f : Hom M N) (i p : ℤ) (a : A.X i) (x : M.X p) :
-    f (i + p) (M.smul i p a x) = N.smul i p a (f p x) := sorry
+    f (i + p) (M.smul i p a x) = N.smul i p a (f p x) := f.comm_smul i p a x
 
 /-- The left identity category law for left-DG-module morphisms. -/
 theorem id_comp {M N : LeftDifferentialGradedModule A} (f : Hom M N) :
-    Hom.comp (Hom.id N) f = f := sorry
+    Hom.comp (Hom.id N) f = f := by
+  apply hom_ext
+  intro n x
+  rfl
 
 /-- The right identity category law for left-DG-module morphisms. -/
 theorem comp_id {M N : LeftDifferentialGradedModule A} (f : Hom M N) :
-    Hom.comp f (Hom.id M) = f := sorry
+    Hom.comp f (Hom.id M) = f := by
+  apply hom_ext
+  intro n x
+  rfl
 
 /-- Associativity of composition for left-DG-module morphisms. -/
 theorem assoc {K L M N : LeftDifferentialGradedModule A}
     (h : Hom M N) (g : Hom L M) (f : Hom K L) :
-    Hom.comp h (Hom.comp g f) = Hom.comp (Hom.comp h g) f := sorry
+    Hom.comp h (Hom.comp g f) = Hom.comp (Hom.comp h g) f := by
+  apply hom_ext
+  intro n x
+  rfl
 
 /-- Left differential graded modules over `A` form a category. -/
 instance instCategory (A : CochainDGAlgebra R) : Category (LeftDifferentialGradedModule.{u, v} A) where

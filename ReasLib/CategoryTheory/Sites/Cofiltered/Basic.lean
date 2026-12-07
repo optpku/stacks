@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.CompositionIso
@@ -27,6 +21,202 @@ universe uI uC vC
 namespace CategoryTheory
 
 open Limits Opposite
+
+/-- A covariant diagram on a preorder with specified coherent comparison maps.
+Its split replacement below has genuinely strict transition functors. -/
+structure CoherentPreorderDiagram (J : Type uI) [Preorder J] where
+  category (i : J) : Cat.{vC, uC}
+  transition {i j : J} (h : i ≤ j) : category i ⥤ category j
+  unit (i : J) : transition (le_refl i) ≅ 𝟭 (category i)
+  comp {i j k : J} (h : i ≤ j) (h' : j ≤ k) :
+    transition h ⋙ transition h' ≅ transition (h.trans h')
+  unit_left {i j : J} (h : i ≤ j) (X : category i) :
+    (comp (le_refl i) h).hom.app X = (transition h).map ((unit i).hom.app X)
+  unit_right {i j : J} (h : i ≤ j) (X : category i) :
+    (comp h (le_refl j)).hom.app X = (unit j).hom.app ((transition h).obj X)
+  assoc {i j k l : J} (h : i ≤ j) (h' : j ≤ k) (h'' : k ≤ l)
+      (X : category i) :
+    (transition h'').map ((comp h h').hom.app X) ≫
+        (comp (h.trans h') h'').hom.app X =
+      (comp h' h'').hom.app ((transition h).obj X) ≫
+        (comp h (h'.trans h'')).hom.app X
+
+namespace CoherentPreorderDiagram
+
+variable {J : Type uI} [Preorder J] (P : CoherentPreorderDiagram.{uI, uC, vC} J)
+
+/-- A cartesian family on the upper set of `i`. -/
+structure Split (i : J) where
+  obj (j : J) (h : i ≤ j) : P.category j
+  transport {j k : J} (h : i ≤ j) (h' : j ≤ k) :
+    (P.transition h').obj (obj j h) ≅ obj k (h.trans h')
+  transport_id (j : J) (h : i ≤ j) :
+    (transport h (le_refl j)).hom = (P.unit j).hom.app (obj j h)
+  transport_comp {j k l : J} (h : i ≤ j) (h' : j ≤ k) (h'' : k ≤ l) :
+    (P.transition h'').map (transport h h').hom ≫
+        (transport (h.trans h') h'').hom =
+      (P.comp h' h'').hom.app (obj j h) ≫ (transport h (h'.trans h'')).hom
+
+namespace Split
+
+variable {P} {i : J}
+
+/-- Morphisms of cartesian families. -/
+structure Hom (X Y : P.Split i) where
+  app (j : J) (h : i ≤ j) : X.obj j h ⟶ Y.obj j h
+  naturality {j k : J} (h : i ≤ j) (h' : j ≤ k) :
+    (P.transition h').map (app j h) ≫ (Y.transport h h').hom =
+      (X.transport h h').hom ≫ app k (h.trans h')
+
+@[ext]
+theorem Hom.ext {X Y : P.Split i} (f g : Hom X Y)
+    (h : ∀ j hij, f.app j hij = g.app j hij) : f = g := by
+  cases f; cases g; congr; funext j hij; exact h j hij
+
+instance : Category (P.Split i) where
+  Hom := Hom
+  id X := ⟨fun j h => 𝟙 (X.obj j h), by intros; simp⟩
+  comp f g := ⟨fun j h => f.app j h ≫ g.app j h, by
+    intros; rw [Functor.map_comp, Category.assoc, g.naturality,
+      ← Category.assoc, f.naturality, Category.assoc]⟩
+  id_comp f := by ext; simp
+  comp_id f := by ext; simp
+  assoc f g h := by ext; simp [Category.assoc]
+
+/-- Evaluation at the initial index. -/
+def evaluation (i : J) : P.Split i ⥤ P.category i where
+  obj X := X.obj i (le_refl i)
+  map f := f.app i (le_refl i)
+
+/-- Restriction to a smaller upper set; no new pullback choices are made. -/
+def restrict {i j : J} (h : i ≤ j) : P.Split i ⥤ P.Split j where
+  obj X := {
+    obj k h' := X.obj k (h.trans h')
+    transport h' h'' := X.transport (h.trans h') h''
+    transport_id k h' := X.transport_id k (h.trans h')
+    transport_comp h₁ h₂ h₃ := X.transport_comp (h.trans h₁) h₂ h₃ }
+  map f := {
+    app k h' := f.app k (h.trans h')
+    naturality h' h'' := f.naturality (h.trans h') h'' }
+
+/-- Strict unit law, by restriction of a family. -/
+theorem restrict_id (i : J) : restrict (P := P) (le_refl i) = 𝟭 (P.Split i) := rfl
+
+/-- Strict composition law, by restriction of a family. -/
+theorem restrict_comp {i j k : J} (h : i ≤ j) (h' : j ≤ k) :
+    restrict (P := P) (h.trans h') = restrict h ⋙ restrict h' := rfl
+
+/-- The split replacement as a genuine `Cat`-valued functor. -/
+def diagram : (OrderDual J)ᵒᵖ ⥤ Cat.{max uI vC, max uI uC vC} where
+  obj i := Cat.of (P.Split i.unop.ofDual)
+  map a := (restrict (P := P) (leOfHom a.unop)).toCatHom
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+/-- Evaluation compares strict restriction with the original transition. -/
+def evaluationComparison {i j : J} (h : i ≤ j) :
+    evaluation (P := P) i ⋙ P.transition h ≅ restrict h ⋙ evaluation j :=
+  NatIso.ofComponents (fun X => X.transport (le_refl i) h)
+    (fun f => f.naturality (le_refl i) h)
+
+/-- Evaluation comparison respects the unit of the original coherent diagram. -/
+theorem evaluationComparison_unit (i : J) (X : P.Split i) :
+    (evaluationComparison (P := P) (le_refl i)).hom.app X =
+      (P.unit i).hom.app ((evaluation i).obj X) :=
+  X.transport_id i (le_refl i)
+
+/-- Evaluation comparison respects composition of transitions. -/
+theorem evaluationComparison_comp {j k : J} (h : i ≤ j) (h' : j ≤ k)
+    (X : P.Split i) :
+    (P.transition h').map ((evaluationComparison h).hom.app X) ≫
+        (evaluationComparison h').hom.app ((restrict h).obj X) =
+      (P.comp h h').hom.app ((evaluation i).obj X) ≫
+        (evaluationComparison (h.trans h')).hom.app X :=
+  X.transport_comp (le_refl i) h h'
+
+end Split
+
+/-- The canonical cartesian family generated by an object. -/
+def splitLiftObj (i : J) (X : P.category i) : P.Split i where
+  obj j h := (P.transition h).obj X
+  transport h h' := (P.comp h h').app X
+  transport_id j h := P.unit_right h X
+  transport_comp h h' h'' := P.assoc h h' h'' X
+
+/-- The canonical lift on objects and morphisms. -/
+def splitLift (i : J) : P.category i ⥤ P.Split i where
+  obj := P.splitLiftObj i
+  map f := {
+    app j h := (P.transition h).map f
+    naturality h h' := (P.comp h h').hom.naturality f }
+  map_id X := by
+    apply Split.Hom.ext
+    intro j h
+    exact Functor.map_id _ _
+  map_comp f g := by
+    apply Split.Hom.ext
+    intro j h
+    exact Functor.map_comp _ _ _
+
+/-- The canonical lift evaluates to the identity via the specified unit. -/
+def splitCounit (i : J) : P.splitLift i ⋙ Split.evaluation i ≅ 𝟭 (P.category i) :=
+  NatIso.ofComponents (fun X => (P.unit i).app X)
+    (fun f => (P.unit i).hom.naturality f)
+
+/-- Naturality of transport from the initial member of a cartesian family. -/
+theorem splitUnit_naturality (i : J) (X : P.Split i)
+    {j k : J} (h : i ≤ j) (h' : j ≤ k) :
+    (P.transition h').map (X.transport (le_refl i) h).hom ≫
+        (X.transport h h').hom =
+      (P.comp h h').hom.app (X.obj i (le_refl i)) ≫
+        (X.transport (le_refl i) (h.trans h')).hom :=
+  X.transport_comp (le_refl i) h h'
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Evaluation followed by canonical lift recovers the family using its
+specified transport isomorphisms. Both directions are explicit. -/
+def splitUnitApp (i : J) (X : P.Split i) :
+    (Split.evaluation i ⋙ P.splitLift i).obj X ≅ X where
+  hom := {
+    app j h := (X.transport (le_refl i) h).hom
+    naturality h h' := P.splitUnit_naturality i X h h' }
+  inv := {
+    app j h := (X.transport (le_refl i) h).inv
+    naturality h h' := by
+      apply (cancel_epi ((P.transition h').map
+        (X.transport (le_refl i) h).hom)).mp
+      rw [← Category.assoc, ← Functor.map_comp]
+      simp only [Iso.hom_inv_id, Functor.map_id, Category.id_comp]
+      rw [← Category.assoc, P.splitUnit_naturality i X h h', Category.assoc,
+        Iso.hom_inv_id, Category.comp_id]
+      rfl }
+  hom_inv_id := by
+    apply Split.Hom.ext
+    intro j h
+    exact (X.transport (le_refl i) h).hom_inv_id
+  inv_hom_id := by
+    apply Split.Hom.ext
+    intro j h
+    exact (X.transport (le_refl i) h).inv_hom_id
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Evaluation is an equivalence with the original stage category, without
+choosing objects or inverses from an existence assertion. -/
+def splitEquivalence (i : J) : P.Split i ≌ P.category i where
+  functor := Split.evaluation i
+  inverse := P.splitLift i
+  unitIso := (NatIso.ofComponents (P.splitUnitApp i) (fun f => by
+    apply Split.Hom.ext
+    intro j h
+    exact f.naturality (le_refl i) h)).symm
+  counitIso := P.splitCounit i
+  functor_unitIso_comp X := by
+    change (X.transport (le_refl i) (le_refl i)).inv ≫
+      (P.unit i).hom.app (X.obj i (le_refl i)) = 𝟙 _
+    rw [← X.transport_id i (le_refl i)]
+    exact (X.transport _ _).inv_hom_id
+
+end CoherentPreorderDiagram
 
 /-- Situation 7.18.1: a cofiltered inverse diagram of categories equipped with
 finite selected covers, the literal Stacks-site axioms, and continuous exact
@@ -92,11 +282,13 @@ abbrev stageFunctor {i j : S.I} (a : j ⟶ i) :
 
 /-- The identity transition functor agrees with the identity functor. -/
 theorem stageFunctor_id_eq (i : S.I) :
-    S.stageFunctor (𝟙 i) = 𝟭 _ := sorry
+    S.stageFunctor (𝟙 i) = 𝟭 _ :=
+  congrArg Cat.Hom.toFunctor (S.diagram.map_id (op i))
 
 /-- Successive transition functors agree with the transition of the composite. -/
 theorem stageFunctor_comp_eq {i j k : S.I} (a : j ⟶ i) (b : k ⟶ j) :
-    S.stageFunctor (b ≫ a) = S.stageFunctor a ⋙ S.stageFunctor b := sorry
+    S.stageFunctor (b ≫ a) = S.stageFunctor a ⋙ S.stageFunctor b :=
+  congrArg Cat.Hom.toFunctor (S.diagram.map_comp a.op b.op)
 
 /-- Stage covers contain all singleton isomorphisms. -/
 instance instStageCovHasIsos (i : S.I) : (S.stageCov i).HasIsos :=

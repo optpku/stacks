@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Module.Associated.SectionMaps
@@ -46,7 +40,8 @@ variable [SetLike.GradedSMul 𝒜 ℳ] [SetLike.GradedSMul 𝒜 ℵ]
 /-- A pure tensor of two degree-zero homogeneous elements belongs to degree zero of the total
 tensor grading. -/
 theorem degreeZeroValue_mem (m : ℳ 0) (n : ℵ 0) :
-    (m : M) ⊗ₜ[A] (n : N) ∈ grading A ℳ ℵ 0 := sorry
+    (m : M) ⊗ₜ[A] (n : N) ∈ grading A ℳ ℵ 0 := by
+  simpa using (GradedModule.TensorProduct.tmul_mem A ℳ ℵ m n)
 
 /-- The degree-zero total-grading element represented by a pure tensor. -/
 noncomputable def degreeZeroValue (m : ℳ 0) (n : ℵ 0) :
@@ -56,12 +51,16 @@ noncomputable def degreeZeroValue (m : ℳ 0) (n : ℵ 0) :
 /-- The degree-zero tensor value is additive in its second argument. -/
 theorem degreeZeroValue_add_right (m : ℳ 0) (n₁ n₂ : ℵ 0) :
     degreeZeroValue (A := A) ℳ ℵ m (n₁ + n₂) =
-      degreeZeroValue (A := A) ℳ ℵ m n₁ + degreeZeroValue (A := A) ℳ ℵ m n₂ := sorry
+      degreeZeroValue (A := A) ℳ ℵ m n₁ + degreeZeroValue (A := A) ℳ ℵ m n₂ := by
+  apply Subtype.ext
+  simp [degreeZeroValue, TensorProduct.tmul_add]
 
 /-- The degree-zero tensor value is linear in its second argument. -/
 theorem degreeZeroValue_smul_right (m : ℳ 0) (r : 𝒜 0) (n : ℵ 0) :
     degreeZeroValue (A := A) ℳ ℵ m (r • n) =
-      r • degreeZeroValue (A := A) ℳ ℵ m n := sorry
+      r • degreeZeroValue (A := A) ℳ ℵ m n := by
+  apply Subtype.ext
+  simp [degreeZeroValue, TensorProduct.tmul_smul]
 
 /-- Fixing the first degree-zero factor gives a linear map in the second factor. -/
 noncomputable def degreeZeroRight (m : ℳ 0) :
@@ -73,22 +72,30 @@ noncomputable def degreeZeroRight (m : ℳ 0) :
 /-- The degree-zero tensor value is additive in its first argument. -/
 theorem degreeZeroValue_add_left (m₁ m₂ : ℳ 0) (n : ℵ 0) :
     degreeZeroValue (A := A) ℳ ℵ (m₁ + m₂) n =
-      degreeZeroValue (A := A) ℳ ℵ m₁ n + degreeZeroValue (A := A) ℳ ℵ m₂ n := sorry
+      degreeZeroValue (A := A) ℳ ℵ m₁ n + degreeZeroValue (A := A) ℳ ℵ m₂ n := by
+  apply Subtype.ext
+  simp [degreeZeroValue, TensorProduct.add_tmul]
 
 /-- The degree-zero tensor value is linear in its first argument. -/
 theorem degreeZeroValue_smul_left (r : 𝒜 0) (m : ℳ 0) (n : ℵ 0) :
     degreeZeroValue (A := A) ℳ ℵ (r • m) n =
-      r • degreeZeroValue (A := A) ℳ ℵ m n := sorry
+      r • degreeZeroValue (A := A) ℳ ℵ m n := by
+  apply Subtype.ext
+  simp [degreeZeroValue, TensorProduct.smul_tmul']
 
 /-- The right-input degree-zero tensor map is additive in its fixed first input. -/
 theorem degreeZeroRight_add (m₁ m₂ : ℳ 0) :
     degreeZeroRight 𝒜 ℳ ℵ (m₁ + m₂) =
-      degreeZeroRight 𝒜 ℳ ℵ m₁ + degreeZeroRight 𝒜 ℳ ℵ m₂ := sorry
+      degreeZeroRight 𝒜 ℳ ℵ m₁ + degreeZeroRight 𝒜 ℳ ℵ m₂ := by
+  ext n
+  simp [degreeZeroRight, degreeZeroValue, TensorProduct.add_tmul]
 
 /-- The right-input degree-zero tensor map is linear in its fixed first input. -/
 theorem degreeZeroRight_smul (r : 𝒜 0) (m : ℳ 0) :
     degreeZeroRight 𝒜 ℳ ℵ (r • m) =
-      r • degreeZeroRight 𝒜 ℳ ℵ m := sorry
+      r • degreeZeroRight 𝒜 ℳ ℵ m := by
+  ext n
+  simp [degreeZeroRight, degreeZeroValue, TensorProduct.smul_tmul']
 
 /-- The bilinear map from two degree-zero pieces to degree zero of the total tensor grading. -/
 noncomputable def degreeZeroPairing :
@@ -108,7 +115,8 @@ noncomputable def degreeZeroMap :
 @[simp]
 theorem degreeZeroMap_tmul (m : ℳ 0) (n : ℵ 0) :
     Subtype.val (degreeZeroMap 𝒜 ℳ ℵ (m ⊗ₜ[𝒜 0] n)) =
-      (m : M) ⊗ₜ[A] (n : N) := sorry
+      (m : M) ⊗ₜ[A] (n : N) := by
+  rfl
 
 /-- The degree-zero tensor map bundled as a morphism over the degree-zero ring. -/
 noncomputable def degreeZeroHom :
@@ -132,12 +140,28 @@ noncomputable def degreeZeroSectionValue (m : ℳ 0) (n : ℵ 0) :
 theorem degreeZeroSectionValue_add_right (m : ℳ 0) (n₁ n₂ : ℵ 0) :
     degreeZeroSectionValue 𝒜 ℳ ℵ m (n₁ + n₂) =
       degreeZeroSectionValue 𝒜 ℳ ℵ m n₁ +
-        degreeZeroSectionValue 𝒜 ℳ ℵ m n₂ := sorry
+        degreeZeroSectionValue 𝒜 ℳ ℵ m n₂ := by
+  change tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ) (op ⊤)
+      (AssociatedModule.degreeZeroSection 𝒜 ℳ m)
+      (AssociatedModule.degreeZeroSection 𝒜 ℵ (n₁ + n₂)) = _
+  rw [AssociatedModule.degreeZeroSection_add]
+  exact (tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+    (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ) (op ⊤)
+    (AssociatedModule.degreeZeroSection 𝒜 ℳ m)).map_add _ _
 
 /-- The degree-zero pure tensor section is linear in its second argument. -/
 theorem degreeZeroSectionValue_smul_right (m : ℳ 0) (r : 𝒜 0) (n : ℵ 0) :
     degreeZeroSectionValue 𝒜 ℳ ℵ m (r • n) =
-      r • degreeZeroSectionValue 𝒜 ℳ ℵ m n := sorry
+      r • degreeZeroSectionValue 𝒜 ℳ ℵ m n := by
+  change tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ) (op ⊤)
+      (AssociatedModule.degreeZeroSection 𝒜 ℳ m)
+      (AssociatedModule.degreeZeroSection 𝒜 ℵ (r • n)) = _
+  rw [AssociatedModule.degreeZeroSection_smul]
+  exact (tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+    (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ) (op ⊤)
+    (AssociatedModule.degreeZeroSection 𝒜 ℳ m)).map_smul _ _
 
 /-- Fixing the first degree-zero element gives a linear pure-tensor section map. -/
 noncomputable def degreeZeroSectionRight (m : ℳ 0) :
@@ -153,23 +177,49 @@ noncomputable def degreeZeroSectionRight (m : ℳ 0) :
 theorem degreeZeroSectionValue_add_left (m₁ m₂ : ℳ 0) (n : ℵ 0) :
     degreeZeroSectionValue 𝒜 ℳ ℵ (m₁ + m₂) n =
       degreeZeroSectionValue 𝒜 ℳ ℵ m₁ n +
-        degreeZeroSectionValue 𝒜 ℳ ℵ m₂ n := sorry
+        degreeZeroSectionValue 𝒜 ℳ ℵ m₂ n := by
+  change tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ) (op ⊤)
+      (AssociatedModule.degreeZeroSection 𝒜 ℳ (m₁ + m₂))
+      (AssociatedModule.degreeZeroSection 𝒜 ℵ n) = _
+  rw [AssociatedModule.degreeZeroSection_add]
+  exact congrArg (fun q ↦ q (AssociatedModule.degreeZeroSection 𝒜 ℵ n))
+    ((tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ) (op ⊤)).map_add
+        (AssociatedModule.degreeZeroSection 𝒜 ℳ m₁)
+        (AssociatedModule.degreeZeroSection 𝒜 ℳ m₂))
 
 /-- The degree-zero pure tensor section is linear in its first argument. -/
 theorem degreeZeroSectionValue_smul_left (r : 𝒜 0) (m : ℳ 0) (n : ℵ 0) :
     degreeZeroSectionValue 𝒜 ℳ ℵ (r • m) n =
-      r • degreeZeroSectionValue 𝒜 ℳ ℵ m n := sorry
+      r • degreeZeroSectionValue 𝒜 ℳ ℵ m n := by
+  change tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ) (op ⊤)
+      (AssociatedModule.degreeZeroSection 𝒜 ℳ (r • m))
+      (AssociatedModule.degreeZeroSection 𝒜 ℵ n) = _
+  rw [AssociatedModule.degreeZeroSection_smul]
+  exact congrArg (fun q ↦ q (AssociatedModule.degreeZeroSection 𝒜 ℵ n))
+    ((tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ) (op ⊤)).map_smul
+        (AssociatedModule.degreeZeroRingHom 𝒜 r)
+        (AssociatedModule.degreeZeroSection 𝒜 ℳ m))
 
 /-- The right-input pure-tensor section map is additive in its fixed first input. -/
 theorem degreeZeroSectionRight_add (m₁ m₂ : ℳ 0) :
     degreeZeroSectionRight 𝒜 ℳ ℵ (m₁ + m₂) =
       degreeZeroSectionRight 𝒜 ℳ ℵ m₁ +
-        degreeZeroSectionRight 𝒜 ℳ ℵ m₂ := sorry
+        degreeZeroSectionRight 𝒜 ℳ ℵ m₂ := by
+  ext n
+  change degreeZeroSectionValue 𝒜 ℳ ℵ (m₁ + m₂) n = _
+  exact degreeZeroSectionValue_add_left 𝒜 ℳ ℵ m₁ m₂ n
 
 /-- The right-input pure-tensor section map is linear in its fixed first input. -/
 theorem degreeZeroSectionRight_smul (r : 𝒜 0) (m : ℳ 0) :
     degreeZeroSectionRight 𝒜 ℳ ℵ (r • m) =
-      r • degreeZeroSectionRight 𝒜 ℳ ℵ m := sorry
+      r • degreeZeroSectionRight 𝒜 ℳ ℵ m := by
+  ext n
+  change degreeZeroSectionValue 𝒜 ℳ ℵ (r • m) n = _
+  exact degreeZeroSectionValue_smul_left 𝒜 ℳ ℵ r m n
 
 /-- The bilinear pure-tensor section map on degree-zero homogeneous elements. -/
 noncomputable def degreeZeroSectionPairing :
@@ -210,7 +260,8 @@ theorem degreeZeroSectionHom_tmul (m : ℳ 0) (n : ℵ 0) :
       tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
         (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ) (op ⊤)
           (AssociatedModule.degreeZeroSection 𝒜 ℳ m)
-          (AssociatedModule.degreeZeroSection 𝒜 ℵ n) := sorry
+          (AssociatedModule.degreeZeroSection 𝒜 ℵ n) := by
+  rfl
 
 /-! ## Positive standard opens -/
 
@@ -244,7 +295,17 @@ theorem awaySectionValue_add_right {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
     (n₁ n₂ : AssociatedModule.away 𝒜 ℵ f) :
     awaySectionValue 𝒜 ℳ ℵ f hd m (n₁ + n₂) =
       awaySectionValue 𝒜 ℳ ℵ f hd m n₁ +
-        awaySectionValue 𝒜 ℳ ℵ f hd m n₂ := sorry
+        awaySectionValue 𝒜 ℳ ℵ f hd m n₂ := by
+  change tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ)
+      (op (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)))
+      (AssociatedModule.awaySection 𝒜 ℳ f hd m)
+      (AssociatedModule.awaySection 𝒜 ℵ f hd (n₁ + n₂)) = _
+  rw [AssociatedModule.awaySection_add]
+  exact (tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+    (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ)
+    (op (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)))
+    (AssociatedModule.awaySection 𝒜 ℳ f hd m)).map_add _ _
 
 /-- The standard-open pure tensor section is linear in its second argument. -/
 theorem awaySectionValue_smul_right {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
@@ -252,7 +313,19 @@ theorem awaySectionValue_smul_right {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
     (r : HomogeneousLocalization.Away 𝒜 (f : A))
     (n : AssociatedModule.away 𝒜 ℵ f) :
     awaySectionValue 𝒜 ℳ ℵ f hd m (r • n) =
-      r • awaySectionValue 𝒜 ℳ ℵ f hd m n := sorry
+      r • awaySectionValue 𝒜 ℳ ℵ f hd m n := by
+  change tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ)
+      (op (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)))
+      (AssociatedModule.awaySection 𝒜 ℳ f hd m)
+      (AssociatedModule.awaySection 𝒜 ℵ f hd (r • n)) = _
+  rw [AssociatedModule.awaySection_smul]
+  exact (tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+    (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ)
+    (op (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)))
+    (AssociatedModule.awaySection 𝒜 ℳ f hd m)).map_smul
+      ((AlgebraicGeometry.Proj.basicOpenIsoAway 𝒜 (f : A) f.2 hd).hom r)
+      (AssociatedModule.awaySection 𝒜 ℵ f hd n)
 
 /-- Fixing the first standard-open fraction gives a linear pure-tensor section map. -/
 noncomputable def awaySectionRight {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
@@ -273,28 +346,58 @@ theorem awaySectionValue_add_left {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
     (n : AssociatedModule.away 𝒜 ℵ f) :
     awaySectionValue 𝒜 ℳ ℵ f hd (m₁ + m₂) n =
       awaySectionValue 𝒜 ℳ ℵ f hd m₁ n +
-        awaySectionValue 𝒜 ℳ ℵ f hd m₂ n := sorry
+        awaySectionValue 𝒜 ℳ ℵ f hd m₂ n := by
+  change tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ)
+      (op (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)))
+      (AssociatedModule.awaySection 𝒜 ℳ f hd (m₁ + m₂))
+      (AssociatedModule.awaySection 𝒜 ℵ f hd n) = _
+  rw [AssociatedModule.awaySection_add]
+  exact congrArg (fun q ↦ q (AssociatedModule.awaySection 𝒜 ℵ f hd n))
+    ((tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ)
+      (op (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)))).map_add
+        (AssociatedModule.awaySection 𝒜 ℳ f hd m₁)
+        (AssociatedModule.awaySection 𝒜 ℳ f hd m₂))
 
 /-- The standard-open pure tensor section is linear in its first argument. -/
 theorem awaySectionValue_smul_left {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
     (r : HomogeneousLocalization.Away 𝒜 (f : A))
     (m : AssociatedModule.away 𝒜 ℳ f) (n : AssociatedModule.away 𝒜 ℵ f) :
     awaySectionValue 𝒜 ℳ ℵ f hd (r • m) n =
-      r • awaySectionValue 𝒜 ℳ ℵ f hd m n := sorry
+      r • awaySectionValue 𝒜 ℳ ℵ f hd m n := by
+  change tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ)
+      (op (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)))
+      (AssociatedModule.awaySection 𝒜 ℳ f hd (r • m))
+      (AssociatedModule.awaySection 𝒜 ℵ f hd n) = _
+  rw [AssociatedModule.awaySection_smul]
+  exact congrArg (fun q ↦ q (AssociatedModule.awaySection 𝒜 ℵ f hd n))
+    ((tensorSectionLinear (AlgebraicGeometry.Proj 𝒜).sheaf
+      (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ)
+      (op (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)))).map_smul
+        ((AlgebraicGeometry.Proj.basicOpenIsoAway 𝒜 (f : A) f.2 hd).hom r)
+        (AssociatedModule.awaySection 𝒜 ℳ f hd m))
 
 /-- The right-input standard-open tensor-section map is additive in its first input. -/
 theorem awaySectionRight_add {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
     (m₁ m₂ : AssociatedModule.away 𝒜 ℳ f) :
     awaySectionRight 𝒜 ℳ ℵ f hd (m₁ + m₂) =
       awaySectionRight 𝒜 ℳ ℵ f hd m₁ +
-        awaySectionRight 𝒜 ℳ ℵ f hd m₂ := sorry
+      awaySectionRight 𝒜 ℳ ℵ f hd m₂ := by
+  ext n
+  change awaySectionValue 𝒜 ℳ ℵ f hd (m₁ + m₂) n = _
+  exact awaySectionValue_add_left 𝒜 ℳ ℵ f hd m₁ m₂ n
 
 /-- The right-input standard-open tensor-section map is linear in its first input. -/
 theorem awaySectionRight_smul {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
     (r : HomogeneousLocalization.Away 𝒜 (f : A))
     (m : AssociatedModule.away 𝒜 ℳ f) :
     awaySectionRight 𝒜 ℳ ℵ f hd (r • m) =
-      r • awaySectionRight 𝒜 ℳ ℵ f hd m := sorry
+      r • awaySectionRight 𝒜 ℳ ℵ f hd m := by
+  ext n
+  change awaySectionValue 𝒜 ℳ ℵ f hd (r • m) n = _
+  exact awaySectionValue_smul_left 𝒜 ℳ ℵ f hd r m n
 
 /-- The bilinear pure-tensor section map on a positive standard open. -/
 noncomputable def awaySectionPairing {d : ℕ} (f : 𝒜 d) (hd : 0 < d) :
@@ -352,7 +455,8 @@ theorem awaySectionHom_tmul {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
         (AssociatedModule.sheaf 𝒜 ℳ) (AssociatedModule.sheaf 𝒜 ℵ)
           (op (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)))
             (AssociatedModule.awaySection 𝒜 ℳ f hd m)
-            (AssociatedModule.awaySection 𝒜 ℵ f hd n) := sorry
+            (AssociatedModule.awaySection 𝒜 ℵ f hd n) := by
+  rfl
 
 /-! ## Stalks -/
 
@@ -369,7 +473,14 @@ theorem stalkValue_add_right (x : AlgebraicGeometry.Proj 𝒜)
     (n₁ n₂ : AssociatedModule.atPoint 𝒜 ℵ x) :
     stalkValue 𝒜 ℳ ℵ x m (n₁ + n₂) =
       stalkValue 𝒜 ℳ ℵ x m n₁ +
-        stalkValue 𝒜 ℳ ℵ x m n₂ := sorry
+      stalkValue 𝒜 ℳ ℵ x m n₂ := by
+  change atPointMap 𝒜 ℳ ℵ x
+      (m ⊗ₜ[HomogeneousLocalization 𝒜 x.asHomogeneousIdeal.toIdeal.primeCompl] (n₁ + n₂)) =
+        atPointMap 𝒜 ℳ ℵ x
+          (m ⊗ₜ[HomogeneousLocalization 𝒜 x.asHomogeneousIdeal.toIdeal.primeCompl] n₁) +
+          atPointMap 𝒜 ℳ ℵ x
+            (m ⊗ₜ[HomogeneousLocalization 𝒜 x.asHomogeneousIdeal.toIdeal.primeCompl] n₂)
+  rw [TensorProduct.tmul_add, map_add]
 
 /-- The stalk tensor value is linear in its second argument. -/
 theorem stalkValue_smul_right (x : AlgebraicGeometry.Proj 𝒜)
@@ -377,7 +488,8 @@ theorem stalkValue_smul_right (x : AlgebraicGeometry.Proj 𝒜)
     (r : (AlgebraicGeometry.Proj 𝒜).presheaf.stalk x)
     (n : AssociatedModule.atPoint 𝒜 ℵ x) :
     stalkValue 𝒜 ℳ ℵ x m (r • n) =
-      r • stalkValue 𝒜 ℳ ℵ x m n := sorry
+      r • stalkValue 𝒜 ℳ ℵ x m n := by
+  sorry
 
 /-- Fixing the first point-localized factor gives a stalk-linear map in the second factor. -/
 noncomputable def stalkRight (x : AlgebraicGeometry.Proj 𝒜)
@@ -394,28 +506,38 @@ theorem stalkValue_add_left (x : AlgebraicGeometry.Proj 𝒜)
     (n : AssociatedModule.atPoint 𝒜 ℵ x) :
     stalkValue 𝒜 ℳ ℵ x (m₁ + m₂) n =
       stalkValue 𝒜 ℳ ℵ x m₁ n +
-        stalkValue 𝒜 ℳ ℵ x m₂ n := sorry
+      stalkValue 𝒜 ℳ ℵ x m₂ n := by
+  change atPointMap 𝒜 ℳ ℵ x
+      ((m₁ + m₂) ⊗ₜ[HomogeneousLocalization 𝒜 x.asHomogeneousIdeal.toIdeal.primeCompl] n) =
+        atPointMap 𝒜 ℳ ℵ x
+          (m₁ ⊗ₜ[HomogeneousLocalization 𝒜 x.asHomogeneousIdeal.toIdeal.primeCompl] n) +
+          atPointMap 𝒜 ℳ ℵ x
+            (m₂ ⊗ₜ[HomogeneousLocalization 𝒜 x.asHomogeneousIdeal.toIdeal.primeCompl] n)
+  rw [TensorProduct.add_tmul, map_add]
 
 /-- The stalk tensor value is linear in its first argument. -/
 theorem stalkValue_smul_left (x : AlgebraicGeometry.Proj 𝒜)
     (r : (AlgebraicGeometry.Proj 𝒜).presheaf.stalk x)
     (m : AssociatedModule.atPoint 𝒜 ℳ x) (n : AssociatedModule.atPoint 𝒜 ℵ x) :
     stalkValue 𝒜 ℳ ℵ x (r • m) n =
-      r • stalkValue 𝒜 ℳ ℵ x m n := sorry
+      r • stalkValue 𝒜 ℳ ℵ x m n := by
+  sorry
 
 /-- The right-input stalk tensor map is additive in its fixed first input. -/
 theorem stalkRight_add (x : AlgebraicGeometry.Proj 𝒜)
     (m₁ m₂ : AssociatedModule.atPoint 𝒜 ℳ x) :
     stalkRight 𝒜 ℳ ℵ x (m₁ + m₂) =
       stalkRight 𝒜 ℳ ℵ x m₁ +
-        stalkRight 𝒜 ℳ ℵ x m₂ := sorry
+      stalkRight 𝒜 ℳ ℵ x m₂ := by
+  sorry
 
 /-- The right-input stalk tensor map is linear in its fixed first input. -/
 theorem stalkRight_smul (x : AlgebraicGeometry.Proj 𝒜)
     (r : (AlgebraicGeometry.Proj 𝒜).presheaf.stalk x)
     (m : AssociatedModule.atPoint 𝒜 ℳ x) :
     stalkRight 𝒜 ℳ ℵ x (r • m) =
-      r • stalkRight 𝒜 ℳ ℵ x m := sorry
+      r • stalkRight 𝒜 ℳ ℵ x m := by
+  sorry
 
 /-- The stalk-bilinear pairing induced by the point-localized tensor comparison. -/
 noncomputable def stalkPairing (x : AlgebraicGeometry.Proj 𝒜) :
@@ -442,7 +564,8 @@ theorem stalkMap_tmul (x : AlgebraicGeometry.Proj 𝒜)
     stalkMap 𝒜 ℳ ℵ x
         (m ⊗ₜ[(AlgebraicGeometry.Proj 𝒜).presheaf.stalk x] n) =
       atPointMap 𝒜 ℳ ℵ x
-        (m ⊗ₜ[HomogeneousLocalization 𝒜 x.asHomogeneousIdeal.toIdeal.primeCompl] n) := sorry
+        (m ⊗ₜ[HomogeneousLocalization 𝒜 x.asHomogeneousIdeal.toIdeal.primeCompl] n) := by
+  rfl
 
 /-- The point comparison as a morphism of modules over the structure-sheaf stalk. -/
 noncomputable def stalkHom (x : AlgebraicGeometry.Proj 𝒜) :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Equivalence
@@ -38,17 +32,20 @@ namespace CategoryTheory.GrothendieckTopology
 
 namespace TypeSheafification
 
-/-- The plus presheaf associated to a Type-valued presheaf on a site. -/
-def plusObj
+/-- Compatibility abbreviation for `GrothendieckTopology.plusObj` on Type-valued
+presheaves. Use `J.plusObj P` in new declarations. -/
+abbrev plusObj
     {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
     (P : Cᵒᵖ ⥤ Type w) [UnivLE.{max u v, w}] : Cᵒᵖ ⥤ Type w := J.plusObj P
 
-/-- The canonical morphism from a Type-valued presheaf to its plus presheaf. -/
-def toPlus
+/-- Compatibility abbreviation for `GrothendieckTopology.toPlus` on Type-valued
+presheaves. Use `J.toPlus P` in new declarations. -/
+abbrev toPlus
     {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
-    (P : Cᵒᵖ ⥤ Type w) [UnivLE.{max u v, w}] : P ⟶ plusObj J P := J.toPlus P
+    (P : Cᵒᵖ ⥤ Type w) [UnivLE.{max u v, w}] : P ⟶ J.plusObj P := J.toPlus P
 
-/-- The double plus presheaf associated to a Type-valued presheaf is a sheaf. -/
+/-- Compatibility specialization of `Plus.isSheaf_plus_plus` to Type-valued
+presheaves. Use `Plus.isSheaf_plus_plus` in new declarations. -/
 theorem isSheaf_plus_plus
     {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
     (P : Cᵒᵖ ⥤ Type w) [UnivLE.{max u v, w}] :
@@ -99,7 +96,13 @@ theorem toPlus_isLocallyInjective_type
     [∀ P : Cᵒᵖ ⥤ Type w, ∀ X : C, ∀ S : J.Cover X, HasMultiequalizer (S.index P)]
     [∀ X : C, PreservesColimitsOfShape (J.Cover X)ᵒᵖ (forget (Type w))]
     (P : Cᵒᵖ ⥤ Type w) :
-    Presheaf.IsLocallyInjective J (J.toPlus P) := sorry
+    Presheaf.IsLocallyInjective J (J.toPlus P) := by
+  refine ⟨?_⟩
+  intro X x y h
+  rw [Plus.toPlus_eq_mk, Plus.toPlus_eq_mk, Plus.eq_mk_iff_exists] at h
+  obtain ⟨W, h₁, h₂, eq⟩ := h
+  exact J.superset_covering
+    (fun Y f hf => congr_fun (congr_arg Subtype.val eq) ⟨Y, f, hf⟩) W.2
 
 /-- The `Plus` map of a `Type`-valued presheaf is locally surjective when the
 concrete `Plus` construction is available. -/
@@ -109,8 +112,15 @@ theorem toPlus_isLocallySurjective_type
     [∀ P : Cᵒᵖ ⥤ Type w, ∀ X : C, ∀ S : J.Cover X, HasMultiequalizer (S.index P)]
     [∀ X : C, PreservesColimitsOfShape (J.Cover X)ᵒᵖ (forget (Type w))]
     (P : Cᵒᵖ ⥤ Type w) :
-    Presheaf.IsLocallySurjective J (J.toPlus P) := sorry
+    Presheaf.IsLocallySurjective J (J.toPlus P) := by
+  refine ⟨?_⟩
+  intro X s
+  obtain ⟨S, x, rfl⟩ := Plus.exists_rep s
+  refine J.superset_covering ?_ S.2
+  intro Y f hf
+  exact ⟨x ⟨Y, f, hf⟩, Plus.toPlus_apply S x ⟨Y, f, hf⟩⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Equality after the `Type`-valued sheafification unit forces the original
 sections to agree locally when the type universe contains the site shapes. -/
 theorem equalizerSieve_mem_of_toSheafify_eq_type_of_univLE
@@ -118,7 +128,14 @@ theorem equalizerSieve_mem_of_toSheafify_eq_type_of_univLE
     [HasWeakSheafify J (Type w)] [UnivLE.{max u v, w}]
     {P : Cᵒᵖ ⥤ Type w} {X : Cᵒᵖ} (x y : P.obj X)
     (h : (toSheafify J P).app X x = (toSheafify J P).app X y) :
-    Presheaf.equalizerSieve (F := P) x y ∈ J X.unop := sorry
+    Presheaf.equalizerSieve (F := P) x y ∈ J X.unop := by
+  haveI := toPlus_isLocallyInjective_type J P
+  haveI := toPlus_isLocallyInjective_type J (J.plusObj P)
+  haveI : Presheaf.IsLocallyInjective J (J.toSheafify P) := by
+    dsimp only [GrothendieckTopology.toSheafify]
+    rw [GrothendieckTopology.plusMap_toPlus]
+    infer_instance
+  exact Presheaf.equalizerSieve_mem J (J.toSheafify P) x y h
 
 /-- The `Type`-valued sheafification unit is locally injective in a universe
 containing the site shapes. -/
@@ -126,7 +143,8 @@ theorem toSheafify_isLocallyInjective_type_of_univLE
     {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
     [HasWeakSheafify J (Type w)] [UnivLE.{max u v, w}]
     (P : Cᵒᵖ ⥤ Type w) :
-    Presheaf.IsLocallyInjective J (toSheafify J P) := sorry
+    Presheaf.IsLocallyInjective J (toSheafify J P) := by
+  exact ⟨fun x y h => equalizerSieve_mem_of_toSheafify_eq_type_of_univLE J x y h⟩
 
 /-- For `Type`-valued presheaves, the unit of weak sheafification is locally
 surjective without a universe-containment assumption. -/
@@ -135,19 +153,45 @@ theorem toSheafify_isLocallySurjective_type
     [HasWeakSheafify J (Type w)] (P : Cᵒᵖ ⥤ Type w) :
     Presheaf.IsLocallySurjective J (CategoryTheory.toSheafify J P) := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The `Type`-valued sheafification unit is locally surjective in a universe
 containing the site shapes. -/
 theorem toSheafify_isLocallySurjective_type_of_univLE
     {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
     [HasWeakSheafify J (Type w)] [UnivLE.{max u v, w}] (P : Cᵒᵖ ⥤ Type w) :
-    Presheaf.IsLocallySurjective J (toSheafify J P) := sorry
+    Presheaf.IsLocallySurjective J (toSheafify J P) := by
+  haveI := toPlus_isLocallySurjective_type J P
+  haveI := toPlus_isLocallySurjective_type J (J.plusObj P)
+  change Presheaf.IsLocallySurjective J (J.toSheafify P)
+  dsimp only [GrothendieckTopology.toSheafify]
+  rw [GrothendieckTopology.plusMap_toPlus]
+  exact Presheaf.isLocallySurjective_comp J _ _
 
+set_option backward.isDefEq.respectTransparency false in
 /-- In a type universe containing the site shapes, weak sheafification local
 equivalences are exactly locally bijective morphisms. -/
 theorem type_WEqualsLocallyBijective_of_univLE
     {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
     [HasWeakSheafify J (Type w)] [UnivLE.{max u v, w}] :
-    J.WEqualsLocallyBijective (Type w) := sorry
+    J.WEqualsLocallyBijective (Type w) := by
+  let e := (CategoryTheory.plusPlusAdjunction J (Type w)).leftAdjointUniq
+    (CategoryTheory.sheafificationAdjunction J (Type w))
+  have h (P : Cᵒᵖ ⥤ Type w) :
+      J.toSheafify P ≫ (sheafToPresheaf J (Type w)).map (e.hom.app P) =
+        CategoryTheory.toSheafify J P :=
+    (CategoryTheory.plusPlusAdjunction J (Type w)).unit_leftAdjointUniq_hom_app
+      (CategoryTheory.sheafificationAdjunction J (Type w)) P
+  have hinj (P : Cᵒᵖ ⥤ Type w) :
+      Presheaf.IsLocallyInjective J (CategoryTheory.toSheafify J P) := by
+    haveI := toSheafify_isLocallyInjective_type_of_univLE J P
+    rw [← h P]
+    infer_instance
+  have hsurj (P : Cᵒᵖ ⥤ Type w) :
+      Presheaf.IsLocallySurjective J (CategoryTheory.toSheafify J P) := by
+    haveI := toSheafify_isLocallySurjective_type_of_univLE J P
+    rw [← h P]
+    infer_instance
+  exact @WEqualsLocallyBijective.mk' C _ J (Type w) _ _ _ _ _ _ _ _ hinj hsurj
 
 /-- If all `Type`-valued sheafification units are locally injective, then weak
 sheafification equivalences are exactly locally bijective maps.  Local
@@ -169,13 +213,22 @@ theorem toPlus_mem_W_of_univLE
     (P : Cᵒᵖ ⥤ Type w) :
     J.W (J.toPlus P) := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Whiskering a locally injective `Type`-valued presheaf map by `ULift`
 preserves local injectivity. -/
 theorem isLocallyInjective_whisker_ulift
     {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
     {P Q : Cᵒᵖ ⥤ Type w} (f : P ⟶ Q) [Presheaf.IsLocallyInjective J f] :
     Presheaf.IsLocallyInjective J
-      (Functor.whiskerRight f (uliftFunctor.{w', w} : Type w ⥤ Type (max w w'))) := sorry
+      (Functor.whiskerRight f (uliftFunctor.{w', w} : Type w ⥤ Type (max w w'))) := by
+  refine ⟨?_⟩
+  intro X x y h
+  change ULift.up (f.app X x.down) = ULift.up (f.app X y.down) at h
+  apply J.superset_covering _
+    (Presheaf.equalizerSieve_mem J f x.down y.down (congrArg ULift.down h))
+  intro Y g hg
+  change ULift.up (P.map g.op x.down) = ULift.up (P.map g.op y.down)
+  exact congrArg ULift.up hg
 
 /-- Whiskering a locally surjective `Type`-valued presheaf map by `ULift`
 preserves local surjectivity. -/
@@ -183,7 +236,12 @@ theorem isLocallySurjective_whisker_ulift
     {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
     {P Q : Cᵒᵖ ⥤ Type w} (f : P ⟶ Q) [Presheaf.IsLocallySurjective J f] :
     Presheaf.IsLocallySurjective J
-      (Functor.whiskerRight f (uliftFunctor.{w', w} : Type w ⥤ Type (max w w'))) := sorry
+      (Functor.whiskerRight f (uliftFunctor.{w', w} : Type w ⥤ Type (max w w'))) := by
+  refine ⟨?_⟩
+  intro X s
+  apply J.superset_covering _ (Presheaf.imageSieve_mem J f s.down)
+  rintro Y g ⟨t, ht⟩
+  exact ⟨ULift.up t, congrArg ULift.up ht⟩
 
 /-- The identity functor on a universe of types preserves sheafification. -/
 instance preservesSheafification_id_type

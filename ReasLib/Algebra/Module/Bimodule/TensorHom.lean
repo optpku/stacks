@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -47,20 +41,26 @@ theorem curryPairing_add_right (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P)
     (m : M) (n n' : N) :
     f (RelativeTensor.tmul (R := R) (A := A) m (n + n')) =
       f (RelativeTensor.tmul (R := R) (A := A) m n) +
-        f (RelativeTensor.tmul (R := R) (A := A) m n') := sorry
+        f (RelativeTensor.tmul (R := R) (A := A) m n') := by
+  simpa [RelativeTensor.tmulRight] using
+    congrArg f ((RelativeTensor.tmulRight (R := R) (A := A) m).map_add n n')
 
 /-- Currying is compatible with the right scalar action in the second tensor variable. -/
 theorem curryPairing_smul_right (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P)
     (m : M) (b : Bᵐᵒᵖ) (n : N) :
     f (RelativeTensor.tmul (R := R) (A := A) m (b • n)) =
-      b • f (RelativeTensor.tmul (R := R) (A := A) m n) := sorry
+      b • f (RelativeTensor.tmul (R := R) (A := A) m n) := by
+  rw [← RelativeTensor.rightLinear_tmul (R := R) (A := A) (B := B) (M := M) (N := N)]
+  exact map_smul f b _
 
 /-- Currying is additive in the first tensor variable. -/
 theorem curryPairing_add_left (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P)
     (m m' : M) (n : N) :
     f (RelativeTensor.tmul (R := R) (A := A) (m + m') n) =
         f (RelativeTensor.tmul (R := R) (A := A) m n) +
-        f (RelativeTensor.tmul (R := R) (A := A) m' n) := sorry
+        f (RelativeTensor.tmul (R := R) (A := A) m' n) := by
+  simpa [RelativeTensor.tmulLeft] using
+    congrArg f ((RelativeTensor.tmulLeft (R := R) (A := A) n).map_add m m')
 
 /-- The right-linear map obtained by fixing the first variable of a tensor map. -/
 def curryLinearMap (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P) (m : M) : N →ₗ[Bᵐᵒᵖ] P where
@@ -76,7 +76,14 @@ def curryLinearMap (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P) (m : M) : N →
 theorem curryPairing_smul_left (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P)
     (a : Aᵐᵒᵖ) (m : M) :
     InternalHom.ofLinearMap (B := B) (curryLinearMap f (a • m)) =
-      a • InternalHom.ofLinearMap (B := B) (curryLinearMap f m) := sorry
+      a • InternalHom.ofLinearMap (B := B) (curryLinearMap f m) := by
+  apply InternalHom.ext
+  apply LinearMap.ext
+  intro n
+  change f (RelativeTensor.tmul (R := R) (A := A) (a • m) n) =
+    f (RelativeTensor.tmul (R := R) (A := A) m (MulOpposite.unop a • n))
+  simpa using congrArg f
+    (RelativeTensor.tmul_balance (R := R) (A := A) m (MulOpposite.unop a) n)
 
 /-- Curry a right `B`-linear map from the concrete relative tensor quotient. -/
 @[stacks 09LN "ordinary tensor-Hom currying"]
@@ -92,13 +99,22 @@ def curry (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P) :
 theorem uncurryPairing_add
     (g : M →ₗ[Aᵐᵒᵖ] InternalHom B N P) (m m' : M) :
     (g (m + m')).toLinearMap.restrictScalars R =
-      (g m).toLinearMap.restrictScalars R + (g m').toLinearMap.restrictScalars R := sorry
+      (g m).toLinearMap.restrictScalars R + (g m').toLinearMap.restrictScalars R := by
+  apply LinearMap.ext
+  intro n
+  change g (m + m') n = g m n + g m' n
+  rw [map_add]
+  rfl
 
 /-- The bilinear pairing underlying a curried map is `R`-linear in the first variable. -/
 theorem uncurryPairing_smul
     (g : M →ₗ[Aᵐᵒᵖ] InternalHom B N P) (r : R) (m : M) :
     (g (r • m)).toLinearMap.restrictScalars R =
-      r • (g m).toLinearMap.restrictScalars R := sorry
+      r • (g m).toLinearMap.restrictScalars R := by
+  apply LinearMap.ext
+  intro n
+  change g (r • m) n = (r • g m) n
+  rw [g.map_smul_of_tower]
 
 /-- The bilinear pairing underlying a curried right `A`-linear internal-Hom map. -/
 def uncurryPairing
@@ -112,7 +128,11 @@ def uncurryPairing
 theorem uncurryPairing_balanced
     (g : M →ₗ[Aᵐᵒᵖ] InternalHom B N P) :
     RelativeTensor.IsBalanced (R := R) (A := A) (M := M) (N := N)
-      (uncurryPairing (R := R) (A := A) (B := B) g) := sorry
+      (uncurryPairing (R := R) (A := A) (B := B) g) := by
+  intro a m n
+  change g (MulOpposite.op a • m) n = g m (a • n)
+  rw [map_smul]
+  rfl
 
 /-- Descend a curried map to an `R`-linear map from the relative tensor quotient. -/
 def uncurryLinear
@@ -128,14 +148,21 @@ theorem uncurryLinear_add
     (x y : M ⊗ᵣ[R, A] N) :
     uncurryLinear (R := R) (A := A) (B := B) g (x + y) =
       uncurryLinear (R := R) (A := A) (B := B) g x +
-        uncurryLinear (R := R) (A := A) (B := B) g y := sorry
+        uncurryLinear (R := R) (A := A) (B := B) g y := by
+  exact map_add _ _ _
 
 /-- The descended uncurrying map is right-`B`-linear. -/
 theorem uncurryLinear_smul
     (g : M →ₗ[Aᵐᵒᵖ] InternalHom B N P)
     (b : Bᵐᵒᵖ) (x : M ⊗ᵣ[R, A] N) :
     uncurryLinear (R := R) (A := A) (B := B) g (b • x) =
-      b • uncurryLinear (R := R) (A := A) (B := B) g x := sorry
+      b • uncurryLinear (R := R) (A := A) (B := B) g x := by
+  induction x using RelativeTensor.induction_on with
+  | zero => simp
+  | tmul m n =>
+      simp [uncurryLinear, uncurryPairing, RelativeTensor.lift_tmul,
+        InternalHom.smul_apply]
+  | add x y hx hy => simp [hx, hy]
 
 /-- Uncurry a right `A`-linear map into internal Hom to a right `B`-linear map from the
 relative tensor quotient. -/
@@ -150,32 +177,63 @@ def uncurry
 /-- Currying evaluates on a pair by evaluating the original map on its pure tensor. -/
 @[simp, stacks 09LN "evaluation formula for ordinary tensor-Hom currying"]
 theorem curry_apply (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P) (m : M) (n : N) :
-    curry f m n = f (RelativeTensor.tmul (R := R) (A := A) m n) := sorry
+    curry f m n = f (RelativeTensor.tmul (R := R) (A := A) m n) := by
+  rfl
 
 /-- Uncurrying evaluates on a pure tensor by applying the curried map twice. -/
 @[simp, stacks 09LN "evaluation formula for ordinary tensor-Hom uncurrying"]
 theorem uncurry_tmul
     (g : M →ₗ[Aᵐᵒᵖ] InternalHom B N P)
     (m : M) (n : N) :
-    uncurry g (RelativeTensor.tmul (R := R) (A := A) m n) = g m n := sorry
+    uncurry g (RelativeTensor.tmul (R := R) (A := A) m n) = g m n := by
+  simp [uncurry, uncurryLinear, uncurryPairing]
 
 /-- Currying is additive as a map between right-linear Hom spaces. -/
 theorem curry_add
     (f f' : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P) :
-    curry (f + f') = curry f + curry f' := sorry
+    curry (f + f') = curry f + curry f' := by
+  apply LinearMap.ext
+  intro m
+  apply InternalHom.ext
+  apply LinearMap.ext
+  intro n
+  change (f + f') (RelativeTensor.tmul (R := R) (A := A) m n) =
+    f (RelativeTensor.tmul (R := R) (A := A) m n) +
+      f' (RelativeTensor.tmul (R := R) (A := A) m n)
+  simp only [LinearMap.add_apply]
 
 /-- Currying is `R`-linear. -/
 theorem curry_smul (r : R) (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P) :
-    curry (r • f) = r • curry f := sorry
+    curry (r • f) = r • curry f := by
+  apply LinearMap.ext
+  intro m
+  apply InternalHom.ext
+  apply LinearMap.ext
+  intro n
+  change (r • f) (RelativeTensor.tmul (R := R) (A := A) m n) =
+    r • f (RelativeTensor.tmul (R := R) (A := A) m n)
+  simp only [LinearMap.smul_apply]
 
 /-- Uncurrying a curry returns the original tensor map. -/
 theorem uncurry_curry (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P) :
-    uncurry (R := R) (A := A) (B := B) (curry (R := R) (A := A) (B := B) f) = f := sorry
+    uncurry (R := R) (A := A) (B := B) (curry (R := R) (A := A) (B := B) f) = f := by
+  apply LinearMap.ext
+  intro x
+  induction x using RelativeTensor.induction_on with
+  | zero => simp
+  | tmul m n => simp [uncurry_tmul, curry_apply]
+  | add x y hx hy => simp [hx, hy]
 
 /-- Currying an uncurried map returns the original internal-Hom map. -/
 theorem curry_uncurry (g : M →ₗ[Aᵐᵒᵖ] InternalHom B N P) :
     curry (R := R) (A := A) (B := B)
-        (uncurry (R := R) (A := A) (B := B) g) = g := sorry
+        (uncurry (R := R) (A := A) (B := B) g) = g := by
+  apply LinearMap.ext
+  intro m
+  apply InternalHom.ext
+  apply LinearMap.ext
+  intro n
+  simp [curry_apply, uncurry_tmul]
 
 /-- Maps from the concrete relative tensor quotient are canonically equivalent to right `A`-linear
 maps into the right `B`-linear internal Hom. -/
@@ -194,7 +252,8 @@ def equiv :
 @[simp, stacks 09LN "pure-tensor formula for the ordinary tensor-Hom equivalence"]
 theorem equiv_apply (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P) (m : M) (n : N) :
     equiv (R := R) (A := A) (B := B) f m n =
-      f (RelativeTensor.tmul (R := R) (A := A) m n) := sorry
+      f (RelativeTensor.tmul (R := R) (A := A) m n) := by
+  exact curry_apply f m n
 
 /-- The inverse ordinary tensor-Hom equivalence is characterized on pure tensors by evaluation. -/
 @[simp, stacks 09LN "pure-tensor formula for the inverse ordinary tensor-Hom equivalence"]
@@ -202,7 +261,8 @@ theorem equiv_symm_apply
     (g : M →ₗ[Aᵐᵒᵖ] InternalHom B N P)
     (m : M) (n : N) :
     (equiv (R := R) (A := A) (B := B)).symm g
-        (RelativeTensor.tmul (R := R) (A := A) m n) = g m n := sorry
+        (RelativeTensor.tmul (R := R) (A := A) m n) = g m n := by
+  exact uncurry_tmul g m n
 
 variable {Q : Type t} [AddCommGroup Q] [Module R Q] [Module Bᵐᵒᵖ Q]
 variable [IsScalarTower R Bᵐᵒᵖ Q]
@@ -212,14 +272,26 @@ theorem equiv_natural_target (h : P →ₗ[Bᵐᵒᵖ] Q)
     (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P) :
     equiv (R := R) (A := A) (B := B) (h.comp f) =
       (InternalHom.mapTarget (A := A) h).comp
-        (equiv (R := R) (A := A) (B := B) f) := sorry
+        (equiv (R := R) (A := A) (B := B) f) := by
+  apply LinearMap.ext
+  intro m
+  apply InternalHom.ext
+  apply LinearMap.ext
+  intro n
+  simp [equiv_apply]
 
 /-- Tensor-Hom uncurrying is natural in the target right `B`-module. -/
 theorem equiv_symm_natural_target (h : P →ₗ[Bᵐᵒᵖ] Q)
     (g : M →ₗ[Aᵐᵒᵖ] InternalHom B N P) :
     (equiv (R := R) (A := A) (B := B) (P := Q)).symm
         ((InternalHom.mapTarget (A := A) h).comp g) =
-      h.comp ((equiv (R := R) (A := A) (B := B) (P := P)).symm g) := sorry
+      h.comp ((equiv (R := R) (A := A) (B := B) (P := P)).symm g) := by
+  apply LinearMap.ext
+  intro x
+  induction x using RelativeTensor.induction_on with
+  | zero => simp
+  | tmul m n => simp [equiv_symm_apply]
+  | add x y hx hy => simp [hx, hy]
 
 variable {N' : Type i} [AddCommGroup N'] [Module R N'] [Module A N'] [Module Bᵐᵒᵖ N']
 variable [IsScalarTower R A N'] [IsScalarTower R Bᵐᵒᵖ N']
@@ -232,7 +304,13 @@ theorem equiv_natural_middle
     equiv (R := R) (A := A) (B := B) (N := N)
         (f.comp (RelativeTensor.mapRight (R := R) (A := A) (B := B) (M := M) g)) =
       (InternalHom.mapSource (R := R) (A := A) (B := B) (P := P) g).comp
-        (equiv (R := R) (A := A) (B := B) (N := N') f) := sorry
+        (equiv (R := R) (A := A) (B := B) (N := N') f) := by
+  apply LinearMap.ext
+  intro m
+  apply InternalHom.ext
+  apply LinearMap.ext
+  intro n
+  simp [equiv_apply]
 
 /-- Tensor-Hom uncurrying is natural contravariantly in the middle bimodule. -/
 theorem equiv_symm_natural_middle
@@ -241,7 +319,13 @@ theorem equiv_symm_natural_middle
     (equiv (R := R) (A := A) (B := B) (N := N)).symm
         ((InternalHom.mapSource (R := R) (A := A) (B := B) (P := P) f).comp g) =
       ((equiv (R := R) (A := A) (B := B) (N := N')).symm g).comp
-        (RelativeTensor.mapRight (R := R) (A := A) (B := B) (M := M) f) := sorry
+        (RelativeTensor.mapRight (R := R) (A := A) (B := B) (M := M) f) := by
+  apply LinearMap.ext
+  intro x
+  induction x using RelativeTensor.induction_on with
+  | zero => simp
+  | tmul m n => simp [equiv_symm_apply]
+  | add x y hx hy => simp [hx, hy]
 
 variable {M' : Type j} [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M']
 variable [IsScalarTower R Aᵐᵒᵖ M']
@@ -251,14 +335,26 @@ theorem equiv_natural_left (g : M' →ₗ[Aᵐᵒᵖ] M)
     (f : (M ⊗ᵣ[R, A] N) →ₗ[Bᵐᵒᵖ] P) :
     equiv (R := R) (A := A) (B := B)
         (f.comp (RelativeTensor.mapLeft (R := R) (A := A) (B := B) (N := N) g)) =
-      (equiv (R := R) (A := A) (B := B) f).comp g := sorry
+      (equiv (R := R) (A := A) (B := B) f).comp g := by
+  apply LinearMap.ext
+  intro m
+  apply InternalHom.ext
+  apply LinearMap.ext
+  intro n
+  simp [equiv_apply]
 
 /-- Tensor-Hom uncurrying is natural contravariantly in the first right `A`-module. -/
 theorem equiv_symm_natural_left (f : M' →ₗ[Aᵐᵒᵖ] M)
     (g : M →ₗ[Aᵐᵒᵖ] InternalHom B N P) :
     (equiv (R := R) (A := A) (B := B) (M := M')).symm (g.comp f) =
       ((equiv (R := R) (A := A) (B := B) (M := M)).symm g).comp
-        (RelativeTensor.mapLeft (R := R) (A := A) (B := B) (N := N) f) := sorry
+        (RelativeTensor.mapLeft (R := R) (A := A) (B := B) (N := N) f) := by
+  apply LinearMap.ext
+  intro x
+  induction x using RelativeTensor.induction_on with
+  | zero => simp
+  | tmul m n => simp [equiv_symm_apply]
+  | add x y hx hy => simp [hx, hy]
 
 /-- Tensor-Hom currying is simultaneously contravariantly natural in the first and middle
 variables and covariantly natural in the target. -/
@@ -271,7 +367,13 @@ theorem equiv_natural (f : M' →ₗ[Aᵐᵒᵖ] M)
         (h.comp (φ.comp
           (RelativeTensor.map (R := R) (A := A) (B := B) f g))) =
       (InternalHom.map (R := R) (A := A) (B := B) g h).comp
-        ((equiv (R := R) (A := A) (B := B) φ).comp f) := sorry
+        ((equiv (R := R) (A := A) (B := B) φ).comp f) := by
+  apply LinearMap.ext
+  intro m
+  apply InternalHom.ext
+  apply LinearMap.ext
+  intro n
+  simp [equiv_apply]
 
 /-- Tensor-Hom uncurrying is simultaneously contravariantly natural in the first and middle
 variables and covariantly natural in the target. -/
@@ -284,7 +386,13 @@ theorem equiv_symm_natural (f : M' →ₗ[Aᵐᵒᵖ] M)
         ((InternalHom.map (R := R) (A := A) (B := B) g h).comp (φ.comp f)) =
       h.comp (((equiv (R := R) (A := A) (B := B)
         (M := M) (N := N') (P := P)).symm φ).comp
-          (RelativeTensor.map (R := R) (A := A) (B := B) f g)) := sorry
+          (RelativeTensor.map (R := R) (A := A) (B := B) f g)) := by
+  apply LinearMap.ext
+  intro x
+  induction x using RelativeTensor.induction_on with
+  | zero => simp
+  | tmul m n => simp [equiv_symm_apply]
+  | add x y hx hy => simp [hx, hy]
 
 end TensorHom
 

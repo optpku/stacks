@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict.MonoEpi
@@ -15,10 +9,10 @@ open CategoryTheory CategoryTheory.Limits
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [HasImages C] [HasPullbacks C] [HasEqualizers C]
-variable {A B : FilteredObject C} (f : A ⟶ B)
+variable {A B : DecreasingFilteredObject C} (f : A ⟶ B)
 
 section Mono
 
@@ -44,4 +38,4 @@ filtration. -/
 
 end Epi
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

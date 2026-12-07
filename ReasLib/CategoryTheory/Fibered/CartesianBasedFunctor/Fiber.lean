@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.Definition
@@ -41,32 +35,37 @@ component of its underlying based natural transformation. -/
 @[simp]
 theorem fiberNatTrans.app (eta : F ⟶ G) (U : C) (x : p₁.Fiber U) :
     (fiberNatTrans eta U).app x =
-      BasedNatTrans.fiberApp (toBasedNatTrans eta) U x := sorry
+      BasedNatTrans.fiberApp (toBasedNatTrans eta) U x :=
+  BasedNatTrans.fiber.app (toBasedNatTrans eta) U x
 
 /-- Forgetting a restricted component to the total category recovers the corresponding
 component of the underlying based natural transformation. -/
 @[simp]
 theorem fiberNatTrans.app.val (eta : F ⟶ G) (U : C) (x : p₁.Fiber U) :
     ((fiberNatTrans eta U).app x).1 =
-      (toBasedNatTrans eta).toNatTrans.app x.1 := sorry
+      (toBasedNatTrans eta).toNatTrans.app x.1 :=
+  BasedNatTrans.fiber.app.val (toBasedNatTrans eta) U x
 
 /-- Naturality of a cartesian-functor morphism after restriction to a standard fiber. -/
 @[reassoc]
 theorem fiberNatTrans.naturality (eta : F ⟶ G) (U : C)
     {x y : p₁.Fiber U} (phi : x ⟶ y) :
     (F.fiberFunctor U).map phi ≫ (fiberNatTrans eta U).app y =
-      (fiberNatTrans eta U).app x ≫ (G.fiberFunctor U).map phi := sorry
+      (fiberNatTrans eta U).app x ≫ (G.fiberFunctor U).map phi :=
+  (fiberNatTrans eta U).naturality phi
 
 /-- Restriction of cartesian-functor morphisms to a fiber preserves identities. -/
 @[simp]
 theorem fiberNatTrans.id (F : CartesianBasedFunctor p₁ p₂) (U : C) :
-    fiberNatTrans (𝟙 F) U = 𝟙 (F.fiberFunctor U) := sorry
+    fiberNatTrans (𝟙 F) U = 𝟙 (F.fiberFunctor U) :=
+  rfl
 
 /-- Restriction of cartesian-functor morphisms to a fiber preserves vertical composition. -/
 @[simp]
 theorem fiberNatTrans.comp (eta : F ⟶ G) (theta : G ⟶ H) (U : C) :
     fiberNatTrans (eta ≫ theta) U =
-      fiberNatTrans eta U ≫ fiberNatTrans theta U := sorry
+      fiberNatTrans eta U ≫ fiberNatTrans theta U :=
+  rfl
 
 /-- For fixed projections and a base object, evaluation on the standard fiber is a functor from
 the hom-category of cartesian based functors to the ordinary functor category of fibers. -/
@@ -81,27 +80,31 @@ def fiberHomFunctor (p₁ : S₁ ⥤ C) (p₂ : S₂ ⥤ C) (U : C) :
 functor. -/
 @[simp]
 theorem fiberHomFunctor.obj (F : CartesianBasedFunctor p₁ p₂) (U : C) :
-    (fiberHomFunctor p₁ p₂ U).obj F = F.fiberFunctor U := sorry
+    (fiberHomFunctor p₁ p₂ U).obj F = F.fiberFunctor U :=
+  rfl
 
 /-- The morphism action of `fiberHomFunctor` is restriction of the underlying based natural
 transformation. -/
 @[simp]
 theorem fiberHomFunctor.map (eta : F ⟶ G) (U : C) :
-    (fiberHomFunctor p₁ p₂ U).map eta = fiberNatTrans eta U := sorry
+    (fiberHomFunctor p₁ p₂ U).map eta = fiberNatTrans eta U :=
+  rfl
 
 /-- The component of the morphism action of `fiberHomFunctor` is the canonical bundled fiber
 component. -/
 @[simp]
 theorem fiberHomFunctor.map.app (eta : F ⟶ G) (U : C) (x : p₁.Fiber U) :
     ((fiberHomFunctor p₁ p₂ U).map eta).app x =
-      BasedNatTrans.fiberApp (toBasedNatTrans eta) U x := sorry
+      BasedNatTrans.fiberApp (toBasedNatTrans eta) U x :=
+  fiberNatTrans.app eta U x
 
 /-- Forgetting a component of the morphism action of `fiberHomFunctor` recovers the original
 total-category component. -/
 @[simp]
 theorem fiberHomFunctor.map.app.val (eta : F ⟶ G) (U : C) (x : p₁.Fiber U) :
     (((fiberHomFunctor p₁ p₂ U).map eta).app x).1 =
-      (toBasedNatTrans eta).toNatTrans.app x.1 := sorry
+      (toBasedNatTrans eta).toNatTrans.app x.1 :=
+  fiberNatTrans.app.val eta U x
 
 /-- Restrict an isomorphism of cartesian based functors to an isomorphism of their induced fiber
 functors. -/
@@ -112,42 +115,49 @@ def fiberIso (e : F ≅ G) (U : C) : F.fiberFunctor U ≅ G.fiberFunctor U :=
 of its forward morphism. -/
 @[simp]
 theorem fiberIso.hom (e : F ≅ G) (U : C) :
-    (fiberIso e U).hom = fiberNatTrans e.hom U := sorry
+    (fiberIso e U).hom = fiberNatTrans e.hom U :=
+  rfl
 
 /-- The inverse transformation of a restricted cartesian-functor isomorphism is the restriction
 of its inverse morphism. -/
 @[simp]
 theorem fiberIso.inv (e : F ≅ G) (U : C) :
-    (fiberIso e U).inv = fiberNatTrans e.inv U := sorry
+    (fiberIso e U).inv = fiberNatTrans e.inv U :=
+  rfl
 
 /-- The forward component of a restricted cartesian-functor isomorphism is the canonical bundled
 fiber component of its forward morphism. -/
 @[simp]
 theorem fiberIso.hom.app (e : F ≅ G) (U : C) (x : p₁.Fiber U) :
     (fiberIso e U).hom.app x =
-      BasedNatTrans.fiberApp (toBasedNatTrans e.hom) U x := sorry
+      BasedNatTrans.fiberApp (toBasedNatTrans e.hom) U x :=
+  fiberNatTrans.app e.hom U x
 
 /-- The inverse component of a restricted cartesian-functor isomorphism is the canonical bundled
 fiber component of its inverse morphism. -/
 @[simp]
 theorem fiberIso.inv.app (e : F ≅ G) (U : C) (x : p₁.Fiber U) :
     (fiberIso e U).inv.app x =
-      BasedNatTrans.fiberApp (toBasedNatTrans e.inv) U x := sorry
+      BasedNatTrans.fiberApp (toBasedNatTrans e.inv) U x :=
+  fiberNatTrans.app e.inv U x
 
 /-- Restricting the identity cartesian-functor isomorphism gives the identity fiber
 isomorphism. -/
 @[simp]
 theorem fiberIso.refl (F : CartesianBasedFunctor p₁ p₂) (U : C) :
-    fiberIso (Iso.refl F) U = Iso.refl (F.fiberFunctor U) := sorry
+    fiberIso (Iso.refl F) U = Iso.refl (F.fiberFunctor U) :=
+  (fiberHomFunctor p₁ p₂ U).mapIso_refl F
 
 /-- Restriction of cartesian-functor isomorphisms to a fiber commutes with symmetry. -/
 @[simp]
 theorem fiberIso.symm (e : F ≅ G) (U : C) :
-    fiberIso e.symm U = (fiberIso e U).symm := sorry
+    fiberIso e.symm U = (fiberIso e U).symm :=
+  (fiberHomFunctor p₁ p₂ U).mapIso_symm e
 
 /-- Restriction of cartesian-functor isomorphisms to a fiber preserves composition. -/
 theorem fiberIso.trans (e : F ≅ G) (d : G ≅ H) (U : C) :
-    fiberIso (e ≪≫ d) U = fiberIso e U ≪≫ fiberIso d U := sorry
+    fiberIso (e ≪≫ d) U = fiberIso e U ≪≫ fiberIso d U :=
+  (fiberHomFunctor p₁ p₂ U).mapIso_trans e d
 
 end CartesianBasedFunctor
 

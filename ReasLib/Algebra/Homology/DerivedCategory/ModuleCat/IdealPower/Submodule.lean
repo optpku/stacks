@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.TensorProduct
@@ -89,43 +83,70 @@ abbrev tensorSystem
 @[simp, stacks 0G3M "positive adic submodule derived system object"]
 theorem system_obj
     (I : Ideal A) (M : ModuleCat.{v} A) (n : ℕ) :
-    (system I M).obj (op n) = stage I M n := sorry
+    (system I M).obj (op n) = stage I M n := by rfl
 
 /-- The successor-map formula for the positive adic derived system. -/
 @[simp, stacks 0G3M "positive adic submodule derived system transition"]
 theorem system_stepMap
     (I : Ideal A) (M : ModuleCat.{v} A) (n : ℕ) :
-    (system I M).stepMap n = step I M n := sorry
+    (system I M).stepMap n = step I M n := by
+  simpa [system, SequentialInverseSystem.stepMap] using
+    (Functor.ofOpSequence_map_homOfLE_succ (step I M) n)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Mapping a successor sequence and then forming its inverse system agrees with
+postcomposing the original inverse system. -/
+private theorem ofOpSequence_comp
+    {C D : Type*} [Category* C] [Category* D]
+    {X : ℕ → C} (f : ∀ n, X (n + 1) ⟶ X n) (F : C ⥤ D) :
+    Functor.ofOpSequence (X := fun n ↦ F.obj (X n)) (fun n ↦ F.map (f n)) = Functor.ofOpSequence f ⋙ F := by
+  let α : Functor.ofOpSequence (X := fun n ↦ F.obj (X n)) (fun n ↦ F.map (f n)) ⟶
+      Functor.ofOpSequence f ⋙ F :=
+    NatTrans.ofOpSequence (fun n ↦ 𝟙 (F.obj (X n))) (by
+      intro n
+      simp [Category.comp_id, Category.id_comp])
+  refine Functor.ext
+    (F := Functor.ofOpSequence (X := fun n ↦ F.obj (X n)) (fun n ↦ F.map (f n)))
+    (G := Functor.ofOpSequence f ⋙ F) (fun _ ↦ rfl) ?_
+  intro i j g
+  simpa [α, Category.comp_id, Category.id_comp] using α.naturality g
 
 /-- Placing the module-level positive system in degree zero recovers the derived system. -/
 @[stacks 0G3M "degree-zero image of the positive adic submodule system"]
 theorem system_eq_map (I : Ideal A) (M : ModuleCat.{v} A) :
     system I M =
-      Ideal.PowerSubmodule.positiveSystem I M ⋙ ModuleCat.single0Functor := sorry
+      Ideal.PowerSubmodule.positiveSystem I M ⋙ ModuleCat.single0Functor := by
+  exact ofOpSequence_comp (Ideal.PowerSubmodule.positiveStep I M)
+    ModuleCat.single0Functor
 
 /-- The object formula for the regular ideal-power derived system. -/
 @[simp, stacks 0G3M "positive ideal-power derived system object"]
 theorem regularSystem_obj (I : Ideal A) (n : ℕ) :
-    (regularSystem I).obj (op n) = regularStage I n := sorry
+    (regularSystem I).obj (op n) = regularStage I n := by rfl
 
 /-- The successor-map formula for the regular ideal-power derived system. -/
 @[simp, stacks 0G3M "positive ideal-power derived system transition"]
 theorem regularSystem_stepMap (I : Ideal A) (n : ℕ) :
-    (regularSystem I).stepMap n = regularStep I n := sorry
+    (regularSystem I).stepMap n = regularStep I n := by
+  exact system_stepMap I (ModuleCat.of A A) n
 
 /-- The object formula for the fixed-right ideal-power derived tensor system. -/
 @[simp, stacks 0G3N "positive ideal-power derived tensor system object"]
 theorem tensorSystem_obj
     (I : Ideal A) (K : DerivedCategory (ModuleCat A)) (n : ℕ) :
     (tensorSystem I K).obj (op n) =
-      (derivedTensorProduct K).obj (regularStage I n) := sorry
+      (derivedTensorProduct K).obj (regularStage I n) := by rfl
 
 /-- The successor-map formula for the fixed-right ideal-power derived tensor system. -/
 @[simp, stacks 0G3N "positive ideal-power derived tensor system transition"]
 theorem tensorSystem_stepMap
     (I : Ideal A) (K : DerivedCategory (ModuleCat A)) (n : ℕ) :
     (tensorSystem I K).stepMap n =
-      (derivedTensorProduct K).map (regularStep I n) := sorry
+      (derivedTensorProduct K).map (regularStep I n) := by
+  change (derivedTensorProduct K).map ((regularSystem I).stepMap n) = _
+  rw [regularSystem_stepMap]
+  rfl
 
 end Positive
 

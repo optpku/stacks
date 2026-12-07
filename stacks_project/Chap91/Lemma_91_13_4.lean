@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.FirstOrderThickening.AlgebraExtension
@@ -49,8 +43,8 @@ Ext¹_O of the relative naive cotangent complex with coefficients in G. The same
 ring sheaf O_B denotes the inverse-image base ring sheaf. -/
 @[stacks 0GQ5] #check
   (SheafOfModules.RingedSite.FirstOrderThickening.Solution.extensionEquiv fSharp G :
-    Ext⁽(1 : ℤ)⁾((moduleQ O).obj (NaiveCotangent.obj O_B (Under.mk fSharp)),
-      (moduleQ O).obj ((CochainComplex.singleFunctor _ 0).obj G)) ≃
+    Ext⁽(1 : ℤ)⁾((DerivedCategory.Q (C := SheafOfModules (ringSheaf J O))).obj (NaiveCotangent.obj O_B (Under.mk fSharp)),
+      (DerivedCategory.Q (C := SheafOfModules (ringSheaf J O))).obj ((CochainComplex.singleFunctor _ 0).obj G)) ≃
       IsoClass (𝟙 O_B) (isSquareZero_id O_B) fSharp G (zeroKernelMap fSharp G))
 
 end Solution

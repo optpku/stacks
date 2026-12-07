@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
@@ -138,7 +132,7 @@ noncomputable def twistMulHom (n m : ℤ) :
     eqToHom (by
       change sheaf (grading k) (GradedModule.shiftGrading (shifted k n) m) =
         sheaf (grading k) (shifted k (n + m))
-      simp only [shifted, GradedModule.shiftGrading_add])
+      simp only [shifted, GradedModule.shiftGrading_add, add_comm])
 
 /-- The natural multiplication `𝒪(1) ⊗ 𝒪(1) ⟶ 𝒪(2)` on the weighted projective spectrum. -/
 noncomputable abbrev mulOneOne :

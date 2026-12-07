@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Cohomology.Basic
@@ -48,6 +42,22 @@ degree. -/
 theorem derivedQuasiCoherentModuleProperty
     (hE : RingedSpace.ModuleDerived.IsPseudoCoherent E) :
     DerivedCategory.cohomologyIn
-      (RingedSpace.quasiCoherentModuleProperty X.toRingedSpace) E := sorry
+      (RingedSpace.quasiCoherentModuleProperty X.toRingedSpace) E := by
+  intro i
+  exact higherCohomology_isQuasicoherent
+    ((RingedSpace.ModuleDerived.isPseudoCoherent_iff_forall_isMPseudoCoherent E).mp hE
+      (i - 1)) (by omega)
+
+/-- Regard a pseudo-coherent object as an object with quasicoherent cohomology.
+The underlying derived object is unchanged; only its property proof is added. -/
+def quasicoherentObject (E : RingedSpace.ModuleDerived X.toRingedSpace)
+    (hE : RingedSpace.ModuleDerived.IsPseudoCoherent E) :
+    DerivedCategory.CohomologyIn
+      (RingedSpace.quasiCoherentModuleProperty X.toRingedSpace) :=
+  ⟨E, derivedQuasiCoherentModuleProperty hE⟩
+
+@[simp] theorem quasicoherentObject_obj (E : RingedSpace.ModuleDerived X.toRingedSpace)
+    (hE : RingedSpace.ModuleDerived.IsPseudoCoherent E) :
+    (quasicoherentObject E hE).obj = E := rfl
 
 end AlgebraicGeometry.Scheme.ModuleDerived.PseudoCoherent

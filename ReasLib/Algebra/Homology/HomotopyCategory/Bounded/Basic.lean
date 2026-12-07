@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Bounded
@@ -28,6 +22,11 @@ open CategoryTheory
 open CategoryTheory.Limits
 open CategoryTheory.ObjectProperty
 open ComplexShape
+open CategoryTheory.Pretriangulated
+open _root_.HomotopyCategory
+
+set_option backward.defeqAttrib.useBackward true
+set_option backward.isDefEq.respectTransparency false
 
 universe v u
 
@@ -59,12 +58,39 @@ lemma minus_iff (K : K(𝒜)) :
 
 /-- Bounded-above homotopy objects are stable under cohomological shifts. -/
 @[stacks 013H "bounded-above homotopy objects are stable under shifts"]
-instance : (HomotopyCategory.minus 𝒜).IsStableUnderShift ℤ := sorry
+instance : (HomotopyCategory.minus 𝒜).IsStableUnderShift ℤ where
+  isStableUnderShiftBy n :=
+    { le_shift K hK := by
+        obtain ⟨K : CochainComplex _ _, rfl⟩ := K.quotient_obj_surjective
+        change CochainComplex.minus 𝒜 K at hK
+        rw [ObjectProperty.prop_shift_iff, _root_.HomotopyCategory.shift_quotient_obj]
+        exact (CochainComplex.minus 𝒜).le_shift n K hK }
 
 /-- The bounded-above homotopy objects form a triangulated subcategory. -/
 @[stacks 013H "bounded-above homotopy objects form a triangulated subcategory"]
 instance [HasZeroObject 𝒜] [HasBinaryBiproducts 𝒜] :
-    (HomotopyCategory.minus 𝒜).IsTriangulated := sorry
+    (HomotopyCategory.minus 𝒜).IsTriangulated := by
+  letI : (HomotopyCategory.minus 𝒜).IsTriangulatedClosed₃ := {
+    ext₃' T hT h₁ h₂ := by
+      obtain ⟨n₁, hn₁⟩ := h₁
+      obtain ⟨n₂, hn₂⟩ := h₂
+      obtain ⟨f : T.obj₁.as ⟶ T.obj₂.as, hf⟩ := (_root_.HomotopyCategory.quotient _ _).map_surjective T.mor₁
+      refine ⟨_, ?_,
+        ⟨Triangle.π₃.mapIso (isoTriangleOfIso₁₂ T _ hT (mappingCone_triangleh_distinguished f)
+          (Iso.refl _) (Iso.refl _) ?_)⟩⟩
+      · change CochainComplex.minus 𝒜 (CochainComplex.mappingCone f)
+        refine ⟨max n₁ n₂, ?_⟩
+        rw [CochainComplex.isStrictlyLE_iff]
+        intro i hi
+        simp only [CochainComplex.mappingCone.isZero_X_iff]
+        exact ⟨CochainComplex.isZero_of_isStrictlyLE T.obj₁.as n₁ (i + 1) (by simp at hi; lia),
+          CochainComplex.isZero_of_isStrictlyLE T.obj₂.as n₂ i (by simp at hi; lia)⟩
+      · simp [hf] }
+  exact {
+    exists_zero := ⟨(HomotopyCategory.quotient 𝒜 (up ℤ)).obj HomologicalComplex.zero,
+      (HomotopyCategory.quotient 𝒜 (up ℤ)).map_isZero HomologicalComplex.isZero_zero,
+      CochainComplex.zero_mem_minus 𝒜⟩
+    toIsTriangulatedClosed₂ := .of_isTriangulatedClosed₃ }
 
 /-- The bounded-above homotopy owner contains a zero object. -/
 @[stacks 013H "bounded-above homotopy objects contain zero"]
@@ -86,12 +112,40 @@ lemma bounded_iff (K : K(𝒜)) :
 
 /-- Bounded homotopy objects are stable under cohomological shifts. -/
 @[stacks 013H "bounded homotopy objects are stable under shifts"]
-instance : (HomotopyCategory.bounded 𝒜).IsStableUnderShift ℤ := sorry
+instance : (HomotopyCategory.bounded 𝒜).IsStableUnderShift ℤ where
+  isStableUnderShiftBy n :=
+    { le_shift K hK := by
+        obtain ⟨K : CochainComplex _ _, rfl⟩ := K.quotient_obj_surjective
+        change CochainComplex.bounded 𝒜 K at hK
+        rw [ObjectProperty.prop_shift_iff, _root_.HomotopyCategory.shift_quotient_obj]
+        exact (CochainComplex.bounded 𝒜).le_shift n K hK }
 
 /-- The bounded homotopy objects form a triangulated subcategory. -/
 @[stacks 013H "bounded homotopy objects form a triangulated subcategory"]
 instance [HasZeroObject 𝒜] [HasBinaryBiproducts 𝒜] :
-    (HomotopyCategory.bounded 𝒜).IsTriangulated := sorry
+    (HomotopyCategory.bounded 𝒜).IsTriangulated := by
+  letI : (HomotopyCategory.bounded 𝒜).IsTriangulatedClosed₃ := {
+    ext₃' T hT h₁ h₂ := by
+      obtain ⟨⟨a₁, ha₁⟩, ⟨n₁, hn₁⟩⟩ := h₁
+      obtain ⟨⟨a₂, ha₂⟩, ⟨n₂, hn₂⟩⟩ := h₂
+      obtain ⟨f : T.obj₁.as ⟶ T.obj₂.as, hf⟩ := (_root_.HomotopyCategory.quotient _ _).map_surjective T.mor₁
+      refine ⟨_, ?_,
+        ⟨Triangle.π₃.mapIso (isoTriangleOfIso₁₂ T _ hT (mappingCone_triangleh_distinguished f)
+          (Iso.refl _) (Iso.refl _) ?_)⟩⟩
+      · change CochainComplex.bounded 𝒜 (CochainComplex.mappingCone f)
+        refine ⟨⟨min (a₁ - 1) a₂, CochainComplex.isStrictlyGE_mappingCone f a₁ a₂ _
+          (by simp) (by simp)⟩, max n₁ n₂, ?_⟩
+        rw [CochainComplex.isStrictlyLE_iff]
+        intro i hi
+        simp only [CochainComplex.mappingCone.isZero_X_iff]
+        exact ⟨CochainComplex.isZero_of_isStrictlyLE T.obj₁.as n₁ (i + 1) (by simp at hi; lia),
+          CochainComplex.isZero_of_isStrictlyLE T.obj₂.as n₂ i (by simp at hi; lia)⟩
+      · simp [hf] }
+  exact {
+    exists_zero := ⟨(HomotopyCategory.quotient 𝒜 (up ℤ)).obj HomologicalComplex.zero,
+      (HomotopyCategory.quotient 𝒜 (up ℤ)).map_isZero HomologicalComplex.isZero_zero,
+      CochainComplex.zero_mem_bounded 𝒜⟩
+    toIsTriangulatedClosed₂ := .of_isTriangulatedClosed₃ }
 
 /-- The bounded homotopy owner contains a zero object. -/
 @[stacks 013H "bounded homotopy objects contain zero"]

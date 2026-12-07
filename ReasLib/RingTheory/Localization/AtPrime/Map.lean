@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Localization.Algebra
@@ -41,13 +35,16 @@ image of its numerator. -/
 @[simp, stacks 087P "prime-complement localization map on generators"]
 theorem map_apply_algebraMap (f : A →+* B) (p : Ideal A) [p.IsPrime] (x : A) :
     map f p (algebraMap A (Localization.AtPrime p) x) =
-      algebraMap B (Localization (Submonoid.map f p.primeCompl)) (f x) := sorry
+      algebraMap B (Localization (Submonoid.map f p.primeCompl)) (f x) := by
+  exact IsLocalization.map_eq _ _
 
 /-- Tag `087P`: a surjective ring map remains surjective after prime-complement localization. -/
 @[stacks 087P "surjectivity of prime-complement localization map"]
 theorem map_surjective_of_surjective (f : A →+* B) (p : Ideal A) [p.IsPrime]
     (hf : Function.Surjective f) :
-    Function.Surjective (map f p) := sorry
+    Function.Surjective (map f p) := by
+  exact IsLocalization.map_surjective_of_surjective p.primeCompl
+    (Localization.AtPrime p) _ hf
 
 end Localization.AtPrime
 
@@ -62,7 +59,14 @@ variable [Algebra R A] [Algebra R B]
 theorem map_commutes (f : A →ₐ[R] B) (p : Ideal A) [p.IsPrime] (r : R) :
     Localization.AtPrime.map f.toRingHom p
         (algebraMap R (Localization.AtPrime p) r) =
-      algebraMap R (Localization (Submonoid.map f.toRingHom p.primeCompl)) r := sorry
+      algebraMap R (Localization (Submonoid.map f.toRingHom p.primeCompl)) r := by
+  rw [IsScalarTower.algebraMap_apply R A (Localization.AtPrime p)]
+  rw [Localization.AtPrime.map_apply_algebraMap]
+  change algebraMap B (Localization (Submonoid.map f.toRingHom p.primeCompl))
+      (f (algebraMap R A r)) = _
+  rw [f.commutes]
+  exact (IsScalarTower.algebraMap_apply R B
+    (Localization (Submonoid.map f.toRingHom p.primeCompl)) r).symm
 
 /-- Tag `087P`: the canonical `R`-algebra map induced by `f` between prime-complement
 localizations. -/
@@ -78,12 +82,14 @@ localized image of its numerator. -/
 @[simp, stacks 087P "prime-complement localization algebra map on generators"]
 theorem map_apply_algebraMap (f : A →ₐ[R] B) (p : Ideal A) [p.IsPrime] (x : A) :
     map f p (algebraMap A (Localization.AtPrime p) x) =
-      algebraMap B (Localization (Submonoid.map f.toRingHom p.primeCompl)) (f x) := sorry
+      algebraMap B (Localization (Submonoid.map f.toRingHom p.primeCompl)) (f x) := by
+  exact _root_.Localization.AtPrime.map_apply_algebraMap f.toRingHom p x
 
 /-- Tag `087P`: a surjective algebra map remains surjective after prime-complement localization. -/
 @[stacks 087P "surjectivity of prime-complement localization algebra map"]
 theorem map_surjective_of_surjective (f : A →ₐ[R] B) (p : Ideal A) [p.IsPrime]
     (hf : Function.Surjective f) :
-    Function.Surjective (map f p) := sorry
+    Function.Surjective (map f p) := by
+  exact _root_.Localization.AtPrime.map_surjective_of_surjective f.toRingHom p hf
 
 end AlgHom.Localization.AtPrime

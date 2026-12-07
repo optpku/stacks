@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Bounded
@@ -15,7 +9,7 @@ import Mathlib.Tactic.CrossRefAttribute
 /-!
 # Conservativity of Derived Cohomology
 
-@stack 015C
+@stack 05RR
 
 This leaf records the standard jointly conservative family of cohomology
 functors on a derived category.  It is independent of boundedness choices and
@@ -36,12 +30,14 @@ namespace DerivedCategory
 
 variable {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜] [HasDerivedCategory.{w} 𝒜]
 
-/-- Stacks 015C: a morphism in `DerivedCategory 𝒜` is invertible exactly when
-every cohomology functor maps it to an isomorphism. -/
-@[stacks 015C]
+/-- Deprecated compatibility alias for `_root_.DerivedCategory.isIso_iff`.
+A morphism in `DerivedCategory 𝒜` is invertible exactly when every cohomology
+functor maps it to an isomorphism (Stacks, Derived Categories, Section 05RR). -/
+@[deprecated _root_.DerivedCategory.isIso_iff (since := "2026-11-14")]
 theorem isIso_iff_homology_map_isIso
     {X Y : DerivedCategory 𝒜} (f : X ⟶ Y) :
-    IsIso f ↔ ∀ i : ℤ, IsIso ((DerivedCategory.homologyFunctor 𝒜 i).map f) := sorry
+    IsIso f ↔ ∀ i : ℤ, IsIso ((DerivedCategory.homologyFunctor 𝒜 i).map f) :=
+  _root_.DerivedCategory.isIso_iff 𝒜 f
 
 end DerivedCategory
 

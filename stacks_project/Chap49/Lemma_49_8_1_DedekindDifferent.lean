@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DedekindDifferent.TraceDual
@@ -26,7 +20,7 @@ variable [towerAKL : IsScalarTower A K L] [towerABL : IsScalarTower A B L]
 /- The membership characterization of the complementary module is publicly re-exported. -/
 #check (Submodule.mem_dedekindComplementary_iff A K B L : ∀ x : L,
     x ∈ Submodule.dedekindComplementary A K B L ↔
-      ∀ b : B, Algebra.trace K L (algebraMap B L b * x) ∈
+      ∀ b : B, Algebra.FiniteProjective.traceOrZero K L (algebraMap B L b * x) ∈
         (algebraMap A K).range)
 
 /- The Dedekind different is provided by its reusable mathematical owner. -/

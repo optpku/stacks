@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Ring.Sheaf
@@ -140,22 +134,6 @@ theorem base_isContinuous (f : Hom X Y) :
     f.base.IsContinuous Y.siteTopology X.siteTopology :=
   f.isMorphismOfSites.toIsContinuous
 
-/-- The base functor of a ringed-site map is representably flat. -/
-theorem base_representablyFlat (f : Hom X Y) :
-    RepresentablyFlat f.base :=
-  f.isMorphismOfSites.toRepresentablyFlat
-
-/-- The representable-flatness projection for a commutative-ring presentation. -/
-theorem commRingBase_representablyFlat
-    {CX : Type uX} [Category.{vX} CX] {CY : Type uY} [Category.{vY} CY]
-    {JX : GrothendieckTopology CX} {JY : GrothendieckTopology CY}
-    [JX.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
-    [JY.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
-    {OX : Sheaf JX CommRingCat.{w}} {OY : Sheaf JY CommRingCat.{w}}
-    (f : Hom (ofCommRingSheaf JX OX) (ofCommRingSheaf JY OY)) :
-    RepresentablyFlat f.base :=
-  f.isMorphismOfSites.toRepresentablyFlat
-
 /-- The displayed composite of base functors is continuous. -/
 theorem baseComp_isContinuous (f : Hom X Y) (g : Hom Y Z) :
     (g.base ⋙ f.base).IsContinuous Z.siteTopology X.siteTopology :=
@@ -185,6 +163,14 @@ noncomputable abbrev sheafAdjunctionContinuous
     f.sheafPullback (A := A) ⊣ f.sheafPushforwardContinuous (A := A) :=
   @Functor.sheafAdjunctionContinuous _ _ _ _ f.base A _ Y.siteTopology X.siteTopology
     f.isMorphismOfSites.toIsContinuous inferInstance
+
+/-- The inverse image on sheaves of sets of a ringed-site map preserves
+finite limits. This is the site-morphism consequence; its base functor need
+not be representably flat. -/
+theorem sheafPullback_preservesFiniteLimits (f : Hom X Y) :
+    CategoryTheory.Limits.PreservesFiniteLimits
+      (f.sheafPullback (A := Type (max uX uY vX vY))) :=
+  f.isMorphismOfSites.preservesFiniteLimits_sheafPullback
 
 /-- The identity morphism of a ringed site. -/
 noncomputable def id (X : RingedSite.{uX, vX, w}) : Hom X X :=

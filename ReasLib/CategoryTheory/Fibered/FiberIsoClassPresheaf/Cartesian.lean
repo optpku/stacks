@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.Basic
+public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.Reindex
 public import ReasLib.CategoryTheory.Fibered.FiberIsoClassPresheaf.Basic
 public import ReasLib.CategoryTheory.Fibered.InGroupoids
+public import ReasLib.CategoryTheory.Fibered.InGroupoids.Fibers
 
 /-!
 # Cartesian action on fiberwise isomorphism classes
@@ -44,9 +40,20 @@ noncomputable def fiberIsoClassMap
     (F : CartesianBasedFunctor p₁ p₂) [p₁.IsFibered] [p₂.IsFibered] :
     Functor.fiberIsoClassPresheaf p₁ ⟶ Functor.fiberIsoClassPresheaf p₂ where
   app U := TypeCat.ofHom (F.fiberFunctor (unop U)).isoClassesMap
-  naturality := fun {_ _} _ ↦ sorry
+  naturality := fun {_ _} f ↦ by
+    apply ConcreteCategory.hom_ext
+    intro q
+    refine Quotient.inductionOn q ?_
+    intro x
+    change Quotient.mk'' ((F.fiberFunctor (unop _)).obj
+        ((Functor.Cleavage.ofIsFibered p₁).reindexObj f.unop x)) =
+      Quotient.mk'' ((Functor.Cleavage.ofIsFibered p₂).reindexObj f.unop
+        ((F.fiberFunctor (unop _)).obj x))
+    exact Quotient.sound ⟨
+      (CartesianBasedFunctor.Reindex.mapIso F (Functor.Cleavage.ofIsFibered p₁)
+        (Functor.Cleavage.ofIsFibered p₂) f.unop x).symm⟩
 /- Data audit: each component is the explicit universe-polymorphic quotient map induced by
-`F.fiberFunctor`. The deferred naturality field is Prop-valued and is the only new proof debt. -/
+`F.fiberFunctor`; naturality is proved using the existing reindexing comparison isomorphism. -/
 
 namespace fiberIsoClassMap
 
@@ -55,7 +62,7 @@ namespace fiberIsoClassMap
 theorem app
     (F : CartesianBasedFunctor p₁ p₂) [p₁.IsFibered] [p₂.IsFibered] (U : Cᵒᵖ) :
     (CartesianBasedFunctor.fiberIsoClassMap F).app U =
-      TypeCat.ofHom (F.fiberFunctor (unop U)).isoClassesMap := sorry
+      TypeCat.ofHom (F.fiberFunctor (unop U)).isoClassesMap := rfl
 
 /-- On a represented fiber component, the induced presheaf map applies the induced fiber functor. -/
 @[simp]
@@ -63,7 +70,7 @@ theorem app_mk
     (F : CartesianBasedFunctor p₁ p₂) [p₁.IsFibered] [p₂.IsFibered]
     (U : Cᵒᵖ) (x : p₁.Fiber (unop U)) :
     ((CartesianBasedFunctor.fiberIsoClassMap F).app U) (Quotient.mk'' x) =
-      Quotient.mk'' ((F.fiberFunctor (unop U)).obj x) := sorry
+      Quotient.mk'' ((F.fiberFunctor (unop U)).obj x) := by rfl
 
 /-- The fiberwise isomorphism-class map induced by an identity cartesian based functor is the
 identity. -/
@@ -71,7 +78,11 @@ identity. -/
 theorem id
     (p : S₁ ⥤ C) [p.IsFibered] :
     CartesianBasedFunctor.fiberIsoClassMap (CartesianBasedFunctor.id p) =
-      𝟙 (Functor.fiberIsoClassPresheaf p) := sorry
+      𝟙 (Functor.fiberIsoClassPresheaf p) := by
+  ext U x
+  refine Quotient.inductionOn x ?_
+  intro x
+  rfl
 
 /-- The map on fiberwise isomorphism-class presheaves induced by a composite is the composite
 of the maps induced by its factors. -/
@@ -81,7 +92,11 @@ theorem comp
     [p₁.IsFibered] [p₂.IsFibered] [p₃.IsFibered] :
     CartesianBasedFunctor.fiberIsoClassMap (F.comp G) =
       CartesianBasedFunctor.fiberIsoClassMap F ≫
-        CartesianBasedFunctor.fiberIsoClassMap G := sorry
+        CartesianBasedFunctor.fiberIsoClassMap G := by
+  ext U x
+  refine Quotient.inductionOn x ?_
+  intro x
+  rfl
 
 /-- An invertible based natural transformation between cartesian based functors induces equality
 of their maps on fiberwise isomorphism classes. No groupoid assumption on the target is needed:
@@ -90,14 +105,24 @@ theorem eq_of_iso
     {F G : CartesianBasedFunctor p₁ p₂} [p₁.IsFibered] [p₂.IsFibered]
     (e : F.toBasedFunctor ≅ G.toBasedFunctor) :
     CartesianBasedFunctor.fiberIsoClassMap F =
-      CartesianBasedFunctor.fiberIsoClassMap G := sorry
+      CartesianBasedFunctor.fiberIsoClassMap G := by
+  ext U x
+  refine Quotient.inductionOn x ?_
+  intro x
+  change Quotient.mk'' ((F.fiberFunctor (unop U)).obj x) =
+    Quotient.mk'' ((G.fiberFunctor (unop U)).obj x)
+  exact Quotient.sound ⟨
+    ((BasedCategory.fiberFunctor (BasedCategory.ofFunctor p₁)
+      (BasedCategory.ofFunctor p₂) (unop U)).mapIso e).app x⟩
 
 /-- Pointwise equality induced by an invertible based transformation. -/
 theorem eq_of_iso_app
     {F G : CartesianBasedFunctor p₁ p₂} [p₁.IsFibered] [p₂.IsFibered]
     (e : F.toBasedFunctor ≅ G.toBasedFunctor) (U : Cᵒᵖ) :
     (CartesianBasedFunctor.fiberIsoClassMap F).app U =
-      (CartesianBasedFunctor.fiberIsoClassMap G).app U := sorry
+      (CartesianBasedFunctor.fiberIsoClassMap G).app U := by
+  exact congrArg (fun k => k.app U)
+    (CartesianBasedFunctor.fiberIsoClassMap.eq_of_iso e)
 
 /-- A based natural transformation between cartesian based functors into a fibred groupoid target
 induces equality of the maps on fiberwise isomorphism classes. -/
@@ -105,7 +130,20 @@ theorem eq_of_hom
     {F G : CartesianBasedFunctor p₁ p₂} [p₁.IsFibered]
     [Functor.IsFibered.InGroupoids p₂] (η : F.toBasedFunctor ⟶ G.toBasedFunctor) :
     CartesianBasedFunctor.fiberIsoClassMap F =
-      CartesianBasedFunctor.fiberIsoClassMap G := sorry
+      CartesianBasedFunctor.fiberIsoClassMap G := by
+  ext U x
+  refine Quotient.inductionOn x ?_
+  intro x
+  change Quotient.mk'' ((F.fiberFunctor (unop U)).obj x) =
+    Quotient.mk'' ((G.fiberFunctor (unop U)).obj x)
+  exact Quotient.sound ⟨{
+    hom := BasedNatTrans.fiberApp η (unop U) x
+    inv := Functor.IsFibered.InGroupoids.fiberInverse
+      (p := p₂) (unop U) (BasedNatTrans.fiberApp η (unop U) x)
+    hom_inv_id := Functor.IsFibered.InGroupoids.comp_fiberInverse
+      (p := p₂) (unop U) (BasedNatTrans.fiberApp η (unop U) x)
+    inv_hom_id := Functor.IsFibered.InGroupoids.fiberInverse_comp
+      (p := p₂) (unop U) (BasedNatTrans.fiberApp η (unop U) x) }⟩
 
 end fiberIsoClassMap
 
@@ -131,7 +169,19 @@ theorem fiberIsoClassMap.ulift.naturality
           (F.fiberFunctor (unop U))) ≫
         (Functor.fiberIsoClassPresheaf p₂ ⋙
           (uliftFunctor.{max w uS₁ uS₂, uS₂} :
-            Type uS₂ ⥤ Type (max w uS₁ uS₂))).map f := sorry
+            Type uS₂ ⥤ Type (max w uS₁ uS₂))).map f := by
+  apply ConcreteCategory.hom_ext
+  intro q
+  obtain ⟨q⟩ := q
+  refine Quotient.inductionOn q ?_
+  intro x
+  change ULift.up (Quotient.mk'' ((F.fiberFunctor (unop V)).obj
+      ((Functor.Cleavage.ofIsFibered p₁).reindexObj f.unop x))) =
+    ULift.up (Quotient.mk'' ((Functor.Cleavage.ofIsFibered p₂).reindexObj f.unop
+      ((F.fiberFunctor (unop U)).obj x)))
+  exact congrArg ULift.up <| Quotient.sound ⟨
+    (CartesianBasedFunctor.Reindex.mapIso F (Functor.Cleavage.ofIsFibered p₁)
+      (Functor.Cleavage.ofIsFibered p₂) f.unop x).symm⟩
 
 /-- A cartesian based functor between total categories in arbitrary object universes induces a
 map of fiberwise isomorphism-class presheaves after lifting both into a common ambient universe.
@@ -148,8 +198,8 @@ noncomputable def fiberIsoClassMap.ulift
     (F.fiberFunctor (unop U)))
   naturality := fun {_ _} f ↦ fiberIsoClassMap.ulift.naturality F f
 
-/- Data audit: every component is the clean quotient map `Functor.isoClassesMap.ulift`; only the
-Prop-valued naturality field is deferred. -/
+/- Data audit: every component is the clean quotient map `Functor.isoClassesMap.ulift`, with
+naturality proved using the lifted reindexing comparison isomorphism. -/
 
 /-- On a lifted represented class, the lifted presheaf map applies the induced fiber functor. -/
 @[simp]
@@ -157,7 +207,7 @@ theorem fiberIsoClassMap.ulift.app_mk
     (F : CartesianBasedFunctor p₁ p₂) [p₁.IsFibered] [p₂.IsFibered]
     (U : Cᵒᵖ) (x : p₁.Fiber (unop U)) :
     (fiberIsoClassMap.ulift.{w} F).app U (ULift.up (Quotient.mk'' x)) =
-      ULift.up (Quotient.mk'' ((F.fiberFunctor (unop U)).obj x)) := sorry
+      ULift.up (Quotient.mk'' ((F.fiberFunctor (unop U)).obj x)) := by rfl
 
 /-- The identity cartesian based functor induces the identity after an ambient lift. -/
 @[simp]
@@ -166,7 +216,14 @@ theorem fiberIsoClassMap.ulift.id
     fiberIsoClassMap.ulift.{w} (CartesianBasedFunctor.id p) =
       𝟙 (Functor.fiberIsoClassPresheaf p ⋙
         (uliftFunctor.{max w uS₁ uS₁, uS₁} :
-          Type uS₁ ⥤ Type (max w uS₁ uS₁))) := sorry
+          Type uS₁ ⥤ Type (max w uS₁ uS₁))) := by
+  ext U x
+  obtain ⟨q⟩ := x
+  refine Quotient.inductionOn q ?_
+  intro x
+  change ULift.up (Quotient.mk'' (((CartesianBasedFunctor.id p).fiberFunctor
+    (unop U)).obj x)) = ULift.up (Quotient.mk'' x)
+  rfl
 
 /-- Lifted fiberwise isomorphism-class maps compose after all three total-category object
 universes are included in the common ambient lift. -/
@@ -176,21 +233,53 @@ theorem fiberIsoClassMap.ulift.comp
     [p₁.IsFibered] [p₂.IsFibered] [p₃.IsFibered] :
     fiberIsoClassMap.ulift.{max w uS₂} (F.comp G) =
       fiberIsoClassMap.ulift.{max w uS₃} F ≫
-        fiberIsoClassMap.ulift.{max w uS₁} G := sorry
+        fiberIsoClassMap.ulift.{max w uS₁} G := by
+  ext U x
+  obtain ⟨q⟩ := x
+  refine Quotient.inductionOn q ?_
+  intro x
+  change ULift.up (Quotient.mk'' (((F.comp G).fiberFunctor
+    (unop U)).obj x)) =
+    ULift.up (Quotient.mk'' ((G.fiberFunctor (unop U)).obj
+      ((F.fiberFunctor (unop U)).obj x)))
+  rfl
 
 /-- Isomorphic cartesian based functors induce the same lifted map on fiberwise isomorphism
 classes. -/
 theorem fiberIsoClassMap.ulift.eq_of_iso
     {F G : CartesianBasedFunctor p₁ p₂} [p₁.IsFibered] [p₂.IsFibered]
     (e : F.toBasedFunctor ≅ G.toBasedFunctor) :
-    fiberIsoClassMap.ulift.{w} F = fiberIsoClassMap.ulift.{w} G := sorry
+    fiberIsoClassMap.ulift.{w} F = fiberIsoClassMap.ulift.{w} G := by
+  ext U x
+  obtain ⟨q⟩ := x
+  refine Quotient.inductionOn q ?_
+  intro x
+  change ULift.up (Quotient.mk'' ((F.fiberFunctor (unop U)).obj x)) =
+    ULift.up (Quotient.mk'' ((G.fiberFunctor (unop U)).obj x))
+  exact congrArg ULift.up (Quotient.sound ⟨
+    ((BasedCategory.fiberFunctor (BasedCategory.ofFunctor p₁)
+      (BasedCategory.ofFunctor p₂) (unop U)).mapIso e).app x⟩)
 
 /-- A based transformation into a fibred groupoid target identifies the induced lifted maps on
 fiberwise isomorphism classes. -/
 theorem fiberIsoClassMap.ulift.eq_of_hom
     {F G : CartesianBasedFunctor p₁ p₂} [p₁.IsFibered]
     [Functor.IsFibered.InGroupoids p₂] (η : F.toBasedFunctor ⟶ G.toBasedFunctor) :
-    fiberIsoClassMap.ulift.{w} F = fiberIsoClassMap.ulift.{w} G := sorry
+    fiberIsoClassMap.ulift.{w} F = fiberIsoClassMap.ulift.{w} G := by
+  ext U x
+  obtain ⟨q⟩ := x
+  refine Quotient.inductionOn q ?_
+  intro x
+  change ULift.up (Quotient.mk'' ((F.fiberFunctor (unop U)).obj x)) =
+    ULift.up (Quotient.mk'' ((G.fiberFunctor (unop U)).obj x))
+  exact congrArg ULift.up (Quotient.sound ⟨{
+    hom := BasedNatTrans.fiberApp η (unop U) x
+    inv := Functor.IsFibered.InGroupoids.fiberInverse
+      (p := p₂) (unop U) (BasedNatTrans.fiberApp η (unop U) x)
+    hom_inv_id := Functor.IsFibered.InGroupoids.comp_fiberInverse
+      (p := p₂) (unop U) (BasedNatTrans.fiberApp η (unop U) x)
+    inv_hom_id := Functor.IsFibered.InGroupoids.fiberInverse_comp
+      (p := p₂) (unop U) (BasedNatTrans.fiberApp η (unop U) x) }⟩)
 
 end DifferentObjectUniverses
 

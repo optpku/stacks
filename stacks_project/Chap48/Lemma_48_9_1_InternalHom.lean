@@ -1,16 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.ClosedImmersion.InternalHom
 
 @[expose] public section
 
-open CategoryTheory
+open CategoryTheory Opposite
 open AlgebraicGeometry
 
 noncomputable section
@@ -25,3 +19,16 @@ variable [Sheaf.IsLocallySurjective (RingedSpace.Hom.commRingSheafPushforwardMap
   (RingedSpace.Hom.ModulePushforward.ClosedImmersion.adjunction i h_closed :
     RingedSpace.Hom.pushforward i ⊣
       RingedSpace.Hom.ModulePushforward.ClosedImmersion.homFromStructureSheaf i h_closed)
+
+#check
+  (RingedSpace.Hom.ModulePushforward.ClosedImmersion.homFromStructureSheaf_sections_bijOn
+      i h_closed :
+    ∀ (𝒥 : X.Modules) (U : TopologicalSpace.Opens X.carrier),
+      Set.BijOn
+        (((RingedSpace.Hom.ModulePushforward.ClosedImmersion.adjunction i h_closed).counit.app
+          𝒥).val.app (op U))
+        Set.univ
+        {s | ∀ (W : TopologicalSpace.Opens X.carrier) (hWU : W ≤ U)
+          (r : (RingedSpace.Hom.idealSheaf i).val.obj (op W)),
+          ((RingedSpace.Hom.idealSheafι i).val.app (op W) r) •
+            (show 𝒥.val.obj (op W) from 𝒥.val.map (homOfLE hWU).op s) = 0})

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -26,10 +20,6 @@ namespace AlgebraicGeometry.Scheme.DeRham
 @[stacks 0FM5] #check
   (AlgebraicGeometry.Scheme.DeRham.canonicalHodgeCupProduct_assoc :
     ∀ {X S : Scheme.{u}} (f : X ⟶ S)
-      [MonoidalCategory (coefficientDerived f)]
-      [(DerivedCategory.Qh : HomotopyCategory (coefficientModules f) (up ℤ) ⥤
-        coefficientDerived f).Monoidal]
-      [(globalDerivedFunctor f).LaxMonoidal]
       (a b c : ℕ) (i j k : ℤ),
     (canonicalHodgeCupProduct f a b i j ▷ hodgeCohomologyObject f c k) ≫
         canonicalHodgeCupProduct f (a + b) c (i + j) k =
@@ -45,10 +35,6 @@ commutative for the total degree `a + i` on `H^i(X, Ω^a_{X/S})`. -/
 @[stacks 0FM5] #check
   (AlgebraicGeometry.Scheme.DeRham.canonicalHodgeCupProduct_gradedComm :
     ∀ {X S : Scheme.{u}} (f : X ⟶ S)
-      [MonoidalCategory (coefficientDerived f)] [BraidedCategory (coefficientDerived f)]
-      [(DerivedCategory.Qh : HomotopyCategory (coefficientModules f) (up ℤ) ⥤
-        coefficientDerived f).Braided]
-      [(globalDerivedFunctor f).LaxBraided]
       (a b : ℕ) (i j : ℤ),
     canonicalHodgeCupProduct f a b i j =
       (((a : ℤ) + i) * ((b : ℤ) + j)).negOnePow •

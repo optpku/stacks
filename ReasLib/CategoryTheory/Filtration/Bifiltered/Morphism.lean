@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Bifiltered.Object
@@ -42,12 +36,12 @@ namespace Hom
 variable {X Y Z : BifilteredObject C}
 
 /-- Retain the first-filtration component of a bifiltered morphism. -/
-def first (f : Hom X Y) : FilteredObject.Hom X.firstObj Y.firstObj where
+def first (f : Hom X Y) : DecreasingFilteredObject.Hom X.firstObj Y.firstObj where
   hom := f.hom
   preserves := f.preservesFirst
 
 /-- Retain the second-filtration component of a bifiltered morphism. -/
-def second (f : Hom X Y) : FilteredObject.Hom X.secondObj Y.secondObj where
+def second (f : Hom X Y) : DecreasingFilteredObject.Hom X.secondObj Y.secondObj where
   hom := f.hom
   preserves := f.preservesSecond
 
@@ -60,14 +54,14 @@ def swap (f : Hom X Y) : Hom X.swapObj Y.swapObj where
 /-- The identity morphism of a bifiltered object. -/
 def id (X : BifilteredObject C) : Hom X X where
   hom := 𝟙 X.obj
-  preservesFirst := (FilteredObject.Hom.id X.firstObj).preserves
-  preservesSecond := (FilteredObject.Hom.id X.secondObj).preserves
+  preservesFirst := (DecreasingFilteredObject.Hom.id X.firstObj).preserves
+  preservesSecond := (DecreasingFilteredObject.Hom.id X.secondObj).preserves
 
 /-- Composition of morphisms preserving both filtrations. -/
 def comp (f : Hom X Y) (g : Hom Y Z) : Hom X Z where
   hom := f.hom ≫ g.hom
-  preservesFirst := (FilteredObject.Hom.comp f.first g.first).preserves
-  preservesSecond := (FilteredObject.Hom.comp f.second g.second).preserves
+  preservesFirst := (DecreasingFilteredObject.Hom.comp f.first g.first).preserves
+  preservesSecond := (DecreasingFilteredObject.Hom.comp f.second g.second).preserves
 
 end Hom
 

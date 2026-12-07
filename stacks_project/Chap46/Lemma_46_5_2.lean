@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.Adequacy.AffineEvaluation
@@ -23,10 +17,10 @@ variable {S : Scheme.{u}} {τ : StandardTopology}
 /- Lemma 46.5.2 -/
 @[stacks 06VI] #check (SheafOfModules.IsAdequate.affineEvaluation :
     ∀ {ℱ : RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S)},
-      IsAdequate ModuleValuedFunctor.tensorExtensionUnderlying
-        SheafOfModules.affineEvaluationUnderlying ℱ →
+      IsAdequate ModuleValuedFunctor.tensorExtensionFunctor
+        SheafOfModules.affineEvaluationBundled ℱ →
       (A : CommRingCat.{u}) → (f : Scheme.Spec.obj (op A) ⟶ S) →
-        Adequate A (ModuleValuedFunctor.tensorExtensionUnderlying A)
-          (SheafOfModules.affineEvaluationUnderlying ℱ A f))
+        ModuleValuedFunctor.TensorAdequate
+          (SheafOfModules.affineEvaluationBundled ℱ A f))
 
 end SheafOfModules

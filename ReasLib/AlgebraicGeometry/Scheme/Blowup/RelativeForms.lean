@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
@@ -37,19 +31,22 @@ variable {S X X' : Scheme.{u}}
 
 /-- The structure maps of a blowup over `S` form a commutative square over `𝟙 S`. -/
 theorem relativeStructureSquare (f : X ⟶ S) (I : X.IdealSheafData) (b : X' ⟶ X)
-    [IsBlowup b I] : CommSq b (b ≫ f) f (𝟙 S) := sorry
+    [IsBlowup b I] : CommSq b (b ≫ f) f (𝟙 S) := by
+  simp
 
 /-- The exceptional projection and the structure maps to `S` form a commutative square. -/
 theorem exceptionalStructureSquare (f : X ⟶ S) (I : X.IdealSheafData) (b : X' ⟶ X)
     [IsBlowup b I] :
     CommSq (exceptionalProjection I b)
-      (exceptionalProjection I b ≫ I.subschemeι ≫ f) (I.subschemeι ≫ f) (𝟙 S) := sorry
+      (exceptionalProjection I b ≫ I.subschemeι ≫ f) (I.subschemeι ≫ f) (𝟙 S) := by
+  simp [exceptionalProjection]
 
 /-- The exceptional immersion and the structure maps to `S` form a commutative square. -/
 theorem exceptionalInclusionStructureSquare
     (f : X ⟶ S) (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I] :
     CommSq (I.comap b).subschemeι
-      (exceptionalProjection I b ≫ I.subschemeι ≫ f) (b ≫ f) (𝟙 S) := sorry
+      (exceptionalProjection I b ≫ I.subschemeι ≫ f) (b ≫ f) (𝟙 S) := by
+  simp [exceptionalProjection]
 
 /-- Derived pushforward along either composite of ringed-space morphisms in the exceptional
 square agrees on relative differential forms. -/
@@ -122,19 +119,22 @@ noncomputable def exceptionalRestrictionDerivedComparison
         (Λ[a] Ω[(exceptionalProjection I b ≫ I.subschemeι ≫ f).toShHom]))
 
 /-- For every `a : ℕ`, the canonical map from relative `a`-forms on `X` to the direct image of
-relative `a`-forms on its blowup is an isomorphism, when `X` and the center are smooth over `S`. -/
-instance relativeDifferentialToBlowupPushforward_isIso
+relative `a`-forms on its blowup is an isomorphism, when `X` and the center are smooth over `S`
+and the center has empty interior in `X`. -/
+theorem relativeDifferentialToBlowupPushforward_isIso
     (f : X ⟶ S) (I : X.IdealSheafData) (b : X' ⟶ X)
-    [Smooth f] [Smooth (I.subschemeι ≫ f)] [IsBlowup b I] (a : ℕ) :
+    [Smooth f] [Smooth (I.subschemeι ≫ f)] [IsBlowup b I]
+    (hI : interior (I.support : Set X) = ∅) (a : ℕ) :
     IsIso (Scheme.RelativeDifferentials.pushforwardComparison
       (relativeStructureSquare f I b) a) := sorry
 
 /-- For every `a : ℕ`, the canonical map from relative `a`-forms on the center to the direct
 image of relative `a`-forms on the exceptional divisor is an isomorphism, when `X` and the
-center are smooth over `S`. -/
-instance centerDifferentialToExceptionalPushforward_isIso
+center are smooth over `S` and the center has empty interior in `X`. -/
+theorem centerDifferentialToExceptionalPushforward_isIso
     (f : X ⟶ S) (I : X.IdealSheafData) (b : X' ⟶ X)
-    [Smooth f] [Smooth (I.subschemeι ≫ f)] [IsBlowup b I] (a : ℕ) :
+    [Smooth f] [Smooth (I.subschemeι ≫ f)] [IsBlowup b I]
+    (hI : interior (I.support : Set X) = ∅) (a : ℕ) :
     IsIso (Scheme.RelativeDifferentials.pushforwardComparison
       (exceptionalStructureSquare f I b) a) := sorry
 
@@ -183,13 +183,15 @@ theorem relativeDifferentialDerivedComparison_def
       RingedSpace.moduleDerivedPushforward.comparison b.toShHom
         (Λ[a] Ω[f.toShHom]) (Λ[a] Ω[(b ≫ f).toShHom])
         (Scheme.RelativeDifferentials.pushforwardComparison
-          (relativeStructureSquare f I b) a) := sorry
+          (relativeStructureSquare f I b) a) := by
+  rfl
 
 /-- For a blowup of a smooth scheme along a smooth center and every `a : ℕ`, the canonical derived
-comparison on relative `a`-forms has a unique retraction. -/
+comparison on relative `a`-forms has a unique retraction if the center has empty interior in `X`. -/
 theorem existsUnique_relativeDifferentialRetraction
     (f : X ⟶ S) (I : X.IdealSheafData) (b : X' ⟶ X)
-    [Smooth f] [Smooth (I.subschemeι ≫ f)] [IsBlowup b I] (a : ℕ) :
+    [Smooth f] [Smooth (I.subschemeι ≫ f)] [IsBlowup b I]
+    (hI : interior (I.support : Set X) = ∅) (a : ℕ) :
     ∃! r :
       (RingedSpace.moduleDerivedPushforward b.toShHom).obj
           ((DerivedCategory.singleFunctor X'.Modules 0).obj

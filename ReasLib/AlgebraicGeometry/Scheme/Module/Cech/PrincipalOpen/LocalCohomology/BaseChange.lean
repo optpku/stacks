@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Cech.PrincipalOpen.LocalCohomology.BaseChange.RestrictedPullback
@@ -69,7 +63,27 @@ theorem cechClass_commSq_of_numerator {X X' : Scheme.{u}} (g : X' ⟶ X) {c : �
         ((ModuleCech.LocalCohomology.cechClass f).app ℱ))
       quotientPullback cechPullback
       ((ModuleCech.LocalCohomology.cechClass
-        (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ)) := sorry
+        (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ)) := by
+  let P := RingedSpace.Hom.pullback g.toLRSHom.toShHom
+  haveI : Epi (P.map ((ModuleCech.LocalCohomology.quotientProjection f).app ℱ)) := by
+    change Epi (P.map (cokernel.π (ModuleCech.LocalCohomology.sectionMultiplication f ℱ)))
+    infer_instance
+  constructor
+  apply (cancel_epi (P.map ((ModuleCech.LocalCohomology.quotientProjection f).app ℱ))).1
+  calc
+    _ = P.map ((ModuleCech.LocalCohomology.numeratorClass f).app ℱ) ≫ cechPullback := by
+      rw [← Category.assoc, ← P.map_comp, ModuleCech.LocalCohomology.cechClass_π]
+    _ = coefficientPullback ≫
+        (ModuleCech.LocalCohomology.numeratorClass
+          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ) :=
+      numeratorClassSq.w
+    _ = coefficientPullback ≫
+        ((ModuleCech.LocalCohomology.quotientProjection
+          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ) ≫
+        (ModuleCech.LocalCohomology.cechClass
+          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ)) := by
+      rw [ModuleCech.LocalCohomology.cechClass_π]
+    _ = _ := by rw [← Category.assoc, ← quotientProjectionSq.w, Category.assoc]
 
 /-- Pullback preserves the quotient-descended top Čech numerator class
 `s ↦ [s / ∏ i, f i]` for the pulled-back family of equations. -/
@@ -125,7 +139,11 @@ theorem classMap_commSq_of_quotient {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
         (closedPullback.map ((ModuleCech.LocalCohomology.classMap f).app ℱ)))
       (pushforward.map coefficientPullback) (pushforward.map supportedBaseChange)
       (pushforward.map ((ModuleCech.LocalCohomology.classMap
-        (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := sorry
+        (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := by
+  simpa only [ModuleCech.LocalCohomology.classMap, NatTrans.comp_app, Functor.map_comp]
+    using (quotientProjectionSq.horiz_comp quotientClassSq).map
+      (SheafOfModules.ClosedSubset.pushforward X'.toRingedSpace.ringCatSheaf
+        (ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i))))
 
 /-- For a quasicoherent module, the class maps commute directly in the module category on the
 pulled-back zero locus. The horizontal maps are the concrete pullbacks associated to
@@ -186,7 +204,9 @@ theorem classMap_restricted_commSq {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
       (restrictedSupportedBaseChange g f ℱ (zeroLocus_preimage g f)
         (restrictedDerivedPushforwardIso g f) (restrictedLocalCohomology_isLE f ℱ))
       ((ModuleCech.LocalCohomology.classMap
-        (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ)) := sorry
+        (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ)) := by
+  exact restrictedClassMap_commSq g f ℱ (zeroLocus_preimage g f)
+    (restrictedDerivedPushforwardIso g f) (restrictedLocalCohomology_isLE f ℱ)
 
 /-- The ambient pushed-forward class-map square obtained from the canonical direct restricted
 square on the two zero loci. -/
@@ -205,7 +225,10 @@ theorem classMap_restricted_pushforward_commSq {X X' : Scheme.{u}}
         (zeroLocus_preimage g f) (restrictedDerivedPushforwardIso g f)
           (restrictedLocalCohomology_isLE f ℱ)))
       (pushforward.map ((ModuleCech.LocalCohomology.classMap
-        (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := sorry
+        (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := by
+  exact (classMap_restricted_commSq g f ℱ).map
+    (SheafOfModules.ClosedSubset.pushforward X'.toRingedSpace.ringCatSheaf
+      (ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i))))
 
 /-- For the canonical restricted pullback maps, the direct class-map square commutes exactly
 when its image under faithful closed-subset pushforward commutes. -/
@@ -233,7 +256,20 @@ theorem classMap_restricted_pushforward_bridge {X X' : Scheme.{u}}
           (zeroLocus_preimage g f) (restrictedDerivedPushforwardIso g f)
             (restrictedLocalCohomology_isLE f ℱ)))
         (pushforward.map ((ModuleCech.LocalCohomology.classMap
-          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := sorry
+          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := by
+  let P := SheafOfModules.ClosedSubset.pushforward X'.toRingedSpace.ringCatSheaf
+    (ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i)))
+  letI : P.Faithful :=
+    (SheafOfModules.ClosedSubset.SectionsWithSupport.pushforwardFullyFaithful
+      X'.toRingedSpace.ringCatSheaf
+      (ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i)))).faithful
+  constructor
+  · intro sq
+    exact sq.map P
+  · intro sq
+    constructor
+    apply P.map_injective
+    simpa only [Functor.map_comp] using sq.w
 
 /-- Faithful direct image carries the direct restricted class-map square to its ambient
 pushed-forward square. -/
@@ -283,7 +319,10 @@ theorem restrictedClassMap_pushforward_commSq {X X' : Scheme.{u}}
         (restrictedCoefficientComparisonTo g f ℱ hZ (restrictedSquare g f)))
       (pushforward.map (restrictedSupportedBaseChange g f ℱ hZ squareIso hE))
       (pushforward.map ((ModuleCech.LocalCohomology.classMap
-        (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := sorry
+        (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := by
+  exact (restrictedClassMap_commSq g f ℱ hZ squareIso hE).map
+    (SheafOfModules.ClosedSubset.pushforward X'.toRingedSpace.ringCatSheaf
+      (ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i))))
 
 /-- The direct restricted class-map square commutes if and only if its image under faithful
 closed-subset pushforward commutes; both sides use the same canonical restricted maps. -/
@@ -340,7 +379,20 @@ theorem restrictedClassMap_pushforward_bridge {X X' : Scheme.{u}}
           (restrictedCoefficientComparisonTo g f ℱ hZ (restrictedSquare g f)))
         (pushforward.map (restrictedSupportedBaseChange g f ℱ hZ squareIso hE))
         (pushforward.map ((ModuleCech.LocalCohomology.classMap
-          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := sorry
+          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := by
+  let P := SheafOfModules.ClosedSubset.pushforward X'.toRingedSpace.ringCatSheaf
+    (ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i)))
+  letI : P.Faithful :=
+    (SheafOfModules.ClosedSubset.SectionsWithSupport.pushforwardFullyFaithful
+      X'.toRingedSpace.ringCatSheaf
+      (ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i)))).faithful
+  constructor
+  · intro sq
+    exact sq.map P
+  · intro sq
+    constructor
+    apply P.map_injective
+    simpa only [Functor.map_comp] using sq.w
 
 /-- For a quasicoherent module, the two canonical class maps commute with the degree-`c`
 supported base-change map after direct image to the ambient ringed space. -/
@@ -375,7 +427,17 @@ theorem classMap_pushforward_commSq {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
           (ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i))))).unit.app
             ((Scheme.Modules.toRingedSpace X').obj ((Scheme.Modules.pullback g).obj ℱ)) ≫
         targetPushforward.map ((ModuleCech.LocalCohomology.classMap
-          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := sorry
+          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := by
+  have sq := ((quotientProjectionCommSq g f ℱ).horiz_comp
+    (cechClass_pullback_commSq g f ℱ (ofSectionsDerived_isLE f ℱ))).horiz_comp
+      (comparison_pullback_commSq g f ℱ squareIso (ofSectionsDerived_isLE f ℱ) hE)
+  dsimp only
+  erw [ModuleCech.LocalCohomology.classMap_pushforward f ℱ,
+    ModuleCech.LocalCohomology.classMap_pushforward
+      (fun i ↦ g.appTop.hom (f i)) ((Scheme.Modules.pullback g).obj ℱ)]
+  erw [Functor.map_comp, Functor.map_comp]
+  set_option backward.isDefEq.respectTransparency false in
+    simpa only [Functor.id_obj, Functor.comp_obj, Category.assoc] using sq
 
 /-- Faithfulness of closed-subset pushforward identifies a direct class-map square with its
 ambient pushed-forward square. -/
@@ -406,6 +468,19 @@ theorem classMap_pushforward_bridge {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
           (closedPullback.map ((ModuleCech.LocalCohomology.classMap f).app ℱ)))
         (pushforward.map coefficientPullback) (pushforward.map supportedBaseChange)
         (pushforward.map ((ModuleCech.LocalCohomology.classMap
-          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := sorry
+          (fun i ↦ g.appTop.hom (f i))).app ((Scheme.Modules.pullback g).obj ℱ))) := by
+  let P := SheafOfModules.ClosedSubset.pushforward X'.toRingedSpace.ringCatSheaf
+    (ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i)))
+  letI : P.Faithful :=
+    (SheafOfModules.ClosedSubset.SectionsWithSupport.pushforwardFullyFaithful
+      X'.toRingedSpace.ringCatSheaf
+      (ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i)))).faithful
+  constructor
+  · intro sq
+    exact sq.map P
+  · intro sq
+    constructor
+    apply P.map_injective
+    simpa only [Functor.map_comp] using sq.w
 
 end ModuleCech.BaseChange

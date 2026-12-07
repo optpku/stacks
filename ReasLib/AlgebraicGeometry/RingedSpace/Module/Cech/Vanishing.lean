@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Cech
@@ -79,13 +73,19 @@ end IsAcyclic
 theorem isZero_of_flasque
     (ℱ : X.Modules) (hℱ : Modules.flasque X ℱ)
     (𝒰 : ι → Opens X.carrier) (p : ℕ) (hp : 0 < p) :
-    IsZero (moduleCechCohomology 𝒰 ℱ p) := sorry
+    IsZero (moduleCechCohomology 𝒰 ℱ p) := by
+  letI : TopCat.Sheaf.IsFlasque ((moduleUnderlyingSheaf X).obj ℱ) := hℱ
+  exact TopCat.Sheaf.Cohomology.Cech.isZero_of_surjective_restrictions 𝒰
+    ((moduleUnderlyingSheaf X).obj ℱ)
+    (by
+      intro U' hU'
+      exact (AddCommGrpCat.epi_iff_surjective _).1 inferInstance) p hp
 
 /-- A flasque module sheaf is Čech-acyclic. -/
 @[stacks 09SZ "flasque modules are Cech-acyclic"]
 theorem isAcyclic_of_flasque
     (ℱ : X.Modules) (hℱ : Modules.flasque X ℱ) :
-    IsAcyclic ℱ := sorry
+    IsAcyclic ℱ := fun 𝒰 p hp ↦ isZero_of_flasque ℱ hℱ 𝒰 p hp
 
 end ModuleCech
 

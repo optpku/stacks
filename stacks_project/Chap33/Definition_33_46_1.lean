@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.EmbeddingDimension
@@ -25,5 +19,5 @@ point is the dimension over the base field of the local cotangent space `𝔪_x 
 @[stacks 0C1Q] #check
   (AlgebraicGeometry.SchemeOverField.embeddingDimensionAt_eq_cotangentDimensionAt_of_closedPoint
     X x hx :
-    AlgebraicGeometry.Scheme.embeddingDimensionAt x =
+    AlgebraicGeometry.Scheme.localEmbeddingDimensionAt x =
       AlgebraicGeometry.SchemeOverField.cotangentDimensionAt X x)

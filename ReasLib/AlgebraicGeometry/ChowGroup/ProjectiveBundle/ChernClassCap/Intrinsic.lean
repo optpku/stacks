@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.ProjectiveBundle.ChernClassCap
@@ -38,26 +32,8 @@ structure ChernClassCap.{u}
   projectiveBundleRelation :
     ∀ {P : Scheme.{u}} (pi : P ⟶ X)
       (hpi : Scheme.ProjectiveBundle.Representation pi E),
-      match r, hE with
-      | 0, hE =>
-          @ProjectiveBundle.Formula.formulaMap S X P inferInstance delta inferInstance
-            p inferInstance E 0 hE pi hpi k (fun i ↦ Fin.elim0 i) = 0
-      | q + 1, hE =>
-          ∑ i : Fin (q + 2),
-            (-1 : ℤ) ^ (i : ℕ) •
-              @reindex P
-                (@LocallyOfFiniteType.isLocallyNoetherian _ _ (pi ≫ p)
-                  (ProjectiveBundle.Formula.locallyOfFiniteTypeComp hpi p (q + 1)) inferInstance)
-                (@Scheme.Hom.relativeDimensionFunction _ _ (pi ≫ p)
-                  (ProjectiveBundle.Formula.locallyOfFiniteTypeComp hpi p (q + 1)) delta)
-                (@instIsDimensionFunctionRelativeDimensionFunction _ _ (pi ≫ p)
-                  inferInstance (ProjectiveBundle.Formula.locallyOfFiniteTypeComp hpi p (q + 1))
-                  delta inferInstance)
-                ((k - (i.rev : ℕ)) + (q : ℤ) - (i : ℕ)) (k - 1)
-                (ProjectiveBundle.chernRelationGrade k q i)
-                (@ProjectiveBundle.Formula.pullbackThenC1PowerCap S X P inferInstance delta
-                  inferInstance p inferInstance E q hE pi hpi
-                  (k - (i.rev : ℕ)) (i : ℕ) (component (i.rev : ℕ))) = 0
+      ProjectiveBundle.ChernClassCapRelation delta p E r pi hpi k
+        (fun j ↦ component (j : ℕ))
   component_eq_zero : ∀ j : ℕ, r < j → component j = 0
 
 universe u
@@ -82,26 +58,8 @@ def ofComponents
     (projectiveBundleRelation :
       ∀ {P : Scheme.{u}} (pi : P ⟶ X)
         (hpi : Scheme.ProjectiveBundle.Representation pi E),
-        match r, hE with
-        | 0, hE =>
-            @ProjectiveBundle.Formula.formulaMap S X P inferInstance delta inferInstance
-              p inferInstance E 0 hE pi hpi k (fun i ↦ Fin.elim0 i) = 0
-        | q + 1, hE =>
-            ∑ i : Fin (q + 2),
-              (-1 : ℤ) ^ (i : ℕ) •
-                @reindex P
-                  (@LocallyOfFiniteType.isLocallyNoetherian _ _ (pi ≫ p)
-                    (ProjectiveBundle.Formula.locallyOfFiniteTypeComp hpi p (q + 1)) inferInstance)
-                  (@Scheme.Hom.relativeDimensionFunction _ _ (pi ≫ p)
-                    (ProjectiveBundle.Formula.locallyOfFiniteTypeComp hpi p (q + 1)) delta)
-                  (@instIsDimensionFunctionRelativeDimensionFunction _ _ (pi ≫ p)
-                    inferInstance (ProjectiveBundle.Formula.locallyOfFiniteTypeComp hpi p (q + 1))
-                    delta inferInstance)
-                  ((k - (i.rev : ℕ)) + (q : ℤ) - (i : ℕ)) (k - 1)
-                  (ProjectiveBundle.chernRelationGrade k q i)
-                  (@ProjectiveBundle.Formula.pullbackThenC1PowerCap S X P inferInstance delta
-                    inferInstance p inferInstance E q hE pi hpi
-                    (k - (i.rev : ℕ)) (i : ℕ) (component (i.rev : ℕ))) = 0)
+        ProjectiveBundle.ChernClassCapRelation delta p E r pi hpi k
+          (fun j ↦ component (j : ℕ)))
     (component_eq_zero : ∀ j : ℕ, r < j → component j = 0) :
     ChernClassCap delta p E r k alpha :=
   { component := component
@@ -124,27 +82,22 @@ theorem spec
           (p.relativeDimensionFunction delta) inferInstance k alpha) ∧
       (∀ {P : Scheme.{u}} (pi : P ⟶ X)
         (hpi : Scheme.ProjectiveBundle.Representation pi E),
-        match r, hE with
-        | 0, hE =>
-            @ProjectiveBundle.Formula.formulaMap S X P inferInstance delta inferInstance
-              p inferInstance E 0 hE pi hpi k (fun i ↦ Fin.elim0 i) = 0
-        | q + 1, hE =>
-            ∑ i : Fin (q + 2),
-              (-1 : ℤ) ^ (i : ℕ) •
-                @reindex P
-                  (@LocallyOfFiniteType.isLocallyNoetherian _ _ (pi ≫ p)
-                    (ProjectiveBundle.Formula.locallyOfFiniteTypeComp hpi p (q + 1)) inferInstance)
-                  (@Scheme.Hom.relativeDimensionFunction _ _ (pi ≫ p)
-                    (ProjectiveBundle.Formula.locallyOfFiniteTypeComp hpi p (q + 1)) delta)
-                  (@instIsDimensionFunctionRelativeDimensionFunction _ _ (pi ≫ p)
-                    inferInstance (ProjectiveBundle.Formula.locallyOfFiniteTypeComp hpi p (q + 1))
-                    delta inferInstance)
-                  ((k - (i.rev : ℕ)) + (q : ℤ) - (i : ℕ)) (k - 1)
-                  (ProjectiveBundle.chernRelationGrade k q i)
-                  (@ProjectiveBundle.Formula.pullbackThenC1PowerCap S X P inferInstance delta
-                    inferInstance p inferInstance E q hE pi hpi
-                    (k - (i.rev : ℕ)) (i : ℕ) (c.component (i.rev : ℕ))) = 0) ∧
-      ∀ j : ℕ, r < j → c.component j = 0 := sorry
+        ProjectiveBundle.ChernClassCapRelation delta p E r pi hpi k
+          (fun j ↦ c.component (j : ℕ))) ∧
+      ∀ j : ℕ, r < j → c.component j = 0 :=
+  ⟨c.component_zero, c.projectiveBundleRelation, c.component_eq_zero⟩
+
+/-- Restricting an intrinsic cap to the rank range satisfies the common characterization. -/
+theorem isChernClassCapValue
+    {S X P : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ) [IsDimensionFunction delta]
+    (p : X ⟶ S) [LocallyOfFiniteType p] (E : X.Modules) (r : ℕ)
+    [Scheme.Modules.IsFiniteLocallyFreeOfRank r E] (k : ℤ)
+    (alpha : CycleGroup X (p.relativeDimensionFunction delta) k)
+    (c : ChernClassCap delta p E r k alpha)
+    (pi : P ⟶ X) (hpi : Scheme.ProjectiveBundle.Representation pi E) :
+    ProjectiveBundle.IsChernClassCapValue delta p E r pi hpi k alpha
+      (fun j ↦ c.component (j : ℕ)) :=
+  ⟨c.component_zero, c.projectiveBundleRelation pi hpi⟩
 
 /-- Chern-class caps satisfying the intrinsic projective-bundle characterization exist. -/
 theorem nonempty

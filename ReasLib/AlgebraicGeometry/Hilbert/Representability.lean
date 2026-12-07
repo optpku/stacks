@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Hilbert.Functor
@@ -44,12 +38,12 @@ theorem functor_isRepresentable_of_isAffine {S : Scheme.{u}} (X : Over S) (d : �
     [IsAffine X.left] [IsAffine S] :
     (functor X d).IsRepresentable := sorry
 
-/-- If every finite family of points in a fiber of `X ⟶ S` lies in an affine open of `X`,
-then the degree-`d` Hilbert functor of `X` over `S` is representable. -/
+/-- If `X ⟶ S` is separated and every family of `d` points in a fiber lies in an affine
+open of `X`, then the degree-`d` Hilbert functor of `X` over `S` is representable. -/
 @[instance]
 theorem functor_isRepresentable_of_fiber_points_contained_in_affineOpen
     {S : Scheme.{u}} (X : Over S) (d : ℕ)
-    [FiberPointsContainedInAffineOpen X d] :
+    [IsSeparated X.hom] [FiberPointsContainedInAffineOpen X d] :
     (functor X d).IsRepresentable := sorry
 
 /-- Prime avoidance gives a basic open around a finite family inside any open of a spectrum. -/

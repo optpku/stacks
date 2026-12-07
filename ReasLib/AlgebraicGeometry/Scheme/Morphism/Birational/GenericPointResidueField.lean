@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
@@ -37,7 +31,7 @@ theorem birationalOver_tfae_of_isIntegral_of_locallyOfFiniteType
     (hx : IsGenericPoint x (Set.univ : Set X))
     (hy : IsGenericPoint y (Set.univ : Set Y)) :
     List.TFAE
-      [ Scheme.BirationalOver (X ↘ S) (Y ↘ S)
+      [ Scheme.IsBirationalOverByDominantMaps (X ↘ S) (Y ↘ S)
       , HasIsomorphicNonemptyOpenSubschemesOver S X Y
       , Scheme.Hom.IsomorphicResidueFieldPointsOver S X Y x y
       ] := sorry

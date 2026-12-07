@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Equivalence.Calculus.Basic
@@ -33,7 +27,13 @@ theorem unitIsoApp.naturality (F : X ⥤ᵇ Y) (hX : Functor.IsFibered.InSetoids
     (A : (BasedCategory.relativeInertia F).obj) :
     A.aut.hom ≫ 𝟙 A.obj =
       𝟙 A.obj ≫
-        (CategoryTheory.RelativeInertia.identitySection.obj F.toFunctor A.obj).aut.hom := sorry
+        (CategoryTheory.RelativeInertia.identitySection.obj F.toFunctor A.obj).aut.hom := by
+  letI := hX
+  have h : A.aut.hom = 𝟙 A.obj := X.p.map_injective (by
+    simpa only [Functor.map_id] using
+      (CategoryTheory.RelativeInertia.base_eq_id F.toFunctor Y.p F.w A))
+  change A.aut.hom ≫ 𝟙 A.obj = 𝟙 A.obj ≫ 𝟙 A.obj
+  rw [h]
 
 /-- The explicit objectwise unit isomorphism in setoid fibres. -/
 @[stacks 04Z3 "relative-inertia unit component in setoid fibres"]
@@ -48,13 +48,21 @@ theorem unitIso.naturality (F : X ⥤ᵇ Y) (hX : Functor.IsFibered.InSetoids X.
     {A B : (BasedCategory.relativeInertia F).obj} (phi : A ⟶ B) :
     (𝟭 (BasedCategory.relativeInertia F)).map phi ≫ (unitIsoApp F hX B).hom =
       (unitIsoApp F hX A).hom ≫
-        (RelativeInertia.forget F ⋙ RelativeInertia.identitySection F).map phi := sorry
+        (RelativeInertia.forget F ⋙ RelativeInertia.identitySection F).map phi := by
+  apply CategoryTheory.RelativeInertia.hom_ext
+  change CategoryTheory.RelativeInertia.hom phi ≫ 𝟙 B.obj =
+    𝟙 A.obj ≫ CategoryTheory.RelativeInertia.hom phi
+  simp
 
 /-- Every explicit unit component lies over the identity of the base. -/
 theorem unitIso.isHomLift (F : X ⥤ᵇ Y) (hX : Functor.IsFibered.InSetoids X.p)
     (A : (BasedCategory.relativeInertia F).obj) :
     (BasedCategory.relativeInertia F).p.IsHomLift
-      (𝟙 ((BasedCategory.relativeInertia F).p.obj A)) (unitIsoApp F hX A).hom := sorry
+      (𝟙 ((BasedCategory.relativeInertia F).p.obj A)) (unitIsoApp F hX A).hom := by
+  apply IsHomLift.of_fac' _ _ _ rfl rfl
+  change X.p.map (𝟙 A.obj) = _
+  simp
+  rfl
 
 /-- The canonical unit comparing identity with forgetting followed by the neutral section. -/
 @[stacks 04Z3 "relative-inertia unit isomorphism in setoid fibres"]
@@ -68,11 +76,15 @@ def unitIso (F : X ⥤ᵇ Y) (hX : Functor.IsFibered.InSetoids X.p) :
 theorem counitIso.naturality (F : X ⥤ᵇ Y) {x y : X.obj} (f : x ⟶ y) :
     (RelativeInertia.identitySection F ⋙ RelativeInertia.forget F).map f ≫
         (Iso.refl y).hom =
-      (Iso.refl x).hom ≫ (𝟭 X).map f := sorry
+      (Iso.refl x).hom ≫ (𝟭 X).map f := by
+  change f ≫ 𝟙 y = 𝟙 x ≫ f
+  simp
 
 /-- The identity component of the counit lies over the identity of the base. -/
 theorem counitIso.isHomLift (F : X ⥤ᵇ Y) (x : X.obj) :
-    X.p.IsHomLift (𝟙 (X.p.obj x)) (Iso.refl x).hom := sorry
+    X.p.IsHomLift (𝟙 (X.p.obj x)) (Iso.refl x).hom := by
+  change X.p.IsHomLift (𝟙 (X.p.obj x)) (𝟙 x)
+  infer_instance
 
 /-- The canonical counit comparing the neutral section followed by forgetting with identity. -/
 @[stacks 04Z3 "relative-inertia counit isomorphism"]
@@ -89,15 +101,15 @@ def equivalenceOf (F : X ⥤ᵇ Y) (hX : Functor.IsFibered.InSetoids X.p) :
 
 /-- The forward morphism of the relative-inertia equivalence is forgetting. -/
 @[simp] theorem equivalenceOf.hom (F : X ⥤ᵇ Y) (hX : Functor.IsFibered.InSetoids X.p) :
-    (equivalenceOf F hX).hom = RelativeInertia.forget F := sorry
+    (equivalenceOf F hX).hom = RelativeInertia.forget F := rfl
 
 /-- The inverse morphism of the relative-inertia equivalence is the neutral section. -/
 @[simp] theorem equivalenceOf.inv (F : X ⥤ᵇ Y) (hX : Functor.IsFibered.InSetoids X.p) :
-    (equivalenceOf F hX).inv = RelativeInertia.identitySection F := sorry
+    (equivalenceOf F hX).inv = RelativeInertia.identitySection F := rfl
 
 /-- The canonical relative-inertia equivalence is independent of the proof of thinness. -/
 theorem equivalenceOf.eq (F : X ⥤ᵇ Y) (hX hX' : Functor.IsFibered.InSetoids X.p) :
-    equivalenceOf F hX = equivalenceOf F hX' := sorry
+    equivalenceOf F hX = equivalenceOf F hX' := rfl
 
 end BasedCategory.RelativeInertia.forget
 
@@ -114,17 +126,17 @@ def equivalenceOf (X : BasedCategory.{vS, max w vS} C)
 /-- The forward morphism of the absolute-inertia equivalence is forgetting. -/
 @[simp] theorem equivalenceOf.hom (X : BasedCategory.{vS, max w vS} C)
     (hX : Functor.IsFibered.InSetoids X.p) :
-    (equivalenceOf X hX).hom = BasedCategory.Inertia.forget X := sorry
+    (equivalenceOf X hX).hom = BasedCategory.Inertia.forget X := rfl
 
 /-- The inverse morphism of the absolute-inertia equivalence is the neutral section. -/
 @[simp] theorem equivalenceOf.inv (X : BasedCategory.{vS, max w vS} C)
     (hX : Functor.IsFibered.InSetoids X.p) :
-    (equivalenceOf X hX).inv = BasedCategory.Inertia.identitySection X := sorry
+    (equivalenceOf X hX).inv = BasedCategory.Inertia.identitySection X := rfl
 
 /-- The canonical absolute-inertia equivalence is independent of the proof of thinness. -/
 theorem equivalenceOf.eq (X : BasedCategory.{vS, max w vS} C)
     (hX hX' : Functor.IsFibered.InSetoids X.p) :
-    equivalenceOf X hX = equivalenceOf X hX' := sorry
+    equivalenceOf X hX = equivalenceOf X hX' := rfl
 
 end BasedCategory.Inertia.forget
 end CategoryTheory

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Conormal
@@ -26,7 +20,7 @@ open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
 
 noncomputable section
 
-universe u
+universe u v
 
 namespace PresheafOfModules.KernelCotangent.Stalk
 
@@ -49,10 +43,15 @@ abbrev source (f : R ⟶ S) (x : X) : ModuleCat (R.stalk x) :=
 abbrev target (f : R ⟶ S) (x : X) : ModuleCat (R.stalk x) :=
   ModuleCat.of (R.stalk x) (ideal f x).Cotangent
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The germ morphism sends an objectwise kernel ideal into the kernel ideal on stalks. -/
 theorem ideal_le_comap_germ (f : R ⟶ S) (x : X) (U : Opens X) (hx : x ∈ U) :
     PresheafOfModules.KernelCotangent.ideal f (op U) ≤
-      (ideal f x).comap (R.germ U x hx).hom := sorry
+      (ideal f x).comap (R.germ U x hx).hom := by
+  intro z hz
+  change ringMap f x (R.germ U x hx z) = 0
+  exact (TopCat.Presheaf.stalkFunctor_map_germ_apply U x hx f z).trans
+    ((congrArg (S.germ U x hx) hz).trans (map_zero (S.germ U x hx).hom))
 
 /-- The germ of an element of an objectwise kernel ideal, regarded as an element of the stalk
 kernel ideal. -/
@@ -98,7 +97,7 @@ noncomputable def representative (f : R ⟶ S) (x : X) (z : ideal f x) :
 theorem representative_germ (f : R ⟶ S) (x : X) (z : ideal f x) :
     R.germ (representative f x z).neighborhood x
       (representative f x z).memNeighborhood (representative f x z).value =
-        (z : R.stalk x) := sorry
+        (z : R.stalk x) := (representative f x z).germValue
 
 /-- A common refinement on which the image of a stalk-kernel representative is sectionwise
 zero. Both restriction arrows are retained because they are the canonical output of
@@ -141,7 +140,11 @@ noncomputable def restrictedValue (f : R ⟶ S) (x : X) (z : ideal f x) :
 theorem restrictedValue_mem (f : R ⟶ S) (x : X) (z : ideal f x) :
     restrictedValue f x z ∈
       PresheafOfModules.KernelCotangent.ideal f
-        (op (zeroRefinement f x z).neighborhood) := sorry
+        (op (zeroRefinement f x z).neighborhood) := by
+  change f.app _ (R.map _ _) = 0
+  rw [← ConcreteCategory.comp_apply, f.naturality]
+  exact (zeroRefinement f x z).imageEqZero.trans
+    (map_zero (S.map (zeroRefinement f x z).toZero.op).hom)
 
 /-- The restricted representative, bundled as an element of the sectionwise kernel ideal. -/
 noncomputable def restrictedIdealValue (f : R ⟶ S) (x : X) (z : ideal f x) :
@@ -152,7 +155,11 @@ noncomputable def restrictedIdealValue (f : R ⟶ S) (x : X) (z : ideal f x) :
 /-- The germ of the restricted kernel representative is the original stalk-kernel element. -/
 theorem restrictedIdealValue_germ (f : R ⟶ S) (x : X) (z : ideal f x) :
     idealGerm f x (zeroRefinement f x z).neighborhood
-      (zeroRefinement f x z).memNeighborhood (restrictedIdealValue f x z) = z := sorry
+      (zeroRefinement f x z).memNeighborhood (restrictedIdealValue f x z) = z := by
+  apply Subtype.ext
+  exact (R.germ_res_apply (zeroRefinement f x z).toRepresentative x
+    (zeroRefinement f x z).memNeighborhood (representative f x z).value).trans
+      (representative_germ f x z)
 
 /-- A sectionwise kernel representative of an element of the stalk kernel. -/
 @[stacks 0D09 "local sectionwise representative of a stalk-kernel element"]
@@ -181,7 +188,7 @@ element. -/
 @[stacks 0D09 "local representative germ of a stalk-kernel element"]
 theorem idealRepresentative_germ (f : R ⟶ S) (x : X) (z : ideal f x) :
     idealGerm f x (idealRepresentative f x z).neighborhood
-      (idealRepresentative f x z).memNeighborhood (idealRepresentative f x z).value = z := sorry
+      (idealRepresentative f x z).memNeighborhood (idealRepresentative f x z).value = z := (idealRepresentative f x z).idealGerm_eq
 
 /-- Every element of the kernel on stalks is locally represented by an element of the
 sectionwise kernel. -/
@@ -189,7 +196,8 @@ sectionwise kernel. -/
 theorem exists_idealGerm_eq (f : R ⟶ S) (x : X) (z : ideal f x) :
     ∃ (U : Opens X) (hx : x ∈ U)
       (zU : PresheafOfModules.KernelCotangent.ideal f (op U)),
-      idealGerm f x U hx zU = z := sorry
+      idealGerm f x U hx zU = z := by
+  exact ⟨_, _, _, idealRepresentative_germ f x z⟩
 
 /-- The comparison from one neighborhood's kernel-cotangent module to the kernel-cotangent
 module on stalk rings. -/
@@ -213,15 +221,30 @@ theorem leg_toCotangent (f : R ⟶ S) (x : X) (U : (OpenNhds x)ᵒᵖ)
     (z : PresheafOfModules.KernelCotangent.ideal f (op U.unop.1)) :
     leg f x U
         ((PresheafOfModules.KernelCotangent.ideal f (op U.unop.1)).toCotangent z) =
-      (ideal f x).toCotangent (idealGerm f x U.unop.1 U.unop.2 z) := sorry
+      (ideal f x).toCotangent (idealGerm f x U.unop.1 U.unop.2 z) := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The neighborhood comparisons are compatible with restriction. -/
 theorem leg_naturality (f : R ⟶ S) (x : X)
     {U V : (OpenNhds x)ᵒᵖ} (i : U ⟶ V) :
     (((OpenNhds.inclusion x).op ⋙
         (PresheafOfModules.KernelCotangent.presheaf f).presheaf).map i) ≫
         leg f x V =
-      leg f x U := sorry
+      leg f x U := by
+  apply AddCommGrpCat.hom_ext
+  apply AddMonoidHom.ext
+  intro z
+  obtain ⟨z, rfl⟩ :=
+    (PresheafOfModules.KernelCotangent.ideal f (op U.unop.1)).toCotangent_surjective z
+  let i' : V.unop.1 ⟶ U.unop.1 := homOfLE i.unop.le
+  change (ideal f x).toCotangent
+    (idealGerm f x V.unop.1 V.unop.2
+      ⟨R.map i'.op z,
+        PresheafOfModules.KernelCotangent.ideal_le_comap f i'.op z.2⟩) =
+    (ideal f x).toCotangent (idealGerm f x U.unop.1 U.unop.2 z)
+  congr 1
+  apply Subtype.ext
+  exact R.germ_res_apply i' x V.unop.2 z
 
 /-- The cocone of neighborhood kernel-cotangent modules with vertex the kernel-cotangent module
 of the stalk morphism. -/
@@ -241,14 +264,39 @@ noncomputable def addMap (f : R ⟶ S) (x : X) :
       (forget₂ (ModuleCat (R.stalk x)) AddCommGrpCat.{u}).obj (target f x) :=
   colimit.desc _ (cocone f x)
 
+/-- The additive comparison is computed by the corresponding neighborhood leg. -/
+theorem addMap_germ (f : R ⟶ S) (x : X) (U : Opens X) (hx : x ∈ U)
+    (m : (PresheafOfModules.KernelCotangent.presheaf f).obj (op U)) :
+    addMap f x (TopCat.Presheaf.germ
+      (PresheafOfModules.KernelCotangent.presheaf f).presheaf U x hx m) =
+        leg f x (op ⟨U, hx⟩) m :=
+  ConcreteCategory.congr_hom (colimit.ι_desc (cocone f x) (op ⟨U, hx⟩)) m
+
 /-- The additive stalk comparison preserves addition. -/
 theorem addMap_add (f : R ⟶ S) (x : X) (m n : source f x) :
-    addMap f x (m + n) = addMap f x m + addMap f x n := sorry
+    addMap f x (m + n) = addMap f x m + addMap f x n := (addMap f x).hom.map_add m n
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The additive stalk comparison is linear over the source ring stalk. -/
 theorem addMap_smul (f : R ⟶ S) (x : X) (r : R.stalk x) (m : source f x) :
     addMap f x (r • m) =
-      HSMul.hSMul (α := R.stalk x) (β := target f x) r (addMap f x m) := sorry
+      HSMul.hSMul (α := R.stalk x) (β := target f x) r (addMap f x m) := by
+  obtain ⟨U, hU, a, rfl⟩ := R.exists_germ_eq r
+  obtain ⟨V, hVU, hV, b, rfl⟩ :=
+    TopCat.Presheaf.exists_le_germ_eq
+      (PresheafOfModules.KernelCotangent.presheaf f).presheaf m hU
+  rw [← R.germ_res_apply (homOfLE hVU) x hV a,
+    ← PresheafOfModules.germ_smul
+      (PresheafOfModules.KernelCotangent.presheaf f) x V hV,
+    addMap_germ, addMap_germ]
+  obtain ⟨b, rfl⟩ :=
+    (PresheafOfModules.KernelCotangent.ideal f (op V)).toCotangent_surjective b
+  rw [← (PresheafOfModules.KernelCotangent.ideal f (op V)).toCotangent.map_smul
+    (R.map (homOfLE hVU).op a) b, leg_toCotangent, leg_toCotangent,
+    ← (ideal f x).toCotangent.map_smul]
+  congr 1
+  apply Subtype.ext
+  exact map_mul (R.germ V x hV).hom _ _
 
 /-- The canonical comparison from the stalk of the objectwise kernel-cotangent presheaf to the
 kernel-cotangent module of the induced morphism on stalk rings. -/
@@ -269,7 +317,9 @@ theorem comparison_germ_toCotangent (f : R ⟶ S) (x : X)
         (TopCat.Presheaf.germ
           (PresheafOfModules.KernelCotangent.presheaf f).presheaf U x hx
           ((PresheafOfModules.KernelCotangent.ideal f (op U)).toCotangent z)) =
-      (ideal f x).toCotangent (idealGerm f x U hx z) := sorry
+      (ideal f x).toCotangent (idealGerm f x U hx z) := by
+  change addMap f x _ = _
+  rw [addMap_germ, leg_toCotangent]
 
 /-- The germ in the objectwise kernel-cotangent presheaf determined by the chosen local
 representative of a stalk-kernel element. -/
@@ -290,7 +340,23 @@ theorem idealToSourceValue_eq_germ (f : R ⟶ S) (x : X) (z : ideal f x)
       TopCat.Presheaf.germ (PresheafOfModules.KernelCotangent.presheaf f).presheaf
         a.neighborhood x a.memNeighborhood
         ((PresheafOfModules.KernelCotangent.ideal f (op a.neighborhood)).toCotangent
-          a.value) := sorry
+          a.value) := by
+  let b := idealRepresentative f x z
+  have h : R.germ b.neighborhood x b.memNeighborhood b.value =
+      R.germ a.neighborhood x a.memNeighborhood a.value :=
+    (congrArg Subtype.val b.idealGerm_eq).trans
+      (congrArg Subtype.val a.idealGerm_eq).symm
+  obtain ⟨W, hW, i, j, hij⟩ := R.germ_eq x b.memNeighborhood a.memNeighborhood _ _ h
+  apply TopCat.Presheaf.germ_ext
+    (PresheafOfModules.KernelCotangent.presheaf f).presheaf W hW i j
+  change PresheafOfModules.KernelCotangent.map f i.op
+    ((PresheafOfModules.KernelCotangent.ideal f (op b.neighborhood)).toCotangent b.value) =
+    PresheafOfModules.KernelCotangent.map f j.op
+      ((PresheafOfModules.KernelCotangent.ideal f (op a.neighborhood)).toCotangent a.value)
+  rw [PresheafOfModules.KernelCotangent.map_toCotangent,
+    PresheafOfModules.KernelCotangent.map_toCotangent]
+  congr 1
+  exact Subtype.ext hij
 
 /-- On a stalk-kernel element given by a sectionwise kernel germ, `idealToSourceValue` is the
 germ of the corresponding objectwise cotangent generator. -/
@@ -300,17 +366,81 @@ theorem idealToSourceValue_idealGerm (f : R ⟶ S) (x : X)
     (z : PresheafOfModules.KernelCotangent.ideal f (op U)) :
     idealToSourceValue f x (idealGerm f x U hx z) =
       TopCat.Presheaf.germ (PresheafOfModules.KernelCotangent.presheaf f).presheaf
-        U x hx ((PresheafOfModules.KernelCotangent.ideal f (op U)).toCotangent z) := sorry
+        U x hx ((PresheafOfModules.KernelCotangent.ideal f (op U)).toCotangent z) := by
+  exact idealToSourceValue_eq_germ f x _ ⟨U, hx, z, rfl⟩
 
+/-- Restricting a sectionwise kernel representative does not change its ideal germ. -/
+theorem idealGerm_res (f : R ⟶ S) (x : X) {U V : Opens X}
+    (i : V ⟶ U) (hx : x ∈ V)
+    (z : PresheafOfModules.KernelCotangent.ideal f (op U)) :
+    idealGerm f x V hx
+      ⟨R.map i.op z, PresheafOfModules.KernelCotangent.ideal_le_comap f i.op z.2⟩ =
+        idealGerm f x U (i.le hx) z := by
+  apply Subtype.ext
+  exact R.germ_res_apply i x hx z
+
+/-- Kernel germs can be represented inside any prescribed neighborhood. -/
+theorem exists_idealGerm_eq_on (f : R ⟶ S) (x : X) (z : ideal f x)
+    (U : Opens X) (hx : x ∈ U) :
+    ∃ V ≤ U, ∃ (hV : x ∈ V)
+      (zV : PresheafOfModules.KernelCotangent.ideal f (op V)),
+        idealGerm f x V hV zV = z := by
+  obtain ⟨W, hW, a, ha⟩ := exists_idealGerm_eq f x z
+  refine ⟨W ⊓ U, inf_le_right, ⟨hW, hx⟩,
+    ⟨R.map (homOfLE inf_le_left).op a,
+      PresheafOfModules.KernelCotangent.ideal_le_comap f
+        (homOfLE inf_le_left).op a.2⟩, ?_⟩
+  exact (idealGerm_res f x (homOfLE inf_le_left) ⟨hW, hx⟩ a).trans ha
+
+/-- Ideal germs commute with addition. -/
+theorem idealGerm_add (f : R ⟶ S) (x : X) (U : Opens X) (hx : x ∈ U)
+    (a b : PresheafOfModules.KernelCotangent.ideal f (op U)) :
+    idealGerm f x U hx (a + b) = idealGerm f x U hx a + idealGerm f x U hx b := by
+  apply Subtype.ext
+  exact map_add (R.germ U x hx).hom _ _
+
+/-- Ideal germs commute with scalar multiplication by a section. -/
+theorem idealGerm_smul (f : R ⟶ S) (x : X) (U : Opens X) (hx : x ∈ U)
+    (r : R.obj (op U)) (a : PresheafOfModules.KernelCotangent.ideal f (op U)) :
+    idealGerm f x U hx (r • a) = R.germ U x hx r • idealGerm f x U hx a := by
+  apply Subtype.ext
+  exact map_mul (R.germ U x hx).hom _ _
+
+/-- Ideal germs commute with multiplication of kernel elements. -/
+theorem idealGerm_mul (f : R ⟶ S) (x : X) (U : Opens X) (hx : x ∈ U)
+    (a b : PresheafOfModules.KernelCotangent.ideal f (op U)) :
+    idealGerm f x U hx (a * b) = idealGerm f x U hx a * idealGerm f x U hx b := by
+  apply Subtype.ext
+  exact map_mul (R.germ U x hx).hom _ _
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The local inverse lift preserves addition of stalk-kernel elements. -/
 theorem idealToSourceValue_add (f : R ⟶ S) (x : X) (z w : ideal f x) :
     idealToSourceValue f x (z + w) =
-      idealToSourceValue f x z + idealToSourceValue f x w := sorry
+      idealToSourceValue f x z + idealToSourceValue f x w := by
+  obtain ⟨U, hU, a, ha⟩ := exists_idealGerm_eq f x z
+  obtain ⟨V, hVU, hV, b, hb⟩ := exists_idealGerm_eq_on f x w U hU
+  let aV : PresheafOfModules.KernelCotangent.ideal f (op V) :=
+    ⟨R.map (homOfLE hVU).op a,
+      PresheafOfModules.KernelCotangent.ideal_le_comap f (homOfLE hVU).op a.2⟩
+  have haV : idealGerm f x V hV aV = z :=
+    (idealGerm_res f x (homOfLE hVU) hV a).trans ha
+  rw [← haV, ← hb, ← idealGerm_add,
+    idealToSourceValue_idealGerm, idealToSourceValue_idealGerm,
+    idealToSourceValue_idealGerm, map_add]
+  exact (TopCat.Presheaf.germ
+    (PresheafOfModules.KernelCotangent.presheaf f).presheaf V x hV).hom.map_add _ _
 
 /-- The local inverse lift is linear over the source-ring stalk. -/
 theorem idealToSourceValue_smul (f : R ⟶ S) (x : X)
     (r : R.stalk x) (z : ideal f x) :
-    idealToSourceValue f x (r • z) = r • idealToSourceValue f x z := sorry
+    idealToSourceValue f x (r • z) = r • idealToSourceValue f x z := by
+  obtain ⟨U, hU, a, rfl⟩ := R.exists_germ_eq r
+  obtain ⟨V, hVU, hV, b, hb⟩ := exists_idealGerm_eq_on f x z U hU
+  rw [← R.germ_res_apply (homOfLE hVU) x hV a, ← hb, ← idealGerm_smul,
+    idealToSourceValue_idealGerm, idealToSourceValue_idealGerm, map_smul]
+  exact PresheafOfModules.germ_smul
+    (PresheafOfModules.KernelCotangent.presheaf f) x V hV _ _
 
 /-- The linear map from the stalk kernel to the stalk of the objectwise kernel-cotangent
 presheaf, obtained by taking the cotangent generator of a local kernel representative. -/
@@ -321,9 +451,25 @@ noncomputable def idealToSource (f : R ⟶ S) (x : X) :
   map_add' := idealToSourceValue_add f x
   map_smul' := idealToSourceValue_smul f x
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The local inverse lift vanishes on products of two stalk-kernel elements. -/
 theorem idealToSource_mul (f : R ⟶ S) (x : X) (z w : ideal f x) :
-    idealToSource f x (z * w) = 0 := sorry
+    idealToSource f x (z * w) = 0 := by
+  obtain ⟨U, hU, a, ha⟩ := exists_idealGerm_eq f x z
+  obtain ⟨V, hVU, hV, b, hb⟩ := exists_idealGerm_eq_on f x w U hU
+  let aV : PresheafOfModules.KernelCotangent.ideal f (op V) :=
+    ⟨R.map (homOfLE hVU).op a,
+      PresheafOfModules.KernelCotangent.ideal_le_comap f (homOfLE hVU).op a.2⟩
+  have haV : idealGerm f x V hV aV = z :=
+    (idealGerm_res f x (homOfLE hVU) hV a).trans ha
+  change idealToSourceValue f x (z * w) = 0
+  rw [← haV, ← hb, ← idealGerm_mul, idealToSourceValue_idealGerm]
+  have h : (PresheafOfModules.KernelCotangent.ideal f (op V)).toCotangent (aV * b) = 0 := by
+    rw [Ideal.toCotangent_eq_zero, pow_two]
+    exact Ideal.mul_mem_mul aV.2 b.2
+  rw [h]
+  exact (TopCat.Presheaf.germ
+    (PresheafOfModules.KernelCotangent.presheaf f).presheaf V x hV).hom.map_zero
 
 /-- The explicit inverse from the cotangent module of the stalk kernel to the stalk of the
 objectwise kernel-cotangent presheaf. -/
@@ -335,7 +481,7 @@ noncomputable def comparisonInv (f : R ⟶ S) (x : X) : target f x ⟶ source f 
 representative. -/
 @[stacks 0D09 "inverse kernel-cotangent stalk comparison on cotangent generators", simp]
 theorem comparisonInv_toCotangent (f : R ⟶ S) (x : X) (z : ideal f x) :
-    comparisonInv f x ((ideal f x).toCotangent z) = idealToSource f x z := sorry
+    comparisonInv f x ((ideal f x).toCotangent z) = idealToSource f x z := rfl
 
 /-- On a sectionwise-kernel germ, the inverse comparison sends the cotangent generator to the
 germ of the objectwise cotangent generator. -/
@@ -345,17 +491,65 @@ theorem comparisonInv_toCotangent_idealGerm (f : R ⟶ S) (x : X)
     (z : PresheafOfModules.KernelCotangent.ideal f (op U)) :
     comparisonInv f x ((ideal f x).toCotangent (idealGerm f x U hx z)) =
       TopCat.Presheaf.germ (PresheafOfModules.KernelCotangent.presheaf f).presheaf
-        U x hx ((PresheafOfModules.KernelCotangent.ideal f (op U)).toCotangent z) := sorry
+        U x hx ((PresheafOfModules.KernelCotangent.ideal f (op U)).toCotangent z) := by
+  rw [comparisonInv_toCotangent]
+  exact idealToSourceValue_idealGerm f x U hx z
 
+open scoped ChangeOfRings in
+/-- Scalar extension of the forward comparison retains the germ formula on generators. -/
+theorem comparison_baseChange_generator (f : R ⟶ S) (x : X)
+    {T : Type v} [CommRing T] (g : R.stalk x →+* T) (t : T)
+    (U : Opens X) (hx : x ∈ U)
+    (z : PresheafOfModules.KernelCotangent.ideal f (op U)) :
+    (ModuleCat.extendScalars g).map (comparison f x)
+      (t ⊗ₜ[R.stalk x,g] TopCat.Presheaf.germ
+        (PresheafOfModules.KernelCotangent.presheaf f).presheaf U x hx
+          ((PresheafOfModules.KernelCotangent.ideal f (op U)).toCotangent z)) =
+      t ⊗ₜ[R.stalk x,g] (ideal f x).toCotangent (idealGerm f x U hx z) := by
+  rw [ModuleCat.ExtendScalars.map_tmul, comparison_germ_toCotangent]
+
+open scoped ChangeOfRings in
+/-- Scalar extension of the explicit inverse retains the formula on represented generators. -/
+theorem comparisonInv_baseChange_generator (f : R ⟶ S) (x : X)
+    {T : Type v} [CommRing T] (g : R.stalk x →+* T) (t : T)
+    (U : Opens X) (hx : x ∈ U)
+    (z : PresheafOfModules.KernelCotangent.ideal f (op U)) :
+    (ModuleCat.extendScalars g).map (comparisonInv f x)
+      (t ⊗ₜ[R.stalk x,g] (ideal f x).toCotangent (idealGerm f x U hx z)) =
+      t ⊗ₜ[R.stalk x,g] TopCat.Presheaf.germ
+        (PresheafOfModules.KernelCotangent.presheaf f).presheaf U x hx
+          ((PresheafOfModules.KernelCotangent.ideal f (op U)).toCotangent z) := by
+  rw [ModuleCat.ExtendScalars.map_tmul, comparisonInv_toCotangent_idealGerm]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The kernel-cotangent stalk comparison followed by its explicit inverse is the identity. -/
 @[simp]
 theorem comparison_hom_inv_id (f : R ⟶ S) (x : X) :
-    comparison f x ≫ comparisonInv f x = 𝟙 _ := sorry
+    comparison f x ≫ comparisonInv f x = 𝟙 _ := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro m
+  obtain ⟨U, hx, a, rfl⟩ := TopCat.Presheaf.exists_germ_eq
+    (PresheafOfModules.KernelCotangent.presheaf f).presheaf m
+  obtain ⟨a, rfl⟩ :=
+    (PresheafOfModules.KernelCotangent.ideal f (op U)).toCotangent_surjective a
+  change comparisonInv f x (comparison f x _) = _
+  rw [comparison_germ_toCotangent, comparisonInv_toCotangent_idealGerm]
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The explicit inverse followed by the kernel-cotangent stalk comparison is the identity. -/
 @[simp]
 theorem comparison_inv_hom_id (f : R ⟶ S) (x : X) :
-    comparisonInv f x ≫ comparison f x = 𝟙 _ := sorry
+    comparisonInv f x ≫ comparison f x = 𝟙 _ := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro m
+  obtain ⟨z, rfl⟩ := (ideal f x).toCotangent_surjective m
+  obtain ⟨U, hx, a, rfl⟩ := exists_idealGerm_eq f x z
+  change comparison f x (comparisonInv f x _) = _
+  rw [comparisonInv_toCotangent_idealGerm, comparison_germ_toCotangent]
+  rfl
 
 /-- The kernel-cotangent stalk comparison as explicit isomorphism data. -/
 @[stacks 0D09 "kernel-cotangent presheaf stalk comparison isomorphism"]
@@ -380,14 +574,13 @@ instance comparisonInv_isIso (f : R ⟶ S) (x : X) :
 /-- The forward map of the kernel-cotangent stalk isomorphism is the canonical comparison. -/
 @[stacks 0D09 "kernel-cotangent presheaf stalk comparison isomorphism hom", simp]
 theorem comparisonIso_hom (f : R ⟶ S) (x : X) :
-    (comparisonIso f x).hom = comparison f x := sorry
+    (comparisonIso f x).hom = comparison f x := rfl
 
 /-- The inverse map of the kernel-cotangent stalk isomorphism is the explicit local lift. -/
 @[stacks 0D09 "kernel-cotangent presheaf stalk comparison isomorphism inverse", simp]
 theorem comparisonIso_inv (f : R ⟶ S) (x : X) :
-    (comparisonIso f x).inv = comparisonInv f x := sorry
+    (comparisonIso f x).inv = comparisonInv f x := rfl
 
 end PresheafOfModules.KernelCotangent.Stalk
 
--- The representative neighborhoods and inverse map are explicit. Any `sorryAx` below is
--- confined to subtype membership, choice-independence, linearity, and inverse-law proofs.
+-- The representative choices use the proved germ API; the inverse descends their classes.

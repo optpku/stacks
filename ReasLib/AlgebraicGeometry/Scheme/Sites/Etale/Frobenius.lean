@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.AB
@@ -128,13 +122,15 @@ Frobenius-semilinear endomorphism of the associated sheaf of a finite locally
 free module. -/
 theorem isConstructibleEtale_kernel_sub_id {S : Scheme.{u}} (p : ℕ)
     [Fact p.Prime] [S.IsCharP p]
+    [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology AddCommGrpCat.{u}]
+    [∀ (Y : Scheme.{u}) (U : Y.Etale),
+      HasWeakSheafify (Y.smallEtaleTopology.over U) AddCommGrpCat.{u}]
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ S) (P : S.Etaleᵒᵖ ⥤ AddCommGrpCat.{u}),
+      (Scheme.smallEtalePullback f).op.HasLeftKanExtension P]
     (E : S.Modules) [SheafOfModules.IsFiniteLocallyFree E]
     (F : smallEtaleAbelian S E ⟶ smallEtaleAbelian S E)
     (hF : IsFrobeniusSemilinear p E F) :
-    IsConstructibleEtale
-      (fun {Y} f ↦ ((Scheme.smallEtalePullback f).sheafPullback AddCommGrpCat.{u}
-        S.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G)
+    IsConstructibleEtaleAddCommGrp (X := S)
       (kernel (F - 𝟙 _)) := sorry
 
 end AlgebraicGeometry.Scheme.Etale.Frobenius

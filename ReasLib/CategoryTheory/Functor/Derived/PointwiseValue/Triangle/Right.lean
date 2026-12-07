@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Derived.PointwiseValue.Triangle.Construction
@@ -48,13 +42,25 @@ variable {T₁ T₂ : Triangle D}
 @[reassoc]
 theorem Functor.RightDerived.Value.Triangle.map.comm₁ (f : T₁ ⟶ T₂) :
     (Functor.RightDerived.Value.triangle F S T₁).mor₁ ≫ CategoryTheory.Functor.RightDerived.Value.map F S f.hom₂ =
-      CategoryTheory.Functor.RightDerived.Value.map F S f.hom₁ ≫ (Functor.RightDerived.Value.triangle F S T₂).mor₁ := sorry
+      CategoryTheory.Functor.RightDerived.Value.map F S f.hom₁ ≫ (Functor.RightDerived.Value.triangle F S T₂).mor₁ := by
+  change CategoryTheory.Functor.RightDerived.Value.map F S T₁.mor₁ ≫
+      CategoryTheory.Functor.RightDerived.Value.map F S f.hom₂ =
+    CategoryTheory.Functor.RightDerived.Value.map F S f.hom₁ ≫
+      CategoryTheory.Functor.RightDerived.Value.map F S T₂.mor₁
+  rw [← Functor.RightDerived.Value.map_comp F S, f.comm₁,
+    Functor.RightDerived.Value.map_comp F S]
 
 /-- The second square of the componentwise map between right-derived value triangles commutes. -/
 @[reassoc]
 theorem Functor.RightDerived.Value.Triangle.map.comm₂ (f : T₁ ⟶ T₂) :
     (Functor.RightDerived.Value.triangle F S T₁).mor₂ ≫ CategoryTheory.Functor.RightDerived.Value.map F S f.hom₃ =
-      CategoryTheory.Functor.RightDerived.Value.map F S f.hom₂ ≫ (Functor.RightDerived.Value.triangle F S T₂).mor₂ := sorry
+      CategoryTheory.Functor.RightDerived.Value.map F S f.hom₂ ≫ (Functor.RightDerived.Value.triangle F S T₂).mor₂ := by
+  change CategoryTheory.Functor.RightDerived.Value.map F S T₁.mor₂ ≫
+      CategoryTheory.Functor.RightDerived.Value.map F S f.hom₃ =
+    CategoryTheory.Functor.RightDerived.Value.map F S f.hom₂ ≫
+      CategoryTheory.Functor.RightDerived.Value.map F S T₂.mor₂
+  rw [← Functor.RightDerived.Value.map_comp F S, f.comm₂,
+    Functor.RightDerived.Value.map_comp F S]
 
 /-- The third square of the componentwise map between right-derived value triangles commutes,
 including the canonical shift comparison on the connecting edge. -/
@@ -63,7 +69,18 @@ theorem Functor.RightDerived.Value.Triangle.map.comm₃ (f : T₁ ⟶ T₂) :
     (Functor.RightDerived.Value.triangle F S T₁).mor₃ ≫
         (CategoryTheory.Functor.RightDerived.Value.map F S f.hom₁)⟦(1 : ℤ)⟧' =
       CategoryTheory.Functor.RightDerived.Value.map F S f.hom₃ ≫
-        (Functor.RightDerived.Value.triangle F S T₂).mor₃ := sorry
+        (Functor.RightDerived.Value.triangle F S T₂).mor₃ := by
+  change (CategoryTheory.Functor.RightDerived.Value.map F S T₁.mor₃ ≫
+      (Functor.RightDerived.Value.Shift.valueIso F S T₁.obj₁ (1 : ℤ)).hom) ≫
+        (shiftFunctor D' (1 : ℤ)).map
+          (CategoryTheory.Functor.RightDerived.Value.map F S f.hom₁) =
+    CategoryTheory.Functor.RightDerived.Value.map F S f.hom₃ ≫
+      (CategoryTheory.Functor.RightDerived.Value.map F S T₂.mor₃ ≫
+        (Functor.RightDerived.Value.Shift.valueIso F S T₂.obj₁ (1 : ℤ)).hom)
+  rw [Category.assoc,
+    ← Functor.RightDerived.Value.Shift.valueIso_naturality F S (1 : ℤ) f.hom₁,
+    ← Category.assoc, ← Functor.RightDerived.Value.map_comp F S, f.comm₃,
+    Functor.RightDerived.Value.map_comp F S, Category.assoc]
 
 /-- Stacks 05SC: the componentwise pointwise right-derived maps form a morphism between the
 canonical right-derived value triangles. -/
@@ -80,17 +97,17 @@ noncomputable def Functor.RightDerived.Value.Triangle.map (f : T₁ ⟶ T₂) :
 /-- The first component of `Functor.RightDerived.Value.Triangle.map` is the pointwise right-derived map. -/
 @[simp]
 theorem Functor.RightDerived.Value.Triangle.map.hom₁ (f : T₁ ⟶ T₂) :
-    (Functor.RightDerived.Value.Triangle.map F S f).hom₁ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom₁ := sorry
+    (Functor.RightDerived.Value.Triangle.map F S f).hom₁ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom₁ := rfl
 
 /-- The second component of `Functor.RightDerived.Value.Triangle.map` is the pointwise right-derived map. -/
 @[simp]
 theorem Functor.RightDerived.Value.Triangle.map.hom₂ (f : T₁ ⟶ T₂) :
-    (Functor.RightDerived.Value.Triangle.map F S f).hom₂ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom₂ := sorry
+    (Functor.RightDerived.Value.Triangle.map F S f).hom₂ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom₂ := rfl
 
 /-- The third component of `Functor.RightDerived.Value.Triangle.map` is the pointwise right-derived map. -/
 @[simp]
 theorem Functor.RightDerived.Value.Triangle.map.hom₃ (f : T₁ ⟶ T₂) :
-    (Functor.RightDerived.Value.Triangle.map F S f).hom₃ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom₃ := sorry
+    (Functor.RightDerived.Value.Triangle.map F S f).hom₃ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom₃ := rfl
 
 end Map
 
@@ -103,7 +120,14 @@ theorem Functor.RightDerived.Value.Triangle.map.id
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₁]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₂]
     [F.HasPointwiseRightDerivedFunctorAt S T.obj₃] :
-    Functor.RightDerived.Value.Triangle.map F S (𝟙 T) = 𝟙 (Functor.RightDerived.Value.triangle F S T) := sorry
+    Functor.RightDerived.Value.Triangle.map F S (𝟙 T) = 𝟙 (Functor.RightDerived.Value.triangle F S T) := by
+  apply Triangle.hom_ext
+  · change CategoryTheory.Functor.RightDerived.Value.map F S (𝟙 T.obj₁) = 𝟙 _
+    simp
+  · change CategoryTheory.Functor.RightDerived.Value.map F S (𝟙 T.obj₂) = 𝟙 _
+    simp
+  · change CategoryTheory.Functor.RightDerived.Value.map F S (𝟙 T.obj₃) = 𝟙 _
+    simp
 
 /-- The right-derived value triangle map preserves composition of triangle morphisms. -/
 @[simp]
@@ -120,7 +144,20 @@ theorem Functor.RightDerived.Value.Triangle.map.comp
     [F.HasPointwiseRightDerivedFunctorAt S T₃.obj₃]
     (f : T₁ ⟶ T₂) (g : T₂ ⟶ T₃) :
     Functor.RightDerived.Value.Triangle.map F S (f ≫ g) =
-      Functor.RightDerived.Value.Triangle.map F S f ≫ Functor.RightDerived.Value.Triangle.map F S g := sorry
+      Functor.RightDerived.Value.Triangle.map F S f ≫ Functor.RightDerived.Value.Triangle.map F S g := by
+  apply Triangle.hom_ext
+  · change CategoryTheory.Functor.RightDerived.Value.map F S (f.hom₁ ≫ g.hom₁) =
+      CategoryTheory.Functor.RightDerived.Value.map F S f.hom₁ ≫
+        CategoryTheory.Functor.RightDerived.Value.map F S g.hom₁
+    simp
+  · change CategoryTheory.Functor.RightDerived.Value.map F S (f.hom₂ ≫ g.hom₂) =
+      CategoryTheory.Functor.RightDerived.Value.map F S f.hom₂ ≫
+        CategoryTheory.Functor.RightDerived.Value.map F S g.hom₂
+    simp
+  · change CategoryTheory.Functor.RightDerived.Value.map F S (f.hom₃ ≫ g.hom₃) =
+      CategoryTheory.Functor.RightDerived.Value.map F S f.hom₃ ≫
+        CategoryTheory.Functor.RightDerived.Value.map F S g.hom₃
+    simp
 
 end Functoriality
 
@@ -179,31 +216,31 @@ noncomputable def functor : Domain F S ⥤ Triangle D' where
 /-- The triangle functor evaluates on objects as `Functor.RightDerived.Value.triangle`. -/
 @[simp]
 theorem functor.obj (T : Domain F S) :
-    (functor F S).obj T = Functor.RightDerived.Value.triangle F S T.obj := sorry
+    (functor F S).obj T = Functor.RightDerived.Value.triangle F S T.obj := rfl
 
 /-- The triangle functor maps a morphism by the bundled componentwise right-derived triangle
 map of its underlying source morphism. -/
 @[simp, stacks 05SC "pointwise right-derived triangle functor on morphisms"]
 theorem functor.map {T₁ T₂ : Domain F S} (f : T₁ ⟶ T₂) :
-    (functor F S).map f = Functor.RightDerived.Value.Triangle.map F S f.hom := sorry
+    (functor F S).map f = Functor.RightDerived.Value.Triangle.map F S f.hom := rfl
 
 /-- The first component of the triangle functor on a morphism is the pointwise right-derived
 map of its first component. -/
 @[simp]
 theorem functor.map_hom₁ {T₁ T₂ : Domain F S} (f : T₁ ⟶ T₂) :
-    ((functor F S).map f).hom₁ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom.hom₁ := sorry
+    ((functor F S).map f).hom₁ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom.hom₁ := rfl
 
 /-- The second component of the triangle functor on a morphism is the pointwise right-derived
 map of its second component. -/
 @[simp]
 theorem functor.map_hom₂ {T₁ T₂ : Domain F S} (f : T₁ ⟶ T₂) :
-    ((functor F S).map f).hom₂ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom.hom₂ := sorry
+    ((functor F S).map f).hom₂ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom.hom₂ := rfl
 
 /-- The third component of the triangle functor on a morphism is the pointwise right-derived
 map of its third component. -/
 @[simp]
 theorem functor.map_hom₃ {T₁ T₂ : Domain F S} (f : T₁ ⟶ T₂) :
-    ((functor F S).map f).hom₃ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom.hom₃ := sorry
+    ((functor F S).map f).hom₃ = CategoryTheory.Functor.RightDerived.Value.map F S f.hom.hom₃ := rfl
 
 end Functor.RightDerived.Value.Triangle
 

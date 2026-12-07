@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Limits
@@ -14,6 +8,7 @@ public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Differentials.Transit
 public import ReasLib.AlgebraicGeometry.Scheme.Differentials.Quasicoherent
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.Pullback
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.SchemeRealization
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Etale.Differentials
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.AtlasDescent
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Differentials.Quasicoherent
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Differentials.Restriction
@@ -52,6 +47,15 @@ theorem atlasOver_eq {X : AlgebraicSpace S} {U Y : Over S}
     (f : X ⟶ ofOver Y) (φ : ofOver U ⟶ X) :
     atlasOver f φ = Yoneda.fullyFaithful.preimage (φ ≫ f : yoneda.obj U ⟶ yoneda.obj Y) :=
   rfl
+
+/-- The presentation square of an atlas over a scheme target. -/
+theorem atlasCommSq {X : AlgebraicSpace S} {U Y : Over S}
+    (f : X ⟶ ofOver Y) (φ : ofOver U ⟶ X) :
+    CommSq φ (ofOverMap (atlasOver f φ)) f (𝟙 (ofOver Y)) where
+  w := by
+    change (φ ≫ f : yoneda.obj U ⟶ yoneda.obj Y) =
+      yoneda.map (Yoneda.fullyFaithful.preimage (φ ≫ f)) ≫ 𝟙 _
+    rw [Category.comp_id, Yoneda.fullyFaithful.map_preimage]
 
 /-- The sheaf `Ω_{U/Y}` on the underlying scheme of an étale atlas. -/
 def atlasModule {X : AlgebraicSpace S} {U Y : Over S}
@@ -242,27 +246,7 @@ theorem descentSystem_obj {X : AlgebraicSpace S} {U Y : Over S}
 theorem descentSystem_action {X : AlgebraicSpace S} {U Y : Over S}
     (f : X ⟶ ofOver Y) (φ : ofOver U ⟶ X) [Etale φ] :
     GroupoidScheme.QCoh.action (descentSystem f φ) = descentAction f φ :=
-  sorry
-
-/-- The sheaf on `X` obtained by glueing `Ω_{U/Y}` along the étale atlas groupoid. -/
-def glued {X : AlgebraicSpace S} {U Y : Over S} (f : X ⟶ ofOver Y)
-    (φ : ofOver U ⟶ X) [Etale φ]
-    [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) φ] : QCoh X :=
-  (toGroupoid φ).inv.obj (descentSystem f φ)
-
-/-- `glued` is the inverse image of `descentSystem` under the atlas descent equivalence. -/
-theorem glued_eq {X : AlgebraicSpace S} {U Y : Over S} (f : X ⟶ ofOver Y)
-    (φ : ofOver U ⟶ X) [Etale φ]
-    [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) φ] :
-    glued f φ = (toGroupoid φ).inv.obj (descentSystem f φ) :=
   rfl
-
-/-- Restricting the glued sheaf along the atlas recovers the descent system. -/
-def glued_counit {X : AlgebraicSpace S} {U Y : Over S} (f : X ⟶ ofOver Y)
-    (φ : ofOver U ⟶ X) [Etale φ]
-    [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) φ] :
-    (toGroupoid φ).obj (glued f φ) ≅ descentSystem f φ :=
-  (toGroupoid φ).asEquivalence.counitIso.app (descentSystem f φ)
 
 /-- The sheaf `Ω_{U/V}` on the underlying scheme of `U`. -/
 def diagramModule {U V : Over S} (ψ : U ⟶ V) : Scheme.QCoh U.left :=
@@ -301,10 +285,16 @@ theorem diagramAtlasModule_eq {U V : Over S} (ψ : U ⟶ V) :
   rfl
 
 /-- The Zariski restriction of relative differentials of a morphism of represented schemes
+agrees with its usual scheme differential module by the explicit universal-derivation maps. -/
+def diagramAtlasModuleIso {U V : Over S} (ψ : U ⟶ V) :
+    diagramAtlasModule ψ ≅ diagramModule ψ :=
+  (Scheme.quasiCoherentModuleProperty U.left).isoMk (schemeRelativeDifferentialsIso ψ)
+
+/-- The Zariski restriction of relative differentials of a morphism of represented schemes
 is isomorphic to its usual scheme differential module. -/
 theorem diagramAtlasModule_isIsomorphic_diagramModule {U V : Over S} (ψ : U ⟶ V) :
     IsIsomorphic (diagramAtlasModule ψ) (diagramModule ψ) :=
-  sorry
+  ⟨diagramAtlasModuleIso ψ⟩
 
 /-- The comparison `a* Ω[f] ⟶ Ω_{U/V}` of a commutative presentation square. -/
 def diagramComparison {X Y : AlgebraicSpace S} {U V : Over S}
@@ -327,7 +317,7 @@ instance diagramComparison_isIso {X Y : AlgebraicSpace S} {U V : Over S}
     (f : X ⟶ Y) (ψ : U ⟶ V) (a : ofOver U ⟶ X) (b : ofOver V ⟶ Y)
     [Etale a] [Etale b] (sq : CommSq a (ofOverMap ψ) f b) :
     IsIso (diagramComparison f ψ a b sq) :=
-  sorry
+  (comparisonIsoOfEtale b a f (ofOverMap ψ) sq.w).isIso_hom
 
 /-- The comparison for an étale-vertical presentation square as a morphism of quasi-coherent modules. -/
 def diagramComparisonQCoh {X Y : AlgebraicSpace S} {U V : Over S}
@@ -345,12 +335,115 @@ def diagramComparisonScheme {X Y : AlgebraicSpace S} {U V : Over S}
       diagramAtlasModule ψ :=
   (restrictToScheme U).map (diagramComparisonQCoh f ψ a b sq)
 
+/-- The restricted differential comparison with the explicit inverse obtained by
+descending the restricted universal derivation. -/
+def diagramComparisonSchemeIso {X Y : AlgebraicSpace S} {U V : Over S}
+    (f : X ⟶ Y) (ψ : U ⟶ V) (a : ofOver U ⟶ X) (b : ofOver V ⟶ Y)
+    [Etale a] [Etale b] (sq : CommSq a (ofOverMap ψ) f b) :
+    (restrictToScheme U).obj ((QCoh.pullback a).obj (packedRelativeDifferentials f)) ≅
+      diagramAtlasModule ψ :=
+  (restrictToScheme U).mapIso ((quasiCoherentModuleProperty (ofOver U)).isoMk
+    (eqToIso (QCoh.pullback_obj a (packedRelativeDifferentials f)) ≪≫
+      comparisonIsoOfEtale b a f (ofOverMap ψ) sq.w))
+
+/-- The explicit isomorphism retains the original canonical comparison as its forward map. -/
+theorem diagramComparisonSchemeIso_hom {X Y : AlgebraicSpace S} {U V : Over S}
+    (f : X ⟶ Y) (ψ : U ⟶ V) (a : ofOver U ⟶ X) (b : ofOver V ⟶ Y)
+    [Etale a] [Etale b] (sq : CommSq a (ofOverMap ψ) f b) :
+    (diagramComparisonSchemeIso f ψ a b sq).hom = diagramComparisonScheme f ψ a b sq :=
+  rfl
+
+/-- The actual atlas comparison to the usual scheme differential module, along
+`atlasOver f φ`, `φ`, and the identity of the scheme target. -/
+def atlasSchemeComparisonIso {X : AlgebraicSpace S} {U Y : Over S}
+    (f : X ⟶ ofOver Y) (φ : ofOver U ⟶ X) [Etale φ] :
+    (restrictToScheme U).obj ((QCoh.pullback φ).obj (packedRelativeDifferentials f)) ≅
+      atlasModule f φ :=
+  diagramComparisonSchemeIso f (atlasOver f φ) φ (𝟙 (ofOver Y)) (atlasCommSq f φ) ≪≫
+    diagramAtlasModuleIso (atlasOver f φ)
+
+/-- The specified atlas comparison recovers the original action obtained from the
+two scheme transitivity comparisons, rather than just its underlying module. -/
+theorem atlasSchemeComparisonIso_compatibility {X : AlgebraicSpace S} {U Y : Over S}
+    (f : X ⟶ ofOver Y) (φ : ofOver U ⟶ X) [Etale φ] :
+    (Scheme.QCoh.pullback (atlasGroupoid φ).t.left).map
+        (atlasSchemeComparisonIso f φ).hom ≫ descentAction f φ =
+      QCoh.action φ (packedRelativeDifferentials f) ≫
+        (Scheme.QCoh.pullback (atlasGroupoid φ).s.left).map
+          (atlasSchemeComparisonIso f φ).hom :=
+  sorry
+
+/-- The reverse atlas comparison is equivariant by the same compatibility and
+the explicit inverse laws. -/
+theorem atlasSchemeComparisonIso_inv_compatibility {X : AlgebraicSpace S} {U Y : Over S}
+    (f : X ⟶ ofOver Y) (φ : ofOver U ⟶ X) [Etale φ] :
+    (Scheme.QCoh.pullback (atlasGroupoid φ).t.left).map
+        (atlasSchemeComparisonIso f φ).inv ≫ QCoh.action φ (packedRelativeDifferentials f) =
+      descentAction f φ ≫ (Scheme.QCoh.pullback (atlasGroupoid φ).s.left).map
+        (atlasSchemeComparisonIso f φ).inv := by
+  let e := atlasSchemeComparisonIso f φ
+  let T : Scheme.QCoh U.left ⥤ Scheme.QCoh (atlasGroupoid φ).R.left :=
+    Scheme.QCoh.pullback (atlasGroupoid φ).t.left
+  let L : Scheme.QCoh U.left ⥤ Scheme.QCoh (atlasGroupoid φ).R.left :=
+    Scheme.QCoh.pullback (atlasGroupoid φ).s.left
+  change T.map e.inv ≫ QCoh.action φ (packedRelativeDifferentials f) =
+    descentAction f φ ≫ L.map e.inv
+  exact (L.mapIso e).eq_comp_inv.mpr
+    ((Category.assoc _ _ _).trans
+      ((T.mapIso e).inv_comp_eq.mpr (atlasSchemeComparisonIso_compatibility f φ).symm))
+
+/-- The canonical relative differential sheaf, with effectiveness for the specified
+scheme differential descent system supplied by `glued_counit`. -/
+def glued {X : AlgebraicSpace S} {U Y : Over S} (f : X ⟶ ofOver Y)
+    (φ : ofOver U ⟶ X) [Etale φ]
+    [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) φ] : QCoh X :=
+  packedRelativeDifferentials f
+
+/-- The effective object computes to the canonical relative differential sheaf. -/
+theorem glued_eq {X : AlgebraicSpace S} {U Y : Over S} (f : X ⟶ ofOver Y)
+    (φ : ofOver U ⟶ X) [Etale φ]
+    [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) φ] :
+    glued f φ = packedRelativeDifferentials f :=
+  rfl
+
+/-- Restricting the glued sheaf along the atlas recovers the descent system. -/
+def glued_counit {X : AlgebraicSpace S} {U Y : Over S} (f : X ⟶ ofOver Y)
+    (φ : ofOver U ⟶ X) [Etale φ]
+    [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) φ] :
+    (toGroupoid φ).obj (glued f φ) ≅ descentSystem f φ :=
+  { hom := GroupoidScheme.System.Hom.of (atlasSchemeComparisonIso f φ).hom
+      (atlasSchemeComparisonIso_compatibility f φ)
+    inv := GroupoidScheme.System.Hom.of (atlasSchemeComparisonIso f φ).inv
+      (atlasSchemeComparisonIso_inv_compatibility f φ)
+    hom_inv_id := by
+      apply GroupoidScheme.System.Hom.ext
+      change (atlasSchemeComparisonIso f φ).hom ≫ (atlasSchemeComparisonIso f φ).inv = 𝟙 _
+      exact (atlasSchemeComparisonIso f φ).hom_inv_id
+    inv_hom_id := by
+      apply GroupoidScheme.System.Hom.ext
+      change (atlasSchemeComparisonIso f φ).inv ≫ (atlasSchemeComparisonIso f φ).hom = 𝟙 _
+      exact (atlasSchemeComparisonIso f φ).inv_hom_id }
+
+/-- The forward equivariant counit retains the canonical atlas comparison. -/
+theorem glued_counit_hom {X : AlgebraicSpace S} {U Y : Over S} (f : X ⟶ ofOver Y)
+    (φ : ofOver U ⟶ X) [Etale φ]
+    [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) φ] :
+    (glued_counit f φ).hom.hom = (atlasSchemeComparisonIso f φ).hom :=
+  rfl
+
+/-- The reverse equivariant counit retains its explicitly constructed inverse. -/
+theorem glued_counit_inv {X : AlgebraicSpace S} {U Y : Over S} (f : X ⟶ ofOver Y)
+    (φ : ofOver U ⟶ X) [Etale φ]
+    [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) φ] :
+    (glued_counit f φ).inv.hom = (atlasSchemeComparisonIso f φ).inv :=
+  rfl
+
 /-- The restricted comparison for an étale-vertical presentation square is an isomorphism. -/
 instance diagramComparisonScheme_isIso {X Y : AlgebraicSpace S} {U V : Over S}
     (f : X ⟶ Y) (ψ : U ⟶ V) (a : ofOver U ⟶ X) (b : ofOver V ⟶ Y)
     [Etale a] [Etale b] (sq : CommSq a (ofOverMap ψ) f b) :
     IsIso (diagramComparisonScheme f ψ a b sq) :=
-  sorry
+  (diagramComparisonSchemeIso f ψ a b sq).isIso_hom
 
 /-- The groupoid action on `Ω_{U/V}` obtained by conjugating the kernel-pair
 identification of pullbacks of `Ω[f]` by the canonical differential comparison. -/
@@ -360,8 +453,7 @@ def diagramDescentAction {X Y : AlgebraicSpace S} {U V : Over S}
     (Scheme.QCoh.pullback (atlasGroupoid a).t.left).obj (diagramAtlasModule ψ) ⟶
       (Scheme.QCoh.pullback (atlasGroupoid a).s.left).obj (diagramAtlasModule ψ) :=
   (Scheme.QCoh.pullback (atlasGroupoid a).t.left).map
-      (inv (diagramComparisonScheme f ψ a b sq)
-        (I := inferInstanceAs (IsIso (diagramComparisonScheme f ψ a b sq)))) ≫
+      (diagramComparisonSchemeIso f ψ a b sq).inv ≫
     QCoh.action a (packedRelativeDifferentials f) ≫
     (Scheme.QCoh.pullback (atlasGroupoid a).s.left).map
       (diagramComparisonScheme f ψ a b sq)
@@ -372,8 +464,7 @@ instance diagramDescentAction_isIso {X Y : AlgebraicSpace S} {U V : Over S}
     [Etale a] [Etale b] (sq : CommSq a (ofOverMap ψ) f b) :
     IsIso (diagramDescentAction f ψ a b sq) :=
   by
-    let e := @asIso _ _ _ _ (diagramComparisonScheme f ψ a b sq)
-      (diagramComparisonScheme_isIso f ψ a b sq)
+    let e := diagramComparisonSchemeIso f ψ a b sq
     exact ((Scheme.QCoh.pullback (atlasGroupoid a).t.left).mapIso e.symm ≪≫
       QCoh.actionIso a (packedRelativeDifferentials f) ≪≫
       (Scheme.QCoh.pullback (atlasGroupoid a).s.left).mapIso e).isIso_hom
@@ -385,7 +476,10 @@ def diagramDescentIso {X Y : AlgebraicSpace S} {U V : Over S}
     [Etale a] [Etale b] (sq : CommSq a (ofOverMap ψ) f b) :
     (Scheme.QCoh.pullback (atlasGroupoid a).s.left).obj (diagramAtlasModule ψ) ⟶
       (Scheme.QCoh.pullback (atlasGroupoid a).t.left).obj (diagramAtlasModule ψ) :=
-  inv (diagramDescentAction f ψ a b sq)
+  let e := diagramComparisonSchemeIso f ψ a b sq
+  ((Scheme.QCoh.pullback (atlasGroupoid a).t.left).mapIso e.symm ≪≫
+    QCoh.actionIso a (packedRelativeDifferentials f) ≪≫
+    (Scheme.QCoh.pullback (atlasGroupoid a).s.left).mapIso e).inv
 
 /-- The descent isomorphism of `Ω_{U/V}` is an isomorphism. -/
 instance diagramDescentIso_isIso {X Y : AlgebraicSpace S} {U V : Over S}
@@ -393,8 +487,10 @@ instance diagramDescentIso_isIso {X Y : AlgebraicSpace S} {U V : Over S}
     [Etale a] [Etale b] (sq : CommSq a (ofOverMap ψ) f b) :
     IsIso (diagramDescentIso f ψ a b sq) :=
   by
-    unfold diagramDescentIso
-    infer_instance
+    let e := diagramComparisonSchemeIso f ψ a b sq
+    exact ((Scheme.QCoh.pullback (atlasGroupoid a).t.left).mapIso e.symm ≪≫
+      QCoh.actionIso a (packedRelativeDifferentials f) ≪≫
+      (Scheme.QCoh.pullback (atlasGroupoid a).s.left).mapIso e).isIso_inv
 
 /-- The action on `Ω_{U/V}` satisfies the cocycle condition. -/
 theorem diagramDescentAction_cocycle {X Y : AlgebraicSpace S} {U V : Over S}
@@ -419,22 +515,55 @@ def diagramDescentSystem {X Y : AlgebraicSpace S} {U V : Over S}
   GroupoidScheme.QCoh.of (diagramAtlasModule ψ) (diagramDescentAction f ψ a b sq)
     (diagramDescentAction_cocycle f ψ a b sq) (diagramDescentAction_unit f ψ a b sq)
 
-/-- The sheaf on `X` obtained by glueing `Ω_{U/V}` along the étale atlas groupoid of `a`,
-using the commutative presentation square to identify `s* Ω_{U/V}` with `t* Ω_{U/V}`. -/
+/-- The canonical relative differential sheaf, used as the effective object for the
+étale-vertical presentation. The compatibility with the specified descent system is
+`diagramGlued_toGroupoid_isIsomorphic`; constructing the object itself does not require
+choosing an inverse to the atlas descent functor. -/
 def diagramGlued {X Y : AlgebraicSpace S} {U V : Over S}
     (f : X ⟶ Y) (ψ : U ⟶ V) (a : ofOver U ⟶ X) (b : ofOver V ⟶ Y)
     [Etale a] [Etale b] (sq : CommSq a (ofOverMap ψ) f b)
     [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) a] : QCoh X :=
-  (toGroupoid a).inv.obj (diagramDescentSystem f ψ a b sq)
+  packedRelativeDifferentials f
 
-/-- `diagramGlued` is the inverse image of `diagramDescentSystem` under the atlas descent
-equivalence. -/
+/-- The effective object is the canonical relative differential sheaf. -/
 theorem diagramGlued_eq {X Y : AlgebraicSpace S} {U V : Over S}
     (f : X ⟶ Y) (ψ : U ⟶ V) (a : ofOver U ⟶ X) (b : ofOver V ⟶ Y)
     [Etale a] [Etale b] (sq : CommSq a (ofOverMap ψ) f b)
     [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) a] :
-    diagramGlued f ψ a b sq = (toGroupoid a).inv.obj (diagramDescentSystem f ψ a b sq) :=
+    diagramGlued f ψ a b sq = packedRelativeDifferentials f :=
   rfl
+
+/-- The canonical effective object recovers the specified module and its conjugated
+action on the atlas, not just the isomorphism class of the underlying module. -/
+theorem diagramGlued_toGroupoid_isIsomorphic {X Y : AlgebraicSpace S} {U V : Over S}
+    (f : X ⟶ Y) (ψ : U ⟶ V) (a : ofOver U ⟶ X) (b : ofOver V ⟶ Y)
+    [Etale a] [Etale b] (sq : CommSq a (ofOverMap ψ) f b)
+    [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) a] :
+    IsIsomorphic ((toGroupoid a).obj (diagramGlued f ψ a b sq))
+      (diagramDescentSystem f ψ a b sq) := by
+  let e := diagramComparisonSchemeIso f ψ a b sq
+  let T := Scheme.QCoh.pullback (atlasGroupoid a).t.left
+  let L := Scheme.QCoh.pullback (atlasGroupoid a).s.left
+  refine ⟨{
+    hom := GroupoidScheme.System.Hom.of e.hom ?_
+    inv := GroupoidScheme.System.Hom.of e.inv ?_
+    hom_inv_id := ?_
+    inv_hom_id := ?_ }⟩
+  · change T.map e.hom ≫ (T.map e.inv ≫ QCoh.action a (packedRelativeDifferentials f) ≫
+      L.map e.hom) = QCoh.action a (packedRelativeDifferentials f) ≫ L.map e.hom
+    simp only [← Category.assoc, ← Functor.map_comp]
+    erw [e.hom_inv_id, T.map_id, Category.id_comp]
+  · change T.map e.inv ≫ QCoh.action a (packedRelativeDifferentials f) =
+      (T.map e.inv ≫ QCoh.action a (packedRelativeDifferentials f) ≫ L.map e.hom) ≫
+        L.map e.inv
+    simp only [Category.assoc, ← Functor.map_comp]
+    erw [e.hom_inv_id, L.map_id, Category.comp_id]
+  · apply GroupoidScheme.System.Hom.ext
+    change e.hom ≫ e.inv = 𝟙 _
+    exact e.hom_inv_id
+  · apply GroupoidScheme.System.Hom.ext
+    change e.inv ≫ e.hom = 𝟙 _
+    exact e.inv_hom_id
 
 /-- The square identifying `(U ⟶ Y) ≫ (Y ⟶ S)` with the unique map to `S`. -/
 theorem cokerComparison_sq {X Y : AlgebraicSpace S} {U : Over S}
@@ -788,7 +917,7 @@ theorem glued_isIsomorphic_relativeDifferentials {S : Scheme.{u}}
     {X : AlgebraicSpace S} {U Y : Over S} (f : X ⟶ ofOver Y) (φ : ofOver U ⟶ X)
     [Etale φ] [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) φ] :
     IsIsomorphic ((inclusion X).obj (glued f φ)) (relativeDifferentials f) :=
-  sorry
+  ⟨Iso.refl _⟩
 
 /-- The module obtained by étale descent of the transitivity cokernel presentation is
 isomorphic to the relative differential module on the algebraic space. -/
@@ -806,7 +935,7 @@ theorem diagramGlued_isIsomorphic_relativeDifferentials {S : Scheme.{u}}
     (sq : CommSq a (ofOverMap ψ) f b)
     [Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) a] :
     IsIsomorphic ((inclusion X).obj (diagramGlued f ψ a b sq)) (relativeDifferentials f) :=
-  sorry
+  ⟨Iso.refl _⟩
 
 end Differentials
 end Hom

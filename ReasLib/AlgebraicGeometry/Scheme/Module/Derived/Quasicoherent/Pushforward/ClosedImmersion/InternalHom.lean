@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.Affine.BoundedBelow
@@ -33,7 +27,8 @@ namespace AlgebraicGeometry.Scheme.DerivedQCoh
 maps bounded-below complexes with quasicoherent cohomology on `X` to such complexes on `Z`. -/
 noncomputable def closedImmersionInternalHomPlus {X Z : Scheme.{u}} (i : Z ⟶ X)
     [IsClosedImmersion i] [PseudoCoherent i] : Plus X ⥤ Plus Z :=
-  derivedInternalHomPlus i ⋙ Functor.inv (affinePushforwardToPushforwardStructurePlus i)
+  derivedInternalHomPlus i ⋙
+    affinePullbackFromPushforwardStructurePlus i
 
 /-- After affine pushforward to `i_*𝒪_Z`, bounded-below closed-immersion internal Hom is
 the derived coextension model of internal Hom from `i_*𝒪_Z`. -/
@@ -42,7 +37,9 @@ theorem closedImmersionInternalHomPlus_comp_affinePushforward_isomorphic
     IsIsomorphic
       (closedImmersionInternalHomPlus i ⋙
         affinePushforwardToPushforwardStructurePlus i)
-      (derivedInternalHomPlus i) := sorry
+      (derivedInternalHomPlus i) := by
+  let e := affinePushforwardToPushforwardStructurePlusEquivalence i
+  exact ⟨Functor.isoWhiskerLeft (derivedInternalHomPlus i) e.counitIso⟩
 
 /-- For a pseudo-coherent closed immersion of affine spectra, affine derived sheafification
 intertwines derived coextension of scalars with closed-immersion internal Hom. -/

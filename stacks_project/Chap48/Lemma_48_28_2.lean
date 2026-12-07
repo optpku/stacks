@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Dualizing.Relative.AffineRestriction
@@ -20,6 +14,31 @@ universe u
 
 attribute [local instance] SheafOfModules.RingedSite.moduleCategoryHasMapBifunctor
 
+local instance canonicalMappedTensorTotals
+    {X Y : RingedSpace.{u}} (δ : X ⟶ Y) :
+    Functor.Cochain.HasMappedTensorTotals
+      (RingedSpace.opensRingedSiteHom δ).modulePullback.{u} :=
+  fun _ _ ↦ inferInstance
+
+local instance canonicalPushforwardLax
+    {X Y : RingedSpace.{u}} (δ : X ⟶ Y)
+    [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X]
+    [RingedSpace.ModuleDerived.KFlat.TensorDescends X]
+    [RingedSpace.ModuleDerived.KFlat.IsLocalization X]
+    [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends Y]
+    [RingedSpace.ModuleDerived.KFlat.TensorDescends Y]
+    [RingedSpace.ModuleDerived.KFlat.IsLocalization Y]
+    [RingedSite.Hom.ModuleDerived.KFlat.TermwiseFlat.IsLocalization.{u, u, u} Y.sheaf]
+    [Functor.Homotopy.Cochain.TensorComparison.IsInvertible
+      (RingedSpace.opensRingedSiteHom δ).modulePullback.{u}]
+    [IsIso (RingedSite.Hom.modulePullbackDerived.GoodModels.comparison
+      (RingedSpace.opensRingedSiteHom δ))] :
+    (RingedSpace.moduleDerivedPushforward δ).LaxMonoidal := by
+  letI : (RingedSpace.modulePullbackDerived δ).OplaxMonoidal :=
+    (RingedSite.Hom.modulePullbackDerived.monoidal
+      (RingedSpace.opensRingedSiteHom δ)).toOplaxMonoidal
+  exact (RingedSpace.moduleDerivedAdjunction δ).rightAdjointLaxMonoidal
+
 /- Lemma 48.28.2: a scheme-relative dualizing complex restricts along a commutative
 square of affine open immersions to a relative dualizing complex for the induced ring map. -/
 @[stacks 0E2U] #check
@@ -33,9 +52,18 @@ square of affine open immersions to a relative dualizing complex for the induced
             ((RingedSpace.Hom.inverseImageBase f.toShHom).restrict U.isOpenEmbedding))]
       (W : (pullback f f).Opens) (δ : X ⟶ W.toScheme) [IsClosedImmersion δ]
       (hδ : δ ≫ W.ι = pullback.diagonal f)
-      [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-      [MonoidalCategory (RingedSpace.ModuleDerived W.toScheme.toRingedSpace)]
-      [(RingedSpace.moduleDerivedPushforward δ.toShHom).LaxMonoidal]
+      [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+      [RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+      [RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+      [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends W.toScheme.toRingedSpace]
+      [RingedSpace.ModuleDerived.KFlat.TensorDescends W.toScheme.toRingedSpace]
+      [RingedSpace.ModuleDerived.KFlat.IsLocalization W.toScheme.toRingedSpace]
+      [RingedSite.Hom.ModuleDerived.KFlat.TermwiseFlat.IsLocalization.{u, u, u}
+        W.toScheme.toRingedSpace.sheaf]
+      [Functor.Homotopy.Cochain.TensorComparison.IsInvertible
+        (RingedSpace.opensRingedSiteHom δ.toShHom).modulePullback.{u}]
+      [IsIso (RingedSite.Hom.modulePullbackDerived.GoodModels.comparison
+        (RingedSpace.opensRingedSiteHom δ.toShHom))]
       (H : MonoidalClosed (RingedSpace.ModuleDerived W.toScheme.toRingedSpace))
       (C : Scheme.RelativeDualizingComplex f W δ hδ H)
       (j : Spec (CommRingCat.of A) ⟶ X) [IsOpenImmersion j]

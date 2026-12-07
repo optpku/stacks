@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale
@@ -27,7 +21,6 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open AlgebraicGeometry
 open AlgebraicGeometry.AlgebraicSpace
 open AlgebraicGeometry.AlgebraicSpace.RelativeProj
-open AlgebraicGeometry.AlgebraicSpace.ReasLibPullback
 open SheafOfModules.RingedSite
 
 noncomputable section
@@ -690,7 +683,7 @@ def IsAffineCompatible
     Prop :=
   ∀ V : W.left.affineOpens,
     Nonempty
-      (AlgebraicGeometry.RelativeProjMap.AffineChartCompatibility
+      (AlgebraicGeometry.RelativeProjMap.CanonicalAffineChartCompatibility
         P𝒜W PℬW (inducedHom φ eA eB) schemeMap V)
 
 /-- `IsAffineCompatible` is affine-chart compatibility of the scheme-level triple
@@ -708,7 +701,7 @@ theorem IsAffineCompatible_iff
     IsAffineCompatible φ schemeMap ↔
       ∀ V : W.left.affineOpens,
         Nonempty
-          (AlgebraicGeometry.RelativeProjMap.AffineChartCompatibility
+          (AlgebraicGeometry.RelativeProjMap.CanonicalAffineChartCompatibility
             P𝒜W PℬW (inducedHom φ eA eB) schemeMap V) :=
   sorry
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.CohenMacaulayRing
@@ -21,9 +15,9 @@ degree-zero complex is dualizing is Cohen--Macaulay. -/
 #check (CategoryTheory.DerivedCategory.IsDualizingComplex.cohenMacaulayRingOfSingle :
   ∀ (A : Type u) [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
     (ω : ModuleCat.{u} A) [Module.Finite A ω]
-    (hω : (ModuleCat.single0 ω).IsDualizingComplex H),
+    (hω : (ModuleCat.single0 ω).IsCanonicalDualizingComplex C),
     CohenMacaulayRing A)
 
 end

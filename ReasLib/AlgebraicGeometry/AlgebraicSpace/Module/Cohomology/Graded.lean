@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -56,8 +50,7 @@ def cohomologyOverMap {A : Type u} [CommRing A] {X : AlgebraicSpace S}
     [Abelian X.Modules] [Abelian (ofOver (Over.mk σA)).Modules]
     [HasInjectiveResolutions X.Modules] {F G : X.Modules} (φ : F ⟶ G) (i : ℕ) :
     cohomologyOver σA f F i ⟶ cohomologyOver σA f G i :=
-  (moduleSpecΓFunctor (R := CommRingCat.of A)).map
-    ((toScheme (Over.mk σA)).map (higherDirectImageMap f φ i))
+  (Modules.cohomologyOverFunctor σA f i).map φ
 
 /-- `cohomologyOverMap` is global sections of `toScheme` of the higher direct image of `φ`. -/
 theorem cohomologyOverMap_eq {A : Type u} [CommRing A] {X : AlgebraicSpace S}
@@ -67,7 +60,7 @@ theorem cohomologyOverMap_eq {A : Type u} [CommRing A] {X : AlgebraicSpace S}
     cohomologyOverMap σA f φ i =
       (moduleSpecΓFunctor (R := CommRingCat.of A)).map
         ((toScheme (Over.mk σA)).map (higherDirectImageMap f φ i)) :=
-  sorry
+  rfl
 
 /-- The degree-`n` part of the degree-`p` cohomology of a graded module. -/
 abbrev piece {A : Type u} [CommRing A] {X : AlgebraicSpace S}
@@ -120,32 +113,52 @@ def smul {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
         eqToHom (congrArg F.obj
           ((add_comm n (m : ℤ)).trans (AddAction.nat_vadd_int m n).symm))) p).hom x)
 
-/-- The degree-zero unit acts trivially on degreewise graded cohomology. -/
+/-- The degree-zero unit acts trivially, using the unit coherence of the comparison. -/
 theorem one_smul {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
     (𝒜 : ℕ → Submodule A B) [GradedAlgebra 𝒜] {X : AlgebraicSpace S}
     (σA : Spec (CommRingCat.of A) ⟶ S) (f : X ⟶ ofOver (Over.mk σA))
     [Abelian X.Modules] [Abelian (ofOver (Over.mk σA)).Modules]
     [HasInjectiveResolutions X.Modules] {𝓑 : ℤ → X.Modules}
     (pullbackData : Comparison 𝒜 σA f 𝓑) (F : GradedModule pullbackData.toOXGradedAlgebra) (p : ℕ)
+    (hunit : pullbackData.homogeneousSection 0 (1 : 𝒜 0) =
+      pullbackData.toOXGradedAlgebra.oneSection)
     (x : GradedMonoid (piece σA f F p)) :
     GradedMonoid.mk (0 +ᵥ x.1)
-      (smul 𝒜 σA f pullbackData F p (1 : 𝒜 0) x.2) = x :=
+      (smul 𝒜 σA f pullbackData F p (1 : 𝒜 0) x.2) = x := by
+  unfold smul
+  rw [hunit]
   sorry
 
+set_option maxRecDepth 4096 in
 /-- Successive homogeneous actions on degreewise cohomology agree with homogeneous
-multiplication. -/
+multiplication, using multiplication coherence of the comparison. -/
 theorem mul_smul {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
     (𝒜 : ℕ → Submodule A B) [GradedAlgebra 𝒜] {X : AlgebraicSpace S}
     (σA : Spec (CommRingCat.of A) ⟶ S) (f : X ⟶ ofOver (Over.mk σA))
     [Abelian X.Modules] [Abelian (ofOver (Over.mk σA)).Modules]
     [HasInjectiveResolutions X.Modules] {𝓑 : ℤ → X.Modules}
     (pullbackData : Comparison 𝒜 σA f 𝓑) (F : GradedModule pullbackData.toOXGradedAlgebra) (p : ℕ)
+    (hmul : ∀ (m n : ℕ) (a : 𝒜 m) (b : 𝒜 n) (U : (smallEtaleSite X)ᵒᵖ),
+      (pullbackData.homogeneousSection (m + n)
+        (@GradedMonoid.GMul.mul ℕ (fun n ↦ 𝒜 n) _ _ m n a b)).1 U =
+        pullbackData.mul U (m : ℤ) (n : ℤ)
+          ((pullbackData.homogeneousSection m a).1 U)
+          ((pullbackData.homogeneousSection n b).1 U))
     (a b : GradedMonoid (fun d : ℕ ↦ 𝒜 d)) (x : GradedMonoid (piece σA f F p)) :
     GradedMonoid.mk ((a * b).1 +ᵥ x.1)
         (smul 𝒜 σA f pullbackData F p (a * b).2 x.2) =
       GradedMonoid.mk (a.1 +ᵥ (b.1 +ᵥ x.1))
         (smul 𝒜 σA f pullbackData F p a.2
-          (smul 𝒜 σA f pullbackData F p b.2 x.2)) :=
+          (smul 𝒜 σA f pullbackData F p b.2 x.2)) := by
+  have hsec : pullbackData.homogeneousSection (a * b).1 (a * b).2 =
+      pullbackData.toOXGradedAlgebra.mulSection (a.1 : ℤ) (b.1 : ℤ)
+        (pullbackData.homogeneousSection a.1 a.2)
+        (pullbackData.homogeneousSection b.1 b.2) := by
+    apply Subtype.ext
+    funext U
+    exact hmul a.1 b.1 a.2 b.2 U
+  unfold smul
+  rw [hsec]
   sorry
 
 /-- A homogeneous scalar distributes over addition in a cohomology piece. -/
@@ -205,8 +218,8 @@ def gmodule {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
     (pullbackData : Comparison 𝒜 σA f 𝓑) (F : GradedModule pullbackData.toOXGradedAlgebra) (p : ℕ) :
     DirectSum.Gmodule (fun d : ℕ ↦ 𝒜 d) (piece σA f F p) where
   smul := smul 𝒜 σA f pullbackData F p
-  one_smul := one_smul 𝒜 σA f pullbackData F p
-  mul_smul := mul_smul 𝒜 σA f pullbackData F p
+  one_smul := one_smul 𝒜 σA f pullbackData F p pullbackData.homogeneousSection_one
+  mul_smul := mul_smul 𝒜 σA f pullbackData F p pullbackData.homogeneousSection_mul
   smul_add := smul_add 𝒜 σA f pullbackData F p
   smul_zero := smul_zero 𝒜 σA f pullbackData F p
   add_smul := add_smul 𝒜 σA f pullbackData F p

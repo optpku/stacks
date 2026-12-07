@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Monoidal
@@ -163,6 +157,42 @@ noncomputable abbrev modelIso [Has O]
     functor O ≅ T :=
   CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.modelIso T ε
 
+/-- Naturality of the actual two-variable tensor counit on homotopy morphisms. -/
+@[reassoc]
+theorem map_counit [Has O]
+    {X Y : ModuleHomotopy.{w} (RingedSite.ofCommRingSheaf J O) ×
+      ModuleHomotopy.{w} (RingedSite.ofCommRingSheaf J O)} (f : X ⟶ Y) :
+    (functor O).map ((localization O).map f) ≫ (counit O).app Y =
+      (counit O).app X ≫ (sourceFunctor O).map f :=
+  (counit O).naturality f
+
+/-- The specified canonical tensor model comparison intertwines the actual counits. -/
+@[reassoc]
+theorem modelIso_hom_counit [Has O]
+    (T : (ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O) ×
+          ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O)) ⥤
+        ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O))
+    (ε : localization O ⋙ T ⟶ sourceFunctor O)
+    [T.IsLeftDerivedFunctor ε (qis O)] :
+    Functor.whiskerLeft (localization O) (modelIso O T ε).hom ≫ ε = counit O := by
+  exact (Functor.leftDerivedNatTrans_fac (functor O) T (counit O) ε (qis O)
+    (𝟙 (sourceFunctor O))).trans (Category.comp_id (counit O))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Objectwise counit computation for the specified canonical tensor model comparison. -/
+@[reassoc]
+theorem modelIso_hom_app_counit [Has O]
+    (T : (ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O) ×
+          ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O)) ⥤
+        ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O))
+    (ε : localization O ⋙ T ⟶ sourceFunctor O)
+    [T.IsLeftDerivedFunctor ε (qis O)]
+    (X : ModuleHomotopy.{w} (RingedSite.ofCommRingSheaf J O) ×
+      ModuleHomotopy.{w} (RingedSite.ofCommRingSheaf J O)) :
+    (modelIso O T ε).hom.app ((localization O).obj X) ≫ ε.app X =
+      (counit O).app X := by
+  exact NatTrans.congr_app (modelIso_hom_counit O T ε) X
+
 /-- The canonical module-derived model isomorphism identifies the transported counit with the
 supplied one. -/
 @[stacks 0FPH "ringed-site derived tensor model counit"]
@@ -172,6 +202,7 @@ theorem counitOfIso_modelIso [Has O]
         ModuleDerived.{w} (RingedSite.ofCommRingSheaf J O))
     (ε : localization O ⋙ T ⟶ sourceFunctor O)
     [T.IsLeftDerivedFunctor ε (qis O)] :
-    counitOfIso O T (modelIso O T ε) = ε := sorry
+    counitOfIso O T (modelIso O T ε) = ε := by
+  exact CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.counitOfIso_modelIso T ε
 
 end RingedSite.Hom.ModuleDerived.Tensor

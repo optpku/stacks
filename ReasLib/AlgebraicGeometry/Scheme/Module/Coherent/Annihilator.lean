@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Annihilator.Coherent
@@ -25,10 +19,10 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X : Scheme.{u}} [IsLocallyNoetherian X]
+variable {X : Scheme.{u}}
 
 /-- The annihilator sheaf of a coherent module on a locally Noetherian scheme is coherent. -/
-instance instIsCoherentAnnihilator (ℱ : X.Modules) [ℱ.IsCoherent] :
+instance instIsCoherentAnnihilator [IsLocallyNoetherian X] (ℱ : X.Modules) [ℱ.IsCoherent] :
     (SheafOfModules.annihilator (X := X.toRingedSpace) ℱ).IsCoherent := sorry
 
 end AlgebraicGeometry.Scheme.Modules

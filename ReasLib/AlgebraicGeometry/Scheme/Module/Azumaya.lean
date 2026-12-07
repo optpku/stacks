@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.CategoryTheory.Monoidal.Mon
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import ReasLib.AlgebraicGeometry.Scheme.Module.FiberRank
 public import ReasLib.AlgebraicGeometry.Scheme.Module.FiniteLocallyFree.Rank
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Monoidal
@@ -40,18 +35,30 @@ noncomputable instance instMonObjInternalHomEnd (F : S.Modules) :
     MonObj (internalHom F F) where
   one := MonoidalClosed.id F
   mul := MonoidalClosed.comp F F F
-  one_mul := sorry
-  mul_one := sorry
-  mul_assoc := sorry
+  one_mul := by
+    rw [← cancel_epi (λ_ (internalHom F F)).inv]
+    simpa using MonoidalClosed.id_comp F F
+  mul_one := by
+    rw [← cancel_epi (ρ_ (internalHom F F)).inv]
+    simpa using MonoidalClosed.comp_id F F
+  mul_assoc := by
+    rw [← cancel_epi (α_ (internalHom F F) (internalHom F F) (internalHom F F)).inv]
+    simpa using MonoidalClosed.assoc F F F F
 
 /-- Pullback of a monoid object in scheme modules along a morphism of schemes. -/
 noncomputable instance instMonObjPullback {X Y : Scheme.{u}} (f : X ⟶ Y) (A : Y.Modules)
     [MonObj A] : MonObj ((pullback f).obj A) where
   one := (pullbackUnitIso f).inv ≫ (pullback f).map η[A]
   mul := (pullbackTensorIso f A A).inv ≫ (pullback f).map μ[A]
-  one_mul := sorry
-  mul_one := sorry
-  mul_assoc := sorry
+  one_mul := by
+    letI := Functor.monObjObj (F := pullback f) A
+    exact MonObj.one_mul _
+  mul_one := by
+    letI := Functor.monObjObj (F := pullback f) A
+    exact MonObj.mul_one _
+  mul_assoc := by
+    letI := Functor.monObjObj (F := pullback f) A
+    exact MonObj.mul_assoc _
 
 /-- An Azumaya `𝒪_S`-algebra is a monoid object in `S.Modules` that is étale-locally isomorphic,
 as a monoid object, to the internal endomorphism algebra of a finite locally free module of
@@ -70,11 +77,26 @@ theorem isAzumaya_internalHomEnd (F : S.Modules) [IsFiniteLocallyFree F]
     IsAzumaya (internalHom F F) := sorry
 
 /-- The structure sheaf, viewed as a scheme module, is finite locally free. -/
-instance instIsFiniteLocallyFree_tensorUnit : IsFiniteLocallyFree (𝟙_ S.Modules) := sorry
+instance instIsFiniteLocallyFree_tensorUnit : IsFiniteLocallyFree (𝟙_ S.Modules) := by
+  letI : IsFiniteLocallyFreeOfRank 1 (𝟙_ S.Modules) :=
+    isFiniteLocallyFreeOfRankOne_of_invertible (𝟙_ S.Modules)
+  infer_instance
 
 /-- Fibers of the structure sheaf have positive rank. -/
 theorem fiberFinrank_tensorUnit_pos (x : S) :
-    0 < fiberFinrank (𝟙_ S.Modules) x := sorry
+    0 < fiberFinrank (𝟙_ S.Modules) x := by
+  let R := S.presheaf.stalk x
+  let K := IsLocalRing.ResidueField R
+  let e : LocallyRingedSpace.Modules.stalk (𝟙_ S.Modules) x ≃ₗ[R] R :=
+    ((RingedSpace.stalkModuleFunctor x).mapIso
+      (RingedSpace.unitIsoTensorUnit S.toRingedSpace).symm).toLinearEquiv.trans
+        (RingedSpace.unitStalkLinearEquiv x)
+  let eK : fiber (𝟙_ S.Modules) x ≃ₗ[K] K :=
+    (TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl K K) e).trans
+      (TensorProduct.AlgebraTensorModule.rid R K K)
+  change 0 < Module.finrank K (fiber (𝟙_ S.Modules) x)
+  rw [eK.finrank_eq]
+  simp
 
 /-- The internal endomorphism algebra of the structure sheaf is Azumaya. -/
 noncomputable instance instIsAzumayaInternalHomEnd_tensorUnit :
@@ -89,7 +111,8 @@ theorem IsAzumaya.iff_exists_etale_endomorphism (A : S.Modules) [MonObj A] :
         (∀ i, IsFiniteLocallyFree (F i)) ∧
           (∀ i, ∀ x : 𝒰.X i, 0 < fiberFinrank (F i) x) ∧
             ∀ i, ∃ e : (pullback (𝒰.f i)).obj A ≅ internalHom (F i) (F i),
-              IsMonHom e.hom := sorry
+              IsMonHom e.hom := by
+  exact ⟨fun h => h.exists_etale_endomorphism, fun h => ⟨h⟩⟩
 
 end AlgebraicGeometry.Scheme.Modules
 

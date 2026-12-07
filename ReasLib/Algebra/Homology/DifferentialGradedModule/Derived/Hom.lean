@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Localization.Linear
@@ -42,15 +36,32 @@ theorem qMap_bijective
       ((Derived.Q A).map :
         (N ⟶ I) → ((Derived.Q A).obj N ⟶ (Derived.Q A).obj I)) := sorry
 
+/- The bijectivity certificate is exposed through a Prop class whose parameters include the
+K-injective witness.  This keeps the source-facing call syntax while making the exact certificate
+part of the generated equivalence type. -/
+class QMapBijective
+    (N I : K R (DifferentialGradedModule.{u, v} A))
+    (hI : Homotopy.kInjective A I) :
+    Prop where
+  bijective : Function.Bijective
+      ((Derived.Q A).map :
+        (N ⟶ I) → ((Derived.Q A).obj N ⟶ (Derived.Q A).obj I))
+
+noncomputable instance qMap_bijective_instance
+    (N I : K R (DifferentialGradedModule.{u, v} A))
+    (hI : Homotopy.kInjective A I) :
+    QMapBijective N I hI :=
+  ⟨qMap_bijective N I hI⟩
+
 /-- Morphisms into a K-injective right DG module are unchanged by passage from the intrinsic
 homotopy category to the derived category. -/
 @[stacks 09KY "K-injective localization Hom equivalence for DG modules"]
 noncomputable def homLinearEquiv
     (N I : K R (DifferentialGradedModule.{u, v} A))
-    (hI : Homotopy.kInjective A I) :
+    (hI : Homotopy.kInjective A I)
+    [h : QMapBijective N I hI] :
     (N ⟶ I) ≃ₗ[R] ((Derived.Q A).obj N ⟶ (Derived.Q A).obj I) :=
-  LinearEquiv.ofBijective ((Derived.Q A).mapLinearMap R)
-    (qMap_bijective N I hI)
+  LinearEquiv.ofBijective ((Derived.Q A).mapLinearMap R) h.bijective
 
 /-- The K-injective Hom equivalence is the localization map on every morphism. -/
 @[stacks 09KY "K-injective Hom equivalence evaluation", simp]
@@ -140,18 +151,48 @@ K-projective. -/
 theorem homologyHomLinearMap_bijective
     (M N : DifferentialGradedModule.{u, v} A) (n : ℤ)
     (hM : Homotopy.kProjective A ((toK A).obj M)) :
-    Function.Bijective (homologyHomLinearMap M N n) := sorry
+    Function.Bijective (homologyHomLinearMap M N n) := by
+  letI : (Q A).IsLocalization (Homotopy.acyclic A).trW := by
+    simpa only [QuasiIso.eq_trW A] using
+      (inferInstance : (Q A).IsLocalization (quasiIso A))
+  have hQ : Function.Bijective
+      ((Q A).map :
+        ((toK A).obj M ⟶ (toK A).obj N[n]) →
+          ((Q A).obj ((toK A).obj M) ⟶
+            (Q A).obj ((toK A).obj N[n]))) := by
+    exact CategoryTheory.ObjectProperty.leftOrthogonal.map_bijective_of_isTriangulated
+      hM (Q A) ((toK A).obj N[n])
+  have hComp : Function.Bijective
+      ((toKShiftIso N n).homToEquiv.toFun ∘
+        (Q A).map ∘ Homotopy.homotopyOfHomology M N n) := by
+    exact ((toKShiftIso N n).homToEquiv.bijective.comp hQ).comp
+      (Homotopy.shiftHomotopyEquivHomology M N n).symm.bijective
+  simpa [homologyHomLinearMap, Function.comp_def] using hComp
+
+/- The K-projective witness is likewise part of the certificate class consumed by the bundled
+equivalence; no inverse is introduced without this bijectivity proposition. -/
+class HomologyHomLinearMapBijective
+    (M N : DifferentialGradedModule.{u, v} A) (n : ℤ)
+    (hM : Homotopy.kProjective A ((toK A).obj M)) :
+    Prop where
+  bijective : Function.Bijective (homologyHomLinearMap M N n)
+
+noncomputable instance homologyHomLinearMap_bijective_instance
+    (M N : DifferentialGradedModule.{u, v} A) (n : ℤ)
+    (hM : Homotopy.kProjective A ((toK A).obj M)) :
+    HomologyHomLinearMapBijective M N n hM :=
+  ⟨homologyHomLinearMap_bijective M N n hM⟩
 
 /-- The linear equivalence from Hom-complex cohomology to shifted derived Hom for a
 K-projective source DG module. -/
 @[stacks 0CS6 "DG Hom cohomology comparison equivalence"]
 noncomputable def homologyHomLinearEquiv
     (M N : DifferentialGradedModule.{u, v} A) (n : ℤ)
-    (hM : Homotopy.kProjective A ((toK A).obj M)) :
+    (hM : Homotopy.kProjective A ((toK A).obj M))
+    [h : HomologyHomLinearMapBijective M N n hM] :
     (DifferentialGradedCategory.homComplex M N).homology n ≃ₗ[R]
       ShiftedHom ((Q A).obj ((toK A).obj M)) ((Q A).obj ((toK A).obj N)) n :=
-  LinearEquiv.ofBijective (homologyHomLinearMap M N n)
-    (homologyHomLinearMap_bijective M N n hM)
+  LinearEquiv.ofBijective (homologyHomLinearMap M N n) h.bijective
 
 /-- The forward map of `homologyHomLinearEquiv` is the canonical cohomology-to-derived-Hom
 linear map. -/

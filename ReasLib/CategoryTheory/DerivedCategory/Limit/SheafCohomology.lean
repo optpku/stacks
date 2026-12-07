@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Category.Grp.AB
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
@@ -16,6 +11,9 @@ public import Mathlib.CategoryTheory.Sites.Sheaf
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
 public import ReasLib.CategoryTheory.DerivedCategory.Limit.RightDerived
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Acyclic.Injective
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.RightDerived.Degree.InjectiveResolution
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.RightDerived.DeltaFunctor.Connecting
 public import ReasLib.CategoryTheory.InverseSystem.Sequential
 public import ReasLib.CategoryTheory.Sites.Cohomology.Derived
 
@@ -63,6 +61,46 @@ end GlobalSections
 
 namespace Comparison
 
+attribute [local instance] HasDerivedCategory.standard
+
+/-- The comparison can be made simultaneously in all degrees, with its degree-zero component
+induced by the canonical global-sections/inverse-limit identification, and commuting with the
+connecting morphisms. On the source, the connecting morphism is expressed in the canonical
+bounded-derived model, using its existing comparison with ordinary right-derived functors.
+On the target, it is Yoneda composition with the extension class of the short exact sequence
+of sheaves, as in the definition of sheaf cohomology by `Ext`.
+
+We state existence in `Prop`: no comparison data is selected from this deferred proof. -/
+@[stacks 091A]
+theorem exists_normalized_rightDerived_iso_cohomology :
+    ∃ e : ∀ p : ℕ,
+      DerivedLimit.rightDerived (A := AddCommGrpCat) p ≅
+        (sheafBotEquivalence AddCommGrpCat).inverse ⋙
+          Sheaf.functorH (⊥ : GrothendieckTopology ℕ) p,
+      (∀ (A : SequentialInverseSystem AddCommGrpCat)
+        (x : (Sheaf.Γ (⊥ : GrothendieckTopology ℕ) AddCommGrpCat).obj
+          ((sheafBotEquivalence AddCommGrpCat).inverse.obj A)),
+        (e 0).hom.app A
+            (((lim : SequentialInverseSystem AddCommGrpCat ⥤ AddCommGrpCat).toRightDerivedZero.app A)
+              (GlobalSections.isoLimit.hom.app A x)) =
+          Sheaf.globalSectionsExtZeroEquiv (⊥ : GrothendieckTopology ℕ)
+            ((sheafBotEquivalence AddCommGrpCat).inverse.obj A) x) ∧
+      ∀ (S : ShortComplex (SequentialInverseSystem AddCommGrpCat))
+        (hS : S.ShortExact) (p : ℕ),
+        CommSq
+          ((Functor.RightDerived.Bounded.degree.degreeFunctorIsoRightDerived
+              (lim : SequentialInverseSystem AddCommGrpCat ⥤ AddCommGrpCat) p).hom.app S.X₃ ≫
+            (e p).hom.app S.X₃)
+          (Functor.RightDerived.cohomological.connecting
+            (Functor.RightDerived.Bounded.functor
+              (lim : SequentialInverseSystem AddCommGrpCat ⥤ AddCommGrpCat)) hS p)
+          (AddCommGrpCat.ofHom
+            ((hS.map_of_exact (sheafBotEquivalence AddCommGrpCat).inverse).extClass.postcomp
+              (constantIntegerSheaf (⊥ : GrothendieckTopology ℕ)) (rfl : p + 1 = p + 1)))
+          ((Functor.RightDerived.Bounded.degree.degreeFunctorIsoRightDerived
+              (lim : SequentialInverseSystem AddCommGrpCat ⥤ AddCommGrpCat) (p + 1)).hom.app S.X₁ ≫
+            (e (p + 1)).hom.app S.X₁) := sorry
+
 /-- Remark 15.87.8 (2) (091A): the right-derived inverse-limit functor on sequential abelian
 groups agrees with the sheaf cohomology functor of the associated sheaf on the chaotic site of
 `ℕ`. -/
@@ -71,7 +109,9 @@ theorem rightDerived_iso_cohomology (p : ℕ) :
     IsIsomorphic
       (DerivedLimit.rightDerived (A := AddCommGrpCat) p)
       ((sheafBotEquivalence AddCommGrpCat).inverse ⋙
-        Sheaf.functorH (⊥ : GrothendieckTopology ℕ) p) := sorry
+        Sheaf.functorH (⊥ : GrothendieckTopology ℕ) p) := by
+  obtain ⟨e, _⟩ := exists_normalized_rightDerived_iso_cohomology
+  exact ⟨e p⟩
 
 /-- Objectwise form of the derived-limit/cohomology comparison. -/
 theorem rightDerived_obj_iso_cohomology
@@ -79,7 +119,9 @@ theorem rightDerived_obj_iso_cohomology
     IsIsomorphic
       ((DerivedLimit.rightDerived (A := AddCommGrpCat) p).obj A)
       ((Sheaf.functorH (⊥ : GrothendieckTopology ℕ) p).obj
-        ((sheafBotEquivalence AddCommGrpCat).inverse.obj A)) := sorry
+        ((sheafBotEquivalence AddCommGrpCat).inverse.obj A)) := by
+  obtain ⟨e⟩ := rightDerived_iso_cohomology p
+  exact ⟨e.app A⟩
 
 end Comparison
 

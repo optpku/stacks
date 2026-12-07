@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
@@ -41,14 +35,18 @@ def asSmall.map₂ {F G : C ⟶ D} (η : F ⟶ G) :
 
 /-- `AsSmall` conjugation preserves identity natural transformations. -/
 theorem asSmall.map₂.id (F : C ⟶ D) :
-    asSmall.map₂.{uLift} (𝟙 F) = 𝟙 ((asSmallFunctor.{uLift}).map F) := sorry
+    asSmall.map₂.{uLift} (𝟙 F) = 𝟙 ((asSmallFunctor.{uLift}).map F) := by
+  ext X
+  rfl
 /- Proof strategy: unfold `asSmall.map₂` and use identity preservation for left and right
 whiskering of natural transformations. -/
 
 /-- `AsSmall` conjugation preserves vertical composition. -/
 theorem asSmall.map₂.comp {F G H : C ⟶ D} (η : F ⟶ G) (θ : G ⟶ H) :
     asSmall.map₂.{uLift} (η ≫ θ) =
-      asSmall.map₂.{uLift} η ≫ asSmall.map₂.{uLift} θ := sorry
+      asSmall.map₂.{uLift} η ≫ asSmall.map₂.{uLift} θ := by
+  ext X
+  rfl
 /- Proof strategy: unfold `asSmall.map₂` and use functoriality of natural-transformation
 whiskering. -/
 
@@ -91,7 +89,23 @@ private theorem asSmall.map₂.whiskerLeft :
       (asSmall.prelax.{uLift}).map₂ (F ◁ η) =
         (asSmall.mapCompIso.{uLift} F G).hom ≫
           (asSmall.prelax.{uLift}).map F ◁ (asSmall.prelax.{uLift}).map₂ η ≫
-          (asSmall.mapCompIso.{uLift} F H).inv := sorry
+          (asSmall.mapCompIso.{uLift} F H).inv := by
+  intro C D E F G H η
+  dsimp only [asSmall.prelax, PrelaxFunctor.mkOfHomFunctors,
+    PrelaxFunctorStruct.mkOfHomPrefunctors, asSmall.mapFunctor, Functor.toPrefunctor]
+  apply Cat.Hom₂.ext
+  ext X
+  set_option backward.isDefEq.respectTransparency false in
+    simp only [asSmallFunctor, AsSmall.down, AsSmall.up, of_α, Hom.comp_toFunctor, asSmall.map₂,
+      whiskerLeft_toNatTrans, NatTrans.toCatHom₂_toNatTrans, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+      asSmall.mapCompIso, asSmall.prelax, PrelaxFunctor.mkOfHomFunctors, asSmall.mapFunctor, Functor.toPrefunctor,
+      PrelaxFunctorStruct.mkOfHomPrefunctors, eqToIso_refl, Iso.refl_hom, Iso.refl_inv, Category.id_comp,
+      Hom.toNatTrans_comp, Functor.whiskerLeft_twice, Hom.toNatTrans_id, Category.assoc, NatTrans.comp_app,
+      Functor.associator_inv_app, Functor.associator_hom_app, NatTrans.id_app]
+    apply ULift.ext
+    change η.toNatTrans.app (F.toFunctor.obj (ULift.down X)) =
+      𝟙 _ ≫ η.toNatTrans.app (F.toFunctor.obj (ULift.down X)) ≫ 𝟙 _
+    simp
 /- Proof strategy: pass to underlying natural transformations and combine functor whiskering
 with `Cat.asSmallFunctor.map_comp`. -/
 
@@ -101,7 +115,24 @@ private theorem asSmall.map₂.whiskerRight :
       (asSmall.prelax.{uLift}).map₂ (η ▷ H) =
         (asSmall.mapCompIso.{uLift} F H).hom ≫
           (asSmall.prelax.{uLift}).map₂ η ▷ (asSmall.prelax.{uLift}).map H ≫
-          (asSmall.mapCompIso.{uLift} G H).inv := sorry
+          (asSmall.mapCompIso.{uLift} G H).inv := by
+  intro C D E F G η H
+  dsimp only [asSmall.prelax, PrelaxFunctor.mkOfHomFunctors,
+    PrelaxFunctorStruct.mkOfHomPrefunctors, asSmall.mapFunctor, Functor.toPrefunctor]
+  apply Cat.Hom₂.ext
+  ext X
+  set_option backward.isDefEq.respectTransparency false in
+    simp only [asSmallFunctor, AsSmall.down, AsSmall.up, of_α, Hom.comp_toFunctor, asSmall.map₂,
+      whiskerRight_toNatTrans, Functor.whiskerRight_twice, Functor.whiskerLeft_comp, NatTrans.toCatHom₂_comp,
+      Hom.toNatTrans_comp, NatTrans.toCatHom₂_toNatTrans, NatTrans.comp_app, Functor.whiskerLeft_app,
+      Functor.associator_hom_app, Functor.whiskerRight_app, Functor.comp_map, Functor.associator_inv_app, asSmall.mapCompIso,
+      asSmall.prelax, PrelaxFunctor.mkOfHomFunctors, asSmall.mapFunctor, Functor.toPrefunctor,
+      PrelaxFunctorStruct.mkOfHomPrefunctors, eqToIso_refl, Iso.refl_hom, Iso.refl_inv, Category.id_comp,
+      Hom.toNatTrans_id, NatTrans.id_app]
+    apply ULift.ext
+    change 𝟙 _ ≫ H.toFunctor.map (η.toNatTrans.app (ULift.down X)) ≫ 𝟙 _ =
+      H.toFunctor.map (η.toNatTrans.app (ULift.down X)) ≫ 𝟙 _
+    simp
 /- Proof strategy: pass to underlying natural transformations and combine functor whiskering
 with `Cat.asSmallFunctor.map_comp`. -/
 
@@ -114,7 +145,23 @@ private theorem asSmall.map₂.associator :
           (α_ ((asSmall.prelax.{uLift}).map F) ((asSmall.prelax.{uLift}).map G)
             ((asSmall.prelax.{uLift}).map H)).hom ≫
           (asSmall.prelax.{uLift}).map F ◁ (asSmall.mapCompIso.{uLift} G H).inv ≫
-          (asSmall.mapCompIso.{uLift} F (G ≫ H)).inv := sorry
+          (asSmall.mapCompIso.{uLift} F (G ≫ H)).inv := by
+  intro B C D E F G H
+  dsimp only [asSmall.prelax, PrelaxFunctor.mkOfHomFunctors,
+    PrelaxFunctorStruct.mkOfHomPrefunctors, asSmall.mapFunctor, Functor.toPrefunctor]
+  apply Cat.Hom₂.ext
+  ext X
+  set_option backward.isDefEq.respectTransparency false in
+    simp only [asSmallFunctor, AsSmall.down, AsSmall.up, of_α, Hom.comp_toFunctor, asSmall.map₂,
+      associator_hom_toNatTrans, NatTrans.toCatHom₂_toNatTrans, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+      Functor.associator_hom_app, asSmall.mapCompIso, asSmall.prelax, PrelaxFunctor.mkOfHomFunctors, asSmall.mapFunctor,
+      Functor.toPrefunctor, PrelaxFunctorStruct.mkOfHomPrefunctors, eqToIso_refl, Iso.refl_hom, id_whiskerRight,
+      Iso.refl_inv, Category.id_comp, Hom.toNatTrans_comp, whiskerLeft_toNatTrans, Hom.toNatTrans_id, NatTrans.comp_app,
+      NatTrans.id_app]
+    apply ULift.ext
+    change 𝟙 (H.toFunctor.obj (G.toFunctor.obj (F.toFunctor.obj (ULift.down X)))) =
+      𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _
+    simp
 /- Proof strategy: evaluate on an `AsSmall` object and reduce to associativity of ordinary
 functor composition. -/
 
@@ -124,7 +171,19 @@ private theorem asSmall.map₂.leftUnitor :
       (asSmall.prelax.{uLift}).map₂ (λ_ F).hom =
         (asSmall.mapCompIso.{uLift} (𝟙 C) F).hom ≫
           (asSmall.mapIdIso.{uLift} C).hom ▷ (asSmall.prelax.{uLift}).map F ≫
-          (λ_ ((asSmall.prelax.{uLift}).map F)).hom := sorry
+          (λ_ ((asSmall.prelax.{uLift}).map F)).hom := by
+  intro C D F
+  dsimp only [asSmall.prelax, PrelaxFunctor.mkOfHomFunctors,
+    PrelaxFunctorStruct.mkOfHomPrefunctors, asSmall.mapFunctor, Functor.toPrefunctor]
+  apply Cat.Hom₂.ext
+  ext X
+  set_option backward.isDefEq.respectTransparency false in
+    simp only [asSmallFunctor, AsSmall.down, AsSmall.up, of_α, Hom.comp_toFunctor, Hom.id_toFunctor, asSmall.map₂,
+      leftUnitor_hom_toNatTrans, NatTrans.toCatHom₂_toNatTrans, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+      Functor.leftUnitor_hom_app, asSmall.mapCompIso, asSmall.prelax, PrelaxFunctor.mkOfHomFunctors, asSmall.mapFunctor,
+      Functor.toPrefunctor, PrelaxFunctorStruct.mkOfHomPrefunctors, eqToIso_refl, Iso.refl_hom, asSmall.mapIdIso, id_whiskerRight,
+      Category.id_comp]
+    rfl
 /- Proof strategy: evaluate on an `AsSmall` object and use identity laws for ordinary functor
 composition. -/
 
@@ -134,7 +193,19 @@ private theorem asSmall.map₂.rightUnitor :
       (asSmall.prelax.{uLift}).map₂ (ρ_ F).hom =
         (asSmall.mapCompIso.{uLift} F (𝟙 D)).hom ≫
           (asSmall.prelax.{uLift}).map F ◁ (asSmall.mapIdIso.{uLift} D).hom ≫
-          (ρ_ ((asSmall.prelax.{uLift}).map F)).hom := sorry
+          (ρ_ ((asSmall.prelax.{uLift}).map F)).hom := by
+  intro C D F
+  dsimp only [asSmall.prelax, PrelaxFunctor.mkOfHomFunctors,
+    PrelaxFunctorStruct.mkOfHomPrefunctors, asSmall.mapFunctor, Functor.toPrefunctor]
+  apply Cat.Hom₂.ext
+  ext X
+  set_option backward.isDefEq.respectTransparency false in
+    simp only [asSmallFunctor, AsSmall.down, AsSmall.up, of_α, Hom.comp_toFunctor, Hom.id_toFunctor, asSmall.map₂,
+      rightUnitor_hom_toNatTrans, NatTrans.toCatHom₂_toNatTrans, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+      Functor.rightUnitor_hom_app, asSmall.mapCompIso, asSmall.prelax, PrelaxFunctor.mkOfHomFunctors, asSmall.mapFunctor,
+      Functor.toPrefunctor, PrelaxFunctorStruct.mkOfHomPrefunctors, eqToIso_refl, Iso.refl_hom, asSmall.mapIdIso, whiskerLeft_id,
+      Category.id_comp]
+    rfl
 /- Proof strategy: evaluate on an `AsSmall` object and use identity laws for ordinary functor
 composition. -/
 
@@ -157,36 +228,42 @@ def asSmall.pseudofunctor :
 /-- The object action of pseudofunctorial `AsSmall` resizing. -/
 @[simp]
 theorem asSmall.pseudofunctor.obj (C : Cat.{v₀, u₀}) :
-    asSmall.pseudofunctor.{uLift}.obj C = (asSmallFunctor.{uLift}).obj C := sorry
+    asSmall.pseudofunctor.{uLift}.obj C = (asSmallFunctor.{uLift}).obj C := by
+  rfl
 
 /-- The `1`-morphism action of pseudofunctorial `AsSmall` resizing. -/
 @[simp]
 theorem asSmall.pseudofunctor.map {C D : Cat.{v₀, u₀}} (F : C ⟶ D) :
-    asSmall.pseudofunctor.{uLift}.map F = (asSmallFunctor.{uLift}).map F := sorry
+    asSmall.pseudofunctor.{uLift}.map F = (asSmallFunctor.{uLift}).map F := by
+  rfl
 
 /-- The `2`-morphism action of pseudofunctorial `AsSmall` resizing. -/
 @[simp]
 theorem asSmall.pseudofunctor.map₂ {C D : Cat.{v₀, u₀}}
     {F G : C ⟶ D} (η : F ⟶ G) :
-    asSmall.pseudofunctor.{uLift}.map₂ η = asSmall.map₂.{uLift} η := sorry
+    asSmall.pseudofunctor.{uLift}.map₂ η = asSmall.map₂.{uLift} η := by
+  rfl
 
 /-- The hom-category action of pseudofunctorial `AsSmall` resizing. -/
 @[simp]
 theorem asSmall.pseudofunctor.mapFunctor (C D : Cat.{v₀, u₀}) :
-    asSmall.pseudofunctor.{uLift}.mapFunctor C D = asSmall.mapFunctor.{uLift} C D := sorry
+    asSmall.pseudofunctor.{uLift}.mapFunctor C D = asSmall.mapFunctor.{uLift} C D := by
+  rfl
 
 /-- The identity comparison of pseudofunctorial `AsSmall` resizing. -/
 @[simp]
 theorem asSmall.pseudofunctor.mapId (C : Cat.{v₀, u₀}) :
     asSmall.pseudofunctor.{uLift}.mapId C =
-      eqToIso ((asSmallFunctor.{uLift}).map_id C) := sorry
+      eqToIso ((asSmallFunctor.{uLift}).map_id C) := by
+  rfl
 
 /-- The composition comparison of pseudofunctorial `AsSmall` resizing. -/
 @[simp]
 theorem asSmall.pseudofunctor.mapComp {C D E : Cat.{v₀, u₀}}
     (F : C ⟶ D) (G : D ⟶ E) :
     asSmall.pseudofunctor.{uLift}.mapComp F G =
-      eqToIso ((asSmallFunctor.{uLift}).map_comp F G) := sorry
+      eqToIso ((asSmallFunctor.{uLift}).map_comp F G) := by
+  rfl
 
 end AsSmallImplementation
 
@@ -208,28 +285,32 @@ def asSmall (F : J ⥤ᵖ Cat.{vValue, uValue}) :
 @[simp]
 theorem asSmall.obj (F : J ⥤ᵖ Cat.{vValue, uValue}) (a : J) :
     (asSmall.{uResize} F).obj a =
-      (Cat.asSmallFunctor.{uResize}).obj (F.obj a) := sorry
+      (Cat.asSmallFunctor.{uResize}).obj (F.obj a) := by
+  rfl
 
 /-- The `1`-morphism action of valuewise `AsSmall` resizing. -/
 @[simp]
 theorem asSmall.map (F : J ⥤ᵖ Cat.{vValue, uValue})
     {a b : J} (f : a ⟶ b) :
     (asSmall.{uResize} F).map f =
-      (Cat.asSmallFunctor.{uResize}).map (F.map f) := sorry
+      (Cat.asSmallFunctor.{uResize}).map (F.map f) := by
+  rfl
 
 /-- The `2`-morphism action of valuewise `AsSmall` resizing. -/
 @[simp]
 theorem asSmall.map₂ (F : J ⥤ᵖ Cat.{vValue, uValue})
     {a b : J} {f g : a ⟶ b} (η : f ⟶ g) :
     (asSmall.{uResize} F).map₂ η =
-      Cat.asSmall.map₂.{uResize} (F.map₂ η) := sorry
+      Cat.asSmall.map₂.{uResize} (F.map₂ η) := by
+  rfl
 
 /-- The hom-category action of valuewise `AsSmall` resizing. -/
 @[simp]
 theorem asSmall.mapFunctor (F : J ⥤ᵖ Cat.{vValue, uValue}) (a b : J) :
     (asSmall.{uResize} F).mapFunctor a b =
       F.mapFunctor a b ⋙
-        Cat.asSmall.mapFunctor.{uResize} (F.obj a) (F.obj b) := sorry
+        Cat.asSmall.mapFunctor.{uResize} (F.obj a) (F.obj b) := by
+  rfl
 
 end Pseudofunctor
 

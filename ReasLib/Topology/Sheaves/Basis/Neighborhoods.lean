@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Filtered.Final
@@ -51,14 +45,46 @@ public noncomputable def basisOpenNhdsInclusionIso (B : Set (Opens X)) (x : X) :
       (basisOpenNhdsToOpenNhds B x).op ⋙ (OpenNhds.inclusion x).op :=
   NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ Subsingleton.elim _ _)
 
-/-- Basis neighborhoods containing `x` are final among all neighborhoods of `x` when `B` is a
-topological basis. -/
-theorem basisOpenNhdsToOpenNhds_final {B : Set (Opens X)}
-    (hB : Opens.IsBasis B) (x : X) :
-    Functor.Final (basisOpenNhdsToOpenNhds B x).op := sorry
-
 /-- The opposite of the category of basis neighborhoods of `x` is filtered when `B` is a
 topological basis. -/
 theorem basisOpenNhds_isFiltered {B : Set (Opens X)}
     (hB : Opens.IsBasis B) (x : X) :
-    IsFiltered ((BasisOpenNhds B x)ᵒᵖ) := sorry
+    IsFiltered ((BasisOpenNhds B x)ᵒᵖ) := by
+  haveI : IsCofiltered (BasisOpenNhds B x) := by
+    refine
+      { nonempty := ?_
+        cone_objs := ?_
+        cone_maps := ?_ }
+    · intro U V
+      obtain ⟨_, ⟨W, hWB, rfl⟩, hxW, hW⟩ :=
+        hB.exists_subset_of_mem_open
+          (show x ∈ (U.obj.obj ⊓ V.obj.obj : Opens X) from ⟨U.property, V.property⟩)
+          (U.obj.obj ⊓ V.obj.obj).isOpen
+      exact ⟨⟨⟨W, hWB⟩, hxW⟩,
+        ⟨⟨homOfLE (le_trans hW inf_le_left)⟩⟩,
+        ⟨⟨homOfLE (le_trans hW inf_le_right)⟩⟩, trivial⟩
+    · intro U V f g
+      refine ⟨U, 𝟙 U, ?_⟩
+      apply ObjectProperty.hom_ext
+      apply ObjectProperty.hom_ext
+      exact Subsingleton.elim _ _
+    · obtain ⟨_, ⟨V, hVB, rfl⟩, hxV, _⟩ :=
+        hB.exists_subset_of_mem_open (show x ∈ (⊤ : Opens X) from trivial) isOpen_univ
+      exact ⟨⟨⟨V, hVB⟩, hxV⟩⟩
+  infer_instance
+
+/-- Basis neighborhoods containing `x` are final among all neighborhoods of `x` when `B` is a
+topological basis. -/
+theorem basisOpenNhdsToOpenNhds_final {B : Set (Opens X)}
+    (hB : Opens.IsBasis B) (x : X) :
+    Functor.Final (basisOpenNhdsToOpenNhds B x).op := by
+  letI := basisOpenNhds_isFiltered hB x
+  apply Functor.final_of_exists_of_isFiltered
+  · intro U
+    obtain ⟨_, ⟨V, hVB, rfl⟩, hxV, hVU⟩ :=
+      hB.exists_subset_of_mem_open U.unop.property U.unop.val.isOpen
+    exact ⟨op ⟨⟨V, hVB⟩, hxV⟩, ⟨(show
+      (basisOpenNhdsToOpenNhds B x).obj ⟨⟨V, hVB⟩, hxV⟩ ⟶ U.unop from
+        homOfLE hVU).op⟩⟩
+  · intro U V f g
+    exact ⟨V, 𝟙 V, Subsingleton.elim _ _⟩

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf
@@ -36,23 +30,26 @@ open scoped CategoryTheory.DerivedCategory.DerivedTensor
 
 noncomputable section
 
-universe u v
+universe u v z
 
 namespace AlgebraicGeometry.Scheme
 
-/-- Sheaves of `Λ`-modules on the small pro-étale site of `X`. -/
+/-- Sheaves of `Λ`-modules on the small pro-étale site of `X`.
+The module universe `max v z` is independent of the coefficient universe `v`; for
+`X : Scheme.{0}` and a small coefficient ring one may take `z = 1`. -/
 abbrev ProetaleModuleSheaf (X : Scheme.{u}) (Λ : Type v) [CommRing Λ]
-    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{v} Λ)] :=
-  Sheaf (ProEt.topology X) (ModuleCat.{v} Λ)
+    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{max v z} Λ)] :=
+  Sheaf (ProEt.topology X) (ModuleCat.{max v z} Λ)
 
 /-- `ProetaleModuleSheaf` is the category of sheaves of `Λ`-modules on `X_proétale`. -/
 theorem proetaleModuleSheaf_eq (X : Scheme.{u}) (Λ : Type v) [CommRing Λ]
-    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{v} Λ)] :
-    ProetaleModuleSheaf X Λ = Sheaf (ProEt.topology X) (ModuleCat.{v} Λ) := sorry
+    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{max v z} Λ)] :
+    ProetaleModuleSheaf X Λ = Sheaf (ProEt.topology X) (ModuleCat.{max v z} Λ) := sorry
 
-/-- The unbounded derived category of sheaves of `Λ`-modules on the small pro-étale site of `X`. -/
+/-- The unbounded derived category of sheaves of `Λ`-modules on the small pro-étale site of `X`,
+with the same independent module universe as `ProetaleModuleSheaf`. -/
 abbrev ProetaleDerived (X : Scheme.{u}) (Λ : Type v) [CommRing Λ]
-    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{v} Λ)]
+    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{max v z} Λ)]
     [Abelian (ProetaleModuleSheaf X Λ)]
     [HasDerivedCategory (ProetaleModuleSheaf X Λ)] :=
   DerivedCategory (ProetaleModuleSheaf X Λ)
@@ -60,12 +57,17 @@ abbrev ProetaleDerived (X : Scheme.{u}) (Λ : Type v) [CommRing Λ]
 /-- The ambient derived-category owner for `ProetaleDerived` is the canonical derived category of
 sheaves of `Λ`-modules on the small pro-étale site. -/
 theorem proetaleDerived_def (X : Scheme.{u}) (Λ : Type v) [CommRing Λ]
-    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{v} Λ)]
+    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{max v z} Λ)]
     [Abelian (ProetaleModuleSheaf X Λ)]
     [HasDerivedCategory (ProetaleModuleSheaf X Λ)] :
     ProetaleDerived X Λ = DerivedCategory (ProetaleModuleSheaf X Λ) := sorry
 
 namespace ProetaleDerived
+
+-- Use the abelian preadditive structure in derived tensor expressions.
+attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory
+attribute [-instance] Preadditive.fullSubcategory
+
 
 /-- The constant sheaf of commutative rings with value `Λ` on `X_proétale`. -/
 abbrev constantCoefficientRing (X : Scheme.{u}) (Λ : Type v) [CommRing Λ]
@@ -100,48 +102,44 @@ theorem constantCoefficientRing_ringSheafIso_hom_eq
 /-- The canonical view of a pro-étale `Λ`-module sheaf as a module over the constant ring sheaf
 of `Λ`, transported to the commutative-ring presentation used by ringed-site derived completeness. -/
 def toConstantModuleFunctor (X : Scheme.{u}) (Λ : Type v) [CommRing Λ]
-    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{v} Λ)]
+    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{max v z} Λ)]
     [HasWeakSheafify (ProEt.topology X) CommRingCat.{v}]
     [HasWeakSheafify (ProEt.topology X) RingCat.{v}]
-    [HasWeakSheafify (ProEt.topology X) AddCommGrpCat.{v}]
+    [HasWeakSheafify (ProEt.topology X) AddCommGrpCat.{max v z}]
     [(ProEt.topology X).WEqualsLocallyBijective RingCat.{v}]
-    [(ProEt.topology X).WEqualsLocallyBijective AddCommGrpCat.{v}]
+    [(ProEt.topology X).WEqualsLocallyBijective AddCommGrpCat.{max v z}]
     [(ProEt.topology X).HasSheafCompose (forget₂ CommRingCat.{v} RingCat.{v})]
     [(ProEt.topology X).HasSheafCompose (forget₂ RingCat.{v} AddCommGrpCat.{v})]
     [(ProEt.topology X).PreservesSheafification (forget₂ CommRingCat.{v} RingCat.{v})] :
     ProetaleModuleSheaf X Λ ⥤
-      RingedSite.ModuleCat
+      RingedSite.ModuleCat.{max v z}
         (RingedSite.ofCommRingSheaf (ProEt.topology X) (constantCoefficientRing X Λ)) :=
-  ConstantModule.sheafFunctor ⋙
+  ConstantModule.sheafFunctor.{u + 1, u, v, z} ⋙
     SheafOfModules.restrictScalars (constantCoefficientRing_ringSheafIso X Λ).hom
 
 /-- On objects, `toConstantModuleFunctor` is the constant-module sheaf view followed by restriction
 of scalars along `constantCoefficientRing_ringSheafIso`. -/
 theorem toConstantModuleFunctor_obj (X : Scheme.{u}) (Λ : Type v) [CommRing Λ]
-    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{v} Λ)]
+    [HasWeakSheafify (ProEt.topology X) (ModuleCat.{max v z} Λ)]
     [HasWeakSheafify (ProEt.topology X) CommRingCat.{v}]
     [HasWeakSheafify (ProEt.topology X) RingCat.{v}]
-    [HasWeakSheafify (ProEt.topology X) AddCommGrpCat.{v}]
+    [HasWeakSheafify (ProEt.topology X) AddCommGrpCat.{max v z}]
     [(ProEt.topology X).WEqualsLocallyBijective RingCat.{v}]
-    [(ProEt.topology X).WEqualsLocallyBijective AddCommGrpCat.{v}]
+    [(ProEt.topology X).WEqualsLocallyBijective AddCommGrpCat.{max v z}]
     [(ProEt.topology X).HasSheafCompose (forget₂ CommRingCat.{v} RingCat.{v})]
     [(ProEt.topology X).HasSheafCompose (forget₂ RingCat.{v} AddCommGrpCat.{v})]
     [(ProEt.topology X).PreservesSheafification (forget₂ CommRingCat.{v} RingCat.{v})]
     (F : ProetaleModuleSheaf X Λ) :
     (toConstantModuleFunctor X Λ).obj F =
       (SheafOfModules.restrictScalars (constantCoefficientRing_ringSheafIso X Λ).hom).obj
-        F.toConstantModuleSheaf := sorry
+        (toConstantModuleSheaf.{u + 1, u, v, z} F) := rfl
+
+section SameUniverseTensorReduction
 
 variable {X : Scheme.{u}} {Λ : Type v} [CommRing Λ]
 variable [HasWeakSheafify (ProEt.topology X) (ModuleCat.{v} Λ)]
 variable [Abelian (Sheaf (ProEt.topology X) (ModuleCat.{v} Λ))]
 variable [HasDerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{v} Λ))]
-
--- Local declaration justification (instance diamond): `Sheaf` is a `FullSubcategory`,
--- so `HasZeroMorphisms`/`Preadditive` are synthesized from that embedding, while
--- derived tensor and `mapDerivedCategory` are typed using `Abelian.toPreadditive`.
-attribute [-instance] ObjectProperty.instHasZeroMorphismsFullSubcategory
-attribute [-instance] Preadditive.fullSubcategory
 
 section TensorReduction
 
@@ -167,20 +165,33 @@ theorem reduction_eq (I : Ideal Λ) (K : ProetaleDerived X Λ) :
 
 end TensorReduction
 
+end SameUniverseTensorReduction
+
+variable {X : Scheme.{u}} {Λ : Type v} [CommRing Λ]
+variable [HasWeakSheafify (ProEt.topology X) (ModuleCat.{max v z} Λ)]
+variable [Abelian (Sheaf (ProEt.topology X) (ModuleCat.{max v z} Λ))]
+variable [HasDerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{max v z} Λ))]
+
+-- Local declaration justification (instance diamond): `Sheaf` is a `FullSubcategory`,
+-- so `HasZeroMorphisms`/`Preadditive` are synthesized from that embedding, while
+-- derived tensor and `mapDerivedCategory` are typed using `Abelian.toPreadditive`.
+
+
+
 variable [HasWeakSheafify (ProEt.topology X) CommRingCat.{v}]
 variable [HasWeakSheafify (ProEt.topology X) RingCat.{v}]
-variable [HasWeakSheafify (ProEt.topology X) AddCommGrpCat.{v}]
+variable [HasWeakSheafify (ProEt.topology X) AddCommGrpCat.{max v z}]
 variable [(ProEt.topology X).WEqualsLocallyBijective RingCat.{v}]
-variable [(ProEt.topology X).WEqualsLocallyBijective AddCommGrpCat.{v}]
+variable [(ProEt.topology X).WEqualsLocallyBijective AddCommGrpCat.{max v z}]
 variable [(ProEt.topology X).HasSheafCompose (forget₂ CommRingCat.{v} RingCat.{v})]
 variable [(ProEt.topology X).HasSheafCompose (forget₂ RingCat.{v} AddCommGrpCat.{v})]
 variable [(ProEt.topology X).PreservesSheafification (forget₂ CommRingCat.{v} RingCat.{v})]
-variable [UnivLE.{u + 1, v}]
+variable [UnivLE.{u + 1, max v z}]
 
 /-- The standard derived-category structure on modules over the constant ring sheaf of `Λ`. -/
 @[reducible] noncomputable def hasDerivedCategory_constantCoefficient :
     HasDerivedCategory
-      (RingedSite.ModuleCat
+      (RingedSite.ModuleCat.{max v z}
         (RingedSite.ofCommRingSheaf (ProEt.topology X) (constantCoefficientRing X Λ))) :=
   RingedSite.Hom.moduleCat_hasDerivedCategory
     (RingedSite.ofCommRingSheaf (ProEt.topology X) (constantCoefficientRing X Λ))
@@ -199,11 +210,11 @@ theorem toConstantModuleFunctor_preservesFiniteColimits :
 
 /-- The derived constant-ringed-site image of an object of `D(X_proétale, Λ)`. -/
 def toConstantModuleDerived (K : ProetaleDerived X Λ) :
-    RingedSite.Hom.ModuleDerived
+    RingedSite.Hom.ModuleDerived.{max v z}
       (RingedSite.ofCommRingSheaf (ProEt.topology X) (constantCoefficientRing X Λ)) :=
   (@Functor.mapDerivedCategory
     (ProetaleModuleSheaf X Λ) _ _ _
-    (RingedSite.ModuleCat
+    (RingedSite.ModuleCat.{max v z}
       (RingedSite.ofCommRingSheaf (ProEt.topology X) (constantCoefficientRing X Λ)))
     _ _ (hasDerivedCategory_constantCoefficient (X := X) (Λ := Λ))
     (toConstantModuleFunctor X Λ)
@@ -217,13 +228,13 @@ theorem toConstantModuleDerived_eq (K : ProetaleDerived X Λ) :
     toConstantModuleDerived K =
       (@Functor.mapDerivedCategory
         (ProetaleModuleSheaf X Λ) _ _ _
-        (RingedSite.ModuleCat
+        (RingedSite.ModuleCat.{max v z}
           (RingedSite.ofCommRingSheaf (ProEt.topology X) (constantCoefficientRing X Λ)))
         _ _ (hasDerivedCategory_constantCoefficient (X := X) (Λ := Λ))
         (toConstantModuleFunctor X Λ)
         toConstantModuleFunctor_additive
         toConstantModuleFunctor_preservesFiniteLimits
-        toConstantModuleFunctor_preservesFiniteColimits).obj K := sorry
+        toConstantModuleFunctor_preservesFiniteColimits).obj K := rfl
 
 /-- The sheafification map from the constant `Λ`-presheaf to `constantCoefficientRing`. -/
 abbrev constantCoefficientToSheafify :

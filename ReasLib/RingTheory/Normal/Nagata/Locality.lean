@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Localization.Basic
@@ -31,7 +25,7 @@ isomorphisms. -/
 @[instance]
 theorem isClosedUnderIsomorphisms :
     CategoryTheory.ObjectProperty.IsClosedUnderIsomorphisms
-      (fun A : CommRingCat.{u} ↦ UniversallyJapaneseRing.{u, u} A) := sorry
+      (fun A : CommRingCat.{u} ↦ UniversallyJapaneseRing A) := sorry
 
 /-- A finite principal-open cover by universally Japanese localizations makes
 the base ring universally Japanese. -/
@@ -45,7 +39,7 @@ theorem of_localizationAway {R : Type u} [CommRing R]
 @[instance]
 theorem ringPropertyIsLocal :
     RingPropertyIsLocal
-      (fun A : CommRingCat.{u} ↦ UniversallyJapaneseRing.{u, u} A) := sorry
+      (fun A : CommRingCat.{u} ↦ UniversallyJapaneseRing A) := sorry
 
 end UniversallyJapaneseRing
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -69,7 +63,7 @@ absolute product of the underlying schemes. -/
 def forallAffinePullbackClosedImmersion {S : Scheme.{u}} (X : AlgebraicSpace S) : Prop :=
   ∀ (U V : Over S) [IsAffine U.left] [IsAffine V.left]
     (f : ofOver U ⟶ X) (g : ofOver V ⟶ X),
-    IsClosedImmersion (schemePullback.toProd f g)
+    AlgebraicGeometry.IsClosedImmersion (schemePullback.toProd f g)
 
 /-- `forallAffinePullbackClosedImmersion X` means that affine tests `U ⟶ X` and `V ⟶ X` have
 comparison morphism `U ×_X V ⟶ U × V` a closed immersion. -/
@@ -77,7 +71,7 @@ theorem forallAffinePullbackClosedImmersion_iff {S : Scheme.{u}} (X : AlgebraicS
     forallAffinePullbackClosedImmersion X ↔
       ∀ (U V : Over S) [IsAffine U.left] [IsAffine V.left]
         (f : ofOver U ⟶ X) (g : ofOver V ⟶ X),
-        IsClosedImmersion (schemePullback.toProd f g) :=
+        AlgebraicGeometry.IsClosedImmersion (schemePullback.toProd f g) :=
   Iff.rfl
 
 namespace forallAffinePullbackClosedImmersion
@@ -87,7 +81,7 @@ namespace forallAffinePullbackClosedImmersion
 theorem of {S : Scheme.{u}} {X : AlgebraicSpace S}
     (h : ∀ (U V : Over S) [IsAffine U.left] [IsAffine V.left]
       (f : ofOver U ⟶ X) (g : ofOver V ⟶ X),
-      IsClosedImmersion (schemePullback.toProd f g)) :
+      AlgebraicGeometry.IsClosedImmersion (schemePullback.toProd f g)) :
     forallAffinePullbackClosedImmersion X :=
   h
 
@@ -96,7 +90,7 @@ product to the absolute product is a closed immersion. -/
 theorem apply {S : Scheme.{u}} {X : AlgebraicSpace S} (h : forallAffinePullbackClosedImmersion X)
     {U V : Over S} [IsAffine U.left] [IsAffine V.left]
     (f : ofOver U ⟶ X) (g : ofOver V ⟶ X) :
-    IsClosedImmersion (schemePullback.toProd f g) :=
+    AlgebraicGeometry.IsClosedImmersion (schemePullback.toProd f g) :=
   h U V f g
 
 end forallAffinePullbackClosedImmersion

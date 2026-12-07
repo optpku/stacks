@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous.Additive
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Complex.StrictlyPerfect
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Localization
 import Mathlib.Tactic.CrossRefAttribute
@@ -91,26 +86,26 @@ theorem isRepresentedOn_iff
           ((localizedRestrictionDerived.{w} X U).map α)
           ((localizedRestriction.{w} X U).mapDerivedCategoryFactors.app E).hom
           ((localizedRestriction.{w} X U).mapDerivedCategoryFactors.app F).hom
-          (DerivedCategory.Q.map β) := sorry
+          (DerivedCategory.Q.map β) := Iff.rfl
 
 /-- Unfolding `IsLocallyRepresentedAt` gives its cover-wise representation criterion. -/
 theorem isLocallyRepresentedAt_iff
     (E F : _root_.CochainComplex (ModuleCat.{w} X) ℤ)
     (α : DerivedCategory.Q.obj E ⟶ DerivedCategory.Q.obj F) (U : X.carrier) :
     IsLocallyRepresentedAt E F α U ↔
-      ∃ T : X.siteTopology.Cover U, ∀ I : T.Arrow, IsRepresentedOn E F α I.Y := sorry
+      ∃ T : X.siteTopology.Cover U, ∀ I : T.Arrow, IsRepresentedOn E F α I.Y := Iff.rfl
 
 /-- Unfolding `IsNullHomotopicOn` gives the localized null-homotopy criterion. -/
 theorem isNullHomotopicOn_iff
     {E F : _root_.CochainComplex (ModuleCat.{w} X) ℤ} (α : E ⟶ F) (U : X.carrier) :
     IsNullHomotopicOn α U ↔
-      Nonempty (Homotopy ((localizedRestrictionComplex.{w} X U).map α) 0) := sorry
+      Nonempty (Homotopy ((localizedRestrictionComplex.{w} X U).map α) 0) := Iff.rfl
 
 /-- Unfolding `IsLocallyNullHomotopicAt` gives its cover-wise null-homotopy criterion. -/
 theorem isLocallyNullHomotopicAt_iff
     {E F : _root_.CochainComplex (ModuleCat.{w} X) ℤ} (α : E ⟶ F) (U : X.carrier) :
     IsLocallyNullHomotopicAt α U ↔
-      ∃ T : X.siteTopology.Cover U, ∀ I : T.Arrow, IsNullHomotopicOn α I.Y := sorry
+      ∃ T : X.siteTopology.Cover U, ∀ I : T.Arrow, IsNullHomotopicOn α I.Y := Iff.rfl
 
 namespace IsStrictlyPerfect
 
@@ -141,3 +136,140 @@ theorem locallyNullHomotopicAt
 end IsStrictlyPerfect
 
 end RingedSite.CochainComplex
+
+
+namespace SheafOfModules.CochainComplex
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+variable {R : Sheaf J RingCat.{w}}
+
+/-- Restriction of complexes of actual module sheaves to the slice site, with the coefficient
+and section universes unchanged. This uses only the ordinary restriction functor, and requires
+neither a derived-category model nor a universe bound on the site. -/
+abbrev restrictionToOver (R : Sheaf J RingCat.{w}) (U : C) :
+    _root_.CochainComplex (SheafOfModules.{w} R) ℤ ⥤
+      _root_.CochainComplex (SheafOfModules.{w} (R.over U)) ℤ :=
+  letI : (overFunctor.{w} R U).Additive :=
+    inferInstanceAs (SheafOfModules.pushforward.{w}
+      (F := Over.forget U) (𝟙 (R.over U))).Additive
+  (overFunctor R U).mapHomologicalComplex (up ℤ)
+
+/-- The canonical complex restriction is additive. -/
+theorem restrictionToOver_additive (R : Sheaf J RingCat.{w}) (U : C) :
+    (restrictionToOver R U).Additive := by
+  letI : (overFunctor.{w} R U).Additive :=
+    inferInstanceAs (SheafOfModules.pushforward.{w}
+      (F := Over.forget U) (𝟙 (R.over U))).Additive
+  change ((overFunctor R U).mapHomologicalComplex (up ℤ)).Additive
+  infer_instance
+
+/-- Slice restriction acts on the terms of a complex by ordinary module restriction. -/
+@[simp]
+theorem restrictionToOver_obj_X (R : Sheaf J RingCat.{w}) (U : C)
+    (E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ) (i : ℤ) :
+    ((restrictionToOver R U).obj E).X i = (E.X i).over U := rfl
+
+/-- The differential of the restricted complex is the restricted differential. -/
+@[simp]
+theorem restrictionToOver_obj_d (R : Sheaf J RingCat.{w}) (U : C)
+    (E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ) (i j : ℤ) :
+    ((restrictionToOver R U).obj E).d i j = (E.d i j).over U := rfl
+
+/-- Slice restriction acts on a chain map component by component. -/
+@[simp]
+theorem restrictionToOver_map_f (R : Sheaf J RingCat.{w}) (U : C)
+    {E F : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
+    (α : E ⟶ F) (i : ℤ) :
+    ((restrictionToOver R U).map α).f i = (α.f i).over U := rfl
+
+/-- Restriction of complexes along an arrow between slice bases. -/
+abbrev restrictionToOverMap (R : Sheaf J RingCat.{w}) {U V : C} (f : V ⟶ U) :
+    _root_.CochainComplex (SheafOfModules.{w} (R.over U)) ℤ ⥤
+      _root_.CochainComplex (SheafOfModules.{w} (R.over V)) ℤ :=
+  letI : (overMap.{w} R f).Additive := by
+    dsimp only [overMap]
+    infer_instance
+  (overMap R f).mapHomologicalComplex (up ℤ)
+
+/-- The canonical restriction along a slice arrow is additive. -/
+theorem restrictionToOverMap_additive (R : Sheaf J RingCat.{w})
+    {U V : C} (f : V ⟶ U) : (restrictionToOverMap R f).Additive := by
+  letI : (overMap.{w} R f).Additive := by dsimp only [overMap]; infer_instance
+  change ((overMap R f).mapHomologicalComplex (up ℤ)).Additive
+  infer_instance
+
+/-- A slice-arrow restriction of an ambient complex is its direct slice restriction. -/
+@[simp]
+theorem restrictionToOverMap_obj_restrictionToOver (R : Sheaf J RingCat.{w})
+    {U V : C} (f : V ⟶ U) (E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ) :
+    (restrictionToOverMap R f).obj ((restrictionToOver R U).obj E) =
+      (restrictionToOver R V).obj E := rfl
+
+set_option maxHeartbeats 800000 in
+set_option backward.isDefEq.respectTransparency false in
+/-- A slice-arrow restriction of an ambient chain map is its direct slice restriction. -/
+@[simp]
+theorem restrictionToOverMap_map_restrictionToOver (R : Sheaf J RingCat.{w})
+    {U V : C} (f : V ⟶ U) {E F : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
+    (α : E ⟶ F) :
+    (restrictionToOverMap R f).map ((restrictionToOver R U).map α) =
+      (restrictionToOver R V).map α := rfl
+
+/-- The underlying module restriction preserves finite limits by pointwise evaluation.
+This proof does not use the older bundled ringed-site exactness certificates. -/
+theorem moduleRestriction_preservesFiniteLimits (R : Sheaf J RingCat.{w}) (U : C) :
+    CategoryTheory.Limits.PreservesFiniteLimits (overFunctor.{w} R U) := by
+  constructor
+  intro D _ _
+  constructor
+  intro F
+  constructor
+  intro c hc
+  refine ⟨?_⟩
+  apply CategoryTheory.Limits.isLimitOfReflects (SheafOfModules.forget (R.over U))
+  apply PresheafOfModules.evaluationJointlyReflectsLimits
+  intro W
+  change CategoryTheory.Limits.IsLimit
+    ((SheafOfModules.evaluation R (Opposite.op W.unop.left)).mapCone c)
+  exact CategoryTheory.Limits.isLimitOfPreserves _ hc
+
+set_option maxHeartbeats 2000000 in
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Sequential slice restrictions of a map between ambient module restrictions agree with
+direct restriction: associativity of slice arrows identifies the two evaluated components. -/
+theorem overMap_comp_on_restrictions (R : Sheaf J RingCat.{w})
+    {U V W : C} (f : V ⟶ U) (g : W ⟶ V)
+    {M N : SheafOfModules.{w} R} (α : M.over U ⟶ N.over U) :
+    (overMap R g).map ((overMap R f).map α) = (overMap R (g ≫ f)).map α := by
+  apply SheafOfModules.hom_ext
+  ext Z x
+  change α.val.app (Opposite.op (Over.mk ((Z.unop.hom ≫ g) ≫ f))) x =
+    α.val.app (Opposite.op (Over.mk (Z.unop.hom ≫ (g ≫ f)))) x
+  let ψ : (Z.unop.left ⟶ U) → N.val.obj (Opposite.op Z.unop.left) :=
+    fun k ↦ α.val.app (Opposite.op (Over.mk k)) x
+  exact congrArg ψ (Category.assoc Z.unop.hom g f)
+
+/-- A chain map of actual module sheaves is null-homotopic after slice restriction. The same
+interface applies to a ring sheaf already living on a slice site. -/
+def IsNullHomotopicOn
+    {E F : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
+    (α : E ⟶ F) (U : C) : Prop :=
+  Nonempty (Homotopy ((restrictionToOver R U).map α) 0)
+
+/-- Cover-wise local null-homotopy in the original coefficient universe. Cover indices belong
+to the site's universe and impose no size requirement on module sections. -/
+def IsLocallyNullHomotopicAt
+    {E F : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
+    (α : E ⟶ F) (U : C) : Prop :=
+  ∃ T : J.Cover U, ∀ I : T.Arrow, IsNullHomotopicOn α I.Y
+
+/-- The actual-sheaf local null-homotopy predicate exposes its covering and homotopies. -/
+theorem isLocallyNullHomotopicAt_iff
+    {E F : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
+    (α : E ⟶ F) (U : C) :
+    IsLocallyNullHomotopicAt α U ↔
+      ∃ T : J.Cover U, ∀ I : T.Arrow,
+        Nonempty (Homotopy ((restrictionToOver R I.Y).map α) 0) := Iff.rfl
+
+end SheafOfModules.CochainComplex

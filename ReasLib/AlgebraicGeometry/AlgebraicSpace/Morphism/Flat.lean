@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FunctorOfPoints
@@ -42,7 +36,12 @@ theorem flat_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
         (b : yoneda.obj V ⟶ Y.functorOfPoints) (h : U ⟶ V),
         (over (@AlgebraicGeometry.Etale)).presheaf a →
           (over (@AlgebraicGeometry.Etale)).presheaf b →
-            a ≫ f = yoneda.map h ≫ b → AlgebraicGeometry.Flat h.left := sorry
+            a ≫ f = yoneda.map h ≫ b → AlgebraicGeometry.Flat h.left := by
+  constructor
+  · intro hf
+    exact hf.of_etale
+  · intro hf
+    exact ⟨hf⟩
 
 namespace Flat
 
@@ -53,7 +52,33 @@ theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) [Flat f]
     (b : yoneda.obj V ⟶ Y.functorOfPoints) (h : U ⟶ V)
     (ha : (over (@AlgebraicGeometry.Etale)).presheaf a)
     (hb : (over (@AlgebraicGeometry.Etale)).presheaf b)
-    (w : a ≫ f = yoneda.map h ≫ b) : AlgebraicGeometry.Flat h.left := sorry
+    (w : a ≫ f = yoneda.map h ≫ b) : AlgebraicGeometry.Flat h.left :=
+  Flat.of_etale a b h ha hb w
+
+/-- The specified map on global sections of affine étale charts is flat. -/
+theorem appTop {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) [Flat f]
+    {U V : Over S} [IsAffine U.left] [IsAffine V.left]
+    (a : yoneda.obj U ⟶ X.functorOfPoints)
+    (b : yoneda.obj V ⟶ Y.functorOfPoints) (h : U ⟶ V)
+    (ha : (over (@AlgebraicGeometry.Etale)).presheaf a)
+    (hb : (over (@AlgebraicGeometry.Etale)).presheaf b)
+    (w : a ≫ f = yoneda.map h ≫ b) : h.left.appTop.hom.Flat := by
+  letI := Flat.spec f a b h ha hb w
+  exact h.left.flat_appTop
+
+/-- Module flatness uses the algebra structure from the specified chart ring map,
+not an independently inferred algebra structure. -/
+theorem moduleFlat_appTop {S : Scheme.{u}} {X Y : AlgebraicSpace S}
+    (f : X ⟶ Y) [Flat f]
+    {U V : Over S} [IsAffine U.left] [IsAffine V.left]
+    (a : yoneda.obj U ⟶ X.functorOfPoints)
+    (b : yoneda.obj V ⟶ Y.functorOfPoints) (h : U ⟶ V)
+    (ha : (over (@AlgebraicGeometry.Etale)).presheaf a)
+    (hb : (over (@AlgebraicGeometry.Etale)).presheaf b)
+    (w : a ≫ f = yoneda.map h ≫ b) :
+    letI := h.left.appTop.hom.toAlgebra
+    Module.Flat Γ(V.left, ⊤) Γ(U.left, ⊤) :=
+  Flat.appTop f a b h ha hb w
 
 /-- The identity morphism of an algebraic space is flat. -/
 instance id {S : Scheme.{u}} {X : AlgebraicSpace S} : Flat (𝟙 X) := sorry

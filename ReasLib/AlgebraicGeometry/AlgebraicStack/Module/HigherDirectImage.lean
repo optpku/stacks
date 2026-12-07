@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.HigherDirectImage
@@ -28,6 +22,40 @@ namespace AlgebraicGeometry.AlgebraicStack
 
 variable {S : Scheme.{u}}
 
+/-- Local quasi-coherence of lifted modules is invariant under isomorphism.
+This closure transports the property across the explicit universe comparison
+in the higher-direct-image bridge below. -/
+instance isLocallyQuasiCoherentLift_isClosedUnderIsomorphisms
+    {X : GroupoidsOver S} :
+    CategoryTheory.ObjectProperty.IsClosedUnderIsomorphisms
+      (fun G : GroupoidsOver.EtaleModulesLift X ↦
+        IsLocallyQuasiCoherentLift G) where
+  of_iso e hG := by
+    constructor
+    intro x
+    exact
+      (SheafOfModules.isQuasicoherent
+        (Scheme.Etale.Small.liftedRingedSite (X.p.obj x).left).structureSheaf).prop_of_iso
+        ((GroupoidsOver.restrictToSmallEtaleLift X x).mapIso e)
+        (hG.restrict_isQuasicoherent x)
+
+/-- The original-coefficient representative of an étale higher direct image.
+
+The direct image is computed in the explicitly enlarged coefficient universe.
+To recover the Stacks-level statement, one must additionally exhibit an
+`u`-level module whose coefficient lift is isomorphic to that output. The
+existence proof is a named proposition so the bridge is visible to callers;
+its construction requires the universe-level comparison theorem. -/
+theorem exists_isLocallyQuasiCoherent_higherDirectImage
+    {X Y : GroupoidsOver S} [AlgebraicStack X] [AlgebraicStack Y]
+    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
+    {F : GroupoidsOver.etaleModules X} (hF : IsLocallyQuasiCoherent F) (i : ℕ) :
+    ∃ G : GroupoidsOver.etaleModules Y,
+      IsLocallyQuasiCoherent G ∧
+        Nonempty ((GroupoidsOver.ModuleUniverseComparison.lift Y).obj G ≅
+          GroupoidsOver.moduleHigherDirectImage f F i) :=
+  sorry
+
 /-- Étale higher direct images of locally quasi-coherent modules along a
 quasi-compact and quasi-separated morphism of algebraic stacks are locally
 quasi-coherent. Resolutions are computed after the explicit coefficient lift. -/
@@ -37,7 +65,13 @@ instance isLocallyQuasiCoherent_higherDirectImage
     (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
     (F : GroupoidsOver.etaleModules X) [IsLocallyQuasiCoherent F] (i : ℕ) :
     IsLocallyQuasiCoherentLift (GroupoidsOver.moduleHigherDirectImage f F i) :=
-  sorry
+  by
+    obtain ⟨G, hG, ⟨e⟩⟩ :=
+      exists_isLocallyQuasiCoherent_higherDirectImage f (F := F)
+        (hF := inferInstance) i
+    exact CategoryTheory.ObjectProperty.prop_of_iso
+      (fun G ↦ IsLocallyQuasiCoherentLift G) e
+      ((GroupoidsOver.isLocallyQuasiCoherent_lift_iff G).2 hG)
 
 /-- An explicit local-quasi-coherence hypothesis yields local quasi-coherence
 of every étale higher direct image along a quasi-compact quasi-separated

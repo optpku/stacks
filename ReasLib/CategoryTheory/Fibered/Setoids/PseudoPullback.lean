@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -44,7 +38,17 @@ faithful. -/
 instance Projection.faithful
     (F : X ⥤ᵇ S) (G : Y ⥤ᵇ S)
     [X.p.Faithful] [Y.p.Faithful] :
-    (BasedCategory.PseudoPullback F G).p.Faithful := sorry
+    (BasedCategory.PseudoPullback F G).p.Faithful := by
+  constructor
+  intro P Q a b h
+  change baseMap a = baseMap b at h
+  apply hom_ext
+  · apply X.p.map_injective
+    apply (cancel_mono (fstBaseIso Q).hom).1
+    rw [fstBaseIso.naturality, fstBaseIso.naturality, h]
+  · apply Y.p.map_injective
+    apply (cancel_mono (sndBaseIso Q).hom).1
+    rw [sndBaseIso.naturality, sndBaseIso.naturality, h]
 /- Proof strategy: equality after projection identifies both component maps by faithfulness of
 `X.p` and `Y.p`; conclude with `PseudoPullback.hom_ext`. -/
 
@@ -55,7 +59,20 @@ source is fibred in setoids. -/
 theorem Projection.faithfulOfLeft
     (F : X ⥤ᵇ S) (G : Y ⥤ᵇ S)
     (hF : F.Faithful) [Y.p.Faithful] :
-    (BasedCategory.PseudoPullback F G).p.Faithful := sorry
+    (BasedCategory.PseudoPullback F G).p.Faithful := by
+  letI : F.toFunctor.Faithful := hF
+  constructor
+  intro P Q a b h
+  change baseMap a = baseMap b at h
+  have hs : sndMap a = sndMap b := by
+    apply Y.p.map_injective
+    apply (cancel_mono (sndBaseIso Q).hom).1
+    rw [sndBaseIso.naturality, sndBaseIso.naturality, h]
+  apply hom_ext _ _ _ hs
+  apply F.toFunctor.map_injective
+  apply (cancel_mono (comparisonIsoApp Q).hom).1
+  change F.map (fstMap a) ≫ comparison Q = F.map (fstMap b) ≫ comparison Q
+  rw [(comm a).w, (comm b).w, hs]
 
 /-- The projection of a based pseudo-pullback is faithful when the right cospan leg and the
 left source projection are faithful. -/
@@ -63,7 +80,20 @@ left source projection are faithful. -/
 theorem Projection.faithfulOfRight
     (F : X ⥤ᵇ S) (G : Y ⥤ᵇ S)
     (hG : G.Faithful) [X.p.Faithful] :
-    (BasedCategory.PseudoPullback F G).p.Faithful := sorry
+    (BasedCategory.PseudoPullback F G).p.Faithful := by
+  letI : G.toFunctor.Faithful := hG
+  constructor
+  intro P Q a b h
+  change baseMap a = baseMap b at h
+  have hf : fstMap a = fstMap b := by
+    apply X.p.map_injective
+    apply (cancel_mono (fstBaseIso Q).hom).1
+    rw [fstBaseIso.naturality, fstBaseIso.naturality, h]
+  apply hom_ext _ _ hf
+  apply G.toFunctor.map_injective
+  apply (cancel_epi (comparisonIsoApp P).hom).1
+  change comparison P ≫ G.map (sndMap a) = comparison P ≫ G.map (sndMap b)
+  rw [← (comm a).w, ← (comm b).w, hf]
 
 /-- The pseudo-pullback of cartesian based functors with setoid-fibred domains is again fibred in
 setoids. The common target need not itself be fibred: cartesianity supplies fibredness of the
@@ -75,10 +105,11 @@ instance Projection.InSetoids.ofCartesian
     [Functor.IsFibered.InSetoids Y.p] :
     Functor.IsFibered.InSetoids
       (BasedCategory.PseudoPullback
-        F.toBasedFunctor G.toBasedFunctor).p := sorry
-/- Proof strategy: combine `projectionIsFibered F G` with
-`Projection.faithful F.toBasedFunctor G.toBasedFunctor`, then apply
-`Functor.IsFibered.InSetoids.iff_inGroupoids_faithful`. -/
+        F.toBasedFunctor G.toBasedFunctor).p := by
+  exact { toInGroupoids := NativeCartesianLift.inGroupoids (X := X) (Y := Y) (S := S) F G
+          toFaithful := Projection.faithful (X := X) (Y := Y) (S := S) F.toBasedFunctor G.toBasedFunctor }
+/- Combine the native component lifts and Cartesian factors with faithfulness of the
+projection; both fields of the intrinsic setoid-fibration owner are supplied directly. -/
 
 /-- A cartesian based pseudo-pullback is fibred in setoids when its left leg is faithful, its
 left source is fibred in groupoids, and its right source is fibred in setoids. No fibredness
@@ -92,7 +123,10 @@ theorem Projection.InSetoids.ofCartesianLeft
     [Functor.IsFibered.InSetoids Y.p] :
     Functor.IsFibered.InSetoids
       (BasedCategory.PseudoPullback
-        F.toBasedFunctor G.toBasedFunctor).p := sorry
+        F.toBasedFunctor G.toBasedFunctor).p := by
+  exact { toInGroupoids := NativeCartesianLift.inGroupoids (X := X) (Y := Y) (S := S) F G
+          toFaithful := Projection.faithfulOfLeft (X := X) (Y := Y) (S := S)
+            F.toBasedFunctor G.toBasedFunctor hF }
 
 /-- A cartesian based pseudo-pullback is fibred in setoids when its right leg is faithful, its
 right source is fibred in groupoids, and its left source is fibred in setoids. -/
@@ -105,7 +139,10 @@ theorem Projection.InSetoids.ofCartesianRight
     [Functor.IsFibered.InGroupoids Y.p] :
     Functor.IsFibered.InSetoids
       (BasedCategory.PseudoPullback
-        F.toBasedFunctor G.toBasedFunctor).p := sorry
+        F.toBasedFunctor G.toBasedFunctor).p := by
+  exact { toInGroupoids := NativeCartesianLift.inGroupoids (X := X) (Y := Y) (S := S) F G
+          toFaithful := Projection.faithfulOfRight (X := X) (Y := Y) (S := S)
+            F.toBasedFunctor G.toBasedFunctor hG }
 
 /-- Lemma 4.39.4 (1) (Stacks 04SB): the explicit pseudo-pullback of two categories fibred in
 setoids over a category fibred in groupoids is again fibred in setoids. This is the convenient
@@ -117,9 +154,12 @@ instance Projection.InSetoids.ofGroupoidTarget
     [Functor.IsFibered.InSetoids Y.p]
     [Functor.IsFibered.InGroupoids S.p] :
     Functor.IsFibered.InSetoids
-      (BasedCategory.PseudoPullback F G).p := sorry
-/- Proof strategy: combine `Projection.inGroupoids` with `Projection.faithful`, then apply
-`IsFibered.InSetoids.iff_inGroupoids_faithful`. -/
+      (BasedCategory.PseudoPullback F G).p := by
+  exact Projection.InSetoids.ofCartesian
+    (CartesianBasedFunctor.ofTargetInGroupoids F)
+    (CartesianBasedFunctor.ofTargetInGroupoids G)
+/- Regard the original legs as cartesian functors using their groupoid-fibred target,
+then apply the cartesian closure theorem. -/
 
 end BasedCategory.PseudoPullback
 
@@ -140,7 +180,10 @@ theorem PseudoPullback.ofCartesian
     (F : CartesianBasedFunctor X.p S.p)
     (G : CartesianBasedFunctor Y.p S.p) :
     isFiberedInSetoids C
-      (PseudoPullback F.toBasedFunctor G.toBasedFunctor) := sorry
+      (PseudoPullback F.toBasedFunctor G.toBasedFunctor) := by
+  letI : Functor.IsFibered.InSetoids X.p := hX
+  letI : Functor.IsFibered.InSetoids Y.p := hY
+  exact BasedCategory.PseudoPullback.Projection.InSetoids.ofCartesian F G
 /- Proof strategy: install `hX` and `hY` as setoid-fibration instances and apply
 `PseudoPullback.Projection.InSetoids.ofCartesian F G`. -/
 
@@ -154,7 +197,11 @@ theorem PseudoPullback.ofGroupoidTarget
     (hY : isFiberedInSetoids C Y)
     (hS : isFiberedInGroupoids C S)
     (F : X ⥤ᵇ S) (G : Y ⥤ᵇ S) :
-    isFiberedInSetoids C (PseudoPullback F G) := sorry
+    isFiberedInSetoids C (PseudoPullback F G) := by
+  letI : Functor.IsFibered.InSetoids X.p := hX
+  letI : Functor.IsFibered.InSetoids Y.p := hY
+  letI : Functor.IsFibered.InGroupoids S.p := hS
+  exact BasedCategory.PseudoPullback.Projection.InSetoids.ofGroupoidTarget F G
 /- Proof strategy: install `hX`, `hY`, and `hS`, then apply
 `PseudoPullback.Projection.InSetoids.ofGroupoidTarget F G`. -/
 
@@ -170,7 +217,8 @@ theorem pseudoPullback
     (hY : isFiberedInSetoids C Y)
     (hS : isFiberedInSetoids C S)
     (F : X ⥤ᵇ S) (G : Y ⥤ᵇ S) :
-    isFiberedInSetoids C (PseudoPullback F G) := sorry
+    isFiberedInSetoids C (PseudoPullback F G) := by
+  exact PseudoPullback.ofGroupoidTarget hX hY hS.toInGroupoids F G
 /- Proof strategy: map `hS` along
 `BasedCategory.isFiberedInSetoids.le_isFiberedInGroupoids`, then apply
 `PseudoPullback.ofGroupoidTarget`. -/
@@ -183,7 +231,8 @@ instance PseudoPullback.isClosedUnder :
     BasedCategory.PseudoPullback.ObjectProperty.IsClosedUnder
       (isFiberedInSetoids C :
         ObjectProperty
-          (BasedCategory.{max v vB, max w (max u (max v vB))} C)) := sorry
+          (BasedCategory.{max v vB, max w (max u (max v vB))} C)) where
+  pseudoPullback_mem hX hY hS F G := pseudoPullback hX hY hS F G
 /- Proof strategy: specialize `pseudoPullback` to the stable universe chosen by
 `BasedCategory.PseudoPullback.ObjectProperty.IsClosedUnder`. -/
 

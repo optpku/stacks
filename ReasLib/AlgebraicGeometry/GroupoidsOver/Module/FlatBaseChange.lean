@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
@@ -153,25 +147,38 @@ instance parasiticLQCohFbc_isWeakSerreClass (X : GroupoidsOver S)
 abbrev fppfModules (X : GroupoidsOver S) :=
   RingedSite.ModuleCat.{u} (ringedSite X)
 
+private def fppfModulesAbelianCertificate (X : GroupoidsOver S) :
+    Abelian (fppfModules X) := by
+  letI := Sheafification.lowerHasSheafify X.fppfTopology
+    (Sheafification.stackUpperSectionsSmall X)
+  letI := Sheafification.lowerWEqualsLocallyBijective X.fppfTopology
+    (Sheafification.stackUpperSectionsSmall X)
+  exact SheafOfModules.instAbelian (structureSheaf X)
+
 /-- Every monomorphism of fppf `𝒪_X`-modules is normal. -/
 instance fppfModulesIsNormalMonoCategory (X : GroupoidsOver S) :
-    IsNormalMonoCategory (fppfModules X) := sorry
+    IsNormalMonoCategory (fppfModules X) :=
+  (fppfModulesAbelianCertificate X).toIsNormalMonoCategory
 
 /-- Every epimorphism of fppf `𝒪_X`-modules is normal. -/
 instance fppfModulesIsNormalEpiCategory (X : GroupoidsOver S) :
-    IsNormalEpiCategory (fppfModules X) := sorry
+    IsNormalEpiCategory (fppfModules X) :=
+  (fppfModulesAbelianCertificate X).toIsNormalEpiCategory
 
 /-- The category of fppf `𝒪_X`-modules has finite products. -/
 instance fppfModulesHasFiniteProducts (X : GroupoidsOver S) :
-    HasFiniteProducts (fppfModules X) := sorry
+    HasFiniteProducts (fppfModules X) :=
+  (fppfModulesAbelianCertificate X).has_finite_products
 
 /-- The category of fppf `𝒪_X`-modules has kernels. -/
 instance fppfModulesHasKernels (X : GroupoidsOver S) :
-    HasKernels (fppfModules X) := sorry
+    HasKernels (fppfModules X) :=
+  (fppfModulesAbelianCertificate X).has_kernels
 
 /-- The category of fppf `𝒪_X`-modules has cokernels. -/
 instance fppfModulesHasCokernels (X : GroupoidsOver S) :
-    HasCokernels (fppfModules X) := sorry
+    HasCokernels (fppfModules X) :=
+  (fppfModulesAbelianCertificate X).has_cokernels
 
 /-- The category of fppf `𝒪_X`-modules is abelian. -/
 instance fppfModulesAbelian (X : GroupoidsOver S) : Abelian (fppfModules X) where
@@ -195,8 +202,6 @@ instance instEtaleIdIsMorphismOfSites (X : GroupoidsOver S) :
       (𝟭 X.total) :=
   IsMorphismOfSites.id_of_le (etaleTopology_le_fppfTopology X)
 
--- The kernel must unfold the two structure-sheaf presentations to check this comparison.
-set_option maxHeartbeats 1600000 in
 /-- Identity-on-sections comparison from the étale structure sheaf to the
 direct image of the fppf structure sheaf. -/
 def etaleToFppfStructureSheafMap (X : GroupoidsOver S) :
@@ -204,7 +209,12 @@ def etaleToFppfStructureSheafMap (X : GroupoidsOver S) :
       ((𝟭 X.total).sheafPushforwardContinuous RingCat.{u}
         (etaleRingedSite X).siteTopology (ringedSite X).siteTopology).obj
           (ringedSite X).structureSheaf :=
-  Sheaf.homEquiv.symm (fppfToEtaleStructurePresheafIso X).inv
+  { hom :=
+      (fppfToEtaleStructurePresheafIso X).inv ≫
+        (Functor.leftUnitor (ringedSite X).structureSheaf.obj).inv ≫
+        (((𝟭 X.total).sheafPushforwardContinuousCompSheafToPresheafIso RingCat.{u}
+          (etaleRingedSite X).siteTopology (ringedSite X).siteTopology).app
+            (ringedSite X).structureSheaf).inv }
 
 /-- The identity-on-objects morphism of ringed sites `X_fppf → X_étale`. -/
 def etaleFppfHom (X : GroupoidsOver S) :

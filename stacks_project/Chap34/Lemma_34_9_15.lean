@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -13,17 +7,18 @@ public import ReasLib.AlgebraicGeometry.Scheme.Cover.Fpqc.Cofinality
 
 open CategoryTheory
 
-universe u v
+universe u
 
-/- Lemma 34.9.15: if `R` is a nonzero ring, then no set-indexed family of fpqc
-covers of `Spec R` is cofinal under refinement among all fpqc covers. -/
+/- Lemma 34.9.15: if `R` is a nonzero ring, then no family of fpqc covers
+of `Spec R` with family and member indices in `Type u` is cofinal among covers
+with indices in `Type (u + 1)`. This is the universe-bounded form of the lemma. -/
 @[stacks 0BBK] #check
   (AlgebraicGeometry.FpqcCover.not_exists_smallCofinalFamily_of_spec :
     ∀ (R : Type u) [CommRing R] [Nontrivial R],
-      ¬ ∃ (α : Type v)
-          (A : α → AlgebraicGeometry.FpqcCover.{u, max u v + 1}
+      ¬ ∃ (α : Type u)
+          (A : α → AlgebraicGeometry.FpqcCover.{u, u}
             (AlgebraicGeometry.Scheme.Spec.obj (Opposite.op (CommRingCat.of R)))),
-        ∀ 𝒰 : AlgebraicGeometry.FpqcCover.{u, max u v + 1}
+        ∀ 𝒰 : AlgebraicGeometry.FpqcCover.{u, u + 1}
             (AlgebraicGeometry.Scheme.Spec.obj (Opposite.op (CommRingCat.of R))),
           ∃ a : α,
             CategoryTheory.SemiRepresentableFamily.Over.Refines

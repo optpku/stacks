@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.Derived.Adjunction
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.Algebra.Category.DifferentialGraded.Representable.Derived
+public import ReasLib.Algebra.Category.DifferentialGraded.Representable.Derived.Complexes
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.TensorWithObject.Adjunction
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.TensorWithObject.Derived.Functor
 
@@ -38,13 +33,17 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 variable [J.HasSheafCompose (forget₂ CommRingCat.{max u v} RingCat.{max u v})]
 variable {O : Sheaf J CommRingCat.{max u v}}
 
-/-- K-injective resolutions define the ordinary underlying right-derived representable
-functor; the generic representable API then lifts definedness to enriched DG modules. -/
+/- The representable source is handled at the enriched level.  The previous declaration only
+asserted definedness after forgetting the endomorphism action, which cannot imply enriched
+definedness in general.  This is a concrete source (`K`) and localization (`quasiIso`) branch;
+the explicit functorial K-injective resolution supplies its source-definedness certificate. -/
 @[stacks 09LY "definedness of the derived representable functor"]
-instance hasUnderlyingRepresentableFunctor
+instance hasRepresentableFunctor
     (K : Complex (J := J) (O := O)) :
-    DifferentialGradedCategory.Representable.HasUnderlyingDerivedFunctor
-      K quasiIso := sorry
+    DifferentialGradedCategory.Representable.HasDerivedFunctor
+      K quasiIso := by
+  exact DifferentialGradedCategory.Representable.Complexes.hasDerivedFunctor K
+    (_root_.CochainComplex.KInjectiveResolution.Construction.functorial _)
 
 /-- The total right derived enriched representable functor `RHom(K, -)`. -/
 @[stacks 09LY "derived representable functor"]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Differentials.Presheaf
@@ -54,11 +48,22 @@ def constToStructurePresheafApp (P : (category Λ X)ᵒᵖ) :
       (structurePresheafComm Λ X).obj P :=
   structureMap Λ X P.unop
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The base morphisms induce a natural transformation of raw function presheaves. -/
 def constToStructurePresheaf :
     (Functor.const (category Λ X)ᵒᵖ).obj Λ ⟶ structurePresheafComm Λ X where
   app P := constToStructurePresheafApp Λ X P
-  naturality := fun _ _ _ ↦ sorry
+  naturality := by
+    intro P Q f
+    change structureMap Λ X Q.unop =
+      structureMap Λ X P.unop ≫ (f.unop.right.hom.left).appTop
+    change ((ΓSpec.adjunction.homEquiv Q.unop.right.obj.left (op Λ)).symm
+        Q.unop.right.obj.hom).unop =
+      ((ΓSpec.adjunction.homEquiv P.unop.right.obj.left (op Λ)).symm
+        P.unop.right.obj.hom).unop ≫ (f.unop.right.hom.left).appTop
+    simpa using congrArg Quiver.Hom.unop
+      (ΓSpec.adjunction.homEquiv_naturality_left_symm
+        f.unop.right.hom.left P.unop.right.obj.hom)
 
 /-- The raw constant-to-functions map has the specified base-ring component. -/
 theorem constToStructurePresheaf_app (P : (category Λ X)ᵒᵖ) :
@@ -84,7 +89,11 @@ theorem constToStructure_app (P : (category Λ X)ᵒᵖ) :
         ((Functor.const (category Λ X)ᵒᵖ).obj
           ((CommRingCat.universeLift.{u, u + 1}).obj Λ))).app P ≫
         (constToStructure Λ X).hom.app P =
-      (constToStructurePresheafLift Λ X).app P ≫ (structureSheafUnit Λ X).app P := sorry
+      (constToStructurePresheafLift Λ X).app P ≫ (structureSheafUnit Λ X).app P := by
+  have h := ((sheafificationAdjunction (topology Λ X) CommRingCat.{u + 1}).homEquiv
+    _ (structureSheafComm Λ X)).apply_symm_apply
+      (constToStructurePresheafLift Λ X ≫ structureSheafUnit Λ X)
+  exact congrArg (fun k => k.app P) h
 
 /-- The raw module of Kähler differentials of the target algebra. -/
 def omegaSheafObj (P : category Λ X) : ModuleCat.{u} Γ(P.right.obj.left, ⊤) :=
@@ -121,13 +130,19 @@ to open-vertex functions. -/
 def omegaPullbackObj (P : category Λ X) : ModuleCat.{u} Γ(P.left.left, ⊤) :=
   (ModuleCat.extendScalars P.hom.left.appTop.hom).obj (omegaSheafObj Λ X P)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The two composite ring maps `Γ(A) ⟶ O_X(V)` attached to a morphism of `C_{X/Λ}`
 agree. -/
 theorem omegaPullbackMap_comp_eq {P Q : (category Λ X)ᵒᵖ} (f : P ⟶ Q) :
     Q.unop.hom.left.appTop.hom.comp ((structurePresheafComm Λ X).map f).hom =
       ((inverseImageStructurePresheafComm Λ X).map f).hom.comp
-        P.unop.hom.left.appTop.hom :=
-  sorry
+        P.unop.hom.left.appTop.hom := by
+  have h := congrArg (fun k => (Over.forget (Spec Λ)).map k) f.unop.w
+  have h' := congrArg Scheme.Hom.appTop h
+  simpa [structurePresheafComm, inverseImageStructurePresheafComm,
+    affineRealization, forgetZariski, Scheme.Site.commStructurePresheaf,
+    SmallStandardTopology.toScheme, SmallStandardTopology.toOver,
+    Scheme.Hom.comp_appTop] using congrArg CommRingCat.Hom.hom h'.symm
 
 /-- Restriction of raw tensor differentials along a morphism of polynomial affine diagrams. -/
 def omegaPullbackMap {P Q : (category Λ X)ᵒᵖ} (f : P ⟶ Q) :
@@ -149,15 +164,27 @@ def omegaPullbackMap {P Q : (category Λ X)ᵒᵖ} (f : P ⟶ Q) :
           (((inverseImageStructurePresheafComm Λ X).map f).hom.comp P.unop.hom.left.appTop.hom)
           rfl).hom.app _)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The raw tensor presheaf, with functoriality given by tensor restriction maps. -/
 def omegaPullbackVal :
     _root_.PresheafOfModules.{u}
       (inverseImageStructurePresheafComm Λ X ⋙ forget₂ CommRingCat RingCat.{u}) := by
+  let α : structurePresheafComm Λ X ⟶ inverseImageStructurePresheafComm Λ X :=
+    { app := fun P ↦ P.unop.hom.left.appTop
+      naturality := by
+        intro P Q f
+        ext r
+        exact congrArg (fun k => k r) (omegaPullbackMap_comp_eq Λ X f) }
   refine { obj := fun P ↦ omegaPullbackObj Λ X P.unop
            map := fun f ↦ omegaPullbackMap Λ X f
            map_id := ?_
            map_comp := ?_ }
-  all_goals sorry
+  · intro P
+    exact (PresheafOfModules.SameSiteTensorExtension.obj
+      α (omegaSheafVal Λ X)).map_id P
+  · intro P Q R f g
+    exact (PresheafOfModules.SameSiteTensorExtension.obj
+      α (omegaSheafVal Λ X)).map_comp f g
 
 /-- The raw tensor presheaf evaluates to extension of the target differential module. -/
 theorem omegaPullbackVal_obj (P : category Λ X) :

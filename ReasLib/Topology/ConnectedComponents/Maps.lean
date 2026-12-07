@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Connected.TotallyDisconnected
@@ -26,7 +20,7 @@ open Set Topology
 
 variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
 
-/-- Stacks tag 0377: a continuous map with connected fibers and a closed-set quotient characterization induces a
+/-- A continuous map with connected fibers and a closed-set quotient characterization induces a
 bijective map on connected components. The continuity hypothesis is kept explicit so callers can
 reuse the resulting map and its associated continuous-map API directly. -/
 @[stacks 0377]

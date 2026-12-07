@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Cech.Total
@@ -121,11 +115,12 @@ noncomputable def rowComponent (T : A ⥤ B ⥤ D)
           (Y.map (SimplexCategory.backOfAddEq p q n (degreeEq h))) ≫
         (cosimplicialBifunctorHom E T F G).app ⦋n⦌)
 
-/-- The front/back components commute with the alternating Cech differential. -/
+/-- For a bifunctor additive in each variable, the front/back components commute with the
+alternating Cech differential. Additivity is needed to distribute over the alternating sums. -/
 @[stacks 07MB "chain compatibility of a heterogeneous Cech row map"]
 theorem rowComponent_comm (T : A ⥤ B ⥤ D)
     (F : Cᵒᵖ ⥤ A) (G : Cᵒᵖ ⥤ B)
-    [T.PreservesZeroMorphisms] [∀ X, (T.obj X).PreservesZeroMorphisms]
+    [T.Additive] [∀ X, (T.obj X).Additive]
     (i j : ℕ) (hij : (up ℕ).Rel i j) :
     rowComponent E T F G i ≫
         ((FormalCoproduct.cochainComplexFunctor (C := C) (A := D) E).obj
@@ -139,7 +134,7 @@ theorem rowComponent_comm (T : A ⥤ B ⥤ D)
 @[stacks 07MB "heterogeneous alternating Cech row comparison"]
 noncomputable def rowComparison (T : A ⥤ B ⥤ D)
     (F : Cᵒᵖ ⥤ A) (G : Cᵒᵖ ⥤ B)
-    [T.PreservesZeroMorphisms] [∀ X, (T.obj X).PreservesZeroMorphisms] :
+    [T.Additive] [∀ X, (T.obj X).Additive] :
     HomologicalComplex.mapBifunctor
         ((FormalCoproduct.cochainComplexFunctor (C := C) (A := A) E).obj F)
         ((FormalCoproduct.cochainComplexFunctor (C := C) (A := B) E).obj G)
@@ -152,7 +147,7 @@ noncomputable def rowComparison (T : A ⥤ B ⥤ D)
 @[simp, stacks 07MB "degree component of a heterogeneous Cech row comparison"]
 theorem rowComparison_f (T : A ⥤ B ⥤ D)
     (F : Cᵒᵖ ⥤ A) (G : Cᵒᵖ ⥤ B)
-    [T.PreservesZeroMorphisms] [∀ X, (T.obj X).PreservesZeroMorphisms]
+    [T.Additive] [∀ X, (T.obj X).Additive]
     (n : ℕ) :
     (rowComparison E T F G).f n = rowComponent E T F G n := sorry
 
@@ -160,7 +155,7 @@ theorem rowComparison_f (T : A ⥤ B ⥤ D)
 @[stacks 07MB "naturality of the heterogeneous Cech row comparison"]
 theorem rowComparison_naturality (T : A ⥤ B ⥤ D)
     {F F' : Cᵒᵖ ⥤ A} {G G' : Cᵒᵖ ⥤ B}
-    [T.PreservesZeroMorphisms] [∀ X, (T.obj X).PreservesZeroMorphisms]
+    [T.Additive] [∀ X, (T.obj X).Additive]
     (f : F ⟶ F') (g : G ⟶ G') :
     HomologicalComplex.mapBifunctorMap
         ((FormalCoproduct.cochainComplexFunctor (C := C) (A := A) E).map f)
@@ -183,7 +178,7 @@ variable [Preadditive D] [HasProducts.{w} D] [HasCoproducts D]
 @[stacks 07MB "heterogeneous Cech-family row comparison"]
 noncomputable def cechRowComparison (T : A ⥤ B ⥤ D) (U : ι → C)
     (F : Cᵒᵖ ⥤ A) (G : Cᵒᵖ ⥤ B)
-    [T.PreservesZeroMorphisms] [∀ X, (T.obj X).PreservesZeroMorphisms] :
+    [T.Additive] [∀ X, (T.obj X).Additive] :
     HomologicalComplex.mapBifunctor ((cechComplexFunctor U).obj F)
         ((cechComplexFunctor U).obj G) T (up ℕ) ⟶
       (cechComplexFunctor U).obj (pointwiseObj T F G) :=
@@ -193,7 +188,7 @@ noncomputable def cechRowComparison (T : A ⥤ B ⥤ D) (U : ι → C)
 @[stacks 07MB "degree component of the heterogeneous Cech-family row comparison"]
 theorem cechRowComparison_f (T : A ⥤ B ⥤ D) (U : ι → C)
     (F : Cᵒᵖ ⥤ A) (G : Cᵒᵖ ⥤ B)
-    [T.PreservesZeroMorphisms] [∀ X, (T.obj X).PreservesZeroMorphisms]
+    [T.Additive] [∀ X, (T.obj X).Additive]
     (n : ℕ) :
     (cechRowComparison T U F G).f n =
       rowComponent (FormalCoproduct.mk _ U).cech T F G n := sorry
@@ -202,7 +197,7 @@ theorem cechRowComparison_f (T : A ⥤ B ⥤ D) (U : ι → C)
 @[stacks 07MB "naturality of the heterogeneous Cech-family row comparison"]
 theorem cechRowComparison_naturality (T : A ⥤ B ⥤ D) (U : ι → C)
     {F F' : Cᵒᵖ ⥤ A} {G G' : Cᵒᵖ ⥤ B}
-    [T.PreservesZeroMorphisms] [∀ X, (T.obj X).PreservesZeroMorphisms]
+    [T.Additive] [∀ X, (T.obj X).Additive]
     (f : F ⟶ F') (g : G ⟶ G') :
     HomologicalComplex.mapBifunctorMap ((cechComplexFunctor U).map f)
         ((cechComplexFunctor U).map g) T (up ℕ) ≫ cechRowComparison T U F' G' =
@@ -225,7 +220,7 @@ cochain degrees. -/
 @[stacks 07MB "integer-indexed heterogeneous Cech row comparison"]
 noncomputable def rowComparisonZ (T : A ⥤ B ⥤ D) (U : ι → C)
     (F : Cᵒᵖ ⥤ A) (G : Cᵒᵖ ⥤ B)
-    [T.PreservesZeroMorphisms] [∀ X, (T.obj X).PreservesZeroMorphisms] :
+    [T.Additive] [∀ X, (T.obj X).Additive] :
     HomologicalComplex.mapBifunctor ((rowCechFunctor (A := A) U).obj F)
         ((rowCechFunctor (A := B) U).obj G) T (up ℤ) ⟶
       (rowCechFunctor (A := D) U).obj (pointwiseObj T F G) :=
@@ -239,7 +234,7 @@ extension comparison followed by the extended natural-degree row map. -/
 @[stacks 07MB "degree component of the integer-indexed heterogeneous Cech row comparison"]
 theorem rowComparisonZ_f (T : A ⥤ B ⥤ D) (U : ι → C)
     (F : Cᵒᵖ ⥤ A) (G : Cᵒᵖ ⥤ B)
-    [T.PreservesZeroMorphisms] [∀ X, (T.obj X).PreservesZeroMorphisms] (n : ℤ) :
+    [T.Additive] [∀ X, (T.obj X).Additive] (n : ℤ) :
     (rowComparisonZ T U F G).f n =
       (ComplexShape.embeddingUpNat.extendBifunctorHom T
           ((cechComplexFunctor U).obj F) ((cechComplexFunctor U).obj G)).f n ≫
@@ -251,7 +246,7 @@ presheaves. -/
 @[stacks 07MB "naturality of the integer-indexed heterogeneous Cech row comparison"]
 theorem rowComparisonZ_naturality (T : A ⥤ B ⥤ D) (U : ι → C)
     {F F' : Cᵒᵖ ⥤ A} {G G' : Cᵒᵖ ⥤ B}
-    [T.PreservesZeroMorphisms] [∀ X, (T.obj X).PreservesZeroMorphisms]
+    [T.Additive] [∀ X, (T.obj X).Additive]
     (f : F ⟶ F') (g : G ⟶ G') :
     HomologicalComplex.mapBifunctorMap
         ((rowCechFunctor (A := A) U).map f) ((rowCechFunctor (A := B) U).map g)

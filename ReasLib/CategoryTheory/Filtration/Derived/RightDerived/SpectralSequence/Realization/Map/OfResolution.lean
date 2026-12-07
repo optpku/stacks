@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Realization.OfResolution
@@ -53,7 +47,19 @@ noncomputable def fromResolutionMap
   comparisonCompatible := hm
   associationMap := a
 
-/-- A compatible resolution map over chosen realizations admits a realization-map package.
+/-- Construct a realization map from actual resolution and association morphisms.
+Comparison compatibility follows from normalization and is not an input. -/
+noncomputable def fromNormalizedResolutionMap
+    {K L : FilteredComplex A} {f : K ⟶ L}
+    (S : Realization F K) (T : Realization F L)
+    (m : KInjectiveResolution.Map f S.resolution T.resolution)
+    (a : FilteredComplex.Association.Hom S.association T.association (modelMap F m)) :
+    Realization.Map F f S T where
+  resolutionMap := m
+  comparisonCompatible := Model.Comparison.isCompatible F m S.comparison T.comparison
+  associationMap := a
+
+/-- Every resolution map over normalized realizations admits a realization-map package.
 
 The association morphism is propositionally unique for the fixed filtered-model map; this theorem
 exposes existence without selecting a public `Classical.choice` witness. -/
@@ -61,9 +67,11 @@ exposes existence without selecting a public `Classical.choice` witness. -/
 theorem nonemptyOfResolutionMap
     {K L : FilteredComplex A} {f : K ⟶ L}
     (S : Realization F K) (T : Realization F L)
-    (m : KInjectiveResolution.Map f S.resolution T.resolution)
-    (hm : Model.Comparison.IsCompatible F m S.comparison T.comparison) :
-    Nonempty (Realization.Map F f S T) := sorry
+    (m : KInjectiveResolution.Map f S.resolution T.resolution) :
+    Nonempty (Realization.Map F f S T) := by
+  obtain ⟨a⟩ := FilteredComplex.Association.Hom.nonempty
+    S.association T.association (modelMap F m)
+  exact ⟨fromNormalizedResolutionMap F S T m a⟩
 
 /-- Build a realization map from an explicit resolution map, comparison compatibility proof, and
 association morphism. -/

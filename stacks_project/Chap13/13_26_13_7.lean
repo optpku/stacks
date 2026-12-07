@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.Derived.BoundedFunctor.RightDerived
@@ -12,7 +6,7 @@ import StacksCheckRecall
 
 @[expose] public section
 
-open CategoryTheory.FilteredObject.FiniteDerived.Plus.LeftExact.GradedPiece
+open CategoryTheory.DecreasingFilteredObject.FiniteDerived.Plus.LeftExact.GradedPiece
 
 /-!
 # Equation 13.26.13.7
@@ -31,5 +25,5 @@ right-derived functor. -/
 
 /- The certificate-taking generic uniqueness comparison remains available for noncanonical
 localization data. -/
-#check @CategoryTheory.FilteredObject.FiniteDerived.Plus.GradedPiece.RightDerived.iso
-#check @CategoryTheory.FilteredObject.FiniteDerived.Plus.GradedPiece.RightDerived.canonicalIso
+#check @CategoryTheory.DecreasingFilteredObject.FiniteDerived.Plus.GradedPiece.RightDerived.iso
+#check @CategoryTheory.DecreasingFilteredObject.FiniteDerived.Plus.GradedPiece.RightDerived.canonicalIso

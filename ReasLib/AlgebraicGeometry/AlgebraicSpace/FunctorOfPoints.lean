@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
@@ -47,14 +41,36 @@ class IsAlgebraicSpace {S : Scheme.{u}} (F : (Over S)ᵒᵖ ⥤ Type u) : Prop w
     MorphismProperty.presheaf (MorphismProperty.over (@Etale)) p ∧
       Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) p
 
+/-- A specified scheme atlas, with its map and geometric properties. The scheme and map are
+data, rather than witnesses selected from the algebraicity proposition. -/
+structure AtlasPresentation {S : Scheme.{u}} (F : (Over S)ᵒᵖ ⥤ Type u) where
+  /-- The atlas scheme over the base. -/
+  scheme : Over S
+  /-- The specified atlas map. -/
+  map : yoneda.obj scheme ⟶ F
+  /-- The atlas map is representable étale. -/
+  representableEtale : (MorphismProperty.over (@Etale)).presheaf map
+  /-- The atlas map is étale-locally surjective. -/
+  locallySurjective : Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) map
+
 /-- An algebraic space over `S` is a functor of points on schemes over `S` together with the proof
 that it is an algebraic space: an fppf sheaf with representable diagonal and a representable étale
 locally-surjective atlas. -/
 structure Obj (S : Scheme.{u}) where
+  mkWithAtlas ::
   /-- The functor of points on schemes over the base. -/
   functorOfPoints : (Over S)ᵒᵖ ⥤ Type u
   /-- The functor of points is an algebraic space. -/
   isAlgebraicSpace : IsAlgebraicSpace functorOfPoints
+  /-- An explicitly supplied atlas, when the construction specifies one. Legacy recognition
+  constructors need only the algebraicity proposition and leave this field empty. -/
+  storedAtlas : Option (AtlasPresentation functorOfPoints) := none
+
+/-- The original two-argument constructor of algebraic spaces. Keep this interface separate
+from the constructor carrying atlas data so existing constructions retain their reduction rules. -/
+def Obj.mk {S : Scheme.{u}} (F : (Over S)ᵒᵖ ⥤ Type u)
+    (hF : IsAlgebraicSpace F) : Obj S :=
+  { functorOfPoints := F, isAlgebraicSpace := hF }
 
 /-- The category whose objects are algebraic spaces over `S` and whose morphisms are natural
 transformations of their functors of points. -/
@@ -85,6 +101,16 @@ def ofFunctor {S : Scheme.{u}} (F : (Over S)ᵒᵖ ⥤ Type u)
         Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) p) :
     AlgebraicSpace S :=
   ({ functorOfPoints := F, isAlgebraicSpace := ⟨isSheaf, representableDiagonal, atlas⟩ } : Obj S)
+
+/-- Construct an algebraic space while retaining its specified atlas as data. -/
+def ofFunctorWithAtlas {S : Scheme.{u}} (F : (Over S)ᵒᵖ ⥤ Type u)
+    (isSheaf : Presheaf.IsSheaf (Scheme.fppfTopology.over S) F)
+    (representableDiagonal : yoneda.relativelyRepresentable (Limits.diag F))
+    (atlas : AtlasPresentation F) : AlgebraicSpace S :=
+  { functorOfPoints := F
+    isAlgebraicSpace := ⟨isSheaf, representableDiagonal,
+      ⟨atlas.scheme, atlas.map, atlas.representableEtale, atlas.locallySurjective⟩⟩
+    storedAtlas := some atlas }
 
 /-- The functor of points of an algebraic space over `S`. -/
 abbrev functorOfPoints {S : Scheme.{u}} (X : AlgebraicSpace S) : (Over S)ᵒᵖ ⥤ Type u :=

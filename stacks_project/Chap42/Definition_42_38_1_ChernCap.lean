@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.Pushforward
 public import ReasLib.AlgebraicGeometry.ChowGroup.Reindex
 public import ReasLib.AlgebraicGeometry.ChowGroup.ProjectiveBundle.ChernClass
+public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.FixedRank
 
 @[expose] public section
 
@@ -351,6 +346,22 @@ noncomputable def operation
       (cycle δ X E r F k j alpha)
   map_zero' := cycleClass_zero δ X E r F k j
   map_add' := cycleClass_add δ X E r F k j
+
+/-- The formula-based operation is the canonical fixed-rank Chern component.
+
+The formula family is retained in the source-facing interface so that the
+integral-cycle construction remains explicit.  The comparison identifies that
+realization with the shared intrinsic operation, so clients need not treat a
+choice of formula family as a second Chern-class operation. -/
+theorem operation_eq_componentHom
+    {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
+    (X : Over S) [LocallyOfFiniteType X.hom] (E : X.left.Modules) (r : ℕ)
+    [Scheme.Modules.IsFiniteLocallyFreeOfRank r E]
+    (F : ∀ (k : ℤ) (x : X.left), X.hom.relativeDimensionFunction δ x = k →
+      IntegralFormula δ X E r k x)
+    (k : ℤ) (j : Fin (r + 1)) :
+    operation δ X E r F k j =
+      AlgebraicGeometry.ChernClass.FixedRank.componentHom δ X.hom E r k j := sorry
 
 /-- On every cycle, `operation` is the Chow class of the locally finite sum of
 its coefficient-weighted integral-generator values. -/

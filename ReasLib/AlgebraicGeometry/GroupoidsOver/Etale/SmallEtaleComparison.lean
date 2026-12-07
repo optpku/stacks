@@ -1,10 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.HigherDirectImage
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.HigherDirectImage
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous.Additive
+public import ReasLib.CategoryTheory.Fibered.YonedaEvaluation.Groupoids
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.StructureSheafPresentation
 
@@ -72,7 +70,13 @@ theorem toGroupoidsObj_eq {F : AlgebraicSpace S} (U : AlgebraicSpace.smallEtaleS
 theorem yonedaSection_map {F : AlgebraicSpace S}
     {U V : AlgebraicSpace.smallEtaleSite F} (f : U ⟶ V) :
     F.functorOfPoints.map f.left.op (yonedaSection V.hom) = yonedaSection U.hom :=
-  sorry
+  by
+    change F.functorOfPoints.map f.left.op
+        (yonedaEquiv (V.hom : yoneda.obj V.left ⟶ F.functorOfPoints)) =
+      yonedaEquiv (U.hom : yoneda.obj U.left ⟶ F.functorOfPoints)
+    exact (yonedaEquiv_naturality (F := F.functorOfPoints)
+      (V.hom : yoneda.obj V.left ⟶ F.functorOfPoints) f.left).trans
+      (congrArg yonedaEquiv f.w)
 
 /-- The morphism of `S_F` induced by a morphism of the small étale site of `F`. -/
 def toGroupoidsMap {F : AlgebraicSpace S}
@@ -88,13 +92,13 @@ def toGroupoidsMap {F : AlgebraicSpace S}
 theorem toGroupoidsMap_id {F : AlgebraicSpace S}
     (U : AlgebraicSpace.smallEtaleSite F) :
     toGroupoidsMap (𝟙 U) = 𝟙 (toGroupoidsObj U) :=
-  sorry
+  rfl
 
 /-- The category-of-elements morphism construction preserves composition. -/
 theorem toGroupoidsMap_comp {F : AlgebraicSpace S}
     {U V W : AlgebraicSpace.smallEtaleSite F} (f : U ⟶ V) (g : V ⟶ W) :
     toGroupoidsMap (f ≫ g) = toGroupoidsMap f ≫ toGroupoidsMap g :=
-  sorry
+  rfl
 
 /-- The functor `F_étale ⥤ S_F` sending an étale morphism `φ : U ⟶ F` to the corresponding
 object of the discrete Grothendieck construction. -/
@@ -172,11 +176,50 @@ theorem smallEtaleFunctor_isContinuous_isCocontinuous :
 
 /-- The functor `u` is full, since `e` is an equivalence. -/
 instance smallEtaleFunctor.instFull : (smallEtaleFunctor F X e).Full :=
-  sorry
+  by
+    letI : (smallEtaleToGroupoids F).Full := by
+      constructor
+      intro U V h
+      let k := h.unop.val.unop
+      have hk : F.functorOfPoints.map k.op (yonedaSection V.hom) =
+          yonedaSection U.hom := h.unop.property
+      have hk' : F.functorOfPoints.map k.op
+          (yonedaEquiv (V.hom : yoneda.obj V.left ⟶ F.functorOfPoints)) =
+          yonedaEquiv (U.hom : yoneda.obj U.left ⟶ F.functorOfPoints) := by
+        change F.functorOfPoints.map k.op
+          (yonedaEquiv (V.hom : yoneda.obj V.left ⟶ F.functorOfPoints)) =
+          yonedaEquiv (U.hom : yoneda.obj U.left ⟶ F.functorOfPoints) at hk
+        exact hk
+      have hw : (AlgebraicSpace.ofOverFunctor S).map k ≫ V.hom = U.hom := by
+        change yoneda.map k ≫ (V.hom : yoneda.obj V.left ⟶ F.functorOfPoints) =
+          (U.hom : yoneda.obj U.left ⟶ F.functorOfPoints)
+        have hh : yonedaEquiv (F := F.functorOfPoints)
+            (yoneda.map k ≫ (V.hom : yoneda.obj V.left ⟶ F.functorOfPoints)) =
+            yonedaEquiv (F := F.functorOfPoints)
+              (U.hom : yoneda.obj U.left ⟶ F.functorOfPoints) := by
+          have hn := yonedaEquiv_naturality (F := F.functorOfPoints)
+            (V.hom : yoneda.obj V.left ⟶ F.functorOfPoints) k
+          exact hn.symm.trans hk'
+        exact (yonedaEquiv (F := F.functorOfPoints)).injective hh
+      let f : U ⟶ V := MorphismProperty.CostructuredArrow.homMk k trivial hw
+      refine ⟨f, ?_⟩
+      apply Quiver.Hom.unop_inj
+      apply CategoryOfElements.ext F.functorOfPoints
+      rfl
+    letI : (toFunctor e.hom).Full := Functor.IsEquivalence.full
+    exact Functor.Full.comp _ _
 
 /-- The functor `u` is faithful, since `e` is an equivalence. -/
 instance smallEtaleFunctor.instFaithful : (smallEtaleFunctor F X e).Faithful :=
-  sorry
+  by
+    letI : (smallEtaleToGroupoids F).Faithful := by
+      constructor
+      intro U V f g h
+      apply MorphismProperty.CostructuredArrow.Hom.ext
+      apply Quiver.Hom.op_inj
+      exact congrArg Subtype.val (Quiver.Hom.op_inj h)
+    letI : (toFunctor e.hom).Faithful := Functor.IsEquivalence.faithful
+    exact Functor.Faithful.comp _ _
 
 /-- The functor `u` is a morphism of étale sites `X_étale ⟶ F_étale`. -/
 instance smallEtaleFunctor.instIsMorphismOfSites :
@@ -253,7 +296,7 @@ the realization morphism. -/
 theorem pi_structureSheafMap_app (U : (AlgebraicSpace.smallEtaleSite F)ᵒᵖ) :
     (pi F X e).structureSheafMap.hom.app U =
       RingCat.ofHom ((smallEtaleFunctor_toScheme F X e).app U.unop).appTop.hom :=
-  sorry
+  rfl
 
 /-- Inverse-image comparison `u_p O_X ⟶ O_F` on global sections. -/
 def inclusion_inverseStructureSheafMap :
@@ -309,14 +352,14 @@ theorem inclusionToTopos_inverseImage :
     (inclusionToTopos F X e)⁻¹ =
       (smallEtaleFunctor F X e).sheafPushforwardContinuous (Type u)
         (AlgebraicSpace.smallEtaleTopology F) X.etaleTopology :=
-  sorry
+  rfl
 
 /-- The direct image of `inclusionToTopos` is cocontinuous sheaf pushforward along `u`. -/
 theorem inclusionToTopos_pushforward :
     (inclusionToTopos F X e).pushforward =
       (smallEtaleFunctor F X e).sheafPushforwardCocontinuous (Type u)
         (AlgebraicSpace.smallEtaleTopology F) X.etaleTopology :=
-  sorry
+  rfl
 
 /-- Ring-valued cocontinuous direct image along `u`. -/
 def inclusion_ringDirectImage :
@@ -365,21 +408,21 @@ def inclusion :
 /-- The underlying topos morphism of `i_F` is `inclusionToTopos`. -/
 theorem inclusion_toTopos :
     (inclusion F X e).toTopos = inclusionToTopos F X e :=
-  sorry
+  rfl
 
 /-- The inverse image of `i_F` is continuous sheaf pushforward along `u`. -/
 theorem inclusion_inverseImage :
     (inclusion F X e).toTopos.inverseImage =
       (smallEtaleFunctor F X e).sheafPushforwardContinuous (Type u)
         (AlgebraicSpace.smallEtaleTopology F) X.etaleTopology :=
-  sorry
+  rfl
 
 /-- The direct image of `i_F` is cocontinuous sheaf pushforward along `u`. -/
 theorem inclusion_pushforward :
     (inclusion F X e).toTopos.pushforward =
       (smallEtaleFunctor F X e).sheafPushforwardCocontinuous (Type u)
         (AlgebraicSpace.smallEtaleTopology F) X.etaleTopology :=
-  sorry
+  rfl
 
 variable [HasWeakSheafify X.etaleTopology (Type u)]
 variable [∀ P : (AlgebraicSpace.smallEtaleSite F)ᵒᵖ ⥤ Type u,
@@ -440,7 +483,7 @@ omit smallEtaleSheafify smallEtaleTypeExtensions smallEtaleRingExtensions
 /-- The underlying topos morphism of the ringed morphism `π_F` is `piToTopos`. -/
 theorem piToposHom_toTopos :
     (piToposHom F X e).toTopos = piToTopos F X e :=
-  sorry
+  rfl
 
 /-- The composite comparison on the ringed topos of the small étale site admits
 an invertible inverse-image comparison with the identity, compatible with structure maps. -/
@@ -468,7 +511,7 @@ theorem piToTopos_comp_inclusionToTopos :
 theorem pi_pushforward_eq_inclusion_inverseImage :
     (piToposHom F X e).toTopos.pushforward =
       (inclusion F X e).toTopos.inverseImage :=
-  sorry
+  rfl
 
 variable [HasSheafify (AlgebraicSpace.smallEtaleTopology F) (Type (u + 1))]
 variable [∀ P : (AlgebraicSpace.smallEtaleSite F)ᵒᵖ ⥤ Type (u + 1),
@@ -482,7 +525,7 @@ instance smallEtaleFunctor.sheafPullback_type_preservesFiniteLimits :
     PreservesFiniteLimits
       ((smallEtaleFunctor F X e).sheafPullback (Type (u + 1))
         (AlgebraicSpace.smallEtaleTopology F) X.etaleTopology) :=
-  sorry
+  by infer_instance
 
 /-- Set-valued form of `π_{F,*} = i_F⁻¹` on sheaves of types in universe `u+1`. -/
 theorem pi_pushforward_eq_inclusion_inverseImage_type :
@@ -490,6 +533,65 @@ theorem pi_pushforward_eq_inclusion_inverseImage_type :
           (AlgebraicSpace.smallEtaleTopology F) X.etaleTopology).pushforward =
       (smallEtaleFunctor F X e).sheafPushforwardContinuous (Type (u + 1))
         (AlgebraicSpace.smallEtaleTopology F) X.etaleTopology :=
-  sorry
+  rfl
+
+end AlgebraicGeometry.GroupoidsOver
+
+namespace AlgebraicGeometry.GroupoidsOver
+variable {S : Scheme.{u}}
+
+/-- The actual inverse-image coefficient map, transported by identity coefficient bridges. -/
+def moduleInverseCoefficientLift {X Y : GroupoidsOver S} (f : X ⟶ Y) :
+    (commEtaleRingedSiteLift X).structureSheaf ⟶
+      ((toFunctor f).sheafPushforwardContinuous RingCat.{u + 1} X.etaleTopology Y.etaleTopology).obj
+        (commEtaleRingedSiteLift Y).structureSheaf :=
+  ObjectProperty.homMk (etaleCoefficientLiftIso f).inv
+
+/-- Compatibility name for the canonical enlarged inverse-image owner. -/
+def moduleInverseImageLift {X Y : GroupoidsOver S} (f : X ⟶ Y) :
+    EtaleModulesLift Y ⥤ EtaleModulesLift X :=
+  etaleModuleInverseImageLift f
+
+/-- The comparison uses the existing inverse-image functor. -/
+theorem moduleInverseImageLift_eq {X Y : GroupoidsOver S} (f : X ⟶ Y) :
+    moduleInverseImageLift f = etaleModuleInverseImageLift f := rfl
+
+/-- The original pi coefficient map, transported to existing lifted ringed sites. -/
+def representingCoefficientLift {U : AlgebraicSpace S} {X : GroupoidsOver S} (e : U.toGroupoids ≌ X) :
+    (AlgebraicSpace.commRingedSiteLift U).structureSheaf ⟶
+      ((smallEtaleFunctor U X e).sheafPushforwardContinuous RingCat.{u + 1} U.smallEtaleTopology X.etaleTopology).obj
+        (commEtaleRingedSiteLift X).structureSheaf :=
+  ObjectProperty.homMk
+    ((AlgebraicSpace.ModuleUniverseComparison.coefficientIso U).inv.hom ≫
+      Functor.whiskerRight (pi U X e).structureSheafMap.hom SheafOfModules.UniverseLift.ringFunctor ≫
+      (smallEtaleFunctor U X e).op.whiskerLeft (ModuleUniverseComparison.coefficientIso X).hom.hom)
+
+/-- Restriction to a represented small étale site uses its actual pi map. -/
+def moduleRepresentingRestrictionLift {U : AlgebraicSpace S} {X : GroupoidsOver S} (e : U.toGroupoids ≌ X) :
+    EtaleModulesLift X ⥤ AlgebraicSpace.Modules.Lift U :=
+  SheafOfModules.pushforward.{u + 1} (representingCoefficientLift e)
+
+/-- The original Yoneda representative of the supplied target object. -/
+abbrev moduleSliceHom {Y : GroupoidsOver S} (y : Y.total) : GroupoidsOver.slice (Y.p.obj y) ⟶ Y :=
+  YonedaSlice.representative (⟨y,rfl⟩ : Y.p.Fiber (Y.p.obj y))
+
+/-- Small-site restriction at the actual object y, in the canonical larger presentation. -/
+def moduleAtObjectLift {Y : GroupoidsOver S} (y : Y.total) :
+    EtaleModulesLift Y ⥤ AlgebraicSpace.Modules.Lift (AlgebraicSpace.ofOver (Y.p.obj y)) :=
+  moduleInverseImageLift (moduleSliceHom y) ⋙
+    moduleRepresentingRestrictionLift (AlgebraicSpace.ofOverSliceEquiv (Y.p.obj y))
+
+instance moduleInverseImageLift_additive {X Y : GroupoidsOver S} (f : X ⟶ Y) :
+    (moduleInverseImageLift f).Additive := by
+  unfold moduleInverseImageLift etaleModuleInverseImageLift
+  infer_instance
+
+instance moduleRepresentingRestrictionLift_additive {U : AlgebraicSpace S} {X : GroupoidsOver S}
+    (e : U.toGroupoids ≌ X) : (moduleRepresentingRestrictionLift e).Additive := by
+  unfold moduleRepresentingRestrictionLift
+  infer_instance
+
+instance moduleAtObjectLift_additive {Y : GroupoidsOver S} (y : Y.total) :
+    (moduleAtObjectLift y).Additive := by unfold moduleAtObjectLift; infer_instance
 
 end AlgebraicGeometry.GroupoidsOver

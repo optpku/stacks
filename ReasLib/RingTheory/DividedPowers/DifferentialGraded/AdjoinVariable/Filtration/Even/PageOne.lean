@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedAlgebra.HomologyAlgebra
@@ -74,7 +68,11 @@ theorem embedding_injective (d : ℕ+) (i : ℕ) :
 /-- The fixed-exponent degree function sends chain adjacency to cochain adjacency. -/
 theorem embedding_rel (d : ℕ+) (i : ℕ) {k l : ℕ}
     (h : (ComplexShape.down ℕ).Rel k l) :
-    (ComplexShape.up ℤ).Rel (totalDegree d k i) (totalDegree d l i) := sorry
+    (ComplexShape.up ℤ).Rel (totalDegree d k i) (totalDegree d l i) := by
+  change l + 1 = k at h
+  change totalDegree d k i + 1 = totalDegree d l i
+  simp only [totalDegree, Nat.cast_add] at *
+  omega
 
 /-- The affine embedding which places base chain degree `k` in the cochain degree occupied by
 the coefficient of `T^[i]`. -/
@@ -87,11 +85,22 @@ def embedding (d : ℕ+) (i : ℕ) :
 
 /-- The fixed-exponent embedding preserves and reflects adjacent degrees. -/
 instance embeddingIsRelIff (d : ℕ+) (i : ℕ) :
-    (embedding d i).IsRelIff := sorry
+    (embedding d i).IsRelIff where
+  rel' k l h := by
+    change totalDegree d k i + 1 = totalDegree d l i at h
+    change l + 1 = k
+    simp only [totalDegree, Nat.cast_add] at h
+    omega
 
 /-- The image of the fixed-exponent embedding is closed under predecessors. -/
 instance embeddingIsTruncLE (d : ℕ+) (i : ℕ) :
-    (embedding d i).IsTruncLE := sorry
+    (embedding d i).IsTruncLE where
+  mem_prev {j'} {k} h := by
+    change j' + 1 = totalDegree d k i at h
+    refine ⟨k + 1, ?_⟩
+    change totalDegree d (k + 1) i = j'
+    simp only [totalDegree, Nat.cast_add, Nat.cast_one] at h ⊢
+    omega
 
 /-- The fixed-exponent graded-piece complex, indexed by the base chain degree. -/
 @[stacks 0GZ6 "complex carried by one exponent"]
@@ -105,7 +114,7 @@ with taking that graded piece before extension. -/
 def extensionIso (X : Even.Extension A d f) (m : ℕ) (p : ℤ) :
     ((filteredComplex X).gradedPiece p).X (-(m : ℤ)) ≅
       ((filtration X).term m).gradedPiece p :=
-  (FilteredObject.associatedGradedFunctor ⋙ GradedObject.eval p).mapIso
+  (DecreasingFilteredObject.associatedGradedFunctor ⋙ GradedObject.eval p).mapIso
     ((filteredNatComplex X).extendXIso ComplexShape.embeddingDownNat rfl)
 
 /-- In cochain degree `-(k + i * d)`, the exponent-`i` graded piece is the base degree-`k`

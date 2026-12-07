@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Localization
@@ -13,6 +7,7 @@ public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Complex.Monoid
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Complex.StrictlyPerfect
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Basic
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Monoidal
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Tensor.InternalHom
 public import ReasLib.Algebra.Homology.CochainComplex.KFlat
 public import ReasLib.Algebra.Homology.CochainComplex.Monoidal.Closed
 import Mathlib.Tactic.CrossRefAttribute
@@ -181,14 +176,32 @@ theorem isKFlat_of_strictlyPerfect
     (CategoryTheory.CochainComplex.InternalHom.obj E F).IsKFlat :=
   _root_.RingedSite.CochainComplex.InternalHom.isKFlat_of_strictlyPerfect E F hE hF
 
-variable [RingedSite.Hom.ModuleDerived.KFlat.HomotopyTensorDescends (C := C) (J := J) O]
-variable [RingedSite.Hom.ModuleDerived.KFlat.TensorDescends (C := C) (J := J) O]
-variable [RingedSite.Hom.ModuleDerived.KFlat.IsLocalization (C := C) (J := J) O]
-attribute [local instance] RingedSite.Hom.ModuleDerived.monoidalCategory
-variable [MonoidalClosed (DerivedCategory (ringedSiteModuleCategory.{u, v, max u v, max u v} J O))]
+-- The source specialization supplies the proved structural facts for the canonical model.
+-- Keep these local: the reusable interface above still exposes its exact tensor hypotheses.
+local instance canonicalHomotopyTensorDescends :
+    RingedSite.Hom.ModuleDerived.KFlat.HomotopyTensorDescends (C := C) (J := J) O :=
+  HomotopyCategory.Koszul.homotopyEquivalencesIsMonoidal
 
-/-- The source specialization with the actual product Hom complex. The derived closed data
-belongs to the exact K-flat localization tensor, as in the reusable structural interface. -/
+local instance canonicalTensorDescends :
+    RingedSite.Hom.ModuleDerived.KFlat.TensorDescends (C := C) (J := J) O :=
+  HomotopyCategory.KFlat.quasiIsoIsMonoidal
+
+local instance canonicalIsLocalization :
+    RingedSite.Hom.ModuleDerived.KFlat.IsLocalization (C := C) (J := J) O :=
+  RingedSite.Hom.ModuleDerived.KFlat.localizationIsLocalization O
+
+attribute [local instance] RingedSite.Hom.ModuleDerived.monoidalCategory
+
+-- The source-facing theorem is tied to the closed owner built from the same K-flat
+-- localization tensor.  In particular, callers cannot supply a shifted or otherwise
+-- unrelated `MonoidalClosed` structure on the derived category.
+local instance canonicalDerivedClosed :
+    MonoidalClosed (DerivedCategory (ringedSiteModuleCategory.{u, v, max u v, max u v} J O)) :=
+  RingedSite.Hom.ModuleDerived.Tensor.monoidalClosed O
+
+/-- The source specialization with the actual product Hom complex and K-injective sheaf RHom.
+The closed data belongs to the exact K-flat localization tensor. Its structural conditions are
+supplied by the canonical owners, rather than required as additional source hypotheses. -/
 @[stacks 08JH "canonical strictly perfect Hom complex",
   stacks 08DM "canonical strictly perfect Hom complex"]
 theorem represents_of_strictlyPerfect
@@ -197,7 +210,8 @@ theorem represents_of_strictlyPerfect
       (X := RingedSite.ofCommRingSheaf J O) E) :
     IsIsomorphic
       (DerivedCategory.Q.obj (CategoryTheory.CochainComplex.InternalHom.obj E F))
-      ((ihom (DerivedCategory.Q.obj E)).obj (DerivedCategory.Q.obj F)) :=
+      (RingedSite.Hom.ModuleDerived.InternalHom.obj
+        (DerivedCategory.Q.obj E) (DerivedCategory.Q.obj F)) :=
   _root_.RingedSite.CochainComplex.InternalHom.represents_of_strictlyPerfect E F hE
 
 /-- Upper/lower bounded source specialization using the actual product Hom complex. The
@@ -211,7 +225,8 @@ theorem represents_of_bounds
       SheafOfModules.finiteFreeRetractModuleProperty (ringSheaf J O) (E.X i)) :
     IsIsomorphic
       (DerivedCategory.Q.obj (CategoryTheory.CochainComplex.InternalHom.obj E F))
-      ((ihom (DerivedCategory.Q.obj E)).obj (DerivedCategory.Q.obj F)) :=
+      (RingedSite.Hom.ModuleDerived.InternalHom.obj
+        (DerivedCategory.Q.obj E) (DerivedCategory.Q.obj F)) :=
   _root_.RingedSite.CochainComplex.InternalHom.represents_of_bounds E F hF hE hterms
 
 /-- The explicit-bound specialization for the canonical product Hom complex. -/
@@ -224,7 +239,8 @@ theorem represents_of_strictBounds
       SheafOfModules.finiteFreeRetractModuleProperty (ringSheaf J O) (E.X i)) :
     IsIsomorphic
       (DerivedCategory.Q.obj (CategoryTheory.CochainComplex.InternalHom.obj E F))
-      ((ihom (DerivedCategory.Q.obj E)).obj (DerivedCategory.Q.obj F)) :=
+      (RingedSite.Hom.ModuleDerived.InternalHom.obj
+        (DerivedCategory.Q.obj E) (DerivedCategory.Q.obj F)) :=
   represents_of_bounds E F ⟨a, hF⟩ ⟨b, hE⟩ hterms
 
 end RingedSite.CochainComplex.InternalHom.Canonical

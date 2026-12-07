@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.BaseChange
@@ -68,7 +62,8 @@ theorem openSummandMap_def {X X' : Scheme.{u}} (g : X' ⟶ X)
           ((RingedSpace.moduleRestrictionToOpen X.toRingedSpace U).obj ℱ) ≫
         (RingedSpace.modulePushforwardFromOpen
           (RingedSpace.preimageOpen g.toLRSHom.toShHom U)).map
-            ((RingedSpace.Hom.BaseChange.pullbackIso sq).inv.app ℱ) := sorry
+            ((RingedSpace.Hom.BaseChange.pullbackIso sq).inv.app ℱ) := by
+  rfl
 
 /-- Pullback carries the finite intersection belonging to an ordered principal-open Čech
 summand to the corresponding intersection of the pulled-back principal opens. -/
@@ -78,7 +73,22 @@ theorem intersection_preimage {X X' : Scheme.{u}} (g : X' ⟶ X) {c p : ℕ}
         (TopCat.Presheaf.Cech.intersection
           (fun i : ULift.{u} (Fin c) ↦ X.basicOpen (f i.down)) σ.toFun) =
       TopCat.Presheaf.Cech.intersection
-        (fun i : ULift.{u} (Fin c) ↦ X'.basicOpen (g.appTop.hom (f i.down))) σ.toFun := sorry
+        (fun i : ULift.{u} (Fin c) ↦ X'.basicOpen (g.appTop.hom (f i.down))) σ.toFun := by
+  ext x
+  simp only [TopCat.Presheaf.Cech.intersection, RingedSpace.preimageOpen,
+    TopologicalSpace.Opens.map_coe, TopologicalSpace.Opens.coe_iInf]
+  simp only [Set.mem_preimage]
+  rw [Set.mem_iInter, Set.mem_iInter]
+  change (∀ a, (g.toLRSHom.toShHom).hom x ∈ X.basicOpen (f (σ.toFun a).down)) ↔
+    ∀ a, x ∈ X'.basicOpen (g.appTop.hom (f (σ.toFun a).down))
+  constructor
+  · intro h i
+    rw [← Scheme.preimage_basicOpen_top g]
+    exact h i
+  · intro h i
+    have hi := h i
+    rw [← Scheme.preimage_basicOpen_top g] at hi
+    exact hi
 
 /-- The base-change map on one ordered principal-open Čech summand. -/
 noncomputable def summandMap {X X' : Scheme.{u}} (g : X' ⟶ X) {c p : ℕ}
@@ -114,7 +124,8 @@ theorem summandMap_def {X X' : Scheme.{u}} (g : X' ⟶ X) {c p : ℕ}
             (RingedSpace.modulePushforwardFromOpen U).obj
               ((RingedSpace.moduleRestrictionToOpen X'.toRingedSpace U).obj
                 ((Scheme.Modules.pullback g).obj ℱ)))
-          (intersection_preimage g f σ)) := sorry
+          (intersection_preimage g f σ)) := by
+  rfl
 
 /-- The base-change map on a positive-degree ordered principal-open Čech term. -/
 noncomputable def termMap {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
@@ -149,7 +160,8 @@ theorem termMap_π {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
             (fun τ : OrderedCechIndex (ULift.{u} (Fin c)) p ↦
               Scheme.ModuleCech.Ordered.summand
                 (fun i : ULift.{u} (Fin c) ↦ X.basicOpen (f i.down)) ℱ p τ) σ) ≫
-        summandMap g f ℱ σ := sorry
+        summandMap g f ℱ σ := by
+  exact biproduct.lift_π _ _
 
 /-- The degreewise comparison from termwise pullback of an extended principal-open Čech complex
 to the extended Čech complex of the pulled-back equations and module. -/
@@ -166,12 +178,14 @@ noncomputable def component {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
 coefficient module. -/
 theorem component_zero {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
     (f : Fin c → Γ(X, ⊤)) (ℱ : X.Modules) :
-    component g f ℱ 0 = 𝟙 _ := sorry
+    component g f ℱ 0 = 𝟙 _ := by
+  rfl
 
 /-- In degree `p + 1`, the Čech pullback comparison is `termMap`. -/
 theorem component_succ {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
     (f : Fin c → Γ(X, ⊤)) (ℱ : X.Modules) (p : ℕ) :
-    component g f ℱ (p + 1) = termMap g f ℱ p := sorry
+    component g f ℱ (p + 1) = termMap g f ℱ p := by
+  rfl
 
 /-- The degreewise Čech pullback comparisons commute with the differentials. -/
 theorem component_comm {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
@@ -196,7 +210,8 @@ noncomputable def complexMap {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
 /-- The degree-`n` component of `complexMap` is the explicit map `component`. -/
 theorem complexMap_f {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
     (f : Fin c → Γ(X, ⊤)) (ℱ : X.Modules) (n : ℕ) :
-    (complexMap g f ℱ).f n = component g f ℱ n := sorry
+    (complexMap g f ℱ).f n = component g f ℱ n := by
+  rfl
 
 /-- The concrete Čech pullback map is natural in the coefficient module. -/
 theorem complexMap_naturality {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
@@ -217,7 +232,12 @@ theorem projectionCommSq {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
       ((ModuleCech.ofSectionsProjection (fun i ↦ g.appTop.hom (f i))).app
         ((Scheme.Modules.pullback g).obj ℱ))
       ((HomologicalComplex.singleMapHomologicalComplex
-        (Scheme.Modules.pullback g) (up ℕ) 0).hom.app ℱ) := sorry
+        (Scheme.Modules.pullback g) (up ℕ) 0).hom.app ℱ) := by
+  constructor
+  apply HomologicalComplex.to_single_hom_ext
+  change 𝟙 ((Scheme.Modules.pullback g).obj ℱ) ≫ 𝟙 _ =
+    (Scheme.Modules.pullback g).map (𝟙 ℱ) ≫ 𝟙 _
+  simp
 
 /-- The canonical total-left-derived comparison from derived pullback of a principal-open Čech
 complex to the derived realization of its termwise pullback. -/
@@ -257,7 +277,8 @@ theorem derivedPullbackComparison_def {X X' : Scheme.{u}} (g : X' ⟶ X)
               (K.extend embeddingUpNat)) ≫
         DerivedCategory.Q.map
           (ComplexShape.Embedding.mapAppIso embeddingUpNat
-            (RingedSpace.Hom.pullback g.toLRSHom.toShHom) K).hom := sorry
+            (RingedSpace.Hom.pullback g.toLRSHom.toShHom) K).hom := by
+  rfl
 
 /-- The canonical map from derived pullback of the extended Čech complex to the extended Čech
 complex formed from the pulled-back equations and module. -/
@@ -275,7 +296,8 @@ termwise Čech comparison. -/
 theorem derivedMap_def {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
     (f : Fin c → Γ(X, ⊤)) (ℱ : X.Modules) :
     derivedMap g f ℱ = derivedPullbackComparison g f ℱ ≫
-      (ModuleCech.toRingedSpaceDerived X').map (complexMap g f ℱ) := sorry
+      (ModuleCech.toRingedSpaceDerived X').map (complexMap g f ℱ) := by
+  rfl
 
 /-- The map on degree-`n` Čech cohomology induced by the concrete termwise pullback map. -/
 noncomputable def cohomologyMap {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
@@ -292,7 +314,8 @@ theorem cohomologyMap_def {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
     (f : Fin c → Γ(X, ⊤)) (ℱ : X.Modules) (n : ℕ) :
     cohomologyMap g f ℱ n =
       (HomologicalComplex.homologyFunctor X'.Modules (up ℕ) n).map
-        (complexMap g f ℱ) := sorry
+        (complexMap g f ℱ) := by
+  rfl
 
 /-- Pulling back the ideal generated by a finite family of global functions gives the ideal
 generated by their pullbacks. Together with `Scheme.ClosedSubschemeStructure.comapIso`, this identifies
@@ -309,7 +332,13 @@ theorem zeroLocus_preimage {X X' : Scheme.{u}} (g : X' ⟶ X) {c : ℕ}
     (f : Fin c → Γ(X, ⊤)) :
     RingedSpace.ClosedSubset.preimage g.toLRSHom.toShHom
         (ModuleCech.ofSectionsZeroLocus f) =
-      ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i)) := sorry
+      ModuleCech.ofSectionsZeroLocus (fun i ↦ g.appTop.hom (f i)) := by
+  ext x
+  change (g x ∈ X.zeroLocus (Set.range f)) ↔
+    x ∈ X'.zeroLocus (Set.range fun i ↦ g.appTop.hom (f i))
+  simp only [Scheme.mem_zeroLocus_iff, Set.forall_mem_range,
+    ← Scheme.preimage_basicOpen_top g]
+  rfl
 
 
 end ModuleCech.BaseChange

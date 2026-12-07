@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Limits
 public import Mathlib.CategoryTheory.Whiskering
+public import ReasLib.CategoryTheory.Preadditive.Limits
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Noetherian
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CoherentFormalModule.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.IdealPower.Quotient
@@ -51,7 +46,13 @@ def limitFunctor (I : IdealSubobject X) : CoherentFormalModules X I ⥤ X.Module
 
 /-- The ideal power vanishes on the projection to the corresponding formal stage. -/
 theorem idealPower_stageProjection (F : CoherentFormalModules X I) (n : ℕ) :
-    (Modules.idealPowerProductSubobject I (limitModule F) n).arrow ≫ stageProjection F n = 0 := sorry
+    (Modules.idealPowerProductSubobject I (limitModule F) n).arrow ≫ stageProjection F n = 0 := by
+  rw [Modules.idealPowerProductHom_arrow I (stageProjection F n) n]
+  have hzero :
+      (Modules.idealPowerProductSubobject I (F.obj.obj (op n)).obj n).arrow = 0 := by
+    rw [F.property.1 n]
+    exact Subobject.bot_arrow
+  rw [hzero, comp_zero]
 
 /-- The canonical comparison from a limit-module quotient to a formal stage. -/
 def quotientComparison (F : CoherentFormalModules X I) (n : ℕ) :
@@ -67,7 +68,8 @@ instance quotientComparison_isIso [IsNoetherian X] [IsQuasiCoherent I]
 @[reassoc (attr := simp)]
 theorem projection_quotientComparison (F : CoherentFormalModules X I) (n : ℕ) :
     idealPowerQuotient.projection I (limitModule F) n ≫ quotientComparison F n =
-      stageProjection F n := sorry
+      stageProjection F n := by
+  exact cokernel.π_desc _ _ _
 
 namespace Kernel
 
@@ -85,7 +87,10 @@ variable {H : CoherentFormalModules X I} (g : H ⟶ F) (w : g ≫ f = 0)
 
 /-- A zero composite remains zero after taking inverse limits. -/
 theorem limitMap_condition (w : g ≫ f = 0) :
-    (limitFunctor I).map g ≫ (limitFunctor I).map f = 0 := sorry
+    (limitFunctor I).map g ≫ (limitFunctor I).map f = 0 := by
+  rw [← Functor.map_comp, w]
+  change lim.map _ = 0
+  exact Functor.map_zero lim _ _
 
 /-- The ordinary module-sheaf kernel lift on inverse limits. -/
 def moduleLift : limitModule H ⟶ limitKernel f :=
@@ -119,12 +124,29 @@ def obj : CoherentFormalModules X I := ⟨system f, system_mem f⟩
 
 /-- The underlying sheaf of a kernel stage is the canonical quotient of the limit kernel. -/
 @[simp]
-theorem obj_stage (n : ℕ) : ((obj f).obj.obj (op n)).obj = Stage f n := sorry
+theorem obj_stage (n : ℕ) : ((obj f).obj.obj (op n)).obj = Stage f n := rfl
 
 /-- The limit-kernel projection factors through its corresponding quotient. -/
 theorem idealPower_projection (n : ℕ) :
     (Modules.idealPowerProductSubobject I (limitKernel f) n).arrow ≫
-      (Limits.kernel.ι ((limitFunctor I).map f) ≫ stageProjection F n) = 0 := sorry
+      (Limits.kernel.ι ((limitFunctor I).map f) ≫ stageProjection F n) = 0 := by
+  have h := Modules.idealPowerProductHom_arrow I
+    (Limits.kernel.ι ((limitFunctor I).map f)) n
+  calc
+    _ = (Modules.idealPowerProductHom I
+        (Limits.kernel.ι ((limitFunctor I).map f)) n ≫
+        (Modules.idealPowerProductSubobject I (limitModule F) n).arrow) ≫
+        stageProjection F n := congrArg (fun q ↦ q ≫ stageProjection F n) h
+    _ = Modules.idealPowerProductHom I
+        (Limits.kernel.ι ((limitFunctor I).map f)) n ≫
+        ((Modules.idealPowerProductSubobject I (limitModule F) n).arrow ≫
+          stageProjection F n) := Category.assoc _ _ _
+    _ = Modules.idealPowerProductHom I
+        (Limits.kernel.ι ((limitFunctor I).map f)) n ≫ 0 :=
+      congrArg (fun q ↦ Modules.idealPowerProductHom I
+        (Limits.kernel.ι ((limitFunctor I).map f)) n ≫ q)
+        (idealPower_stageProjection F n)
+    _ = 0 := comp_zero
 
 /-- The inclusion of an internal kernel stage into the corresponding source stage. -/
 def stageι (n : ℕ) : stage f n ⟶ F.obj.obj (op n) :=
@@ -135,7 +157,31 @@ def stageι (n : ℕ) : stage f n ⟶ F.obj.obj (op n) :=
 
 /-- Stage inclusions commute with inverse-system transitions. -/
 theorem stageι_naturality (n : ℕ) :
-    (system f).stepMap n ≫ stageι f n = stageι f (n + 1) ≫ F.obj.stepMap n := sorry
+    (system f).stepMap n ≫ stageι f n = stageι f (n + 1) ≫ F.obj.stepMap n := by
+    have hsys : (system f).stepMap n = step f n :=
+      Functor.ofOpSequence_map_homOfLE_succ (step f) n
+    rw [hsys]
+    apply ObjectProperty.hom_ext
+    apply (cancel_epi (idealPowerQuotient.projection I (limitKernel f) (n + 1))).1
+    change
+      (idealPowerQuotient.projection I (limitKernel f) (n + 1) ≫
+          idealPowerQuotient.step I (limitKernel f) n) ≫ (stageι f n).hom =
+        idealPowerQuotient.projection I (limitKernel f) (n + 1) ≫
+          (stageι f (n + 1)).hom ≫ (F.obj.stepMap n).hom
+    dsimp only [stageι]
+    simp only [Category.assoc, idealPowerQuotient.projection_step,
+      cokernel.π_desc]
+    have h :
+        stageProjection F (n + 1) ≫ (F.obj.stepMap n).hom =
+          stageProjection F n :=
+      limit.w (moduleSystem F) (homOfLE (Nat.le_add_right n 1)).op
+    have h' :
+        Limits.kernel.ι ((limitFunctor I).map f) ≫
+            (stageProjection F (n + 1) ≫ (F.obj.stepMap n).hom) =
+          Limits.kernel.ι ((limitFunctor I).map f) ≫ stageProjection F n :=
+      congrArg (fun q : limitModule F ⟶ (F.obj.obj (op n)).obj ↦
+        Limits.kernel.ι ((limitFunctor I).map f) ≫ q) h
+    convert h'.symm using 1 <;> simp [Category.assoc]
 
 /-- The inclusion of the internal kernel as a map of inverse systems. -/
 def systemι : system f ⟶ F.obj :=
@@ -147,11 +193,44 @@ def ι : obj f ⟶ F := ObjectProperty.homMk (systemι f)
 
 /-- The component of the kernel inclusion is its canonical stage inclusion. -/
 @[simp]
-theorem ι_app (n : ℕ) : ((ι f).hom.app (op n)).hom = (stageι f n).hom := sorry
+theorem ι_app (n : ℕ) : ((ι f).hom.app (op n)).hom = (stageι f n).hom := rfl
 
 /-- The internal kernel inclusion is killed by the original map. -/
 @[reassoc (attr := simp)]
-theorem condition : ι f ≫ f = 0 := sorry
+theorem condition : ι f ≫ f = 0 := by
+  apply ObjectProperty.hom_ext
+  change systemι f ≫ f.hom = 0
+  apply NatTrans.ext
+  funext j
+  obtain ⟨n⟩ := j
+  apply ObjectProperty.hom_ext
+  change (stageι f n).hom ≫ (f.hom.app (op n)).hom = 0
+  apply (cancel_epi (idealPowerQuotient.projection I (limitKernel f) n)).1
+  change
+    (idealPowerQuotient.projection I (limitKernel f) n ≫ (stageι f n).hom) ≫
+      (f.hom.app (op n)).hom =
+      idealPowerQuotient.projection I (limitKernel f) n ≫ 0
+  dsimp only [stageι]
+  simp only [Category.assoc, cokernel.π_desc]
+  have hmap :
+      (limitFunctor I).map f ≫ stageProjection G n =
+        stageProjection F n ≫ (f.hom.app (op n)).hom := by
+    change
+      lim.map
+          (((Functor.whiskeringRight ℕᵒᵖ (Coh X) X.Modules).obj
+            (Coh.inclusion X)).map f.hom) ≫
+          limit.π (moduleSystem G) (op n) =
+        limit.π (moduleSystem F) (op n) ≫ (f.hom.app (op n)).hom
+    exact limMap_π _ _
+  calc
+    _ = Limits.kernel.ι ((limitFunctor I).map f) ≫
+        (stageProjection F n ≫ (f.hom.app (op n)).hom) := by
+      simp
+    _ = Limits.kernel.ι ((limitFunctor I).map f) ≫
+        ((limitFunctor I).map f ≫ stageProjection G n) :=
+      congrArg (fun q ↦ Limits.kernel.ι ((limitFunctor I).map f) ≫ q) hmap.symm
+    _ = 0 := by
+      rw [← Category.assoc, Limits.kernel.condition, zero_comp]
 
 variable {H : CoherentFormalModules X I} (g : H ⟶ F) (w : g ≫ f = 0)
 
@@ -163,7 +242,36 @@ def stageLift (n : ℕ) : H.obj.obj (op n) ⟶ stage f n :=
 /-- Universal stage lifts commute with inverse-system transitions. -/
 theorem stageLift_naturality (n : ℕ) :
     H.obj.stepMap n ≫ stageLift f g w n =
-      stageLift f g w (n + 1) ≫ (system f).stepMap n := sorry
+      stageLift f g w (n + 1) ≫ (system f).stepMap n := by
+  have hcomparison : quotientComparison H (n + 1) ≫ (H.obj.stepMap n).hom =
+      idealPowerQuotient.step I (limitModule H) n ≫ quotientComparison H n := by
+    apply (cancel_epi (idealPowerQuotient.projection I (limitModule H) (n + 1))).1
+    have hprojection : stageProjection H (n + 1) ≫ (H.obj.stepMap n).hom =
+        stageProjection H n :=
+      limit.w (moduleSystem H) (homOfLE (Nat.le_add_right n 1)).op
+    simp only [quotientComparison, idealPowerQuotient.step,
+      idealPowerQuotient.projection, cokernel.π_desc, cokernel.π_desc_assoc,
+      hprojection]
+  have hmap : idealPowerQuotient.map I (moduleLift f g w) (n + 1) ≫
+      idealPowerQuotient.step I (limitKernel f) n =
+        idealPowerQuotient.step I (limitModule H) n ≫
+          idealPowerQuotient.map I (moduleLift f g w) n := by
+    apply (cancel_epi (idealPowerQuotient.projection I (limitModule H) (n + 1))).1
+    simp only [idealPowerQuotient.map, idealPowerQuotient.step,
+      idealPowerQuotient.projection, Category.assoc,
+      cokernel.π_desc, cokernel.π_desc_assoc]
+  simp only [system, SequentialInverseSystem.stepMap,
+    SequentialInverseSystem.transitionMap, Functor.ofOpSequence_map_homOfLE_succ]
+  apply ObjectProperty.hom_ext
+  change (H.obj.stepMap n).hom ≫
+      (inv (quotientComparison H n) ≫ idealPowerQuotient.map I (moduleLift f g w) n) =
+    (inv (quotientComparison H (n + 1)) ≫
+      idealPowerQuotient.map I (moduleLift f g w) (n + 1)) ≫
+        idealPowerQuotient.step I (limitKernel f) n
+  apply (cancel_epi (quotientComparison H (n + 1))).1
+  simp only [Category.assoc, IsIso.hom_inv_id_assoc]
+  rw [← Category.assoc, hcomparison, Category.assoc, IsIso.hom_inv_id_assoc]
+  exact hmap.symm
 
 /-- The universal lift as a map of inverse systems. -/
 def systemLift : H.obj ⟶ system f :=
@@ -175,11 +283,57 @@ def lift : H ⟶ obj f := ObjectProperty.homMk (systemLift f g w)
 
 /-- The component of the universal lift is its canonical stage lift. -/
 @[simp]
-theorem lift_app (n : ℕ) : ((lift f g w).hom.app (op n)).hom = (stageLift f g w n).hom := sorry
+theorem lift_app (n : ℕ) : ((lift f g w).hom.app (op n)).hom = (stageLift f g w n).hom := rfl
 
 /-- The universal lift factors the given map through the kernel inclusion. -/
 @[reassoc (attr := simp)]
-theorem lift_ι : lift f g w ≫ ι f = g := sorry
+theorem lift_ι : lift f g w ≫ ι f = g := by
+  apply ObjectProperty.hom_ext
+  change systemLift f g w ≫ systemι f = g.hom
+  apply NatTrans.ext
+  funext j
+  obtain ⟨n⟩ := j
+  apply ObjectProperty.hom_ext
+  change (stageLift f g w n).hom ≫ (stageι f n).hom = (g.hom.app (op n)).hom
+  let p := idealPowerQuotient.projection I (limitModule H) n ≫
+    quotientComparison H n
+  haveI : Epi p := by
+    dsimp [p]
+    infer_instance
+  apply (cancel_epi p).1
+  change
+    (idealPowerQuotient.projection I (limitModule H) n ≫ quotientComparison H n) ≫
+        (inv (quotientComparison H n) ≫
+          idealPowerQuotient.map I (moduleLift f g w) n) ≫ (stageι f n).hom =
+      (idealPowerQuotient.projection I (limitModule H) n ≫
+        quotientComparison H n) ≫ (g.hom.app (op n)).hom
+  simp only [Category.assoc, IsIso.hom_inv_id_assoc]
+  have hπ :
+      idealPowerQuotient.projection I (limitKernel f) n ≫ (stageι f n).hom =
+        Limits.kernel.ι ((limitFunctor I).map f) ≫ stageProjection F n := by
+    exact cokernel.π_desc _ _ _
+  rw [← Category.assoc, idealPowerQuotient.projection_map, Category.assoc, hπ]
+  have hlift :
+      moduleLift f g w ≫ Limits.kernel.ι ((limitFunctor I).map f) =
+        (limitFunctor I).map g := by
+    exact Limits.kernel.lift_ι _ _ _
+  rw [← Category.assoc, hlift]
+  have hmap :
+      (limitFunctor I).map g ≫ stageProjection F n =
+        stageProjection H n ≫ (g.hom.app (op n)).hom := by
+    change
+      lim.map
+          (((Functor.whiskeringRight ℕᵒᵖ (Coh X) X.Modules).obj
+            (Coh.inclusion X)).map g.hom) ≫
+          limit.π (moduleSystem F) (op n) =
+        limit.π (moduleSystem H) (op n) ≫ (g.hom.app (op n)).hom
+    exact limMap_π _ _
+  calc
+    _ = stageProjection H n ≫ (g.hom.app (op n)).hom := hmap
+    _ = (idealPowerQuotient.projection I (limitModule H) n ≫
+        quotientComparison H n) ≫ (g.hom.app (op n)).hom :=
+      congrArg (fun q ↦ q ≫ (g.hom.app (op n)).hom)
+        (projection_quotientComparison H n).symm
 
 /-- The lift is unique among maps with the required factorization. -/
 theorem lift_unique (m : H ⟶ obj f) (hm : m ≫ ι f = g) : m = lift f g w := sorry
@@ -193,7 +347,8 @@ def isLimit : IsLimit (KernelFork.ofι (ι f) (condition f)) :=
 @[reassoc (attr := simp)]
 theorem projection_stageι (n : ℕ) :
     idealPowerQuotient.projection I (limitKernel f) n ≫ (stageι f n).hom =
-      Limits.kernel.ι ((limitFunctor I).map f) ≫ stageProjection F n := sorry
+      Limits.kernel.ι ((limitFunctor I).map f) ≫ stageProjection F n := by
+  exact cokernel.π_desc _ _ _
 
 end Kernel
 

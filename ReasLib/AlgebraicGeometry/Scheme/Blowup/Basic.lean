@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
@@ -26,6 +20,32 @@ universe u
 
 open CategoryTheory
 open Scheme.IdealSheafData
+
+set_option backward.isDefEq.respectTransparency false in
+/-- An empty closed subscheme is an effective Cartier divisor: its ideal is the unit module. -/
+theorem IsEffectiveCartierDivisor.of_isEmpty {D X : Scheme.{u}} (i : D ⟶ X)
+    [IsEmpty D] : IsEffectiveCartierDivisor i := by
+  have hzero : SheafOfModules.RingedSite.KernelIdeal.map
+      (RingedSpace.Hom.commRingSheafPushforwardMap i.toShHom) = 0 := by
+    apply SheafOfModules.hom_ext
+    apply PresheafOfModules.hom_ext
+    intro U
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    change i.app U.unop x = 0
+    have he : i ⁻¹ᵁ U.unop = ⊥ := by ext x; exact isEmptyElim x
+    have : Subsingleton Γ(D, i ⁻¹ᵁ U.unop) := by rw [he]; infer_instance
+    exact Subsingleton.elim _ _
+  have hiso : IsIso (RingedSpace.Hom.idealSheafι i.toShHom) := by
+    change IsIso (CategoryTheory.Limits.kernelSubobject _).arrow
+    haveI := CategoryTheory.Limits.kernel.ι_of_zero hzero
+    rw [← CategoryTheory.Limits.kernelSubobject_arrow]
+    infer_instance
+  refine { invertibleIdealSheaf := ?_ }
+  exact CategoryTheory.MonoidalCategory.isInvertibleObject.of_iso
+    (asIso (RingedSpace.Hom.idealSheafι i.toShHom)).symm
+    Scheme.Modules.Invertible.unit_invertible
 
 section
 
@@ -57,7 +77,37 @@ theorem IsBlowup.existsUnique_lift {f : X' ⟶ X} [h : IsBlowup f I]
 /-- A blowup morphism restricts to an isomorphism over the complement of the support of its
 center. -/
 theorem IsBlowup.isIso_restrict_compl_support {f : X' ⟶ X} [IsBlowup f I] :
-    IsIso (f ∣_ ⟨(I.support : Set X)ᶜ, I.support.2.isOpen_compl⟩) := sorry
+    IsIso (f ∣_ ⟨(I.support : Set X)ᶜ, I.support.2.isOpen_compl⟩) := by
+  let U : X.Opens := ⟨(I.support : Set X)ᶜ, I.support.2.isOpen_compl⟩
+  have hcart {Y : Scheme.{u}} (g : Y ⟶ X) (hg : ∀ y, g y ∉ I.support) :
+      IsEffectiveCartierDivisor (I.comap g).subschemeι := by
+    have : IsEmpty (I.comap g).subscheme := by
+      refine ⟨fun y ↦ ?_⟩
+      have hy := (I.comap g).range_subschemeι ▸
+        (Set.mem_range_self y : (I.comap g).subschemeι y ∈ Set.range (I.comap g).subschemeι)
+      rw [support_comap] at hy
+      exact hg _ hy
+    exact IsEffectiveCartierDivisor.of_isEmpty _
+  obtain ⟨s, hs, -⟩ := IsBlowup.existsUnique_lift (f := f) U.ι (hcart U.ι (fun y ↦ y.2))
+  let r : U.toScheme ⟶ (f ⁻¹ᵁ U).toScheme :=
+    IsOpenImmersion.lift (f ⁻¹ᵁ U).ι s (by
+      rintro _ ⟨y, rfl⟩
+      have hy : f (s y) ∈ U := by
+        change (s ≫ f) y ∈ U
+        rw [hs]
+        exact y.2
+      exact ⟨⟨s y, hy⟩, rfl⟩)
+  have hr : r ≫ (f ⁻¹ᵁ U).ι = s := IsOpenImmersion.lift_fac _ _ _
+  have hleft : r ≫ (f ∣_ U) = 𝟙 _ := by
+    rw [← cancel_mono U.ι, Category.assoc, morphismRestrict_ι,
+      ← Category.assoc, hr, hs, Category.id_comp]
+  have hright : (f ∣_ U) ≫ r = 𝟙 _ := by
+    rw [← cancel_mono (f ⁻¹ᵁ U).ι, Category.assoc, hr, Category.id_comp]
+    obtain ⟨t, ht, hu⟩ := IsBlowup.existsUnique_lift (f := f) ((f ⁻¹ᵁ U).ι ≫ f)
+      (hcart _ (fun y ↦ y.2))
+    apply (hu _ ?_).trans (hu _ rfl).symm
+    rw [Category.assoc, hs, morphismRestrict_ι]
+  exact ⟨⟨r, hright, hleft⟩⟩
 
 /-- A center for a `U`-admissible blowup is a finitely presented closed subscheme of `X` disjoint
 from the open subscheme `U`, together with a blowup structure on the morphism. -/

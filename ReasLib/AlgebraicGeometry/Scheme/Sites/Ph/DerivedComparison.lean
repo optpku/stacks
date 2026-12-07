@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Ph.AbelianComparison
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.SmallToBig.DerivedModels
 public import ReasLib.CategoryTheory.Adjunction.BaseChange
 public import ReasLib.CategoryTheory.Adjunction.Derived.Bounded
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Bounded
@@ -74,20 +69,24 @@ instance comparisonTopologyPushforwardAb_hasRightDerivedFunctor
     {S : Scheme.{u}} (X : Over S) :
     (comparisonTopologyPushforwardAb (etale_le_ph S) X).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
-        (Sheaf ((Scheme.bigPhSite S).over X) AddCommGrpCat.{u + 1})) := sorry
+        (Sheaf ((Scheme.bigPhSite S).over X) AddCommGrpCat.{u + 1})) :=
+  DerivedModels.hasRightDerivedFunctor ((Scheme.bigPhSite S).over X)
+    (comparisonTopologyPushforwardAb (etale_le_ph S) X)
 
 /-- The bounded-below right-derived functor of small étale direct image exists. -/
 instance smallPushforwardAb_hasRightDerivedFunctor {X Y : Scheme.{u}} (f : X ⟶ Y) :
     (smallPushforwardAb f).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
-        (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})) := sorry
+        (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})) :=
+  DerivedModels.hasRightDerivedFunctor X.smallEtaleTopology (smallPushforwardAb f)
 
 /-- The bounded-below right-derived functor of ph-slice direct image exists. -/
 instance phPushforwardAb_hasRightDerivedFunctor
     {S : Scheme.{u}} {X Y : Over S} (f : X ⟶ Y) :
     (phPushforwardAb f).toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso
-        (Sheaf ((Scheme.bigPhSite S).over X) AddCommGrpCat.{u + 1})) := sorry
+        (Sheaf ((Scheme.bigPhSite S).over X) AddCommGrpCat.{u + 1})) :=
+  DerivedModels.hasRightDerivedFunctor ((Scheme.bigPhSite S).over X) (phPushforwardAb f)
 
 /-- Bounded-below derived inverse image `π_X⁻¹` on `D⁺`. -/
 def plusPiInverseImage {S : Scheme.{u}} (X : Over S) :
@@ -141,10 +140,10 @@ def plusSmallPhPushforwardHom {X Y : Scheme.{u}} (f : X ⟶ Y) :
     Plus.right (smallPushforwardAb f) ⋙ plusAInverseImage (Over.mk (𝟙 Y)) ⟶
       plusAInverseImage (Over.mk f) ⋙ Plus.right (phPushforwardAb (overHomMk f)) :=
   DerivedBaseChange.map
-    (Plus.adjunction (smallPullbackExact f) (smallPushforwardAb f)
+    (DerivedModels.adjunction X.smallEtaleTopology (smallPullbackExact f) (smallPushforwardAb f)
       ((smallEtalePullback f).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
         Y.smallEtaleTopology X.smallEtaleTopology))
-    (Plus.adjunction
+    (DerivedModels.adjunction ((Scheme.bigPhSite Y).over (Over.mk f))
       ((Scheme.bigPhSite Y).overMapPullbackExact (overHomMk f))
       (phPushforwardAb (overHomMk f))
       ((Scheme.bigPhSite Y).overMapCocontinuousAdjunction

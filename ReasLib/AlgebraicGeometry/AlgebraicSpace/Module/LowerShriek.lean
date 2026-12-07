@@ -1,12 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import Mathlib.Algebra.Category.ModuleCat.AB
+public import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous
 public import Mathlib.CategoryTheory.Yoneda
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FunctorOfPoints
@@ -51,30 +48,50 @@ def lowerShriekIndexSite (f : U ⟶ X) [Etale f] (V : smallEtaleSite X)
     (φ : lowerShriekIndex f V) : smallEtaleSite U :=
   smallEtaleSite.mk (U := V.left) (yonedaEquiv.symm φ.val)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Pull a factorization of `W` through `U ⟶ X` back along a morphism `V ⟶ W` in `X_étale`. -/
 def lowerShriekIndex.pull (f : U ⟶ X) [Etale f] {V W : smallEtaleSite X} (g : V ⟶ W)
     (φ : lowerShriekIndex f W) : lowerShriekIndex f V where
   val := U.functorOfPoints.map (op g.left) φ.val
-  property := sorry
+  property := by
+    exact (congrArg (fun a : yoneda.obj V.left ⟶ U.functorOfPoints ↦
+      a ≫ (f : U.functorOfPoints ⟶ X.functorOfPoints))
+      (yonedaEquiv_symm_naturality_left g.left U.functorOfPoints φ.val).symm).trans
+        ((Category.assoc _ _ _).trans
+          ((congrArg (fun a : yoneda.obj W.left ⟶ X.functorOfPoints ↦
+            yoneda.map g.left ≫ a) φ.property).trans (smallEtaleSite.w g)))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The morphism in `U_étale` covering a morphism of `X_étale` on associated factorizations. -/
 def lowerShriekIndexSite.map (f : U ⟶ X) [Etale f] {V W : smallEtaleSite X} (g : V ⟶ W)
     (φ : lowerShriekIndex f W) :
     lowerShriekIndexSite f V (lowerShriekIndex.pull f g φ) ⟶
       lowerShriekIndexSite f W φ :=
-  MorphismProperty.CostructuredArrow.homMk g.left trivial sorry
+  MorphismProperty.CostructuredArrow.homMk g.left trivial (by
+    change yoneda.map g.left ≫ yonedaEquiv.symm φ.val =
+      yonedaEquiv.symm (U.functorOfPoints.map (op g.left) φ.val)
+    exact yonedaEquiv_symm_naturality_left g.left U.functorOfPoints φ.val)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The comparison `j(V_φ) ⟶ V` in `X_étale` given by the identity on the underlying scheme. -/
 private def lowerShriekIndexToTarget (f : U ⟶ X) [Etale f] (V : smallEtaleSite X)
     (φ : lowerShriekIndex f V) :
     (restrictPostcompose f).obj (lowerShriekIndexSite f V φ) ⟶ V :=
-  MorphismProperty.CostructuredArrow.homMk (𝟙 V.left) trivial sorry
+  MorphismProperty.CostructuredArrow.homMk (𝟙 V.left) trivial (by
+    change yoneda.map (𝟙 V.left) ≫ V.hom = yonedaEquiv.symm φ.val ≫ f
+    exact (congrArg (fun k : yoneda.obj V.left ⟶ yoneda.obj V.left ↦ k ≫ V.hom)
+      (yoneda.map_id V.left)).trans ((Category.id_comp _).trans φ.property.symm))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The comparison `V ⟶ j(V_φ)` in `X_étale` given by the identity on the underlying scheme. -/
 private def lowerShriekIndexToTargetInv (f : U ⟶ X) [Etale f] (V : smallEtaleSite X)
     (φ : lowerShriekIndex f V) :
     V ⟶ (restrictPostcompose f).obj (lowerShriekIndexSite f V φ) :=
-  MorphismProperty.CostructuredArrow.homMk (𝟙 V.left) trivial sorry
+  MorphismProperty.CostructuredArrow.homMk (𝟙 V.left) trivial (by
+    change yoneda.map (𝟙 V.left) ≫ (yonedaEquiv.symm φ.val ≫ f) = V.hom
+    exact (congrArg (fun k : yoneda.obj V.left ⟶ yoneda.obj V.left ↦
+      k ≫ (yonedaEquiv.symm φ.val ≫ f)) (yoneda.map_id V.left)).trans
+        ((Category.id_comp _).trans φ.property))
 
 /-- The factorization of `j(T)` through `U ⟶ X` associated to an object `T` of `U_étale`. -/
 private def indexOfSite (f : U ⟶ X) [Etale f] (T : smallEtaleSite U) :
@@ -85,10 +102,15 @@ private def indexOfSite (f : U ⟶ X) [Etale f] (T : smallEtaleSite U) :
     rw [Equiv.symm_apply_apply]
     rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The identity-on-left comparison from the factorization associated to `T` back to `T`. -/
 private def indexOfSiteIsoHom (f : U ⟶ X) [Etale f] (T : smallEtaleSite U) :
     lowerShriekIndexSite f ((restrictPostcompose f).obj T) (indexOfSite f T) ⟶ T :=
-  MorphismProperty.CostructuredArrow.homMk (𝟙 T.left) trivial sorry
+  MorphismProperty.CostructuredArrow.homMk (𝟙 T.left) trivial (by
+    change yoneda.map (𝟙 T.left) ≫ T.hom = yonedaEquiv.symm (yonedaEquiv T.hom)
+    exact (congrArg (fun k : yoneda.obj T.left ⟶ yoneda.obj T.left ↦ k ≫ T.hom)
+      (yoneda.map_id T.left)).trans
+        ((Category.id_comp _).trans (Equiv.symm_apply_apply _ _).symm))
 
 /-- The identity-on-left comparison `indexOfSiteIsoHom` induces the identity ring map. -/
 private theorem structureSheaf_map_indexOfSiteIsoHom (f : U ⟶ X) [Etale f] (T : smallEtaleSite U) :
@@ -208,17 +230,34 @@ def lowerShriekPresheafMap (f : U ⟶ X) [Etale f]
       Sigma.ι (lowerShriekPresheafSummand f N V.unop) φ
   naturality := by exact lowerShriekPresheafMap_naturality f α
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Summandwise extension sends an identity to the identity. -/
 private theorem lowerShriekPresheaf_map_id (f : U ⟶ X) [Etale f]
     (M : PresheafOfModules.{u} (structureSheaf U).obj) :
     lowerShriekPresheafMap f (𝟙 M) = 𝟙 (lowerShriekPresheafObject f M) :=
-  sorry
+  by
+    ext1 V
+    simp only [PresheafOfModules.id_app, PresheafOfModules.comp_app]
+    apply Sigma.hom_ext
+    intro φ
+    dsimp [lowerShriekPresheafMap]
+    simp only [PresheafOfModules.id_app, Limits.Sigma.ι_desc,
+      Category.id_comp, Category.comp_id]
+    exact (Category.comp_id _).symm
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Summandwise extension respects composition. -/
 private theorem lowerShriekPresheaf_map_comp (f : U ⟶ X) [Etale f]
     {M N P : PresheafOfModules.{u} (structureSheaf U).obj} (α : M ⟶ N) (β : N ⟶ P) :
     lowerShriekPresheafMap f (α ≫ β) = lowerShriekPresheafMap f α ≫ lowerShriekPresheafMap f β :=
-  sorry
+  by
+    ext1 V
+    simp only [PresheafOfModules.id_app, PresheafOfModules.comp_app]
+    apply Sigma.hom_ext
+    intro φ
+    dsimp [lowerShriekPresheafMap]
+    simp only [PresheafOfModules.comp_app, Limits.Sigma.ι_desc,
+      Limits.Sigma.ι_desc_assoc, Category.assoc]
 
 /-- Presheaf-level extension by zero along an étale morphism of algebraic spaces. -/
 def lowerShriekPresheaf (f : U ⟶ X) [Etale f] :
@@ -228,6 +267,42 @@ def lowerShriekPresheaf (f : U ⟶ X) [Etale f] :
   map := lowerShriekPresheafMap f
   map_id := by exact lowerShriekPresheaf_map_id f
   map_comp := by exact lowerShriekPresheaf_map_comp f
+
+/-- Extension of module presheaves preserves monomorphisms: each component is the
+coproduct of the original component monomorphisms in a module category. -/
+instance lowerShriekPresheaf_preservesMonomorphisms (f : U ⟶ X) [Etale f] :
+    (lowerShriekPresheaf f).PreservesMonomorphisms where
+  preserves {M N} α hα := by
+    letI := hα
+    apply PresheafOfModules.mono_of_injective
+    intro V
+    apply (ModuleCat.mono_iff_injective _).1
+    let p : ∀ φ : lowerShriekIndex f V.unop,
+        lowerShriekPresheafSummand f M V.unop φ ⟶
+          lowerShriekPresheafSummand f N V.unop φ :=
+      fun φ ↦ α.app (op (lowerShriekIndexSite f V.unop φ))
+    letI hp : ∀ φ, Mono (p φ) := fun φ ↦ by
+      dsimp only [p, lowerShriekPresheafSummand]
+      exact inferInstanceAs (Mono (α.app (op (lowerShriekIndexSite f V.unop φ))))
+    let t : Discrete.functor (lowerShriekPresheafSummand f M V.unop) ⟶
+        Discrete.functor (lowerShriekPresheafSummand f N V.unop) :=
+      Discrete.natTrans fun φ ↦ p φ.as
+    have ht : Mono t := by
+      haveI : ∀ φ, Mono (t.app φ) := fun φ ↦ hp φ.as
+      exact NatTrans.mono_of_mono_app t
+    have hm : Mono (Limits.Sigma.map p) := by
+      change Mono ((colim : (Discrete (lowerShriekIndex f V.unop) ⥤
+        ModuleCat.{u} ((structureSheaf X).obj.obj V)) ⥤ _).map t)
+      letI := ht
+      infer_instance
+    have he : ((lowerShriekPresheaf f).map α).app V = Limits.Sigma.map p := by
+      apply Sigma.hom_ext
+      intro φ
+      dsimp only [lowerShriekPresheaf, lowerShriekPresheafMap]
+      rw [Limits.Sigma.ι_desc]
+      exact (Limits.Sigma.ι_map p φ).symm
+    rw [he]
+    exact hm
 
 section HomEquivalence
 
@@ -356,19 +431,34 @@ def lowerShriekAdjunction (f : U ⟶ X) [Etale f] :
 /-- Lower shriek of modules along an étale morphism is additive. -/
 instance lowerShriek_additive (f : U ⟶ X) [Etale f]
     [Abelian U.Modules] [Abelian X.Modules] :
-    (lowerShriek f).Additive :=
-  sorry
+    (lowerShriek f).Additive := by
+  letI : (restrictFunctor f).Additive :=
+    { map_add := by
+        intro M N α β
+        ext T x
+        rfl }
+  exact (lowerShriekAdjunction f).left_adjoint_additive
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Lower shriek of modules along an étale morphism preserves finite limits. -/
 instance lowerShriek_preservesFiniteLimits (f : U ⟶ X) [Etale f]
     [Abelian U.Modules] [Abelian X.Modules] :
-    PreservesFiniteLimits (lowerShriek f) :=
-  sorry
+    PreservesFiniteLimits (lowerShriek f) := by
+  letI : Abelian U.Modules := U.modulesAbelian
+  letI : Abelian X.Modules := X.modulesAbelian
+  letI : (lowerShriek f).IsLeftAdjoint := (lowerShriekAdjunction f).isLeftAdjoint
+  letI : (lowerShriek f).PreservesMonomorphisms := by
+    dsimp only [lowerShriek]
+    infer_instance
+  letI : (lowerShriek f).PreservesHomology :=
+    Functor.preservesHomology_of_preservesMonos_and_cokernels (lowerShriek f)
+  exact Functor.preservesFiniteLimits_of_preservesHomology (lowerShriek f)
 
 /-- Lower shriek of modules along an étale morphism preserves finite colimits. -/
 instance lowerShriek_preservesFiniteColimits (f : U ⟶ X) [Etale f]
     [Abelian U.Modules] [Abelian X.Modules] :
-    PreservesFiniteColimits (lowerShriek f) :=
-  sorry
+    PreservesFiniteColimits (lowerShriek f) := by
+  letI := (lowerShriekAdjunction f).isLeftAdjoint
+  infer_instance
 
 end AlgebraicGeometry.AlgebraicSpace.Modules

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.RelativeLeray
@@ -36,6 +30,8 @@ sheaf on `𝒳`. Then there exists a spectral sequence with
   (AlgebraicGeometry.GroupoidsOver.exists_qcohRelativeLeraySpectralSequence :
     ∀ {S : Scheme.{u}} {X Y Z : GroupoidsOver S}
       [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
+      [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
+      [HasInjectiveResolutions (AlgebraicStack.fppfModules Y)]
       (f : X ⟶ Y) (g : Y ⟶ Z) (F : GroupoidsOver.QCoh X)
       [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
       [AlgebraicStack.QuasiCompact g] [AlgebraicStack.QuasiSeparated g],

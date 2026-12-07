@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.Representability
@@ -35,7 +29,6 @@ variable (model : ∀ (U : S.affineOpens) (d : ℕ),
 variable (hModel : ∀ U : S.affineOpens,
   AffineOpenSectionProj.IsAffineOpenSectionModel
     (sectionGrading U) 𝒜 U (model U))
-variable (P : ∀ U : S.affineOpens, ProjTwistPresentation (sectionGrading U))
 variable (sectionRestrict : ∀ ⦃U U' : S.affineOpens⦄,
   (U : S.Opens) ≤ (U' : S.Opens) → sectionGrading U' →+*ᵍ sectionGrading U)
 variable (sectionRestrict_spec :
@@ -51,7 +44,7 @@ variable (degreeToFunctor_base : ∀ d : { n : ℕ // 1 ≤ n },
   F.degreeToFunctor d ≫ baseMap = (F.degreeFunctor d).baseMap)
 variable (associatedToQuadruples : ∀ d : { n : ℕ // 1 ≤ n },
   (F.degreeFunctor d).IsAssociatedToQuadruples)
-variable (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel P
+variable (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel
   sectionRestrict sectionRestrict_spec)
 
 /- Definition 27.16.7
@@ -65,7 +58,7 @@ the affine projective gluing datum, with its structural morphism to `S`. -/
 projective spectrum carries a universal point whose image is its structural morphism. -/
 #check
   (AlgebraicGeometry.RelativeProjFunctor.exists_isRepresentedBy_of_realization
-      𝒜 hqc A σ sectionGrading model hModel P sectionRestrict sectionRestrict_spec
+      𝒜 hqc A σ sectionGrading model hModel sectionRestrict sectionRestrict_spec
       baseMap degreeToFunctor_base associatedToQuadruples R :
     ∃ x : F.toFunctor.obj (Opposite.op (AlgebraicGeometry.Scheme.relativeProj R)),
       F.toFunctor.IsRepresentedBy x ∧

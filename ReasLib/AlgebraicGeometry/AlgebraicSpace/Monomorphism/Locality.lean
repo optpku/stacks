@@ -1,12 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Monomorphism
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Monomorphism.Fpqc
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Locality.Criteria
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Cover.Fpqc.Comparison
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ZariskiCover.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective
@@ -33,10 +30,9 @@ variable {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
 
 /-- The base change of `f` along every morphism from a scheme over `S` is a
 monomorphism. -/
-def forallScheme : Prop :=
-  ∀ {Z : Over S} {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → Mono pZ
+abbrev forallScheme : Prop :=
+  Locality.Criteria.forallSchemeIsPullback
+    (MorphismProperty.monomorphisms (AlgebraicSpace S)) f
 
 /-- `forallScheme f` means every scheme-valued pullback projection of `f` is a
 monomorphism. -/
@@ -47,10 +43,9 @@ theorem forallScheme_iff : forallScheme f ↔
 
 /-- The base change of `f` along every morphism from an affine scheme over `S`
 is a monomorphism. -/
-def forallAffine : Prop :=
-  ∀ {Z : Over S} [IsAffine Z.left] {P : AlgebraicSpace S} {g : ofOver Z ⟶ Y}
-    {pZ : P ⟶ ofOver Z} {pX : P ⟶ X},
-    IsPullback pZ pX g f → Mono pZ
+abbrev forallAffine : Prop :=
+  Locality.Criteria.forallAffineIsPullback
+    (MorphismProperty.monomorphisms (AlgebraicSpace S)) f
 
 /-- `forallAffine f` means every affine-scheme-valued pullback projection of `f`
 is a monomorphism. -/
@@ -61,11 +56,9 @@ theorem forallAffine_iff : forallAffine f ↔
 
 /-- There is a surjective étale morphism from a scheme to `Y` along which every
 pullback of `f` is a monomorphism. -/
-def existsEtaleOnTarget : Prop :=
-  ∃ (V : Over S) (ψ : ofOver V ⟶ Y),
-    Etale ψ ∧ Surjective ψ ∧
-      ∀ {P : AlgebraicSpace S} {pV : P ⟶ ofOver V} {pX : P ⟶ X},
-        IsPullback pV pX ψ f → Mono pV
+abbrev existsEtaleOnTarget : Prop :=
+  Locality.Criteria.existsEtaleOnTarget
+    (MorphismProperty.monomorphisms (AlgebraicSpace S)) f
 
 /-- `existsEtaleOnTarget f` is the existence of a surjective étale scheme atlas
 of `Y` along which pullbacks of `f` are monomorphisms. -/
@@ -77,10 +70,9 @@ theorem existsEtaleOnTarget_iff : existsEtaleOnTarget f ↔
 
 /-- There is a Zariski covering of `Y` along which every inverse-image
 projection of `f` is a monomorphism. -/
-def existsZariskiCover : Prop :=
-  ∃ (𝒰 : ZariskiCover.{u, u} Y),
-    ∀ i {P : AlgebraicSpace S} {pYi : P ⟶ 𝒰.X i} {pX : P ⟶ X},
-      IsPullback pYi pX (𝒰.f i) f → Mono pYi
+abbrev existsZariskiCover : Prop :=
+  Locality.Criteria.existsZariskiCoverOnTarget.{u, u}
+    (MorphismProperty.monomorphisms (AlgebraicSpace S)) f
 
 /-- `existsZariskiCover f` is the existence of a Zariski covering of `Y` whose
 inverse images under `f` map monomorphically to the covering opens. -/
@@ -95,7 +87,15 @@ base change, base change along some surjective étale scheme atlas of the target
 and restriction over some Zariski covering of the target. -/
 theorem tfae :
     List.TFAE [Mono f, forallScheme f, forallAffine f, existsEtaleOnTarget f,
-      existsZariskiCover f] := sorry
+      existsZariskiCover f] := by
+  letI : MorphismProperty.IsLocalAtTarget
+      (MorphismProperty.monomorphisms (AlgebraicSpace S)) (@etalePrecoverage S) :=
+    Locality.Criteria.isLocalAtTarget_of_etaleCoverings
+      (MorphismProperty.monomorphisms (AlgebraicSpace S)) (fpqcPrecoverage S)
+      (fun 𝒰 => (ofArrows_mem_fpqcPrecoverage_iff 𝒰.f).mpr
+        (fpqcCovering_of_mem_etalePrecoverage 𝒰.mem₀))
+  exact Locality.Criteria.targetLocal_isPullback_tfae.{u, u}
+    (MorphismProperty.monomorphisms (AlgebraicSpace S)) f
 
 /-- A morphism of algebraic spaces is a monomorphism iff every scheme-valued
 base change is a monomorphism. -/

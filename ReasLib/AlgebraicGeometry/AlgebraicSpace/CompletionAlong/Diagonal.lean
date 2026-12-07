@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Diagonal
@@ -35,8 +29,8 @@ namespace completionAlong
 structure morphism given by either projection to `X`. -/
 def fibreProductInverseImage {S : Scheme.{u}} {X' X : AlgebraicSpace S}
     (f : X' ⟶ X) (T : Closeds (Points X)) :
-    Closeds (Points (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal)) :=
-  T.preimage (Points.continuous_map (ReasLibPullback.pullbackOverFst f f X.isSheaf X.representableDiagonal ≫ f))
+    Closeds (Points (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal)) :=
+  T.preimage (Points.continuous_map (AlgebraicGeometry.AlgebraicSpace.pullbackOverFst f f X.isSheaf X.representableDiagonal ≫ f))
 
 /-- `fibreProductInverseImage f T` is equally the inverse image of `T` along the
 second projection of `X' ×_X X'` composed with `f`. -/
@@ -44,31 +38,31 @@ theorem fibreProductInverseImage_snd {S : Scheme.{u}} {X' X : AlgebraicSpace S}
     (f : X' ⟶ X) (T : Closeds (Points X)) :
     fibreProductInverseImage f T =
       T.preimage
-        (Points.continuous_map (ReasLibPullback.pullbackOverSnd f f X.isSheaf X.representableDiagonal ≫ f)) :=
+        (Points.continuous_map (AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd f f X.isSheaf X.representableDiagonal ≫ f)) :=
   sorry
 
 /-- A Yoneda section of `X' ×_X X'` maps into `fibreProductInverseImage f T` if and
 only if both projections map into the inverse image of `T` on `X'`. -/
 theorem mapsInto_fibreProductInverseImage_iff {S : Scheme.{u}} {X' X : AlgebraicSpace S}
     (f : X' ⟶ X) (T : Closeds (Points X)) {U : Over S}
-    (x : (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal).functorOfPoints.obj (op U)) :
+    (x : (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal).functorOfPoints.obj (op U)) :
     mapsInto (fibreProductInverseImage f T : Set
-        (Points (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal))) x ↔
+        (Points (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal))) x ↔
       mapsInto (T.preimage (Points.continuous_map f) : Set (Points X'))
-          ((ReasLibPullback.pullbackOverFst f f X.isSheaf X.representableDiagonal).app (op U) x) ∧
+          ((AlgebraicGeometry.AlgebraicSpace.pullbackOverFst f f X.isSheaf X.representableDiagonal).app (op U) x) ∧
         mapsInto (T.preimage (Points.continuous_map f) : Set (Points X'))
-          ((ReasLibPullback.pullbackOverSnd f f X.isSheaf X.representableDiagonal).app (op U) x) :=
+          ((AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd f f X.isSheaf X.representableDiagonal).app (op U) x) :=
   sorry
 
 /-- The first projection `(X' ×_X X')_/T'' ⟶ X'_/T'` of the completed fibre
 product. -/
 def fibreProductFst {S : Scheme.{u}} {X' X : AlgebraicSpace S} (f : X' ⟶ X)
     (T : Closeds (Points X)) :
-    completionAlong (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal)
+    completionAlong (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal)
         (fibreProductInverseImage f T) ⟶
       completionAlong X' (T.preimage (Points.continuous_map f)) where
   app U := ofHom fun x ↦
-    ⟨(ReasLibPullback.pullbackOverFst f f X.isSheaf X.representableDiagonal).app U x.1,
+    ⟨(AlgebraicGeometry.AlgebraicSpace.pullbackOverFst f f X.isSheaf X.representableDiagonal).app U x.1,
       ((mapsInto_fibreProductInverseImage_iff f T x.1).mp x.2).1⟩
   naturality := by
     intro U V φ
@@ -76,19 +70,19 @@ def fibreProductFst {S : Scheme.{u}} {X' X : AlgebraicSpace S} (f : X' ⟶ X)
     intro x
     apply Subtype.ext
     exact congrArg (fun k :
-        (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal).functorOfPoints.obj U ⟶
+        (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal).functorOfPoints.obj U ⟶
           X'.functorOfPoints.obj V ↦ k x.1)
-      ((ReasLibPullback.pullbackOverFst f f X.isSheaf X.representableDiagonal).naturality φ)
+      ((AlgebraicGeometry.AlgebraicSpace.pullbackOverFst f f X.isSheaf X.representableDiagonal).naturality φ)
 
 /-- The second projection `(X' ×_X X')_/T'' ⟶ X'_/T'` of the completed fibre
 product. -/
 def fibreProductSnd {S : Scheme.{u}} {X' X : AlgebraicSpace S} (f : X' ⟶ X)
     (T : Closeds (Points X)) :
-    completionAlong (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal)
+    completionAlong (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal)
         (fibreProductInverseImage f T) ⟶
       completionAlong X' (T.preimage (Points.continuous_map f)) where
   app U := ofHom fun x ↦
-    ⟨(ReasLibPullback.pullbackOverSnd f f X.isSheaf X.representableDiagonal).app U x.1,
+    ⟨(AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd f f X.isSheaf X.representableDiagonal).app U x.1,
       ((mapsInto_fibreProductInverseImage_iff f T x.1).mp x.2).2⟩
   naturality := by
     intro U V φ
@@ -96,29 +90,29 @@ def fibreProductSnd {S : Scheme.{u}} {X' X : AlgebraicSpace S} (f : X' ⟶ X)
     intro x
     apply Subtype.ext
     exact congrArg (fun k :
-        (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal).functorOfPoints.obj U ⟶
+        (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal).functorOfPoints.obj U ⟶
           X'.functorOfPoints.obj V ↦ k x.1)
-      ((ReasLibPullback.pullbackOverSnd f f X.isSheaf X.representableDiagonal).naturality φ)
+      ((AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd f f X.isSheaf X.representableDiagonal).naturality φ)
 
 /-- Components of `fibreProductFst f T` are the first projections of `X' ×_X X'`. -/
 theorem fibreProductFst_app {S : Scheme.{u}} {X' X : AlgebraicSpace S}
     (f : X' ⟶ X) (T : Closeds (Points X)) (U : (Over S)ᵒᵖ)
-    (x : (completionAlong (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal)
+    (x : (completionAlong (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal)
         (fibreProductInverseImage f T)).obj U) :
     (ι X' (T.preimage (Points.continuous_map f))).app U ((fibreProductFst f T).app U x) =
-      (ReasLibPullback.pullbackOverFst f f X.isSheaf X.representableDiagonal).app U
-        ((ι (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal)
+      (AlgebraicGeometry.AlgebraicSpace.pullbackOverFst f f X.isSheaf X.representableDiagonal).app U
+        ((ι (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal)
             (fibreProductInverseImage f T)).app U x) :=
   rfl
 
 /-- Components of `fibreProductSnd f T` are the second projections of `X' ×_X X'`. -/
 theorem fibreProductSnd_app {S : Scheme.{u}} {X' X : AlgebraicSpace S}
     (f : X' ⟶ X) (T : Closeds (Points X)) (U : (Over S)ᵒᵖ)
-    (x : (completionAlong (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal)
+    (x : (completionAlong (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal)
         (fibreProductInverseImage f T)).obj U) :
     (ι X' (T.preimage (Points.continuous_map f))).app U ((fibreProductSnd f T).app U x) =
-      (ReasLibPullback.pullbackOverSnd f f X.isSheaf X.representableDiagonal).app U
-        ((ι (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal)
+      (AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd f f X.isSheaf X.representableDiagonal).app U
+        ((ι (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal)
             (fibreProductInverseImage f T)).app U x) :=
   rfl
 
@@ -127,7 +121,7 @@ inverse image of `T`. -/
 def diagonalMap {S : Scheme.{u}} {X' X : AlgebraicSpace S} (f : X' ⟶ X)
     (T : Closeds (Points X)) :
     completionAlong X' (T.preimage (Points.continuous_map f)) ⟶
-      completionAlong (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal)
+      completionAlong (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal)
         (fibreProductInverseImage f T) where
   app U := ofHom fun x ↦
     ⟨(pullback.diagonal (C := (Over S)ᵒᵖ ⥤ Type u)
@@ -152,7 +146,7 @@ def diagonalMap {S : Scheme.{u}} {X' X : AlgebraicSpace S} (f : X' ⟶ X)
     intro x
     apply Subtype.ext
     exact congrArg (fun k : X'.functorOfPoints.obj U ⟶
-        (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal).functorOfPoints.obj V ↦
+        (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal).functorOfPoints.obj V ↦
           k x.1)
       ((pullback.diagonal (C := (Over S)ᵒᵖ ⥤ Type u)
       (f : X'.functorOfPoints ⟶ X.functorOfPoints)).naturality φ)
@@ -162,7 +156,7 @@ of `f`. -/
 theorem diagonalMap_app {S : Scheme.{u}} {X' X : AlgebraicSpace S}
     (f : X' ⟶ X) (T : Closeds (Points X)) (U : (Over S)ᵒᵖ)
     (x : (completionAlong X' (T.preimage (Points.continuous_map f))).obj U) :
-    (ι (ReasLibPullback.pullbackOver f f X.isSheaf X.representableDiagonal)
+    (ι (AlgebraicGeometry.AlgebraicSpace.pullbackOver f f X.isSheaf X.representableDiagonal)
           (fibreProductInverseImage f T)).app U ((diagonalMap f T).app U x) =
       (pullback.diagonal (C := (Over S)ᵒᵖ ⥤ Type u)
       (f : X'.functorOfPoints ⟶ X.functorOfPoints)).app U

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Frobenius.Crystal
@@ -22,6 +16,7 @@ a morphism from its Frobenius pullback to itself. -/
 
 /- Nondegeneracy means that some `i : ℕ` and `V : 𝓔.obj ⟶ F.obj 𝓔.obj`
 satisfy `𝓔.frobenius ≫ V = (p ^ i) • 𝟙 (F.obj 𝓔.obj)`. -/
+@[stacks 07N3]
 #check (CategoryTheory.FrobeniusCrystal.IsNondegenerate :
   ∀ {C : Type u} [Category.{v} C] [Preadditive C] {F : C ⥤ C}
     (p : ℕ) [Fact (Nat.Prime p)], FrobeniusCrystal F → Prop)

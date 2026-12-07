@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.TorDimension.Stalk
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Coextension
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Normalized
+public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Normalized.Intrinsic
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Dualizing.Locality
 
 @[expose] public section
@@ -74,13 +69,15 @@ theorem normalizationDegree_eq
     {ω : RingedSpace.ModuleDerived X.toRingedSpace} (hω : Scheme.IsDualizingComplex ω)
     {δ : X → ℤ} (hδ : IsStalkNormalizationDegreeFunction ω δ) : δ = normalizationDegree hω := sorry
 
-/-- Shifting a derived stalk by the negative canonical normalization degree gives a normalized dualizing complex over the local ring at that point. -/
+/-- Shifting a derived stalk by the negative canonical normalization degree gives an intrinsic
+normalized dualizing complex over the local ring at that point, using canonical residue-field
+coextension rather than an arbitrary closed presentation (Stacks, Tag 0AWF). -/
 theorem normalizationDegree_stalkShift_isNormalized
     {X : Scheme.{u}} [IsLocallyNoetherian X]
     {ω : RingedSpace.ModuleDerived X.toRingedSpace} (hω : Scheme.IsDualizingComplex ω)
-    [monoidal : ∀ x : X, MonoidalCategory (DerivedCategory (ModuleCat.{u} (X.presheaf.stalk x)))]
-    (H : ∀ x : X, @MonoidalClosed _ inferInstance (monoidal x)) (x : X) :
+    (x : X) :
     ((shiftFunctor (DerivedCategory (ModuleCat.{u} (X.presheaf.stalk x)))
-      (-(normalizationDegree hω x))).obj (RingedSpace.ModuleDerived.Stalk.obj ω x)).IsNormalizedDualizingComplex (H x) := sorry
+      (-(normalizationDegree hω x))).obj
+        (RingedSpace.ModuleDerived.Stalk.obj ω x)).IsNormalizedDualizing := sorry
 
 end AlgebraicGeometry.Scheme.IsDualizingComplex

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory.Linear
@@ -23,12 +17,33 @@ universe u
 
 namespace AlgebraicGeometry.Correspondence.GradedCategory.ProjectiveLine
 
+/-- Finite type for the concrete projective line, without recursive instance search. -/
+local instance lineLocallyOfFiniteType (k : Type u) [Field k] :
+    LocallyOfFiniteType (ProjectiveSpace.schemeOver k 1).hom :=
+  (ProjectiveSpace.schemeOver_projectiveVariety k 1).toVariety.toFiniteType.toLocallyOfFiniteType
+
+local instance pointLineLocallyOfFiniteType (k : Type u) [Field k] :
+    LocallyOfFiniteType (SchemeOverField.point k ⨯ ProjectiveSpace.schemeOver k 1).hom := by
+  let X := SchemeOverField.point k
+  let P := ProjectiveSpace.schemeOver k 1
+  have hX : LocallyOfFiniteType X.hom := inferInstance
+  have hfst : LocallyOfFiniteType (prod.fst : X ⨯ P ⟶ X).left :=
+    MorphismProperty.of_isPullback
+      (Over.isPullback_of_binaryFan_isLimit _ (prodIsProd X P)).flip
+      (lineLocallyOfFiniteType k)
+  change LocallyOfFiniteType (X ⨯ P).hom
+  rw [← (prod.fst : X ⨯ P ⟶ X).w]
+  exact @locallyOfFiniteType_comp _ _ _ (prod.fst : X ⨯ P ⟶ X).left X.hom hfst hX
+
 /-- The degree-one graph class of the structure map of the projective line, capped
 with its hyperplane class. -/
 def tateInclusion (k : Type u) [Field k] :
     ofScheme (SchemeOverField.point k) (-1) ⟶ ofScheme (ProjectiveSpace.schemeOver k 1) 0 :=
   let X := SchemeOverField.point k
   let P : SchemeOverField k := Over.mk (ProjectiveSpace.toSpec k 1)
+  letI : LocallyOfFiniteType X.hom := inferInstance
+  letI : LocallyOfFiniteType P.hom := lineLocallyOfFiniteType k
+  letI : LocallyOfFiniteType (X ⨯ P).hom := locallyOfFiniteType_overProd X P
   let ℒ := ProjectiveSpace.twistingSheaf k 1 1
   let c := @ChowCohomology.firstChernClass _ _ (fun _ ↦ 0) (X ⨯ P).hom
     inferInstance inferInstance inferInstance

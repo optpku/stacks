@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Submodule
@@ -17,7 +11,9 @@ submodule localization. It packages the frequent situations where one
 localized scalar gives an inclusion or a submodule becomes all of the
 localized source module.
 
-@stack 00DV
+The inclusion and top criteria below are general localization consequences used
+in [Stacks 00DV](https://stacks.math.columbia.edu/tag/00DV), part (3).
+
 @stack 05N6
 -/
 
@@ -37,17 +33,20 @@ variable {N : Type w} [AddCommMonoid N] [Module R N]
 
 /-- A scalar from the localizing submonoid that sends `P` into `Q` gives the corresponding
 inclusion after canonical localization. -/
-@[stacks 00DV "canonical localization inclusion"]
 theorem localized_le_localized_of_smul_le
     (S : Submonoid R) {P Q : Submodule R M} (s : S) (h : s • P ≤ Q) :
-    P.localized S ≤ Q.localized S := sorry
+    P.localized S ≤ Q.localized S :=
+  localized'_le_localized'_of_smul_le (Localization S) S
+    (LocalizedModule.mkLinearMap S M) s h
 
 /-- If one localized scalar sends the top submodule into `P`, then `P` becomes top after
 canonical localization. -/
-@[stacks 00DV "canonical localized top criterion"]
 theorem localized_eq_top_of_smul_top_le
     (S : Submonoid R) (P : Submodule R M) (s : S)
-    (h : s • (⊤ : Submodule R M) ≤ P) : P.localized S = ⊤ := sorry
+    (h : s • (⊤ : Submodule R M) ≤ P) : P.localized S = ⊤ := by
+  apply top_unique
+  simpa only [localized, localized'_top] using
+    (localized_le_localized_of_smul_le S s h)
 
 /-- The localization of the image of a submodule that becomes
 all of the localized source is the range of the localized linear map. -/

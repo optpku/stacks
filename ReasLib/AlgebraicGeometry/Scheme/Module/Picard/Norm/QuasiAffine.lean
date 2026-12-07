@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.QuasiAffine
@@ -30,10 +24,20 @@ namespace AlgebraicGeometry.Scheme.IsQuasiAffine
 /-- If a finite morphism admits a norm and its source is quasi-affine, then its target is
 quasi-affine. -/
 @[stacks 0BD1]
+theorem target_of_ordinaryFiniteMorphismNorm
+    {X Y : Scheme} (π : X ⟶ Y) [IsFinite π] (d : ℕ)
+    (hX : X.IsQuasiAffine)
+    (hnorm : ∃ N : OrdinaryFiniteMorphismNorm π, IsOrdinaryFiniteMorphismNorm π d N) :
+    Y.IsQuasiAffine := sorry
+
+/-- Quasi-affineness descends in particular when the norm carries compatible polynomial laws. -/
 theorem target_of_finiteMorphismNorm
     {X Y : Scheme} (π : X ⟶ Y) [IsFinite π] (d : ℕ)
     (hX : X.IsQuasiAffine)
     (hnorm : ∃ N : FiniteMorphismNorm π, IsFiniteMorphismNorm π d N) :
-    Y.IsQuasiAffine := sorry
+    Y.IsQuasiAffine := by
+  obtain ⟨N, hN⟩ := hnorm
+  exact target_of_ordinaryFiniteMorphismNorm π d hX
+    ⟨N.toOrdinary, N.toOrdinary_isNorm π d hN⟩
 
 end AlgebraicGeometry.Scheme.IsQuasiAffine

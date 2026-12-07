@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.InjectivePredicate
@@ -23,4 +17,4 @@ variable {C : Type u} [CategoryTheory.Category.{v} C]
 inclusion from stage `p + 1` to stage `p`, is injective in `𝒜`. -/
 @[stacks 028A] #check
   (CategoryTheory.DecreasingFiltration.Finite.IsFilteredInjective :
-    CategoryTheory.FilteredObject.Finite.category C → Prop)
+    CategoryTheory.DecreasingFilteredObject.Finite.category C → Prop)

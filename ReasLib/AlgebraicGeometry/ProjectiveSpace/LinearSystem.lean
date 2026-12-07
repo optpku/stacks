@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Coordinate
@@ -133,7 +127,10 @@ theorem morphism_spec
     [Scheme.Modules.Invertible L]
     (ψ : ModuleCat.of k V ⟶ Scheme.Hom.globalSectionsMod X.hom L)
     (hψ : Generates X L ψ) :
-    MorphismSpec hP X L ψ hψ (morphism hP X L ψ hψ) := sorry
+    MorphismSpec hP X L ψ hψ (morphism hP X L ψ hψ) := by
+  refine ⟨lift hP X L ψ hψ, rfl, ?_⟩
+  exact hP.liftOfQuotientClass_eq X.hom
+    (CategoryTheory.InvertibleQuotient.IsoClass.mk (quotient X L ψ hψ))
 
 /-- The chosen projective-bundle representation classifies a unique morphism with the given
 linear-system quotient. -/
@@ -145,7 +142,17 @@ theorem existsUnique_morphism
     (ψ : ModuleCat.of k V ⟶ Scheme.Hom.globalSectionsMod X.hom L)
     (hψ : Generates X L ψ) :
     ∃! φ : X.left ⟶ scheme k V,
-      MorphismSpec hP X L ψ hψ φ := sorry
+      MorphismSpec hP X L ψ hψ φ := by
+  refine ⟨morphism hP X L ψ hψ, morphism_spec hP X L ψ hψ, ?_⟩
+  intro φ hφ
+  rcases hφ with ⟨σ, hσ, hσq⟩
+  rcases morphism_spec hP X L ψ hψ with ⟨σ', hσ', hσ'q⟩
+  have hσσ' : σ = σ' := hP.liftToQuotientClass_injective X.hom
+    (hσq.trans hσ'q.symm)
+  calc
+    φ = σ.hom := hσ.symm
+    _ = σ'.hom := by rw [hσσ']
+    _ = morphism hP X L ψ hψ := hσ'
 
 /-- Pulling the tautological module back along the linear-system morphism yields the given
 invertible module. -/
@@ -212,7 +219,17 @@ noncomputable def chartRingHom
     Scheme.Hom.globalSectionsAlgebra (c.U.ι ≫ X.hom)
   (SymmetricAlgebra.lift
     ({ toFun := chartCoefficient X L ψ c
-       map_add' := by intros; sorry
+       map_add' := by
+         intro v w
+         simp only [chartCoefficient]
+         let f := ModuleCat.Hom.hom ψ
+         let g := (Scheme.Modules.globalSectionsPullback c.U.ι L).hom
+         let t := ModuleCat.Hom.hom (c.trivialization.hom.val.app (Opposite.op ⊤))
+         change t (g (f (v + w))) = t (g (f v)) + t (g (f w))
+         calc
+           t (g (f (v + w))) = t (g (f v + f w)) := by rw [f.map_add]
+           _ = t (g (f v) + g (f w)) := congrArg t (g.map_add _ _)
+           _ = t (g (f v)) + t (g (f w)) := by rw [t.map_add]
        map_smul' := by intros; sorry } : V →ₗ[k] Γ(c.U.toScheme, ⊤))).toRingHom
 
 /-- The coefficient ring homomorphism has the prescribed value on each degree-one vector. -/
@@ -296,7 +313,52 @@ theorem morphism_toSpec
     [Scheme.Modules.Invertible L]
     (ψ : ModuleCat.of k V ⟶ Scheme.Hom.globalSectionsMod X.hom L)
     (hψ : Generates X L ψ) :
-    morphism X L ψ hψ ≫ toSpec k V = X.hom := sorry
+    morphism X L ψ hψ ≫ toSpec k V = X.hom := by
+  apply (trivializingCover X L).hom_ext
+  intro c
+  change (c.U.ι ≫ morphism X L ψ hψ) ≫ toSpec k V = c.U.ι ≫ X.hom
+  rw [morphism_chart]
+  change (Proj.fromOfGlobalSections (grading k V) (chartRingHom X L ψ c)
+      (chartRingHom_irrelevant X L ψ hψ c)) ≫ toSpec k V = c.U.ι ≫ X.hom
+  change (Proj.fromOfGlobalSections (grading k V) (chartRingHom X L ψ c)
+      (chartRingHom_irrelevant X L ψ hψ c)) ≫
+      (Proj.toSpecZero (grading k V) ≫
+        (Scheme.Spec.mapIso (degreeZeroRingEquiv k V).toCommRingCatIso.op).symm.hom) = _
+  rw [Proj.fromOfGlobalSections_toSpecZero_assoc]
+  change c.U.toScheme.toSpecΓ ≫
+      Spec.map (CommRingCat.ofHom ((chartRingHom X L ψ c).comp
+        (algebraMap (grading k V 0) (SymmetricAlgebra k V)))) ≫
+      Spec.map (CommRingCat.ofHom ((degreeZeroRingEquiv k V).symm.toRingHom)) =
+    c.U.ι ≫ X.hom
+  rw [← Spec.map_comp]
+  change c.U.toScheme.toSpecΓ ≫
+      Spec.map (CommRingCat.ofHom
+        (((chartRingHom X L ψ c).comp (algebraMap (grading k V 0)
+          (SymmetricAlgebra k V))).comp (degreeZeroRingEquiv k V).symm.toRingHom)) =
+    c.U.ι ≫ X.hom
+  letI : Algebra k Γ(c.U.toScheme, ⊤) :=
+    Scheme.Hom.globalSectionsAlgebra (c.U.ι ≫ X.hom)
+  have hcomp :
+      ((chartRingHom X L ψ c).comp (algebraMap (grading k V 0)
+        (SymmetricAlgebra k V))).comp (degreeZeroRingEquiv k V).symm.toRingHom =
+        Scheme.Hom.globalSectionsMap (c.U.ι ≫ X.hom) := by
+    ext a
+    change chartRingHom X L ψ c (algebraMap k (SymmetricAlgebra k V) a) =
+      Scheme.Hom.globalSectionsMap (c.U.ι ≫ X.hom) a
+    change (SymmetricAlgebra.lift _ :
+      SymmetricAlgebra k V →ₐ[k] Γ(c.U.toScheme, ⊤))
+        (algebraMap k (SymmetricAlgebra k V) a) = _
+    rw [AlgHom.commutes]
+    rfl
+  simp only [hcomp]
+  have hx := Scheme.homToSpecGlobalSectionsEquiv_symm_apply c.U.toScheme
+    (CommRingCat.of k)
+    (CommRingCat.ofHom (Scheme.Hom.globalSectionsMap (c.U.ι ≫ X.hom)))
+  rw [← hx]
+  change (Scheme.homToSpecGlobalSectionsEquiv c.U.toScheme (CommRingCat.of k)).symm
+      ((Scheme.homToSpecGlobalSectionsEquiv c.U.toScheme (CommRingCat.of k))
+        (c.U.ι ≫ X.hom)) = c.U.ι ≫ X.hom
+  exact Equiv.symm_apply_apply _ _
 
 /-- The actual canonical morphism bundled with its base triangle. -/
 noncomputable def lift
@@ -338,11 +400,20 @@ theorem existsUnique_morphism
     [Scheme.Modules.Invertible L]
     (ψ : ModuleCat.of k V ⟶ Scheme.Hom.globalSectionsMod X.hom L)
     (hψ : Generates X L ψ) :
-    ∃! φ : X.left ⟶ scheme k V, MorphismSpec X L ψ hψ φ := sorry
+    ∃! φ : X.left ⟶ scheme k V, MorphismSpec X L ψ hψ φ := by
+  refine ⟨morphism X L ψ hψ, morphism_spec X L ψ hψ, ?_⟩
+  intro φ hφ
+  apply (trivializingCover X L).hom_ext _ _
+  intro c
+  change c.U.ι ≫ φ = c.U.ι ≫ morphism X L ψ hψ
+  rw [hφ c, morphism_chart X L ψ hψ c]
 
 /-- All opens form a basis; this is used only to extend specified section maps. -/
 theorem allOpens_isBasis (Y : Scheme.{u}) :
-    TopologicalSpace.Opens.IsBasis (Set.univ : Set Y.Opens) := by sorry
+    TopologicalSpace.Opens.IsBasis (Set.univ : Set Y.Opens) := by
+  rw [TopologicalSpace.Opens.isBasis_iff_nbhd]
+  intro U x hx
+  exact ⟨U, Set.mem_univ _, hx, le_rfl⟩
 
 /-- On U mapping into a degree-one standard open, send an actual section s of O(1) to
 phi*(s/v) times the given section psi(v). This is the explicit local tautological comparison. -/

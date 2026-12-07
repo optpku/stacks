@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
@@ -26,7 +20,7 @@ open AlgebraicGeometry.ChosenBigFppfSite
 
 noncomputable section
 
-universe u v
+universe u v w
 
 namespace AlgebraicGeometry
 namespace IsAffineFormalAlgebraicSpace
@@ -52,7 +46,24 @@ theorem isRelativeThickening_iff {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.car
           (fst : (𝒮.bigTopology S).sheafifiedRepresentable V ⟶ X) (snd : V ⟶ U),
           IsPullback fst ((𝒮.bigTopology S).sheafifiedRepresentableMap snd) f ξ →
             IsThickening ((𝒮.bigToScheme S).map snd) :=
-  sorry
+  Iff.rfl
+
+/-- Stage maps to the specified target are compatible with every transition.
+Only the given cocone and its target identification enter this equation; no
+choice of a presentation or of represented pullbacks is involved. -/
+@[reassoc]
+theorem stageι_transition {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
+    [HasWeakSheafify (𝒮.bigTopology S) (Type (max u v))]
+    {Λ : Type w} [Category Λ] (D : Λ ⥤ 𝒮.bigAffineSite S)
+    (c : Cocone
+      (D ⋙ 𝒮.bigAffineInclusion S ⋙ (𝒮.bigTopology S).sheafifiedRepresentableFunctor))
+    {X : Sheaf (𝒮.bigTopology S) (Type (max u v))} (e : X ≅ c.pt)
+    {i j : Λ} (f : i ⟶ j) :
+    (𝒮.bigTopology S).sheafifiedRepresentableMap
+        ((𝒮.bigAffineInclusion S).map (D.map f)) ≫ (c.ι.app j ≫ e.inv) =
+      c.ι.app i ≫ e.inv := by
+  rw [← Category.assoc]
+  exact congrArg (fun k ↦ k ≫ e.inv) (c.w f)
 
 /-- Every stage map of a directed affine thickening presentation of an affine
 formal algebraic space is a relative thickening of fppf sheaves. -/

@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Pullback
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Pullback.Composition
 public import Mathlib.CategoryTheory.Adjunction.CompositionIso
 
 @[expose] public section
@@ -67,22 +61,16 @@ noncomputable def pushforwardCompIso (f : X ⟶ Y) (g : Y ⟶ Z) :
   Functor.sheafPushforwardContinuousComp' (pullbackCompSiteIso f g) (Type (u + 1))
     Z.smallEtaleTopology Y.smallEtaleTopology X.smallEtaleTopology
 
-/-- Inverse image along a composite is the composite of the inverse images. -/
-noncomputable def pullbackSheafCompIso (f : X ⟶ Y) (g : Y ⟶ Z) :
+/-- The Type-valued specialization of `smallEtaleSheafPullbackCompIso`:
+inverse image along a composite is the composite of the inverse images. -/
+noncomputable abbrev pullbackSheafCompIso (f : X ⟶ Y) (g : Y ⟶ Z) :
     (smallEtalePullback (f ≫ g)).sheafPullback (Type (u + 1))
         Z.smallEtaleTopology X.smallEtaleTopology ≅
       (smallEtalePullback g).sheafPullback (Type (u + 1))
           Z.smallEtaleTopology Y.smallEtaleTopology ⋙
         (smallEtalePullback f).sheafPullback (Type (u + 1))
           Y.smallEtaleTopology X.smallEtaleTopology :=
-  (Adjunction.leftAdjointCompIso
-    ((smallEtalePullback g).sheafAdjunctionContinuous (Type (u + 1))
-      Z.smallEtaleTopology Y.smallEtaleTopology)
-    ((smallEtalePullback f).sheafAdjunctionContinuous (Type (u + 1))
-      Y.smallEtaleTopology X.smallEtaleTopology)
-    ((smallEtalePullback (f ≫ g)).sheafAdjunctionContinuous (Type (u + 1))
-      Z.smallEtaleTopology X.smallEtaleTopology)
-    (pushforwardCompIso f g)).symm
+  smallEtaleSheafPullbackCompIso (A := Type (u + 1)) f g
 
 end AlgebraicGeometry.Scheme.Etale
 

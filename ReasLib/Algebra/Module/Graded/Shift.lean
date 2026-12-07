@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.Graded.Bimodule.Category
@@ -58,7 +52,7 @@ theorem shiftGrading_zero (𝓜 : ι → Submodule R M) : shiftGrading 𝓜 0 = 
 /-- Successive translations of an internal grading add their degrees. -/
 @[simp]
 theorem shiftGrading_add (𝓜 : ι → Submodule R M) (k l : ι) :
-    shiftGrading (shiftGrading 𝓜 k) l = shiftGrading 𝓜 (k + l) := sorry
+    shiftGrading (shiftGrading 𝓜 k) l = shiftGrading 𝓜 (l + k) := sorry
 
 variable [DecidableEq ι]
 

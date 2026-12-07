@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.BaseChange.Abelian
@@ -37,6 +31,14 @@ variable [∀ Z : Scheme.{u},
 noncomputable abbrev etalePullbackExact {Z Z' : Scheme.{u}} (p : Z' ⟶ Z) :
     Sheaf Z.smallEtaleTopology AddCommGrpCat.{u} ⥤ₑ
       Sheaf Z'.smallEtaleTopology AddCommGrpCat.{u} :=
+  letI : HasWeakSheafify Z'.smallEtaleTopology AddCommGrpCat.{u} :=
+    HasSheafify.isRightAdjoint (J := Z'.smallEtaleTopology) (A := AddCommGrpCat.{u})
+  letI : PreservesColimitsOfSize.{u + 1, u + 1} (etaleAbelianSheafPullback p) :=
+    (Etale.smallEtaleSheafAdjunction p).leftAdjoint_preservesColimits
+  letI : PreservesFiniteColimits (etaleAbelianSheafPullback p) :=
+    PreservesColimitsOfSize.preservesFiniteColimits _
+  letI : PreservesFiniteLimits (etaleAbelianSheafPullback p) :=
+    Etale.smallEtalePullbackAbelian_preservesFiniteLimits p
   ExactFunctor.of (etaleAbelianSheafPullback p)
 
 /-- Derived inverse image `p⁻¹` on `D⁺` of abelian small-étale sheaves. -/
@@ -86,7 +88,9 @@ noncomputable def derivedBaseChange
     (h_src : IsIso (derivedSourceComparison f g)) :
     etaleDerivedPushforward f ⋙ etaleDerivedInverseImage g ⟶
       etaleDerivedInverseImage g' ⋙ etaleDerivedPushforward f' :=
-  Exact.map (underivedBaseChange f g f' g' h_cart) h_src
+  Exact.map (by
+    simpa only [etalePullbackExact, ExactFunctor.of_fst] using
+      (underivedBaseChange f g f' g' h_cart)) h_src
 
 /-- Component of derived base change at an object of `D⁺(X_étale)`. -/
 noncomputable def derivedBaseChangeHom
@@ -128,7 +132,9 @@ theorem derivedBaseChange_eq
       (HomotopyCategory.Plus.quasiIso (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}))]
     (h_src : IsIso (derivedSourceComparison f g)) :
     derivedBaseChange f g f' g' h_cart h_src =
-      Exact.map (underivedBaseChange f g f' g' h_cart) h_src := sorry
+      Exact.map (by
+        simpa only [etalePullbackExact, ExactFunctor.of_fst] using
+          (underivedBaseChange f g f' g' h_cart)) h_src := sorry
 
 /-- `derivedBaseChangeHom` is the component of `derivedBaseChange`. -/
 theorem derivedBaseChangeHom_eq

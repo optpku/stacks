@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective.Resolution
@@ -29,12 +23,12 @@ and is a filtered quasi-isomorphism. -/
   (CochainComplex.FilteredInjectivePlus.exists_quasiIso_single :
     ∀ {C : Type*} [CategoryTheory.Category C] [CategoryTheory.Abelian C]
       [CategoryTheory.EnoughInjectives C],
-      (A : CategoryTheory.FilteredObject.Finite.category C) →
+      (A : CategoryTheory.DecreasingFilteredObject.Finite.category C) →
         ∃ (I : CochainComplex.FilteredInjectivePlus C)
-          (f : (CochainComplex.singleFunctor (CategoryTheory.FilteredObject.Finite.category C)
+          (f : (CochainComplex.singleFunctor (CategoryTheory.DecreasingFilteredObject.Finite.category C)
               (0 : ℤ)).obj A ⟶
             (CochainComplex.FilteredInjectivePlus.ι C).obj I),
           ((CochainComplex.FilteredInjectivePlus.ι C).obj I).IsStrictlyGE 0 ∧
-            CategoryTheory.FilteredObject.Finite.CochainComplex.quasiIso C f)
+            CategoryTheory.DecreasingFilteredObject.Finite.CochainComplex.quasiIso C f)
 
 end CochainComplex.FilteredInjectivePlus

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.DirectSum.Module
@@ -59,7 +53,17 @@ theorem definingIdeal_le_comap
     {S : Type v} [CommRing S] {I : Ideal R} {J : Ideal S}
     (f : R →+* S) (hIJ : I ≤ Ideal.comap f J) :
     definingIdeal I ≤
-      Ideal.comap (ReesAlgebra.Grading.map f hIJ) (definingIdeal J) := sorry
+      Ideal.comap (ReesAlgebra.Grading.map f hIJ) (definingIdeal J) := by
+  apply Ideal.map_le_iff_le_comap.mpr
+  intro r hr
+  have h : ReesAlgebra.Grading.map f hIJ (algebraMap R (reesAlgebra I) r) =
+      algebraMap S (reesAlgebra J) (f r) := by
+    apply Subtype.ext
+    change Polynomial.map f (Polynomial.C r) = Polynomial.C (f r)
+    exact Polynomial.map_C f
+  change ReesAlgebra.Grading.map f hIJ (algebraMap R (reesAlgebra I) r) ∈ definingIdeal J
+  rw [h]
+  exact Ideal.mem_map_of_mem _ (hIJ hr)
 
 /-- The map of quotient-Rees associated graded rings induced by a ring map
 carrying `I` into `J`. -/
@@ -75,7 +79,8 @@ theorem map_mk
     {S : Type v} [CommRing S] {I : Ideal R} {J : Ideal S}
     (f : R →+* S) (hIJ : I ≤ Ideal.comap f J) (x : reesAlgebra I) :
     map f hIJ (Ideal.Quotient.mk (definingIdeal I) x) =
-      Ideal.Quotient.mk (definingIdeal J) (ReesAlgebra.Grading.map f hIJ x) := sorry
+      Ideal.Quotient.mk (definingIdeal J) (ReesAlgebra.Grading.map f hIJ x) := by
+  rfl
 
 /-- The quotient homomorphism from the Rees algebra onto its associated
 graded ring. -/
@@ -86,7 +91,10 @@ abbrev quotientMap (I : Ideal R) : reesAlgebra I →ₐ[R] ring I :=
 grading. -/
 @[stacks 00K8 "associated graded homogeneous defining ideal"]
 theorem definingIdeal_isHomogeneous (I : Ideal R) :
-    (definingIdeal I).IsHomogeneous (ReesAlgebra.Grading.grade I) := sorry
+    (definingIdeal I).IsHomogeneous (ReesAlgebra.Grading.grade I) := by
+  apply Ideal.homogeneous_span
+  rintro x ⟨r, hr, rfl⟩
+  exact ⟨0, ReesAlgebra.Grading.algebraMap_mem_zero I r⟩
 
 /-- The degree-`n` homogeneous submodule of the quotient-Rees associated graded ring.
 
@@ -96,14 +104,19 @@ abbrev grade (I : Ideal R) (n : ℕ) : Submodule R (ring I) :=
 
 /-- The degree-one class of an element of `I` is homogeneous of degree one. -/
 theorem degreeOne_mem_grade {I : Ideal R} (x : I) :
-    degreeOne x ∈ grade I 1 := sorry
+    degreeOne x ∈ grade I 1 := by
+  exact GradedAlgebra.Quotient.mk_mem_grading _ _
+    (ReesAlgebra.Grading.degreeOne_mem I x)
 
 /-- The associated graded map preserves the degree-`n` homogeneous pieces. -/
 theorem map_mem_grade
     {S : Type v} [CommRing S] (I : Ideal R) (J : Ideal S)
     (f : R →+* S) (hIJ : I ≤ Ideal.comap f J) (n : ℕ)
     {x : ring I} (hx : x ∈ grade I n) :
-    map f hIJ x ∈ grade J n := sorry
+    map f hIJ x ∈ grade J n := by
+  rcases hx with ⟨a, ha, rfl⟩
+  exact ⟨ReesAlgebra.Grading.map f hIJ a,
+    ReesAlgebra.Grading.map_mem_grade f I J hIJ ha, rfl⟩
 
 /-- The degree-`n` component of the associated graded map induced by `f`. -/
 def mapGrade
@@ -120,7 +133,8 @@ noncomputable instance gradedAlgebra (I : Ideal R) : GradedAlgebra (grade I) :=
 
 /-- The quotient-Rees homogeneous pieces form an internal direct-sum decomposition. -/
 theorem grade_isInternal (I : Ideal R) :
-    DirectSum.IsInternal (grade I) := sorry
+    DirectSum.IsInternal (grade I) := by
+  exact DirectSum.Decomposition.isInternal (grade I)
 
 end Ring
 
@@ -161,33 +175,48 @@ abbrev gradedModule (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M] : T
 
 /-- The zeroth `I`-adic stage is the whole module. -/
 theorem stage_zero_eq_top (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M] :
-    stage I M 0 = ⊤ := sorry
+    stage I M 0 = ⊤ := by
+  change I ^ 0 • (⊤ : Submodule R M) = ⊤
+  simp
 
 /-- Every module element belongs to the zeroth `I`-adic stage. -/
 theorem mem_stage_zero (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
-    (m : M) : m ∈ stage I M 0 := sorry
+    (m : M) : m ∈ stage I M 0 := by
+  rw [stage_zero_eq_top]
+  trivial
 
 /-- Successive `I`-adic stages satisfy `I ^ (n + 1) M = I (I ^ n M)`. -/
 theorem stage_succ_eq_smul (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
-    (n : ℕ) : stage I M (n + 1) = I • stage I M n := sorry
+    (n : ℕ) : stage I M (n + 1) = I • stage I M n := by
+  change I ^ (n + 1) • (⊤ : Submodule R M) = I • (I ^ n • ⊤)
+  rw [pow_succ', Submodule.mul_smul]
 
 /-- Multiplication by `I ^ d` shifts the `I`-adic filtration stage by `d`. -/
 theorem pow_smul_stage_eq (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
     (d n : ℕ) :
-    ((I ^ d) • stage I M n : Submodule R M) = stage I M (n + d) := sorry
+    ((I ^ d) • stage I M n : Submodule R M) = stage I M (n + d) := by
+  change I ^ d • (I ^ n • (⊤ : Submodule R M)) = I ^ (n + d) • ⊤
+  rw [← Submodule.mul_smul, ← pow_add, Nat.add_comm d n]
 
 /-- Multiplication by `I ^ d` shifts the quotient denominator in the
 `I`-adic filtration. -/
 theorem pow_smul_denominator_eq (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
     (d n : ℕ) :
     ((I ^ d) • (I • stage I M n) : Submodule R M) =
-      I • stage I M (n + d) := sorry
+      I • stage I M (n + d) := by
+  rw [← stage_succ_eq_smul, pow_smul_stage_eq, ← stage_succ_eq_smul]
+  congr 1
+  omega
 
 /-- The internal denominator `I(I ^ n M)` is the next filtration stage
 inside `I ^ n M`. -/
 theorem internalDenominator_eq_denominator
     (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M] (n : ℕ) :
-    internalDenominator I M n = denominator I M n := sorry
+    internalDenominator I M n = denominator I M n := by
+  ext x
+  change x ∈ I • (⊤ : Submodule R (stage I M n)) ↔
+    (x : M) ∈ stage I M (n + 1)
+  rw [Submodule.mem_smul_top_iff, stage_succ_eq_smul]
 
 /-- The internal quotient model is canonically linearly equivalent to the
 usual associated graded piece. -/

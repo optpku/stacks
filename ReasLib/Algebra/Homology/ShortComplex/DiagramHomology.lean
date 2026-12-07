@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.FunctorEquivalence
@@ -46,7 +40,12 @@ namespace componentIso
 theorem naturality (S : ShortComplex (J ⥤ C)) {i j : J} (f : i ⟶ j) :
     S.homology.map f ≫ (componentIso S j).hom =
       (componentIso S i).hom ≫
-        (homologyFunctor C).map (((functorEquivalence J C).functor.obj S).map f) := sorry
+        (homologyFunctor C).map (((functorEquivalence J C).functor.obj S).map f) := by
+  change S.homology.map f ≫ (S.mapHomologyIso ((evaluation J C).obj j)).inv =
+    (S.mapHomologyIso ((evaluation J C).obj i)).inv ≫
+      homologyMap (S.mapNatTrans ((evaluation J C).map f))
+  simp only [homologyMap_mapNatTrans, Iso.inv_hom_id_assoc]
+  rfl
 
 end componentIso
 

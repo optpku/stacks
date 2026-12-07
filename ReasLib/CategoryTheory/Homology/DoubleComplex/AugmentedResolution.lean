@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.AB
 public import Mathlib.Algebra.Homology.Embedding.Extend
+public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import ReasLib.CategoryTheory.Homology.DoubleComplex.ProductTotal
@@ -67,7 +62,11 @@ theorem incoming_comp_zero
     {M : CochainComplex C ℤ} (A : ChainComplex (CochainComplex C ℤ) ℕ)
     (augmentation : A.X 0 ⟶ M) (h_augmentation : A.d 1 0 ≫ augmentation = 0) :
     (bicomplex A).d (-1) 0 ≫
-      zeroColumnMap A augmentation = 0 := sorry
+      zeroColumnMap A augmentation = 0 := by
+  exact (HomologicalComplex.extend.d_comp_eq_zero_iff
+    (K := A) (e := embeddingDownNat) (augmentation)
+    (hj' := by simp [embeddingDownNat]) (hi := by simp) (hi' := by simp)).mp
+      h_augmentation
 
 /-- The short complex consisting of the first differential of a resolution and its
 augmentation. -/
@@ -94,6 +93,34 @@ noncomputable def map [HasCountableCoproducts C]
     HomologicalComplex₂.total (bicomplex A) (up ℤ) ⟶ M :=
   ZeroColumn.FromTotal.map (zeroColumnMap A augmentation)
     (incoming_comp_zero A augmentation h_augmentation)
+
+/-- Naturality of the canonical total-to-augmentation map for a morphism of
+augmented resolutions. -/
+theorem naturality [HasCountableCoproducts C]
+    {M N : CochainComplex C ℤ}
+    {A B : ChainComplex (CochainComplex C ℤ) ℕ}
+    (f : A ⟶ B) (g : M ⟶ N)
+    (a : A.X 0 ⟶ M) (b : B.X 0 ⟶ N)
+    (ha : A.d 1 0 ≫ a = 0) (hb : B.d 1 0 ≫ b = 0)
+    (h : f.f 0 ≫ b = a ≫ g) :
+    total.map (HomologicalComplex.extendMap f embeddingDownNat) (up ℤ) ≫ map B b hb =
+      map A a ha ≫ g := by
+  have hz : (HomologicalComplex.extendMap f embeddingDownNat).f 0 ≫
+      zeroColumnMap B b = zeroColumnMap A a ≫ g := by
+    rw [HomologicalComplex.extendMap_f f embeddingDownNat
+      (i := 0) (i' := 0) (by simp [embeddingDownNat])]
+    simp only [zeroColumnMap, zeroColumnIso, Category.assoc, Iso.inv_hom_id_assoc]
+    rw [h]
+  ext n p q hpq
+  dsimp only [HomologicalComplex.comp_f, map, ZeroColumn.FromTotal.map,
+    ZeroColumn.FromTotal.component]
+  simp only [Category.assoc, ιTotal_map_assoc, ι_totalDesc, ι_totalDesc_assoc]
+  by_cases hp : p = 0
+  · subst p
+    have hqn : q = n := by simpa using hpq
+    cases hqn
+    simpa using congrArg (fun k => k.f n) hz
+  · simp [hp]
 
 /-- The augmented-resolution total map is independent of the proof of the augmentation
 relation. -/

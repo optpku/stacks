@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Gerbe.Section
@@ -26,7 +20,7 @@ is an equivalence. -/
   ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicGeometry.AlgebraicStack X]
     {U : AlgebraicSpace S} (π : X ⟶ U.toGroupoids) (x : U.toGroupoids ⟶ X)
     [AlgebraicGeometry.AlgebraicStack.Gerbe π] (hx : x ≫ π ≅ 𝟙 U.toGroupoids),
-    (toBasedFunctor (AlgebraicGeometry.AlgebraicStack.xCan π x hx)).IsEquivalence)
+    (toBasedFunctor (AlgebraicGeometry.AlgebraicStack.xCan x)).IsEquivalence)
 
 /- Lemma 101.28.6 (2): The automorphism group of a section of an algebraic-stack gerbe is flat
 over the base algebraic space. -/

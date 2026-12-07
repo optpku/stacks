@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.AffineProjSym
 public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.RingTheory.GradedAlgebra.HomogeneousLocalization
 
 /-! Explicit quotient-coordinate maps into the actual symmetric projective spectrum. -/
 @[expose] public section
@@ -33,27 +28,22 @@ def evaluate : SymmetricAlgebra R M →ₐ[R] A := SymmetricAlgebra.lift d.quoti
 @[simp] theorem evaluate_generator (m : M) : evaluate d (SymmetricAlgebra.ι R M m) = d.quotient m := by
   exact SymmetricAlgebra.lift_ι_apply d.quotient m
 
-def awayVal : HomogeneousLocalization.Away (AffineProjSym.grading R M)
-    (SymmetricAlgebra.ι R M d.pivot) →+* Localization.Away (SymmetricAlgebra.ι R M d.pivot) where
-  toFun := HomogeneousLocalization.val
-  map_one' := HomogeneousLocalization.val_one
-  map_mul' := HomogeneousLocalization.val_mul
-  map_zero' := HomogeneousLocalization.val_zero
-  map_add' := HomogeneousLocalization.val_add
-
 /-- The homogeneous localization map is evaluation with the pivot sent to1. -/
 def coordinateMap : HomogeneousLocalization.Away (AffineProjSym.grading R M)
     (SymmetricAlgebra.ι R M d.pivot) →+* A :=
   (Localization.awayLift (evaluate d).toRingHom (SymmetricAlgebra.ι R M d.pivot) (by
     change IsUnit (evaluate d (SymmetricAlgebra.ι R M d.pivot))
     rw [evaluate_generator, d.pivot_one]
-    exact isUnit_one)).comp (awayVal d)
+    exact isUnit_one)).comp
+      (algebraMap (HomogeneousLocalization.Away (AffineProjSym.grading R M)
+        (SymmetricAlgebra.ι R M d.pivot))
+        (Localization.Away (SymmetricAlgebra.ι R M d.pivot)))
 
 /-- The real scheme morphism from quotient coordinates to Proj(Sym M). -/
 def toProj : Spec (.of A) ⟶ AffineProjSym.scheme R M :=
   Spec.map (CommRingCat.ofHom (coordinateMap d)) ≫
     Proj.awayι (AffineProjSym.grading R M) (SymmetricAlgebra.ι R M d.pivot)
-      (Proj.SymmetricQuotientChart.generator_mem_degreeOne d.pivot) (by decide)
+      (SymmetricAlgebra.generator_mem_degreeOne d.pivot) (by decide)
 
 /-- This map lies over the specified coefficient map. -/
 theorem toProj_toSpec :
@@ -64,8 +54,8 @@ theorem toProj_toSpec :
 theorem coordinateMap_fraction (m : M) :
     coordinateMap d
       (HomogeneousLocalization.Away.mk (AffineProjSym.grading R M)
-        (Proj.SymmetricQuotientChart.generator_mem_degreeOne d.pivot) 1
-        (SymmetricAlgebra.ι R M m) (Proj.SymmetricQuotientChart.generator_mem_degreeOne m)) =
+        (SymmetricAlgebra.generator_mem_degreeOne d.pivot) 1
+        (SymmetricAlgebra.ι R M m) (SymmetricAlgebra.generator_mem_degreeOne m)) =
       d.quotient m := by
   sorry
 

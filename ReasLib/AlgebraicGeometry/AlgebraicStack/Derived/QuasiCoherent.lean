@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Basic
@@ -45,6 +39,15 @@ algebraic stack. -/
 abbrev ModuleDerived {S : Scheme.{u}} (X : GroupoidsOver S)
     [AlgebraicStack X] :=
   DerivedCategory (fppfModules X)
+
+/-- Actual cochain complexes over the original, smaller coefficients. -/
+abbrev ModuleComplex {S : Scheme.{u}} (X : GroupoidsOver S) :=
+  CochainComplex (fppfModules X) ℤ
+
+/-- Localization of the original module complexes at quasi-isomorphisms. -/
+abbrev ModuleDerived.localization {S : Scheme.{u}} (X : GroupoidsOver S)
+    [AlgebraicStack X] : ModuleComplex X ⥤ ModuleDerived X :=
+  DerivedCategory.Q
 
 /-- The derived category of fppf `𝒪_X`-modules with cohomology in
 `LQCoh^{fbc}(𝒪_X)`. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.NormalizedDualizing.Uniqueness
@@ -20,7 +14,9 @@ namespace Hom
 namespace NormalizedDualizingComplexOnCover
 
 /-- A normalized dualizing complex on one finite separated open cover induces normalized data on
-another such cover with the same underlying complex. -/
+another such cover with the same underlying complex and the same geometric assignment. The
+new cover's local descent data is constructed; arbitrary independent transition systems cannot
+be prescribed. -/
 theorem existsOnCoverWithSameComplex {S X : Scheme.{u}} [IsNoetherian S]
     (f : X ⟶ S) [FiniteType f]
     [MonoidalCategory (RingedSpace.ModuleDerived S.toRingedSpace)]
@@ -30,10 +26,11 @@ theorem existsOnCoverWithSameComplex {S X : Scheme.{u}} [IsNoetherian S]
     (ωS : RingedSpace.ModuleDerived S.toRingedSpace) (hωS : ωS.IsDualizingComplex HS)
     (coverU coverV : FiniteSeparatedOpenCover f)
     (dualityU : ExceptionalInverseImageSetup f coverU)
-    (dualityV : ExceptionalInverseImageSetup f coverV)
     (K : NormalizedDualizingComplexOnCover f HS HX ωS hωS coverU dualityU) :
-    ∃ K' : NormalizedDualizingComplexOnCover f HS HX ωS hωS coverV dualityV,
-      K'.complex = K.complex := sorry
+    ∃ dualityV : ExceptionalInverseImageSetup f coverV,
+      ∃ K' : NormalizedDualizingComplexOnCover f HS HX ωS hωS coverV dualityV,
+        K'.complex = K.complex ∧ K'.upperShriek = K.upperShriek ∧
+          K'.basePlus = K.basePlus := sorry
 
 end NormalizedDualizingComplexOnCover
 end Hom

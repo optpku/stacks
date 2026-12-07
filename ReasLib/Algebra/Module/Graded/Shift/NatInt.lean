@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.Graded.Shift
@@ -34,7 +28,15 @@ theorem smul_mem_shiftGrading
     (𝒜 : ℕ → Submodule R A) (ℳ : ℤ → Submodule R M) [SetLike.GradedSMul 𝒜 ℳ]
     (k : ℤ) {i : ℕ} {j : ℤ} {a : A} {x : M}
     (ha : a ∈ 𝒜 i) (hx : x ∈ shiftGrading ℳ k j) :
-    a • x ∈ shiftGrading ℳ k (i +ᵥ j) := sorry
+    a • x ∈ shiftGrading ℳ k (i +ᵥ j) := by
+  rw [show shiftGrading ℳ k j = ℳ (j + k) by
+    ext n
+    simp [shiftGrading]] at hx
+  rw [show shiftGrading ℳ k (i +ᵥ j) = ℳ ((i +ᵥ j) + k) by
+    ext n
+    simp [shiftGrading]]
+  simpa [AddAction.nat_vadd_int, add_assoc] using
+    (SetLike.GradedSMul.smul_mem ha hx)
 
 /-- A nonnegative graded action on an integer-indexed module grading remains graded after
 translating the module degrees. -/

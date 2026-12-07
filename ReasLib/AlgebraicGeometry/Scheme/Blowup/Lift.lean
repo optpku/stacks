@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Blowup.Basic
@@ -47,7 +41,9 @@ theorem liftAdmissible_fac
     {W X X' : Scheme.{u}} (U : X.Opens) (b : X' ⟶ X) (I : X.IdealSheafData)
     [IsAdmissibleBlowupCenter U b I] (h : W ⟶ X)
     (hU : Set.range h.base ⊆ Set.range U.ι.base) :
-    liftAdmissible U b I h hU ≫ b = h := sorry
+    liftAdmissible U b I h hU ≫ b = h := by
+  simp only [liftAdmissible, Category.assoc, ← morphismRestrict_ι,
+    asIso_inv, IsIso.inv_hom_id_assoc, IsOpenImmersion.lift_fac]
 
 /-- The admissible lift is independent of the chosen admissible-center presentation. -/
 theorem liftAdmissible_independent

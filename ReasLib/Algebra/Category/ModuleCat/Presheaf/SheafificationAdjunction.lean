@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
@@ -75,13 +69,17 @@ noncomputable def moduleSheafificationCounitInv :
 /-- The module-sheafification counit followed by its explicit inverse is the identity. -/
 @[simp, stacks 0G3Y "module sheafification counit forward-inverse law"]
 theorem moduleSheafificationCounit_hom_inv_id :
-    moduleSheafificationCounit J 𝒪 ≫ moduleSheafificationCounitInv J 𝒪 = 𝟙 _ := sorry
+    moduleSheafificationCounit J 𝒪 ≫ moduleSheafificationCounitInv J 𝒪 = 𝟙 _ := by
+  ext ℱ
+  simp [moduleSheafificationCounitInv]
 
 /-- The explicit inverse to the module-sheafification counit followed by the counit is the
 identity. -/
 @[simp, stacks 0G3Y "module sheafification counit inverse-forward law"]
 theorem moduleSheafificationCounit_inv_hom_id :
-    moduleSheafificationCounitInv J 𝒪 ≫ moduleSheafificationCounit J 𝒪 = 𝟙 _ := sorry
+    moduleSheafificationCounitInv J 𝒪 ≫ moduleSheafificationCounit J 𝒪 = 𝟙 _ := by
+  ext ℱ
+  simp [moduleSheafificationCounitInv]
 
 /-- The counit of module sheafification is a literal natural isomorphism with an explicitly owned
 inverse. -/
@@ -98,12 +96,12 @@ noncomputable def moduleSheafificationCounitIso :
 counit. -/
 @[simp, stacks 0G3Y "module sheafification counit natural isomorphism hom"]
 theorem moduleSheafificationCounitIso_hom :
-    (moduleSheafificationCounitIso J 𝒪).hom = moduleSheafificationCounit J 𝒪 := sorry
+    (moduleSheafificationCounitIso J 𝒪).hom = moduleSheafificationCounit J 𝒪 := rfl
 
 /-- The inverse natural transformation of the module-sheafification counit is explicit. -/
 @[simp, stacks 0G3Y "module sheafification counit natural isomorphism inverse"]
 theorem moduleSheafificationCounitIso_inv :
-    (moduleSheafificationCounitIso J 𝒪).inv = moduleSheafificationCounitInv J 𝒪 := sorry
+    (moduleSheafificationCounitIso J 𝒪).inv = moduleSheafificationCounitInv J 𝒪 := rfl
 
 /-- The counit identifies the sheafification of the underlying restricted presheaf of a module
 sheaf with that module sheaf. -/
@@ -120,7 +118,7 @@ counit component. -/
 theorem moduleSheafificationCounitIso_app
     (ℱ : ringedSiteModuleCategory.{u, v, z, w} J (commRingSheafification J 𝒪)) :
     (moduleSheafificationCounitIso J 𝒪).app ℱ =
-      moduleSheafificationCounitIsoApp J 𝒪 ℱ := sorry
+      moduleSheafificationCounitIsoApp J 𝒪 ℱ := rfl
 
 /-- The forward component of the module-sheafification counit natural isomorphism is the named
 counit component. -/
@@ -128,7 +126,7 @@ counit component. -/
 theorem moduleSheafificationCounitIso_hom_app
     (ℱ : ringedSiteModuleCategory.{u, v, z, w} J (commRingSheafification J 𝒪)) :
     (moduleSheafificationCounitIso J 𝒪).hom.app ℱ =
-      (moduleSheafificationCounit J 𝒪).app ℱ := sorry
+      (moduleSheafificationCounit J 𝒪).app ℱ := rfl
 
 /-- The inverse component of the module-sheafification counit natural isomorphism is the named
 explicit inverse component. -/
@@ -136,7 +134,7 @@ explicit inverse component. -/
 theorem moduleSheafificationCounitIso_inv_app
     (ℱ : ringedSiteModuleCategory.{u, v, z, w} J (commRingSheafification J 𝒪)) :
     (moduleSheafificationCounitIso J 𝒪).inv.app ℱ =
-      (moduleSheafificationCounitInv J 𝒪).app ℱ := sorry
+      (moduleSheafificationCounitInv J 𝒪).app ℱ := rfl
 
 /-- Forgetting the module structure after module sheafification agrees with sheafification of
 the underlying additive presheaf. -/
@@ -252,13 +250,17 @@ noncomputable def restrictInvNatTrans :
 /-- The forward restriction-sheafification comparison followed by its inverse is the identity. -/
 @[simp, stacks 0G3Y "restriction and module sheafification forward-inverse law"]
 theorem restrictNatTrans_hom_inv_id :
-    restrictNatTrans J phi ≫ restrictInvNatTrans J phi = 𝟙 _ := sorry
+    restrictNatTrans J phi ≫ restrictInvNatTrans J phi = 𝟙 _ := by
+  ext F
+  simp [restrictNatTrans, restrictInvNatTrans]
 
 /-- The inverse restriction-sheafification comparison followed by its forward map is the
 identity. -/
 @[simp, stacks 0G3Y "restriction and module sheafification inverse-forward law"]
 theorem restrictNatTrans_inv_hom_id :
-    restrictInvNatTrans J phi ≫ restrictNatTrans J phi = 𝟙 _ := sorry
+    restrictInvNatTrans J phi ≫ restrictNatTrans J phi = 𝟙 _ := by
+  ext F
+  simp [restrictNatTrans, restrictInvNatTrans]
 
 /-- Restriction of scalars and canonical commutative-ring module sheafification commute by a
 natural isomorphism. -/
@@ -273,30 +275,30 @@ noncomputable def restrictNatIso :
 /-- The forward natural transformation of `restrictNatIso` is the named comparison. -/
 @[simp, stacks 0G3Y "restriction natural isomorphism hom"]
 theorem restrictNatIso_hom :
-    (restrictNatIso J phi).hom = restrictNatTrans J phi := sorry
+    (restrictNatIso J phi).hom = restrictNatTrans J phi := rfl
 
 /-- The inverse natural transformation of `restrictNatIso` is the named inverse comparison. -/
 @[simp, stacks 0G3Y "restriction natural isomorphism inverse"]
 theorem restrictNatIso_inv :
-    (restrictNatIso J phi).inv = restrictInvNatTrans J phi := sorry
+    (restrictNatIso J phi).inv = restrictInvNatTrans J phi := rfl
 
 /-- A component of `restrictNatIso` is the objectwise restriction-sheafification isomorphism. -/
 @[simp, stacks 0G3Y "restriction natural isomorphism component"]
 theorem restrictNatIso_app
     (F : PresheafOfModules.{z} (ringPresheaf 𝒪₂)) :
-    (restrictNatIso J phi).app F = restrictIso J phi F := sorry
+    (restrictNatIso J phi).app F = restrictIso J phi F := rfl
 
 /-- A forward component of `restrictNatIso` is the named objectwise comparison. -/
 @[simp, stacks 0G3Y "restriction natural isomorphism hom component"]
 theorem restrictNatIso_hom_app
     (F : PresheafOfModules.{z} (ringPresheaf 𝒪₂)) :
-    (restrictNatIso J phi).hom.app F = (restrictNatTrans J phi).app F := sorry
+    (restrictNatIso J phi).hom.app F = (restrictNatTrans J phi).app F := rfl
 
 /-- An inverse component of `restrictNatIso` is the named objectwise inverse comparison. -/
 @[simp, stacks 0G3Y "restriction natural isomorphism inverse component"]
 theorem restrictNatIso_inv_app
     (F : PresheafOfModules.{z} (ringPresheaf 𝒪₂)) :
-    (restrictNatIso J phi).inv.app F = (restrictInvNatTrans J phi).app F := sorry
+    (restrictNatIso J phi).inv.app F = (restrictInvNatTrans J phi).app F := rfl
 
 /-- Sheafify a morphism which is linear only after restriction along a morphism of
 commutative-ring presheaves. -/

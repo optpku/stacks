@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.FirstOrderThickening.FittingIso
@@ -76,8 +70,8 @@ theorem isoSetoid_rel (S₁ S₂ : Solution t f G c) :
 
 /-- A fitting isomorphism identifies isomorphism classes. -/
 theorem isoClassMk_eq_of_iso {S₁ S₂ : Solution t f G c} (φ : SolutionIso S₁ S₂) :
-    Solution.isoClassMk t f G c S₁ = Solution.isoClassMk t f G c S₂ :=
-  sorry
+    Solution.isoClassMk t f G c S₁ = Solution.isoClassMk t f G c S₂ := by
+  exact Quotient.sound ((isoSetoid_rel t f G c S₁ S₂).mpr ⟨φ⟩)
 
 /-- Forgetting commutativity of inverse image along `f` recovers the bundled ring-valued
 inverse image. -/
@@ -141,18 +135,56 @@ def naiveDifference (p q : Solution.IsoClass t f G c) :
   SheafOfModules.RingedSite.FirstOrderThickening.Solution.vsub
     ((isoClassCongr t f G c).symm p) ((isoClassCongr t f G c).symm q)
 
+/-- The same-site classification has subtraction equal to the specified obstruction.
+This is only a proposition; no torsor data is selected from it. -/
+private theorem exists_sameSiteTorsor (S0 : Solution t f G c) :
+    ∃ T : AddTorsor
+      (Ext⁽(1 : ℤ)⁾(DerivedCategory.Q.obj NL[f], coeffSingle G))
+      (SheafOfModules.RingedSite.FirstOrderThickening.Solution.IsoClass
+        (pulledThickening t f) (pulled_isFirstOrderThickening t f).isSquareZero
+        (commRingStructureMap f) G (coeffSameSite t f G c)),
+      ∀ p q, T.vsub p q =
+        SheafOfModules.RingedSite.FirstOrderThickening.Solution.vsub p q := by
+  obtain ⟨T, hT, _⟩ :=
+    SheafOfModules.RingedSite.FirstOrderThickening.Solution.exists_addTorsor
+      (toSameSite t f G c S0)
+  refine ⟨T, fun p q ↦ ?_⟩
+  refine Quotient.inductionOn₂ p q fun S U ↦ ?_
+  exact hT U S
+
 /-- A deformation class has zero difference from itself. -/
 theorem naiveDifference_self (p : Solution.IsoClass t f G c) :
-    naiveDifference t f G c p p = 0 := sorry
+    naiveDifference t f G c p p = 0 := by
+  obtain ⟨T, hT⟩ := exists_sameSiteTorsor t f G c (Quotient.out p)
+  letI := T
+  unfold naiveDifference
+  rw [← hT]
+  exact vsub_self _
 
 /-- Differences of deformation classes satisfy the additive cocycle identity. -/
 theorem naiveDifference_add (p q r : Solution.IsoClass t f G c) :
     naiveDifference t f G c p q + naiveDifference t f G c q r =
-      naiveDifference t f G c p r := sorry
+      naiveDifference t f G c p r := by
+  obtain ⟨T, hT⟩ := exists_sameSiteTorsor t f G c (Quotient.out p)
+  letI := T
+  unfold naiveDifference
+  simp only [← hT]
+  exact vsub_add_vsub_cancel _ _ _
 
 /-- Difference from a fixed geometric class is a bijection onto naive cotangent Ext¹. -/
 theorem naiveDifference_bijective (p : Solution.IsoClass t f G c) :
-    Function.Bijective (fun q ↦ naiveDifference t f G c q p) := sorry
+    Function.Bijective (fun q ↦ naiveDifference t f G c q p) := by
+  obtain ⟨T, hT⟩ := exists_sameSiteTorsor t f G c (Quotient.out p)
+  letI := T
+  let e := (isoClassCongr t f G c).symm
+  have h : Function.Bijective (fun q ↦ T.vsub q (e p)) := by
+    constructor
+    · intro q r h
+      exact (T.vsub_vadd' q (e p)).symm.trans
+        ((congrArg (fun ξ ↦ T.vadd ξ (e p)) h).trans (T.vsub_vadd' r (e p)))
+    · intro ξ
+      exact ⟨T.vadd ξ (e p), T.vadd_vsub' ξ (e p)⟩
+  simpa only [Function.comp_def, naiveDifference, ← hT] using h.comp e.bijective
 
 /-- The based naive chart is the specified inverse of difference from the basepoint class. -/
 def isoClassNaiveEquiv (S0 : Solution t f G c) :
@@ -164,17 +196,23 @@ def isoClassNaiveEquiv (S0 : Solution t f G c) :
 theorem isoClassNaiveEquiv_apply (S0 : Solution t f G c)
     (ξ : Ext⁽(1 : ℤ)⁾(DerivedCategory.Q.obj NL[f], coeffSingle G)) :
     naiveDifference t f G c (isoClassNaiveEquiv t f G c S0 ξ)
-      (Solution.isoClassMk t f G c S0) = ξ := sorry
+      (Solution.isoClassMk t f G c S0) = ξ := by
+  exact (Equiv.ofBijective _ (naiveDifference_bijective t f G c
+    (Solution.isoClassMk t f G c S0))).apply_symm_apply ξ
 
 /-- The based naive chart sends zero to the basepoint class. -/
 theorem isoClassNaiveEquiv_zero (S0 : Solution t f G c) :
-    isoClassNaiveEquiv t f G c S0 0 = Solution.isoClassMk t f G c S0 := sorry
+    isoClassNaiveEquiv t f G c S0 0 = Solution.isoClassMk t f G c S0 := by
+  apply (naiveDifference_bijective t f G c (Solution.isoClassMk t f G c S0)).injective
+  exact (isoClassNaiveEquiv_apply t f G c S0 0).trans
+    (naiveDifference_self t f G c (Solution.isoClassMk t f G c S0)).symm
 
 /-- The inverse based naive chart is difference from the basepoint class. -/
 theorem isoClassNaiveEquiv_symm_apply (S0 : Solution t f G c)
     (p : Solution.IsoClass t f G c) :
     (isoClassNaiveEquiv t f G c S0).symm p =
-      naiveDifference t f G c p (Solution.isoClassMk t f G c S0) := sorry
+      naiveDifference t f G c p (Solution.isoClassMk t f G c S0) := by
+  rfl
 
 /-- Derived cotangent difference is naive difference transported through good truncation. -/
 def derivedVSub (p q : Solution.IsoClass t f G c) :
@@ -193,7 +231,10 @@ def derivedVAdd
 theorem derivedVAdd_spec
     (ξ : Ext⁽(1 : ℤ)⁾(DerivedCategory.Q.obj (commRingCotangentComplex f), coeffSingle G))
     (p q : Solution.IsoClass t f G c) :
-    derivedVAdd t f G c ξ p = q ↔ derivedVSub t f G c q p = ξ := sorry
+    derivedVAdd t f G c ξ p = q ↔ derivedVSub t f G c q p = ξ := by
+  unfold derivedVAdd derivedVSub
+  rw [Equiv.symm_apply_eq]
+  exact ((extOneTruncEquiv (commRingStructureMap f) G).symm_apply_eq).trans eq_comm
 
 /-- Geometric deformation classes form a torsor under derived cotangent Ext¹ whenever
 there is a solution; the solution supplies only nonemptiness. -/
@@ -204,10 +245,23 @@ there is a solution; the solution supplies only nonemptiness. -/
   vadd := derivedVAdd t f G c
   vsub := derivedVSub t f G c
   nonempty := ⟨Solution.isoClassMk t f G c S0⟩
-  zero_vadd := sorry
-  add_vadd := sorry
-  vsub_vadd' := sorry
-  vadd_vsub' := sorry
+  zero_vadd p := by
+    apply (derivedVAdd_spec t f G c 0 p p).mpr
+    exact (congrArg (extOneTruncEquiv (commRingStructureMap f) G)
+      (naiveDifference_self t f G c p)).trans
+        (map_zero (extOneTruncEquiv (commRingStructureMap f) G))
+  add_vadd ξ η p := by
+    apply (derivedVAdd_spec t f G c (ξ + η) p _).mpr
+    have hξ := (derivedVAdd_spec t f G c ξ (derivedVAdd t f G c η p) _).mp rfl
+    have hη := (derivedVAdd_spec t f G c η p _).mp rfl
+    exact (congrArg (extOneTruncEquiv (commRingStructureMap f) G)
+      (naiveDifference_add t f G c
+        (derivedVAdd t f G c ξ (derivedVAdd t f G c η p))
+        (derivedVAdd t f G c η p) p).symm).trans
+      (((extOneTruncEquiv (commRingStructureMap f) G).map_add _ _).trans
+        (congrArg₂ (· + ·) hξ hη))
+  vsub_vadd' p q := (derivedVAdd_spec t f G c _ q p).mpr rfl
+  vadd_vsub' ξ p := (derivedVAdd_spec t f G c ξ p _).mp rfl
 
 /-- The based derived chart is the naive chart transported through good truncation. -/
 def isoClassDerivedEquiv (S0 : Solution t f G c) :
@@ -219,20 +273,22 @@ def isoClassDerivedEquiv (S0 : Solution t f G c) :
 theorem isoClassDerivedEquiv_apply (S0 : Solution t f G c)
     (ξ : Ext⁽(1 : ℤ)⁾(DerivedCategory.Q.obj (commRingCotangentComplex f), coeffSingle G)) :
     isoClassDerivedEquiv t f G c S0 ξ =
-      isoClassNaiveEquiv t f G c S0 ((extOneTruncEquiv (commRingStructureMap f) G).symm ξ) :=
-  sorry
+      isoClassNaiveEquiv t f G c S0 ((extOneTruncEquiv (commRingStructureMap f) G).symm ξ) := by
+  rfl
 
 /-- The zero Ext¹ class is sent to the class of the basepoint. -/
 theorem isoClassDerivedEquiv_zero (S0 : Solution t f G c) :
-    isoClassDerivedEquiv t f G c S0 0 = Solution.isoClassMk t f G c S0 :=
-  sorry
+    isoClassDerivedEquiv t f G c S0 0 = Solution.isoClassMk t f G c S0 := by
+  exact (congrArg (isoClassNaiveEquiv t f G c S0)
+    (map_zero (extOneTruncEquiv (commRingStructureMap f) G).symm)).trans
+      (isoClassNaiveEquiv_zero t f G c S0)
 
 /-- The inverse chart is the naive torsor subtraction, transported along
 `extOneTruncEquiv`. -/
 theorem isoClassDerivedEquiv_symm_apply (S0 : Solution t f G c)
     (p : Solution.IsoClass t f G c) :
     (isoClassDerivedEquiv t f G c S0).symm p =
-      extOneTruncEquiv (commRingStructureMap f) G ((isoClassNaiveEquiv t f G c S0).symm p) :=
-  sorry
+      extOneTruncEquiv (commRingStructureMap f) G ((isoClassNaiveEquiv t f G c S0).symm p) := by
+  rfl
 
 end RingedSite.FirstOrderThickening

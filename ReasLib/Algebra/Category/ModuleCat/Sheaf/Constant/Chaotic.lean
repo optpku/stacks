@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
@@ -85,14 +79,20 @@ noncomputable def moduleMap
 @[stacks 08PF "constant-ring module restriction identity"]
 theorem moduleMap_id
     (M : PresheafOfModules (ringPresheaf (C := C) (B := B))) (X : Cᵒᵖ) :
-    moduleMap M (𝟙 X) = 𝟙 (moduleObj M X) := sorry
+    moduleMap M (𝟙 X) = 𝟙 (moduleObj M X) := by
+  ext x
+  change M.map (𝟙 X) x = x
+  simp
 
 /-- Composition law for the restriction maps of the associated `B`-module presheaf. -/
 @[stacks 08PF "constant-ring module restriction composition"]
 theorem moduleMap_comp
     (M : PresheafOfModules (ringPresheaf (C := C) (B := B)))
     {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    moduleMap M (f ≫ g) = moduleMap M f ≫ moduleMap M g := sorry
+    moduleMap M (f ≫ g) = moduleMap M f ≫ moduleMap M g := by
+  ext x
+  change M.map (f ≫ g) x = M.map g (M.map f x)
+  simp
 
 /-- A module over the constant ring presheaf, presented as a `B`-module-valued presheaf. -/
 @[stacks 08PF "constant-ring module as module-valued presheaf"]
@@ -111,7 +111,9 @@ theorem modulePresheafMap_naturality
     {M N : PresheafOfModules (ringPresheaf (C := C) (B := B))} (φ : M ⟶ N)
     {X Y : Cᵒᵖ} (f : X ⟶ Y) :
     (modulePresheafObj M).map f ≫ _root_.ModuleCat.ofHom (φ.app Y).hom =
-      _root_.ModuleCat.ofHom (φ.app X).hom ≫ (modulePresheafObj N).map f := sorry
+      _root_.ModuleCat.ofHom (φ.app X).hom ≫ (modulePresheafObj N).map f := by
+  ext x
+  exact CategoryTheory.congr_fun (PresheafOfModules.Hom.naturality φ f) x
 
 /-- A morphism of constant-ring module presheaves, presented objectwise as a morphism of
 `B`-module-valued presheaves. -/
@@ -126,14 +128,18 @@ noncomputable def modulePresheafMap
 @[stacks 08PF "constant-ring module presheaf map identity"]
 theorem modulePresheafMap_id
     (M : PresheafOfModules (ringPresheaf (C := C) (B := B))) :
-    modulePresheafMap (𝟙 M) = 𝟙 (modulePresheafObj M) := sorry
+    modulePresheafMap (𝟙 M) = 𝟙 (modulePresheafObj M) := by
+  ext X x
+  rfl
 
 /-- Composition law for the constant-ring module-presheaf presentation. -/
 @[stacks 08PF "constant-ring module presheaf map composition"]
 theorem modulePresheafMap_comp
     {M N P : PresheafOfModules (ringPresheaf (C := C) (B := B))}
     (φ : M ⟶ N) (ψ : N ⟶ P) :
-    modulePresheafMap (φ ≫ ψ) = modulePresheafMap φ ≫ modulePresheafMap ψ := sorry
+    modulePresheafMap (φ ≫ ψ) = modulePresheafMap φ ≫ modulePresheafMap ψ := by
+  ext X x
+  rfl
 
 /-- The concrete functor from modules over the constant ring presheaf to `B`-module-valued
 presheaves.  Its object and morphism data are explicit; only the functor laws are deferred. -/

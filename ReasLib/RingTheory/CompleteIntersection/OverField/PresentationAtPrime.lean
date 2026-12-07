@@ -1,16 +1,16 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
+public import Mathlib.RingTheory.RegularLocalRing.Polynomial
+public import Mathlib.RingTheory.Localization.Submodule
+public import Mathlib.RingTheory.Extension.Presentation.Basic
+public import ReasLib.RingTheory.CohenMacaulay.Regular
 public import ReasLib.RingTheory.CompleteIntersection.OverField.AtPrime
 public import ReasLib.RingTheory.Ideal.Cotangent.RegularSequence
+public import ReasLib.RingTheory.RingHom.Local.Surjective
 public import ReasLib.RingTheory.RingHom.Local.AtPrime
 public import ReasLib.RingTheory.Sequence.Regularity
+public import ReasLib.RingTheory.Localization.AtPrime.FinitePresentation
 
 @[expose] public section
 
@@ -29,6 +29,58 @@ noncomputable section
 open RingTheory
 
 universe u v
+
+namespace Ideal
+
+/-! A finite ideal equality at a prime holds on a principal neighbourhood. -/
+theorem exists_away_map_eq_of_map_atPrime_eq
+    {R : Type*} [CommRing R] {I J : Ideal R} (hI : I.FG) (hJI : J ≤ I)
+    (p : Ideal R) [p.IsPrime]
+    (hloc : J.map (algebraMap R (Localization.AtPrime p)) =
+      I.map (algebraMap R (Localization.AtPrime p))) :
+    ∃ s : R, s ∉ p ∧ J.map (algebraMap R (Localization.Away s)) =
+      I.map (algebraMap R (Localization.Away s)) := by
+  classical
+  obtain ⟨t, ht⟩ := hI
+  have hmem : ∀ x ∈ t, ∃ s : R, s ∉ p ∧ s * x ∈ J := by
+    intro x hx
+    have hxI : x ∈ I := ht.le (Ideal.subset_span hx)
+    have hxloc : algebraMap R (Localization.AtPrime p) x ∈
+        J.map (algebraMap R (Localization.AtPrime p)) := by
+      rw [hloc]
+      exact Ideal.mem_map_of_mem _ hxI
+    obtain ⟨s, hs, hsx⟩ :=
+      (IsLocalization.algebraMap_mem_map_algebraMap_iff p.primeCompl
+        (Localization.AtPrime p) J x).mp hxloc
+    exact ⟨s, hs, hsx⟩
+  have hcommon : ∀ t : Finset R,
+      (∀ x ∈ t, ∃ s : R, s ∉ p ∧ s * x ∈ J) →
+        ∃ s : R, s ∉ p ∧ ∀ x ∈ t, s * x ∈ J := by
+    intro t
+    induction t using Finset.induction_on with
+    | empty => intro _; exact ⟨1, p.one_notMem, by simp⟩
+    | @insert a t ha ih =>
+      intro hm
+      obtain ⟨u, hu, hua⟩ := hm a (Finset.mem_insert_self a t)
+      obtain ⟨v, hv, hvt⟩ := ih (fun x hx ↦ hm x (Finset.mem_insert_of_mem hx))
+      refine ⟨u * v, (p.primeCompl).mul_mem hu hv, ?_⟩
+      intro x hx
+      rcases Finset.mem_insert.mp hx with rfl | hx
+      · simpa only [mul_assoc, mul_left_comm] using J.mul_mem_left v hua
+      · simpa only [mul_assoc] using J.mul_mem_left u (hvt x hx)
+  obtain ⟨s, hs, hst⟩ := hcommon t hmem
+  refine ⟨s, hs, le_antisymm (Ideal.map_mono hJI) ?_⟩
+  rw [← ht, Ideal.map_span]
+  apply Ideal.span_le.mpr
+  rintro _ ⟨x, hx, rfl⟩
+  have h : algebraMap R (Localization.Away s) (s * x) ∈
+      J.map (algebraMap R (Localization.Away s)) :=
+    Ideal.mem_map_of_mem _ (hst x hx)
+  rw [map_mul] at h
+  exact (Ideal.unit_mul_mem_iff_mem _
+    (IsLocalization.Away.algebraMap_isUnit s)).mp h
+
+end Ideal
 
 namespace Algebra.PolynomialPresentationAtPrime
 
@@ -93,6 +145,154 @@ abbrev kernelGeneratedByRegularSequence
     Sequence.IsRegular (localRing pi q) (List.ofFn xs) ∧
       Ideal.span (Set.range xs) = localizedKernelIdeal pi q
 
+/-- The localized kernel is contained in the maximal ideal of the local
+polynomial ring. -/
+theorem localizedKernelIdeal_le_maximalIdeal
+    (pi : MvPolynomial (Fin n) k →ₐ[k] S) (q : PrimeSpectrum S) :
+    localizedKernelIdeal pi q ≤ IsLocalRing.maximalIdeal (localRing pi q) := by
+  have hker : RingHom.ker pi.toRingHom ≤ (prime pi q).asIdeal := by
+    intro x hx
+    change pi.toRingHom x ∈ q.asIdeal
+    rw [RingHom.mem_ker.mp hx]
+    exact q.asIdeal.zero_mem
+  change Ideal.map _ (RingHom.ker pi.toRingHom) ≤ _
+  exact (Ideal.map_mono hker).trans_eq
+    (Localization.AtPrime.map_eq_maximalIdeal (I := (prime pi q).asIdeal))
+
+/-- The height defect of the specified surjective presentation is its local
+quotient codimension.  The quotient comparison uses the canonical localized map. -/
+theorem localQuotientRing_ringKrullDim_add_eq
+    (pi : MvPolynomial (Fin n) k →ₐ[k] S) (hpi : Function.Surjective pi)
+    (q : PrimeSpectrum S) (hc : (prime pi q).asIdeal.height - q.asIdeal.height = c) :
+    ringKrullDim (localQuotientRing pi q) + c = ringKrullDim (localRing pi q) := by
+  have hsource : ringKrullDim (localRing pi q) = (prime pi q).asIdeal.height :=
+    IsLocalization.AtPrime.ringKrullDim_eq_height (prime pi q).asIdeal _
+  have htarget : ringKrullDim (Localization.AtPrime q.asIdeal) = q.asIdeal.height :=
+    IsLocalization.AtPrime.ringKrullDim_eq_height q.asIdeal _
+  have hquot : ringKrullDim (localQuotientRing pi q) = q.asIdeal.height :=
+    (ringKrullDim_eq_of_ringEquiv
+      (RingHom.localQuotientAt.ringEquiv pi.toRingHom hpi q)).trans htarget
+  have hle : q.asIdeal.height ≤ (prime pi q).asIdeal.height := by
+    apply WithBot.coe_le_coe.mp
+    rw [← hsource, ← htarget]
+    exact ringKrullDim_le_of_surjective (pi.toRingHom.localRingHomAt q)
+      (pi.toRingHom.localRingHomAt_surjective hpi q)
+  rw [hquot, hsource]
+  have heq : q.asIdeal.height + c = (prime pi q).asIdeal.height := by
+    rw [← hc, add_tsub_cancel_of_le hle]
+  exact_mod_cast heq
+
+/-- Polynomial relations that generate the kernel at the specified prime
+already generate it on a principal neighbourhood.  The denominator is obtained
+from finite generation of the original kernel, while every relation is retained. -/
+theorem exists_away_kernel_span_eq
+    (pi : MvPolynomial (Fin n) k →ₐ[k] S) (q : PrimeSpectrum S)
+    (xs : Fin c → MvPolynomial (Fin n) k) (hxs : ∀ i, pi (xs i) = 0)
+    (hlocal : (Ideal.span (Set.range xs)).map
+      (algebraMap (MvPolynomial (Fin n) k) (localRing pi q)) = localizedKernelIdeal pi q) :
+    ∃ s : MvPolynomial (Fin n) k, s ∉ (prime pi q).asIdeal ∧
+      Ideal.span (Set.range fun i ↦
+        algebraMap (MvPolynomial (Fin n) k) (Localization.Away s) (xs i)) =
+        (RingHom.ker pi.toRingHom).map
+          (algebraMap (MvPolynomial (Fin n) k) (Localization.Away s)) := by
+  letI : IsPrincipalIdealRing k := DivisionSemiring.isPrincipalIdealRing k
+  letI : IsNoetherianRing k := PrincipalIdealRing.isNoetherianRing
+  letI : IsNoetherianRing (MvPolynomial (Fin n) k) := MvPolynomial.isNoetherianRing_fin
+  have hle : Ideal.span (Set.range xs) ≤ RingHom.ker pi.toRingHom := by
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    change pi.toRingHom (xs i) = 0
+    exact hxs i
+  obtain ⟨s, hs, heq⟩ := Ideal.exists_away_map_eq_of_map_atPrime_eq
+    (RingHom.ker pi.toRingHom).fg_of_isNoetherianRing hle (prime pi q).asIdeal hlocal
+  refine ⟨s, hs, ?_⟩
+  simpa only [Ideal.map_span, ← Set.range_comp, Function.comp_def] using heq
+
+/-- Clear denominators of a specified local generating family, retaining
+its length and the unit multipliers relating the resulting polynomial relations
+to the original elements.  The same relations generate the kernel on a
+principal neighbourhood of the original prime. -/
+theorem exists_away_relations_of_local_generators
+    (pi : MvPolynomial (Fin n) k →ₐ[k] S) (q : PrimeSpectrum S)
+    (xs : Fin c → localRing pi q)
+    (hxs : Ideal.span (Set.range xs) = localizedKernelIdeal pi q) :
+    ∃ (fs : Fin c → RingHom.ker pi.toRingHom)
+      (ds : Fin c → (prime pi q).asIdeal.primeCompl),
+      (∀ i, algebraMap (MvPolynomial (Fin n) k) (localRing pi q) (fs i) =
+        xs i * algebraMap (MvPolynomial (Fin n) k) (localRing pi q) (ds i)) ∧
+      ∃ s : MvPolynomial (Fin n) k, s ∉ (prime pi q).asIdeal ∧
+        Ideal.span (Set.range fun i ↦
+          algebraMap (MvPolynomial (Fin n) k) (Localization.Away s) (fs i)) =
+          (RingHom.ker pi.toRingHom).map
+            (algebraMap (MvPolynomial (Fin n) k) (Localization.Away s)) := by
+  have hlift : ∀ i, ∃ y : RingHom.ker pi.toRingHom × (prime pi q).asIdeal.primeCompl,
+      xs i * algebraMap (MvPolynomial (Fin n) k) (localRing pi q) y.2 =
+        algebraMap (MvPolynomial (Fin n) k) (localRing pi q) y.1 := by
+    intro i
+    apply (IsLocalization.mem_map_algebraMap_iff
+      (prime pi q).asIdeal.primeCompl (localRing pi q)).mp
+    exact hxs.le (Ideal.subset_span (Set.mem_range_self i))
+  choose ys hys using hlift
+  let fs : Fin c → RingHom.ker pi.toRingHom := fun i ↦ (ys i).1
+  let ds : Fin c → (prime pi q).asIdeal.primeCompl := fun i ↦ (ys i).2
+  have hspan : Ideal.span (Set.range fun i ↦
+      algebraMap (MvPolynomial (Fin n) k) (localRing pi q) (fs i)) =
+        Ideal.span (Set.range xs) := by
+    apply le_antisymm
+    · apply Ideal.span_le.mpr
+      rintro _ ⟨i, rfl⟩
+      change algebraMap (MvPolynomial (Fin n) k) (localRing pi q) (ys i).1 ∈
+        Ideal.span (Set.range xs)
+      rw [← hys i]
+      exact Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_range_self i))
+    · apply Ideal.span_le.mpr
+      rintro _ ⟨i, rfl⟩
+      apply (Ideal.unit_mul_mem_iff_mem _
+        (IsLocalization.map_units (localRing pi q) (ds i))).mp
+      rw [mul_comm, hys i]
+      exact Ideal.subset_span (Set.mem_range_self i)
+  have hlocal : (Ideal.span (Set.range fun i ↦ (fs i : MvPolynomial (Fin n) k))).map
+      (algebraMap (MvPolynomial (Fin n) k) (localRing pi q)) = localizedKernelIdeal pi q := by
+    rw [Ideal.map_span, ← Set.range_comp]
+    exact hspan.trans hxs
+  obtain ⟨s, hs, heq⟩ := exists_away_kernel_span_eq pi q
+    (fun i ↦ (fs i : MvPolynomial (Fin n) k)) (fun i ↦ (fs i).2) hlocal
+  exact ⟨fs, ds, fun i ↦ (hys i).symm, s, hs, heq⟩
+
+
+/-- The ideal and cotangent generation criteria agree for the specified
+polynomial presentation, by Nakayama in its local source ring. -/
+theorem kernelGeneratedBy_iff_conormalGeneratedBy
+    (pi : MvPolynomial (Fin n) k →ₐ[k] S) (q : PrimeSpectrum S) :
+    kernelGeneratedBy pi q c ↔ conormalGeneratedBy pi q c := by
+  let I := localizedKernelIdeal pi q
+  -- Pin the algebraic finite-generation proof: the global CM instances
+  -- are not needed by Nakayama and still carry independent proof debt.
+  letI : IsPrincipalIdealRing k := DivisionSemiring.isPrincipalIdealRing k
+  letI : IsNoetherianRing k := PrincipalIdealRing.isNoetherianRing
+  letI : IsNoetherianRing (MvPolynomial (Fin n) k) := MvPolynomial.isNoetherianRing_fin
+  letI : IsNoetherianRing (localRing pi q) :=
+    IsLocalization.isNoetherianRing (prime pi q).asIdeal.primeCompl _ inferInstance
+  letI : Module.Finite (localRing pi q) I :=
+    Module.Finite.of_fg (IsNoetherian.noetherian I)
+  have hI : I ≤ Ring.jacobson (localRing pi q) := by
+    rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
+    exact localizedKernelIdeal_le_maximalIdeal pi q
+  constructor
+  · rintro ⟨xs, hxs⟩
+    let ys : Fin c → I := fun i ↦ ⟨xs i, hxs.le (Ideal.subset_span (Set.mem_range_self i))⟩
+    exact ⟨fun i ↦ I.toCotangent (ys i),
+      (Ideal.Cotangent.span_range_toCotangent_eq_top_iff hI ys).mpr hxs⟩
+  · rintro ⟨xs, hxs⟩
+    have hlift : ∀ i, ∃ y : I, I.toCotangent y = xs i :=
+      fun i ↦ I.toCotangent_surjective (xs i)
+    choose ys hys using hlift
+    exact ⟨fun i ↦ (ys i : localRing pi q),
+      (Ideal.Cotangent.span_range_toCotangent_eq_top_iff hI ys).mp (by
+        simpa only [hys] using hxs)⟩
+
+
+
 /-- Lemma 10.135.4 (00SC): the five presentation-theoretic characterizations of a global
 complete-intersection neighbourhood of `q`. -/
 @[stacks 00SC "presentation criteria at a prime"]
@@ -115,7 +315,22 @@ theorem cotangentGeneratorsFormRegularSequence
     (xs : Fin c → localizedKernelIdeal pi q)
     (hxs : Submodule.span (localQuotientRing pi q)
       (Set.range fun i ↦ (localizedKernelIdeal pi q).toCotangent (xs i)) = ⊤) :
-    Sequence.IsRegular (localRing pi q) (List.ofFn fun i ↦ (xs i : localRing pi q)) := sorry
+    Sequence.IsRegular (localRing pi q) (List.ofFn fun i ↦ (xs i : localRing pi q)) := by
+  letI : Module.CohenMacaulay (localRing pi q) (localRing pi q) :=
+    Module.CohenMacaulay.self_of_isRegularLocalRing
+  exact Ideal.Cotangent.isRegular_of_span_toCotangent_eq_top xs
+    (localizedKernelIdeal_le_maximalIdeal pi q) hxs
+    (localQuotientRing_ringKrullDim_add_eq pi hpi q hc)
+
+/-/ Specified regular generators supply the conormal basis represented by exactly those generators. -/
+theorem conormalFree_of_kernelGeneratedByRegularSequence
+    (pi : MvPolynomial (Fin n) k →ₐ[k] S) (q : PrimeSpectrum S)
+    (h : kernelGeneratedByRegularSequence pi q c) : conormalFree pi q c := by
+  rcases h with ⟨xs, hreg, hspan⟩
+  let ys : Fin c → localizedKernelIdeal pi q := fun i ↦
+    ⟨xs i, hspan.le (Ideal.subset_span (Set.mem_range_self i))⟩
+  obtain ⟨b, _⟩ := Ideal.Cotangent.exists_basis_of_isRegular_of_span_eq ys hreg hspan
+  exact ⟨b⟩
 
 end Algebra.PolynomialPresentationAtPrime
 
@@ -140,3 +355,369 @@ theorem atPrime_tfae (q : PrimeSpectrum S) :
       ] := sorry
 
 end Algebra.IsCompleteIntersectionOver
+
+namespace Algebra.PolynomialPresentationAtPrime
+
+section LiftedRelations
+
+variable {R : Type u} [CommRing R]
+variable {S : Type v} [CommRing S] [Algebra R S] {n c : ℕ}
+
+/-- A finitely generated image of the original kernel is generated by the
+images of finitely many elements of that kernel.  In particular this applies
+to a coefficient map followed by localization in the specified fiber.
+The assertion does not prescribe the minimal number of relations. -/
+theorem exists_kernelRelations_of_fg_map {B : Type*} [CommRing B]
+    (pi : MvPolynomial (Fin n) R →ₐ[R] S) (phi : MvPolynomial (Fin n) R →+* B)
+    (hfg : ((RingHom.ker pi.toRingHom).map phi).FG) :
+    ∃ (c : ℕ) (xs : Fin c → RingHom.ker pi.toRingHom),
+      Ideal.span (Set.range fun i ↦ phi (xs i)) = (RingHom.ker pi.toRingHom).map phi := by
+  classical
+  let I := RingHom.ker pi.toRingHom
+  have hfull : I.map phi = Ideal.span (phi '' (I : Set (MvPolynomial (Fin n) R))) := by
+    conv_lhs => rw [← Ideal.span_eq I]
+    exact Ideal.map_span phi _
+  rw [hfull] at hfg
+  obtain ⟨s, hs, hspan⟩ :=
+    (Submodule.fg_span_iff_fg_span_finset_subset
+      (R := B) (phi '' (I : Set (MvPolynomial (Fin n) R)))).mp hfg
+  have hlift : ∀ b : s, ∃ a : MvPolynomial (Fin n) R, a ∈ I ∧ phi a = b := by
+    intro b
+    exact hs b.property
+  choose f hf using hlift
+  let e := Fintype.equivFin s
+  let xs : Fin (Fintype.card s) → I := fun i ↦ ⟨f (e.symm i), (hf _).1⟩
+  refine ⟨Fintype.card s, xs, ?_⟩
+  have hrange : Set.range (fun i ↦ phi (xs i)) = (s : Set B) := by
+    ext b
+    constructor
+    · rintro ⟨i, rfl⟩
+      change phi (f (e.symm i)) ∈ s
+      rw [(hf _).2]
+      exact (e.symm i).property
+    · intro hb
+      refine ⟨e ⟨b, hb⟩, ?_⟩
+      simpa only [xs, Equiv.symm_apply_apply] using (hf ⟨b, hb⟩).2
+  rw [hrange, hfull]
+  exact hspan.symm
+
+/-- A specified `c`-element generating family in a quotient followed by a
+localization lifts to exactly `c` elements of the original kernel.  Clearing
+denominators changes each generator by a unit and preserves its span. -/
+theorem exists_kernelRelations_of_quotientLocalization_generators
+    (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (K : Ideal (MvPolynomial (Fin n) R))
+    (M : Submonoid (MvPolynomial (Fin n) R ⧸ K))
+    (ys : Fin c → Localization M)
+    (hys : Ideal.span (Set.range ys) =
+      (RingHom.ker pi.toRingHom).map
+        ((algebraMap (MvPolynomial (Fin n) R ⧸ K) (Localization M)).comp
+          (Ideal.Quotient.mk K))) :
+    ∃ xs : Fin c → RingHom.ker pi.toRingHom,
+      (∀ i, ∃ m : M,
+        ys i * algebraMap (MvPolynomial (Fin n) R ⧸ K) (Localization M) m =
+          algebraMap (MvPolynomial (Fin n) R ⧸ K) (Localization M)
+            (Ideal.Quotient.mk K (xs i))) ∧
+      Ideal.span (Set.range fun i ↦
+        algebraMap (MvPolynomial (Fin n) R ⧸ K) (Localization M)
+          (Ideal.Quotient.mk K (xs i))) =
+        (RingHom.ker pi.toRingHom).map
+          ((algebraMap (MvPolynomial (Fin n) R ⧸ K) (Localization M)).comp
+            (Ideal.Quotient.mk K)) := by
+  classical
+  let A := MvPolynomial (Fin n) R
+  let I := RingHom.ker pi.toRingHom
+  let phi : A →+* Localization M :=
+    (algebraMap (A ⧸ K) (Localization M)).comp (Ideal.Quotient.mk K)
+  have hlift : ∀ i, ∃ a : I, ∃ m : M,
+      ys i * algebraMap (A ⧸ K) (Localization M) m = phi a := by
+    intro i
+    have hi : ys i ∈ I.map phi := hys ▸ Ideal.subset_span (Set.mem_range_self i)
+    rw [show I.map phi = (I.map (Ideal.Quotient.mk K)).map
+      (algebraMap (A ⧸ K) (Localization M)) from (Ideal.map_map (I := I) (Ideal.Quotient.mk K)
+        (algebraMap (A ⧸ K) (Localization M))).symm] at hi
+    obtain ⟨⟨a, m⟩, ham⟩ := (IsLocalization.mem_map_algebraMap_iff M (Localization M)).mp hi
+    obtain ⟨a', ha', hea'⟩ :=
+      (Ideal.mem_map_iff_of_surjective (Ideal.Quotient.mk K) Ideal.Quotient.mk_surjective).mp
+        a.property
+    exact ⟨⟨a', ha'⟩, m, by simpa only [phi, RingHom.comp_apply, hea'] using ham⟩
+  choose xs ms hxs using hlift
+  refine ⟨xs, (fun i ↦ ⟨ms i, hxs i⟩), le_antisymm ?_ ?_⟩
+  · apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    exact Ideal.mem_map_of_mem phi (xs i).property
+  · rw [← hys]
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    let J := Ideal.span (Set.range fun i ↦ phi (xs i))
+    change ys i ∈ J
+    rw [← Ideal.unit_mul_mem_iff_mem J (IsLocalization.map_units (Localization M) (ms i)),
+      mul_comm, hxs i]
+    exact Ideal.subset_span (Set.mem_range_self i)
+
+/-- The specified coefficient map to the residue-field polynomial ring,
+followed by localization at the specified polynomial-fiber prime. -/
+noncomputable def fiberLocalizedPolynomialMap (p : PrimeSpectrum R)
+    (r : PrimeSpectrum (MvPolynomial (Fin n) p.asIdeal.ResidueField)) :
+    MvPolynomial (Fin n) R →+*
+      Localization.AtPrime r.asIdeal :=
+  (algebraMap (MvPolynomial (Fin n) p.asIdeal.ResidueField)
+    (Localization.AtPrime r.asIdeal)).comp
+      (MvPolynomial.map (algebraMap R p.asIdeal.ResidueField))
+
+/-- Relations in the original kernel generate its image in the specified
+localized polynomial fiber.  This does not yet give the codimension-sized
+family needed for the complete-intersection dimension calculation. -/
+theorem exists_kernelRelations_at_fiberPrime
+    (pi : MvPolynomial (Fin n) R →ₐ[R] S) (p : PrimeSpectrum R)
+    (r : PrimeSpectrum (MvPolynomial (Fin n) p.asIdeal.ResidueField)) :
+    ∃ (c : ℕ) (xs : Fin c → RingHom.ker pi.toRingHom),
+      Ideal.span (Set.range fun i ↦ fiberLocalizedPolynomialMap p r (xs i)) =
+        (RingHom.ker pi.toRingHom).map (fiberLocalizedPolynomialMap p r) := by
+  exact exists_kernelRelations_of_fg_map pi (fiberLocalizedPolynomialMap p r)
+    (Ideal.fg_of_isNoetherianRing _)
+
+/-- The ideal generated by a specified finite family in the original presentation kernel.
+No choice of fiber generators is built into this construction. -/
+def relationIdeal (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (xs : Fin c → RingHom.ker pi.toRingHom) : Ideal (MvPolynomial (Fin n) R) :=
+  Ideal.span (Set.range fun i ↦ (xs i : MvPolynomial (Fin n) R))
+
+/-- The intermediate algebra `R[x]/(f_i)` of the proof of tag `00SY`. -/
+abbrev relationQuotient (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (xs : Fin c → RingHom.ker pi.toRingHom) : Type u :=
+  MvPolynomial (Fin n) R ⧸ relationIdeal pi xs
+
+theorem relationIdeal_le_ker (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (xs : Fin c → RingHom.ker pi.toRingHom) :
+    relationIdeal pi xs ≤ RingHom.ker pi.toRingHom := by
+  apply Ideal.span_le.mpr
+  rintro _ ⟨i, rfl⟩
+  exact (xs i).property
+
+/-- The actual quotient-induced map to the original algebra. -/
+noncomputable def relationQuotientMap (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (xs : Fin c → RingHom.ker pi.toRingHom) : relationQuotient pi xs →ₐ[R] S :=
+  Ideal.Quotient.liftₐ (relationIdeal pi xs) pi (relationIdeal_le_ker pi xs)
+
+@[simp]
+theorem relationQuotientMap_mk (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (xs : Fin c → RingHom.ker pi.toRingHom) (x : MvPolynomial (Fin n) R) :
+    relationQuotientMap pi xs (Ideal.Quotient.mk (relationIdeal pi xs) x) = pi x := rfl
+
+theorem relationQuotientMap_comp_mk (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (xs : Fin c → RingHom.ker pi.toRingHom) :
+    (relationQuotientMap pi xs).comp (Ideal.Quotient.mkₐ R (relationIdeal pi xs)) = pi :=
+  Ideal.Quotient.liftₐ_comp _ _ _
+
+theorem relationQuotientMap_surjective (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (hpi : Function.Surjective pi) (xs : Fin c → RingHom.ker pi.toRingHom) :
+    Function.Surjective (relationQuotientMap pi xs) := by
+  intro y
+  obtain ⟨x, rfl⟩ := hpi y
+  exact ⟨Ideal.Quotient.mk (relationIdeal pi xs) x, rfl⟩
+
+/-- The remaining kernel is the image of the original presentation kernel. -/
+theorem ker_relationQuotientMap (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (xs : Fin c → RingHom.ker pi.toRingHom) :
+    RingHom.ker (relationQuotientMap pi xs).toRingHom =
+      (RingHom.ker pi.toRingHom).map (Ideal.Quotient.mk (relationIdeal pi xs)) :=
+  Ideal.ker_quotient_lift pi.toRingHom (relationIdeal_le_ker pi xs)
+
+theorem relationQuotientMap_ker_fg [Algebra.FinitePresentation R S]
+    (pi : MvPolynomial (Fin n) R →ₐ[R] S) (hpi : Function.Surjective pi)
+    (xs : Fin c → RingHom.ker pi.toRingHom) :
+    (RingHom.ker (relationQuotientMap pi xs).toRingHom).FG := by
+  rw [ker_relationQuotientMap]
+  exact (Algebra.FinitePresentation.ker_fg_of_mvPolynomial pi hpi).map _
+
+/-- The constructed surjection is finitely presented as a ring map. -/
+theorem relationQuotientMap_finitePresentation [Algebra.FinitePresentation R S]
+    (pi : MvPolynomial (Fin n) R →ₐ[R] S) (hpi : Function.Surjective pi)
+    (xs : Fin c → RingHom.ker pi.toRingHom) :
+    (relationQuotientMap pi xs).toRingHom.FinitePresentation :=
+  RingHom.FinitePresentation.of_surjective _ (relationQuotientMap_surjective pi hpi xs)
+    (relationQuotientMap_ker_fg pi hpi xs)
+
+/-- The localization in `087P` is flat over the original base when the
+original target local ring is flat over the contracted base local ring. -/
+theorem relationQuotientMap_localization_flat
+    (pi : MvPolynomial (Fin n) R →ₐ[R] S) (hpi : Function.Surjective pi)
+    (xs : Fin c → RingHom.ker pi.toRingHom) (q : PrimeSpectrum S)
+    (hflat : (algebraMap R S).FlatAt q) :
+    Module.Flat R (Localization (Submonoid.map (relationQuotientMap pi xs).toRingHom
+      (PrimeSpectrum.comap (relationQuotientMap pi xs).toRingHom q).asIdeal.primeCompl)) := by
+  let f := relationQuotientMap pi xs
+  let M := Submonoid.map f.toRingHom (PrimeSpectrum.comap f.toRingHom q).asIdeal.primeCompl
+  have hM : M = q.asIdeal.primeCompl := by
+    ext y
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact hx
+    · intro hy
+      obtain ⟨x, rfl⟩ := relationQuotientMap_surjective pi hpi xs y
+      exact ⟨x, hy, rfl⟩
+  letI : Algebra (Localization.AtPrime (Ideal.comap (algebraMap R S) q.asIdeal))
+      (Localization.AtPrime q.asIdeal) := ((algebraMap R S).localRingHomAt q).toAlgebra
+  letI : IsScalarTower R (Localization.AtPrime (Ideal.comap (algebraMap R S) q.asIdeal))
+      (Localization.AtPrime q.asIdeal) :=
+    .of_algebraMap_eq fun x ↦ (Localization.localRingHom_to_map _ _ _ rfl x).symm
+  haveI : Module.Flat (Localization.AtPrime (Ideal.comap (algebraMap R S) q.asIdeal))
+      (Localization.AtPrime q.asIdeal) := hflat
+  haveI : Module.Flat R (Localization.AtPrime q.asIdeal) :=
+    Module.Flat.trans R (Localization.AtPrime (Ideal.comap (algebraMap R S) q.asIdeal))
+      (Localization.AtPrime q.asIdeal)
+  letI : IsLocalization M (Localization.AtPrime q.asIdeal) := by
+    rw [hM]
+    infer_instance
+  let e := (IsLocalization.algEquiv M (Localization M)
+    (Localization.AtPrime q.asIdeal)).restrictScalars R
+  exact Module.Flat.of_linearEquiv e.toLinearEquiv
+
+/-- Absorbing the kernel of a surjection into a base ideal makes the induced
+map on the base-ideal quotients bijective. -/
+private theorem baseIdealQuotient_bijective_of_ker_le
+    {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (f : A →ₐ[R] B) (hf : Function.Surjective f) (I : Ideal R)
+    (hker : RingHom.ker f.toRingHom ≤ I.map (algebraMap R A)) :
+    Function.Bijective (AlgHom.BaseIdeal.quotientMap f I) := by
+  have hmap : (I.map (algebraMap R A)).map f.toRingHom = I.map (algebraMap R B) := by
+    rw [Ideal.map_map]
+    congr 1
+    ext r
+    exact f.commutes r
+  have hpre : Ideal.comap f.toRingHom (I.map (algebraMap R B)) =
+      I.map (algebraMap R A) := by
+    rw [← hmap, Ideal.comap_map_of_surjective f.toRingHom hf]
+    exact sup_eq_left.mpr hker
+  change Function.Bijective (Ideal.quotientMap _ f.toRingHom hpre.ge)
+  exact ⟨Ideal.quotientMap_injective' hpre.le, Ideal.quotientMap_surjective hf⟩
+
+/-- Generating the original presentation kernel modulo the base prime after
+localizing the polynomial source proves the actual local fiber comparison
+used in `087P`.  The map compared is the canonical quotient-induced map. -/
+theorem relationQuotientMap_quotientMap_bijective_of_relations
+    (pi : MvPolynomial (Fin n) R →ₐ[R] S) (hpi : Function.Surjective pi)
+    (xs : Fin c → RingHom.ker pi.toRingHom) (q : PrimeSpectrum S)
+    (hrelations :
+      (RingHom.ker pi.toRingHom).map
+          (algebraMap (MvPolynomial (Fin n) R)
+            (Localization.AtPrime (Ideal.comap pi.toRingHom q.asIdeal))) ≤
+        (relationIdeal pi xs).map
+            (algebraMap (MvPolynomial (Fin n) R)
+              (Localization.AtPrime (Ideal.comap pi.toRingHom q.asIdeal))) ⊔
+          (Ideal.comap (algebraMap R S) q.asIdeal).map
+            (algebraMap R (Localization.AtPrime (Ideal.comap pi.toRingHom q.asIdeal)))) :
+    Function.Bijective (AlgHom.Localization.AtPrime.quotientMap
+      (relationQuotientMap pi xs)
+      (PrimeSpectrum.comap (relationQuotientMap pi xs).toRingHom q).asIdeal
+      (Ideal.comap (algebraMap R S) q.asIdeal)) := by
+  let A := MvPolynomial (Fin n) R
+  let C := relationQuotient pi xs
+  let f := relationQuotientMap pi xs
+  let P := Ideal.comap pi.toRingHom q.asIdeal
+  let Q := (PrimeSpectrum.comap f.toRingHom q).asIdeal
+  let U := Localization.AtPrime P
+  let L := Localization.AtPrime Q
+  let T := Localization (Submonoid.map f.toRingHom Q.primeCompl)
+  let alpha : A →+* C := Ideal.Quotient.mk (relationIdeal pi xs)
+  have hP : P = Ideal.comap alpha Q := by
+    ext a
+    rfl
+  let g : U →+* L := Localization.localRingHom P Q alpha hP
+  have hg (a : A) : g (algebraMap A U a) = algebraMap C L (alpha a) :=
+    Localization.localRingHom_to_map P Q alpha hP a
+  have hcomm : g.comp (algebraMap A U) = (algebraMap C L).comp alpha :=
+    RingHom.ext hg
+  have hbase : g.comp (algebraMap R U) = algebraMap R L := by
+    ext r
+    change g (algebraMap R U r) = algebraMap R L r
+    rw [IsScalarTower.algebraMap_apply R A U, hg]
+    rw [show alpha (algebraMap R A r) = algebraMap R C r from
+      (Ideal.Quotient.mkₐ R (relationIdeal pi xs)).commutes r]
+    exact (IsScalarTower.algebraMap_apply R C L r).symm
+  let F : L →ₐ[R] T := AlgHom.Localization.AtPrime.map f Q
+  have hkerF : RingHom.ker F.toRingHom = (RingHom.ker f.toRingHom).map (algebraMap C L) := by
+    change RingHom.ker (IsLocalization.map T f.toRingHom Q.primeCompl.le_comap_map) = _
+    exact IsLocalization.ker_map T f.toRingHom rfl
+  apply baseIdealQuotient_bijective_of_ker_le F
+    (AlgHom.Localization.AtPrime.map_surjective_of_surjective f Q
+      (relationQuotientMap_surjective pi hpi xs))
+    (Ideal.comap (algebraMap R S) q.asIdeal)
+  rw [hkerF, ker_relationQuotientMap, Ideal.map_map, ← hcomm, ← Ideal.map_map]
+  refine (Ideal.map_mono hrelations).trans_eq ?_
+  rw [Ideal.map_sup, Ideal.map_map, hcomm, ← Ideal.map_map,
+    Ideal.map_quotient_self, Ideal.map_bot, bot_sup_eq, Ideal.map_map, hbase]
+
+/-- Apply the proved `087P` kernel-elimination theorem to the actual intermediate
+quotient.  The flatness and fiber-comparison premises are exposed, so this
+lemma does not assert that those steps of `00SY` have already been supplied. -/
+theorem exists_relationQuotientMap_away_bijective [Algebra.FinitePresentation R S]
+    (pi : MvPolynomial (Fin n) R →ₐ[R] S) (hpi : Function.Surjective pi)
+    (xs : Fin c → RingHom.ker pi.toRingHom) (q : PrimeSpectrum S)
+    (hflat : (algebraMap R S).FlatAt q)
+    (hquot : Function.Bijective (AlgHom.Localization.AtPrime.quotientMap
+      (relationQuotientMap pi xs)
+      (PrimeSpectrum.comap (relationQuotientMap pi xs).toRingHom q).asIdeal
+      (Ideal.comap (algebraMap R S) q.asIdeal))) :
+    ∃ g : relationQuotient pi xs,
+      g ∉ (PrimeSpectrum.comap (relationQuotientMap pi xs).toRingHom q).asIdeal ∧
+        Function.Bijective (Localization.awayMapₐ (relationQuotientMap pi xs) g) := by
+  have hIq : Ideal.map (algebraMap R (relationQuotient pi xs))
+      (Ideal.comap (algebraMap R S) q.asIdeal) ≤
+      (PrimeSpectrum.comap (relationQuotientMap pi xs).toRingHom q).asIdeal := by
+    apply Ideal.map_le_iff_le_comap.mpr
+    intro r hr
+    change (relationQuotientMap pi xs) (algebraMap R (relationQuotient pi xs) r) ∈ q.asIdeal
+    rw [AlgHom.commutes]
+    exact hr
+  exact @AlgHom.Localization.AtPrime.exists_notMem_awayMap_bijective_of_quotientMap_bijective
+    R (relationQuotient pi xs) S _ _ _ _ _
+    (relationQuotientMap pi xs) (Ideal.comap (algebraMap R S) q.asIdeal)
+    (PrimeSpectrum.comap (relationQuotientMap pi xs).toRingHom q).asIdeal _
+    (relationQuotientMap_finitePresentation pi hpi xs) hIq
+    (relationQuotientMap_surjective pi hpi xs)
+    (relationQuotientMap_localization_flat pi hpi xs q hflat) hquot
+
+/-- Relations generating the localized kernel modulo the base prime supply
+both the fiber-comparison input and the actual principal-open conclusion of
+`087P`; no bijectivity hypothesis is requested from the caller. -/
+theorem exists_relationQuotientMap_away_bijective_of_relations
+    [Algebra.FinitePresentation R S]
+    (pi : MvPolynomial (Fin n) R →ₐ[R] S) (hpi : Function.Surjective pi)
+    (xs : Fin c → RingHom.ker pi.toRingHom) (q : PrimeSpectrum S)
+    (hflat : (algebraMap R S).FlatAt q)
+    (hrelations :
+      (RingHom.ker pi.toRingHom).map
+          (algebraMap (MvPolynomial (Fin n) R)
+            (Localization.AtPrime (Ideal.comap pi.toRingHom q.asIdeal))) ≤
+        (relationIdeal pi xs).map
+            (algebraMap (MvPolynomial (Fin n) R)
+              (Localization.AtPrime (Ideal.comap pi.toRingHom q.asIdeal))) ⊔
+          (Ideal.comap (algebraMap R S) q.asIdeal).map
+            (algebraMap R (Localization.AtPrime (Ideal.comap pi.toRingHom q.asIdeal)))) :
+    ∃ g : relationQuotient pi xs,
+      g ∉ (PrimeSpectrum.comap (relationQuotientMap pi xs).toRingHom q).asIdeal ∧
+        Function.Bijective (Localization.awayMapₐ (relationQuotientMap pi xs) g) := by
+  exact exists_relationQuotientMap_away_bijective pi hpi xs q hflat
+    (relationQuotientMap_quotientMap_bijective_of_relations pi hpi xs q hrelations)
+
+/-- A presentation with exactly the supplied relations and an explicitly
+supplied section of the quotient map.  No representatives are selected here. -/
+noncomputable def relationQuotientPresentation (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (xs : Fin c → RingHom.ker pi.toRingHom)
+    (s : relationQuotient pi xs → MvPolynomial (Fin n) R)
+    (hs : ∀ x, Ideal.Quotient.mk (relationIdeal pi xs) (s x) = x) :
+    Presentation R (relationQuotient pi xs) (Fin n) (Fin c) :=
+  Presentation.naive (v := fun i ↦ (xs i : MvPolynomial (Fin n) R)) s hs
+
+@[simp]
+theorem relationQuotientPresentation_relation (pi : MvPolynomial (Fin n) R →ₐ[R] S)
+    (xs : Fin c → RingHom.ker pi.toRingHom)
+    (s : relationQuotient pi xs → MvPolynomial (Fin n) R)
+    (hs : ∀ x, Ideal.Quotient.mk (relationIdeal pi xs) (s x) = x) (i : Fin c) :
+    (relationQuotientPresentation pi xs s hs).relation i = xs i := rfl
+
+end LiftedRelations
+
+end Algebra.PolynomialPresentationAtPrime

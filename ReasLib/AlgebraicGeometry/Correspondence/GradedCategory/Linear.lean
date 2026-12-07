@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Correspondence.Graded.DegreeZero
@@ -93,7 +87,7 @@ private theorem castDegree_zero {X Y : SchemeOverField k}
 /-- Embed degree-zero correspondences into the twist-graded category at Tate twist zero. -/
 def zeroTwistFunctor (k : Type u) [Field k] :
     DegreeZero (k := k) ⥤ Correspondence.GradedCategory k where
-  obj X := Correspondence.GradedCategory.ofScheme X.obj.scheme 0
+  obj X := Correspondence.GradedCategory.ofScheme X.scheme 0
   map {X Y} f := degreeZeroHomEquiv X Y f
   map_id := by
     intro X
@@ -103,19 +97,19 @@ def zeroTwistFunctor (k : Type u) [Field k] :
     simp only [degreeZeroHomEquiv]
     change DegreeZero.comp f g =
       Correspondence.GradedCategory.gradedComp
-        (X := Correspondence.GradedCategory.ofScheme X.obj.scheme 0)
-        (Y := Correspondence.GradedCategory.ofScheme Y.obj.scheme 0)
-        (Z := Correspondence.GradedCategory.ofScheme Z.obj.scheme 0) f g
-    change Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f g =
+        (X := Correspondence.GradedCategory.ofScheme X.scheme 0)
+        (Y := Correspondence.GradedCategory.ofScheme Y.scheme 0)
+        (Z := Correspondence.GradedCategory.ofScheme Z.scheme 0) f g
+    change Correspondence.composition X.scheme Y.scheme Z.scheme 0 0 f g =
       Correspondence.castDegree (Correspondence.GradedCategory.degree_comp 0 0 0)
-        (Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f g)
+        (Correspondence.composition X.scheme Y.scheme Z.scheme 0 0 f g)
     exact (castDegree_zero (Correspondence.GradedCategory.degree_comp 0 0 0)
-      (Correspondence.composition X.obj.scheme Y.obj.scheme Z.obj.scheme 0 0 f g)).symm
+      (Correspondence.composition X.scheme Y.scheme Z.scheme 0 0 f g)).symm
 
 /-- The zero-twist functor places the underlying smooth projective scheme in twist zero. -/
 theorem zeroTwistFunctor_obj (X : DegreeZero (k := k)) :
     (zeroTwistFunctor k).obj X =
-      Correspondence.GradedCategory.ofScheme X.obj.scheme 0 := rfl
+      Correspondence.GradedCategory.ofScheme X.scheme 0 := rfl
 
 /-- The zero-twist functor sends a degree-zero morphism to its rational correspondence. -/
 theorem zeroTwistFunctor_map {X Y : DegreeZero (k := k)} (f : X ⟶ Y) :

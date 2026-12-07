@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
+public import Mathlib.Algebra.Homology.Additive
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Stalk
 public import ReasLib.AlgebraicGeometry.Scheme.Spec.BasicOpen.Sections
 public import ReasLib.AlgebraicGeometry.Scheme.Spec.Stalk
@@ -111,6 +106,32 @@ theorem basicOpenIso_restriction (M : ModuleCat R) {f g : R}
   exact LinearMap.congr_fun heq x
 
 set_option backward.isDefEq.respectTransparency false in
+/-- The inverse principal-open comparison carries the actual sheaf restriction
+back to the specified localization map, rather than to an arbitrary isomorphism. -/
+theorem basicOpenIso_symm_restriction (M : ModuleCat R) {f g : R}
+    (h : PrimeSpectrum.basicOpen g ≤ PrimeSpectrum.basicOpen f)
+    (s : Γ(tilde M, PrimeSpectrum.basicOpen f)) :
+    (basicOpenIso M g).symm ((tilde M).val.restrictₛₗ (homOfLE h).op s) =
+      PrimeSpectrum.awayToAwayModuleMap M f g h ((basicOpenIso M f).symm s) := by
+  apply (basicOpenIso M g).injective
+  simpa only [LinearEquiv.apply_symm_apply] using
+    basicOpenIso_restriction M h ((basicOpenIso M f).symm s)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- For three nested principal opens the two restrictions correspond to the
+single canonical localization map from the largest to the smallest open. -/
+theorem basicOpenIso_restriction_trans (M : ModuleCat R) {f g q : R}
+    (hfg : PrimeSpectrum.basicOpen g ≤ PrimeSpectrum.basicOpen f)
+    (hgq : PrimeSpectrum.basicOpen q ≤ PrimeSpectrum.basicOpen g)
+    (x : LocalizedModule.Away f M) :
+    (tilde M).val.restrictₛₗ (homOfLE hgq).op
+        ((tilde M).val.restrictₛₗ (homOfLE hfg).op (basicOpenIso M f x)) =
+      basicOpenIso M q
+        (PrimeSpectrum.awayToAwayModuleMap M f q (hgq.trans hfg) x) := by
+  rw [basicOpenIso_restriction, basicOpenIso_restriction,
+    PrimeSpectrum.awayToAwayModuleMap_comp_apply]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The principal-open localization equivalence is natural in the module. -/
 @[simp, stacks 01HV "principal-open localization naturality"]
 theorem basicOpenIso_naturality {M N : ModuleCat R} (phi : M ⟶ N) (f : R)
@@ -137,6 +158,118 @@ theorem basicOpenIso_naturality {M N : ModuleCat R} (phi : M ⟶ N) (f : R)
       IsLocalizedModule.iso_mk_one]
     exact congr($(toOpen_map_app phi (PrimeSpectrum.basicOpen f)) m).symm
   exact LinearMap.congr_fun heq x
+
+/-- Actual localization away from `f`, viewed as an `R`-module functor.
+Keeping the original scalars allows comparison with sections without scalar casts. -/
+noncomputable def basicOpenLocalizationFunctor (f : R) : ModuleCat.{u} R ⥤ ModuleCat.{u} R where
+  obj M := ModuleCat.of R (LocalizedModule.Away f M)
+  map {M N} phi := ModuleCat.ofHom
+    (IsLocalizedModule.map (.powers f)
+      (LocalizedModule.mkLinearMap (.powers f) M)
+      (LocalizedModule.mkLinearMap (.powers f) N) phi.hom)
+  map_id M := by
+    apply ModuleCat.hom_ext
+    exact IsLocalizedModule.map_id _ _
+  map_comp {M N P} phi psi := by
+    apply ModuleCat.hom_ext
+    exact IsLocalizedModule.map_comp' _ _ _ _ phi.hom psi.hom
+
+instance (f : R) : (basicOpenLocalizationFunctor f).Additive where
+  map_add {M N} phi psi := by
+    apply ModuleCat.hom_ext
+    exact (IsLocalizedModule.map (.powers f)
+      (LocalizedModule.mkLinearMap (.powers f) M)
+      (LocalizedModule.mkLinearMap (.powers f) N)).map_add phi.hom psi.hom
+
+/-- Sections on the actual principal open, after affine tilde sheafification. -/
+noncomputable def basicOpenSectionsFunctor (f : R) : ModuleCat.{u} R ⥤ ModuleCat.{u} R :=
+  tilde.functor R ⋙ modulesSpecToSheaf ⋙ TopCat.Sheaf.forget _ _ ⋙
+    (CategoryTheory.evaluation _ _).obj (.op (PrimeSpectrum.basicOpen f))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The `R`-linear form of `basicOpenIso`, natural in the module.
+Both directions come from the proved localization universal property. -/
+noncomputable def basicOpenSectionsIso (f : R) :
+    basicOpenLocalizationFunctor f ≅ basicOpenSectionsFunctor f :=
+  NatIso.ofComponents (fun M =>
+    (IsLocalizedModule.iso (.powers f)
+      (toOpen M (PrimeSpectrum.basicOpen f)).hom).toModuleIso) (by
+    intro M N phi
+    apply ModuleCat.hom_ext
+    apply IsLocalizedModule.linearMap_ext (.powers f)
+      (LocalizedModule.mkLinearMap (.powers f) M)
+      (toOpen N (PrimeSpectrum.basicOpen f)).hom
+    ext m
+    change IsLocalizedModule.iso (.powers f)
+        (toOpen N (PrimeSpectrum.basicOpen f)).hom
+        (IsLocalizedModule.map (.powers f)
+          (LocalizedModule.mkLinearMap (.powers f) M)
+          (LocalizedModule.mkLinearMap (.powers f) N) phi.hom
+          (LocalizedModule.mkLinearMap (.powers f) M m)) =
+      ((modulesSpecToSheaf.map (tilde.map phi)).1.app
+        (.op (PrimeSpectrum.basicOpen f))).hom
+        (IsLocalizedModule.iso (.powers f)
+          (toOpen M (PrimeSpectrum.basicOpen f)).hom
+          (LocalizedModule.mkLinearMap (.powers f) M m))
+    simp only [LocalizedModule.mkLinearMap_apply, IsLocalizedModule.map_LocalizedModules,
+      IsLocalizedModule.iso_mk_one]
+    exact congr($(toOpen_map_app phi (PrimeSpectrum.basicOpen f)) m).symm)
+
+/-- Principal-open sections preserve addition and zero, as actual localization does. -/
+instance (f : R) : (basicOpenSectionsFunctor f).Additive :=
+  Functor.additive_of_iso (basicOpenSectionsIso f)
+
+/-- Degreewise actual localization, with its canonical zero-preserving structure. -/
+noncomputable abbrev basicOpenLocalizationComplexFunctor (f : R) :
+    CochainComplex (ModuleCat.{u} R) ℤ ⥤ CochainComplex (ModuleCat.{u} R) ℤ :=
+  (basicOpenLocalizationFunctor f).mapHomologicalComplex (.up ℤ)
+
+/-- Degreewise principal-open sections, with its canonical zero-preserving structure. -/
+noncomputable abbrev basicOpenSectionsComplexFunctor (f : R) :
+    CochainComplex (ModuleCat.{u} R) ℤ ⥤ CochainComplex (ModuleCat.{u} R) ℤ :=
+  (basicOpenSectionsFunctor f).mapHomologicalComplex (.up ℤ)
+
+/-- The specified comparison for any cochain complex, with the original localized
+modules and localized differentials on the left and actual sections on the right. -/
+noncomputable def basicOpenComplexIso (K : CochainComplex (ModuleCat.{u} R) ℤ) (f : R) :
+    ((basicOpenLocalizationFunctor f).mapHomologicalComplex (.up ℤ)).obj K ≅
+      ((basicOpenSectionsFunctor f).mapHomologicalComplex (.up ℤ)).obj K :=
+  (NatIso.mapHomologicalComplex (basicOpenSectionsIso f) (.up ℤ)).app K
+
+/-- Every component is precisely the existing semilinear localization comparison,
+viewed over `R`. -/
+@[simp]
+theorem basicOpenComplexIso_hom_apply (K : CochainComplex (ModuleCat.{u} R) ℤ)
+    (f : R) (p : ℤ) (x : LocalizedModule.Away f (K.X p)) :
+    (basicOpenComplexIso K f).hom.f p x = basicOpenIso (K.X p) f x := rfl
+
+/-- The complex comparison also respects restriction between principal opens. -/
+theorem basicOpenComplexIso_restriction (K : CochainComplex (ModuleCat.{u} R) ℤ)
+    {f g : R} (h : PrimeSpectrum.basicOpen g ≤ PrimeSpectrum.basicOpen f)
+    (p : ℤ) (x : LocalizedModule.Away f (K.X p)) :
+    (tilde (K.X p)).val.restrictₛₗ (homOfLE h).op
+        ((basicOpenComplexIso K f).hom.f p x) =
+      (basicOpenComplexIso K g).hom.f p
+        (PrimeSpectrum.awayToAwayModuleMap (K.X p) f g h x) :=
+  basicOpenIso_restriction (K.X p) h x
+
+/-- The comparison intertwines the actual differentials in every pair of degrees. -/
+theorem basicOpenComplexIso_d (K : CochainComplex (ModuleCat.{u} R) ℤ) (f : R)
+    (p q : ℤ) :
+    (basicOpenLocalizationFunctor f).map (K.d p q) ≫
+        (basicOpenComplexIso K f).hom.f q =
+      (basicOpenComplexIso K f).hom.f p ≫
+        (basicOpenSectionsFunctor f).map (K.d p q) := by
+  exact (basicOpenSectionsIso f).hom.naturality (K.d p q)
+
+/-- Naturality for a specified map of complexes, including augmentations. -/
+theorem basicOpenComplexIso_naturality {K L : CochainComplex (ModuleCat.{u} R) ℤ}
+    (phi : K ⟶ L) (f : R) :
+    ((basicOpenLocalizationFunctor f).mapHomologicalComplex (.up ℤ)).map phi ≫
+        (basicOpenComplexIso L f).hom =
+      (basicOpenComplexIso K f).hom ≫
+        ((basicOpenSectionsFunctor f).mapHomologicalComplex (.up ℤ)).map phi := by
+  exact ((NatIso.mapHomologicalComplex (basicOpenSectionsIso f) (.up ℤ)).hom.naturality phi)
 
 set_option backward.isDefEq.respectTransparency false in
 /-- The canonical localization comparison at a prime is semilinear over the affine

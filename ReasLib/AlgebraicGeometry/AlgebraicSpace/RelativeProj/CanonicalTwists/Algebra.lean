@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeProj.CanonicalTwists.Descent
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeProj.TwistAlgebra
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Graded.Commutative
 
 /-!
 # The canonical global Serre-twist algebra
@@ -35,13 +30,89 @@ def typeRestriction : Sheaf (smallEtaleTopology P) (Type u) ⥤
   (affineEtaleInclusion P).sheafPushforwardContinuous (Type u)
     (affineEtaleTopology P) (smallEtaleTopology P)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Affine open covers of each test scheme prove cover density, independently
+of the comparison-equivalence instance. No affine fibre products are required. -/
+theorem affineTypeCoverDense :
+    (affineEtaleInclusion P).IsCoverDense (smallEtaleTopology P) := by
+  constructor
+  intro U
+  let C := U.left.left.affineCover
+  let V (i : C.I₀) : Over S := Over.mk (C.f i ≫ U.left.hom)
+  let f (i : C.I₀) : V i ⟶ U.left := Over.homMk (C.f i) rfl
+  letI (i : C.I₀) : AlgebraicGeometry.Etale (f i).left :=
+    inferInstanceAs (AlgebraicGeometry.Etale (C.f i))
+  let W (i : C.I₀) : smallEtaleSite P := smallEtaleSite.mk
+    ((ofOverFunctor S).map (f i) ≫ U.hom) (smallEtaleSite.etale_precomp (f i) U.hom)
+  let g (i : C.I₀) : W i ⟶ U :=
+    MorphismProperty.CostructuredArrow.homMk (f i) trivial rfl
+  letI : U.left.left.Over S := ⟨U.left.hom⟩
+  letI (i : C.I₀) : (C.X i).Over S := ⟨C.f i ≫ U.left.hom⟩
+  letI (i : C.I₀) : (C.f i).IsOver S := ⟨rfl⟩
+  let E : Scheme.Cover (Scheme.precoverage (@AlgebraicGeometry.Etale)) U.left.left :=
+    C.changeProp (fun i ↦ inferInstance)
+  letI : Scheme.Cover.Over S E := {
+    over := fun i ↦ inferInstanceAs ((C.X i).Over S)
+    isOver_map := fun i ↦ inferInstanceAs ((C.f i).IsOver S) }
+  have hC : Presieve.ofArrows W g ∈ smallEtalePrecoverage P U := by
+    change (Presieve.ofArrows W g).map (smallEtaleToOver P) ∈
+      (Scheme.overPretopology (@AlgebraicGeometry.Etale) S).toPrecoverage U.left
+    refine ⟨E, inferInstance, ?_⟩
+    rw [Presieve.map_ofArrows]
+    rfl
+  apply (smallEtaleTopology P).superset_covering _
+    (Precoverage.generate_mem_toGrothendieck hC)
+  apply (Sieve.generate_le_iff _ _).2
+  intro T k hk
+  cases hk with
+  | mk i =>
+    exact Presieve.in_coverByImage (affineEtaleInclusion P)
+      (Y := ⟨W i, inferInstanceAs (IsAffine (C.X i))⟩) (g i)
+
+/-- Glue the specified local map on the covering sieve of affine charts. This
+uses the target sheaf condition and cover density, rather than choosing a
+preimage from an asserted equivalence. -/
+def descendTypeHom {M N : Sheaf (smallEtaleTopology P) (Type u)}
+    (f : (affineEtaleInclusion P).op ⋙ M.obj ⟶
+      (affineEtaleInclusion P).op ⋙ N.obj) : M ⟶ N := by
+  letI := affineTypeCoverDense P
+  letI : (affineEtaleInclusion P).Full :=
+    inferInstanceAs ((affineEtaleObjects P).ι.Full)
+  exact ⟨Functor.IsCoverDense.sheafHom (G := affineEtaleInclusion P) (ℱ' := N) f⟩
+
+/-- The glued map recovers the supplied map on every affine chart. -/
+@[simp]
+theorem descendTypeHom_restrict {M N : Sheaf (smallEtaleTopology P) (Type u)}
+    (f : (affineEtaleInclusion P).op ⋙ M.obj ⟶
+      (affineEtaleInclusion P).op ⋙ N.obj) :
+    Functor.whiskerLeft (affineEtaleInclusion P).op (descendTypeHom P f).hom = f := by
+  letI := affineTypeCoverDense P
+  letI : (affineEtaleInclusion P).Full :=
+    inferInstanceAs ((affineEtaleObjects P).ι.Full)
+  exact Functor.IsCoverDense.sheafHom_restrict_eq (G := affineEtaleInclusion P) (ℱ' := N) f
+
+/-- The gluing is characterized by its actual restriction to affine charts. -/
+theorem descendTypeHom_unique {M N : Sheaf (smallEtaleTopology P) (Type u)}
+    (f : (affineEtaleInclusion P).op ⋙ M.obj ⟶
+      (affineEtaleInclusion P).op ⋙ N.obj)
+    (g : M ⟶ N) (hg : Functor.whiskerLeft (affineEtaleInclusion P).op g.hom = f) :
+    descendTypeHom P f = g := by
+  subst f
+  letI := affineTypeCoverDense P
+  letI : (affineEtaleInclusion P).Full :=
+    inferInstanceAs ((affineEtaleObjects P).ι.Full)
+  apply Sheaf.hom_ext
+  exact Functor.IsCoverDense.sheafHom_eq (affineEtaleInclusion P) (ℱ' := N) g.hom
+
 /-- The dense basis determines maps of small-valued sheaves uniquely. Every
 test scheme has a small affine-open cover, so no universe-smallness hypothesis is added. -/
 instance typeRestriction_isEquivalence : (typeRestriction P).IsEquivalence := sorry
 
 /-- The actual underlying set sheaf of a module. -/
 def typeSheaf (M : P.Modules) : Sheaf (smallEtaleTopology P) (Type u) :=
-  ⟨M.val.presheaf ⋙ forget AddCommGrpCat, sorry⟩
+  ⟨M.val.presheaf ⋙ forget AddCommGrpCat,
+    Presheaf.isSheaf_comp_of_isSheaf (smallEtaleTopology P) M.val.presheaf
+      (forget AddCommGrpCat.{u}) M.isSheaf⟩
 
 /-- The actual sectionwise pair sheaf, used to descend multiplication. -/
 def pairSheaf (M N : P.Modules) : Sheaf (smallEtaleTopology P) (Type u) :=
@@ -52,7 +123,8 @@ def pairSheaf (M N : P.Modules) : Sheaf (smallEtaleTopology P) (Type u) :=
 
 /-- The singleton sheaf, used to descend the actual unit section. -/
 def singletonSheaf : Sheaf (smallEtaleTopology P) (Type u) :=
-  ⟨(Functor.const _).obj PUnit.{u + 1}, sorry⟩
+  ⟨(Functor.const _).obj PUnit.{u + 1},
+    Presheaf.isSheaf_of_isTerminal _ CategoryTheory.Limits.Types.isTerminalPUnit⟩
 
 end Underlying
 
@@ -109,16 +181,29 @@ def basisOne :
     { app U := TypeCat.ofHom fun _ ↦ basisOneValue F hF U.unop
       naturality := sorry }
 
-/-- The unique descended product, computed by fullness of actual dense restriction. -/
+/-- The unique descended product, glued from the actual affine-basis map. -/
 def productMap (a b : ℤ) :
     pairSheaf (toAlgebraicSpace F hF) (obj F hF a) (obj F hF b) ⟶
       typeSheaf (toAlgebraicSpace F hF) (obj F hF (a + b)) :=
-  (typeRestriction (toAlgebraicSpace F hF)).preimage (basisMul F hF a b)
+  descendTypeHom (toAlgebraicSpace F hF) (basisMul F hF a b).hom
 
-/-- The unique descended unit from that same actual restriction functor. -/
+/-- The unique descended unit, glued from the same actual affine-basis map. -/
 def oneMap : singletonSheaf (toAlgebraicSpace F hF) ⟶
     typeSheaf (toAlgebraicSpace F hF) (obj F hF 0) :=
-  (typeRestriction (toAlgebraicSpace F hF)).preimage (basisOne F hF)
+  descendTypeHom (toAlgebraicSpace F hF) (basisOne F hF).hom
+
+/-- The descended product restricts to the specified local multiplication. -/
+@[simp]
+theorem productMap_restrict (a b : ℤ) :
+    (typeRestriction (toAlgebraicSpace F hF)).map (productMap F hF a b) =
+      basisMul F hF a b :=
+  Sheaf.hom_ext (descendTypeHom_restrict _ _)
+
+/-- The descended unit restricts to the specified local unit. -/
+@[simp]
+theorem oneMap_restrict :
+    (typeRestriction (toAlgebraicSpace F hF)).map (oneMap F hF) = basisOne F hF :=
+  Sheaf.hom_ext (descendTypeHom_restrict _ _)
 
 /-- Evaluation of the descended product on local sections. -/
 def productValue (U : (smallEtaleSite (toAlgebraicSpace F hF))ᵒᵖ) (a b : ℤ)
@@ -157,9 +242,15 @@ def commProduct (a b : ℤ) :
         (ofCommSection (obj F hF b) y))) sorry sorry sorry sorry
   naturality := sorry
 
-/-- The existing actual tensor comparison is a composite of canonical isomorphisms. -/
-theorem commTensorComparison_isIso (M N : (toAlgebraicSpace F hF).Modules) :
-    IsIso (commTensorComparison M N) := by
+/-- The tensor comparison with its specified inverse, as a composite of the
+sheafification and scalar-restriction isomorphisms. -/
+def commTensorComparisonIso (M N : (toAlgebraicSpace F hF).Modules) :
+    (moduleSheafification.{u + 1, u, u, u}
+      (commStructureSheaf (toAlgebraicSpace F hF))).obj
+        (PresheafOfModules.Monoidal.tensorObj
+          ((Modules.toCommModules (toAlgebraicSpace F hF)).obj M).val
+          ((Modules.toCommModules (toAlgebraicSpace F hF)).obj N).val) ≅
+      (Modules.toCommModules (toAlgebraicSpace F hF)).obj (M ⊗ N) := by
   let P := toAlgebraicSpace F hF
   let A := (Modules.toCommModules P).obj M
   let B := (Modules.toCommModules P).obj N
@@ -168,14 +259,35 @@ theorem commTensorComparison_isIso (M N : (toAlgebraicSpace F hF).Modules) :
     tensorIso
       (moduleSheafificationValIso.{u + 1, u, u, u} (commStructureSheaf P) A)
       (moduleSheafificationValIso.{u + 1, u, u, u} (commStructureSheaf P) B) ≪≫
-    (Modules.commModulesEquivalence P).unitIso.app (A ⊗ B)).isIso_hom
+    (Modules.commModulesEquivalence P).unitIso.app (A ⊗ B))
+
+/-- The specified isomorphism has the original comparison as its forward map. -/
+@[simp]
+theorem commTensorComparisonIso_hom (M N : (toAlgebraicSpace F hF).Modules) :
+    (commTensorComparisonIso F hF M N).hom = commTensorComparison M N := rfl
+
+/-- Forward-inverse law for the specified tensor comparison inverse. -/
+@[simp]
+theorem commTensorComparison_hom_inv_id (M N : (toAlgebraicSpace F hF).Modules) :
+    commTensorComparison M N ≫ (commTensorComparisonIso F hF M N).inv = 𝟙 _ :=
+  (commTensorComparisonIso F hF M N).hom_inv_id
+
+/-- Inverse-forward law for the specified tensor comparison inverse. -/
+@[simp]
+theorem commTensorComparison_inv_hom_id (M N : (toAlgebraicSpace F hF).Modules) :
+    (commTensorComparisonIso F hF M N).inv ≫ commTensorComparison M N = 𝟙 _ :=
+  (commTensorComparisonIso F hF M N).inv_hom_id
+
+/-- The existing actual tensor comparison is a composite of canonical isomorphisms. -/
+theorem commTensorComparison_isIso (M N : (toAlgebraicSpace F hF).Modules) :
+    IsIso (commTensorComparison M N) :=
+  (commTensorComparisonIso F hF M N).isIso_hom
 
 /-- Descend the bilinear product through the actual module-sheafification adjunction. -/
 def commMul (a b : ℤ) :
     (Modules.toCommModules (toAlgebraicSpace F hF)).obj (obj F hF a ⊗ obj F hF b) ⟶
       (Modules.toCommModules (toAlgebraicSpace F hF)).obj (obj F hF (a + b)) :=
-  (@asIso _ _ _ _ (commTensorComparison (obj F hF a) (obj F hF b))
-    (commTensorComparison_isIso F hF _ _)).inv ≫
+  (commTensorComparisonIso F hF (obj F hF a) (obj F hF b)).inv ≫
     (moduleSheafificationHomEquiv.{u + 1, u, u, u}
       (commStructureSheaf (toAlgebraicSpace F hF)) _ _).symm (commProduct F hF a b).toHom
 
@@ -213,6 +325,14 @@ def algebra : GradedAlgebraSheaf.{u + 1, u} (commStructureSheafLift (toAlgebraic
   mul_assoc := sorry
   one_mul := sorry
   mul_one := sorry
+
+/-- The canonical Serre-twist algebra is ordinarily commutative in every integer degree.
+
+The multiplication is the one descended from the local Serre products above; this proposition
+records its ordinary (unsigned) commutativity in the common graded-algebra owner. -/
+theorem algebra_isCommutative :
+    (algebra F hF).IsCommutative := by
+  sorry
 
 /-- The canonical integer-graded family of Serre twists. -/
 def family : TwistFamily (toAlgebraicSpace F hF) where

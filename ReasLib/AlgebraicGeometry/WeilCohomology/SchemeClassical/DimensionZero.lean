@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.SchemeClassical.Coproduct
@@ -48,7 +42,9 @@ theorem degreeZero_mul_comm
     (T : SchemeClassicalTheory k F TateLine V dimension product fst snd point
       H CH Hgrade CHgrade cyclePullback cyclePushforward)
     (X : V) (a b : Hgrade X (0)) :
-    a * b = b * a := sorry
+    a * b = b * a := by
+  apply Subtype.ext
+  simpa using T.gradedComm X a b
 
 /-- The canonical commutative-ring structure on the bidegree `0` part of a
 specified classical Weil cohomology theory. -/
@@ -67,7 +63,8 @@ theorem degreeZeroCommRing_toRing
       H CH Hgrade CHgrade cyclePullback cyclePushforward)
     (X : V) :
     (T.degreeZeroCommRing X).toRing =
-      (inferInstance : Ring (Hgrade X (0))) := sorry
+      (inferInstance : Ring (Hgrade X (0))) := by
+  rfl
 
 /-- The untwisted cohomology of a nonempty equidimensional smooth projective
 scheme of dimension zero vanishes outside degree zero. -/
@@ -112,7 +109,8 @@ theorem degreeZeroIntegralApply
     (a : Hgrade X (0)) :
     T.integral hX a =
       @Algebra.trace F (Hgrade X (0)) inferInstance
-        (T.degreeZeroCommRing X) inferInstance a := sorry
+        (T.degreeZeroCommRing X) inferInstance a := by
+  exact congrArg (fun f => f a) (T.degreeZeroIntegralEqTrace hX)
 
 /-- The fundamental cycle class of a nonempty dimension-zero scheme is the
 unit in degree-zero cohomology. -/
@@ -120,7 +118,11 @@ theorem fundamentalCycleClassEqOneOfDimensionZero
     (T : SchemeClassicalTheory k F TateLine V dimension product fst snd point
       H CH Hgrade CHgrade cyclePullback cyclePushforward)
     {X : V} (hX : T.IsNonemptyEquidimensional X 0) :
-    T.cycleClass X (1 : CHgrade X 0) = 1 := sorry
+    T.cycleClass X (1 : CHgrade X 0) = 1 := by
+  have hne : Nonempty (T.scheme.obj X).left :=
+    (T.nonemptyEquidimensional_iff.mp hX).1
+  letI : Nonempty (T.scheme.obj X).left := hne
+  exact T.fundamentalCycleClass_eq_one X
 
 /-- The integral of the fundamental cycle class equals the degree of the
 represented zero-dimensional scheme over `k`. -/
@@ -129,7 +131,16 @@ theorem integralFundamentalCycleClassEqSchemeDegree
       H CH Hgrade CHgrade cyclePullback cyclePushforward)
     {X : V} (hX : T.IsNonemptyEquidimensional X 0) :
     T.integral hX (T.cycleClass X (1 : CHgrade X 0)) =
-      (SchemeOverField.GlobalSections.finrank (T.scheme.obj X) : F) := sorry
+      (SchemeOverField.GlobalSections.finrank (T.scheme.obj X) : F) := by
+  rw [T.fundamentalCycleClassEqOneOfDimensionZero hX]
+  letI : CommRing (Hgrade X (0)) := T.degreeZeroCommRing X
+  calc
+    T.integral hX 1 = Algebra.trace F (Hgrade X (0)) 1 := by
+      simpa using T.degreeZeroIntegralApply hX (1 : Hgrade X (0))
+    _ = (Module.finrank F (Hgrade X (0)) : F) := by
+      simpa using Algebra.trace_algebraMap (R := F) (S := Hgrade X (0)) (1 : F)
+    _ = (SchemeOverField.GlobalSections.finrank (T.scheme.obj X) : F) := by
+      rw [T.degreeZeroFinrankEqSchemeDegree hX]
 
 end SchemeClassicalTheory
 

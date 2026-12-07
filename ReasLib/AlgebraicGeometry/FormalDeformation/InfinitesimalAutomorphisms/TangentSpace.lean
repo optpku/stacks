@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
@@ -90,7 +84,8 @@ theorem idTangentSpace_def [IsFibered.InGroupoids p.op] (x : F) :
 theorem idTangentSpaceAddPair_condition [IsFibered.InGroupoids p.op] {x : F}
     (α β : idTangentSpace p x) :
     (autFunctor p x).map (dualNumberToResidueUnder (p.obj x)) α.val =
-      (autFunctor p x).map (dualNumberToResidueUnder (p.obj x)) β.val := sorry
+      (autFunctor p x).map (dualNumberToResidueUnder (p.obj x)) β.val :=
+  α.property.trans β.property.symm
 
 /-- A matching pair of identity-tangent automorphisms, as an element of the type
 pullback of the two dual-number restrictions. -/
@@ -101,22 +96,185 @@ def idTangentSpaceAddPair [IsFibered.InGroupoids p.op] {x : F}
       ((autFunctor p x).map (dualNumberToResidueUnder (p.obj x))) :=
   ⟨⟨α.val, β.val⟩, idTangentSpaceAddPair_condition p α β⟩
 
-/-- The (RS) comparison equivalence for the dual-number square in `Under (p.obj x)`. -/
+/-- The second epsilon inclusion sends `a + b ε` to `(a, a + b ε)`. -/
+def idTangentSpaceAddSectionSnd :
+    dualNumber Λ k ⟶ dualNumberPullback (dualNumber Λ k) := by
+  let hom : (dualNumber Λ k).carrier →ₐ[Λ]
+      (dualNumberPullback (dualNumber Λ k)).carrier :=
+    AlgHom.codRestrict
+      (AlgHom.prod
+        (((TrivSqZeroExt.inlAlgHom k k k).restrictScalars Λ).comp
+          (dualNumberToResidue Λ k).hom)
+        (AlgHom.id Λ (dualNumber Λ k).carrier)) _ (by intro value; rfl)
+  have localness : IsLocalHom hom := by
+    refine ⟨fun value h => ?_⟩
+    exact h.map (AlgHom.pullbackSnd
+      (toResidue (dualNumber Λ k)).hom (dualNumberToResidue Λ k).hom)
+  refine ArtinianLocalAlgCat.Hom.of hom localness ?_
+  apply AlgHom.ext
+  intro value
+  obtain ⟨value, rfl⟩ := IsLocalRing.residue_surjective value
+  rfl
+
+/-- Both epsilon inclusions respect the constant structure map from `A`. -/
+theorem idTangentSpaceAddSections_under (A : ArtinianLocalAlgCat Λ k) :
+    (dualNumberUnder A).hom ≫ dualNumberPullbackSection (dualNumber Λ k) =
+        (dualNumberPullbackUnder A).hom ∧
+      (dualNumberUnder A).hom ≫ idTangentSpaceAddSectionSnd =
+        (dualNumberPullbackUnder A).hom := by
+  constructor
+  · exact Category.assoc _ _ _
+  · have hom_ext {B C : ArtinianLocalAlgCat Λ k} (f g : B ⟶ C)
+        (h : f.hom = g.hom) : f = g := by
+      rcases f with ⟨f, hf, hf'⟩
+      rcases g with ⟨g, hg, hg'⟩
+      cases h
+      rfl
+    apply hom_ext
+    apply AlgHom.ext
+    intro value
+    rfl
+
+/-- The inclusion of the first epsilon direction, in the under-category. -/
+def idTangentSpaceAddSectionFstUnder (A : ArtinianLocalAlgCat Λ k) :
+    dualNumberUnder A ⟶ dualNumberPullbackUnder A :=
+  Under.homMk (dualNumberPullbackSection (dualNumber Λ k))
+    (idTangentSpaceAddSections_under A).1
+
+/-- The inclusion of the second epsilon direction, in the under-category. -/
+def idTangentSpaceAddSectionSndUnder (A : ArtinianLocalAlgCat Λ k) :
+    dualNumberUnder A ⟶ dualNumberPullbackUnder A :=
+  Under.homMk idTangentSpaceAddSectionSnd (idTangentSpaceAddSections_under A).2
+
+/-- Glue a matching pair using the two epsilon inclusions, removing the common
+constant part before pushing the second automorphism forward. -/
+def idTangentSpaceAddInverse [IsFibered.InGroupoids p.op] (x : F)
+    (pair : Types.PullbackObj
+      ((autFunctor p x).map (dualNumberToResidueUnder (p.obj x)))
+      ((autFunctor p x).map (dualNumberToResidueUnder (p.obj x)))) :
+    (autFunctor p x).obj (dualNumberPullbackUnder (p.obj x)) := by
+  let α : Aut (idTangentSpaceObj p x) := pair.val.1
+  let β : Aut (idTangentSpaceObj p x) := pair.val.2
+  let constant : Aut (idTangentSpaceObj p x) :=
+    pushforwardAut p (dualNumberSMulUnder (p.obj x) 0) (ofObj p x) α
+  exact pushforwardAut p (idTangentSpaceAddSectionFstUnder (p.obj x)) (ofObj p x) α *
+    pushforwardAut p (idTangentSpaceAddSectionSndUnder (p.obj x)) (ofObj p x)
+      (constant⁻¹ * β)
+
+/-- The explicit gluing formula is inverse to restriction to the two epsilon
+projections. Injectivity uses (RS); no inverse is selected from this assertion. -/
+theorem idTangentSpaceAddInverse_laws [HasRimSchlessinger p] (x : F) :
+    Function.LeftInverse (idTangentSpaceAddInverse p x)
+      (autFunctorComparison p x
+        (dualNumberToResidueUnder (p.obj x)) (dualNumberToResidueUnder (p.obj x))
+        (dualNumberPullbackFstUnder (p.obj x)) (dualNumberPullbackSndUnder (p.obj x))
+        (isPullback_dualNumberUnder (p.obj x))) ∧
+    Function.RightInverse (idTangentSpaceAddInverse p x)
+      (autFunctorComparison p x
+        (dualNumberToResidueUnder (p.obj x)) (dualNumberToResidueUnder (p.obj x))
+        (dualNumberPullbackFstUnder (p.obj x)) (dualNumberPullbackSndUnder (p.obj x))
+        (isPullback_dualNumberUnder (p.obj x))) := by
+  let A := p.obj x
+  -- Expose the automorphism groups for typeclass inference in this proof.
+  let G : Under A ⥤ Type w :=
+    { obj := fun U => Aut (pushforwardObj p U.hom (ofObj p x))
+      map := fun f => TypeCat.ofHom (pushforwardAut p f (ofObj p x))
+      map_id := fun U => (autFunctor p x).map_id U
+      map_comp := fun f g => (autFunctor p x).map_comp f g }
+  let z := dualNumberSMulUnder A (0 : k)
+  let s₁ := idTangentSpaceAddSectionFstUnder A
+  let s₂ := idTangentSpaceAddSectionSndUnder A
+  let π₁ := dualNumberPullbackFstUnder A
+  let π₂ := dualNumberPullbackSndUnder A
+  let r := dualNumberToResidueUnder A
+  let i : residueUnder A ⟶ dualNumberUnder A :=
+    Under.homMk (residueToDualNumber Λ k) rfl
+  have hom_ext {B C : ArtinianLocalAlgCat Λ k} (f g : B ⟶ C)
+      (h : f.hom = g.hom) : f = g := by
+    rcases f with ⟨f, hf, hf'⟩
+    rcases g with ⟨g, hg, hg'⟩
+    cases h
+    rfl
+  have sections : s₁ ≫ π₁ = 𝟙 _ ∧ s₁ ≫ π₂ = z ∧
+      s₂ ≫ π₁ = z ∧ s₂ ≫ π₂ = 𝟙 _ := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;>
+      apply Under.UnderMorphism.ext <;> apply hom_ext <;> apply AlgHom.ext <;> intro a
+    · rfl
+    · exact TrivSqZeroExt.ext rfl (zero_mul a.snd).symm
+    · exact TrivSqZeroExt.ext rfl (zero_mul a.snd).symm
+    · rfl
+  have hz : z ≫ z = z := by
+    apply Under.UnderMorphism.ext
+    apply hom_ext
+    apply AlgHom.ext
+    intro a
+    apply TrivSqZeroExt.ext
+    · rfl
+    · change (0 : k) * (0 * a.snd) = 0 * a.snd
+      simp
+  have hri : r ≫ i = z := by
+    apply Under.UnderMorphism.ext
+    apply hom_ext
+    apply AlgHom.ext
+    intro a
+    exact TrivSqZeroExt.ext rfl (zero_mul a.snd).symm
+  have comp {U V W : Under A} (f : U ⟶ V) (g : V ⟶ W) (a : G.obj U) :
+      G.map g (G.map f a) = G.map (f ≫ g) a :=
+    (congrArg (fun h : G.obj U ⟶ G.obj W => h.hom'.toFun a) (G.map_comp f g)).symm
+  let mapHom {U V : Under A} (f : U ⟶ V) : G.obj U →* G.obj V :=
+    { toFun := G.map f
+      map_one' := autFunctor.map_one p x f
+      map_mul' := autFunctor.map_mul p x f }
+  have mul {U V : Under A} (f : U ⟶ V) (a b : G.obj U) :
+      G.map f (a * b) = G.map f a * G.map f b := (mapHom f).map_mul a b
+  have inv {U V : Under A} (f : U ⟶ V) (a : G.obj U) :
+      G.map f a⁻¹ = (G.map f a)⁻¹ := (mapHom f).map_inv a
+  have right_inv : Function.RightInverse (idTangentSpaceAddInverse p x)
+      (autFunctorComparison p x r r π₁ π₂ (isPullback_dualNumberUnder A)) := by
+    intro pair
+    let α : G.obj (dualNumberUnder A) := pair.val.1
+    let β : G.obj (dualNumberUnder A) := pair.val.2
+    have matching : G.map z α = G.map z β := by
+      rw [← hri, ← comp r i, ← comp r i]
+      exact congrArg (G.map i) pair.property
+    apply Subtype.ext
+    apply Prod.ext
+    · change G.map π₁ (G.map s₁ α *
+          G.map s₂ ((G.map z α)⁻¹ * β)) = α
+      rw [mul π₁, comp s₁ π₁, comp s₂ π₁, sections.1, sections.2.2.1]
+      simp only [G.map_id, types_id_apply]
+      rw [mul z, inv z, comp z z, hz, ← matching, inv_mul_cancel, mul_one]
+    · change G.map π₂ (G.map s₁ α *
+          G.map s₂ ((G.map z α)⁻¹ * β)) = β
+      rw [mul π₂, comp s₁ π₂, comp s₂ π₂, sections.2.1, sections.2.2.2]
+      simp only [G.map_id, types_id_apply]
+      exact mul_inv_cancel_left _ _
+  have injective := (HasRimSchlessinger.autFunctorComparison_bijective p x
+    r r π₁ π₂ (isPullback_dualNumberUnder A)
+    (dualNumberToResidueUnder_surjective A)).injective
+  exact ⟨right_inv.leftInverse_of_injective injective, right_inv⟩
+
+/-- The (RS) comparison equivalence for the dual-number square in `Under (p.obj x)`,
+with its inverse given by the two epsilon inclusions. -/
 def idTangentSpaceAddEquiv [HasRimSchlessinger p] (x : F) :
     (autFunctor p x).obj (dualNumberPullbackUnder (p.obj x)) ≃
       Types.PullbackObj
         ((autFunctor p x).map (dualNumberToResidueUnder (p.obj x)))
-        ((autFunctor p x).map (dualNumberToResidueUnder (p.obj x))) :=
-  Equiv.ofBijective
-    (autFunctorComparison p x
-      (dualNumberToResidueUnder (p.obj x)) (dualNumberToResidueUnder (p.obj x))
-      (dualNumberPullbackFstUnder (p.obj x)) (dualNumberPullbackSndUnder (p.obj x))
-      (isPullback_dualNumberUnder (p.obj x)))
-    (HasRimSchlessinger.autFunctorComparison_bijective p x
-      (dualNumberToResidueUnder (p.obj x)) (dualNumberToResidueUnder (p.obj x))
-      (dualNumberPullbackFstUnder (p.obj x)) (dualNumberPullbackSndUnder (p.obj x))
-      (isPullback_dualNumberUnder (p.obj x))
-      (dualNumberToResidueUnder_surjective (p.obj x)))
+        ((autFunctor p x).map (dualNumberToResidueUnder (p.obj x))) where
+  toFun := autFunctorComparison p x
+    (dualNumberToResidueUnder (p.obj x)) (dualNumberToResidueUnder (p.obj x))
+    (dualNumberPullbackFstUnder (p.obj x)) (dualNumberPullbackSndUnder (p.obj x))
+    (isPullback_dualNumberUnder (p.obj x))
+  invFun := idTangentSpaceAddInverse p x
+  left_inv := (idTangentSpaceAddInverse_laws p x).1
+  right_inv := (idTangentSpaceAddInverse_laws p x).2
+
+/-- The inverse comparison computes by gluing along the epsilon inclusions. -/
+theorem idTangentSpaceAddEquiv_symm_apply [HasRimSchlessinger p] (x : F)
+    (pair : Types.PullbackObj
+      ((autFunctor p x).map (dualNumberToResidueUnder (p.obj x)))
+      ((autFunctor p x).map (dualNumberToResidueUnder (p.obj x)))) :
+    (idTangentSpaceAddEquiv p x).symm pair = idTangentSpaceAddInverse p x pair := rfl
 
 /-- The inverse pullback comparison followed by epsilon addition restricts to
 the identity-restriction subgroup. -/

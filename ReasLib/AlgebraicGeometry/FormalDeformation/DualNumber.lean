@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.DualNumber
@@ -58,7 +52,11 @@ theorem dualNumber_carrier : (dualNumber Λ k).carrier = DualNumber k := rfl
 /-- The coefficient projection is a morphism to the residue-field object. -/
 def dualNumberToResidue : dualNumber Λ k ⟶ residue Λ k :=
   Hom.of ((fstHom k k k).restrictScalars Λ)
-    ⟨fun _ h_unit ↦ isUnit_iff_isUnit_fst.mpr h_unit⟩ sorry
+    ⟨fun _ h_unit ↦ isUnit_iff_isUnit_fst.mpr h_unit⟩ (by
+      apply AlgHom.ext
+      intro x
+      obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
+      rfl)
 
 /-- The underlying algebra map of the dual-number projection is the coefficient projection. -/
 theorem dualNumberToResidue_hom :

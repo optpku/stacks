@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
@@ -60,7 +55,7 @@ def HasLengthLE (M : ModuleCat.{v} R) (d : ℕ) : Prop :=
 -/
 @[stacks 0CXC "zero-length coordinate projective resolution"]
 theorem HasLengthLE.zero_iff (M : ModuleCat.{v} R) :
-    HasLengthLE M 0 ↔ Projective M := sorry
+    HasLengthLE M 0 ↔ Projective M := Iff.rfl
 
 /-- The positive-length coordinate predicate decomposes into a projective presentation and a
 shorter coordinate resolution of its kernel.
@@ -71,7 +66,30 @@ theorem HasLengthLE.exists_projectivePresentation {M : ModuleCat.{v} R} {n : ℕ
     ∃ (P₀ : ModuleCat.{v} R) (π : P₀ ⟶ M),
       Projective P₀ ∧
         Function.Surjective π.hom ∧
-          HasLengthLE (ModuleCat.of R (LinearMap.ker π.hom)) n := sorry
+          HasLengthLE (ModuleCat.of R (LinearMap.ker π.hom)) n := by
+  rcases hM with ⟨P, hP, δ, π, hπ, h₀, hδ, hinj⟩
+  refine ⟨P 0, π, hP 0, hπ, ?_⟩
+  let ε : P 1 →ₗ[R] LinearMap.ker π.hom :=
+    (δ 0).hom.codRestrict _ (fun x => h₀.apply_apply_eq_zero x)
+  have hε : Function.Surjective ε := by
+    intro x
+    obtain ⟨y, hy⟩ := (h₀ x.val).mp x.property
+    exact ⟨y, Subtype.ext hy⟩
+  cases n with
+  | zero =>
+      have hεinj : Function.Injective ε := by
+        intro x y h
+        exact hinj (congrArg Subtype.val h)
+      let e := LinearEquiv.ofBijective ε ⟨hεinj, hε⟩
+      exact (Projective.iso_iff e.toModuleIso).mp (hP 1)
+  | succ n =>
+      refine ⟨(fun i => P i.succ), (fun i => hP i.succ),
+        (fun i => δ i.succ), ModuleCat.ofHom ε, hε, ?_, ?_, ?_⟩
+      · intro x
+        exact Subtype.ext_iff.trans (hδ 0 x)
+      · intro i
+        exact hδ i.succ
+      · exact hinj
 
 /-- A projective presentation and a shorter kernel resolution extend to the successor length.
 -/
@@ -80,7 +98,34 @@ theorem HasLengthLE.succ_of_projectivePresentation {M : ModuleCat.{v} R}
     {P₀ : ModuleCat.{v} R} (π : P₀ ⟶ M) (hP₀ : Projective P₀)
     (hπ : Function.Surjective π.hom) {n : ℕ}
     (hker : HasLengthLE (ModuleCat.of R (LinearMap.ker π.hom)) n) :
-    HasLengthLE M (n + 1) := sorry
+    HasLengthLE M (n + 1) := by
+  let K : ModuleCat.{v} R := ModuleCat.of R (LinearMap.ker π.hom)
+  let ι : K ⟶ P₀ := ModuleCat.ofHom (LinearMap.ker π.hom).subtype
+  cases n with
+  | zero =>
+      let Q : Fin 2 → ModuleCat.{v} R := Fin.cases P₀ (fun _ => K)
+      refine ⟨Q, ?_, (Fin.cases ι (fun i => Fin.elim0 i)), π, hπ, ?_, ?_, ?_⟩
+      · intro i
+        exact Fin.cases hP₀ (fun _ => hker) i
+      · exact LinearMap.exact_subtype_ker_map π.hom
+      · intro i
+        exact Fin.elim0 i
+      · exact Subtype.val_injective
+  | succ n =>
+      rcases hker with ⟨Q, hQ, δ, ε, hε, h₀, hδ, hinj⟩
+      let Q' : Fin (n + 3) → ModuleCat.{v} R := Fin.cases P₀ Q
+      let δ' : (i : Fin (n + 2)) → Q' i.succ ⟶ Q' i.castSucc :=
+        Fin.cases (ε ≫ ι) (fun i => δ i)
+      refine ⟨Q', ?_, δ', π, hπ, ?_, ?_, ?_⟩
+      · intro i
+        exact Fin.cases hP₀ hQ i
+      · exact (hε.comp_exact_iff_exact).mpr (LinearMap.exact_subtype_ker_map π.hom)
+      · intro i
+        refine Fin.cases ?_ (fun j => ?_) i
+        · exact (Function.Injective.comp_exact_iff_exact
+            (i := (LinearMap.ker π.hom).subtype) Subtype.val_injective).mpr h₀
+        · exact hδ j
+      · exact hinj
 
 /-- The positive-length coordinate predicate is equivalent to the projective-presentation
 recurrence exposed by `HasLengthLE.exists_projectivePresentation` and
@@ -92,7 +137,11 @@ theorem HasLengthLE.succ_iff (M : ModuleCat.{v} R) (n : ℕ) :
     ∃ (P₀ : ModuleCat.{v} R) (π : P₀ ⟶ M),
       Projective P₀ ∧
           Function.Surjective π.hom ∧
-            HasLengthLE (ModuleCat.of R (LinearMap.ker π.hom)) n := sorry
+            HasLengthLE (ModuleCat.of R (LinearMap.ker π.hom)) n := by
+  constructor
+  · exact HasLengthLE.exists_projectivePresentation
+  · rintro ⟨P, π, hP, hπ, hker⟩
+    exact HasLengthLE.succ_of_projectivePresentation π hP hπ hker
 
 /-- Stacks `0CXC`: a coordinate bounded projective resolution determines the canonical
 categorical bounded-resolution predicate. -/
@@ -106,14 +155,40 @@ description in `ModuleCat`. -/
 @[stacks 0CXC "categorical-to-coordinate bounded projective resolution"]
 theorem HasLengthLE.ofCanonical {M : ModuleCat.{v} R} {d : ℕ}
     (hM : CategoryTheory.ProjectiveResolution.HasLengthLE M d) :
-    HasLengthLE M d := sorry
+    HasLengthLE M d := by
+  cases d with
+  | zero =>
+      exact (projective_iff_hasProjectiveDimensionLE_zero M).mpr hM.hasProjectiveDimensionLE
+  | succ n =>
+      obtain ⟨P, hP⟩ := hM
+      have h_epi : Epi (P.π.f 0) := Limits.epi_of_isColimit_cofork P.isColimitCokernelCofork
+      refine ⟨(fun i => P.complex.X i.val), (fun i => P.projective i.val),
+        (fun i => P.complex.d (i.val + 1) i.val), P.π.f 0,
+        (ModuleCat.epi_iff_surjective (P.π.f 0)).mp h_epi, ?_, ?_, ?_⟩
+      · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp P.exact₀
+      · intro i
+        exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (P.exact_succ i.val)
+      · have h_mono : Mono (P.complex.d (n + 1) n) :=
+          (P.exact_succ n).mono_g ((hP (n + 2) (by omega)).eq_zero_of_src _)
+        exact (ModuleCat.mono_iff_injective (P.complex.d (n + 1) n)).mp h_mono
 
 /-- Stacks `0CXC`: a coordinate bounded projective resolution bounds the projective dimension of
 its target. -/
 @[stacks 0CXC "projective dimension from a coordinate bounded projective resolution"]
 theorem HasLengthLE.hasProjectiveDimensionLE {M : ModuleCat.{v} R} {d : ℕ}
     (hM : HasLengthLE M d) :
-    HasProjectiveDimensionLE M d := sorry
+    HasProjectiveDimensionLE M d := by
+  induction d generalizing M with
+  | zero => exact (projective_iff_hasProjectiveDimensionLE_zero M).mp hM
+  | succ n ih =>
+      obtain ⟨P₀, π, hP₀, hπ, hker⟩ := hM.exists_projectivePresentation
+      haveI : Epi π := (ModuleCat.epi_iff_surjective _).mpr hπ
+      have hS : (ShortComplex.mk (Limits.kernel.ι π) π (Limits.kernel.condition π)).ShortExact :=
+        { exact := ShortComplex.exact_kernel π }
+      have hdim : HasProjectiveDimensionLE (Limits.kernel π) n := by
+        letI := ih hker
+        exact hasProjectiveDimensionLT_of_iso (ModuleCat.kernelIsoKer π).symm (n + 1)
+      exact (hS.hasProjectiveDimensionLT_X₃_iff n hP₀).mpr hdim
 
 /-- Stacks `0CXC`: a projective-dimension bound yields a coordinate bounded projective resolution
 once a projective resolution of the target is available.
@@ -123,7 +198,9 @@ The local `HasProjectiveResolution M` assumption is intentionally weaker than im
 @[stacks 0CXC "coordinate bounded projective resolution from projective dimension"]
 theorem HasLengthLE.of_hasProjectiveDimensionLE {M : ModuleCat.{v} R} {d : ℕ}
     [CategoryTheory.HasProjectiveResolution M] (hM : HasProjectiveDimensionLE M d) :
-    HasLengthLE M d := sorry
+    HasLengthLE M d := by
+  apply HasLengthLE.ofCanonical
+  exact ((CategoryTheory.ProjectiveResolution.projectiveDimensionLE_tfae (X := M) d).out 0 1).mp hM
 
 end Coordinate
 
@@ -132,13 +209,15 @@ pair of linear maps. -/
 @[stacks 0CXC "projective-resolution augmentation exactness"]
 theorem exact_zero_hom
     {M : ModuleCat.{v} R} (P : CategoryTheory.ProjectiveResolution M) :
-    Function.Exact (P.complex.d 1 0).hom (P.π.f 0).hom := sorry
+    Function.Exact (P.complex.d 1 0).hom (P.π.f 0).hom :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp P.exact₀
 
 /-- Stacks `0CXC`: two consecutive differentials of a projective resolution are exact when
 viewed as linear maps. -/
 @[stacks 0CXC "projective-resolution differential exactness"]
 theorem exact_succ_hom
     {M : ModuleCat.{v} R} (P : CategoryTheory.ProjectiveResolution M) (n : ℕ) :
-    Function.Exact (P.complex.d (n + 2) (n + 1)).hom (P.complex.d (n + 1) n).hom := sorry
+    Function.Exact (P.complex.d (n + 2) (n + 1)).hom (P.complex.d (n + 1) n).hom :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (P.exact_succ n)
 
 end CategoryTheory.ModuleCat.ProjectiveResolution

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Colimits
@@ -49,14 +43,14 @@ the strict henselization scheme. -/
 theorem strictHenselization_hom (s : GeometricPoint S) :
     (strictHenselization s).hom =
       strictHenselizationMap S s (etaleLocalRing S s) :=
-  sorry
+  rfl
 
 /-- The left scheme of `strictHenselization s` is the spectrum of the étale
 local ring. -/
 theorem strictHenselization_left (s : GeometricPoint S) :
     (strictHenselization s).left =
       strictHenselizationScheme S s (etaleLocalRing S s) :=
-  sorry
+  rfl
 
 /-- Evaluation of a section of the étale structure sheaf at a pointed étale
 neighbourhood of `s`, as a map to the coefficient field. -/
@@ -79,8 +73,20 @@ def strictHenselizationEval (s : GeometricPoint S) :
       { pt := RingCat.of s.K
         ι :=
           { app := fun U => strictHenselizationEvalApp s U
-            naturality := sorry } }
+            naturality := by
+              intro U V f
+              change (forget₂ CommRingCat RingCat).map (f.unop.val.left.appTop) ≫
+                  (forget₂ CommRingCat RingCat).map
+                    (V.unop.2.left.appTop ≫ (Scheme.ΓSpecIso (.of s.K)).hom) =
+                (forget₂ CommRingCat RingCat).map
+                  (U.unop.2.left.appTop ≫ (Scheme.ΓSpecIso (.of s.K)).hom)
+              rw [← Functor.map_comp, ← Category.assoc]
+              have h : V.unop.2.left ≫ f.unop.val.left = U.unop.2.left :=
+                congrArg (fun g => g.left) f.unop.property
+              exact congrArg (fun g => (forget₂ CommRingCat RingCat).map
+                (g.appTop ≫ (Scheme.ΓSpecIso (.of s.K)).hom)) h } }
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The evaluation map on the étale local ring is assembled from the
 neighbourhood-wise evaluations. -/
 theorem strictHenselizationEval_app (s : GeometricPoint S)
@@ -90,8 +96,12 @@ theorem strictHenselizationEval_app (s : GeometricPoint S)
         (colimit.ι
           ((CategoryOfElements.π (toSmallEtalePoint s).fiber).op ⋙
             (Scheme.smallEtaleToScheme S).op ⋙ Scheme.Γ ⋙ forget₂ CommRingCat RingCat) U)) =
-      RingCat.Hom.hom (strictHenselizationEvalApp s U) :=
-  sorry
+      RingCat.Hom.hom (strictHenselizationEvalApp s U) := by
+  unfold strictHenselizationEval
+  let F := (CategoryOfElements.π (toSmallEtalePoint s).fiber).op ⋙
+    (Scheme.smallEtaleToScheme S).op ⋙ Scheme.Γ ⋙ forget₂ CommRingCat RingCat
+  change RingCat.Hom.hom (colimit.ι F U ≫ colimit.desc F _) = _
+  exact congrArg RingCat.Hom.hom (colimit.ι_desc _ U)
 
 /-- The canonical lift of a geometric point through the spectrum of
 `𝒪_{S, s̄}^{sh}`. -/
@@ -121,13 +131,13 @@ canonical lift. -/
 theorem strictHenselizationFibre_eq_homMk (s : GeometricPoint S) :
     strictHenselizationFibre s =
       Over.homMk (strictHenselizationLift s) (strictHenselizationLift_fac s) :=
-  sorry
+  rfl
 
 /-- The chosen lift of the strict-henselization neighbourhood is the canonical
 lift of the geometric point. -/
 theorem strictHenselizationNeighbourhood_lift (s : GeometricPoint S) :
     (strictHenselizationNeighbourhood s).lift = strictHenselizationLift s :=
-  sorry
+  rfl
 
 /-- The canonical comparison from evaluation at `Spec(𝒪_{S, s̄}^{sh})` to the
 presheaf fibre of the associated pro-étale point. -/
@@ -149,7 +159,7 @@ theorem toStalkNatTrans_app (s : GeometricPoint S) (F : S.ProEtᵒᵖ ⥤ Type u
     (toStalkNatTrans s).app F =
       (toSmallProetalePoint s).toPresheafFiber (strictHenselization s)
         (strictHenselizationFibre s) F :=
-  sorry
+  rfl
 
 /-- Evaluation of sheaves on the small pro-étale site at
 `Spec(𝒪_{S, s̄}^{sh})` is canonically isomorphic to the geometric stalk,
@@ -157,7 +167,8 @@ functorially in the sheaf. -/
 theorem sheafToPresheaf_toPresheafFiberNatTrans_isIso (s : GeometricPoint S) :
     IsIso
       (Functor.whiskerLeft (sheafToPresheaf (ProEt.topology S) (Type u))
-        (toStalkNatTrans s)) :=
-  sorry
+        (toStalkNatTrans s)) := by
+  letI := toPresheafFiberNatTrans_isIso s
+  infer_instance
 
 end AlgebraicGeometry.Scheme.GeometricPoint

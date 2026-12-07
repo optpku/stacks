@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Reduction
@@ -205,9 +199,13 @@ reduction with identity middle morphism. -/
 @[stacks 03CR "equivalence"]
 theorem existsCommonReduction [f.IsEquivalence] : Nonempty (CommonReduction f) := sorry
 
-/-- The equivalence specialization can retain clause (7) for prescribed representable families. -/
+/-- The equivalence specialization can retain clause (7) for prescribed small families of
+sheaves. Since `CommonReduction` keeps replacement objects in `Type u` and morphisms in
+`Type v`, the indices must be `u`-small and the sheaf-value universe must fit in both
+replacement universes, as in `existsSiteReductionRepresenting`. -/
 theorem existsCommonReductionRepresenting [f.IsEquivalence]
     {I : Type uI} {G : Type uG}
+    [Small.{u} I] [Small.{u} G] [UnivLE.{w, u}] [UnivLE.{w, v}]
     (Fs : I → Sheaf X.siteTopology (Type w))
     (Gs : G → Sheaf Y.siteTopology (Type w)) :
     ∃ R : CommonReduction f, CommonReduction.Represents (f := f) R Fs Gs := sorry

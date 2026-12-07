@@ -1,14 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Data.Finsupp.Defs
 public import Mathlib.NumberTheory.FunctionField
+public import Mathlib.RingTheory.EssentialFiniteness
+public import ReasLib.FieldTheory.Transcendence.OneVariable
+public import ReasLib.FieldTheory.RatFunc.FiniteGeneration
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.Topology.Algebra.RestrictedProduct.Basic
 
@@ -31,7 +28,6 @@ noncomputable section
 universe u
 
 variable (k K : Type u) [Field k] [Field K] [Algebra k K]
-variable [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K] [FunctionField k K]
 
 namespace FunctionField
 
@@ -126,15 +122,42 @@ theorem adeleRing_eq :
   sorry
 
 /-- An element of `K` is integral at all but finitely many places. -/
-theorem Place.algebraMap_mem_completionIntegers_ae (x : K) :
+theorem Place.algebraMap_mem_completionIntegers_ae
+    [Algebra.EssFiniteType k K] [Fact (Algebra.trdeg k K = 1)] (x : K) :
     ∀ᶠ v in (Filter.cofinite : Filter (Place k K)),
       Algebra.algebraMap K (Place.completion k K v) x ∈ Place.completionIntegers k K v :=
   sorry
 
+/-- A finite extension of the rational function field is essentially of finite type over
+the constants.  This named bridge keeps the historical `FunctionField` facade available
+while the adelic constructions themselves use only the intrinsic field-extension data. -/
+theorem essFiniteType_of_functionField
+    [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K]
+    [FunctionField k K] : Algebra.EssFiniteType k K := by
+  letI : Algebra.FiniteType (RatFunc k) K := inferInstance
+  letI : Algebra.EssFiniteType (RatFunc k) K := inferInstance
+  exact Algebra.EssFiniteType.comp k (RatFunc k) K
+
+/-- The historical `FunctionField` presentation has transcendence degree one. -/
+theorem trdeg_eq_one_of_functionField
+    [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K]
+    [FunctionField k K] : Algebra.trdeg k K = 1 :=
+  FieldExtension.trdegEqOneOfFiniteDimensionalOverRatFunc
+
+instance instEssFiniteTypeOfFunctionField
+    [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K]
+    [FunctionField k K] : Algebra.EssFiniteType k K :=
+  essFiniteType_of_functionField k K
+
+instance instFactTrdegOneOfFunctionField
+    [Algebra (RatFunc k) K] [IsScalarTower k (RatFunc k) K]
+    [FunctionField k K] : Fact (Algebra.trdeg k K = 1) :=
+  ⟨trdeg_eq_one_of_functionField k K⟩
+
 namespace AdeleRing
 
 /-- The diagonal embedding of `K` into the adele ring. -/
-def diagonal : K →+* AdeleRing k K where
+def diagonal [Algebra.EssFiniteType k K] [Fact (Algebra.trdeg k K = 1)] : K →+* AdeleRing k K where
   toFun x :=
     RestrictedProduct.mk
       (fun v : Place k K ↦ Algebra.algebraMap K (Place.completion k K v) x)
@@ -145,22 +168,26 @@ def diagonal : K →+* AdeleRing k K where
   map_add' := sorry
 
 /-- The `v`-component of the diagonal embedding is the local algebra map. -/
-theorem diagonal_apply (x : K) (v : Place k K) :
+theorem diagonal_apply [Algebra.EssFiniteType k K] [Fact (Algebra.trdeg k K = 1)]
+    (x : K) (v : Place k K) :
     diagonal k K x v = Algebra.algebraMap K (Place.completion k K v) x :=
   sorry
 
 end AdeleRing
 
 /-- The function field acts on the adele ring through the diagonal embedding. -/
-instance instAlgebra_K_adeleRing : Algebra K (AdeleRing k K) :=
+instance instAlgebra_K_adeleRing [Algebra.EssFiniteType k K]
+    [Fact (Algebra.trdeg k K = 1)] : Algebra K (AdeleRing k K) :=
   (AdeleRing.diagonal k K).toAlgebra
 
 /-- Constants act on the adele ring through `k → K → A`. -/
-instance instAlgebra_k_adeleRing : Algebra k (AdeleRing k K) :=
+instance instAlgebra_k_adeleRing [Algebra.EssFiniteType k K]
+    [Fact (Algebra.trdeg k K = 1)] : Algebra k (AdeleRing k K) :=
   ((AdeleRing.diagonal k K).comp (algebraMap k K)).toAlgebra
 
 /-- The actions of `k` and `K` on the adele ring are compatible. -/
-instance instIsScalarTower_k_K_adeleRing : IsScalarTower k K (AdeleRing k K) :=
+instance instIsScalarTower_k_K_adeleRing [Algebra.EssFiniteType k K]
+    [Fact (Algebra.trdeg k K = 1)] : IsScalarTower k K (AdeleRing k K) :=
   sorry
 
 /-- A divisor on the places of `K / k` is a finitely supported integer combination. -/
@@ -182,11 +209,13 @@ theorem mem_adeleOf_iff (D : Divisor k K) (a : AdeleRing k K) :
   sorry
 
 /-- A covector is a `k`-linear map vanishing on `A(D)` for some divisor `D`. -/
-def IsCovector (μ : AdeleRing k K →ₗ[k] k) : Prop :=
+def IsCovector [Algebra.EssFiniteType k K] [Fact (Algebra.trdeg k K = 1)]
+    (μ : AdeleRing k K →ₗ[k] k) : Prop :=
   ∃ D : Divisor k K, ∀ a ∈ adeleOf k K D, μ a = 0
 
 /-- A covector is characterized by vanishing on the lattice of a divisor. -/
-theorem isCovector_iff (μ : AdeleRing k K →ₗ[k] k) :
+theorem isCovector_iff [Algebra.EssFiniteType k K] [Fact (Algebra.trdeg k K = 1)]
+    (μ : AdeleRing k K →ₗ[k] k) :
     IsCovector k K μ ↔ ∃ D : Divisor k K, ∀ a ∈ adeleOf k K D, μ a = 0 :=
   Iff.rfl
 

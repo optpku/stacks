@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Exact
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Conormal.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.PresentationRestriction
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Pullback
@@ -45,6 +40,106 @@ universe u
 
 namespace AlgebraicGeometry.AlgebraicSpace.Hom.Conormal.Differentials
 
+open scoped TensorProduct in
+open CategoryTheory.MonoidalCategory SheafOfModules.RingedSite in
+set_option backward.isDefEq.respectTransparency false in
+/-- The left unitor computes scalar multiplication on normalized pure tensor sections. -/
+theorem normalizedTensorSection_leftUnitor {S : Scheme.{u}} {X : AlgebraicSpace S}
+    (M : RingedSite.ModuleCat.{u} (commRingedSite X))
+    (U : (smallEtaleSite X)ᵒᵖ) (r : (commStructureSheaf X).obj.obj U) (x : M.val.obj U) :
+    (λ_ M).hom.val.app U
+      (tensorSection (commStructureSheaf X) U
+        ((unitIsoTensorUnit (J := smallEtaleTopology X)
+          (𝒪 := commStructureSheaf X)).hom.val.app U r) x) = r • x := by
+  let O := commStructureSheaf X
+  let R := (sheafCompose (smallEtaleTopology X) (forget₂ CommRingCat.{u} RingCat.{u})).obj O
+  letI : MonoidalCategory (PresheafOfModules.{u} R.obj) :=
+    SheafOfModules.RingedSite.Tensor.Presheaf.monoidalCategory O
+  let V := SheafOfModules.forget.{u} R
+  let T := PresheafOfModules.sheafification.{u} (𝟙 R.obj)
+  let e : V ≅ V ⋙ PresheafOfModules.restrictScalars.{u} (𝟙 R.obj) :=
+    V.rightUnitor.symm ≪≫ Functor.isoWhiskerLeft V (PresheafOfModules.Restriction.idIso R.obj)
+  let a := (PresheafOfModules.sheafificationAdjunction.{u} (𝟙 R.obj)).ofNatIsoRight e.symm
+  letI : T.Monoidal := SheafOfModules.RingedSite.Tensor.sheafificationMonoidal O
+  letI : V.LaxMonoidal := a.rightAdjointLaxMonoidal
+  have hc : a.counit.app (SheafOfModules.unit R) =
+      (PresheafOfModules.sheafificationAdjunction
+        (𝟙 R.obj)).counit.app
+          (SheafOfModules.unit R) := by
+    change T.map (e.hom.app
+      (SheafOfModules.unit R)) ≫ _ = _
+    have hi : e.hom.app (SheafOfModules.unit R) = 𝟙 _ := by
+      ext W
+      rfl
+    rw [hi, T.map_id, Category.id_comp]
+  have hε : Functor.LaxMonoidal.ε V ≫
+      (unitIsoTensorUnit (J := smallEtaleTopology X) (𝒪 := O)).inv.val = 𝟙 _ := by
+    change (a.unit.app _ ≫ V.map (Functor.OplaxMonoidal.η T)) ≫
+      V.map (Functor.LaxMonoidal.ε T ≫
+        (PresheafOfModules.sheafificationAdjunction
+          (𝟙 R.obj)).counit.app
+            (SheafOfModules.unit R)) = _
+    rw [← hc, V.map_comp]
+    simp only [Category.assoc]
+    rw [← V.map_comp_assoc, Functor.Monoidal.η_ε, V.map_id, Category.id_comp]
+    exact a.right_triangle_components (SheafOfModules.unit R)
+  have he : (Functor.LaxMonoidal.ε V).app U r =
+      (unitIsoTensorUnit (J := smallEtaleTopology X) (𝒪 := O)).hom.val.app U r := by
+    have h := congrArg (fun k ↦ k.app U r) hε
+    have h' := congrArg
+      ((unitIsoTensorUnit (J := smallEtaleTopology X) (𝒪 := O)).hom.val.app U) h
+    let q := (Functor.LaxMonoidal.ε V).app U r
+    have hh := congrArg (fun k ↦ k.val.app U q)
+      (unitIsoTensorUnit (J := smallEtaleTopology X) (𝒪 := O)).inv_hom_id
+    exact hh.symm.trans h'
+  have h := congrArg (fun k ↦ k.app U (r ⊗ₜ[O.obj.obj U] x))
+    (Functor.LaxMonoidal.left_unitality V M)
+  rw (config := { transparency := .all }) [← he]
+  exact h.symm
+
+open CategoryTheory.MonoidalCategory SheafOfModules.RingedSite in
+set_option backward.isDefEq.respectTransparency false in
+/-- The quotient projection kills the product of an ideal section with a module section. -/
+theorem quotientProjection_ideal_smul {S : Scheme.{u}} {X : AlgebraicSpace S} (I : IdealSubobject X)
+    (F : X.Modules) (U : (smallEtaleSite X)ᵒᵖ)
+    (s : I.toModule.val.obj U) (x : F.val.obj U) :
+    (Modules.quotientByIdeal.π I F).val.app U ((I.arrow.val.app U s) • x) = 0 := by
+  let J := Modules.toCommSubobject I
+  let M := Modules.toComm F
+  let s' := (Subobject.underlyingIso (Modules.toCommArrow I)).inv.val.app U s
+  have hs : J.arrow.val.app U s' = I.arrow.val.app U s := by
+    exact congrArg (fun k ↦ k.val.app U s)
+      (Subobject.underlyingIso_arrow (Modules.toCommArrow I))
+  have ht : (IdealSheaf.action J M).val.app U
+      (tensorSection (commStructureSheaf X) U s' x) = (I.arrow.val.app U s) • x := by
+    change (λ_ M).hom.val.app U
+      (((unitIsoTensorUnit (J := smallEtaleTopology X)
+        (𝒪 := commStructureSheaf X)).hom ▷ M).val.app U
+        ((J.arrow ▷ M).val.app U (tensorSection (commStructureSheaf X) U s' x))) = _
+    have hn : (J.arrow ▷ M).val.app U (tensorSection (commStructureSheaf X) U s' x) =
+        tensorSection (commStructureSheaf X) U (J.arrow.val.app U s') x := by
+      simpa using tensorSection_naturality (commStructureSheaf X) J.arrow (𝟙 M) U s' x
+    rw (config := { transparency := .all }) [hn]
+    have hu : ((unitIsoTensorUnit (J := smallEtaleTopology X)
+        (𝒪 := commStructureSheaf X)).hom ▷ M).val.app U
+        (tensorSection (commStructureSheaf X) U (J.arrow.val.app U s') x) =
+        tensorSection (commStructureSheaf X) U
+          ((unitIsoTensorUnit (J := smallEtaleTopology X)
+            (𝒪 := commStructureSheaf X)).hom.val.app U (J.arrow.val.app U s')) x := by
+      simpa using tensorSection_naturality (commStructureSheaf X)
+        (unitIsoTensorUnit (J := smallEtaleTopology X)
+          (𝒪 := commStructureSheaf X)).hom (𝟙 M) U (J.arrow.val.app U s') x
+    rw (config := { transparency := .all }) [hu]
+    rw (config := { transparency := .all }) [normalizedTensorSection_leftUnitor M U, hs]
+  have hz := congrArg (fun k ↦ k.val.app U
+      (tensorSection (commStructureSheaf X) U s' x))
+    (cokernel.condition (Modules.idealAction I F))
+  change (Modules.quotientByIdeal.π I F).val.app U
+    ((IdealSheaf.action J M).val.app U
+      (tensorSection (commStructureSheaf X) U s' x)) = 0 at hz
+  rw (config := { transparency := .all }) [ht] at hz
+  exact hz
+
 variable {S : Scheme.{u}} {B X Z : AlgebraicSpace S}
 variable (i : Z ⟶ X) [IsImmersion i] (f : X ⟶ B)
 
@@ -62,7 +157,29 @@ def toQuotientDifferentials :
       ((ToInternal.underlying (structureSheaf (IsImmersion.coborderRange i).X)).map
         (Modules.quotientByIdeal.π (idealSheafSubobject (IsImmersion.liftCoborder i))
           (relativeDifferentials ((IsImmersion.coborderRange i).ι ≫ f)))))
-    sorry sorry
+    (by
+      intro U x y
+      let p := (Modules.quotientByIdeal.π
+        (idealSheafSubobject (IsImmersion.liftCoborder i))
+        (relativeDifferentials ((IsImmersion.coborderRange i).ι ≫ f))).val.app U
+      let D := (universalDerivation ((IsImmersion.coborderRange i).ι ≫ f)).d (X := U)
+      let j := (idealSheafι (IsImmersion.liftCoborder i)).val.app U
+      change p (D (j (x + y))) = p (D (j x)) + p (D (j y))
+      rw (config := { transparency := .all }) [map_add j.hom, map_add D, map_add p.hom])
+    (by
+      intro U r x
+      let p := (Modules.quotientByIdeal.π
+        (idealSheafSubobject (IsImmersion.liftCoborder i))
+        (relativeDifferentials ((IsImmersion.coborderRange i).ι ≫ f))).val.app U
+      let D := (universalDerivation ((IsImmersion.coborderRange i).ι ≫ f)).d (X := U)
+      let j := (idealSheafι (IsImmersion.liftCoborder i)).val.app U
+      change p (D (j (r • x))) = r • p (D (j x))
+      rw (config := { transparency := .all }) [map_smul j.hom,
+        (universalDerivation ((IsImmersion.coborderRange i).ι ≫ f)).d_mul,
+        map_add p.hom, map_smul p.hom]
+      rw (config := { transparency := .all })
+        [quotientProjection_ideal_smul (idealSheafSubobject (IsImmersion.liftCoborder i))
+          (relativeDifferentials ((IsImmersion.coborderRange i).ι ≫ f)) U x (D r), add_zero])
 
 /-- The coborder derivation `I ⟶ Ω / IΩ` annihilates the ideal-sheaf action
 `I ⊗ I ⟶ I`. -/
@@ -70,8 +187,43 @@ theorem toQuotientDifferentials_comp_action :
     Modules.idealAction (idealSheafSubobject (IsImmersion.liftCoborder i))
         (idealSheaf (IsImmersion.liftCoborder i)) ≫
       toQuotientDifferentials i f =
-      0 :=
-  sorry
+      0 := by
+  let I := Modules.toCommSubobject (idealSheafSubobject (IsImmersion.liftCoborder i))
+  let M := Modules.toComm (relativeDifferentials ((IsImmersion.coborderRange i).ι ≫ f))
+  let Q := Modules.toComm (Modules.quotientByIdeal
+    (idealSheafSubobject (IsImmersion.liftCoborder i))
+    (relativeDifferentials ((IsImmersion.coborderRange i).ι ≫ f)))
+  let π : M ⟶ Q := Modules.toCommMap (Modules.quotientByIdeal.π
+    (idealSheafSubobject (IsImmersion.liftCoborder i))
+    (relativeDifferentials ((IsImmersion.coborderRange i).ι ≫ f)))
+  haveI : Epi π := by
+    change Epi (cokernel.π (Modules.idealAction
+      (idealSheafSubobject (IsImmersion.liftCoborder i))
+      (relativeDifferentials ((IsImmersion.coborderRange i).ι ≫ f))))
+    infer_instance
+  have hπ : SheafOfModules.RingedSite.IdealSheaf.action I M ≫ π = 0 := by
+    exact cokernel.condition (Modules.idealAction
+      (idealSheafSubobject (IsImmersion.liftCoborder i))
+      (relativeDifferentials ((IsImmersion.coborderRange i).ι ≫ f)))
+  have hQ : SheafOfModules.RingedSite.IdealSheaf.action I Q = 0 := by
+    let T := MonoidalCategory.tensorLeft
+      (I : RingedSite.ModuleCat.{u} (commRingedSite (IsImmersion.coborderRange i).X))
+    apply (cancel_epi (T.map π)).mp
+    exact (SheafOfModules.RingedSite.IdealSheaf.action_naturality I π).trans
+      (hπ.trans (comp_zero (f := T.map π) (Z := Q)).symm)
+  change SheafOfModules.RingedSite.IdealSheaf.action I
+      (Modules.toComm (idealSheaf (IsImmersion.liftCoborder i))) ≫
+    Modules.toCommMap (toQuotientDifferentials i f) = 0
+  let q := Modules.toCommMap (toQuotientDifferentials i f)
+  let T := MonoidalCategory.tensorLeft
+    (I : RingedSite.ModuleCat.{u} (commRingedSite (IsImmersion.coborderRange i).X))
+  calc
+    SheafOfModules.RingedSite.IdealSheaf.action I
+        (Modules.toComm (idealSheaf (IsImmersion.liftCoborder i))) ≫ q =
+        T.map q ≫ SheafOfModules.RingedSite.IdealSheaf.action I Q :=
+      (SheafOfModules.RingedSite.IdealSheaf.action_naturality I q).symm
+    _ = T.map q ≫ 0 := congrArg (fun a ↦ T.map q ≫ a) hQ
+    _ = 0 := comp_zero
 
 /-- The coborder quotient map `I / I² ⟶ Ω_{U/B} / I Ω_{U/B}` induced by
 `d_{U/B}`. -/
@@ -162,9 +314,21 @@ def coborderOpenComparisonInv :
             (IsImmersion.coborderRange i).ι)).Derivation'
         (commInverseImageStructureSheafMap
           ((IsImmersion.coborderRange i).ι ≫ f)).hom :=
-    { d := fun {_} ↦ AddMonoidHom.mk' sectionMap sorry
-      d_mul := sorry
-      d_map := sorry
+    { d := fun {U} ↦ AddMonoidHom.mk' sectionMap (by
+        intro a b
+        exact map_add
+          ((universalDerivation f).d
+            (X := (Modules.restrictPostcompose (IsImmersion.coborderRange i).ι).op.obj U)) a b)
+      d_mul := by
+        intro U a b
+        exact (universalDerivation f).d_mul
+          (X := (Modules.restrictPostcompose (IsImmersion.coborderRange i).ι).op.obj U) a b
+      d_map := by
+        intro U V ρ t
+        exact (universalDerivation f).d_map
+          (X := (Modules.restrictPostcompose (IsImmersion.coborderRange i).ι).op.obj U)
+          (Y := (Modules.restrictPostcompose (IsImmersion.coborderRange i).ι).op.obj V)
+          ((Modules.restrictPostcompose (IsImmersion.coborderRange i).ι).op.map ρ) t
       d_app := sorry }
   let descent :
       relativeDifferentials ((IsImmersion.coborderRange i).ι ≫ f) ⟶

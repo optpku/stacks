@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.InverseImage.Comparison.MapHom.Direct
@@ -84,7 +78,7 @@ theorem PseudofunctorChoice.pushforwardChoice.source
     (S S' : StackOver.{uC, vC,
       max w₀ (max uC (max uD (max vC vD))),
       max w₁ (max w₀ (max uC (max uD (max vC vD))))} J) :
-    (h.pushforwardChoice S S').source = (h.obj S).sourceChoice := sorry
+    (h.pushforwardChoice S S').source = (h.obj S).sourceChoice := by rfl
 
 /-- The target projection in the selected pushforward choice is the target projection of the
 chosen inverse-image stack. -/
@@ -94,7 +88,7 @@ theorem PseudofunctorChoice.pushforwardChoice.target
     (S S' : StackOver.{uC, vC,
       max w₀ (max uC (max uD (max vC vD))),
       max w₁ (max w₀ (max uC (max uD (max vC vD))))} J) :
-    (h.pushforwardChoice S S').target = (h.obj S').sourceChoice := sorry
+    (h.pushforwardChoice S S').target = (h.obj S').sourceChoice := by rfl
 
 /-- The inversion proof in the selected inverse-image pushforward choice is the canonical
 source-level proof; endpoint choices do not alter it. -/
@@ -107,7 +101,7 @@ theorem PseudofunctorChoice.pushforwardChoice.inverts
     (F : S.toFiberedCategoryOver ⟶ S'.toFiberedCategoryOver) :
     (h.pushforwardChoice S S').inverts F =
       (FiberedCategoryOver.Pushforward.MapInversionChoice.canonical u
-        S.toFiberedCategoryOver S'.toFiberedCategoryOver).inverts F := sorry
+        S.toFiberedCategoryOver S'.toFiberedCategoryOver).inverts F := by rfl
 
 /-- The Hom functor selected by a global inverse-image choice. -/
 @[stacks 04WS "chosen inverse-image Hom functor"]
@@ -142,7 +136,7 @@ theorem obj
     (F : S ⟶ S') :
     (h.mapFunctor S S').obj F =
       (mapHom (h.obj S) (h.obj S') (h.pushforwardChoice S S')
-        (h.quasiInverse S S')).obj F := sorry
+        (h.quasiInverse S S')).obj F := by rfl
 
 /-- The morphism action of the selected Hom functor is the direct inverse-image action on the
 supplied stack `2`-cell. -/
@@ -159,7 +153,7 @@ theorem map
     {F G : S ⟶ S'} (eta : F ⟶ G) :
     (h.mapFunctor S S').map eta =
       (mapHom (h.obj S) (h.obj S') (h.pushforwardChoice S S')
-        (h.quasiInverse S S')).map eta := sorry
+        (h.quasiInverse S S')).map eta := by rfl
 
 end PseudofunctorChoice.mapFunctor
 
@@ -195,7 +189,7 @@ theorem obj
     (S : StackOver.{uC, vC,
       max w₀ (max uC (max uD (max vC vD))),
       max w₁ (max w₀ (max uC (max uD (max vC vD))))} J) :
-    h.prelax.obj S = (h.obj S).target := sorry
+    h.prelax.obj S = (h.obj S).target := by rfl
 
 /-- The selected prelax functor uses the chosen Hom functor on each `1`-cell. -/
 @[simp, stacks 04WS "chosen inverse-image prelax morphism computation"]
@@ -209,7 +203,7 @@ theorem map
       max w₀ (max uC (max uD (max vC vD))),
       max w₁ (max w₀ (max uC (max uD (max vC vD))))} J}
     (F : S ⟶ S') :
-    h.prelax.map F = (h.mapFunctor S S').obj F := sorry
+    h.prelax.map F = (h.mapFunctor S S').obj F := by rfl
 
 /-- The selected prelax functor uses the morphism action of the chosen Hom functor on
 `2`-cells. -/
@@ -224,7 +218,7 @@ theorem map₂
       max w₀ (max uC (max uD (max vC vD))),
       max w₁ (max w₀ (max uC (max uD (max vC vD))))} J}
     {F G : S ⟶ S'} (eta : F ⟶ G) :
-    h.prelax.map₂ eta = (h.mapFunctor S S').map eta := sorry
+    h.prelax.map₂ eta = (h.mapFunctor S S').map eta := by rfl
 
 /-- The Hom functor exposed by the selected prelax core is the chosen inverse-image Hom
 functor. -/
@@ -238,7 +232,7 @@ theorem mapFunctor
     (S S' : StackOver.{uC, vC,
       max w₀ (max uC (max uD (max vC vD))),
       max w₁ (max w₀ (max uC (max uD (max vC vD))))} J) :
-    h.prelax.mapFunctor S S' = h.mapFunctor S S' := sorry
+    h.prelax.mapFunctor S S' = h.mapFunctor S S' := by rfl
 
 end PseudofunctorChoice.prelax
 

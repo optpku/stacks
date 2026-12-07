@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.Sites.Sheaf
+public import Mathlib.Algebra.Category.Grp.Ulift
+public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Combinatorics.Quiver.ReflQuiver
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.CategoryTheory.Comma.Over.Map
@@ -25,7 +21,7 @@ ReasLib leaf.  Coherence and descent proofs are intentionally deferred.
 
 open Opposite
 
-universe u v w
+universe u v w uI uR
 
 namespace CategoryTheory.GrothendieckTopology
 
@@ -431,6 +427,124 @@ instance functorIsEquivalence : Functor.IsEquivalence (functor J) :=
   Equivalence.isEquivalence_functor (sheafEquivalence J)
 
 end FromSheaf
+end AbsoluteGlueing
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Sheafness for a family over `U` is equivalent to sheafness for its canonical family
+of slice arrows to the terminal object. This comparison does not select representatives. -/
+theorem _root_.CategoryTheory.Presieve.isSheafFor_overForget_ofArrows_iff
+    (P : Cᵒᵖ ⥤ Type w) {U : C} {ι : Type*} {V : ι → C} (f : ∀ i, V i ⟶ U) :
+    Presieve.IsSheafFor ((Over.forget U).op ⋙ P)
+        (Presieve.ofArrows (fun i ↦ Over.mk (f i))
+          (fun i ↦ (Over.homMk (f i) : Over.mk (f i) ⟶ Over.mk (𝟙 U)))) ↔
+      Presieve.IsSheafFor P (Presieve.ofArrows V f) := by
+  let e : Subtype (Presieve.Arrows.Compatible ((Over.forget U).op ⋙ P)
+      (fun i ↦ (Over.homMk (f i) : Over.mk (f i) ⟶ Over.mk (𝟙 U)))) ≃
+      Subtype (Presieve.Arrows.Compatible P f) :=
+    { toFun t := ⟨t.1, by
+        intro i j Z a b h
+        exact t.2 i j (Over.mk (a ≫ f i))
+          (Over.homMk a) (Over.homMk b (by simpa using h.symm))
+          (by ext; exact h)⟩
+      invFun t := ⟨t.1, by
+        intro i j Z a b h
+        exact t.2 i j Z.left a.left b.left (congrArg Over.Hom.left h)⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  simp only [Presieve.isSheafFor_ofArrows_iff_bijective_toCompabible,
+    ← e.bijective.of_comp_iff']
+  rfl
+
+/-- A sheaf on the slice obtained by forgetting to the base is a sheaf for every covering
+sieve on that slice's base object. -/
+theorem _root_.CategoryTheory.Presieve.isSheafFor_of_isSheaf_over
+    (P : Cᵒᵖ ⥤ Type w) {U : C}
+    (hP : Presieve.IsSheaf (J.over U) ((Over.forget U).op ⋙ P))
+    (R : Sieve U) (hR : R ∈ J U) : Presieve.IsSheafFor P R.arrows := by
+  obtain ⟨ι, V, f, rfl⟩ := R.exists_eq_ofArrows
+  rw [← Presieve.isSheafFor_iff_generate]
+  apply (Presieve.isSheafFor_overForget_ofArrows_iff P f).1
+  apply hP.isSheafFor
+  rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
+  convert hR using 1 <;> rfl
+
+namespace AbsoluteGlueing
+
+/-- A diagram of additive local sections, with all charts retained as indices.
+An edge from `i` to `j` lies over a base arrow and gives restriction from `j` to `i`.
+No chart, covering family, or representative is selected by this datum. -/
+structure AddCommDiagram (C : Type u) [Category.{v} C] where
+  Index : Type uI
+  base : Index → C
+  value : Index → AddCommGrpCat.{w}
+  Edge (i j : Index) : Type uR
+  arrow {i j : Index} : Edge i j → (base i ⟶ base j)
+  map {i j : Index} : Edge i j → (value j ⟶ value i)
+
+namespace AddCommDiagram
+
+variable (F : AddCommDiagram.{u, v, w, uI, uR} C)
+
+/-- Compatible families over every chart mapping to `U`. The additive subgroup gives
+zero, addition, and negation componentwise, including when `U` itself has no chart. -/
+def sections (U : C) : AddSubgroup (∀ i : F.Index, (F.base i ⟶ U) → F.value i) where
+  carrier := {s | ∀ {i j} (e : F.Edge i j) (f : F.base j ⟶ U),
+    F.map e (s j f) = s i (F.arrow e ≫ f)}
+  zero_mem' := by intros; simp
+  add_mem' := by
+    intro a b ha hb i j e f
+    change F.map e (a j f + b j f) = a i (F.arrow e ≫ f) + b i (F.arrow e ≫ f)
+    rw [map_add, ha e f, hb e f]
+  neg_mem' := by
+    intro a ha i j e f
+    change F.map e (-a j f) = -a i (F.arrow e ≫ f)
+    rw [map_neg, ha e f]
+
+/-- Restriction is precomposition of the chart's base arrow. -/
+def restrict {U V : C} (f : V ⟶ U) : F.sections U →+ F.sections V where
+  toFun s := ⟨fun i g ↦ s.1 i (g ≫ f), by
+    intro i j e g
+    simpa only [Category.assoc] using s.2 e (g ≫ f)⟩
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+/-- The explicit presheaf reconstructed from all charts. Its carrier is the compatible-family
+subgroup; its restriction maps are precomposition. In particular this construction makes
+sense before any local inhabitedness or sheaf condition is proved. -/
+def presheaf : Cᵒᵖ ⥤ AddCommGrpCat.{max uI v w} where
+  obj U := AddCommGrpCat.of (F.sections U.unop)
+  map f := AddCommGrpCat.ofHom (F.restrict f.unop)
+  map_id U := by
+    ext s i f
+    exact congrArg (s.1 i) (Category.comp_id f)
+  map_comp f g := by
+    ext s i h
+    exact congrArg (s.1 i) (Category.assoc h g.unop f.unop).symm
+
+/-- Evaluation at a specified chart, with no selection of local objects. -/
+def evaluate (U : C) (i : F.Index) (f : F.base i ⟶ U) :
+    F.sections U →+ F.value i where
+  toFun s := s.1 i f
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+@[simp]
+theorem restrict_apply {U V : C} (f : V ⟶ U) (s : F.sections U)
+    (i : F.Index) (g : F.base i ⟶ V) :
+    (F.restrict f s).1 i g = s.1 i (g ≫ f) := rfl
+
+@[simp]
+theorem evaluate_apply (U : C) (i : F.Index) (f : F.base i ⟶ U)
+    (s : F.sections U) : F.evaluate U i f s = s.1 i f := rfl
+
+/-- Two glued sections are equal precisely when they agree on all chart components. -/
+@[ext]
+theorem section_ext {U : C} {s t : F.sections U}
+    (h : ∀ i f, s.1 i f = t.1 i f) : s = t :=
+  Subtype.ext (funext fun i ↦ funext (h i))
+
+end AddCommDiagram
 end AbsoluteGlueing
 
 end CategoryTheory.GrothendieckTopology

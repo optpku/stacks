@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.Set.Card
@@ -46,15 +40,16 @@ theorem branchNumberAt_eq_fiberCard
       (Set.univ : Set (X.normalizationTo.pointsOver x)).encard := sorry
 
 /-- The geometric branch number at a scheme point is the sum, over its
-normalization fiber, of the separable degrees of the residue fields over the
-residue field at that point. -/
+normalization fiber, of the extended cardinalities of the embedding types of
+the residue fields over the residue field at that point. Infinite embedding
+types contribute `⊤`. -/
 @[stacks 0C1S]
 theorem geometricBranchNumberAt_eq_tsumSepDegree
     (x : X) (Ash : Type v) [CommRing Ash] [Algebra (X.presheaf.stalk x) Ash]
     [IsStrictHenselizationOf (X.presheaf.stalk x) Ash] :
     X.geometricBranchNumberAt x Ash =
       ∑' xnu : X.normalizationTo.pointsOver x,
-        (Field.finSepDegree (X.residueField x)
-          ((X.normalization).residueField xnu) : ℕ∞) := sorry
+        (Set.univ : Set (Field.Emb (X.residueField x)
+          ((X.normalization).residueField xnu))).encard := sorry
 
 end AlgebraicGeometry.Scheme.Normalization

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.PullbackComparison
@@ -78,7 +72,7 @@ private theorem graph_presheaf_of_diagonal {S : Scheme.{u}} {X Y T : AlgebraicSp
     {P : MorphismProperty (Over S)}
     (h : P.presheaf (pullback.diagonal (C := (Over S)ᵒᵖ ⥤ Type u) y)) :
     P.presheaf (pullback.graph x y g hg) := by
-  let sq := ReasLibPullback.isPullback x y
+  let sq := AlgebraicGeometry.AlgebraicSpace.isPullback x y
   let e : (pullback x y).functorOfPoints ≅
       pullback (C := (Over S)ᵒᵖ ⥤ Type u) x y :=
     { hom := sq.isoPullback.inv

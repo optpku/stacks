@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.ProjectiveLineFamily.AssociatedCycle
@@ -17,7 +11,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.ProjectiveLineFamily.Module
 
 This file defines the associated cycles of the restrictions of a coherent module to the
 zero and infinity sections of `X ×ₛ ℙ¹ₛ` and states their rational equivalence under support
-dimension and embedded-point hypotheses.
+dimension and associated-point hypotheses.
 -/
 
 @[expose] public section
@@ -89,9 +83,27 @@ theorem infinityAssociatedCycle_toAlgebraicCycle
           (infinitySection X) F inferInstance)
         (X.hom.relativeDimensionFunction delta) k := sorry
 
-/-- For a coherent module on `X ×ₛ ℙ¹ₛ` satisfying the support-dimension bounds and the
-embedded-associated-point condition at the endpoints, the degree-`k` associated cycles of
-its zero and infinity restrictions are rationally equivalent on `X`. -/
+/-- Corrected version of Stacks, Tag 02S6 (Lemma 42.21.3): for a coherent module on
+`X ×ₛ ℙ¹ₛ`, the degree-`k` associated cycles of its zero and infinity restrictions are
+rationally equivalent under the support-dimension bounds and the condition on **all**
+associated points at the endpoints.
+
+The base, dimension function, coherence and three support-dimension bounds are those of
+the printed statement. Its condition (3) only quantifies over embedded associated points;
+`h_associated` deliberately also includes the generic points of support components.
+Equivalently, we retain the printed embedded-point condition and additionally require
+each nonembedded associated point lying in an endpoint to have dimension strictly less
+than `k`. The endpoint bounds already exclude components of dimension greater than `k`
+contained in an endpoint; the additional condition excludes those of dimension `k`.
+
+This correction is necessary: take `S = X = Spec K`, `delta = 0`, `k = 0` and the
+structure sheaf of the zero endpoint, extended by zero to `ℙ¹_K`. Its support has dimension
+zero and no embedded associated points, so it satisfies the printed assumptions, but its
+endpoint cycles are `[Spec K]` and `0`, which are not rationally equivalent on `Spec K`.
+Its unique associated point violates `h_associated`. Thus replacing `associatedPoints`
+by `embeddedAssociatedPoints` would give a false statement. In the printed proof, the
+inference that the stalk support has dimension one at an endpoint point of dimension `k`
+also fails in this example (tex/chow.tex, lines 3517–3519). -/
 theorem fiberCycles_rationallyEquivalent
     {S : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (X : Over S) [LocallyOfFiniteType X.hom]
@@ -106,7 +118,7 @@ theorem fiberCycles_rationallyEquivalent
     (h_infinity_dimension :
       X.hom.closedSubschemeDeltaDimension delta
         (Scheme.Modules.schemeTheoreticSupport (infinityRestriction X F)) ≤ (k : EInt))
-    (h_embedded : ∀ ξ : space X, ξ ∈ F.embeddedAssociatedPoints →
+    (h_associated : ∀ ξ : space X, ξ ∈ F.associatedPoints →
       ξ ∉ (pullback.snd X.hom (ProjectiveSpace.toBase 1 S)).base ⁻¹'
             (ProjectiveLine.Relative.zeroDivisor S).support ∪
           (pullback.snd X.hom (ProjectiveSpace.toBase 1 S)).base ⁻¹'

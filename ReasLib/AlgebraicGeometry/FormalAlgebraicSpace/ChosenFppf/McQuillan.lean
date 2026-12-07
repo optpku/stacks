@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.AlgebraicGeometry.Scheme
+public import ReasLib.AlgebraicGeometry.Scheme.GlobalSections.LimitSurjectivity
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.ChosenFppf.Affine
 
 /-!
@@ -32,11 +26,16 @@ schemes are surjective: every global section of a stage extends to a
 compatible family. -/
 def IsSurjectiveLimitGlobalSections {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     {Λ : Type (max u v)} [Preorder Λ] (D : Λ ⥤ 𝒮.bigAffineSite S) : Prop :=
-  ∀ (i : Λ) (x : Γ((𝒮.bigAffineToScheme S).obj (D.obj i), ⊤)),
-    ∃ s : (j : Λ) → Γ((𝒮.bigAffineToScheme S).obj (D.obj j), ⊤),
-      (∀ {j k : Λ} (f : j ⟶ k),
-          ((𝒮.bigAffineToScheme S).map (D.map f)).appTop (s k) = s j) ∧
-        s i = x
+  Scheme.GlobalSections.IsSurjectiveLimit (D ⋙ 𝒮.bigAffineToScheme S)
+
+/-- The chosen affine diagram specializes the common scheme-diagram predicate
+by the site's given functor to schemes. -/
+theorem isSurjectiveLimitGlobalSections_iff_scheme {𝒮 : ChosenBigFppfSite.{u, v}}
+    {S : 𝒮.carrier} {Λ : Type (max u v)} [Preorder Λ]
+    (D : Λ ⥤ 𝒮.bigAffineSite S) :
+    IsSurjectiveLimitGlobalSections D ↔
+      Scheme.GlobalSections.IsSurjectiveLimit (D ⋙ 𝒮.bigAffineToScheme S) :=
+  Iff.rfl
 
 /-- Unfold surjectivity of inverse-limit projections on global sections as
 existence of compatible families of sections. -/
@@ -48,7 +47,7 @@ theorem isSurjectiveLimitGlobalSections_iff {𝒮 : ChosenBigFppfSite.{u, v}}
         ∃ s : (j : Λ) → Γ((𝒮.bigAffineToScheme S).obj (D.obj j), ⊤),
           (∀ {j k : Λ} (f : j ⟶ k),
               ((𝒮.bigAffineToScheme S).map (D.map f)).appTop (s k) = s j) ∧
-            s i = x := sorry
+            s i = x := Iff.rfl
 
 /-- An affine formal algebraic space is McQuillan when some directed affine
 thickening presentation has surjective inverse-limit projections on global

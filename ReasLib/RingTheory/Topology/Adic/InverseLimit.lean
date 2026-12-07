@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.GradedMulAction
@@ -47,17 +41,26 @@ def limitFiltration (F : SequentialInverseSystem (ModuleCat.{v} A)) (n : ℕ) :
 /-- Degree zero of the limit filtration is the whole inverse limit. -/
 @[simp]
 theorem limitFiltration_zero (F : SequentialInverseSystem (ModuleCat.{v} A)) :
-    F.limitFiltration 0 = ⊤ := sorry
+    F.limitFiltration 0 = ⊤ := rfl
 
 /-- The successor degree of the limit filtration is the corresponding projection kernel. -/
 @[simp]
 theorem limitFiltration_succ (F : SequentialInverseSystem (ModuleCat.{v} A)) (n : ℕ) :
-    F.limitFiltration (n + 1) = Functor.limitKernel F (Opposite.op n) := sorry
+    F.limitFiltration (n + 1) = Functor.limitKernel F (Opposite.op n) := rfl
 
 /-- The limit filtration is decreasing. -/
 theorem limitFiltration_succ_le
     (F : SequentialInverseSystem (ModuleCat.{v} A)) (n : ℕ) :
-    F.limitFiltration (n + 1) ≤ F.limitFiltration n := sorry
+    F.limitFiltration (n + 1) ≤ F.limitFiltration n := by
+  cases n with
+  | zero => exact le_top
+  | succ n =>
+    intro x hx
+    change (limit.π F (Opposite.op n)).hom x = 0
+    change (limit.π F (Opposite.op (n + 1))).hom x = 0 at hx
+    have hw := congrArg (fun f => f.hom x)
+      (limit.w F (CategoryTheory.homOfLE (Nat.le_succ n)).op)
+    simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, hx, map_zero] using hw.symm
 
 /-- An ideal is compatible with the limit filtration when multiplication raises filtration
 degree by one. -/
@@ -81,7 +84,7 @@ def idealFiltration
 theorem idealFiltration_N
     (F : SequentialInverseSystem (ModuleCat.{v} A)) (I : Ideal A)
     (hI : F.IsIdealCompatible I) (n : ℕ) :
-    (F.idealFiltration I hI).N n = F.limitFiltration n := sorry
+    (F.idealFiltration I hI).N n = F.limitFiltration n := rfl
 
 /-- Every transition presents stage `n` as the quotient of stage `n + 1` by
 `I ^ (n + 1)`. -/
@@ -100,16 +103,48 @@ variable {F : SequentialInverseSystem (ModuleCat.{v} A)} {I : Ideal A}
 /-- The kernel clause of a successive ideal-power quotient system. -/
 theorem kernel (h : F.IsSuccessiveQuotient I) (n : ℕ) :
     LinearMap.ker (F.transitionMap (Nat.le_succ n)).hom =
-      I ^ (n + 1) • (⊤ : Submodule A (F.obj (Opposite.op (n + 1)))) := sorry
+      I ^ (n + 1) • (⊤ : Submodule A (F.obj (Opposite.op (n + 1)))) :=
+  (h n).1
 
 /-- The surjectivity clause of a successive ideal-power quotient system. -/
 theorem surjective (h : F.IsSuccessiveQuotient I) (n : ℕ) :
     Function.Surjective
-      (F.transitionMap (Nat.le_succ n)).hom := sorry
+      (F.transitionMap (Nat.le_succ n)).hom :=
+  (h n).2
 
 /-- Successive ideal-power quotients make the limit filtration ideal-compatible. -/
 theorem isIdealCompatible (h : F.IsSuccessiveQuotient I) :
-    F.IsIdealCompatible I := sorry
+    F.IsIdealCompatible I := by
+  have hz (n : ℕ) : I ^ (n + 1) •
+      (⊤ : Submodule A (F.obj (Opposite.op n))) ≤ ⊥ := by
+    rw [Submodule.smul_le]
+    intro a ha y _
+    obtain ⟨z, rfl⟩ := h.surjective n y
+    change a • (F.transitionMap (Nat.le_succ n)).hom z = 0
+    rw [← map_smul]
+    change a • z ∈ LinearMap.ker (F.transitionMap (Nat.le_succ n)).hom
+    rw [h.kernel n]
+    exact Submodule.smul_mem_smul ha Submodule.mem_top
+  intro n
+  rw [Submodule.smul_le]
+  intro a ha x hx
+  change (limit.π F (Opposite.op n)).hom (a • x) = 0
+  rw [map_smul]
+  cases n with
+  | zero =>
+    exact hz 0 (Submodule.smul_mem_smul (by simpa using ha) Submodule.mem_top)
+  | succ n =>
+    have hp : (limit.π F (Opposite.op (n + 1))).hom x ∈
+        LinearMap.ker (F.transitionMap (Nat.le_succ n)).hom := by
+      change (F.transitionMap (Nat.le_succ n)).hom
+        ((limit.π F (Opposite.op (n + 1))).hom x) = 0
+      have hw := congrArg (fun f => f.hom x)
+        (limit.w F (CategoryTheory.homOfLE (Nat.le_succ n)).op)
+      exact hw.trans hx
+    rw [h.kernel n] at hp
+    apply hz (n + 1)
+    rw [pow_succ', Submodule.mul_smul]
+    exact Submodule.smul_mem_smul ha hp
 
 end IsSuccessiveQuotient
 
@@ -119,7 +154,26 @@ theorem limitNhds_zero_hasBasis_limitFiltration
     (F : SequentialInverseSystem (ModuleCat.{v} A)) :
     (Functor.limitNhds F 0).HasBasis
       (fun _ : ℕ ↦ True)
-      (fun n ↦ (F.limitFiltration (n + 1) : Set (limit F : ModuleCat.{v} A))) := sorry
+      (fun n ↦ (F.limitFiltration (n + 1) : Set (limit F : ModuleCat.{v} A))) := by
+  have hd (j : ℕᵒᵖ) : @nhds (F.obj j) ⊥ 0 = pure 0 := by
+    letI : TopologicalSpace (F.obj j) := ⊥
+    letI : DiscreteTopology (F.obj j) := ⟨rfl⟩
+    exact congrFun (nhds_discrete _) 0
+  have hm : Antitone F.limitFiltration :=
+    antitone_nat_of_succ_le F.limitFiltration_succ_le
+  simp only [Functor.limitNhds, nhds_iInf, nhds_induced,
+    map_zero, hd, Filter.comap_pure]
+  change (⨅ j : ℕᵒᵖ, Filter.principal (F.limitKernel j : Set (limit F : ModuleCat A))).HasBasis
+    (fun _ : ℕ ↦ True) (fun n ↦ (F.limitFiltration (n + 1) : Set (limit F : ModuleCat A)))
+  have hb := Filter.hasBasis_iInf_principal
+    (s := fun j : ℕᵒᵖ ↦ (F.limitKernel j : Set (limit F : ModuleCat A)))
+    (show Directed (· ≥ ·) (fun j : ℕᵒᵖ ↦
+        (F.limitKernel j : Set (limit F : ModuleCat A))) from by
+      intro i j
+      refine ⟨Opposite.op (max i.unop j.unop), ?_, ?_⟩
+      · exact hm (Nat.succ_le_succ (le_max_left i.unop j.unop))
+      · exact hm (Nat.succ_le_succ (le_max_right i.unop j.unop)))
+  exact hb.comp_equiv (Opposite.equivToOpposite : ℕ ≃ ℕᵒᵖ)
 
 /-- A sequential inverse system has adic projection kernels from stage one when the kernel at
 every positive stage `c` is `I ^ c` applied to the whole limit.  The name records that this is a
@@ -138,13 +192,52 @@ variable {F : SequentialInverseSystem (ModuleCat.{v} A)} {I : Ideal A}
 /-- The projection-kernel computation supplied by an adic inverse limit. -/
 theorem limitKernel (h : F.HasAdicKernels I) (c : ℕ) (hc : 1 ≤ c) :
     Functor.limitKernel F (Opposite.op c) =
-      I ^ c • (⊤ : Submodule A (limit F : ModuleCat.{v} A)) := sorry
+      I ^ c • (⊤ : Submodule A (limit F : ModuleCat.{v} A)) :=
+  h c hc
 
 /-- Ideal-power projection kernels identify the limit topology with the adic topology. -/
 @[stacks 0EHA "adic topology from ideal-power projection kernels"]
 theorem limitTopology_eq_adic (h : F.HasAdicKernels I) :
     Functor.limitTopology F =
-      Ideal.adicModuleTopology I (limit F : ModuleCat.{v} A) := sorry
+      Ideal.adicModuleTopology I (limit F : ModuleCat.{v} A) := by
+  letI : TopologicalSpace A := I.adicTopology
+  apply IsTopologicalAddGroup.ext
+  · exact topologicalAddGroup_iInf fun j => by
+      letI : TopologicalSpace (F.obj j) := ⊥
+      letI : DiscreteTopology (F.obj j) := ⟨rfl⟩
+      exact topologicalAddGroup_induced (F.limitProjectionLinearMap j).toAddMonoidHom
+  · exact (I.ringFilterBasis.moduleFilterBasis
+      (I.adic_module_basis (limit F : ModuleCat A))).toAddGroupFilterBasis.isTopologicalAddGroup
+  · have hb : (@nhds (limit F : ModuleCat A)
+        (I.adicModuleTopology (limit F : ModuleCat A)) 0).HasBasis
+        (fun _ : ℕ ↦ True)
+        (fun n ↦ (I ^ n • (⊤ : Submodule A (limit F : ModuleCat A)) : Set _)) := by
+      constructor
+      intro U
+      rw [(I.ringFilterBasis.moduleFilterBasis
+        (I.adic_module_basis (limit F : ModuleCat A))).toAddGroupFilterBasis.nhds_zero_hasBasis.mem_iff]
+      constructor
+      · rintro ⟨V, ⟨n, rfl⟩, hV⟩
+        exact ⟨n, trivial, hV⟩
+      · rintro ⟨n, _, hU⟩
+        exact ⟨_, ⟨n, rfl⟩, hU⟩
+    apply Filter.ext
+    intro U
+    rw [F.limitNhds_zero_hasBasis_limitFiltration.mem_iff, hb.mem_iff]
+    constructor
+    · rintro ⟨n, _, hn⟩
+      refine ⟨n + 1, trivial, ?_⟩
+      have hc : I ^ (n + 1) • (⊤ : Submodule A (limit F : ModuleCat A)) ≤
+          F.limitFiltration (n + 1) := by
+        rw [← h.limitKernel (n + 1) (Nat.succ_le_succ (Nat.zero_le n))]
+        exact F.limitFiltration_succ_le (n + 1)
+      exact fun x hx => hn (hc hx)
+    · rintro ⟨n, _, hn⟩
+      refine ⟨n + 1, trivial, ?_⟩
+      change (F.limitKernel (Opposite.op (n + 1)) : Set _) ⊆ U
+      rw [h.limitKernel (n + 1) (Nat.succ_le_succ (Nat.zero_le n))]
+      exact fun x hx => hn
+        ((Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.le_succ n))) hx)
 
 end HasAdicKernels
 
@@ -171,6 +264,8 @@ theorem limitTopology_eq_adic_of_surjective
       (F.idealFiltration I hI).associatedGraded)
     (hf : Function.Surjective f) :
     Functor.limitTopology F =
-      Ideal.adicModuleTopology I (limit F : ModuleCat.{v} A) := sorry
+      Ideal.adicModuleTopology I (limit F : ModuleCat.{v} A) := by
+  letI := isNoetherian_of_surjective f (LinearMap.range_eq_top.mpr hf)
+  exact F.limitTopology_eq_adic_of_isNoetherian I hI
 
 end CategoryTheory.SequentialInverseSystem

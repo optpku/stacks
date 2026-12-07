@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.Int.ConditionallyCompleteOrder
@@ -45,12 +39,17 @@ theorem hasDimensionLE_iff (I : Ideal A) (d : ℤ) :
         ∀ (RΓ : DerivedCategory (ModuleCat A) ⥤
             DerivedCategory.IdealPowerTorsion I)
           (hRΓ : DerivedCategory.IdealPowerTorsion.inclusion I ⊣ RΓ),
-          (RΓ.obj (ModuleCat.single0 (ModuleCat.of A A))).obj.IsLE d := sorry
+          (RΓ.obj (ModuleCat.single0 (ModuleCat.of A A))).obj.IsLE d := by
+  rfl
 
 /-- Increasing an integer bound preserves the local-cohomological dimension bound. -/
 theorem HasDimensionLE.mono {I : Ideal A} {d e : ℤ} (h : HasDimensionLE I d)
     (hde : d ≤ e) :
-    HasDimensionLE I e := sorry
+    HasDimensionLE I e := by
+  refine ⟨h.1.trans hde, ?_⟩
+  intro RΓ hRΓ
+  letI : (RΓ.obj (ModuleCat.single0 (ModuleCat.of A A))).obj.IsLE d := h.2 RΓ hRΓ
+  exact DerivedCategory.TStructure.t.isLE_of_le _ d e hde
 
 /-- A finitely generated ideal has some integer local-cohomological dimension bound. -/
 theorem exists_hasDimensionLE (I : Ideal A) (hI : I.FG) :
@@ -63,12 +62,36 @@ noncomputable def dimension (I : Ideal A) (hI : I.FG) : ℤ :=
 
 /-- The local-cohomological dimension is itself an admissible bound. -/
 theorem dimension_spec (I : Ideal A) (hI : I.FG) :
-    HasDimensionLE I (dimension I hI) := sorry
+    HasDimensionLE I (dimension I hI) := by
+  let S : Set ℤ := {d : ℤ | HasDimensionLE I d}
+  have hS : S.Nonempty := by
+    obtain ⟨d, hd⟩ := exists_hasDimensionLE I hI
+    exact ⟨d, hd⟩
+  have hS_bdd : BddBelow S := by
+    refine ⟨-1, ?_⟩
+    intro d hd
+    exact hd.1
+  have hmem : sInf S ∈ S := Int.csInf_mem hS hS_bdd
+  exact hmem
 
 /-- An integer bounds local cohomology exactly when it is at least the
 local-cohomological dimension. -/
 theorem dimension_le_iff (I : Ideal A) (hI : I.FG) (d : ℤ) :
-    dimension I hI ≤ d ↔ HasDimensionLE I d := sorry
+    dimension I hI ≤ d ↔ HasDimensionLE I d := by
+  let S : Set ℤ := {d : ℤ | HasDimensionLE I d}
+  have hS : S.Nonempty := by
+    obtain ⟨d, hd⟩ := exists_hasDimensionLE I hI
+    exact ⟨d, hd⟩
+  have hS_bdd : BddBelow S := by
+    refine ⟨-1, ?_⟩
+    intro d hd
+    exact hd.1
+  change sInf S ≤ d ↔ HasDimensionLE I d
+  constructor
+  · intro hle
+    exact HasDimensionLE.mono (dimension_spec I hI) hle
+  · intro hd
+    exact csInf_le hS_bdd hd
 
 /-- The local-cohomological dimension of the sum of two finitely generated ideals
 is at most the maximum of `-1` and the sum of their local-cohomological dimensions.
@@ -110,27 +133,55 @@ theorem HasDimensionLE.map_iff_of_faithfullyFlat (f : A →+* B) {I : Ideal A}
 /-- Extending a finitely generated ideal along a ring homomorphism cannot increase its
 local-cohomological dimension. -/
 theorem dimension_map_le (f : A →+* B) (I : Ideal A) (hI : I.FG) :
-    dimension (I.map f) (hI.map f) ≤ dimension I hI := sorry
+    dimension (I.map f) (hI.map f) ≤ dimension I hI := by
+  apply (dimension_le_iff (I.map f) (hI.map f) (dimension I hI)).2
+  exact HasDimensionLE.map f hI (dimension_spec I hI)
 
 /-- Faithfully flat extension preserves the local-cohomological dimension of a finitely
 generated ideal. -/
 theorem dimension_map_eq_of_faithfullyFlat (f : A →+* B) (I : Ideal A)
     (hI : I.FG) (hf : f.FaithfullyFlat) :
-    dimension (I.map f) (hI.map f) = dimension I hI := sorry
+    dimension (I.map f) (hI.map f) = dimension I hI := by
+  apply le_antisymm (dimension_map_le f I hI)
+  apply (dimension_le_iff I hI (dimension (I.map f) (hI.map f))).2
+  exact (HasDimensionLE.map_iff_of_faithfullyFlat f hI hf
+    (dimension (I.map f) (hI.map f))).1
+    (dimension_spec (I.map f) (hI.map f))
 
-/-- The local-cohomological dimension of a finitely generated ideal is at most the
-cardinality of any chosen finite generating family. -/
-theorem dimension_le_generatorCount {A : Type u} [CommRing A]
-    (I : Ideal A) (hI : I.FG) (G : I.FiniteGeneratingFamily) :
-    dimension I hI ≤ (G.count : ℤ) := sorry
-
-/-- If `r` elements define the same zero locus as a finitely generated ideal, then its
-local-cohomological dimension is at most `r`. -/
-theorem dimension_le_of_zeroLocus_eq {A : Type u} [CommRing A]
-    (I : Ideal A) (hI : I.FG) {r : ℕ} (f : Fin r → A)
+open scoped AlgebraicGeometry in
+set_option backward.isDefEq.respectTransparency false in
+/-- A finite family with the same zero locus as `I` gives an affine cover of its
+complement, without requiring a chosen generating family or finite generation of `I`. -/
+theorem complement_hasCard_of_zeroLocus_eq {A : Type u} [CommRing A]
+    (I : Ideal A) {r : ℕ} (f : Fin r → A)
     (hV : PrimeSpectrum.zeroLocus (Ideal.span (Set.range f) : Set A) =
       PrimeSpectrum.zeroLocus (I : Set A)) :
-    dimension I hI ≤ (r : ℤ) := sorry
+    AffineOpenCover.HasCard (AlgebraicGeometry.Scheme.idealComplementOpens I).toScheme r := by
+  classical
+  let U := AlgebraicGeometry.Scheme.idealComplementOpens I
+  have hbasic (i : Fin r) : PrimeSpectrum.basicOpen (f i) ≤ U := by
+    intro p hp
+    change p ∉ PrimeSpectrum.zeroLocus (I : Set A)
+    rw [← hV, PrimeSpectrum.zeroLocus_span]
+    intro hz
+    exact hp (hz (Set.mem_range_self i))
+  refine ⟨fun i ↦ U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen (f i), ?_, ?_⟩
+  · change (⨆ i, U.ι ⁻¹ᵁ PrimeSpectrum.basicOpen (f i)) = ⊤
+    apply top_unique
+    intro p _
+    have hp : p.1 ∉ PrimeSpectrum.zeroLocus (I : Set A) := p.2
+    rw [← hV, PrimeSpectrum.zeroLocus_span] at hp
+    have hnot : ¬ ∀ i, f i ∈ p.1.asIdeal := by
+      intro h
+      apply hp
+      rintro _ ⟨i, rfl⟩
+      exact h i
+    obtain ⟨i, hi⟩ := not_forall.mp hnot
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨i, hi⟩
+  · intro i
+    apply (AlgebraicGeometry.IsAffineOpen.Spec_basicOpen (R := CommRingCat.of A)
+      (f i)).preimage_of_isOpenImmersion U.ι
+    simpa only [AlgebraicGeometry.Scheme.Opens.opensRange_ι] using hbasic i
 
 /-- If `Spec A ∖ V(I)` has an affine-open cover indexed by `Fin c`, then the
 local-cohomological dimension of `I` is at most `c`. -/
@@ -138,5 +189,23 @@ theorem dimension_le_of_complement_hasCard {A : Type u} [CommRing A]
     (I : Ideal A) (hI : I.FG) {c : ℕ}
     (hcover : AffineOpenCover.HasCard (AlgebraicGeometry.Scheme.idealComplementOpens I).toScheme c) :
     dimension I hI ≤ (c : ℤ) := sorry
+
+/-- If `r` elements define the same zero locus as a finitely generated ideal, then its
+local-cohomological dimension is at most `r`. -/
+theorem dimension_le_of_zeroLocus_eq {A : Type u} [CommRing A]
+    (I : Ideal A) (hI : I.FG) {r : ℕ} (f : Fin r → A)
+    (hV : PrimeSpectrum.zeroLocus (Ideal.span (Set.range f) : Set A) =
+      PrimeSpectrum.zeroLocus (I : Set A)) :
+    dimension I hI ≤ (r : ℤ) := by
+  exact dimension_le_of_complement_hasCard I hI
+    (complement_hasCard_of_zeroLocus_eq I f hV)
+
+/-- The local-cohomological dimension of a finitely generated ideal is at most the
+cardinality of any chosen finite generating family. -/
+theorem dimension_le_generatorCount {A : Type u} [CommRing A]
+    (I : Ideal A) (hI : I.FG) (G : I.FiniteGeneratingFamily) :
+    dimension I hI ≤ (G.count : ℤ) := by
+  apply dimension_le_of_zeroLocus_eq I hI G.generator
+  rw [G.span_eq]
 
 end Ideal.LocalCohomology

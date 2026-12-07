@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Map.AffineOpenBaseChange
@@ -76,7 +70,24 @@ theorem sectionRestrict_comp
             ((((𝒜 (Int.ofNat d)).val.map (homOfLE (h.trans h')).op).hom)
               ((sectionGradingIsoU'' d).symm x)) =
           (sectionRestrictU''U.gradedAddHom d) x) :
-    sectionRestrictU''U = sectionRestrictU'U.comp sectionRestrictU''U' := sorry
+    sectionRestrictU''U = sectionRestrictU'U.comp sectionRestrictU''U' := by
+  classical
+  have hgraded (d : ℕ) (x : sectionGradingU'' d) :
+      sectionRestrictU''U.gradedAddHom d x =
+        sectionRestrictU'U.gradedAddHom d (sectionRestrictU''U'.gradedAddHom d x) := by
+    rw [← sectionRestrictU''U_spec, ← sectionRestrictU''U'_spec,
+      ← sectionRestrictU'U_spec, Equiv.symm_apply_apply]
+    change sectionGradingIsoU d
+        ((𝒜 (Int.ofNat d)).val.map ((homOfLE h').op ≫ (homOfLE h).op)
+          ((sectionGradingIsoU'' d).symm x)) = _
+    rw [PresheafOfModules.map_comp_apply]
+  apply GradedRingHom.ext
+  intro x
+  rw [← DirectSum.sum_support_decompose sectionGradingU'' x]
+  simp only [map_sum]
+  apply Finset.sum_congr rfl
+  intro d hd
+  exact congrArg Subtype.val (hgraded d (DirectSum.decompose sectionGradingU'' x d))
 
 end AffineOpenSectionProj
 
@@ -118,12 +129,20 @@ theorem affineOpenSectionProj_map_comp
     (sectionProjDomainTopU''U' : projMapDomain sectionRestrictU''U' = ⊤)
     (sectionProjDomainTopU''U : projMapDomain sectionRestrictU''U = ⊤) :
     projMapOnTarget sectionRestrictU''U
-        (projMap PSectionU'' PSectionU sectionRestrictU''U).map sectionProjDomainTopU''U =
+        (projMapMap sectionRestrictU''U) sectionProjDomainTopU''U =
       projMapOnTarget sectionRestrictU'U
-          (projMap PSectionU' PSectionU sectionRestrictU'U).map sectionProjDomainTopU'U ≫
+          (projMapMap sectionRestrictU'U) sectionProjDomainTopU'U ≫
         projMapOnTarget sectionRestrictU''U'
-          (projMap PSectionU'' PSectionU' sectionRestrictU''U').map
-          sectionProjDomainTopU''U' := sorry
+          (projMapMap sectionRestrictU''U')
+          sectionProjDomainTopU''U' := by
+  have he := AffineOpenSectionProj.sectionRestrict_comp
+    sectionGradingU sectionGradingU' sectionGradingU'' 𝒜 h h'
+    sectionGradingIsoU sectionGradingIsoU' sectionGradingIsoU''
+    sectionRestrictU'U sectionRestrictU'U_spec sectionRestrictU''U' sectionRestrictU''U'_spec
+    sectionRestrictU''U sectionRestrictU''U_spec
+  subst sectionRestrictU''U
+  exact projMapOnTarget_comp sectionRestrictU''U' sectionRestrictU'U
+    sectionProjDomainTopU''U' sectionProjDomainTopU'U sectionProjDomainTopU''U
 
 /-- For three nested affine opens, the integral-twist comparison for direct restriction is the
 transported pullback composite of the comparisons for the two successive restrictions. -/
@@ -177,7 +196,6 @@ theorem affineOpenSectionProj_theta_comp
             r ≫ r' :=
         affineOpenSectionProj_map_comp
           sectionGradingU sectionGradingU' sectionGradingU''
-          PSectionU PSectionU' PSectionU''
           𝒜 hqc h h'
           sectionGradingIsoU sectionGradingIsoU' sectionGradingIsoU''
           sectionRestrictU'U sectionRestrictU'U_spec

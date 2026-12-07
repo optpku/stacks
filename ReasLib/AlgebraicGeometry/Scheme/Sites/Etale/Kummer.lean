@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Ring.Sheaf.Kummer
@@ -42,13 +36,15 @@ theorem kummerSequence_smallEtale_shortExact
     (S : Scheme.{u}) (n : ℕ) (h_pos : 0 < n)
     (h_n : IsUnit (n : Γ(S, ⊤))) :
     (CategoryTheory.Sheaf.kummerAddShortComplex
-      (smallCommStructureSheaf .etale S) n).ShortExact := sorry
+      (smallCommStructureSheaf .etale S) n).ShortExact :=
+  Scheme.kummerSmallEtaleShortExact S n h_n
 
 /-- For a positive natural number invertible on a scheme, the big-étale Kummer sequence is short exact. -/
 theorem kummerSequence_bigEtale_shortExact
     (S : Scheme.{u}) (n : ℕ) (h_pos : 0 < n)
     (h_n : IsUnit (n : Γ(S, ⊤))) :
     (CategoryTheory.Sheaf.kummerAddShortComplex
-      (bigCommStructureSheaf .etale S) n).ShortExact := sorry
+      (bigCommStructureSheaf .etale S) n).ShortExact :=
+  Scheme.kummerBigEtaleShortExact S n h_n
 
 end

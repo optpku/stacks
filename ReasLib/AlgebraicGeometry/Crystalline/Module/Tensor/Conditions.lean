@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Module.Tensor
@@ -28,7 +22,7 @@ variable {p : ℕ} [Fact (Nat.Prime p)]
 variable {h_I_quasiCoherent : I.toModule.IsQuasicoherent}
 variable (s : S ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p))))
 variable (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U)))
-variable (Ω : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+variable (Ω : CrystallineDifferentials S I γ h_compatible X x₀)
 
 /-- Every exterior power of the universal crystalline differentials is locally
 quasi-coherent. -/

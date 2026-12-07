@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
@@ -45,5 +39,61 @@ def tensorObjIso (A B : AddCommGrpCat.{w}) :
 /-- The unit of integer tensor product is the additive group of universe-lifted integers. -/
 def tensorUnitIsoInteger : 𝟙_ AddCommGrpCat.{w} ≅ AddCommGrpCat.of (ULift.{w} ℤ) :=
   Iso.refl _
+
+/-- The specified integral coefficient comparison, directed from module tensor
+ to the transported tensor of the underlying groups. -/
+def integerTensorIso (M N : ModuleCat.{w} (ULift.{w} ℤ)) :
+    integerModuleEquivalence.functor.obj (M ⊗ N) ≅
+      integerModuleEquivalence.functor.obj M ⊗ integerModuleEquivalence.functor.obj N :=
+  integerModuleEquivalence.functor.mapIso
+    (integerModuleEquivalence.unitIso.app M ⊗ᵢ integerModuleEquivalence.unitIso.app N)
+
+/-- Forward map of the specified coefficient comparison. -/
+abbrev integerTensorComparison (M N : ModuleCat.{w} (ULift.{w} ℤ)) :=
+  (integerTensorIso M N).hom
+
+/-- Normalization on pure tensors, with the transported module actions exposed. -/
+theorem integerTensorComparison_tmul (M N : ModuleCat.{w} (ULift.{w} ℤ))
+    (m : M) (n : N) :
+    (integerTensorComparison M N).hom (_root_.TensorProduct.tmul (ULift.{w} ℤ) m n) =
+      _root_.TensorProduct.tmul (ULift.{w} ℤ)
+        ((integerModuleEquivalence.unitIso.app M).hom m)
+        ((integerModuleEquivalence.unitIso.app N).hom n) := rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Naturality in both coefficient modules. -/
+theorem integerTensorComparison_naturality
+    {M M' N N' : ModuleCat.{w} (ULift.{w} ℤ)} (f : M ⟶ M') (g : N ⟶ N') :
+    integerModuleEquivalence.functor.map (f ⊗ₘ g) ≫ integerTensorComparison M' N' =
+      integerTensorComparison M N ≫
+        (integerModuleEquivalence.functor.map f ⊗ₘ integerModuleEquivalence.functor.map g) := by
+  change integerModuleEquivalence.functor.map (f ⊗ₘ g) ≫
+      integerModuleEquivalence.functor.map
+        ((integerModuleEquivalence.unitIso.app M').hom ⊗ₘ
+          (integerModuleEquivalence.unitIso.app N').hom) =
+    integerModuleEquivalence.functor.map
+        ((integerModuleEquivalence.unitIso.app M).hom ⊗ₘ
+          (integerModuleEquivalence.unitIso.app N).hom) ≫
+      integerModuleEquivalence.functor.map
+        (integerModuleEquivalence.inverse.map (integerModuleEquivalence.functor.map f) ⊗ₘ
+          integerModuleEquivalence.inverse.map (integerModuleEquivalence.functor.map g))
+  rw [← Functor.map_comp, ← Functor.map_comp,
+    tensorHom_comp_tensorHom, tensorHom_comp_tensorHom]
+  congr 1
+  exact congrArg₂ (fun a b => a ⊗ₘ b)
+    (integerModuleEquivalence.unitIso.hom.naturality f)
+    (integerModuleEquivalence.unitIso.hom.naturality g)
+
+/-- The equivalence unit fixes the comparison without any choice of an isomorphism. -/
+theorem integerTensorComparison_unit (M N : ModuleCat.{w} (ULift.{w} ℤ)) :
+    integerTensorComparison M N = integerModuleEquivalence.functor.map
+      ((integerModuleEquivalence.unitIso.app M).hom ⊗ₘ
+        (integerModuleEquivalence.unitIso.app N).hom) := rfl
+
+/-- Invertibility uses the explicit inverses of the equivalence units. -/
+theorem integerTensorComparison_isIso (M N : ModuleCat.{w} (ULift.{w} ℤ)) :
+    IsIso (integerTensorComparison M N) := by
+  unfold integerTensorComparison
+  infer_instance
 
 end AddCommGrpCat

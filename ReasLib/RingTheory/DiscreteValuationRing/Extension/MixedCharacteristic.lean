@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.CharP.MixedCharZero
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import ReasLib.RingTheory.LocalRing.Localization
 public import ReasLib.RingTheory.DiscreteValuationRing.Extension.Ramification
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -28,14 +23,12 @@ universe u
 
 namespace IsLocalRing
 
-/-- A local ring is canonically a localization of itself at the complement of its maximal
-ideal. -/
+/-- Compatibility name for the shared local-semiring self-localization theorem. -/
 @[stacks 09EK "self-localization at the maximal ideal"]
-instance selfIsLocalizationPrimeCompl
+theorem selfIsLocalizationPrimeCompl
     (A : Type u) [CommRing A] [IsLocalRing A] :
-    IsLocalization (maximalIdeal A).primeCompl A := sorry
--- Proof strategy: apply `IsLocalization.self`; every element of
--- `(maximalIdeal A).primeCompl` is a unit by `IsLocalRing.notMem_maximalIdeal`.
+    IsLocalization (maximalIdeal A).primeCompl A :=
+  isLocalization_primeCompl_maximalIdeal
 
 end IsLocalRing
 

@@ -1,13 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
+public import ReasLib.CategoryTheory.Sites.AbelianSheaf
+public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Universe
 public import Mathlib.CategoryTheory.Adjunction.CompositionIso
+public import Mathlib.CategoryTheory.Adjunction.Triple
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Ph.EtaleComparison
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.InverseImage.Exact
@@ -77,13 +75,14 @@ instance isContinuous_piSiteFunctor_comp_overPullback
 /-- Abelian-group-valued sheafification exists on every iterated ph slice at the
 topology-comparison coefficient universe. -/
 instance phSlice_hasSheafify_addCommGrp {S : Scheme.{u}} (X : Over S) :
-    HasSheafify ((Scheme.bigPhSite S).over X) AddCommGrpCat.{u + 1} := sorry
+    HasSheafify ((Scheme.bigPhSite S).over X) AddCommGrpCat.{u + 1} := AbelianSheaf.hasSheafify _
 
 /-- Abelian sheaves on iterated ph slices have injective resolutions at the
 topology-comparison coefficient universe. -/
 instance phSlice_hasInjectiveResolutions {S : Scheme.{u}} (X : Over S) :
     HasInjectiveResolutions
-      (Sheaf ((Scheme.bigPhSite S).over X) AddCommGrpCat.{u + 1}) := sorry
+      (Sheaf ((Scheme.bigPhSite S).over X) AddCommGrpCat.{u + 1}) := by
+  infer_instance
 
 /-- Abelian sheaves on iterated ph slices have Ext groups at the topology-comparison
 coefficient universe. -/
@@ -93,13 +92,14 @@ instance phSlice_hasExt {S : Scheme.{u}} (X : Over S) :
 /-- Abelian-group-valued sheafification exists on the small étale site at the
 topology-comparison coefficient universe. -/
 instance smallEtale_hasSheafify_addCommGrp (X : Scheme.{u}) :
-    HasSheafify X.smallEtaleTopology AddCommGrpCat.{u + 1} := sorry
+    HasSheafify X.smallEtaleTopology AddCommGrpCat.{u + 1} := AbelianSheaf.hasSheafify _
 
 /-- Abelian sheaves on small étale sites have injective resolutions at the
 topology-comparison coefficient universe. -/
 instance smallEtale_hasInjectiveResolutions (X : Scheme.{u}) :
     HasInjectiveResolutions
-      (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) := sorry
+      (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) := by
+  infer_instance
 
 /-- Abelian sheaves on small étale sites have Ext groups at the topology-comparison
 coefficient universe. -/
@@ -116,22 +116,41 @@ instance etaleSlice_hasExt {S : Scheme.{u}} (X : Over S) :
 topology-comparison coefficient universe. -/
 instance smallEtalePullback_op_hasLeftKanExtension_addCommGrp
     {X Y : Scheme.{u}} (f : X ⟶ Y) (P : Y.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :
-    (smallEtalePullback f).op.HasLeftKanExtension P := sorry
+    (smallEtalePullback f).op.HasLeftKanExtension P := by
+  letI : (smallEtalePullback f).op.HasPointwiseLeftKanExtension P :=
+    fun _ => inferInstance
+  infer_instance
 
 /-- Postcomposition on iterated slices admits pointwise right Kan extensions on abelian
 presheaves at the topology-comparison coefficient universe. -/
 instance overMap_op_hasPointwiseRightKanExtension_addCommGrp
     {S : Scheme.{u}} {X Y : Over S} (f : X ⟶ Y)
     (P : (Over X)ᵒᵖ ⥤ AddCommGrpCat.{u + 1}) :
-    (Over.map f).op.HasPointwiseRightKanExtension P := sorry
+    (Over.map f).op.HasPointwiseRightKanExtension P := by
+  intro Y
+  infer_instance
 
 /-- Inverse image `π_X⁻¹` preserves finite limits. -/
 instance piInverseImage_preservesFiniteLimits {S : Scheme.{u}} (X : Over S) :
-    PreservesFiniteLimits (piInverseImage X) := sorry
+    PreservesFiniteLimits (piInverseImage X) := by
+  letI : ∀ P : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1},
+      (piSiteFunctor X).op.HasPointwiseLeftKanExtension P := fun _ _ => inferInstance
+  letI : PreservesFiniteConnectedLimits X.iteratedSliceBackward :=
+    inferInstanceAs (PreservesFiniteConnectedLimits (Over.iteratedSliceEquiv X).inverse)
+  letI : PreservesFiniteConnectedLimits (piSiteFunctor X) :=
+    PreservesFiniteConnectedLimits.comp
+      (relocalizationFunctor (𝟙 X.left)) X.iteratedSliceBackward
+  exact ((exactFunctor_iff _).mp
+    (Functor.AbelianLowerShriek.exact_of_preservesFiniteConnectedLimits
+      (piSiteFunctor X))).1
 
 /-- Inverse image `π_X⁻¹` preserves finite colimits. -/
 instance piInverseImage_preservesFiniteColimits {S : Scheme.{u}} (X : Over S) :
-    PreservesFiniteColimits (piInverseImage X) := sorry
+    PreservesFiniteColimits (piInverseImage X) := by
+  unfold piInverseImage
+  letI := ((piSiteFunctor X).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
+    X.left.smallEtaleTopology ((S.overGrothendieckTopology @Etale).over X)).isLeftAdjoint
+  infer_instance
 
 /-- Inverse image `a_X⁻¹ = π_X⁻¹ ⋙ ε_X⁻¹` on abelian sheaves, from the small étale
 site of `X` to the iterated ph slice. -/
@@ -151,7 +170,13 @@ theorem aInverseImage_mem_objectProperty {S : Scheme.{u}} {X : Over S}
     (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u + 1})
     (hF : F.IsLocallyTorsion) :
     TopologyComparison.objectProperty (etale_le_ph S) (fun Y ↦ torsionPiInverseImage Y) X
-      ((aInverseImage X).obj F) := sorry
+      ((aInverseImage X).obj F) := by
+  have hunit : IsIso
+      ((comparisonTopologyAdjunction AddCommGrpCat.{u + 1} (etale_le_ph S) X).unit.app
+        ((piInverseImage X).obj F)) :=
+    comparisonTopology_unit_isIso_of_isSheaf _ (etale_le_ph S) X _
+      (torsionPiInverseImage_isSheafPh (obj_mem_torsionPiInverseImage F hF))
+  exact ⟨F, hF, ⟨@asIso _ _ _ _ _ hunit⟩⟩
 
 /-- Direct image of abelian small-étale sheaves along a morphism of schemes. -/
 abbrev smallPushforwardAb {X Y : Scheme.{u}} (f : X ⟶ Y) :
@@ -292,7 +317,9 @@ theorem epsilon_pushforward_aInverseImage_unit_isIso {S : Scheme.{u}} {X : Over 
     (hF : F.IsLocallyTorsion) :
     IsIso
       ((comparisonTopologyAdjunction AddCommGrpCat.{u + 1} (etale_le_ph S) X).unit.app
-        ((piInverseImage X).obj F)) := sorry
+        ((piInverseImage X).obj F)) := by
+  exact comparisonTopology_unit_isIso_of_isSheaf _ (etale_le_ph S) X _
+    (torsionPiInverseImage_isSheafPh (obj_mem_torsionPiInverseImage F hF))
 
 /-- Positive-degree topology-comparison direct images of the small-to-ph inverse image
 of a locally torsion small-étale sheaf vanish. -/
@@ -301,7 +328,109 @@ theorem epsilon_rightDerived_aInverseImage_isZero {S : Scheme.{u}} {X : Over S}
     (hF : F.IsLocallyTorsion) (i : ℕ) (hi : 0 < i) :
     IsZero
       (((comparisonTopologyPushforwardAb (etale_le_ph S) X).rightDerived i).obj
-        ((aInverseImage X).obj F)) := sorry
+        ((aInverseImage X).obj F)) := by
+  letI (Z : Over S) : HasExt.{u + 1}
+      (Sheaf ((Scheme.bigPhSite S).over Z) AddCommGrpCat.{u + 1}) :=
+    hasExt_of_enoughInjectives _
+  exact TopologyComparison.HigherDirectImage.comparisonPushforward_isZero
+    (etale_le_ph S) (situation.{u, u} S) i
+    (TopologyComparison.Vanishing.localVanishing_all (situation.{u, u} S) i) X
+    ((aInverseImage X).obj F) (aInverseImage_mem_objectProperty F hF) i hi le_rfl
+
+private instance piSiteFunctor_isCocontinuous {S : Scheme.{u}} (X : Over S) :
+    (piSiteFunctor X).IsCocontinuous X.left.smallEtaleTopology
+      ((S.overGrothendieckTopology @Etale).over X) :=
+  isCocontinuous_comp (relocalizationFunctor (𝟙 X.left)) X.iteratedSliceBackward
+    X.left.smallEtaleTopology (X.left.overGrothendieckTopology @Etale)
+
+/-- The fully faithful small-site inclusion makes the small-to-big unit invertible. -/
+private theorem piInverseImage_unit_isIso {S : Scheme.{u}} (X : Over S) :
+    IsIso ((piSiteFunctor X).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
+      X.left.smallEtaleTopology ((S.overGrothendieckTopology @Etale).over X)).unit := by
+  letI : (Over.map (𝟙 X.left)).Full := Functor.Full.of_iso (Over.mapId X.left).symm
+  letI : (Over.map (𝟙 X.left)).Faithful := Functor.Faithful.of_iso (Over.mapId X.left).symm
+  let h : (piSiteFunctor X).FullyFaithful :=
+    ((AlgebraicGeometry.Scheme.Etale.forgetFullyFaithful X.left).comp
+      (Functor.FullyFaithful.ofFullyFaithful (Over.map (𝟙 X.left)))).comp
+      (Functor.FullyFaithful.ofFullyFaithful (Over.iteratedSliceEquiv X).inverse)
+  letI := h.full
+  letI := h.faithful
+  letI : ∀ P : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1},
+      (piSiteFunctor X).op.HasPointwiseRightKanExtension P := fun _ _ => inferInstance
+  let adj := (piSiteFunctor X).sheafAdjunctionCocontinuous AddCommGrpCat.{u + 1}
+    X.left.smallEtaleTopology ((S.overGrothendieckTopology @Etale).over X)
+  haveI : ∀ G, IsIso (adj.counit.app G) := by
+    intro G
+    apply (isIso_iff_of_reflects_iso _
+      (sheafToPresheaf X.left.smallEtaleTopology AddCommGrpCat.{u + 1})).mp
+    change IsIso (((piSiteFunctor X).sheafAdjunctionCocontinuous AddCommGrpCat.{u + 1}
+      X.left.smallEtaleTopology ((S.overGrothendieckTopology @Etale).over X)).counit.app G).hom
+    rw [Functor.sheafAdjunctionCocontinuous_counit_app_hom]
+    haveI : IsIso ((piSiteFunctor X).op.ranAdjunction AddCommGrpCat.{u + 1}).counit :=
+      Functor.reflective' (piSiteFunctor X).op
+    exact NatIso.isIso_app_of_isIso _ G.obj
+  haveI : IsIso adj.counit := NatIso.isIso_of_isIso_app _
+  exact (Adjunction.Triple.mk
+    ((piSiteFunctor X).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
+      X.left.smallEtaleTopology ((S.overGrothendieckTopology @Etale).over X))
+    adj).isIso_unit_iff_isIso_counit.mpr inferInstance
+
+/-- Restriction identifies a proper higher direct image in the essential image of `π⁻¹`. -/
+private theorem proper_piInverseImage_higherDirectImage {S : Scheme.{u}} {X Y : Over S}
+    (f : X ⟶ Y) (hf : properOver S f)
+    (F : Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u + 1})
+    (hF : F.IsLocallyTorsion) (i : ℕ) :
+    IsIsomorphic
+      ((piInverseImage Y).obj (((smallPushforwardAb f.left).rightDerived i).obj F))
+      ((Derived.Over.pushforwardDegree (S.overGrothendieckTopology @Etale) f i).obj
+        ((piInverseImage X).obj F)) := by
+  let r (Z : Over S) := (piSiteFunctor Z).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+    Z.left.smallEtaleTopology ((S.overGrothendieckTopology @Etale).over Z)
+  letI (Z : Over S) : PreservesFiniteLimits (r Z) := by
+    letI := ((piSiteFunctor Z).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
+      Z.left.smallEtaleTopology ((S.overGrothendieckTopology @Etale).over Z)).isRightAdjoint
+    infer_instance
+  letI (Z : Over S) : PreservesFiniteColimits (r Z) := by
+    letI : ∀ P : Z.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1},
+        (piSiteFunctor Z).op.HasPointwiseRightKanExtension P := fun _ _ => inferInstance
+    letI := ((piSiteFunctor Z).sheafAdjunctionCocontinuous AddCommGrpCat.{u + 1}
+      Z.left.smallEtaleTopology ((S.overGrothendieckTopology @Etale).over Z)).isLeftAdjoint
+    infer_instance
+  let adjX := (piSiteFunctor X).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
+    X.left.smallEtaleTopology ((S.overGrothendieckTopology @Etale).over X)
+  let adjY := (piSiteFunctor Y).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
+    Y.left.smallEtaleTopology ((S.overGrothendieckTopology @Etale).over Y)
+  let adjSmall := (smallEtalePullback f.left).sheafAdjunctionContinuous AddCommGrpCat.{u + 1}
+    Y.left.smallEtaleTopology X.left.smallEtaleTopology
+  let adjBig := (S.overGrothendieckTopology @Etale).overMapCocontinuousAdjunction
+    AddCommGrpCat.{u + 1} f
+  let big := (Over.map f).sheafPushforwardCocontinuous AddCommGrpCat.{u + 1}
+    ((S.overGrothendieckTopology @Etale).over X)
+    ((S.overGrothendieckTopology @Etale).over Y)
+  let e : big ⋙ r Y ≅ r X ⋙ smallPushforwardAb f.left :=
+    conjugateIsoEquiv (adjY.comp adjBig) (adjSmall.comp adjX)
+      (abelianSmallEtaleInverseImageSquare f).symm
+  letI : ((piSiteFunctor X).sheafPullback AddCommGrpCat.{u + 1}
+      X.left.smallEtaleTopology
+      ((S.overGrothendieckTopology @Etale).over X)).PreservesMonomorphisms :=
+    inferInstanceAs ((piInverseImage X).PreservesMonomorphisms)
+  letI : (r X).PreservesInjectiveObjects :=
+    Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms adjX
+  haveI : IsIso adjX.unit := piInverseImage_unit_isIso X
+  haveI : IsIso adjY.unit := piInverseImage_unit_isIso Y
+  let eR : (r Y).obj ((big.rightDerived i).obj ((piInverseImage X).obj F)) ≅
+      ((smallPushforwardAb f.left).rightDerived i).obj
+        ((r X).obj ((piInverseImage X).obj F)) :=
+    (Functor.RightDerived.postcompObjIso big (r Y) i _).symm ≪≫
+      (NatIso.rightDerived e i).app _ ≪≫
+      Functor.RightDerived.precompObjIso (r X) (smallPushforwardAb f.left) i _
+  obtain ⟨G, hG, ⟨eG⟩⟩ := mem_torsionPiInverseImage_iff.mp
+    (torsionPiInverseImage_higherDirectImage_mem f hf i
+      (obj_mem_torsionPiInverseImage F hF))
+  let eSmall : G ≅ ((smallPushforwardAb f.left).rightDerived i).obj F :=
+    (asIso adjY.unit).app G ≪≫ (r Y).mapIso eG ≪≫ eR ≪≫
+      ((smallPushforwardAb f.left).rightDerived i).mapIso ((asIso adjX.unit).app F).symm
+  exact ⟨(piInverseImage Y).mapIso eSmall.symm ≪≫ eG⟩
 
 /-- Small-to-ph inverse image commutes, up to isomorphism, with every higher direct image
 along a proper morphism in a scheme slice. -/
@@ -312,7 +441,32 @@ theorem proper_aInverseImage_higherDirectImage {S : Scheme.{u}} {X Y : Over S}
     IsIsomorphic
       ((aInverseImage Y).obj (((smallPushforwardAb f.left).rightDerived i).obj F))
       ((Derived.Over.pushforwardDegree (Scheme.bigPhSite S) f i).obj
-        ((aInverseImage X).obj F)) := sorry
+        ((aInverseImage X).obj F)) := by
+  letI (Z : Over S) : HasExt.{u + 1}
+      (Sheaf ((Scheme.bigPhSite S).over Z) AddCommGrpCat.{u + 1}) :=
+    hasExt_of_enoughInjectives _
+  obtain ⟨ePi⟩ := proper_piInverseImage_higherDirectImage f hf F hF i
+  obtain ⟨eEpsilon⟩ :=
+    TopologyComparison.HigherDirectImage.comparison_isomorphic_cocontinuous
+      (etale_le_ph S) (situation.{u, u} S) i
+      (TopologyComparison.Vanishing.localVanishing_all (situation.{u, u} S) i)
+      f hf ((aInverseImage X).obj F) (aInverseImage_mem_objectProperty F hF) i le_rfl
+  letI := epsilon_pushforward_aInverseImage_unit_isIso F hF
+  let eUnit := asIso
+    ((comparisonTopologyAdjunction AddCommGrpCat.{u + 1} (etale_le_ph S) X).unit.app
+      ((piInverseImage X).obj F))
+  let e := ePi ≪≫
+    (Derived.Over.pushforwardDegree (S.overGrothendieckTopology @Etale) f i).mapIso eUnit ≪≫
+      eEpsilon
+  let G := (Derived.Over.pushforwardDegree (Scheme.bigPhSite S) f i).obj
+    ((aInverseImage X).obj F)
+  have hG : Presheaf.IsSheaf ((Scheme.bigPhSite S).over Y)
+      ((comparisonTopologyPushforwardAb (etale_le_ph S) Y).obj G).obj := by
+    change Presheaf.IsSheaf ((Scheme.bigPhSite S).over Y) G.obj
+    exact G.property
+  exact ⟨(comparisonTopologyPullbackAb (etale_le_ph S) Y).mapIso e ≪≫
+    comparisonTopologyPullbackIsoOfIsSheaf AddCommGrpCat.{u + 1}
+      (etale_le_ph S) Y ((comparisonTopologyPushforwardAb (etale_le_ph S) Y).obj G) hG⟩
 
 end AlgebraicGeometry.Scheme.PhComparison
 

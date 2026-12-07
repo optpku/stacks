@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.FiniteReplacement
@@ -45,6 +39,10 @@ namespace AlgebraicGeometry.RingedSpace.Module.Derived.GlobalSections.SpectralSe
 #check @Realization.isBounded
 #check @Realization.finite
 #check @Realization.converges
-#check @Realization.existsIsoFromOne
+
+/- Independence uses the canonical finite right-derived comparison owners, specialized to
+`leftExactFunctor X` for global sections. -/
+#check @CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Realization.Map.nonemptyOfResolution
+#check @CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Realization.Map.isIsoFromOne
 
 end AlgebraicGeometry.RingedSpace.Module.Derived.GlobalSections.SpectralSequence.Finite

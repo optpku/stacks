@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.Additive
@@ -24,5 +18,10 @@ namespace AlgebraicGeometry.ChowGroup
 noncomputable def fundamentalClass {Z : Scheme.{u}} [IsLocallyNoetherian Z]
     (d : Z → ℤ) [IsDimensionFunction d] (k : ℤ) : ChowGroup Z d k :=
   chowClass d k (CycleGroup.fundamental d k)
+
+/-- The fundamental Chow class is the class of `CycleGroup.fundamental`. -/
+theorem fundamentalClass_def {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    (d : Z → ℤ) [IsDimensionFunction d] (k : ℤ) :
+    fundamentalClass d k = chowClass d k (CycleGroup.fundamental d k) := rfl
 
 end AlgebraicGeometry.ChowGroup

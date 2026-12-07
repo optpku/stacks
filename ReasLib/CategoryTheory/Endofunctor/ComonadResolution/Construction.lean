@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Endofunctor.ComonadResolution.Generators
+public import Mathlib.AlgebraicTopology.SimplicialObject.Op
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -79,11 +74,27 @@ noncomputable def simplicialResolution : SimplicialObject (C ⥤ C) :=
     (simplicialResolution.right_counit G) (simplicialResolution.left_counit G)
     (simplicialResolution.coassoc G)
 
+/-- The Stacks-indexed view of the canonical comonad resolution.
+
+The reusable iterated-endofunctor construction counts factors in the opposite direction from
+Stacks (Tag 0G5M).  Mathlib's `SimplicialObject.opFunctor` is the canonical reindexing by the
+order-reversing involution of the simplex category, so this view reuses the canonical resolution
+while exposing the Stacks face and degeneracy indices. -/
+@[stacks 0G5N "Stacks-indexed view of the canonical comonad resolution"]
+noncomputable def simplicialResolution.stacks : SimplicialObject (C ⥤ C) :=
+  SimplicialObject.opFunctor.obj G.simplicialResolution
+
 /-- The degree-`n` term of the canonical comonad resolution is the positive `(n + 1)`-fold
 iterate of its underlying endofunctor. -/
 @[simp, stacks 0G5N "canonical comonad resolution object formula"]
 theorem simplicialResolution.obj (Δ : SimplexCategoryᵒᵖ) :
     G.simplicialResolution.obj Δ = G.toFunctor ⁺⦋Δ.unop.len⦌ := by
+  rfl
+
+/-- The Stacks-indexed view has the same positive-iterate objects degreewise. -/
+@[simp, stacks 0G5N "Stacks-indexed canonical comonad resolution object formula"]
+theorem simplicialResolution.stacks_obj (Δ : SimplexCategoryᵒᵖ) :
+    (simplicialResolution.stacks G).obj Δ = G.toFunctor ⁺⦋Δ.unop.len⦌ := by
   rfl
 
 /-- The canonical comonad resolution evaluates a simplex morphism by its generator code. -/
@@ -108,6 +119,17 @@ theorem simplicialResolution.face {n : ℕ} (i : Fin (n + 2)) :
       EndofunctorResolution.simplicial.map G.ε G.δ (SimplexCategory.δ i).op ≫ 𝟙 _ at h
     simpa only [Category.id_comp, Category.comp_id] using h.symm
 
+/-- The Stacks-indexed face is the underlying Lean face with its index reversal explicit. -/
+@[simp, stacks 0G5N "Stacks-indexed canonical comonad resolution face formula"]
+theorem simplicialResolution.stacks_face {n : ℕ} (i : Fin (n + 2)) :
+    (simplicialResolution.stacks G).δ i =
+      IteratedEndofunctor.face G.ε n i.rev := by
+  dsimp only [simplicialResolution.stacks]
+  rw [SimplicialObject.opFunctor_obj_δ]
+  change 𝟙 _ ≫ G.simplicialResolution.δ i.rev ≫ 𝟙 _ =
+    IteratedEndofunctor.face G.ε n i.rev
+  rw [Category.id_comp, Category.comp_id, simplicialResolution.face]
+
 /-- Degeneracies in the canonical comonad resolution insert the comultiplication. -/
 @[simp, stacks 0G5N "canonical comonad resolution degeneracy formula"]
 theorem simplicialResolution.degeneracy {n : ℕ} (i : Fin (n + 1)) :
@@ -122,6 +144,18 @@ theorem simplicialResolution.degeneracy {n : ℕ} (i : Fin (n + 1)) :
     change 𝟙 _ ≫ IteratedEndofunctor.degeneracy G.δ n i =
       EndofunctorResolution.simplicial.map G.ε G.δ (SimplexCategory.σ i).op ≫ 𝟙 _ at h
     simpa only [Category.id_comp, Category.comp_id] using h.symm
+
+/-- The Stacks-indexed degeneracy is the underlying Lean degeneracy with its index reversal
+explicit. -/
+@[simp, stacks 0G5N "Stacks-indexed canonical comonad resolution degeneracy formula"]
+theorem simplicialResolution.stacks_degeneracy {n : ℕ} (i : Fin (n + 1)) :
+    (simplicialResolution.stacks G).σ i =
+      IteratedEndofunctor.degeneracy G.δ n i.rev := by
+  dsimp only [simplicialResolution.stacks]
+  rw [SimplicialObject.opFunctor_obj_σ]
+  change 𝟙 _ ≫ G.simplicialResolution.σ i.rev ≫ 𝟙 _ =
+    IteratedEndofunctor.degeneracy G.δ n i.rev
+  rw [Category.id_comp, Category.comp_id, simplicialResolution.degeneracy]
 
 /-- The raw degreewise component induced between the canonical resolutions of two comonads. -/
 @[stacks 0G5N "component of the comonad resolution map"]

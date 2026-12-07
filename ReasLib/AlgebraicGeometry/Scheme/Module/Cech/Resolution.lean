@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
@@ -115,13 +109,37 @@ noncomputable def openCoverModuleCechComplexMap
 /-- The Čech complex map induced by an identity is the identity. -/
 theorem openCoverModuleCechComplexMap_id
     (𝒰 : ι → X.Opens) (ℱ : X.Modules) :
-    openCoverModuleCechComplexMap 𝒰 (𝟙 ℱ) = 𝟙 (openCoverModuleCechComplex 𝒰 ℱ) := sorry
+    openCoverModuleCechComplexMap 𝒰 (𝟙 ℱ) = 𝟙 (openCoverModuleCechComplex 𝒰 ℱ) := by
+  apply HomologicalComplex.Hom.ext
+  funext p
+  change Limits.Pi.map (fun σ ↦ openCoverModuleCechSummandMap 𝒰 (𝟙 ℱ) p σ) = 𝟙 _
+  calc
+    _ = Limits.Pi.map (fun σ ↦ 𝟙 (openCoverModuleCechSummand 𝒰 ℱ p σ)) := by
+      congr 1
+      funext σ
+      exact (RingedSpace.moduleRestrictionToOpen X.toRingedSpace
+        (TopCat.Presheaf.Cech.intersection 𝒰 σ) ⋙
+        RingedSpace.modulePushforwardFromOpen
+          (TopCat.Presheaf.Cech.intersection 𝒰 σ)).map_id ℱ
+    _ = _ := Limits.Pi.map_id
 
 /-- Čech complex maps preserve composition of module morphisms. -/
 theorem openCoverModuleCechComplexMap_comp
     (𝒰 : ι → X.Opens) {ℱ 𝒢 ℋ : X.Modules} (φ : ℱ ⟶ 𝒢) (ψ : 𝒢 ⟶ ℋ) :
     openCoverModuleCechComplexMap 𝒰 (φ ≫ ψ) =
-      openCoverModuleCechComplexMap 𝒰 φ ≫ openCoverModuleCechComplexMap 𝒰 ψ := sorry
+      openCoverModuleCechComplexMap 𝒰 φ ≫ openCoverModuleCechComplexMap 𝒰 ψ := by
+  apply HomologicalComplex.Hom.ext
+  funext p
+  change Limits.Pi.map (fun σ ↦ openCoverModuleCechSummandMap 𝒰 (φ ≫ ψ) p σ) =
+    Limits.Pi.map (fun σ ↦ openCoverModuleCechSummandMap 𝒰 φ p σ) ≫
+      Limits.Pi.map (fun σ ↦ openCoverModuleCechSummandMap 𝒰 ψ p σ)
+  rw [Limits.Pi.map_comp_map]
+  congr 1
+  funext σ
+  exact (RingedSpace.moduleRestrictionToOpen X.toRingedSpace
+    (TopCat.Presheaf.Cech.intersection 𝒰 σ) ⋙
+    RingedSpace.modulePushforwardFromOpen
+      (TopCat.Presheaf.Cech.intersection 𝒰 σ)).map_comp φ ψ
 
 /-- The functorial module-valued Čech resolution associated to a family of opens. -/
 noncomputable def openCoverModuleCechComplexFunctor (𝒰 : ι → X.Opens) :
@@ -175,6 +193,59 @@ noncomputable def openCoverModuleCechAugmentation (𝒰 : ι → X.Opens) :
     CochainComplex.single₀ X.Modules ⟶ openCoverModuleCechComplexFunctor 𝒰 where
   app ℱ := openCoverModuleCechAugmentationApp 𝒰 ℱ
   naturality _ _ φ := openCoverModuleCechAugmentation_naturality 𝒰 φ
+
+section LocalContraction
+
+omit [HasProducts X.Modules]
+
+/-- Section coordinates of the extended Čech resolution on an ambient open `V`.
+The index is the tuple length, so length zero is the augmentation term. -/
+abbrev openCoverModuleCechLocalSections
+    (𝒰 : ι → X.Opens) (ℱ : X.Modules) (V : X.Opens) (n : ℕ) :=
+  ∀ σ : Fin n → ι,
+    ℱ.val.obj (Opposite.op (V ⊓ TopCat.Presheaf.Cech.intersection 𝒰 σ))
+
+/-- On an open contained in `𝒰 i`, insertion of `i` does not shrink any
+intersection. This is the inclusion used by the local contraction in 02FU. -/
+theorem openCoverModuleCechLocal_insert_le
+    (𝒰 : ι → X.Opens) (V : X.Opens) (i : ι) (hV : V ≤ 𝒰 i)
+    {n : ℕ} (σ : Fin n → ι) :
+    V ⊓ TopCat.Presheaf.Cech.intersection 𝒰 σ ≤
+      V ⊓ TopCat.Presheaf.Cech.intersection 𝒰 (Fin.cons i σ) := by
+  refine le_inf inf_le_left (le_iInf fun a ↦ ?_)
+  refine Fin.cases ?_ (fun j ↦ ?_) a
+  · exact inf_le_left.trans hV
+  · exact inf_le_right.trans (iInf_le (fun j ↦ 𝒰 (σ j)) j)
+
+/-- The fixed-index local contraction on section coordinates. It restricts the
+coordinate indexed by `(i, σ)` to `V ∩ U_σ`; it does not move stalks through
+an infinite product. The covering member and its containment proof are explicit. -/
+def openCoverModuleCechLocalHomotopy
+    (𝒰 : ι → X.Opens) (ℱ : X.Modules) (V : X.Opens)
+    (i : ι) (hV : V ≤ 𝒰 i) (n : ℕ) :
+    openCoverModuleCechLocalSections 𝒰 ℱ V (n + 1) →+
+      openCoverModuleCechLocalSections 𝒰 ℱ V n where
+  toFun s σ :=
+    ℱ.val.map (homOfLE (openCoverModuleCechLocal_insert_le 𝒰 V i hV σ)).op
+      (s (Fin.cons i σ))
+  map_zero' := by
+    funext σ
+    exact map_zero _
+  map_add' s t := by
+    funext σ
+    exact map_add _ _ _
+
+/-- The local contraction is exactly insertion of the specified covering index
+followed by restriction of sections. -/
+theorem openCoverModuleCechLocalHomotopy_apply
+    (𝒰 : ι → X.Opens) (ℱ : X.Modules) (V : X.Opens)
+    (i : ι) (hV : V ≤ 𝒰 i) (n : ℕ)
+    (s : openCoverModuleCechLocalSections 𝒰 ℱ V (n + 1)) (σ : Fin n → ι) :
+    openCoverModuleCechLocalHomotopy 𝒰 ℱ V i hV n s σ =
+      ℱ.val.map (homOfLE (openCoverModuleCechLocal_insert_le 𝒰 V i hV σ)).op
+        (s (Fin.cons i σ)) := rfl
+
+end LocalContraction
 
 /-- For an open cover, the canonical augmentation to the module-valued Čech resolution is a
 quasi-isomorphism. -/

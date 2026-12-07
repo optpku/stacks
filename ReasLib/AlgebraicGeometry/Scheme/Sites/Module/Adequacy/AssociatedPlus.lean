@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.UniversalQuasiIso
@@ -33,8 +27,8 @@ namespace SheafOfModules.Adeq
 /-- Adequate modules on the big site of an affine scheme, relative to a
 standard topology. -/
 abbrev affineAdeq (tau : StandardTopology) (A : CommRingCat.{u}) :=
-  SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionUnderlying
-    (@affineEvaluationUnderlying (Scheme.Spec.obj (op A)) tau)
+  SheafOfModules.Adeq ModuleValuedFunctor.tensorExtensionFunctor
+    (@SheafOfModules.affineEvaluationBundled (Scheme.Spec.obj (op A)) tau)
 
 /-- Adequate modules on the big site of an affine scheme form an abelian category. -/
 noncomputable instance affineAdeq.abelian (tau : StandardTopology) (A : CommRingCat.{u}) :

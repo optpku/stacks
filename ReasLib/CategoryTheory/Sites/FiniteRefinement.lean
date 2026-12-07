@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Pretopology
@@ -54,11 +48,11 @@ theorem HasFiniteRefinement.finite_refinement_of_family
   obtain ⟨S, hS, hfin, hfactor⟩ := hU.finite_refinement 𝒰.toPresieve h𝒰
   let 𝒲 : SemiRepresentableFamily.Over.{max u v} U :=
     ⟨S.uncurry, fun i ↦ CategoryTheory.Over.mk i.1.2⟩
-  letI : Finite 𝒲.index := hfin.to_subtype
+  letI : Finite 𝒲.I := hfin.to_subtype
   let 𝒱 : SemiRepresentableFamily.Over.{w} U := ofArrows
     (fun i : ULift.{w} (finReindex 𝒲).index ↦ ((finReindex 𝒲).obj i.down).left)
     (fun i ↦ ((finReindex 𝒲).obj i.down).hom)
-  letI : Finite 𝒱.index := by
+  letI : Finite 𝒱.I := by
     change Finite (ULift.{w} (Fin (Nat.card 𝒲.index)))
     infer_instance
   have h𝒱 : 𝒱.toPresieve = S := by
@@ -83,8 +77,8 @@ theorem HasFiniteRefinement.finite_refinement_of_family
     | mk j => exact ⟨j, f, hfg⟩
   choose α f hf using hcomponent
   exact ⟨𝒱, inferInstance, h𝒱.symm ▸ hS, ⟨{
-    α := α
-    f := fun i ↦ CategoryTheory.Over.homMk (f i) (hf i) }⟩⟩
+    f := α
+    φ := fun i ↦ CategoryTheory.Over.homMk (f i) (hf i) }⟩⟩
 
 /-- A finite chosen subcover induces a finite chosen refinement. -/
 theorem HasFiniteSubcover.toFiniteRefinement
@@ -220,12 +214,14 @@ theorem HasFiniteRefinement.quasiCompact
 namespace HasFiniteRefinement
 
 /-- A site with finite limits and a finite refinement for every covering sieve has enough
-points.  The site-wide hypothesis is explicit rather than an ambient instance so that local
-applications do not need to install a noncanonical typeclass. -/
+points in any common universe `max u v w`. In particular, taking `w = 0` gives a
+`max u v`-small conservative family of `Point.{max u v} J`. The site-wide hypothesis is explicit
+rather than an ambient instance so that local applications do not need to install a
+noncanonical typeclass. -/
 theorem hasEnoughPoints
     {J : GrothendieckTopology C} [Limits.HasFiniteLimits C]
     (hJ : ∀ X : C, HasFiniteRefinement J X) :
-    HasEnoughPoints.{max (u + 1) (v + 1)} J := sorry
+    HasEnoughPoints.{max u v w} J := sorry
 
 end HasFiniteRefinement
 
@@ -246,7 +242,7 @@ theorem of_finite_cover_lifts
   let 𝒲 : SemiRepresentableFamily.Over.{w'} X := ofArrows
     (fun i : ULift.{w'} (finReindex 𝒱).index ↦ ((finReindex 𝒱).obj i.down).left)
     (fun i ↦ ((finReindex 𝒱).obj i.down).hom)
-  letI : Finite 𝒲.index := by
+  letI : Finite 𝒲.I := by
     change Finite (ULift.{w'} (Fin (Nat.card 𝒱.index)))
     infer_instance
   have h𝒲 : 𝒲.toSieve = 𝒱.toSieve := by

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex
@@ -33,7 +27,7 @@ open scoped IteratedEndofunctor
 
 noncomputable section
 
-universe u
+universe c v u
 
 namespace SheafOfModules.RingedSite.CotangentComplex.Homology
 
@@ -65,7 +59,7 @@ private theorem resolution_augmentation_succ {D E : Type*} [Category D] [Categor
   rw [hd, Category.comp_id] at h
   exact h.symm
 
-variable {C : Type u} [Category.{u} C] {J : GrothendieckTopology C}
+variable {C : Type c} [Category.{v} C] {J : GrothendieckTopology C}
 variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
 variable [J.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
 variable [HasWeakSheafify J CommRingCat.{u}]
@@ -205,9 +199,6 @@ def standardTermUnderMap (φ : A ⟶ B) (X : Cᵒᵖ) :
         freeSectionsMap (standardTerm A (Under.mk φ) (op ⦋n⦌)) X
 
 set_option backward.isDefEq.respectTransparency false in
-omit [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-  [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-  [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{u}] in
 private theorem freeSectionsMap_comp_counit (Y : Under A) (X : Cᵒᵖ) :
     freeSectionsMap Y X ≫
       (Under.post (sheafToPresheaf J CommRingCat.{u} ⋙
@@ -301,8 +292,7 @@ def omegaToRestrictedSimplicial (φ : A ⟶ B) (X : Cᵒᵖ) (n : ℕ) :
           ((standardAugmentation A (Under.mk φ) (op ⦋n⦌)).hom.app X).hom).obj
         ((SheafOfModules.evaluation.{u} (ringSheaf J B) X).obj ((simplicialModule A (Under.mk φ)).obj (op ⦋n⦌))) :=
   differentialsEvaluationUnit (standardTerm A (Under.mk φ) (op ⦋n⦌)).hom X ≫
-    (((ChangeOfRings.extendRestrictAdjunction
-        (ringSheafMap (standardAugmentation A (Under.mk φ) (op ⦋n⦌)))).unit.app
+    (((legacyScalarAdjunction (standardAugmentation A (Under.mk φ) (op ⦋n⦌))).unit.app
         (relativeDifferentials (standardTerm A (Under.mk φ) (op ⦋n⦌)).hom)).val.app X)
 
 /-- The map on simplicial tensor terms from ring-level cotangent homology generators to
@@ -367,6 +357,8 @@ private def scEvaluationIso (φ : A ⟶ B) (i : ℤ) (X : Cᵒᵖ) :
         (by constructor; intro M N; rfl)) :=
   ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _) (by simp only [Iso.refl_hom]; exact (Category.id_comp _).trans (Category.comp_id _).symm)
     (by simp only [Iso.refl_hom]; exact (Category.id_comp _).trans (Category.comp_id _).symm)
+
+variable [HasSheafify J AddCommGrpCat.{u}]
 
 /-- Evaluation of sheaves of modules identifies cycles of the evaluated short complex of
 `L(φ)` with the evaluated cycles. -/

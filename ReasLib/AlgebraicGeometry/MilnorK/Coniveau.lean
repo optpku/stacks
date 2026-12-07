@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.KTheory.Milnor.Norm
 public import ReasLib.AlgebraicGeometry.Scheme.Excellent.Stalk
+public import ReasLib.RingTheory.Excellent.EssentialFiniteness
 public import ReasLib.Topology.Specialization.Dimension
 public import ReasLib.RingTheory.LocalRing.TameSymbol.Reciprocity
 public import Mathlib.Algebra.DirectSum.Basic
@@ -45,26 +40,60 @@ instance instAlgebraSpecializationLocalRing {X : Scheme.{u}} {x y : X} (h : x �
 
 /-- A specialization quotient is a domain. -/
 instance instIsDomainSpecializationLocalRing {X : Scheme.{u}} {x y : X} (h : x ⤳ y) :
-    IsDomain (SpecializationLocalRing h) := sorry
+    IsDomain (SpecializationLocalRing h) := by
+  letI := RingHom.ker_isPrime (specializationToResidue h)
+  exact Ideal.Quotient.isDomain _
 
 /-- A specialization quotient is local. -/
 instance instIsLocalRingSpecializationLocalRing {X : Scheme.{u}} {x y : X} (h : x ⤳ y) :
-    IsLocalRing (SpecializationLocalRing h) := sorry
+    IsLocalRing (SpecializationLocalRing h) := by
+  exact IsLocalRing.of_surjective' (Ideal.Quotient.mk _) Ideal.Quotient.mk_surjective
 
 /-- On a locally Noetherian scheme, a specialization quotient is Noetherian. -/
 instance instIsNoetherianRingSpecializationLocalRing
     {X : Scheme.{u}} [IsLocallyNoetherian X] {x y : X} (h : x ⤳ y) :
-    IsNoetherianRing (SpecializationLocalRing h) := sorry
+    IsNoetherianRing (SpecializationLocalRing h) := by
+  infer_instance
 
 /-- The residue field of the generization is the fraction field of the specialization
 quotient. -/
 instance instIsFractionRingSpecializationLocalRing {X : Scheme.{u}} {x y : X} (h : x ⤳ y) :
-    IsFractionRing (SpecializationLocalRing h) (X.residueField x) := sorry
+    IsFractionRing (SpecializationLocalRing h) (X.residueField x) := by
+  letI : FaithfulSMul (SpecializationLocalRing h) (X.residueField x) :=
+    (faithfulSMul_iff_algebraMap_injective _ _).mpr
+      (RingHom.kerLift_injective (specializationToResidue h))
+  apply IsFractionRing.of_field
+  intro a
+  obtain ⟨U, hU, hyU, _⟩ :=
+    exists_isAffineOpen_mem_and_subset (U := ⊤) (x := y) (by simp)
+  have hxU : x ∈ U := h.mem_open U.isOpen hyU
+  letI := X.presheaf.algebra_section_stalk ⟨x, hxU⟩
+  letI := hU.isLocalization_stalk ⟨x, hxU⟩
+  obtain ⟨b, rfl⟩ := X.residue_surjective x a
+  obtain ⟨⟨n, d⟩, he⟩ :=
+    IsLocalization.surj (hU.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl b
+  refine ⟨Ideal.Quotient.mk _ (X.presheaf.germ U y hyU n),
+    Ideal.Quotient.mk _ (X.presheaf.germ U y hyU d), ?_⟩
+  have hg (c : Γ(X, U)) :
+      specializationToResidue h (X.presheaf.germ U y hyU c) =
+        X.residue x (X.presheaf.germ U x hxU c) := by
+    exact congrArg (X.residue x)
+      (CategoryTheory.ConcreteCategory.congr_hom
+        (X.presheaf.germ_stalkSpecializes hyU h) c)
+  change X.residue x b =
+    specializationToResidue h (X.presheaf.germ U y hyU n) /
+      specializationToResidue h (X.presheaf.germ U y hyU d)
+  rw [hg, hg]
+  have hd : X.residue x (X.presheaf.germ U x hxU d) ≠ 0 :=
+    ((IsLocalization.map_units (X.presheaf.stalk x) d).map (X.residue x).hom).ne_zero
+  apply (eq_div_iff hd).mpr
+  exact (map_mul (X.residue x).hom _ _).symm.trans (congrArg (X.residue x) he)
 
 /-- Excellence of the stalk makes a specialization quotient excellent. -/
 instance instIsExcellentRingSpecializationLocalRing {X : Scheme.{u}} {x y : X}
     [IsExcellentRing.{u, u} (X.presheaf.stalk y)] (h : x ⤳ y) :
-    IsExcellentRing.{u, u} (SpecializationLocalRing h) := sorry
+    IsExcellentRing.{u, u} (SpecializationLocalRing h) := by
+  exact IsExcellentRing.of_finiteType (X.presheaf.stalk y)
 
 /-- An immediate specialization has local dimension one. -/
 theorem specializationDimension_eq_one {X : Scheme.{u}} {x y : X}
@@ -75,7 +104,12 @@ theorem specializationDimension_eq_one {X : Scheme.{u}} {x y : X}
 private theorem specializationResidueHom_ker {X : Scheme.{u}} {x y : X}
     (hxy : IsImmediateSpecialization x y) :
     RingHom.ker (specializationToResidue hxy.specializes) ≤
-      RingHom.ker (X.residue y).hom := sorry
+      RingHom.ker (X.residue y).hom := by
+  change RingHom.ker (specializationToResidue hxy.specializes) ≤
+    RingHom.ker (IsLocalRing.residue (X.presheaf.stalk y))
+  rw [IsLocalRing.ker_residue]
+  exact IsLocalRing.le_maximalIdeal
+    (RingHom.ker_isPrime (specializationToResidue hxy.specializes)).ne_top
 
 /-- The residue map of an immediate specialization quotient toward `κ(y)`. -/
 @[no_expose] noncomputable def specializationResidueHom {X : Scheme.{u}} {x y : X}
@@ -87,7 +121,11 @@ private theorem specializationResidueHom_ker {X : Scheme.{u}} {x y : X}
 /-- The residue map of an immediate specialization quotient is local. -/
 instance instIsLocalHomSpecializationResidueHom {X : Scheme.{u}} {x y : X}
     (hxy : IsImmediateSpecialization x y) :
-    IsLocalHom (specializationResidueHom hxy) := sorry
+    IsLocalHom (specializationResidueHom hxy) := by
+  apply IsLocalHom.of_surjective
+  intro a
+  obtain ⟨b, rfl⟩ := X.residue_surjective y a
+  exact ⟨Ideal.Quotient.mk _ b, rfl⟩
 
 /-- The induced map of residue fields identifying the specialization quotient with `κ(y)`. -/
 noncomputable def specializationResidueFieldMap {X : Scheme.{u}} {x y : X}
@@ -99,7 +137,11 @@ noncomputable def specializationResidueFieldMap {X : Scheme.{u}} {x y : X}
 /-- The residue-field map of an immediate specialization is bijective. -/
 theorem specializationResidueFieldMap_bijective {X : Scheme.{u}} {x y : X}
     (hxy : IsImmediateSpecialization x y) :
-    Function.Bijective (specializationResidueFieldMap hxy) := sorry
+    Function.Bijective (specializationResidueFieldMap hxy) := by
+  refine ⟨(specializationResidueFieldMap hxy).injective, ?_⟩
+  intro a
+  obtain ⟨b, rfl⟩ := X.residue_surjective y a
+  exact ⟨IsLocalRing.residue _ (Ideal.Quotient.mk _ b), rfl⟩
 
 /-- Branchwise higher Milnor transfers along residue extensions of immediate specializations
 of an excellent Noetherian scheme. -/
@@ -116,7 +158,8 @@ abbrev Term (X : Scheme.{u}) (δ : X → ℤ) (i : ℕ) (j : ℤ) :=
 
 /-- The coniveau term is the direct sum of the indicated residue-field Milnor K-groups. -/
 theorem term_def (X : Scheme.{u}) (δ : X → ℤ) (i : ℕ) (j : ℤ) :
-    Term X δ i j = (⨁ x : {x : X // δ x = j}, Group i (X.residueField x.1)) := sorry
+    Term X δ i j = (⨁ x : {x : X // δ x = j}, Group i (X.residueField x.1)) := by
+  rfl
 
 /-- The canonical inclusion of one residue-field summand into a coniveau term. -/
 noncomputable def termOf {X : Scheme.{u}} {δ : X → ℤ} {i : ℕ} {j : ℤ}
@@ -128,7 +171,41 @@ noncomputable def termOf {X : Scheme.{u}} {δ : X → ℤ} {i : ℕ} {j : ℤ}
 /-- Evaluating the canonical summand inclusion at its own index recovers the original class. -/
 theorem termOf_eq_same {X : Scheme.{u}} {δ : X → ℤ} {i : ℕ} {j : ℤ}
     (x : {x : X // δ x = j}) (a : Group i (X.residueField x.1)) :
-    termOf x a x = a := sorry
+    termOf x a x = a := by
+  simp only [termOf, DirectSum.of_eq_same]
+
+/-- Placing finitely supported coefficients in their summands preserves finite support. -/
+private theorem termOf_hasFiniteSupport {X : Scheme.{u}} {δ : X → ℤ} {i : ℕ} {j : ℤ}
+    (f : (y : {y : X // δ y = j}) → Group i (X.residueField y.1))
+    (hf : {y | f y ≠ 0}.Finite) :
+    (fun y ↦ termOf y (f y)).HasFiniteSupport := by
+  refine hf.subset ?_
+  intro y hy
+  change f y ≠ 0
+  intro h
+  exact hy (by
+    change termOf y (f y) = 0
+    rw [h, map_zero])
+
+/-- A finite sum of summand inclusions has the prescribed coefficients. -/
+private theorem finsum_termOf_apply {X : Scheme.{u}} {δ : X → ℤ} {i : ℕ} {j : ℤ}
+    (f : (y : {y : X // δ y = j}) → Group i (X.residueField y.1))
+    (hf : {y | f y ≠ 0}.Finite) (y : {y : X // δ y = j}) :
+    (∑ᶠ z, termOf z (f z)) y = f y := by
+  let ev : Term X δ i j →+ Group i (X.residueField y.1) :=
+    { toFun t := t y
+      map_zero' := rfl
+      map_add' := fun _ _ ↦ rfl }
+  change ev (∑ᶠ z, termOf z (f z)) = f y
+  rw [ev.map_finsum (termOf_hasFiniteSupport f hf)]
+  rw [finsum_eq_single _ y]
+  · exact termOf_eq_same y (f y)
+  · intro z hz
+    change termOf z (f z) y = 0
+    simpa only [termOf] using
+      @DirectSum.of_eq_of_ne _
+        (fun z : {z : X // δ z = j} ↦ Group i (X.residueField z.1)) _
+        (Classical.decEq _) z y (f z) (Ne.symm hz)
 
 /-- The excellent local residue `Kᵐ_{i+1}(κ(x)) →+ Kᵐ_i(κ(y))` along an immediate
 specialization, using the supplied branchwise transfers. -/
@@ -188,7 +265,8 @@ theorem excellentFirstLocal_of_isImmediate {X : Scheme.{u}} [IsNoetherian X]
     (x : {x : X // δ x = j + 1}) (y : {y : X // δ y = j})
     (hxy : IsImmediateSpecialization x.1 y.1) :
     excellentFirstLocal δ transfers i j x y =
-      excellentResidue hxy (transfers hxy) i := sorry
+      excellentResidue hxy (transfers hxy) i := by
+  simp only [excellentFirstLocal, dif_pos hxy]
 
 /-- On an immediate specialization, the second local component is the preceding excellent
 residue. -/
@@ -199,7 +277,8 @@ theorem excellentSecondLocal_of_isImmediate {X : Scheme.{u}} [IsNoetherian X]
     (x : {x : X // δ x = j}) (y : {y : X // δ y = j - 1})
     (hxy : IsImmediateSpecialization x.1 y.1) :
     excellentSecondLocal δ transfers i hi j x y =
-      excellentResiduePrev hxy (transfers hxy) i hi := sorry
+      excellentResiduePrev hxy (transfers hxy) i hi := by
+  simp only [excellentSecondLocal, dif_pos hxy]
 
 /-- The nonzero local residues of a fixed Milnor class have finite support. -/
 theorem excellentFirstLocal_finiteSupport {X : Scheme.{u}} [IsNoetherian X]
@@ -216,7 +295,8 @@ private theorem excellentFirst_map_zero {X : Scheme.{u}} [IsNoetherian X]
     [Scheme.Excellent X]
     (transfers : SpecializationTransfers X) (i : ℕ) (j : ℤ)
     (x : {x : X // δ x = j + 1}) :
-    (∑ᶠ y, termOf y (excellentFirstLocal δ transfers i j x y 0)) = 0 := sorry
+    (∑ᶠ y, termOf y (excellentFirstLocal δ transfers i j x y 0)) = 0 := by
+  simp only [map_zero, finsum_zero]
 
 /-- The sum of local residues preserves addition. -/
 private theorem excellentFirst_map_add {X : Scheme.{u}} [IsNoetherian X]
@@ -227,7 +307,11 @@ private theorem excellentFirst_map_add {X : Scheme.{u}} [IsNoetherian X]
     (a b : Group (i + 1) (X.residueField x.1)) :
     (∑ᶠ y, termOf y (excellentFirstLocal δ transfers i j x y (a + b))) =
       (∑ᶠ y, termOf y (excellentFirstLocal δ transfers i j x y a)) +
-        (∑ᶠ y, termOf y (excellentFirstLocal δ transfers i j x y b)) := sorry
+        (∑ᶠ y, termOf y (excellentFirstLocal δ transfers i j x y b)) := by
+  simp only [map_add]
+  exact finsum_add_distrib
+    (termOf_hasFiniteSupport _ (excellentFirstLocal_finiteSupport δ transfers i j x a))
+    (termOf_hasFiniteSupport _ (excellentFirstLocal_finiteSupport δ transfers i j x b))
 
 /-- The first coniveau arrow assembled from excellent local residues. -/
 @[no_expose] noncomputable def excellentFirst {X : Scheme.{u}} [IsNoetherian X]
@@ -248,7 +332,14 @@ theorem excellentSecondLocal_finiteSupport {X : Scheme.{u}} [IsNoetherian X]
     (transfers : SpecializationTransfers X) (i : ℕ) (hi : 1 ≤ i) (j : ℤ)
     (x : {x : X // δ x = j})
     (a : Group i (X.residueField x.1)) :
-    {y : {y : X // δ y = j - 1} | excellentSecondLocal δ transfers i hi j x y a ≠ 0}.Finite := sorry
+    {y : {y : X // δ y = j - 1} | excellentSecondLocal δ transfers i hi j x y a ≠ 0}.Finite := by
+  cases i with
+  | zero => omega
+  | succ i =>
+    let x' : {x : X // δ x = (j - 1) + 1} := ⟨x.1, by simpa using x.2⟩
+    change {y : {y : X // δ y = j - 1} |
+      excellentFirstLocal δ transfers i (j - 1) x' y a ≠ 0}.Finite
+    exact excellentFirstLocal_finiteSupport δ transfers i (j - 1) x' a
 
 /-- The sum of local residues sends zero to zero. -/
 private theorem excellentSecond_map_zero {X : Scheme.{u}} [IsNoetherian X]
@@ -256,7 +347,8 @@ private theorem excellentSecond_map_zero {X : Scheme.{u}} [IsNoetherian X]
     [Scheme.Excellent X]
     (transfers : SpecializationTransfers X) (i : ℕ) (hi : 1 ≤ i) (j : ℤ)
     (x : {x : X // δ x = j}) :
-    (∑ᶠ y, termOf y (excellentSecondLocal δ transfers i hi j x y 0)) = 0 := sorry
+    (∑ᶠ y, termOf y (excellentSecondLocal δ transfers i hi j x y 0)) = 0 := by
+  simp only [map_zero, finsum_zero]
 
 /-- The sum of local residues preserves addition. -/
 private theorem excellentSecond_map_add {X : Scheme.{u}} [IsNoetherian X]
@@ -267,7 +359,11 @@ private theorem excellentSecond_map_add {X : Scheme.{u}} [IsNoetherian X]
     (a b : Group i (X.residueField x.1)) :
     (∑ᶠ y, termOf y (excellentSecondLocal δ transfers i hi j x y (a + b))) =
       (∑ᶠ y, termOf y (excellentSecondLocal δ transfers i hi j x y a)) +
-        (∑ᶠ y, termOf y (excellentSecondLocal δ transfers i hi j x y b)) := sorry
+        (∑ᶠ y, termOf y (excellentSecondLocal δ transfers i hi j x y b)) := by
+  simp only [map_add]
+  exact finsum_add_distrib
+    (termOf_hasFiniteSupport _ (excellentSecondLocal_finiteSupport δ transfers i hi j x a))
+    (termOf_hasFiniteSupport _ (excellentSecondLocal_finiteSupport δ transfers i hi j x b))
 
 /-- The second coniveau arrow assembled from excellent local residues. -/
 @[no_expose] noncomputable def excellentSecond {X : Scheme.{u}} [IsNoetherian X]
@@ -289,7 +385,9 @@ theorem excellentFirst_of {X : Scheme.{u}} [IsNoetherian X]
     (transfers : SpecializationTransfers X) (i : ℕ) (j : ℤ)
     (x : {x : X // δ x = j + 1}) (a : Group (i + 1) (X.residueField x.1)) :
     excellentFirst δ transfers i j (termOf x a) =
-      ∑ᶠ y, termOf y (excellentFirstLocal δ transfers i j x y a) := sorry
+      ∑ᶠ y, termOf y (excellentFirstLocal δ transfers i j x y a) := by
+  simp only [excellentFirst, termOf, DirectSum.toAddMonoid_of]
+  rfl
 
 /-- Evaluating the second excellent arrow on a homogeneous summand is the corresponding local
 residue sum. -/
@@ -299,7 +397,9 @@ theorem excellentSecond_of {X : Scheme.{u}} [IsNoetherian X]
     (transfers : SpecializationTransfers X) (i : ℕ) (hi : 1 ≤ i) (j : ℤ)
     (x : {x : X // δ x = j}) (a : Group i (X.residueField x.1)) :
     excellentSecond δ transfers i hi j (termOf x a) =
-      ∑ᶠ y, termOf y (excellentSecondLocal δ transfers i hi j x y a) := sorry
+      ∑ᶠ y, termOf y (excellentSecondLocal δ transfers i hi j x y a) := by
+  simp only [excellentSecond, termOf, DirectSum.toAddMonoid_of]
+  rfl
 
 /-- The degree-one residue along an immediate specialization, using the concrete tame symbol. -/
 noncomputable def degreeOneResidue {X : Scheme.{u}} [IsLocallyNoetherian X] {x y : X}
@@ -318,7 +418,11 @@ theorem degreeOneResidue_symbol {X : Scheme.{u}} [IsLocallyNoetherian X] {x y : 
             (SpecializationLocalRing hxy.specializes))
           (Additive.ofMul
             (TameSymbol.value (SpecializationLocalRing hxy.specializes)
-              (X.residueField x) (specializationDimension_eq_one hxy) f g))) := sorry
+              (X.residueField x) (specializationDimension_eq_one hxy) f g))) := by
+  dsimp only [degreeOneResidue, AddMonoidHom.comp_apply]
+  exact congrArg (mapGroup (specializationResidueFieldMap hxy) 1)
+    (boundaryOneOnGroup_symbol (SpecializationLocalRing hxy.specializes)
+      (X.residueField x) (specializationDimension_eq_one hxy) f g)
 
 /-- The degree-zero residue along an immediate specialization, using the divisor valuation. -/
 noncomputable def degreeZeroResidue {X : Scheme.{u}} [IsNoetherian X] {x y : X}
@@ -347,7 +451,8 @@ theorem degreeOneFirstLocal_of_isImmediate {X : Scheme.{u}} [IsNoetherian X]
     (δ : X → ℤ) [IsDimensionFunction δ] (j : ℤ)
     (x : {x : X // δ x = j + 1}) (y : {y : X // δ y = j})
     (hxy : IsImmediateSpecialization x.1 y.1) :
-    degreeOneFirstLocal δ j x y = degreeOneResidue hxy := sorry
+    degreeOneFirstLocal δ j x y = degreeOneResidue hxy := by
+  simp only [degreeOneFirstLocal, dif_pos hxy]
 
 /-- On an immediate specialization, the second degree-one local component is the divisor
 order. -/
@@ -355,7 +460,8 @@ theorem degreeOneSecondLocal_of_isImmediate {X : Scheme.{u}} [IsNoetherian X]
     (δ : X → ℤ) [IsDimensionFunction δ] (j : ℤ)
     (x : {x : X // δ x = j}) (y : {y : X // δ y = j - 1})
     (hxy : IsImmediateSpecialization x.1 y.1) :
-    degreeOneSecondLocal δ j x y = degreeZeroResidue hxy := sorry
+    degreeOneSecondLocal δ j x y = degreeZeroResidue hxy := by
+  simp only [degreeOneSecondLocal, dif_pos hxy]
 
 /-- The nonzero local residues of a fixed Milnor class have finite support. -/
 theorem degreeOneFirstLocal_finiteSupport {X : Scheme.{u}} [IsNoetherian X]
@@ -369,7 +475,8 @@ theorem degreeOneFirstLocal_finiteSupport {X : Scheme.{u}} [IsNoetherian X]
 private theorem degreeOneFirst_map_zero {X : Scheme.{u}} [IsNoetherian X]
     (δ : X → ℤ) [IsDimensionFunction δ] (j : ℤ)
     (x : {x : X // δ x = j + 1}) :
-    (∑ᶠ y, termOf y (degreeOneFirstLocal δ j x y 0)) = 0 := sorry
+    (∑ᶠ y, termOf y (degreeOneFirstLocal δ j x y 0)) = 0 := by
+  simp only [map_zero, finsum_zero]
 
 /-- The sum of local residues preserves addition. -/
 private theorem degreeOneFirst_map_add {X : Scheme.{u}} [IsNoetherian X]
@@ -378,7 +485,11 @@ private theorem degreeOneFirst_map_add {X : Scheme.{u}} [IsNoetherian X]
     (a b : Group 2 (X.residueField x.1)) :
     (∑ᶠ y, termOf y (degreeOneFirstLocal δ j x y (a + b))) =
       (∑ᶠ y, termOf y (degreeOneFirstLocal δ j x y a)) +
-        (∑ᶠ y, termOf y (degreeOneFirstLocal δ j x y b)) := sorry
+        (∑ᶠ y, termOf y (degreeOneFirstLocal δ j x y b)) := by
+  simp only [map_add]
+  exact finsum_add_distrib
+    (termOf_hasFiniteSupport _ (degreeOneFirstLocal_finiteSupport δ j x a))
+    (termOf_hasFiniteSupport _ (degreeOneFirstLocal_finiteSupport δ j x b))
 
 /-- The first degree-one coniveau arrow, assembled from local tame symbols. -/
 @[no_expose] noncomputable def degreeOneFirst {X : Scheme.{u}} [IsNoetherian X]
@@ -402,7 +513,8 @@ theorem degreeOneSecondLocal_finiteSupport {X : Scheme.{u}} [IsNoetherian X]
 private theorem degreeOneSecond_map_zero {X : Scheme.{u}} [IsNoetherian X]
     (δ : X → ℤ) [IsDimensionFunction δ] (j : ℤ)
     (x : {x : X // δ x = j}) :
-    (∑ᶠ y, termOf y (degreeOneSecondLocal δ j x y 0)) = 0 := sorry
+    (∑ᶠ y, termOf y (degreeOneSecondLocal δ j x y 0)) = 0 := by
+  simp only [map_zero, finsum_zero]
 
 /-- The sum of local residues preserves addition. -/
 private theorem degreeOneSecond_map_add {X : Scheme.{u}} [IsNoetherian X]
@@ -411,7 +523,11 @@ private theorem degreeOneSecond_map_add {X : Scheme.{u}} [IsNoetherian X]
     (a b : Group 1 (X.residueField x.1)) :
     (∑ᶠ y, termOf y (degreeOneSecondLocal δ j x y (a + b))) =
       (∑ᶠ y, termOf y (degreeOneSecondLocal δ j x y a)) +
-        (∑ᶠ y, termOf y (degreeOneSecondLocal δ j x y b)) := sorry
+        (∑ᶠ y, termOf y (degreeOneSecondLocal δ j x y b)) := by
+  simp only [map_add]
+  exact finsum_add_distrib
+    (termOf_hasFiniteSupport _ (degreeOneSecondLocal_finiteSupport δ j x a))
+    (termOf_hasFiniteSupport _ (degreeOneSecondLocal_finiteSupport δ j x b))
 
 /-- The second degree-one coniveau arrow, assembled from local divisor orders. -/
 @[no_expose] noncomputable def degreeOneSecond {X : Scheme.{u}} [IsNoetherian X]
@@ -429,7 +545,9 @@ theorem degreeOneFirst_of {X : Scheme.{u}} [IsNoetherian X]
     (δ : X → ℤ) [IsDimensionFunction δ] (j : ℤ)
     (x : {x : X // δ x = j + 1}) (a : Group 2 (X.residueField x.1)) :
     degreeOneFirst δ j (termOf x a) =
-      ∑ᶠ y, termOf y (degreeOneFirstLocal δ j x y a) := sorry
+      ∑ᶠ y, termOf y (degreeOneFirstLocal δ j x y a) := by
+  simp only [degreeOneFirst, termOf, DirectSum.toAddMonoid_of]
+  rfl
 
 /-- Evaluating the second degree-one arrow on a homogeneous summand is the corresponding local
 divisor-order sum. -/
@@ -437,7 +555,9 @@ theorem degreeOneSecond_of {X : Scheme.{u}} [IsNoetherian X]
     (δ : X → ℤ) [IsDimensionFunction δ] (j : ℤ)
     (x : {x : X // δ x = j}) (a : Group 1 (X.residueField x.1)) :
     degreeOneSecond δ j (termOf x a) =
-      ∑ᶠ y, termOf y (degreeOneSecondLocal δ j x y a) := sorry
+      ∑ᶠ y, termOf y (degreeOneSecondLocal δ j x y a) := by
+  simp only [degreeOneSecond, termOf, DirectSum.toAddMonoid_of]
+  rfl
 
 
 /-- The coefficient of the assembled arrow on a summand is its local residue. -/
@@ -447,7 +567,9 @@ theorem excellentFirst_of_apply {X : Scheme.{u}} [IsNoetherian X]
     (transfers : SpecializationTransfers X) (i : ℕ) (j : ℤ)
     (x : {x : X // δ x = j + 1})
     (a : Group (i + 1) (X.residueField x.1)) (y : {y : X // δ y = j}) :
-    excellentFirst δ transfers i j (termOf x a) y = excellentFirstLocal δ transfers i j x y a := sorry
+    excellentFirst δ transfers i j (termOf x a) y = excellentFirstLocal δ transfers i j x y a := by
+  rw [excellentFirst_of]
+  exact finsum_termOf_apply _ (excellentFirstLocal_finiteSupport δ transfers i j x a) y
 
 
 /-- The coefficient of the assembled arrow on a summand is its local residue. -/
@@ -457,7 +579,9 @@ theorem excellentSecond_of_apply {X : Scheme.{u}} [IsNoetherian X]
     (transfers : SpecializationTransfers X) (i : ℕ) (hi : 1 ≤ i) (j : ℤ)
     (x : {x : X // δ x = j})
     (a : Group i (X.residueField x.1)) (y : {y : X // δ y = j - 1}) :
-    excellentSecond δ transfers i hi j (termOf x a) y = excellentSecondLocal δ transfers i hi j x y a := sorry
+    excellentSecond δ transfers i hi j (termOf x a) y = excellentSecondLocal δ transfers i hi j x y a := by
+  rw [excellentSecond_of]
+  exact finsum_termOf_apply _ (excellentSecondLocal_finiteSupport δ transfers i hi j x a) y
 
 
 /-- The coefficient of the assembled arrow on a summand is its local residue. -/
@@ -466,7 +590,9 @@ theorem degreeOneFirst_of_apply {X : Scheme.{u}} [IsNoetherian X]
     (j : ℤ)
     (x : {x : X // δ x = j + 1})
     (a : Group 2 (X.residueField x.1)) (y : {y : X // δ y = j}) :
-    degreeOneFirst δ j (termOf x a) y = degreeOneFirstLocal δ j x y a := sorry
+    degreeOneFirst δ j (termOf x a) y = degreeOneFirstLocal δ j x y a := by
+  rw [degreeOneFirst_of]
+  exact finsum_termOf_apply _ (degreeOneFirstLocal_finiteSupport δ j x a) y
 
 
 /-- The coefficient of the assembled arrow on a summand is its local residue. -/
@@ -475,7 +601,9 @@ theorem degreeOneSecond_of_apply {X : Scheme.{u}} [IsNoetherian X]
     (j : ℤ)
     (x : {x : X // δ x = j})
     (a : Group 1 (X.residueField x.1)) (y : {y : X // δ y = j - 1}) :
-    degreeOneSecond δ j (termOf x a) y = degreeOneSecondLocal δ j x y a := sorry
+    degreeOneSecond δ j (termOf x a) y = degreeOneSecondLocal δ j x y a := by
+  rw [degreeOneSecond_of]
+  exact finsum_termOf_apply _ (degreeOneSecondLocal_finiteSupport δ j x a) y
 
 /-- The fixed branchwise Milnor norm family for immediate specializations, independent
 of the dimension function and the two coniveau degrees. -/
@@ -521,7 +649,9 @@ theorem canonicalExcellentFirst_of_isImmediate
     (hxy : IsImmediateSpecialization x.1 y.1)
     (a : MilnorK.Group (i + 1) (X.residueField x.1)) :
     canonicalExcellentFirst X δ i j (MilnorK.Coniveau.termOf x a) y =
-      MilnorK.Coniveau.excellentResidue hxy (MilnorK.Coniveau.canonicalSpecializationTransfers X hxy) i a := sorry
+      MilnorK.Coniveau.excellentResidue hxy (MilnorK.Coniveau.canonicalSpecializationTransfers X hxy) i a := by
+  rw [canonicalExcellentFirst, excellentFirst_of_apply,
+    excellentFirstLocal_of_isImmediate δ _ i j x y hxy]
 
 /-- For an excellent Noetherian scheme, Kato--Milnor
 reciprocity makes the composition of the two consecutive tame-symbol arrows zero. -/

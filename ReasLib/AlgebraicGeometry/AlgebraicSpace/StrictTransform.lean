@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
@@ -14,6 +8,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ClosedSubspace.Ideal
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.ClosedImmersion.Complement
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.InverseImage
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.SectionsWithSupport
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Quasicoherent.Limits
 
 /-!
 # Strict transforms of modules and algebraic spaces
@@ -47,7 +42,7 @@ abbrev strictTransformAmbient (f : X ⟶ B) : AlgebraicSpace S :=
 /-- The ambient algebraic space is the fibre product of `f` and `b`. -/
 theorem strictTransformAmbient_eq (f : X ⟶ B) :
     strictTransformAmbient b f = pullback f b :=
-  sorry
+  rfl
 
 /-- The closed subspace `pr_{B'}^{-1} E ⊂ X ×_B B'` obtained by pulling `E` back
 along the second projection. -/
@@ -60,12 +55,12 @@ theorem strictTransformSupport_ι (E : ClosedSubspace B') (f : X ⟶ B) :
     (strictTransformSupport b E f).ι =
       @inverseImageι S B' (strictTransformAmbient b f) E.X
         (pullback.snd f b) E.ι E.isClosedImmersion :=
-  sorry
+  rfl
 
 /-- The pulled-back support is the inverse image of `E` along `pr_{B'}`. -/
 theorem strictTransformSupport_spec (E : ClosedSubspace B') (f : X ⟶ B) :
     strictTransformSupport b E f = E.inverseImageSubspace (pullback.snd f b) :=
-  sorry
+  rfl
 
 /-- The open subspace of `X ×_B B'` complementary to `|pr_{B'}^{-1} E|`. -/
 def strictTransformOpenComplement (E : ClosedSubspace B') (f : X ⟶ B) :
@@ -78,15 +73,16 @@ theorem strictTransformOpenComplement_eq (E : ClosedSubspace B') (f : X ⟶ B) :
     strictTransformOpenComplement b E f =
       @closedImmersionComplementSubspace S _ _
         (strictTransformSupport b E f).ι (strictTransformSupport b E f).isClosedImmersion :=
-  sorry
+  rfl
 
 /-- The underlying point-set of the complementary open subspace is the complement of
 `|pr_{B'}^{-1} E|`. -/
 theorem strictTransformOpenComplement_pointsSet (E : ClosedSubspace B')
     (f : X ⟶ B) :
     (strictTransformOpenComplement b E f).pointsSet =
-      (strictTransformSupport b E f).pointsSetᶜ :=
-  sorry
+      (strictTransformSupport b E f).pointsSetᶜ := by
+  exact @closedImmersionComplement_range S _ _
+    (strictTransformSupport b E f).ι (strictTransformSupport b E f).isClosedImmersion
 
 /-- The inclusion of the complementary open subspace is an open immersion. -/
 def strictTransformOpenComplement_isOpenImmersion
@@ -102,7 +98,7 @@ abbrev strictTransformPullbackFunctor (f : X ⟶ B) :
 /-- Module pullback along `pr_X` is the small-étale module inverse image. -/
 theorem strictTransformPullbackFunctor_eq (f : X ⟶ B) :
     strictTransformPullbackFunctor b f = Modules.pullback (pullback.fst f b) :=
-  sorry
+  rfl
 
 /-- The subsheaf of sections of an ambient module supported on `|pr_{B'}^{-1} E|`. -/
 def strictTransformSupportedSubsheaf (E : ClosedSubspace B') (f : X ⟶ B)
@@ -118,7 +114,7 @@ theorem strictTransformSupportedSubsheaf_eq (E : ClosedSubspace B') (f : X ⟶ B
     strictTransformSupportedSubsheaf b E f G =
       @Modules.sectionsWithSupportIn S _ _ (strictTransformOpenComplement b E f).ι
         (strictTransformOpenComplement_isOpenImmersion b E f) G :=
-  sorry
+  rfl
 
 /-- The canonical inclusion of sections supported on `|pr_{B'}^{-1} E|`. -/
 def strictTransformSupportedSubsheafι (E : ClosedSubspace B') (f : X ⟶ B)
@@ -134,13 +130,17 @@ theorem strictTransformSupportedSubsheafι_eq (E : ClosedSubspace B') (f : X ⟶
     strictTransformSupportedSubsheafι b E f G =
       @Modules.sectionsWithSupportInι S _ _ (strictTransformOpenComplement b E f).ι
         (strictTransformOpenComplement_isOpenImmersion b E f) G :=
-  sorry
+  rfl
 
 /-- The supported-section inclusion is a monomorphism. -/
 def strictTransformSupportedSubsheafι_mono (E : ClosedSubspace B')
     (f : X ⟶ B) (G : (strictTransformAmbient b f).Modules) :
-    Mono (strictTransformSupportedSubsheafι b E f G) :=
-  sorry
+    Mono (strictTransformSupportedSubsheafι b E f G) := by
+  exact inferInstanceAs (Mono
+    (((evaluation (strictTransformAmbient b f).Modules
+      (strictTransformAmbient b f).Modules).obj G).map
+        (kernel.ι (Modules.pullbackPushforwardAdjunction
+          (strictTransformOpenComplement b E f).ι).unit)))
 
 /-- Pullback followed by the functor of sections supported on `|pr_{B'}^{-1} E|`. -/
 def strictTransformSupportedSectionsFunctor (E : ClosedSubspace B') (f : X ⟶ B) :
@@ -159,7 +159,7 @@ theorem strictTransformSupportedSectionsFunctor_eq (E : ClosedSubspace B')
         @Modules.sectionsWithSupportFunctor S _ _
           (strictTransformOpenComplement b E f).ι
           (strictTransformOpenComplement_isOpenImmersion b E f) :=
-  sorry
+  rfl
 
 /-- The natural inclusion of supported sections into the pulled-back module sheaf. -/
 def strictTransformSupportedSectionsInclusion (E : ClosedSubspace B')
@@ -177,8 +177,10 @@ theorem strictTransformSupportedSectionsInclusion_app (E : ClosedSubspace B')
     (f : X ⟶ B) (F : X.Modules) :
     (strictTransformSupportedSectionsInclusion b E f).app F =
       strictTransformSupportedSubsheafι b E f
-        ((strictTransformPullbackFunctor b f).obj F) :=
-  sorry
+        ((strictTransformPullbackFunctor b f).obj F) := by
+  simp only [strictTransformSupportedSectionsInclusion, NatTrans.comp_app,
+    Functor.whiskerLeft_app, Functor.rightUnitor_hom_app]
+  rfl
 
 /-- The strict-transform functor is the functor-category cokernel of the natural
 inclusion of supported sections into pullback. -/
@@ -190,7 +192,7 @@ def strictTransformFunctor (E : ClosedSubspace B') (f : X ⟶ B) :
 theorem strictTransformFunctor_eq (E : ClosedSubspace B') (f : X ⟶ B) :
     strictTransformFunctor b E f =
       cokernel (strictTransformSupportedSectionsInclusion b E f) :=
-  sorry
+  rfl
 
 /-- The strict transform of a module sheaf is its pullback to `X ×_B B'` modulo
 sections supported on `|pr_{B'}^{-1} E|`. -/
@@ -202,7 +204,7 @@ abbrev strictTransformModule (E : ClosedSubspace B') (f : X ⟶ B) (F : X.Module
 theorem strictTransformModule_eq (E : ClosedSubspace B') (f : X ⟶ B)
     (F : X.Modules) :
     strictTransformModule b E f F = (strictTransformFunctor b E f).obj F :=
-  sorry
+  rfl
 
 /-- The strict transform of `F` is canonically isomorphic to the objectwise cokernel of
 the supported-section inclusion of `pr_X^* F`. -/
@@ -224,7 +226,7 @@ inclusion. -/
 theorem strictTransformπNat_eq (E : ClosedSubspace B') (f : X ⟶ B) :
     strictTransformπNat b E f =
       cokernel.π (strictTransformSupportedSectionsInclusion b E f) :=
-  sorry
+  rfl
 
 /-- The canonical quotient map `pr_X^* F ⟶ F'` onto the strict transform. -/
 abbrev strictTransformπ (E : ClosedSubspace B') (f : X ⟶ B) (F : X.Modules) :
@@ -235,15 +237,17 @@ abbrev strictTransformπ (E : ClosedSubspace B') (f : X ⟶ B) (F : X.Modules) :
 /-- The quotient map is the component of the cokernel projection. -/
 theorem strictTransformπ_eq (E : ClosedSubspace B') (f : X ⟶ B) (F : X.Modules) :
     strictTransformπ b E f F = (strictTransformπNat b E f).app F :=
-  sorry
+  rfl
 
 /-- The objectwise cokernel projection is the strict-transform quotient followed by the
 evaluation comparison. -/
 theorem strictTransformModuleIsoCokernel_hom (E : ClosedSubspace B') (f : X ⟶ B)
     (F : X.Modules) :
     strictTransformπ b E f F ≫ (strictTransformModuleIsoCokernel b E f F).hom =
-      cokernel.π ((strictTransformSupportedSectionsInclusion b E f).app F) :=
-  sorry
+      cokernel.π ((strictTransformSupportedSectionsInclusion b E f).app F) := by
+  exact PreservesCokernel.π_iso_hom
+    ((evaluation X.Modules (strictTransformAmbient b f).Modules).obj F)
+    (strictTransformSupportedSectionsInclusion b E f)
 
 /-- If the complementary open immersion is quasi-compact, sections of a quasi-coherent
 ambient module supported on `|pr_{B'}^{-1} E|` form a quasi-coherent subsheaf. -/
@@ -261,8 +265,18 @@ quasi-coherent module is quasi-coherent. -/
 def strictTransformModule_isQuasicoherent (E : ClosedSubspace B')
     (f : X ⟶ B) (F : X.Modules)
     [QuasiCompact (strictTransformOpenComplement b E f).ι] [F.IsQuasicoherent] :
-    (strictTransformModule b E f F).IsQuasicoherent :=
-  sorry
+    (strictTransformModule b E f F).IsQuasicoherent := by
+  letI : ((strictTransformPullbackFunctor b f).obj F).IsQuasicoherent :=
+    Modules.pullback_isQuasicoherent (pullback.fst f b) F
+  letI : (strictTransformSupportedSubsheaf b E f
+      ((strictTransformPullbackFunctor b f).obj F)).IsQuasicoherent :=
+    strictTransformSupportedSubsheaf_isQuasicoherent b E f _
+  have h : (cokernel (strictTransformSupportedSubsheafι b E f
+      ((strictTransformPullbackFunctor b f).obj F))).IsQuasicoherent :=
+    Modules.isQuasicoherent_cokernel _
+  rw [← strictTransformSupportedSectionsInclusion_app b E f F] at h
+  exact (quasiCoherentModuleProperty (strictTransformAmbient b f)).prop_of_iso
+    (strictTransformModuleIsoCokernel b E f F).symm h
 
 /-- The ideal of structure-sheaf sections supported on `|pr_{B'}^{-1} E|`. -/
 def strictTransformIdeal (E : ClosedSubspace B') (f : X ⟶ B) :
@@ -279,14 +293,21 @@ theorem strictTransformIdeal_eq (E : ClosedSubspace B') (f : X ⟶ B) :
         (SheafOfModules.unit (structureSheaf (strictTransformAmbient b f))))
         (strictTransformSupportedSubsheafι_mono b E f
           (SheafOfModules.unit (structureSheaf (strictTransformAmbient b f)))) :=
-  sorry
+  rfl
 
 /-- If the complementary open immersion is quasi-compact, the strict-transform ideal
 is a quasi-coherent ideal sheaf. -/
 def strictTransformIdeal_isQuasiCoherent (E : ClosedSubspace B')
     (f : X ⟶ B) [QuasiCompact (strictTransformOpenComplement b E f).ι] :
-    IsQuasiCoherent (strictTransformIdeal b E f) :=
-  sorry
+    IsQuasiCoherent (strictTransformIdeal b E f) := by
+  letI : Mono (strictTransformSupportedSubsheafι b E f
+      (SheafOfModules.unit (structureSheaf (strictTransformAmbient b f)))) :=
+    strictTransformSupportedSubsheafι_mono b E f _
+  have h := strictTransformSupportedSubsheaf_isQuasicoherent b E f
+    (SheafOfModules.unit (structureSheaf (strictTransformAmbient b f)))
+  exact ⟨(quasiCoherentModuleProperty (strictTransformAmbient b f)).prop_of_iso
+    (Subobject.underlyingIso (strictTransformSupportedSubsheafι b E f
+      (SheafOfModules.unit (structureSheaf (strictTransformAmbient b f))))).symm h⟩
 
 /-- The strict transform of `X` is the closed subspace of `X ×_B B'` cut out by the
 quasi-coherent ideal of structure-sheaf sections supported on `|pr_{B'}^{-1} E|`. -/
@@ -302,7 +323,7 @@ theorem strictTransform_ι (E : ClosedSubspace B') (f : X ⟶ B)
     [QuasiCompact (strictTransformOpenComplement b E f).ι] :
     (strictTransform b E f).ι = @subschemeι S _ (strictTransformIdeal b E f)
         (strictTransformIdeal_isQuasiCoherent b E f) :=
-  sorry
+  rfl
 
 /-- The strict transform is the closed subspace associated to the supported-section
 ideal of `𝒪_{X ×_B B'}`. -/
@@ -311,12 +332,13 @@ theorem strictTransform_spec (E : ClosedSubspace B') (f : X ⟶ B)
     strictTransform b E f =
       @ClosedSubspace.ofQuasiCoherentIdeal S _ (strictTransformIdeal b E f)
         (strictTransformIdeal_isQuasiCoherent b E f) :=
-  sorry
+  rfl
 
 /-- The ideal sheaf of the strict transform is the supported-section ideal. -/
 theorem strictTransform_idealSheaf (E : ClosedSubspace B') (f : X ⟶ B)
     [QuasiCompact (strictTransformOpenComplement b E f).ι] :
-    (strictTransform b E f).idealSheaf = strictTransformIdeal b E f :=
-  sorry
+    (strictTransform b E f).idealSheaf = strictTransformIdeal b E f := by
+  exact @ClosedSubspace.ofQuasiCoherentIdeal_idealSheaf S _
+    (strictTransformIdeal b E f) (strictTransformIdeal_isQuasiCoherent b E f)
 
 end AlgebraicGeometry.AlgebraicSpace

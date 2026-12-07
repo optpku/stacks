@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.CatCommSq
@@ -39,7 +33,14 @@ def inducedMonoidHom (H : C ⥤ C') (t : H ⋙ F' ≅ F) : Aut F' →* Aut F :=
 def inducedContinuousHomCore (H : C ⥤ C') (t : H ⋙ F' ≅ F) :
     ContinuousMonoidHom (Aut F') (Aut F) where
   toMonoidHom := inducedMonoidHom F F' H t
-  continuous_toFun := sorry
+  continuous_toFun := by
+    rw [Topology.IsInducing.continuous_iff
+      (autEmbedding_isClosedEmbedding F).isInducing, continuous_pi_iff]
+    intro X
+    change Continuous fun a : Aut F' ↦
+      (t.app X).conjAut (autEmbedding F' a (H.obj X))
+    exact continuous_of_discreteTopology.comp
+      ((continuous_apply _).comp continuous_induced_dom)
 
 /-- Evaluation of the continuous homomorphism induced by a fibre isomorphism. -/
 theorem inducedContinuousHom_apply (H : C ⥤ C') (t : H ⋙ F' ≅ F) (g : Aut F') :

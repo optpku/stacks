@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
@@ -71,6 +65,16 @@ presentation. -/
 noncomputable abbrev toModule (I : X.IdealSheafData) :
     RingedSpace.Modules X.toRingedSpace :=
   I.toSubobject.toModule
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On an affine open, the section ideal of the module-sheaf subobject is
+the ideal specified by the original ideal-sheaf datum. -/
+theorem toSubobject_sections (I : X.IdealSheafData) (U : X.affineOpens) :
+    SheafOfModules.RingedSite.IdealSheaf.sections I.toSubobject (Opposite.op U.1) =
+      I.ideal U := by
+  exact (SheafOfModules.RingedSite.KernelIdeal.sections_eq_sectionIdeal.{u, u, u}
+    (RingedSpace.Hom.commRingSheafPushforwardMap I.subschemeι.toShHom)
+      (Opposite.op U.1)).trans (I.ker_subschemeι_app U)
 
 /-- The module represented by `toSubobject` is canonically the kernel ideal sheaf. -/
 @[stacks 01C2 "ideal-sheaf module comparison"]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Map
@@ -69,21 +63,38 @@ def tmul (m : M) (n : N) : Product (R := R) (A := A) (M := M) (N := N) :=
 def tmulRight (m : M) :
     N →ₗ[R] Product (R := R) (A := A) (M := M) (N := N) where
   toFun := tmul (R := R) (A := A) m
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' := by
+    intro n n'
+    simp [tmul, TensorProduct.tmul_add]
+  map_smul' := by
+    intro r n
+    simp [tmul, TensorProduct.tmul_smul]
 
 /-- Pure tensor formation with a fixed second input, as an `R`-linear map. -/
 def tmulLeft (n : N) :
     M →ₗ[R] Product (R := R) (A := A) (M := M) (N := N) where
   toFun := fun m ↦ tmul (R := R) (A := A) m n
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' := by
+    intro m m'
+    simp [tmul, TensorProduct.add_tmul]
+  map_smul' := by
+    intro r m
+    change mk (R := R) (A := A) ((r • m) ⊗ₜ[R] n) =
+      r • mk (R := R) (A := A) (m ⊗ₜ[R] n)
+    rw [← TensorProduct.smul_tmul']
+    exact map_smul _ r _
 
 /-- Pure tensors satisfy the defining middle-algebra balancing relation. -/
 @[simp]
 theorem tmul_balance (m : M) (a : A) (n : N) :
     tmul (R := R) (A := A) (MulOpposite.op a • m) n =
-      tmul (R := R) (A := A) m (a • n) := sorry
+      tmul (R := R) (A := A) m (a • n) := by
+  apply sub_eq_zero.mp
+  change mk (R := R) (A := A) ((MulOpposite.op a • m) ⊗ₜ[R] n) -
+    mk (R := R) (A := A) (m ⊗ₜ[R] (a • n)) = 0
+  rw [← map_sub]
+  exact (Submodule.Quotient.mk_eq_zero _).mpr
+    (Submodule.subset_span ⟨m, a, n, rfl⟩)
 
 /-- A bilinear map is `A`-balanced when the right action on its first input agrees with the
 left action on its second input. -/
@@ -95,7 +106,12 @@ theorem relations_le_ker {Q : Type t} [AddCommGroup Q] [Module R Q]
     (f : M →ₗ[R] N →ₗ[R] Q)
     (hf : IsBalanced (R := R) (A := A) (M := M) (N := N) f) :
     relations (R := R) (A := A) (M := M) (N := N) ≤
-      LinearMap.ker (TensorProduct.lift (R := R) f) := sorry
+      LinearMap.ker (TensorProduct.lift (R := R) f) := by
+  apply Submodule.span_le.mpr
+  rintro z ⟨m, a, n, rfl⟩
+  change TensorProduct.lift f (balanceGenerator m a n) = 0
+  simp only [balanceGenerator, map_sub, TensorProduct.lift.tmul]
+  exact sub_eq_zero.mpr (hf a m n)
 
 /-- Descend an `A`-balanced bilinear map through the relative tensor quotient. -/
 def lift {Q : Type t} [AddCommGroup Q] [Module R Q]
@@ -112,7 +128,8 @@ theorem lift_tmul {Q : Type t} [AddCommGroup Q] [Module R Q]
     (f : M →ₗ[R] N →ₗ[R] Q)
     (hf : IsBalanced (R := R) (A := A) (M := M) (N := N) f) (m : M) (n : N) :
     lift (R := R) (A := A) (M := M) (N := N) f hf
-        (tmul (R := R) (A := A) m n) = f m n := sorry
+        (tmul (R := R) (A := A) m n) = f m n := by
+  exact TensorProduct.lift.tmul m n
 
 /-- A linear map from a relative tensor product is determined by its values on pure tensors. -/
 theorem lift_unique {Q : Type t} [AddCommGroup Q] [Module R Q]
@@ -120,7 +137,11 @@ theorem lift_unique {Q : Type t} [AddCommGroup Q] [Module R Q]
     (hf : IsBalanced (R := R) (A := A) (M := M) (N := N) f)
     (g : Product (R := R) (A := A) (M := M) (N := N) →ₗ[R] Q)
     (h : ∀ m n, g (tmul (R := R) (A := A) m n) = f m n) :
-    g = lift (R := R) (A := A) (M := M) (N := N) f hf := sorry
+    g = lift (R := R) (A := A) (M := M) (N := N) f hf := by
+  apply Submodule.linearMap_qext
+  apply TensorProduct.ext'
+  intro m n
+  exact (h m n).trans (lift_tmul f hf m n).symm
 
 /-- Prove a predicate on a relative tensor quotient by checking zero, addition, and pure
 tensors. -/
@@ -131,7 +152,13 @@ protected theorem induction_on
     (zero : p 0)
     (tmul : ∀ m n, p (tmul (R := R) (A := A) m n))
     (add : ∀ x y, p x → p y → p (x + y)) :
-    p x := sorry
+    p x := by
+  refine Submodule.Quotient.induction_on _ x ?_
+  intro z
+  induction z using TensorProduct.induction_on with
+  | zero => simpa only [Submodule.Quotient.mk_zero] using zero
+  | tmul m n => exact tmul m n
+  | add z z' hz hz' => simpa only [Submodule.Quotient.mk_add] using add _ _ hz hz'
 
 variable [Module Bᵐᵒᵖ N] [IsScalarTower R Bᵐᵒᵖ N]
 variable [SMulCommClass A Bᵐᵒᵖ N]
@@ -142,16 +169,37 @@ def rightRaw (b : Bᵐᵒᵖ) :
   TensorProduct.lift
     { toFun := fun m ↦
         { toFun := fun n ↦ m ⊗ₜ[R] (b • n)
-          map_add' := sorry
+          map_add' := by
+            intro n n'
+            simp only [smul_add, TensorProduct.tmul_add]
           map_smul' := sorry }
-      map_add' := sorry
-      map_smul' := sorry }
+      map_add' := by
+        intro m m'
+        apply LinearMap.ext
+        intro n
+        exact TensorProduct.add_tmul m m' (b • n)
+      map_smul' := by
+        intro r m
+        apply LinearMap.ext
+        intro n
+        exact TensorProduct.smul_tmul' r m (b • n) }
+
+/-- Right multiplication on a raw pure tensor acts in the second factor. -/
+@[simp]
+theorem rightRaw_tmul (b : Bᵐᵒᵖ) (m : M) (n : N) :
+    rightRaw (R := R) (M := M) b (m ⊗ₜ[R] n) = m ⊗ₜ[R] (b • n) := by
+  rfl
 
 /-- Right multiplication in the second factor preserves the balancing relations. -/
 theorem right_relations (b : Bᵐᵒᵖ) :
     relations (R := R) (A := A) (M := M) (N := N) ≤
       Submodule.comap (rightRaw (R := R) (B := B) (M := M) (N := N) b)
-        (relations (R := R) (A := A) (M := M) (N := N)) := sorry
+        (relations (R := R) (A := A) (M := M) (N := N)) := by
+  apply Submodule.span_le.mpr
+  rintro z ⟨m, a, n, rfl⟩
+  change rightRaw (R := R) b (balanceGenerator m a n) ∈ relations (R := R) (A := A)
+  simp only [balanceGenerator, map_sub, rightRaw_tmul, ← smul_comm a b n]
+  exact Submodule.subset_span ⟨m, a, b • n, rfl⟩
 
 /-- Right multiplication descended to the relative tensor quotient. -/
 def rightLinear (b : Bᵐᵒᵖ) :
@@ -162,28 +210,75 @@ def rightLinear (b : Bᵐᵒᵖ) :
     (rightRaw (R := R) (B := B) (M := M) (N := N) b)
     (right_relations (R := R) (A := A) (B := B) (M := M) (N := N) b)
 
+/-- Right multiplication on a pure relative tensor acts in the second factor. -/
+@[simp]
+theorem rightLinear_tmul (b : Bᵐᵒᵖ) (m : M) (n : N) :
+    rightLinear (R := R) (A := A) b (tmul (R := R) (A := A) m n) =
+      tmul (R := R) (A := A) m (b • n) := by
+  rfl
+
 /-- The relative tensor quotient inherits the canonical right `B`-module structure from its
 second factor. -/
 instance instModuleRight :
     Module Bᵐᵒᵖ (Product (R := R) (A := A) (M := M) (N := N)) where
   smul b x := rightLinear (R := R) (A := A) (B := B) (M := M) (N := N) b x
-  one_smul := sorry
-  mul_smul := sorry
-  smul_zero := sorry
-  smul_add := sorry
-  add_smul := sorry
-  zero_smul := sorry
+  one_smul := by
+    intro x
+    change rightLinear (R := R) (A := A) (1 : Bᵐᵒᵖ) x = x
+    induction x using RelativeTensor.induction_on with
+    | zero => exact map_zero _
+    | tmul m n => simp only [rightLinear_tmul, one_smul]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  mul_smul := by
+    intro b c x
+    change rightLinear (R := R) (A := A) (b * c) x =
+      rightLinear (R := R) (A := A) b (rightLinear (R := R) (A := A) c x)
+    induction x using RelativeTensor.induction_on with
+    | zero => simp only [map_zero]
+    | tmul m n => simp only [rightLinear_tmul, mul_smul]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  smul_zero := fun b => map_zero (rightLinear (R := R) (A := A) b)
+  smul_add := fun b => map_add (rightLinear (R := R) (A := A) b)
+  add_smul := by
+    intro b c x
+    change rightLinear (R := R) (A := A) (b + c) x =
+      rightLinear (R := R) (A := A) b x + rightLinear (R := R) (A := A) c x
+    induction x using RelativeTensor.induction_on with
+    | zero => simp only [map_zero, add_zero]
+    | tmul m n =>
+        rw [rightLinear_tmul, rightLinear_tmul, rightLinear_tmul, add_smul]
+        exact (tmulRight (R := R) (A := A) m).map_add _ _
+    | add x y hx hy => simp only [map_add, hx, hy, add_add_add_comm]
+  zero_smul := by
+    intro x
+    change rightLinear (R := R) (A := A) (0 : Bᵐᵒᵖ) x = 0
+    induction x using RelativeTensor.induction_on with
+    | zero => exact map_zero _
+    | tmul m n =>
+        rw [rightLinear_tmul, zero_smul]
+        exact (tmulRight (R := R) (A := A) m).map_zero
+    | add x y hx hy => simp only [map_add, hx, hy, add_zero]
 
 /-- The ground-ring and inherited right `B` actions on a relative tensor product form a scalar
 tower. -/
 instance instIsScalarTowerRight :
     IsScalarTower R Bᵐᵒᵖ (Product (R := R) (A := A) (M := M) (N := N)) where
-  smul_assoc := sorry
+  smul_assoc := by
+    intro r b x
+    change rightLinear (R := R) (A := A) (r • b) x =
+      r • rightLinear (R := R) (A := A) b x
+    induction x using RelativeTensor.induction_on with
+    | zero => simp only [map_zero, smul_zero]
+    | tmul m n =>
+        rw [rightLinear_tmul, smul_assoc]
+        exact (tmulRight (R := R) (A := A) m).map_smul r (b • n)
+    | add x y hx hy => simp only [map_add, hx, hy, smul_add]
 
 /-- Right multiplication on a pure relative tensor acts in the second factor. -/
 @[simp]
 theorem tmul_smul (m : M) (n : N) (b : Bᵐᵒᵖ) :
-    b • tmul (R := R) (A := A) m n = tmul (R := R) (A := A) m (b • n) := sorry
+    b • tmul (R := R) (A := A) m n = tmul (R := R) (A := A) m (b • n) := by
+  exact rightLinear_tmul b m n
 
 /-- Linear maps from a relative tensor product are determined on pure tensors. -/
 @[ext]
@@ -191,7 +286,13 @@ theorem hom_ext {Q : Type t} [AddCommGroup Q] [Module R Q]
     {f g : Product (R := R) (A := A) (M := M) (N := N) →ₗ[R] Q}
     (h : ∀ m n, f (tmul (R := R) (A := A) m n) =
       g (tmul (R := R) (A := A) m n)) :
-    f = g := sorry
+    f = g := by
+  apply LinearMap.ext
+  intro x
+  induction x using RelativeTensor.induction_on with
+  | zero => simp only [map_zero]
+  | tmul m n => exact h m n
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Right `B`-linear maps from a relative tensor product are determined on pure tensors. -/
 @[ext]
@@ -199,7 +300,13 @@ theorem hom_ext_right {Q : Type t} [AddCommGroup Q] [Module Bᵐᵒᵖ Q]
     {f g : Product (R := R) (A := A) (M := M) (N := N) →ₗ[Bᵐᵒᵖ] Q}
     (h : ∀ m n, f (tmul (R := R) (A := A) m n) =
       g (tmul (R := R) (A := A) m n)) :
-    f = g := sorry
+    f = g := by
+  apply LinearMap.ext
+  intro x
+  induction x using RelativeTensor.induction_on with
+  | zero => simp only [map_zero]
+  | tmul m n => exact h m n
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end RelativeTensor
 

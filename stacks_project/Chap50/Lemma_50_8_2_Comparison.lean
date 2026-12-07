@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.Kunneth.Derived
@@ -43,5 +37,9 @@ namespace AlgebraicGeometry.Scheme.DeRham.Kunneth
 
 /- Compatibility check for the affine comparison isomorphism theorem. -/
 #check affineComparison_isIso
+
+/- Actual derived global sections require no equivalence on all module sheaves. -/
+#check Modules.Kunneth.coefficientDerivedGlobalSections
+#check affineComparison_isIso_for_derivedGlobalSections
 
 end AlgebraicGeometry.Scheme.DeRham.Kunneth

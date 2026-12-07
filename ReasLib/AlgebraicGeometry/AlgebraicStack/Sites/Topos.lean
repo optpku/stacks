@@ -1,16 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import ReasLib.CategoryTheory.Sites.AbelianSheaf.LowerShriek.Basic
 public import ReasLib.CategoryTheory.Sites.FullyFaithful
 public import ReasLib.CategoryTheory.Sites.Topos.Cocontinuous
-public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.Inclusion
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.SmallCoefficients
 
 /-!
 # Morphisms of topoi induced by the lisse-étale and flat-fppf inclusions
@@ -18,7 +12,10 @@ public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.Inclusion
 Each inclusion is continuous and cocontinuous, so it determines a morphism of
 topoi whose inverse image is restriction. The set-valued and abelian lower
 shrieks are the corresponding sheaf pullbacks. The explicit sheafification
-and Kan-extension premises express a bounded-site size convention.
+and Kan-extension premises are genuine inputs at the original coefficient
+universe. `SmallCoefficients` supplies a faithful lifted model on the same sites;
+identifying its derived endpoints with original-universe endpoints requires a
+further comparison.
 -/
 
 @[expose] public section

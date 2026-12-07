@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.CategoricalPullback.Pseudofunctor.Reindex.Coherence
@@ -57,7 +51,7 @@ theorem Pullback.pseudofunctor.obj
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (U : C) :
     (Pullback.pseudofunctor L R).obj (LocallyDiscrete.mk (op U)) =
-      Cat.of ((L.app U) ⊡ (R.app U)) := sorry
+      Cat.of ((L.app U) ⊡ (R.app U)) := rfl
 
 /-- The arrow action of the pointwise-pullback pseudofunctor is its induced pullback
 reindexing functor. -/
@@ -66,7 +60,7 @@ theorem Pullback.pseudofunctor.map.toFunctor
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {U V : C} (f : V ⟶ U) :
     ((Pullback.pseudofunctor L R).map f.op.toLoc).toFunctor =
-      Pullback.Reindex.functor L R f := sorry
+      Pullback.Reindex.functor L R f := rfl
 
 /-- Objectwise action of the pointwise-pullback pseudofunctor. -/
 @[simp]
@@ -74,7 +68,7 @@ theorem Pullback.pseudofunctor.map.obj
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {U V : C} (f : V ⟶ U) (P : (L.app U) ⊡ (R.app U)) :
     ((Pullback.pseudofunctor L R).map f.op.toLoc).toFunctor.obj P =
-      (Pullback.Reindex.functor L R f).obj P := sorry
+      (Pullback.Reindex.functor L R f).obj P := rfl
 
 /-- Morphismwise action of the pointwise-pullback pseudofunctor. -/
 @[simp]
@@ -83,7 +77,7 @@ theorem Pullback.pseudofunctor.map.hom
     {U V : C} (f : V ⟶ U)
     {P Q : (L.app U) ⊡ (R.app U)} (φ : P ⟶ Q) :
     ((Pullback.pseudofunctor L R).map f.op.toLoc).toFunctor.map φ =
-      (Pullback.Reindex.functor L R f).map φ := sorry
+      (Pullback.Reindex.functor L R f).map φ := rfl
 
 /-- The identity constraint of the pointwise-pullback pseudofunctor is the inverse of its
 object-to-identity-reindexing comparison. -/
@@ -92,7 +86,7 @@ theorem Pullback.pseudofunctor.mapId.hom.app
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (U : C) (P : (L.app U) ⊡ (R.app U)) :
     ((Pullback.pseudofunctor L R).mapIdOp U).hom.toNatTrans.app P =
-      (Pullback.Reindex.mapIdIso L R U).hom.app P := sorry
+      (Pullback.Reindex.mapIdIso L R U).hom.app P := rfl
 
 /-- The inverse identity constraint of the pointwise-pullback pseudofunctor is its
 object-to-identity-reindexing comparison. -/
@@ -101,7 +95,7 @@ theorem Pullback.pseudofunctor.mapId.inv.app
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (U : C) (P : (L.app U) ⊡ (R.app U)) :
     ((Pullback.pseudofunctor L R).mapIdOp U).inv.toNatTrans.app P =
-      (Pullback.Reindex.mapIdIso L R U).inv.app P := sorry
+      (Pullback.Reindex.mapIdIso L R U).inv.app P := rfl
 
 /-- The composition constraint of the pointwise-pullback pseudofunctor is its direct-to-
 successive reindexing comparison. -/
@@ -111,7 +105,7 @@ theorem Pullback.pseudofunctor.mapComp.hom.app
     {U V W : C} (f : V ⟶ U) (g : W ⟶ V)
     (P : (L.app U) ⊡ (R.app U)) :
     ((Pullback.pseudofunctor L R).mapCompOp f g).hom.toNatTrans.app P =
-      (Pullback.Reindex.mapCompIso L R f g).hom.app P := sorry
+      (Pullback.Reindex.mapCompIso L R f g).hom.app P := rfl
 
 /-- The inverse composition constraint of the pointwise-pullback pseudofunctor is its
 successive-to-direct reindexing comparison. -/
@@ -121,7 +115,7 @@ theorem Pullback.pseudofunctor.mapComp.inv.app
     {U V W : C} (f : V ⟶ U) (g : W ⟶ V)
     (P : (L.app U) ⊡ (R.app U)) :
     ((Pullback.pseudofunctor L R).mapCompOp f g).inv.toNatTrans.app P =
-      (Pullback.Reindex.mapCompIso L R f g).inv.app P := sorry
+      (Pullback.Reindex.mapCompIso L R f g).inv.app P := rfl
 
 /-- Naturality of the first projection from a pointwise pullback of indexed categories. -/
 noncomputable def Pullback.Fst.naturality
@@ -141,7 +135,15 @@ theorem Pullback.Fst.naturality.id
           (((Pullback.pseudofunctor L R).mapIdOp U).inv.toNatTrans.app P) ≫
         (Pullback.Fst.naturality L R (𝟙 U)).hom.app P =
       (F.mapIdOp' ((𝟭 C).obj U) ((𝟭 C).map (𝟙 U))
-        ((𝟭 C).map_id U)).inv.toNatTrans.app P.fst := sorry
+        ((𝟭 C).map_id U)).inv.toNatTrans.app P.fst := by
+  have hF : F.mapIdOp' ((𝟭 C).obj U) ((𝟭 C).map (𝟙 U))
+      ((𝟭 C).map_id U) = F.mapIdOp U := F.mapId'_eq_mapId _
+  change ((Pullback.Reindex.mapIdIso L R U).inv.app P).fst ≫
+      (Pullback.Reindex.fstIso L R (𝟙 U)).hom.app P = _
+  rw [Pullback.Reindex.mapIdIso.inv.app.fst,
+    Pullback.Reindex.fstIso.hom.app, hF]
+  change _ ≫ 𝟙 _ = _
+  simp
 
 /-- Composition coherence for the first indexed projection from a pointwise pullback. -/
 theorem Pullback.Fst.naturality.comp
@@ -177,7 +179,7 @@ theorem Pullback.Fst.indexedFunctor.app
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (U : C) :
     (Pullback.Fst.indexedFunctor L R).app U =
-      π₁ (L.app U) (R.app U) := sorry
+      π₁ (L.app U) (R.app U) := rfl
 
 /-- Naturality of the first indexed projection is the canonical first-projection comparison. -/
 @[simp]
@@ -185,7 +187,7 @@ theorem Pullback.Fst.indexedFunctor.naturality
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {U V : C} (f : V ⟶ U) :
     (Pullback.Fst.indexedFunctor L R).naturality f =
-      Pullback.Reindex.fstIso L R f := sorry
+      Pullback.Reindex.fstIso L R f := rfl
 
 /-- Restricted-morphism transport through the first indexed projection is first projection on
 morphisms. -/
@@ -198,7 +200,12 @@ theorem Pullback.Fst.indexedFunctor.mapHom
     (φ :
       (Pullback.Reindex.functor L R f₁).obj P ⟶
         (Pullback.Reindex.functor L R f₂).obj Q) :
-    (Pullback.Fst.indexedFunctor L R).mapHom f₁ f₂ φ = φ.fst := sorry
+    (Pullback.Fst.indexedFunctor L R).mapHom f₁ f₂ φ = φ.fst := by
+  change (Pullback.Reindex.fstIso L R f₁).inv.app P ≫
+      (π₁ (L.app V) (R.app V)).map φ ≫
+      (Pullback.Reindex.fstIso L R f₂).hom.app Q = φ.fst
+  change (𝟙 _) ≫ φ.fst ≫ (𝟙 _) = φ.fst
+  simp
 
 /-- Naturality of the second projection from a pointwise pullback of indexed categories. -/
 noncomputable def Pullback.Snd.naturality
@@ -218,7 +225,15 @@ theorem Pullback.Snd.naturality.id
           (((Pullback.pseudofunctor L R).mapIdOp U).inv.toNatTrans.app P) ≫
         (Pullback.Snd.naturality L R (𝟙 U)).hom.app P =
       (G.mapIdOp' ((𝟭 C).obj U) ((𝟭 C).map (𝟙 U))
-        ((𝟭 C).map_id U)).inv.toNatTrans.app P.snd := sorry
+        ((𝟭 C).map_id U)).inv.toNatTrans.app P.snd := by
+  have hG : G.mapIdOp' ((𝟭 C).obj U) ((𝟭 C).map (𝟙 U))
+      ((𝟭 C).map_id U) = G.mapIdOp U := G.mapId'_eq_mapId _
+  change ((Pullback.Reindex.mapIdIso L R U).inv.app P).snd ≫
+      (Pullback.Reindex.sndIso L R (𝟙 U)).hom.app P = _
+  rw [Pullback.Reindex.mapIdIso.inv.app.snd,
+    Pullback.Reindex.sndIso.hom.app, hG]
+  change _ ≫ 𝟙 _ = _
+  simp
 
 /-- Composition coherence for the second indexed projection from a pointwise pullback. -/
 theorem Pullback.Snd.naturality.comp
@@ -254,7 +269,7 @@ theorem Pullback.Snd.indexedFunctor.app
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (U : C) :
     (Pullback.Snd.indexedFunctor L R).app U =
-      π₂ (L.app U) (R.app U) := sorry
+      π₂ (L.app U) (R.app U) := rfl
 
 /-- Naturality of the second indexed projection is the canonical second-projection comparison. -/
 @[simp]
@@ -262,7 +277,7 @@ theorem Pullback.Snd.indexedFunctor.naturality
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {U V : C} (f : V ⟶ U) :
     (Pullback.Snd.indexedFunctor L R).naturality f =
-      Pullback.Reindex.sndIso L R f := sorry
+      Pullback.Reindex.sndIso L R f := rfl
 
 /-- Restricted-morphism transport through the second indexed projection is second projection on
 morphisms. -/
@@ -275,7 +290,12 @@ theorem Pullback.Snd.indexedFunctor.mapHom
     (φ :
       (Pullback.Reindex.functor L R f₁).obj P ⟶
         (Pullback.Reindex.functor L R f₂).obj Q) :
-    (Pullback.Snd.indexedFunctor L R).mapHom f₁ f₂ φ = φ.snd := sorry
+    (Pullback.Snd.indexedFunctor L R).mapHom f₁ f₂ φ = φ.snd := by
+  change (Pullback.Reindex.sndIso L R f₁).inv.app P ≫
+      (π₂ (L.app V) (R.app V)).map φ ≫
+      (Pullback.Reindex.sndIso L R f₂).hom.app Q = φ.snd
+  change (𝟙 _) ≫ φ.snd ≫ (𝟙 _) = φ.snd
+  simp
 
 end Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor
 

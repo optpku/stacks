@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.EffectiveCartier.Pullback.AssociatedSheaf
@@ -37,13 +31,19 @@ noncomputable def normalSheafIso
     (Scheme.Modules.pullback D.subschemeι).obj D.associatedSheaf ≅
       Scheme.Hom.normalSheaf D.subschemeι :=
   asIso (D.associatedSheafPullbackComparison D.subschemeι) ≪≫
-    (@asIso _ _ _ _
-      ((MonoidalClosed.pre
-        (Scheme.Hom.Conormal.pullbackIdealComparison D.subschemeι)).app
-          (SheafOfModules.unit D.subscheme.ringCatSheaf)) (by
-            change IsIso ((MonoidalClosed.internalHom.map
-              (Scheme.Hom.Conormal.pullbackIdealComparison D.subschemeι).op).app _)
-            letI := Scheme.Hom.Conormal.pullbackIdealComparison_isIso D.subschemeι
-            infer_instance)).symm
+    ((MonoidalClosed.internalHom.mapIso
+      (Scheme.Hom.Conormal.pullbackIdealComparisonIso D.subschemeι).op).app
+        (SheafOfModules.unit D.subscheme.ringCatSheaf)).symm
+
+/-- The normal-sheaf comparison uses the explicit inverse of the conormal quotient map. -/
+@[simp]
+theorem normalSheafIso_hom
+    (D : S.IdealSheafData)
+    [AlgebraicGeometry.IsEffectiveCartierDivisor D.subschemeι] :
+    (D.normalSheafIso).hom =
+      D.associatedSheafPullbackComparison D.subschemeι ≫
+        (MonoidalClosed.pre
+          (Scheme.Hom.Conormal.pullbackIdealComparisonInv D.subschemeι)).app
+            (SheafOfModules.unit D.subscheme.ringCatSheaf) := rfl
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -123,6 +117,47 @@ theorem inclusion_over
     (V : Submodule k (Scheme.Hom.globalSectionsMod X.hom D.associatedSheaf)) :
     (inclusion X D V).left ≫ (CompleteLinearSystem.scheme X D).hom =
       (scheme X D V).hom := sorry
+
+/-- The subsystem viewed inside the actual Abel fibre, via its projective inclusion and the
+classifying morphism of the complete system's tautological divisor. -/
+def abelFibreInclusion
+    {k : Type u} [Field k] [IsAlgClosed k]
+    (X : SchemeOverField k) [AlgebraicGeometry.Curve X] [Smooth X.hom] [Projective X.hom]
+    (D : X.left.IdealSheafData) [IsEffectiveCartierDivisor D.subschemeι]
+    (V : Submodule k (Scheme.Hom.globalSectionsMod X.hom D.associatedSheaf)) (d : ℕ)
+    (degree_eq : Scheme.Modules.curveDegreeOfInvertible X.hom
+      (topologicalKrullDim_eq_one X).le D.associatedSheaf = (d : ℤ)) :
+    scheme X D V ⟶ CompleteLinearSystem.abelFibre X D d degree_eq :=
+  inclusion X D V ≫ CompleteLinearSystem.toAbelFibre X D d degree_eq
+
+/-- The Hilbert morphism of a subsystem is the restriction of the complete system's specified
+classifying morphism. -/
+theorem abelFibreInclusion_fst
+    {k : Type u} [Field k] [IsAlgClosed k]
+    (X : SchemeOverField k) [AlgebraicGeometry.Curve X] [Smooth X.hom] [Projective X.hom]
+    (D : X.left.IdealSheafData) [IsEffectiveCartierDivisor D.subschemeι]
+    (V : Submodule k (Scheme.Hom.globalSectionsMod X.hom D.associatedSheaf)) (d : ℕ)
+    (degree_eq : Scheme.Modules.curveDegreeOfInvertible X.hom
+      (topologicalKrullDim_eq_one X).le D.associatedSheaf = (d : ℤ)) :
+    abelFibreInclusion X D V d degree_eq ≫
+      Limits.pullback.fst (RelativePicard.abelMap X d)
+        (CompleteLinearSystem.picardPoint X D d degree_eq) =
+      inclusion X D V ≫ CompleteLinearSystem.tautologicalHilbertMap X D d degree_eq := by
+  simp [abelFibreInclusion, Category.assoc]
+
+/-- The Abel-fibre comparison sends the subsystem inclusion to its original projective inclusion. -/
+theorem abelFibreInclusion_comparison
+    {k : Type u} [Field k] [IsAlgClosed k]
+    (X : SchemeOverField k) [AlgebraicGeometry.Curve X] [Smooth X.hom] [Projective X.hom]
+    (D : X.left.IdealSheafData) [IsEffectiveCartierDivisor D.subschemeι]
+    (V : Submodule k (Scheme.Hom.globalSectionsMod X.hom D.associatedSheaf)) (d : ℕ)
+    (degree_eq : Scheme.Modules.curveDegreeOfInvertible X.hom
+      (topologicalKrullDim_eq_one X).le D.associatedSheaf = (d : ℤ)) :
+    abelFibreInclusion X D V d degree_eq ≫
+      (CompleteLinearSystem.abelFibreComparison X D d degree_eq).hom = inclusion X D V := by
+  change (inclusion X D V ≫
+    (CompleteLinearSystem.abelFibreComparison X D d degree_eq).inv) ≫ _ = _
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- The projective subsystem inclusion is a closed immersion. -/
 theorem inclusion_isClosedImmersion

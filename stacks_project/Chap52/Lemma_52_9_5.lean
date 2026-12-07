@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -30,12 +24,12 @@ homology in every degree `i ≤ s`. -/
   (Ideal.LocalCohomology.exists_stabilizingIdeal_of_localRing_derivedCompletion :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I : Ideal A) (hI : I ≠ ⊤) [IsAdicComplete I A] (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
-    (s d : ℤ) (h_cd : HasDimensionLE I d)
+    (s d : ℤ) (hd : 0 ≤ d) (h_cd : HasDimensionLE I d)
     (h_depth : ∀ p : PrimeSpectrum A,
       p ∉ PrimeSpectrum.zeroLocus (I : Set A) →
         PrimeSpectrum.zeroLocus (p.asIdeal : Set A) ∩

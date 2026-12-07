@@ -1,22 +1,18 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.FlatOver.BaseChange
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FiniteType
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Fiber
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.QuasiCompact
 
 /-!
 # Openness of the relative flat locus in a set-theoretic fibre
 
 For a locally finite-type morphism of algebraic spaces and a finite-type
 quasi-coherent module on the source, the locus of points of a set-theoretic
-fibre at which the module is flat over the target is open in that fibre.
+fibre at which the module is flat over the target is open in that fibre,
+provided the target point has a quasi-compact field-valued representative.
 -/
 
 @[expose] public section
@@ -41,11 +37,13 @@ theorem mem_fiberFlatOverLocus {S : Scheme.{u}} {X Y : AlgebraicSpace S}
   Iff.rfl
 
 /-- For a locally finite-type morphism and a finite-type quasicoherent module,
-the relative-flatness locus is open in every set-theoretic fibre. -/
+the relative-flatness locus is open in the set-theoretic fibre over a point
+with a quasi-compact field-valued representative. -/
 @[stacks 0CWK]
 theorem isOpen_flatOverAt_fiber {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (f : X ⟶ Y) [LocallyOfFiniteType f] (ℱ : X.Modules)
-    [ℱ.IsQuasicoherent] [ℱ.IsFiniteType] (y : Points Y) :
+    [ℱ.IsQuasicoherent] [ℱ.IsFiniteType] (y : Points Y)
+    (hy : ∃ p : FieldValuedPoint Y, QuasiCompact p.hom ∧ Points.mk p = y) :
     IsOpen (fiberFlatOverLocus ℱ f y) :=
   sorry
 

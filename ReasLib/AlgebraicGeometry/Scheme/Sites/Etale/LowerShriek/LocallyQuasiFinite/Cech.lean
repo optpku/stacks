@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Augment
@@ -42,8 +36,14 @@ namespace AlgebraicGeometry.Scheme.Etale
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) [LocallyQuasiFinite f]
 variable [HasSheafify Y.smallEtaleTopology AddCommGrpCat.{u}]
-variable [HasCoproducts.{u} (Sheaf Y.smallEtaleTopology AddCommGrpCat.{u})]
+variable [hCoproducts : HasCoproducts.{u} (Sheaf Y.smallEtaleTopology AddCommGrpCat.{u})]
 variable {ι : Type u} (𝒰 : ι → X.Opens)
+
+-- Use the supplied coproducts directly, before searching for general sheaf colimits.
+local instance lowerShriekCechHasColimit (β : Type u)
+    (G : β → Sheaf Y.smallEtaleTopology AddCommGrpCat.{u}) :
+    HasColimit (Discrete.functor G) :=
+  (hCoproducts β).has_colimit _
 
 /-- The Čech intersection of the members of an indexed open family selected by
 a finite tuple. -/
@@ -55,7 +55,7 @@ theorem lowerShriekCechIntersection_le_succAbove {n : ℕ}
     (σ : Fin (n + 1) → ι) (j : Fin (n + 1)) :
     lowerShriekCechIntersection 𝒰 σ ≤
       lowerShriekCechIntersection 𝒰 (σ ∘ j.succAboveEmb) :=
-  sorry
+  le_iInf (fun a => iInf_le _ (j.succAbove a))
 
 /-- The open immersion of Čech intersections obtained by omitting one index. -/
 abbrev lowerShriekCechInclusion {n : ℕ} (σ : Fin (n + 1) → ι) (j : Fin (n + 1)) :
@@ -70,7 +70,9 @@ theorem lowerShriekCechIntersection_ι_comp {n : ℕ} (σ : Fin (n + 1) → ι)
     lowerShriekCechInclusion 𝒰 σ j ≫
         (lowerShriekCechIntersection 𝒰 (σ ∘ j.succAboveEmb)).ι ≫ f =
       (lowerShriekCechIntersection 𝒰 σ).ι ≫ f :=
-  sorry
+  Eq.trans (Eq.symm (Category.assoc _ _ _))
+    (congrArg (fun g => g ≫ f)
+      (X.homOfLE_ι (lowerShriekCechIntersection_le_succAbove 𝒰 σ j)))
 
 /-- One multi-index compact-support direct image `f_{σ,!}(F|_σ)`. -/
 def lowerShriekCechSummand (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
@@ -152,14 +154,14 @@ def lowerShriekCechComplex (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :
 theorem lowerShriekCechComplex_X
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ) :
     (lowerShriekCechComplex f 𝒰 F).X n = lowerShriekCechTerm f 𝒰 F n :=
-  sorry
+  rfl
 
 /-- Differentials of the unaugmented complex are the Čech differentials. -/
 theorem lowerShriekCechComplex_d
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ) :
     (lowerShriekCechComplex f 𝒰 F).d (n + 1) n =
       lowerShriekCechDifferential f 𝒰 F n :=
-  sorry
+  ChainComplex.of_d _ _ n
 
 /-- A morphism of abelian étale sheaves acts on one Čech summand. -/
 def lowerShriekCechSummandMap {F G : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}}
@@ -202,7 +204,7 @@ def lowerShriekCechAugmentedComplex
 theorem lowerShriekCechAugmentedComplex_X_zero
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :
     (lowerShriekCechAugmentedComplex f 𝒰 F).X 0 = (lowerShriek f).obj F :=
-  sorry
+  rfl
 
 /-- Positive-degree objects of the augmented complex are the unaugmented Čech
 coproduct terms. -/
@@ -210,14 +212,26 @@ theorem lowerShriekCechAugmentedComplex_X_succ
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ) :
     (lowerShriekCechAugmentedComplex f 𝒰 F).X (n + 1) =
       lowerShriekCechTerm f 𝒰 F n :=
-  sorry
+  rfl
 
 /-- The degree-zero differential of the augmented complex is the augmentation. -/
 theorem lowerShriekCechAugmentedComplex_d_one_zero
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :
     (lowerShriekCechAugmentedComplex f 𝒰 F).d 1 0 =
       lowerShriekCechAugmentation f 𝒰 F :=
-  sorry
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The augmentation is natural in the sheaf. -/
+theorem lowerShriekCechAugmentation_naturality {F G : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}}
+    (φ : F ⟶ G) :
+    lowerShriekCechTermMap f 𝒰 φ 0 ≫ lowerShriekCechAugmentation f 𝒰 G =
+      lowerShriekCechAugmentation f 𝒰 F ≫ (lowerShriek f).map φ := by
+  dsimp only [lowerShriekCechTerm]
+  apply Sigma.hom_ext
+  intro σ
+  simp only [lowerShriekCechTermMap, lowerShriekCechAugmentation, Sigma.ι_map_assoc, Sigma.ι_desc, Sigma.ι_desc_assoc]
+  exact (lowerShriekOpenImmersion_opens (lowerShriekCechIntersection 𝒰 σ) f).naturality φ
 
 /-- A morphism of abelian étale sheaves induces a morphism of augmented Čech
 complexes. -/
@@ -230,6 +244,7 @@ def lowerShriekCechAugmentedComplexMap
     | n + 1 => lowerShriekCechTermMap f 𝒰 φ n
   comm' := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The functor sending an abelian étale sheaf to its augmented Čech complex of
 compact-support direct images. -/
 def lowerShriekCechAugmentedComplexFunctor :
@@ -237,22 +252,45 @@ def lowerShriekCechAugmentedComplexFunctor :
       ChainComplex (Sheaf Y.smallEtaleTopology AddCommGrpCat.{u}) ℕ where
   obj := lowerShriekCechAugmentedComplex f 𝒰
   map := lowerShriekCechAugmentedComplexMap f 𝒰
-  map_id := sorry
-  map_comp := sorry
+  map_id F := by
+    apply HomologicalComplex.hom_ext
+    intro n
+    cases n with
+    | zero => exact (lowerShriek f).map_id F
+    | succ n =>
+      change Limits.Sigma.map (lowerShriekCechSummandMap f 𝒰 (𝟙 F) n) = 𝟙 _
+      rw [← Sigma.map_id (f := lowerShriekCechSummand f 𝒰 F n)]
+      congr 1
+      funext σ
+      exact (etaleRestrictionSheaf (lowerShriekCechIntersection 𝒰 σ).ι
+        AddCommGrpCat.{u} ⋙ lowerShriek ((lowerShriekCechIntersection 𝒰 σ).ι ≫ f)).map_id F
+  map_comp φ ψ := by
+    apply HomologicalComplex.hom_ext
+    intro n
+    cases n with
+    | zero => exact (lowerShriek f).map_comp φ ψ
+    | succ n =>
+      change Limits.Sigma.map (lowerShriekCechSummandMap f 𝒰 (φ ≫ ψ) n) =
+        Limits.Sigma.map (lowerShriekCechSummandMap f 𝒰 φ n) ≫
+          Limits.Sigma.map (lowerShriekCechSummandMap f 𝒰 ψ n)
+      rw [Sigma.map_comp_map]
+      congr 1
+      funext σ
+      simp only [lowerShriekCechSummandMap, Functor.map_comp]
 
 /-- Evaluating the Čech functor recovers the augmented complex. -/
 theorem lowerShriekCechAugmentedComplexFunctor_obj
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) :
     (lowerShriekCechAugmentedComplexFunctor f 𝒰).obj F =
       lowerShriekCechAugmentedComplex f 𝒰 F :=
-  sorry
+  rfl
 
 /-- The Čech functor acts on morphisms by the degreewise coproduct maps. -/
 theorem lowerShriekCechAugmentedComplexFunctor_map
     {F G : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}} (φ : F ⟶ G) :
     (lowerShriekCechAugmentedComplexFunctor f 𝒰).map φ =
       lowerShriekCechAugmentedComplexMap f 𝒰 φ :=
-  sorry
+  rfl
 
 
 /-- Let `f : X ⟶ Y` be a locally quasi-finite morphism of

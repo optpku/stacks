@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Cohomology.Frobenius
 public import ReasLib.AlgebraicGeometry.Crystalline.Cohomology.AffineBase
+public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module.Derived.Pullback.RingModel
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Adjunction
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Composition
 public import ReasLib.CategoryTheory.Frobenius.Crystal
@@ -151,12 +146,22 @@ variable [(SheafOfModules.restrictScalars
 variable (E : CrisModuleSheaf (Spec (.of A)) I γS hc X x₀)
 variable [SectionsCoherent I γS hc x₀ E] [CrisModuleSheaf.IsCrystal E]
 
-variable [HasModulePullbackDerived
-  (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)]
-variable [HasModulePushforwardDerived
-  (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)]
-variable [HasModuleDerivedAdjunction
-  (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)]
+local instance sigma_hasModulePullbackDerived : HasModulePullbackDerived
+    (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD) := by
+  exact RingedSite.ToposHom.DerivedPullbackCellModel.hasModulePullbackDerived_of_cellModel
+    (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)
+
+/-- The Frobenius-lift projection has a right-derived direct image supplied by the
+canonical K-injective replacement of its source module category. -/
+local instance sigma_hasModulePushforwardDerived : HasModulePushforwardDerived
+    (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD) := by
+  exact modulePushforwardToDerived.hasRightDerived
+    (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)
+
+local instance sigma_hasModuleDerivedAdjunction : HasModuleDerivedAdjunction
+    (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD) := by
+  exact hasModuleDerivedAdjunction_of_isGrothendieckAbelian
+    (sigmaMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD)
 
 /-- The Frobenius-lift projection induces a `σ`-semilinear map on ordinary
 crystalline coefficients in derived global sections over `A`. -/
@@ -209,8 +214,8 @@ def coefficientCrystal
       liftedOfCrystal I γS hc x₀ E p s hp) :
     FrobeniusCrystal
       (absoluteMorphism I γS hc x₀ s hp σ h_ideal h_over h_p_mem h_sigma hPD).modulePullback where
-  obj := liftedOfCrystal I γS hc x₀ E p s hp
-  frobenius := F_E
+  a := liftedOfCrystal I γS hc x₀ E p s hp
+  str := F_E
 
 /-- Derived global sections send the ordinary coefficient Frobenius to its
 map on crystalline cohomology over the lifted base ring. -/
@@ -225,9 +230,21 @@ def coefficientSectionsMap
     ((RingedSite.Hom.moduleLocalization.{u + 1} (liftedRingedSite I γS hc x₀ p s hp)).map
       ((HomotopyCategory.singleFunctor _ (0 : ℤ)).map F_E))
 
-variable [HasModulePullbackDerived (relativeMorphism I γS hc x₀ s hp)]
-variable [HasModulePushforwardDerived (relativeMorphism I γS hc x₀ s hp)]
-variable [HasModuleDerivedAdjunction (relativeMorphism I γS hc x₀ s hp)]
+/-- Relative Frobenius has a right-derived direct image supplied by the canonical
+K-injective replacement of its source module category. -/
+local instance relative_hasModulePushforwardDerived : HasModulePushforwardDerived
+    (relativeMorphism I γS hc x₀ s hp) := by
+  exact modulePushforwardToDerived.hasRightDerived (relativeMorphism I γS hc x₀ s hp)
+
+local instance relative_hasModulePullbackDerived : HasModulePullbackDerived
+    (relativeMorphism I γS hc x₀ s hp) := by
+  exact RingedSite.ToposHom.DerivedPullbackCellModel.hasModulePullbackDerived_of_cellModel
+    (relativeMorphism I γS hc x₀ s hp)
+
+local instance relative_hasModuleDerivedAdjunction : HasModuleDerivedAdjunction
+    (relativeMorphism I γS hc x₀ s hp) := by
+  exact hasModuleDerivedAdjunction_of_isGrothendieckAbelian
+    (relativeMorphism I γS hc x₀ s hp)
 
 /-- Crystalline cohomology Frobenius is base change along `σ`, followed by
 relative Frobenius pullback and the ordinary coefficient Frobenius. -/

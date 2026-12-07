@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Module.Cohomology.ProperFlatBaseChange
@@ -25,23 +19,6 @@ sections of the base-changed module.
     ∀ {A A' : Type u} [CommRing A] [CommRing A'] [Algebra A A']
       {X : Scheme.{u}} [IsNoetherianRing A]
       (f : X ⟶ Spec (CommRingCat.of A)) [IsProper f]
-      [AlgebraicGeometry.Scheme.Modules.AffineBaseModuleDerivedAdjunction.HasLeftDerived A f]
-      [AlgebraicGeometry.Scheme.Modules.AffineBaseModuleDerivedAdjunction.HasRightDerived A f]
-      [AlgebraicGeometry.Scheme.Modules.AffineBaseModuleDerivedAdjunction.HasPair A f]
-      [AlgebraicGeometry.Scheme.Modules.AffineBaseModuleDerivedAdjunction.HasLeftDerived A'
-        (AlgebraicGeometry.Scheme.AffineBaseChange.toBase A A' f)]
-      [AlgebraicGeometry.Scheme.Modules.AffineBaseModuleDerivedAdjunction.HasRightDerived A'
-        (AlgebraicGeometry.Scheme.AffineBaseChange.toBase A A' f)]
-      [AlgebraicGeometry.Scheme.Modules.AffineBaseModuleDerivedAdjunction.HasPair A'
-        (AlgebraicGeometry.Scheme.AffineBaseChange.toBase A A' f)]
-      [AlgebraicGeometry.Scheme.Modules.AffineBaseChangeDerivedCompatibility.HasScalarExtension
-        A A']
-      [AlgebraicGeometry.Scheme.Modules.AffineBaseChangeDerivedCompatibility.HasPullback
-        A A' f]
-      [AlgebraicGeometry.Scheme.Modules.AffineBaseChangeDerivedCompatibility.SourceRoute
-        A A' f]
-      [AlgebraicGeometry.Scheme.Modules.AffineBaseChangeDerivedCompatibility.TargetRoute
-        A A' f]
       (ℱ : X.Modules) [ℱ.IsCoherent]
       (hflat : AlgebraicGeometry.Scheme.Modules.flatOver ℱ f),
       (AlgebraicGeometry.Scheme.Modules.affineBaseModuleDerivedGlobalSections A f ℱ).IsPerfect ∧

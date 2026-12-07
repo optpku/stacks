@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Exact
@@ -310,61 +304,21 @@ variable {R : Type u} [CommSemiring R]
 variable {M : Type v} [AddCommMonoid M] [Module R M]
 variable {N : Type w} [AddCommMonoid N] [Module R N]
 
-/-- Vanishing of an element is equivalent to vanishing in all prime and maximal-ideal
-localizations. -/
-theorem element_zero_localization_tfae (x : M) :
-    List.TFAE [
-      x = 0,
-      ∀ (P : Ideal R) [P.IsPrime],
-        LocalizedModule.mkLinearMap P.primeCompl M x = 0,
-      ∀ (P : Ideal R) [P.IsMaximal],
-        LocalizedModule.mkLinearMap P.primeCompl M x = 0
-    ] := by
-  exact LocalizedModule.AtPrime.eq_zero_tfae x
+/- Compatibility aliases for the former global API. New code should use the canonical
+namespaced declarations above. -/
+@[deprecated LocalizedModule.AtPrime.eq_zero_tfae (since := "2026-11-14")]
+alias element_zero_localization_tfae := LocalizedModule.AtPrime.eq_zero_tfae
 
-/-- A module is zero exactly when all of its prime and maximal-ideal localizations are zero. -/
-theorem module_zero_localization_tfae :
-    List.TFAE [
-      Subsingleton M,
-      ∀ (P : Ideal R) [P.IsPrime], Subsingleton (LocalizedModule.AtPrime P M),
-      ∀ (P : Ideal R) [P.IsMaximal], Subsingleton (LocalizedModule.AtPrime P M)
-    ] := by
-  exact LocalizedModule.AtPrime.subsingleton_tfae
+@[deprecated LocalizedModule.AtPrime.subsingleton_tfae (since := "2026-11-14")]
+alias module_zero_localization_tfae := LocalizedModule.AtPrime.subsingleton_tfae
 
-/-- Injectivity of a linear map is equivalent to injectivity of all its prime and maximal-ideal
-localizations. -/
-theorem injective_localization_tfae (f : M →ₗ[R] N) :
-    List.TFAE [
-      Function.Injective f,
-      ∀ (P : Ideal R) [P.IsPrime],
-        Function.Injective (LocalizedModule.map P.primeCompl f),
-      ∀ (P : Ideal R) [P.IsMaximal],
-        Function.Injective (LocalizedModule.map P.primeCompl f)
-    ] := by
-  exact LocalizedModule.AtPrime.injective_tfae f
+@[deprecated LocalizedModule.AtPrime.injective_tfae (since := "2026-11-14")]
+alias injective_localization_tfae := LocalizedModule.AtPrime.injective_tfae
 
-/-- Surjectivity of a linear map is equivalent to surjectivity of all its prime and maximal-ideal
-localizations. -/
-theorem surjective_localization_tfae (f : M →ₗ[R] N) :
-    List.TFAE [
-      Function.Surjective f,
-      ∀ (P : Ideal R) [P.IsPrime],
-        Function.Surjective (LocalizedModule.map P.primeCompl f),
-      ∀ (P : Ideal R) [P.IsMaximal],
-        Function.Surjective (LocalizedModule.map P.primeCompl f)
-    ] := by
-  exact LocalizedModule.AtPrime.surjective_tfae f
+@[deprecated LocalizedModule.AtPrime.surjective_tfae (since := "2026-11-14")]
+alias surjective_localization_tfae := LocalizedModule.AtPrime.surjective_tfae
 
-/-- Bijectivity of a linear map is equivalent to bijectivity of all its prime and maximal-ideal
-localizations. -/
-theorem bijective_localization_tfae (f : M →ₗ[R] N) :
-    List.TFAE [
-      Function.Bijective f,
-      ∀ (P : Ideal R) [P.IsPrime],
-        Function.Bijective (LocalizedModule.map P.primeCompl f),
-      ∀ (P : Ideal R) [P.IsMaximal],
-        Function.Bijective (LocalizedModule.map P.primeCompl f)
-    ] := by
-  exact LocalizedModule.AtPrime.bijective_tfae f
+@[deprecated LocalizedModule.AtPrime.bijective_tfae (since := "2026-11-14")]
+alias bijective_localization_tfae := LocalizedModule.AtPrime.bijective_tfae
 
 end Compatibility

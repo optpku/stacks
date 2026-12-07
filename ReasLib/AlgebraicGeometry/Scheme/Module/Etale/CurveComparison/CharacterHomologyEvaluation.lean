@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
@@ -81,9 +75,10 @@ theorem evaluation_bijective (S : ShortComplex (ModuleCat.{v} Λ)) :
     Function.Bijective (evaluation S) := by
   sorry
 
-def evaluationEquiv (S : ShortComplex (ModuleCat.{v} Λ)) :
+def evaluationEquiv (S : ShortComplex (ModuleCat.{v} Λ))
+    (hbij : optParam (Function.Bijective (evaluation S)) (evaluation_bijective S)) :
     (dualShort S).homology ≃ₗ[Λ] CharacterModule S.homology :=
-  LinearEquiv.ofBijective (evaluation S) (evaluation_bijective S)
+  LinearEquiv.ofBijective (evaluation S) hbij
 
 /-- Dualize a specified map of short complexes, with all components given by
 precomposition. -/

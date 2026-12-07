@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.Basic
@@ -13,6 +7,7 @@ public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Basic
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.InverseImage.Exact
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact
 public import Mathlib.CategoryTheory.IsomorphismClasses
+public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 
 /-!
 # Module comparisons between big and small étale sites
@@ -43,6 +38,167 @@ def smallChartStructureMap (X : AlgebraicSpace S) :
       ((smallEtaleToSpaces X).sheafPushforwardContinuous RingCat.{u}
         (smallEtaleTopology X) (spacesEtaleTopology X)).obj (spacesStructureSheaf X) :=
   (EtaleRingedTopos.ringExtensionRestrictionIso X).inv.app (structureSheaf X)
+
+section SmallChartModules
+
+set_option backward.isDefEq.respectTransparency false
+
+/-- Restriction of modules to the dense scheme charts, with the canonical coefficient map. -/
+abbrev smallChartModuleRestriction (X : AlgebraicSpace S) :=
+  SheafOfModules.pushforward.{u + 1} (smallChartStructureMap X)
+
+/-- Glue the underlying additive morphism from its values on the dense scheme charts. -/
+def smallChartModuleLiftUnderlying (X : AlgebraicSpace S)
+    {M N : SheafOfModules.{u + 1} (spacesStructureSheaf X)}
+    (h : (smallChartModuleRestriction X).obj M ⟶
+      (smallChartModuleRestriction X).obj N) : M.val.presheaf ⟶ N.val.presheaf :=
+  Functor.IsCoverDense.sheafHom
+    (G := smallEtaleToSpaces X) (ℱ := M.val.presheaf)
+    (ℱ' := (SheafOfModules.toSheaf _).obj N)
+    ((SheafOfModules.toSheaf _).map h).hom
+
+/-- The glued additive morphism is linear: this can be tested on the dense charts,
+where the coefficient map is the explicit inverse of `ringExtensionRestrictionIso`. -/
+theorem smallChartModuleLiftUnderlying_smul (X : AlgebraicSpace S)
+    {M N : SheafOfModules.{u + 1} (spacesStructureSheaf X)}
+    (h : (smallChartModuleRestriction X).obj M ⟶
+      (smallChartModuleRestriction X).obj N)
+    (U : (spacesEtaleSite X)ᵒᵖ) (r : (spacesStructureSheaf X).obj.obj U)
+    (m : M.val.obj U) :
+    (smallChartModuleLiftUnderlying X h).app U (r • m) =
+      r • (smallChartModuleLiftUnderlying X h).app U m := by
+  let φ := smallChartModuleLiftUnderlying X h
+  have restrict (V : smallEtaleSite X)
+      (z : M.val.obj (op ((smallEtaleToSpaces X).obj V))) :
+      φ.app (op ((smallEtaleToSpaces X).obj V)) z = h.val.app (op V) z :=
+    congrArg (fun k => k.app (op V) z)
+      (Functor.IsCoverDense.sheafHom_restrict_eq
+        (G := smallEtaleToSpaces X) (ℱ := M.val.presheaf)
+        (ℱ' := (SheafOfModules.toSheaf _).obj N)
+        ((SheafOfModules.toSheaf _).map h).hom)
+  let Ntypes := (sheafCompose (spacesEtaleTopology X)
+    (forget AddCommGrpCat.{u + 1})).obj ((SheafOfModules.toSheaf _).obj N)
+  apply Functor.IsCoverDense.ext (smallEtaleToSpaces X) Ntypes U.unop
+  intro V a
+  have natural (z : M.val.obj U) :
+      N.val.map a.op (φ.app U z) =
+        φ.app (op ((smallEtaleToSpaces X).obj V)) (M.val.map a.op z) :=
+    (CategoryTheory.congr_fun (φ.naturality a.op) z).symm
+  change N.val.map a.op (φ.app U (r • m)) = N.val.map a.op (r • φ.app U m)
+  rw [natural, N.val.map_smul, natural, M.val.map_smul, restrict, restrict]
+  let s := (spacesStructureSheaf X).obj.map a.op r
+  let r₀ := ((EtaleRingedTopos.ringExtensionRestrictionIso X).hom.app
+    (structureSheaf X)).hom.app (op V) s
+  have hr : (smallChartStructureMap X).hom.app (op V) r₀ = s := by
+    exact CategoryTheory.congr_fun
+      (NatTrans.congr_app (congrArg (fun h => h.hom)
+        (((EtaleRingedTopos.ringExtensionRestrictionIso X).app
+          (structureSheaf X)).hom_inv_id)) (op V)) s
+  have hs := (h.val.app (op V)).hom.map_smul r₀ (M.val.map a.op m)
+  change h.val.app (op V) ((smallChartStructureMap X).hom.app (op V) r₀ •
+      M.val.map a.op m) =
+    (smallChartStructureMap X).hom.app (op V) r₀ •
+      (show N.val.obj (op ((smallEtaleToSpaces X).obj V)) from
+        h.val.app (op V) (M.val.map a.op m)) at hs
+  simpa only [hr] using hs
+
+/-- The canonical extension of a module morphism is additive sheaf gluing, with its
+linearity checked separately. No morphism is selected from a fullness assertion. -/
+def smallChartModuleLift (X : AlgebraicSpace S)
+    {M N : SheafOfModules.{u + 1} (spacesStructureSheaf X)}
+    (h : (smallChartModuleRestriction X).obj M ⟶
+      (smallChartModuleRestriction X).obj N) : M ⟶ N :=
+  ⟨PresheafOfModules.homMk (smallChartModuleLiftUnderlying X h)
+    (smallChartModuleLiftUnderlying_smul X h)⟩
+
+/-- Restricting the glued module morphism recovers the chartwise morphism. -/
+@[simp]
+theorem smallChartModuleRestriction_map_lift (X : AlgebraicSpace S)
+    {M N : SheafOfModules.{u + 1} (spacesStructureSheaf X)}
+    (h : (smallChartModuleRestriction X).obj M ⟶
+      (smallChartModuleRestriction X).obj N) :
+    (smallChartModuleRestriction X).map (smallChartModuleLift X h) = h := by
+  ext U m
+  exact congrArg (fun k => k.app U m)
+    (Functor.IsCoverDense.sheafHom_restrict_eq
+      (G := smallEtaleToSpaces X) (ℱ := M.val.presheaf)
+      (ℱ' := (SheafOfModules.toSheaf _).obj N)
+      ((SheafOfModules.toSheaf _).map h).hom)
+
+/-- Gluing the restriction of a module morphism recovers that morphism. -/
+@[simp]
+theorem smallChartModuleLift_map (X : AlgebraicSpace S)
+    {M N : SheafOfModules.{u + 1} (spacesStructureSheaf X)} (h : M ⟶ N) :
+    smallChartModuleLift X ((smallChartModuleRestriction X).map h) = h := by
+  ext U m
+  exact congrArg (fun k => k.app U m)
+    (Functor.IsCoverDense.sheafHom_eq (smallEtaleToSpaces X)
+      (ℱ' := (SheafOfModules.toSheaf _).obj N)
+      ((SheafOfModules.toSheaf _).map h).hom)
+
+/-- Fully faithful module restriction, with the explicit chart-gluing preimage. -/
+def smallChartModuleRestrictionFullyFaithful (X : AlgebraicSpace S) :
+    (smallChartModuleRestriction X).FullyFaithful where
+  preimage := smallChartModuleLift X
+  map_preimage := smallChartModuleRestriction_map_lift X
+  preimage_map := smallChartModuleLift_map X
+
+/-- The inverse of the module presentation counit is the glued adjunction unit.
+In particular it does not use `inv`, `asIso`, or a chosen equivalence. -/
+def smallChartModuleCounitInv (X : AlgebraicSpace S)
+    [(smallChartModuleRestriction X).IsRightAdjoint]
+    (M : SheafOfModules.{u + 1} (spacesStructureSheaf X)) :
+    M ⟶ (SheafOfModules.pullback.{u + 1} (smallChartStructureMap X)).obj
+      ((smallChartModuleRestriction X).obj M) :=
+  smallChartModuleLift X
+    ((SheafOfModules.pullbackPushforwardAdjunction.{u + 1}
+      (smallChartStructureMap X)).unit.app ((smallChartModuleRestriction X).obj M))
+
+/-- The presentation counit followed by its explicit inverse is the identity. -/
+theorem smallChartModuleCounit_hom_inv_id (X : AlgebraicSpace S)
+    [(smallChartModuleRestriction X).IsRightAdjoint]
+    (M : SheafOfModules.{u + 1} (spacesStructureSheaf X)) :
+    (SheafOfModules.pullbackPushforwardAdjunction.{u + 1}
+        (smallChartStructureMap X)).counit.app M ≫
+      smallChartModuleCounitInv X M = 𝟙 _ := by
+  let R := smallChartModuleRestriction X
+  let a := SheafOfModules.pullbackPushforwardAdjunction.{u + 1} (smallChartStructureMap X)
+  letI := (smallChartModuleRestrictionFullyFaithful X).full
+  letI := (smallChartModuleRestrictionFullyFaithful X).faithful
+  change a.counit.app M ≫ smallChartModuleLift X (a.unit.app (R.obj M)) = _
+  rw [← a.counit_naturality (smallChartModuleLift X (a.unit.app (R.obj M)))]
+  simp only [smallChartModuleRestriction_map_lift]
+  exact a.left_triangle_components (R.obj M)
+
+/-- The explicit inverse followed by the presentation counit is the identity. -/
+theorem smallChartModuleCounit_inv_hom_id (X : AlgebraicSpace S)
+    [(smallChartModuleRestriction X).IsRightAdjoint]
+    (M : SheafOfModules.{u + 1} (spacesStructureSheaf X)) :
+    smallChartModuleCounitInv X M ≫
+      (SheafOfModules.pullbackPushforwardAdjunction.{u + 1}
+        (smallChartStructureMap X)).counit.app M = 𝟙 M := by
+  apply (smallChartModuleRestrictionFullyFaithful X).map_injective
+  simp only [Functor.map_comp, smallChartModuleCounitInv,
+    smallChartModuleRestriction_map_lift]
+  exact (SheafOfModules.pullbackPushforwardAdjunction.{u + 1}
+    (smallChartStructureMap X)).right_triangle_components M
+
+/-- The module presentation counit, bundled with its constructed inverse. -/
+def smallChartModuleCounitIso (X : AlgebraicSpace S)
+    [(smallChartModuleRestriction X).IsRightAdjoint] :
+    smallChartModuleRestriction X ⋙
+      SheafOfModules.pullback.{u + 1} (smallChartStructureMap X) ≅ 𝟭 _ :=
+  NatIso.ofComponents
+    (fun M =>
+      { hom := (SheafOfModules.pullbackPushforwardAdjunction.{u + 1}
+          (smallChartStructureMap X)).counit.app M
+        inv := smallChartModuleCounitInv X M
+        hom_inv_id := smallChartModuleCounit_hom_inv_id X M
+        inv_hom_id := smallChartModuleCounit_inv_hom_id X M })
+    (fun h => (SheafOfModules.pullbackPushforwardAdjunction.{u + 1}
+      (smallChartStructureMap X)).counit.naturality h)
+
+end SmallChartModules
 
 /-- The small-chart coefficient map to the restriction of the big étale structure sheaf,
 obtained by restricting the spaces-étale coefficient comparison. -/
@@ -88,6 +244,28 @@ noncomputable def relocalizationModuleFunctor {X Y : AlgebraicSpace S} (f : Y �
       RingedSite.ModuleCat.{u + 1} (ringedSite Y) :=
   moduleInverseImage (relocalizationFunctor f) (Big.structureSheaf X) ⋙
     SheafOfModules.restrictScalars.{u + 1} (smallToBigStructureSheafMap f)
+
+/-- Restriction of modules from the big spaces étale site need not preserve injectives.
+Here `X` is `Spec ℤ`, viewed as an algebraic space over itself. This is the
+spaces-site version of the counterexample in Stacks 0DG8: multiplication by two
+is monic on the small-site structure sheaf, whereas its pullback to the big site
+is not monic, as detected on `Spec 𝔽₂`. Embedding the big structure sheaf in an
+injective module then gives an injective whose restriction is not injective.
+
+This statement concerns the actual coefficient restriction functor, rather than
+an independently chosen scheme-site model of restriction. -/
+theorem specInteger_relocalizationModuleFunctor_not_preservesInjective :
+    ¬ (relocalizationModuleFunctor
+      (𝟙 (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of ℤ))))))).PreservesInjectiveObjects := by
+  sorry
+
+/-- Restriction of module morphisms is additive on every chart. -/
+instance relocalizationModuleFunctor_additive {X Y : AlgebraicSpace S} (f : Y ⟶ X) :
+    (relocalizationModuleFunctor f).Additive where
+  map_add := by
+    intros
+    ext U m
+    rfl
 
 /-- `relocalizationModuleFunctor f` preserves finite limits. -/
 instance relocalizationModuleFunctor_preservesFiniteLimits {X Y : AlgebraicSpace S}

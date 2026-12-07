@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Projective
@@ -15,8 +9,8 @@ public import Mathlib.CategoryTheory.Abelian.Basic
 # Finite Filtered-Projective Objects
 
 This module supplies the object property and full additive subcategory of finite
-filtered-projective objects. Its canonical owner is `FilteredObject.Finite.FilteredProjective`;
-the underlying condition remains the general `FilteredObject.IsFilteredProjective` predicate.
+filtered-projective objects. Its canonical owner is `DecreasingFilteredObject.Finite.FilteredProjective`;
+the underlying condition remains the general `DecreasingFilteredObject.IsFilteredProjective` predicate.
 -/
 
 @[expose] public section
@@ -27,7 +21,7 @@ universe v u
 
 namespace CategoryTheory
 
-namespace FilteredObject.Finite.FilteredProjective
+namespace DecreasingFilteredObject.Finite.FilteredProjective
 
 variable {C : Type u} [Category.{v} C] [HasZeroObject C] [HasZeroMorphisms C]
   [HasCokernels C]
@@ -35,13 +29,13 @@ variable {C : Type u} [Category.{v} C] [HasZeroObject C] [HasZeroMorphisms C]
 /-- The object property on finite filtered objects consisting of filtered-projective objects. -/
 abbrev property (C : Type u) [Category.{v} C] [HasZeroObject C] [HasZeroMorphisms C]
     [HasCokernels C] :
-    ObjectProperty (FilteredObject.Finite.category C) :=
-  fun I => FilteredObject.IsFilteredProjective I.obj
+    ObjectProperty (DecreasingFilteredObject.Finite.category C) :=
+  fun I => DecreasingFilteredObject.IsFilteredProjective I.obj
 
 /-- Membership in the finite filtered-projective object property is filtered-projectivity of the
 underlying filtered object. -/
-theorem property_iff (I : FilteredObject.Finite.category C) :
-    property C I ↔ FilteredObject.IsFilteredProjective I.obj := Iff.rfl
+theorem property_iff (I : DecreasingFilteredObject.Finite.category C) :
+    property C I ↔ DecreasingFilteredObject.IsFilteredProjective I.obj := Iff.rfl
 
 /-- The full subcategory of finite filtered objects that are filtered projective. -/
 abbrev category (C : Type u) [Category.{v} C] [HasZeroObject C] [HasZeroMorphisms C]
@@ -52,7 +46,7 @@ namespace category
 
 /-- An object of the filtered-projective full subcategory has its canonical filtered-projective
 instance. -/
-instance isFilteredProjective (I : category C) : FilteredObject.IsFilteredProjective I.obj.obj :=
+instance isFilteredProjective (I : category C) : DecreasingFilteredObject.IsFilteredProjective I.obj.obj :=
   I.property
 
 end category
@@ -68,13 +62,13 @@ end property
 /-- The inclusion of finite filtered-projective objects into finite filtered objects. -/
 abbrev inclusion (C : Type u) [Category.{v} C] [HasZeroObject C] [HasZeroMorphisms C]
     [HasCokernels C] :
-    category C ⥤ FilteredObject.Finite.category C :=
+    category C ⥤ DecreasingFilteredObject.Finite.category C :=
   ObjectProperty.ι (property C)
 
 /-- The forgetful functor from finite filtered-projective objects to the ambient category. -/
 abbrev forget (C : Type u) [Category.{v} C] [HasZeroObject C] [HasZeroMorphisms C]
     [HasCokernels C] : category C ⥤ C :=
-  inclusion C ⋙ FilteredObject.Finite.Forget.functor C
+  inclusion C ⋙ DecreasingFilteredObject.Finite.Forget.functor C
 
 /-- Objectwise computation for the filtered-projective forgetful functor. -/
 @[simp]
@@ -113,6 +107,6 @@ end category
 
 end
 
-end FilteredObject.Finite.FilteredProjective
+end DecreasingFilteredObject.Finite.FilteredProjective
 
 end CategoryTheory

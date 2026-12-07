@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedFunctor.Minus
@@ -26,7 +20,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 variable [HasDerivedCategory C] [HasDerivedCategory (GradedObject ℤ C)]
@@ -39,7 +33,7 @@ namespace Minus.GradedPiece.Homotopy
 noncomputable instance commShift (p : ℤ) :
     (Minus.GradedPiece.homotopy C p).CommShift ℤ :=
   inferInstanceAs
-    ((((FilteredObject.Finite.AssociatedGraded.functor C ⋙
+    ((((DecreasingFilteredObject.Finite.AssociatedGraded.functor C ⋙
       GradedObject.eval p).mapHomotopyCategoryMinus ⋙
       DerivedCategory.Minus.Qh C)).CommShift ℤ)
 
@@ -48,7 +42,7 @@ noncomputable instance commShift (p : ℤ) :
 instance isTriangulated (p : ℤ) :
     (Minus.GradedPiece.homotopy C p).IsTriangulated :=
   inferInstanceAs
-    (((FilteredObject.Finite.AssociatedGraded.functor C ⋙
+    (((DecreasingFilteredObject.Finite.AssociatedGraded.functor C ⋙
       GradedObject.eval p).mapHomotopyCategoryMinus ⋙
       DerivedCategory.Minus.Qh C).IsTriangulated)
 
@@ -80,14 +74,14 @@ namespace Minus.Forget.Homotopy
 @[stacks 05S6 "bounded-above finite filtered forgetful functor"]
 noncomputable instance commShift : (Minus.Forget.homotopy C).CommShift ℤ :=
   inferInstanceAs
-    (((FilteredObject.Finite.Forget.functor C).mapHomotopyCategoryMinus ⋙
+    (((DecreasingFilteredObject.Finite.Forget.functor C).mapHomotopyCategoryMinus ⋙
       DerivedCategory.Minus.Qh C).CommShift ℤ)
 
 /-- The bounded-above forgetful homotopy functor is exact. -/
 @[stacks 05S6 "bounded-above finite filtered forgetful functor"]
 instance isTriangulated : (Minus.Forget.homotopy C).IsTriangulated :=
   inferInstanceAs
-    (((FilteredObject.Finite.Forget.functor C).mapHomotopyCategoryMinus ⋙
+    (((DecreasingFilteredObject.Finite.Forget.functor C).mapHomotopyCategoryMinus ⋙
       DerivedCategory.Minus.Qh C).IsTriangulated)
 
 end Minus.Forget.Homotopy
@@ -112,4 +106,4 @@ instance isTriangulated (h_forget : Minus.Forget.Inverts C) :
 
 end Minus.Forget.Lift
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

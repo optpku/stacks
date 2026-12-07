@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.BaseChange
@@ -36,10 +30,9 @@ noncomputable def pullbackIso {X X' T T' : Scheme.{u}}
     Scheme.QCoh.pullback g ⋙ Scheme.QCoh.pullback f' ≅
       Scheme.QCoh.pullback f ⋙ Scheme.QCoh.pullback g' :=
   (Cat.Hom.toNatIso (Scheme.QCoh.pseudofunctor.mapComp g.op.toLoc f'.op.toLoc)).symm ≪≫
-    Cat.Hom.toNatIso
-      (Scheme.QCoh.pseudofunctor.map₂Iso
-        (eqToIso (congrArg (fun k : X' ⟶ T ↦ k.op.toLoc) sq.w.symm))) ≪≫
-      Cat.Hom.toNatIso (Scheme.QCoh.pseudofunctor.mapComp f.op.toLoc g'.op.toLoc)
+    Cat.Hom.toNatIso (Scheme.QCoh.pseudofunctor.map₂Iso
+      (eqToIso (congrArg (fun k : X' ⟶ T ↦ k.op.toLoc) sq.w.symm))) ≪≫
+    Cat.Hom.toNatIso (Scheme.QCoh.pseudofunctor.mapComp f.op.toLoc g'.op.toLoc)
 
 /-- The canonical quasi-coherent-module base-change map of a commutative square. -/
 noncomputable def map {X X' T T' : Scheme.{u}}

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.Presentation
@@ -13,7 +7,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.Module.Coherent.Tensor
 # Coherence of twists on a projective spectrum
 
 This leaf records the generic closure of coherent modules under tensoring by
-the coherent actual twists supplied by `ProjTwistPresentation`.
+an actual twist from `ProjTwistPresentation`, assuming that twist is coherent.
 -/
 
 @[expose] public section
@@ -32,11 +26,14 @@ namespace AlgebraicGeometry.ProjTwistPresentation
 variable {A sigma : Type u} [CommRing A] [SetLike sigma A] [AddSubgroupClass sigma A]
 variable {calA : Nat -> sigma} [GradedRing calA]
 variable [IsLocallyNoetherian (Proj calA)]
-variable [MonoidalCategory (Proj calA).Modules] [MonoidalClosed (Proj calA).Modules]
 
-/-- Tensoring a coherent module by an actual twist from a presentation is coherent. -/
+/-- Tensoring a coherent module by a coherent actual twist is coherent.
+A presentation only guarantees quasi-coherence of its twists, so coherence of the
+twist in the specified degree is an explicit hypothesis (Stacks Tag 01Y2). -/
 theorem tensorTwist_isCoherent
-    (P : ProjTwistPresentation calA) (F : (Proj calA).Modules) [F.IsCoherent] (d : Int) :
-    (P.tensorTwist F d).IsCoherent := sorry
+    (P : ProjTwistPresentation calA) (F : (Proj calA).Modules) [F.IsCoherent] (d : Int)
+    [(P.actualTwist d).IsCoherent] :
+    (P.tensorTwist F d).IsCoherent :=
+  Scheme.Modules.isCoherent_tensor
 
 end AlgebraicGeometry.ProjTwistPresentation

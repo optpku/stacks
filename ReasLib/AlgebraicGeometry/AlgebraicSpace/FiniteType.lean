@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -54,20 +48,9 @@ theorem locallyOfFiniteType_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S}
           (over (@AlgebraicGeometry.Etale)).presheaf b →
             a ≫ f = yoneda.map h ≫ b →
               AlgebraicGeometry.LocallyOfFiniteType h.left :=
-  sorry
+  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
 
 namespace LocallyOfFiniteType
-
-/-- An étale scheme square over a locally-of-finite-type morphism of algebraic
-spaces has locally-of-finite-type top arrow. -/
-theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
-    [LocallyOfFiniteType f] {U V : Over S}
-    (a : yoneda.obj U ⟶ X.functorOfPoints) (b : yoneda.obj V ⟶ Y.functorOfPoints)
-    (h : U ⟶ V) (ha : (over (@AlgebraicGeometry.Etale)).presheaf a)
-    (hb : (over (@AlgebraicGeometry.Etale)).presheaf b)
-    (w : a ≫ f = yoneda.map h ≫ b) :
-    AlgebraicGeometry.LocallyOfFiniteType h.left :=
-  sorry
 
 /-- The identity morphism of an algebraic space is locally of finite type. -/
 instance id {S : Scheme.{u}} {X : AlgebraicSpace S} :

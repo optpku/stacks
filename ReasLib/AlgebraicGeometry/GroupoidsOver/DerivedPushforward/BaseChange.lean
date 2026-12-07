@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Pushforward.BaseChange
@@ -16,6 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.Cochain
 public import ReasLib.CategoryTheory.Functor.Derived.Composition.Right
 public import ReasLib.CategoryTheory.Functor.Derived.Naturality.Right
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.KInjectiveModel.TotalRightDerived
 
 @[expose] public section
 
@@ -125,11 +120,30 @@ def abelianPostcomp :
       (associatedAbelianInverseImage g τ).mapDerivedCategory)
     (abelianPostcompUnit f g τ)
 
+/-- Exact postcomposition compares the same actual source K-injective resolution
+on both sides. The reverse comparison is constructed before its inverse laws. -/
+def abelianPostcompIso :
+    abelian f τ ⋙ (associatedAbelianInverseImage g τ).mapDerivedCategory ≅
+      RightDerived.Cochain.functor (abelianPushforward f τ ⋙ associatedAbelianInverseImage g τ) :=
+  by
+    letI : EssentiallySmall.{u + 1} X.total := essentiallySmallSelf.{0} X.total
+    letI : IsGrothendieckAbelian.{u + 1}
+        (Sheaf (X.associatedTopology τ) AddCommGrpCat.{u + 1}) :=
+      Sheaf.isGrothendieckAbelian_of_essentiallySmall
+        (X.associatedTopology τ) AddCommGrpCat.{u + 1}
+    exact KInjectiveModel.postcomposeTotalRightDerivedIso.{u + 1}
+      (abelianPushforward f τ) (associatedAbelianInverseImage g τ)
+
+/-- The resolution comparison has the prescribed derived-unit characterization. -/
+theorem abelianPostcompIso_inv :
+    (abelianPostcompIso f g τ).inv = abelianPostcomp f g τ := sorry
+
 /-- Exact postcomposition of derived abelian pushforward by inverse image is an isomorphism. -/
 instance abelianPostcomp_isIso
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Y'] :
-    IsIso (abelianPostcomp f g τ) :=
-  sorry
+    IsIso (abelianPostcomp f g τ) := by
+  rw [← abelianPostcompIso_inv]
+  infer_instance
 
 /-- The cochain-level unit for exact precomposition of `Rf'_*` by `(g')⁻¹`.
 This is the iterated unit of the exact inverse-image model
@@ -205,7 +219,7 @@ def abelianBaseChangeHom [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Y
     abelian f τ ⋙ (associatedAbelianInverseImage g τ).mapDerivedCategory ⟶
       (associatedAbelianInverseImage (fibreProductSnd f g) τ).mapDerivedCategory ⋙
         abelian (fibreProductFst f g) τ :=
-  inv (abelianPostcomp f g τ) ≫ (abelianMapNatIso f g τ).hom ≫
+  (abelianPostcompIso f g τ).hom ≫ (abelianMapNatIso f g τ).hom ≫
     abelianPrecomp f g τ
 
 /-- The derived base-change map restricted to sheaves embedded in degree zero. -/
@@ -349,11 +363,24 @@ def modulePostcomp :
       (associatedModuleInverseImage g τ).mapDerivedCategory)
     (modulePostcompUnit f g τ)
 
+/-- Exact postcomposition compares the same actual source K-injective resolution
+on both sides. The reverse comparison is constructed before its inverse laws. -/
+def modulePostcompIso :
+    modules f τ ⋙ (associatedModuleInverseImage g τ).mapDerivedCategory ≅
+      RightDerived.Cochain.functor (modulePushforward f τ ⋙ associatedModuleInverseImage g τ) :=
+  KInjectiveModel.postcomposeTotalRightDerivedIso.{u + 1}
+    (modulePushforward f τ) (associatedModuleInverseImage g τ)
+
+/-- The resolution comparison has the prescribed derived-unit characterization. -/
+theorem modulePostcompIso_inv :
+    (modulePostcompIso f g τ).inv = modulePostcomp f g τ := sorry
+
 /-- Exact postcomposition of derived module pushforward by inverse image is an isomorphism. -/
 instance modulePostcomp_isIso
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Y'] :
-    IsIso (modulePostcomp f g τ) :=
-  sorry
+    IsIso (modulePostcomp f g τ) := by
+  rw [← modulePostcompIso_inv]
+  infer_instance
 
 /-- The cochain-level unit for exact precomposition of `Rf'_*` by `(g')⁻¹`.
 This is the iterated unit of the exact inverse-image model
@@ -429,7 +456,7 @@ def moduleBaseChangeHom [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Y'
     modules f τ ⋙ (associatedModuleInverseImage g τ).mapDerivedCategory ⟶
       (associatedModuleInverseImage (fibreProductSnd f g) τ).mapDerivedCategory ⋙
         modules (fibreProductFst f g) τ :=
-  inv (modulePostcomp f g τ) ≫ (moduleMapNatIso f g τ).hom ≫
+  (modulePostcompIso f g τ).hom ≫ (moduleMapNatIso f g τ).hom ≫
     modulePrecomp f g τ
 
 /-- The derived base-change map restricted to sheaves embedded in degree zero. -/

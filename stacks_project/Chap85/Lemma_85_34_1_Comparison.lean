@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Simplicial.RingedComparison
@@ -36,7 +30,6 @@ open CategoryTheory.SimplicialObject
 #check (AlgebraicGeometry.AlgebraicSpace.Simplicial.spacesEtaleAugmentationRinged_structureSheafMap :
   ∀ {S : Scheme.{u}} (U : SimplicialObject (AlgebraicSpace S))
     {X : AlgebraicSpace S} (a : U ⟶ (Functor.const SimplexCategoryᵒᵖ).obj X),
-    (spacesRingedSite X).structureSheaf ⟶
-      ((augmentationFunctor U a).sheafPushforwardContinuous RingCat.{u}
-        (spacesEtaleTopology X) (spacesEtaleTotalTopology U)).obj
-          (etaleTotalRingedSite U).structureSheaf)
+    RingedSite.Hom.underlyingStructureSheaf (spacesRingedSite X) ⟶
+      (AlgebraicGeometry.AlgebraicSpace.Simplicial.SmallCoefficients.spacesEtaleAugmentation U a).pushforward.obj
+        (RingedSite.Hom.underlyingStructureSheaf (etaleTotalRingedSite U)))

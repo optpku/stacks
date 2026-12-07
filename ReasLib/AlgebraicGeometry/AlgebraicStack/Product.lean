@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Products.Basic
@@ -53,7 +47,7 @@ def prod {S : Scheme.{u}} (X Y : AlgebraicStacks S) : AlgebraicStacks S :=
 underlying groupoid fibrations. -/
 theorem prod_toGroupoids {S : Scheme.{u}} (X Y : AlgebraicStacks S) :
     toGroupoids (prod X Y) =
-      FiberedCategoryOver.Groupoids.prod (toGroupoids X) (toGroupoids Y) := sorry
+      FiberedCategoryOver.Groupoids.prod (toGroupoids X) (toGroupoids Y) := rfl
 
 /-- The first projection of a product of algebraic stacks. -/
 def prodFst {S : Scheme.{u}} (X Y : AlgebraicStacks S) : prod X Y ⟶ X :=
@@ -67,7 +61,7 @@ theorem prodFst_hom {S : Scheme.{u}} (X Y : AlgebraicStacks S) :
     (prodFst X Y).hom = TwoFibreProduct.fst.{u + 1, u, u + 1, u}
       (baseProjection.{u + 1, u, u + 1} (toGroupoids X))
       (baseProjection.{u + 1, u, u + 1} (toGroupoids Y)) :=
-  sorry
+  rfl
 
 /-- The second projection of a product of algebraic stacks. -/
 def prodSnd {S : Scheme.{u}} (X Y : AlgebraicStacks S) : prod X Y ⟶ Y :=
@@ -81,7 +75,7 @@ theorem prodSnd_hom {S : Scheme.{u}} (X Y : AlgebraicStacks S) :
     (prodSnd X Y).hom = TwoFibreProduct.snd.{u + 1, u, u + 1, u}
       (baseProjection.{u + 1, u, u + 1} (toGroupoids X))
       (baseProjection.{u + 1, u, u + 1} (toGroupoids Y)) :=
-  sorry
+  rfl
 
 /-- The test cone on the structure morphisms of `X` and `Y` with apex `T` presented by a
 pair of 1-morphisms `f : T ⟶ X` and `g : T ⟶ Y`. -/
@@ -157,14 +151,16 @@ private def prodTestCone.map₂ {S : Scheme.{u}} {T X Y : AlgebraicStacks S}
 private theorem prodHomFunctor_map_id {S : Scheme.{u}} (T X Y : AlgebraicStacks S)
     (φ : T ⟶ prod X Y) :
     ((𝟙 φ) ▷ prodFst X Y, (𝟙 φ) ▷ prodSnd X Y) =
-      (𝟙 (φ ≫ prodFst X Y), 𝟙 (φ ≫ prodSnd X Y)) := sorry
+      (𝟙 (φ ≫ prodFst X Y), 𝟙 (φ ≫ prodSnd X Y)) := by
+  constructor <;> apply Bicategory.id_whiskerRight
 
 /-- Whiskering by both product projections preserves composition of 2-morphisms. -/
 private theorem prodHomFunctor_map_comp {S : Scheme.{u}} (T X Y : AlgebraicStacks S)
     {φ ψ χ : T ⟶ prod X Y} (η : φ ⟶ ψ) (θ : ψ ⟶ χ) :
     ((η ≫ θ) ▷ prodFst X Y, (η ≫ θ) ▷ prodSnd X Y) =
       ((η ▷ prodFst X Y) ≫ (θ ▷ prodFst X Y),
-        (η ▷ prodSnd X Y) ≫ (θ ▷ prodSnd X Y)) := sorry
+        (η ▷ prodSnd X Y) ≫ (θ ▷ prodSnd X Y)) := by
+  constructor <;> apply Bicategory.comp_whiskerRight
 
 /-- The hom-category functor sending a 1-morphism into `prod X Y` to its pair of
 composites with the projections. -/
@@ -289,20 +285,23 @@ def prodHomEquiv {S : Scheme.{u}} (T X Y : AlgebraicStacks S) :
 composites with the projections. -/
 theorem prodHomEquiv_apply {S : Scheme.{u}} {T X Y : AlgebraicStacks S}
     (φ : T ⟶ prod X Y) :
-    (prodHomEquiv T X Y).functor.obj φ = (φ ≫ prodFst X Y, φ ≫ prodSnd X Y) := sorry
+    (prodHomEquiv T X Y).functor.obj φ = (φ ≫ prodFst X Y, φ ≫ prodSnd X Y) := rfl
 
 /-- The inverse functor of `prodHomEquiv` evaluates a pair of 1-morphisms as the
 induced pairing. -/
 theorem prodHomEquiv_symm_apply {S : Scheme.{u}} {T X Y : AlgebraicStacks S}
     (f : T ⟶ X) (g : T ⟶ Y) :
-    (prodHomEquiv T X Y).inverse.obj (f, g) = prodLift f g := sorry
+    (prodHomEquiv T X Y).inverse.obj (f, g) = prodLift f g := rfl
 
 /-- A 1-morphism into `prod X Y` whose composites with the projections recover `f` and `g`
 up to invertible 2-morphisms is 2-isomorphic to `prodLift f g`. -/
 theorem prodLift_unique {S : Scheme.{u}} {T X Y : AlgebraicStacks S}
     {f : T ⟶ X} {g : T ⟶ Y} (k : T ⟶ prod X Y)
     (hf : k ≫ prodFst X Y ≅ f) (hg : k ≫ prodSnd X Y ≅ g) :
-    Nonempty (k ≅ prodLift f g) := sorry
+    Nonempty (k ≅ prodLift f g) := by
+  have e := (prodHomEquiv T X Y).inverse.mapIso (Iso.prod hf hg)
+  refine ⟨(prodHomEquiv.unitApp k) ≪≫ ?_⟩
+  simpa only [prodHomEquiv_symm_apply] using e
 
 end AlgebraicStacks
 

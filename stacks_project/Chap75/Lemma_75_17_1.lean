@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Quasicoherent.EndomorphismTensor
@@ -32,7 +26,7 @@ Lemma 22.35.3 has image contained in `D_QCoh(𝒪_X)`. -/
       (hK : ∀ n : ℤ,
         SheafOfModules.isQuasicoherent (commRingedSiteLift X).structureSheaf
           (K.homology n))
-      (M : DifferentialGradedModule.Derived.Category.{0, u + 1} (endDGA.{u + 1, u} K)),
+      (M : DifferentialGradedModule.Derived.Category.{0, u + 1} (endDGA.{u + 1, u, u + 1} K)),
       RingedSite.Hom.moduleCohomologyIn.{u + 1} (commRingedSiteLift X)
         (SheafOfModules.isQuasicoherent (commRingedSiteLift X).structureSheaf)
         ((SheafOfModules.RingedSite.TensorWithObject.Derived.tensorFunctor K).obj M))

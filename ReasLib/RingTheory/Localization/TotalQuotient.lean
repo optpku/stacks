@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Localization.AsSubring
 public import Mathlib.RingTheory.Localization.FractionRing
 public import ReasLib.RingTheory.Ideal.MinimalPrime.ReducedDiagonal
@@ -17,8 +11,8 @@ import Mathlib.Tactic.CrossRefAttribute
 /-!
 # Maps of Total Quotient Rings
 
-This module provides the total quotient ring of a commutative ring and the map induced by a
-ring homomorphism that preserves nonzerodivisors.
+This module uses mathlib's `FractionRing` for the total quotient ring of a commutative ring
+and provides the map induced by a ring homomorphism that preserves nonzerodivisors.
 -/
 
 universe u v
@@ -32,9 +26,10 @@ section
 variable {R : Type u} {S : Type v}
 variable [CommRing R] [CommRing S]
 
-/-- The total quotient ring of a commutative ring, obtained by inverting all nonzerodivisors. -/
+/-- Compatibility name for mathlib's `FractionRing`, the total quotient ring of a
+commutative ring. New declarations should use `FractionRing` directly. -/
 abbrev totalQuotientRing (R : Type u) [CommRing R] : Type u :=
-  Localization (nonZeroDivisors R)
+  FractionRing R
 
 /-- A ring homomorphism preserving nonzerodivisors induces a map between total quotient rings.
 The preservation witness is supplied explicitly. -/
@@ -50,12 +45,18 @@ theorem totalQuotientMap_apply
     (h : nonZeroDivisors R ≤ Submonoid.comap f (nonZeroDivisors S))
     (x : R) :
     totalQuotientMap f h (algebraMap R (totalQuotientRing R) x) =
-      algebraMap S (totalQuotientRing S) (f x) := sorry
+      algebraMap S (totalQuotientRing S) (f x) :=
+  IsLocalization.map_eq h x
 
 /-- A flat algebra map preserves nonzerodivisors. -/
 theorem algebraMap_nonZeroDivisors_le_comap_of_flat
     [Algebra R S] [Module.Flat R S] :
-    nonZeroDivisors R ≤ Submonoid.comap (algebraMap R S) (nonZeroDivisors S) := sorry
+    nonZeroDivisors R ≤ Submonoid.comap (algebraMap R S) (nonZeroDivisors S) := by
+  intro r hr
+  have h : IsSMulRegular S (algebraMap R S r) :=
+    (isSMulRegular_algebraMap_iff S).mpr
+      (Module.Flat.isSMulRegular_of_nonZeroDivisors hr)
+  exact mem_nonZeroDivisors_iff_left.mpr fun s hs ↦ h.right_eq_zero_of_smul hs
 
 end
 

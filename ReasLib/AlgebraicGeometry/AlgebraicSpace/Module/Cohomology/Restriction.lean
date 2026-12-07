@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
@@ -41,14 +35,14 @@ variable {S : Scheme.{u}}
 constant presheaves along an open immersion. -/
 noncomputable def cohomologyIntegerPullbackHom {X U : AlgebraicSpace S}
     (ι : U ⟶ X) [IsOpenImmersion ι] :
-    constantIntegerSheaf (smallEtaleTopology U) ⟶
-      (etaleRestrictionSheaf ι AddCommGrpCat.{u}).obj (constantIntegerSheaf (smallEtaleTopology X)) :=
+    constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology U) ⟶
+      (etaleRestrictionSheaf ι AddCommGrpCat.{u}).obj (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology X)) :=
   let M := AddCommGrpCat.of (ULift.{u} ℤ)
   let adjU := sheafificationAdjunction (smallEtaleTopology U) AddCommGrpCat.{u}
   let adjX := sheafificationAdjunction (smallEtaleTopology X) AddCommGrpCat.{u}
   (adjU.homEquiv ((Functor.const _).obj M)
       ((etaleRestrictionSheaf ι AddCommGrpCat.{u}).obj
-        (constantIntegerSheaf (smallEtaleTopology X)))).symm
+        (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology X)))).symm
     ((Functor.constCompWhiskeringLeftIso ((smallEtaleSite U)ᵒᵖ)
           (C := AddCommGrpCat.{u}) (etaleRestriction ι).op).inv.app M ≫
       Functor.whiskerLeft (etaleRestriction ι).op
@@ -60,7 +54,7 @@ theorem cohomologyIntegerPullbackHom_spec {X U : AlgebraicSpace S}
     (ι : U ⟶ X) [IsOpenImmersion ι] :
     (sheafificationAdjunction (smallEtaleTopology U) AddCommGrpCat.{u}).homEquiv
         ((Functor.const _).obj (AddCommGrpCat.of (ULift.{u} ℤ)))
-        ((etaleRestrictionSheaf ι AddCommGrpCat.{u}).obj (constantIntegerSheaf (smallEtaleTopology X)))
+        ((etaleRestrictionSheaf ι AddCommGrpCat.{u}).obj (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology X)))
         (cohomologyIntegerPullbackHom ι) =
       (Functor.constCompWhiskeringLeftIso ((smallEtaleSite U)ᵒᵖ)
             (C := AddCommGrpCat.{u}) (etaleRestriction ι).op).inv.app
@@ -73,17 +67,17 @@ theorem cohomologyIntegerPullbackHom_spec {X U : AlgebraicSpace S}
 /-- The trace `Tr_ι : ι_! ℤ̲_U ⟶ ℤ̲_X`, adjunct of `cohomologyIntegerPullbackHom`. -/
 noncomputable def cohomologyTrace {X U : AlgebraicSpace S}
     (ι : U ⟶ X) [IsOpenImmersion ι] :
-    (etaleExtensionByZero ι AddCommGrpCat.{u}).obj (constantIntegerSheaf (smallEtaleTopology U)) ⟶
-      constantIntegerSheaf (smallEtaleTopology X) :=
+    (etaleExtensionByZero ι AddCommGrpCat.{u}).obj (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology U)) ⟶
+      constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology X) :=
   ((etaleExtensionByZero_adjunction ι AddCommGrpCat.{u}).homEquiv
-      (constantIntegerSheaf (smallEtaleTopology U)) (constantIntegerSheaf (smallEtaleTopology X))).symm
+      (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology U)) (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology X))).symm
     (cohomologyIntegerPullbackHom ι)
 
 /-- The trace is the adjunct of `cohomologyIntegerPullbackHom`. -/
 theorem cohomologyTrace_spec {X U : AlgebraicSpace S}
     (ι : U ⟶ X) [IsOpenImmersion ι] :
     (etaleExtensionByZero_adjunction ι AddCommGrpCat.{u}).homEquiv
-        (constantIntegerSheaf (smallEtaleTopology U)) (constantIntegerSheaf (smallEtaleTopology X)) (cohomologyTrace ι) =
+        (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology U)) (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology X)) (cohomologyTrace ι) =
       cohomologyIntegerPullbackHom ι :=
   sorry
 
@@ -143,12 +137,12 @@ noncomputable def sheafCohomologyRestrict {X U : AlgebraicSpace S}
   app G :=
     AddCommGrpCat.ofHom
       (((Ext.mk₀ ((etaleExtensionByZero_adjunction ι AddCommGrpCat.{u}).unit.app
-                (constantIntegerSheaf (smallEtaleTopology U)))).precomp
+                (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology U)))).precomp
             ((etaleRestrictionSheaf ι AddCommGrpCat.{u}).obj G)
             (zero_add q)).comp
         (((etaleRestrictionSheaf ι AddCommGrpCat.{u}).mapExtAddHom
               ((etaleExtensionByZero ι AddCommGrpCat.{u}).obj
-                (constantIntegerSheaf (smallEtaleTopology U))) G q).comp
+                (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology U))) G q).comp
           ((Ext.mk₀ (cohomologyTrace ι)).precomp G (zero_add q))))
   naturality := by sorry
 
@@ -182,14 +176,14 @@ theorem cohomologyRestrict_eq {X U : AlgebraicSpace S}
     cohomologyRestrict ι F q =
       AddCommGrpCat.ofHom
         (((Ext.mk₀ (toSheafRestrictIso ι F).inv).postcomp
-              (constantIntegerSheaf (smallEtaleTopology U)) (add_zero q)).comp
+              (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology U)) (add_zero q)).comp
           (((Ext.mk₀ ((etaleExtensionByZero_adjunction ι AddCommGrpCat.{u}).unit.app
-                    (constantIntegerSheaf (smallEtaleTopology U)))).precomp
+                    (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology U)))).precomp
                 ((etaleRestrictionSheaf ι AddCommGrpCat.{u}).obj
                   ((SheafOfModules.toSheaf (structureSheaf X)).obj F))
                 (zero_add q)).comp
             (((etaleRestrictionSheaf ι AddCommGrpCat.{u}).mapExtAddHom
-                  ((etaleExtensionByZero ι AddCommGrpCat.{u}).obj (constantIntegerSheaf (smallEtaleTopology U)))
+                  ((etaleExtensionByZero ι AddCommGrpCat.{u}).obj (constantIntegerSheaf.{u + 1, u, u} (smallEtaleTopology U)))
                   ((SheafOfModules.toSheaf (structureSheaf X)).obj F) q).comp
               ((Ext.mk₀ (cohomologyTrace ι)).precomp
                 ((SheafOfModules.toSheaf (structureSheaf X)).obj F) (zero_add q))))) :=

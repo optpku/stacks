@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
@@ -65,7 +59,7 @@ theorem sourceBaseChange_mem {S : Scheme.{u}} {X X1 : AlgebraicSpace S}
         ((overPullback h).obj Y.obj) :=
   by
     refine ⟨LocallyOfFiniteType.of_isPullback
-      (ReasLibPullback.isPullback Y.obj.hom h) Y.property.1, ?_⟩
+      (AlgebraicGeometry.AlgebraicSpace.isPullback Y.obj.hom h) Y.property.1, ?_⟩
     let q := openInverseImage_isPullback h (openComplementι X T)
     let j := q.lift (openComplementι X1 (T.preimage (Points.continuous_map h)))
       (openComplementAlong.map h T) (by rfl)
@@ -307,7 +301,7 @@ def baseChangeHom {S : Scheme.{u}} {X X1 : AlgebraicSpace S}
             k.app U x.1)
         (show overPullbackMap h φ.hom ≫ overPullbackFst h Y'.obj =
             overPullbackFst h Y.obj ≫ φ.hom.left from
-          ReasLibPullback.pullbackLift_fst Y'.obj.hom h
+          AlgebraicGeometry.AlgebraicSpace.pullbackLift_fst Y'.obj.hom h
             (overPullbackFst h Y.obj ≫ φ.hom.left) (overPullbackSnd h Y.obj)
             (overPullback_fst_comp h φ.hom))
     · erw [Category.assoc, pullback.lift_snd, Category.assoc,
@@ -319,7 +313,7 @@ def baseChangeHom {S : Scheme.{u}} {X X1 : AlgebraicSpace S}
             k.app U x.1)
         (show overPullbackMap h φ.hom ≫ overPullbackSnd h Y'.obj =
             overPullbackSnd h Y.obj from
-          ReasLibPullback.pullbackLift_snd Y'.obj.hom h
+          AlgebraicGeometry.AlgebraicSpace.pullbackLift_snd Y'.obj.hom h
             (overPullbackFst h Y.obj ≫ φ.hom.left) (overPullbackSnd h Y.obj)
             (overPullback_fst_comp h φ.hom))
 

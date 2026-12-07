@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Ring.Sheaf.Internal
@@ -158,7 +152,10 @@ noncomputable def internalRingDirectImageNatIso
 theorem internalRingDirectImageNatTrans_id
     (f : MorphismOfTopoiIn.{u₀, u₁, v₀, v₁, w} J₀ J₁) :
     internalRingDirectImageNatTrans (𝟙 f.pushforward) =
-      𝟙 f.internalRingDirectImage := sorry
+      𝟙 f.internalRingDirectImage := by
+  ext R
+  apply RingObjCat.Hom.ext
+  rfl
 
 /-- Lifting direct-image transformations preserves vertical composition. -/
 @[simp]
@@ -168,7 +165,10 @@ theorem internalRingDirectImageNatTrans_comp
     (β : g.pushforward ⟶ h.pushforward) :
     internalRingDirectImageNatTrans (α ≫ β) =
       internalRingDirectImageNatTrans α ≫
-        internalRingDirectImageNatTrans β := sorry
+        internalRingDirectImageNatTrans β := by
+  ext R
+  apply RingObjCat.Hom.ext
+  rfl
 
 /-- Forgetting the lifted direct-image transformation gives the original transformation on
 underlying sheaves. -/
@@ -179,7 +179,9 @@ theorem internalRingDirectImageNatTrans_forget
         α.app ((RingObjects.forget J₁).obj R) =
       (RingObjects.forget J₀).map
           ((internalRingDirectImageNatTrans α).app R) ≫
-        g.internalRingDirectImageForgetIso.hom.app R := sorry
+        g.internalRingDirectImageForgetIso.hom.app R := by
+  ext U x
+  rfl
 
 /-- The canonical inverse- and direct-image functors on internal rings form an adjunction. -/
 noncomputable def internalRingAdjunction
@@ -263,7 +265,9 @@ theorem ringDirectImageNatTrans_id
     [J₀.HasSheafCompose (forget RingCat.{w})]
     [J₁.HasSheafCompose (forget RingCat.{w})] :
     ringDirectImageNatTrans (𝟙 f.pushforward) =
-      𝟙 f.ringDirectImage := sorry
+      𝟙 f.ringDirectImage := by
+  ext R U x
+  rfl
 
 /-- Lifting direct-image transformations to ring-valued sheaves preserves vertical
 composition. -/
@@ -275,7 +279,9 @@ theorem ringDirectImageNatTrans_comp
     (α : f.pushforward ⟶ g.pushforward)
     (β : g.pushforward ⟶ h.pushforward) :
     ringDirectImageNatTrans (α ≫ β) =
-      ringDirectImageNatTrans α ≫ ringDirectImageNatTrans β := sorry
+      ringDirectImageNatTrans α ≫ ringDirectImageNatTrans β := by
+  ext R U x
+  rfl
 
 /-- The forward transformation of the lifted direct-image isomorphism is the lift of its
 forward transformation. -/
@@ -285,7 +291,9 @@ theorem ringDirectImageNatIso_hom
     [J₀.HasSheafCompose (forget RingCat.{w})]
     [J₁.HasSheafCompose (forget RingCat.{w})]
     (e : f.pushforward ≅ g.pushforward) :
-    (ringDirectImageNatIso e).hom = ringDirectImageNatTrans e.hom := sorry
+    (ringDirectImageNatIso e).hom = ringDirectImageNatTrans e.hom := by
+  ext R U x
+  rfl
 
 /-- The inverse transformation of the lifted direct-image isomorphism is the lift of its
 inverse transformation. -/
@@ -295,7 +303,9 @@ theorem ringDirectImageNatIso_inv
     [J₀.HasSheafCompose (forget RingCat.{w})]
     [J₁.HasSheafCompose (forget RingCat.{w})]
     (e : f.pushforward ≅ g.pushforward) :
-    (ringDirectImageNatIso e).inv = ringDirectImageNatTrans e.inv := sorry
+    (ringDirectImageNatIso e).inv = ringDirectImageNatTrans e.inv := by
+  ext R U x
+  rfl
 
 /-- Canonical inverse and direct image on ring-valued sheaves form an adjunction. -/
 noncomputable def ringAdjunction
@@ -384,6 +394,66 @@ noncomputable def ringDirectImageForgetIso
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight toInternalForgetIso f.pushforward
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The ring adjunction is the actual Type adjunction after the specified
+forgetful comparisons. This fixes its mate, including the coefficient unit. -/
+theorem ringAdjunction_homEquiv_forget
+    (f : MorphismOfTopoiIn.{u₀, u₁, v₀, v₁, w} J₀ J₁)
+    [J₀.HasSheafCompose (forget RingCat.{w})]
+    [J₁.HasSheafCompose (forget RingCat.{w})]
+    (R : Sheaf J₀ RingCat.{w}) (S : Sheaf J₁ RingCat.{w})
+    (h : f.ringInverseImage.obj R ⟶ S) :
+    (sheafCompose J₀ (forget RingCat.{w})).map ((f.ringAdjunction.homEquiv _ _) h) ≫
+      f.ringDirectImageForgetIso.hom.app S =
+    (f.adjunction.homEquiv _ _)
+      (f.ringInverseImageForgetIso.inv.app R ≫
+        (sheafCompose J₁ (forget RingCat.{w})).map h) := by
+  unfold ringAdjunction
+  erw [Adjunction.comp_homEquiv]
+  dsimp only [Equiv.trans_apply]
+  erw [Adjunction.comp_homEquiv]
+  erw [Equiv.trans_apply, Equiv.trans_apply]
+  simp only [internalRingAdjunction, Functor.mapRingOfFiniteProductsAdjunction,
+    Functor.mapRingAdjunction]
+  erw [Adjunction.mkOfHomEquiv_homEquiv]
+  simp only [Adjunction.homEquiv_unit]
+  dsimp [equivalence, ringDirectImageForgetIso, ringInverseImageForgetIso]
+  change ((f.adjunction.homEquiv _ _)
+      ((sheafCompose J₁ (forget RingCat.{w})).map h)) ≫ f.pushforward.map (𝟙 _) =
+    (f.adjunction.homEquiv _ _)
+      (f.inverseImage.map (𝟙 _) ≫ (sheafCompose J₁ (forget RingCat.{w})).map h)
+  let a := (sheafCompose J₁ (forget RingCat.{w})).map h
+  exact (congrArg (fun t => ((f.adjunction.homEquiv _ _) a) ≫ t)
+    (f.pushforward.map_id _)).trans
+      ((Category.comp_id _).trans
+        (congrArg (fun t => (f.adjunction.homEquiv _ _) t)
+          ((congrArg (fun t => t ≫ a) (f.inverseImage.map_id _)).trans
+            (Category.id_comp _))).symm)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The coefficient unit of the actual ring adjunction is the unit of the
+original Type-valued adjunction on its underlying sheaf. -/
+theorem ringAdjunction_unit_forget
+    (f : MorphismOfTopoiIn.{u₀, u₁, v₀, v₁, w} J₀ J₁)
+    [J₀.HasSheafCompose (forget RingCat.{w})]
+    [J₁.HasSheafCompose (forget RingCat.{w})]
+    (R : Sheaf J₀ RingCat.{w}) :
+    (sheafCompose J₀ (forget RingCat.{w})).map (f.ringAdjunction.unit.app R) =
+      f.adjunction.unit.app (Sheaf.InternalRing.underlying R) := by
+  have h := f.ringAdjunction_homEquiv_forget R (f.ringInverseImage.obj R) (𝟙 _)
+  have hi : f.ringInverseImageForgetIso.inv.app R = 𝟙 _ := by
+    change f.inverseImage.map (𝟙 (Sheaf.InternalRing.underlying R)) = 𝟙 _
+    exact f.inverseImage.map_id _
+  have hd : f.ringDirectImageForgetIso.hom.app (f.ringInverseImage.obj R) = 𝟙 _ := by
+    change f.pushforward.map (𝟙 _) = 𝟙 _
+    exact f.pushforward.map_id _
+  erw [Adjunction.homEquiv_id] at h
+  rw [hi, hd, Functor.map_id] at h
+  exact (Category.comp_id _).symm.trans
+    (h.trans ((congrArg (fun k => (f.adjunction.homEquiv _ _) k)
+      (Category.id_comp (𝟙 _))).trans (f.adjunction.homEquiv_id _)))
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Forgetting the ring-valued lift of a direct-image transformation gives the original
 transformation on underlying sheaves. -/
 theorem ringDirectImageNatTrans_forget
@@ -395,7 +465,10 @@ theorem ringDirectImageNatTrans_forget
         α.app ((sheafCompose J₁ (forget RingCat.{w})).obj R) =
       (sheafCompose J₀ (forget RingCat.{w})).map
           ((ringDirectImageNatTrans α).app R) ≫
-        g.ringDirectImageForgetIso.hom.app R := sorry
+        g.ringDirectImageForgetIso.hom.app R  := by
+  change f.pushforward.map (𝟙 ((sheafCompose J₁ (forget RingCat.{w})).obj R)) ≫
+    α.app _ = α.app _ ≫ g.pushforward.map (𝟙 _)
+  exact α.naturality (𝟙 _)
 
 -- The carrier functor and every ring operation are inherited from the explicit internal-ring
 -- conversions and `mapRingOfFiniteProducts`; no inverse is selected from an `IsIso` proof.

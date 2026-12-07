@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.RelativeProjFromSections
@@ -50,7 +44,7 @@ variable (sectionRestrict_spec :
     model U d
         ((((𝒜 (Int.ofNat d)).val.map (homOfLE h).op).hom) ((model U' d).symm x)) =
       (sectionRestrict h).gradedAddHom d x)
-variable (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel P
+variable (R : Scheme.RelativeProjRealization 𝒜 hqc A σ sectionGrading model hModel
   sectionRestrict sectionRestrict_spec)
 variable (presentation : Scheme.RelativeProjTwist.Presentation 𝒜 A σ sectionGrading P
   (fun U d ↦ (model U d).toEquiv) (Scheme.relativeProjπ R))

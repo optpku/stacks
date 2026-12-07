@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Site
@@ -35,7 +29,7 @@ noncomputable def bigStructureFunctor {p : ℕ} [Fact (Nat.Prime p)]
     (X : Scheme.{u}) (x₀ : X ⟶ I.subscheme)
     (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))) :
     RelativeCRIS S I γ h_compatible X x₀ ⥤ Over S :=
-  crystallineForgetful S I γ h_compatible s X x₀ h_p ⋙
+  crystallineForgetful S I γ h_compatible X x₀ ⋙
     Scheme.Zariski.Big.map (x₀ ≫ I.subschemeι)
 
 /-- The structure functor is objectwise the source object `U` over `X` postcomposed to `S`. -/
@@ -65,7 +59,7 @@ theorem bigStructureFunctor_factorization {p : ℕ} [Fact (Nat.Prime p)]
     (X : Scheme.{u}) (x₀ : X ⟶ I.subscheme)
     (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U))) :
     bigStructureFunctor S I γ h_compatible s X x₀ h_p =
-      crystallineForgetful S I γ h_compatible s X x₀ h_p ⋙
+      crystallineForgetful S I γ h_compatible X x₀ ⋙
         Scheme.Zariski.Big.map x₀ ⋙
           Scheme.Zariski.Big.map I.subschemeι := sorry
 

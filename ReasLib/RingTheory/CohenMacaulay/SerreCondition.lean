@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.AtPrime
@@ -30,7 +24,7 @@ rings and modules.
 
 ## Main results
 
-* `Module.serreConditionS_iff` — the defining finite-module and local-depth conditions.
+* `Module.serreConditionS_iff` — the local-depth criterion over a Noetherian ring for a finite module.
 * `LinearEquiv.serreConditionS_iff` — `(S_k)` is invariant under linear equivalence.
 * `Module.SerreConditionS.of_le` — module `(S_k)` is monotone in `k`.
 * `SerreConditionR.of_le` and `SerreConditionS.of_le` — ring conditions are monotone in `k`.
@@ -48,10 +42,10 @@ variable (M : Type v) [AddCommGroup M] [Module R M]
 
 namespace Module
 
-/-- A finite `R`-module satisfies Serre's condition `(S_k)` if, for every prime `𝔭`, the depth
-of `M_𝔭` is at least `min(k, dim(Supp(M_𝔭)))`. -/
+/-- A finite module over a Noetherian ring `R` satisfies Serre's condition `(S_k)` if, for
+every prime `𝔭`, the depth of `M_𝔭` is at least `min(k, dim(Supp(M_𝔭)))`. -/
 @[stacks 031P]
-class SerreConditionS (k : ℕ) : Prop extends Module.Finite R M where
+class SerreConditionS (k : ℕ) : Prop extends IsNoetherianRing R, Module.Finite R M where
   moduleDepth_localizationAtPrime_ge_min_supportDim :
     ∀ p : PrimeSpectrum R,
       WithBot.some
@@ -74,8 +68,9 @@ theorem of_linearEquiv {N : Type*} [AddCommGroup N] [Module R N] {k : ℕ}
 
 end SerreConditionS
 
-/-- For a finite module, the Serre condition is exactly its primewise local-depth bound. -/
-theorem serreConditionS_iff [Module.Finite R M] {k : ℕ} :
+/-- For a finite module over a Noetherian ring, the Serre condition is exactly its
+primewise local-depth bound. -/
+theorem serreConditionS_iff [IsNoetherianRing R] [Module.Finite R M] {k : ℕ} :
     SerreConditionS R M k ↔
       ∀ p : PrimeSpectrum R,
         WithBot.some

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.MeromorphicFunction.Reduced
@@ -28,19 +22,6 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Module.MeromorphicSection.Reduced
 
-/-- The canonical comparison between the meromorphic-section sheaf of a quasicoherent module on
-a reduced scheme and the product of its pushed-forward generic-point stalks. -/
-noncomputable def sheafIsoGenericPointStalkPushforwardProduct
-    (X : Scheme.{u}) [IsReduced X]
-    [Scheme.HasFiniteIrreducibleComponentsOnCompactOpens X]
-    (ℱ : X.Modules) [ℱ.IsQuasicoherent] :
-    ((restrictionAlong X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom).obj
-        (X.toLocallyRingedSpace.meromorphicSectionSheaf ℱ)) ≅
-      genericPointStalkPushforwardProductModule X ℱ :=
-  Classical.choice
-    (meromorphicSectionSheaf_isIsomorphic_genericPointStalkPushforwardProduct X
-      (Scheme.weakAss_eq_genericPoints X).le ℱ)
-
 /-- On a reduced scheme with locally finite irreducible components, meromorphic sections of a
 quasicoherent module are isomorphic to the product of the pushed-forward generic-point stalks. -/
 theorem sheaf_isIsomorphic_genericPointStalkPushforwardProduct
@@ -51,7 +32,8 @@ theorem sheaf_isIsomorphic_genericPointStalkPushforwardProduct
       ((restrictionAlong X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom).obj
         (X.toLocallyRingedSpace.meromorphicSectionSheaf ℱ))
       (genericPointStalkPushforwardProductModule X ℱ) :=
-  ⟨sheafIsoGenericPointStalkPushforwardProduct X ℱ⟩
+  ⟨_root_.AlgebraicGeometry.meromorphicSectionSheafGenericPointStalkPushforwardComparisonIso X
+      (Scheme.weakAss_eq_genericPoints X).le ℱ⟩
 
 /-- On a reduced scheme with locally finite irreducible components, meromorphic sections of a
 quasicoherent module are isomorphic to the coproduct of the pushed-forward generic-point
@@ -63,7 +45,9 @@ theorem sheaf_isIsomorphic_genericPointStalkPushforwardCoproduct
     IsIsomorphic
       ((restrictionAlong X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom).obj
         (X.toLocallyRingedSpace.meromorphicSectionSheaf ℱ))
-      (genericPointStalkPushforwardCoproductModule X ℱ) := sorry
+      (genericPointStalkPushforwardCoproductModule X ℱ) := by
+  exact ⟨_root_.AlgebraicGeometry.meromorphicSectionSheafGenericPointStalkPushforwardCoproductComparisonIso
+    X (Scheme.weakAss_eq_genericPoints X).le ℱ⟩
 
 /-- On a reduced scheme with locally finite irreducible components, meromorphic sections of a
 quasicoherent module are quasicoherent over the structure sheaf. -/

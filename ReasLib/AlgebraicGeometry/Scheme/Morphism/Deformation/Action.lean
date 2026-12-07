@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Group.Action.Pretransitive
@@ -52,7 +46,8 @@ theorem parameterSheaf_obj (S : Scheme.{u}) (i : X ⟶ X') (a : X ⟶ Y)
       ((SheafOfModules.toSheaf X.ringCatSheaf).obj
         (Scheme.Modules.internalHom
           ((Scheme.Modules.pullback a).obj Ω[(Y ↘ S).toShHom])
-          (Scheme.Hom.conormalSheaf i))).1.obj (op (i ⁻¹ᵁ U')) := sorry
+          (Scheme.Hom.conormalSheaf i))).1.obj (op (i ⁻¹ᵁ U')) := by
+  rfl
 
 /-- A section of the pushed-forward internal-Hom sheaf, interpreted as a morphism from the
 pulled-back differentials to the conormal sheaf of the restricted thickening. -/
@@ -77,7 +72,8 @@ theorem section_isOver (S : Scheme.{u}) (i : X ⟶ X') (j : Y ⟶ Y')
     [i.IsOver S] [j.IsOver S] [a.IsOver S]
     (A : (Scheme.Modules.pullback a).obj (Scheme.Hom.conormalSheaf j) ⟶
       Scheme.Hom.conormalSheaf i) (U' : X'.Opens)
-    (s : sections S i j a A U') : s.1.IsOver S := sorry
+    (s : sections S i j a A U') : s.1.IsOver S := by
+  exact ⟨s.2.1⟩
 
 /-- A candidate morphism is the perturbation of a compatible deformation section prescribed
 by a local differential parameter. -/
@@ -96,7 +92,8 @@ def IsSectionPerturbation (S : Scheme.{u}) (i : X ⟶ X') (j : Y ⟶ Y')
     (Classical.choose s.2.2) θ b'
 
 /-- The underlying morphism obtained by acting on a compatible local deformation with an
-infinitesimal parameter. -/
+infinitesimal parameter. The corresponding derivation is added to the structure-sheaf map
+of the original deformation. -/
 noncomputable def actHom (S : Scheme.{u}) (i : X ⟶ X') (j : Y ⟶ Y')
     (a : X ⟶ Y) [X.Over S] [X'.Over S] [Y.Over S] [Y'.Over S]
     [IsFirstOrderThickening i] [IsFirstOrderThickening j]
@@ -117,7 +114,15 @@ theorem actHom_mem_sections (S : Scheme.{u}) (i : X ⟶ X') (j : Y ⟶ Y')
       Scheme.Hom.conormalSheaf i) (U' : X'.Opens)
     (θ : (parameterSheaf S i a).1.obj (op U'))
     (s : sections S i j a A U') :
-    actHom S i j a A U' θ s ∈ sections S i j a A U' := sorry
+    actHom S i j a A U' θ s ∈ sections S i j a A U' := by
+  letI := section_isOver S i j a A U' s
+  obtain ⟨hbase, sq, hconormal, _⟩ :=
+    perturbHom_isPerturbation S (i ∣_ U') j ((i ⁻¹ᵁ U').ι ≫ a) s.1
+      (Classical.choose s.2.2) (localParameterHom S i a U' θ)
+  refine ⟨hbase, sq, ?_⟩
+  change _ ≫ _ ≫ Scheme.Hom.Conormal.map sq = _
+  rw [← hconormal]
+  exact Classical.choose_spec s.2.2
 
 /-- The explicit action of an infinitesimal parameter on a compatible local deformation. -/
 noncomputable def act (S : Scheme.{u}) (i : X ⟶ X') (j : Y ⟶ Y')
@@ -141,8 +146,12 @@ theorem act_isPerturbation (S : Scheme.{u}) (i : X ⟶ X') (j : Y ⟶ Y')
     (θ : (parameterSheaf S i a).1.obj (op U'))
     (s : sections S i j a A U') :
     IsSectionPerturbation S i j a A U' s (localParameterHom S i a U' θ)
-      (act S i j a A U' θ s).1 := sorry
+      (act S i j a A U' θ s).1 := by
+  letI := section_isOver S i j a A U' s
+  exact perturbHom_isPerturbation S (i ∣_ U') j ((i ⁻¹ᵁ U').ι ≫ a) s.1
+    (Classical.choose s.2.2) (localParameterHom S i a U' θ)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Acting by the zero infinitesimal parameter fixes a deformation section. -/
 theorem act_zero (S : Scheme.{u}) (i : X ⟶ X') (j : Y ⟶ Y')
     (a : X ⟶ Y) [X.Over S] [X'.Over S] [Y.Over S] [Y'.Over S]
@@ -150,7 +159,22 @@ theorem act_zero (S : Scheme.{u}) (i : X ⟶ X') (j : Y ⟶ Y')
     [i.IsOver S] [j.IsOver S] [a.IsOver S]
     (A : (Scheme.Modules.pullback a).obj (Scheme.Hom.conormalSheaf j) ⟶
       Scheme.Hom.conormalSheaf i) (U' : X'.Opens)
-    (s : sections S i j a A U') : act S i j a A U' 0 s = s := sorry
+    (s : sections S i j a A U') : act S i j a A U' 0 s = s := by
+  letI := section_isOver S i j a A U' s
+  apply Subtype.ext
+  apply (existsUnique_perturbation S (i ∣_ U') j ((i ⁻¹ᵁ U').ι ≫ a) s.1
+    (Classical.choose s.2.2) (localParameterHom S i a U' 0)).unique
+  · exact act_isPerturbation S i j a A U' 0 s
+  · refine ⟨comp_over s.1 S, Classical.choose s.2.2, rfl, ?_⟩
+    intro U x
+    rw [presentationDifference_apply]
+    simp [localParameterHom, Adjunction.homEquiv_unit,
+      PresheafOfModules.Derivation.postcomp]
+    change 0 = (SquareZeroExtension.conormalInclusion
+      (IsFirstOrderThickening.presentationProjection (i ∣_ U'))
+      (IsFirstOrderThickening.presentationKernel_isSquareZero (i ∣_ U'))).hom.app
+        ((Opens.map (((i ⁻¹ᵁ U').ι ≫ a).base)).op.obj U) 0
+    exact (map_zero _).symm
 
 /-- Acting by a sum is successive action by its two infinitesimal parameters. -/
 theorem act_add (S : Scheme.{u}) (i : X ⟶ X') (j : Y ⟶ Y')
@@ -221,6 +245,13 @@ theorem act_simplyTransitive (S : Scheme.{u}) (i : X ⟶ X') (j : Y ⟶ Y')
       Scheme.Hom.conormalSheaf i) (U' : X'.Opens)
     (s : sections S i j a A U') :
     Function.Bijective
-      (fun θ : (parameterSheaf S i a).1.obj (op U') ↦ act S i j a A U' θ s) := sorry
+      (fun θ : (parameterSheaf S i a).1.obj (op U') ↦ act S i j a A U' θ s) := by
+  constructor
+  · intro θ η h
+    exact @IsCancelVAdd.right_cancel' _ _ (addAction S i j a A U').toVAdd
+      (act_isCancelVAdd S i j a A U') θ η s h
+  · intro t
+    exact @AddAction.IsPretransitive.exists_vadd_eq _ _
+      (addAction S i j a A U').toVAdd (act_isPretransitive S i j a A U') s t
 
 end AlgebraicGeometry.Scheme.Hom.Deformation

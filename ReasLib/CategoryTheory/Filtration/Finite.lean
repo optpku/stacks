@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Category
@@ -41,32 +35,32 @@ theorem isExhaustive_of_isFinite (F : IndexedFiltration I A) (hfinite : IsFinite
 
 end IndexedFiltration
 
-namespace FilteredObject
+namespace DecreasingFilteredObject
 
 variable {C : Type u} [Category.{v} C] [HasZeroObject C]
 
 /-- A filtered object has a finite filtration when some stage is the whole object and some stage
 is zero. -/
-def IsFinite (I : FilteredObject C) : Prop :=
+def IsFinite (I : DecreasingFilteredObject C) : Prop :=
   IndexedFiltration.IsFinite I.filtration
 
-end FilteredObject
+end DecreasingFilteredObject
 
-namespace FilteredObject.Finite
+namespace DecreasingFilteredObject.Finite
 
 /-- The category of finite filtered objects in `C`. -/
 @[stacks 05RY]
 abbrev category (C : Type u) [Category.{v} C] [HasZeroObject C] :=
   ObjectProperty.FullSubcategory
-    (FilteredObject.IsFinite : ObjectProperty (FilteredObject C))
+    (DecreasingFilteredObject.IsFinite : ObjectProperty (DecreasingFilteredObject C))
 
 /-- The canonical notation for the full subcategory of finite filtered objects. -/
-scoped notation "Filᶠ(" C ")" => FilteredObject.Finite.category C
+scoped notation "Filᶠ(" C ")" => DecreasingFilteredObject.Finite.category C
 
 /-- The inclusion of finite filtered objects into all filtered objects. -/
 abbrev inclusion (C : Type u) [Category.{v} C] [HasZeroObject C] :
-    category C ⥤ FilteredObject C :=
-  ObjectProperty.ι (FilteredObject.IsFinite : ObjectProperty (FilteredObject C))
+    category C ⥤ DecreasingFilteredObject C :=
+  ObjectProperty.ι (DecreasingFilteredObject.IsFinite : ObjectProperty (DecreasingFilteredObject C))
 
 namespace Forget
 
@@ -76,7 +70,7 @@ finite filtered objects, obtained by composing with the inclusion. -/
 @[stacks 05RZ "finite filtered forgetful functor"]
 abbrev functor (C : Type u) [Category.{v} C] [HasZeroObject C] :
     category C ⥤ C :=
-  inclusion C ⋙ FilteredObject.forget
+  inclusion C ⋙ DecreasingFilteredObject.forget
 
 /-! The restricted forgetful functor sends each finite filtered object to its underlying ambient
 object and each filtration-preserving morphism to its underlying ambient morphism. -/
@@ -93,6 +87,20 @@ theorem map {C : Type u} [Category.{v} C] [HasZeroObject C]
 
 end Forget
 
-end FilteredObject.Finite
+end DecreasingFilteredObject.Finite
 
 end CategoryTheory
+
+namespace CategoryTheory.DecreasingFilteredObject.Finite.AssociatedGraded
+
+variable {C : Type u} [Category.{v} C] [HasZeroObject C] [HasZeroMorphisms C]
+  [HasCokernels C]
+
+/-- Associated graded functor restricted to finite filtered objects. -/
+@[stacks 05RZ "finite filtered associated graded functor"]
+noncomputable abbrev functor (C : Type u) [Category.{v} C] [HasZeroObject C]
+    [HasZeroMorphisms C] [HasCokernels C] :
+    DecreasingFilteredObject.Finite.category C ⥤ GradedObject ℤ C :=
+  DecreasingFilteredObject.Finite.inclusion C ⋙ DecreasingFilteredObject.associatedGradedFunctor
+
+end CategoryTheory.DecreasingFilteredObject.Finite.AssociatedGraded

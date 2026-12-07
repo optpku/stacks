@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Norm.Defs
@@ -20,21 +14,26 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-/-- The norm on function-field units induced by a dominant morphism of integral schemes. -/
+/-- The norm on function-field units induced by a dominant morphism of integral schemes
+with finite function-field extension. -/
 noncomputable def inducedFunctionFieldNorm {X Y : Scheme.{u}} (p : X ⟶ Y)
-    [IsIntegral X] [IsIntegral Y] [IsDominant p] : X.functionFieldˣ →* Y.functionFieldˣ :=
+    [IsIntegral X] [IsIntegral Y] [IsDominant p]
+    (hfinite : p.FiniteFunctionFieldExtension) : X.functionFieldˣ →* Y.functionFieldˣ :=
   -- Local instance justification (instance diamond): the algebra structure is determined by `p`, and distinct dominant morphisms can induce competing structures.
   letI : Algebra Y.functionField X.functionField :=
     p.functionFieldAlgebra p.map_genericPoint_eq_of_isDominant
+  letI : Module.Finite Y.functionField X.functionField :=
+    (p.finiteFunctionFieldExtension_iff).mp hfinite
   Units.map (Algebra.norm Y.functionField)
 
 /-- The underlying value of the induced norm on units is the algebra norm. -/
 theorem inducedFunctionFieldNorm_apply {X Y : Scheme.{u}} (p : X ⟶ Y)
-    [IsIntegral X] [IsIntegral Y] [IsDominant p] (f : X.functionFieldˣ) :
+    [IsIntegral X] [IsIntegral Y] [IsDominant p]
+    (hfinite : p.FiniteFunctionFieldExtension) (f : X.functionFieldˣ) :
     -- Local instance justification (instance diamond): the algebra structure is determined by `p`, and distinct dominant morphisms can induce competing structures.
     letI : Algebra Y.functionField X.functionField :=
       p.functionFieldAlgebra p.map_genericPoint_eq_of_isDominant
-    (p.inducedFunctionFieldNorm f : Y.functionField) =
-      Algebra.norm Y.functionField (f : X.functionField) := sorry
+    (p.inducedFunctionFieldNorm hfinite f : Y.functionField) =
+      Algebra.norm Y.functionField (f : X.functionField) := rfl
 
 end AlgebraicGeometry.Scheme.Hom

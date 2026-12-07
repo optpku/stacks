@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Restriction.Composition
@@ -13,6 +7,7 @@ public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.GlobalSection
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Perfect.FlatPullbackSections
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Pushforward.Perfect.InternalHom
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Pushforward.Perfect.Tensor
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Adjunction
 public import ReasLib.CategoryTheory.Monoidal.Adjunction.InternalHom
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.Coherator.HomotopyLimit.Thickenings
 
@@ -114,6 +109,55 @@ theorem pullbackLimitToStage_adjunct
     (RingedSpace.modulePullbackDerivedPushforwardAdjunction p.toShHom).homEquiv _ _
         (pullbackLimitToStage p P n G toLimit stage) =
       limitToStagePushforward p P n G toLimit stage := sorry
+
+/-! The degree-zero version of the retained stage comparison.  Keeping the
+presentation and its projections in the arguments is essential: an
+objectwise `Nonempty` isomorphism does not identify the canonical map used by
+the existence theorem. -/
+
+/-- The canonical degree-zero map from a presented limit object to its stage.
+It is obtained by applying homology to the specified map through the retained
+stage projection and the specified stage identification. -/
+noncomputable def cohomologyToStagePushforward
+    {X Y : Scheme.{u}} (p : Y ⟶ X) [QuasiCompact p] [QuasiSeparated p]
+    (F : SequentialInverseSystem (Scheme.QCoh X))
+    (G : Y.Modules) [G.IsQuasicoherent]
+    {Klim K : RingedSpace.ModuleDerived X.toRingedSpace}
+    (P : HomotopyLimit.Presentation
+      (F ⋙ Scheme.QCoh.inclusion X ⋙
+        DerivedCategory.singleFunctor X.toRingedSpace.Modules (0 : ℤ)) Klim)
+    (n : ℕ)
+    (stageIso_n : F.obj (Opposite.op n) ≅
+      (Scheme.QCoh.pushforward p).obj (⟨G, inferInstance⟩ : Scheme.QCoh Y))
+    (toLimit : K ⟶ Klim) :
+    (DerivedCategory.homologyFunctor X.Modules (0 : ℤ)).obj K ⟶
+      ((Scheme.QCoh.pushforward p).obj
+        (⟨G, inferInstance⟩ : Scheme.QCoh Y)).obj :=
+  (DerivedCategory.homologyFunctor X.Modules (0 : ℤ)).map
+      (toLimit ≫ P.stageProjection n ≫
+        (DerivedCategory.singleFunctor X.Modules (0 : ℤ)).map stageIso_n.hom.hom) ≫
+    (DerivedCategory.singleFunctorCompHomologyFunctorIso X.Modules (0 : ℤ)).hom.app
+      ((Scheme.QCoh.pushforward p).obj
+        (⟨G, inferInstance⟩ : Scheme.QCoh Y)).obj
+
+/-- The underived pullback of `cohomologyToStagePushforward`, transposed across
+the ordinary pullback-pushforward adjunction. -/
+noncomputable def cohomologyToStage
+    {X Y : Scheme.{u}} (p : Y ⟶ X) [QuasiCompact p] [QuasiSeparated p]
+    (F : SequentialInverseSystem (Scheme.QCoh X))
+    (G : Y.Modules) [G.IsQuasicoherent]
+    {Klim K : RingedSpace.ModuleDerived X.toRingedSpace}
+    (P : HomotopyLimit.Presentation
+      (F ⋙ Scheme.QCoh.inclusion X ⋙
+        DerivedCategory.singleFunctor X.toRingedSpace.Modules (0 : ℤ)) Klim)
+    (n : ℕ)
+    (stageIso_n : F.obj (Opposite.op n) ≅
+      (Scheme.QCoh.pushforward p).obj (⟨G, inferInstance⟩ : Scheme.QCoh Y))
+    (toLimit : K ⟶ Klim) :
+    (Scheme.Modules.pullback p).obj
+        ((DerivedCategory.homologyFunctor X.Modules (0 : ℤ)).obj K) ⟶ G :=
+  ((Scheme.Modules.pullbackPushforwardAdjunction p).homEquiv _ _).symm
+    (cohomologyToStagePushforward p F G P n stageIso_n toLimit)
 
 /-- A morphism into derived pushforward induces its canonical affine-base-change
 morphism after derived extension of scalars. -/
@@ -396,8 +440,7 @@ noncomputable def globalSectionsTensorLimitBaseChangeMap
         (congrArg (fun k : Xn n ⟶ Spec A_lim.cone.pt ↦ k.appTop)
           (h_pullback n).w)))
     T_X (T_Xn n) P n (ℱ n)
-    ((@Adjunction.ofIsLeftAdjoint _ _ _ _
-      (ModuleDerived.Quasicoherent.inclusion X)
+    ((inclusionCoheratorAdjunctionOfIsLeftAdjoint X
       (@inclusionIsLeftAdjoint X
         (Scheme.Hom.compactSpace_of_finitePresentation f)
         (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).counit.app Klim)
@@ -448,12 +491,11 @@ theorem globalSectionsTensorLimitBaseChangeMap_def
             (congrArg (fun k : Xn n ⟶ Spec A_lim.cone.pt ↦ k.appTop)
               (h_pullback n).w)))
         T_X (T_Xn n) P n (ℱ n)
-        ((@Adjunction.ofIsLeftAdjoint _ _ _ _
-          (ModuleDerived.Quasicoherent.inclusion X)
-          (@inclusionIsLeftAdjoint X
-            (Scheme.Hom.compactSpace_of_finitePresentation f)
-            (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).counit.app Klim)
-        (thickeningSystemStageMap (p n) F (ℱ n) n (stageIso n)) E := sorry
+        ((inclusionCoheratorAdjunctionOfIsLeftAdjoint X
+      (@inclusionIsLeftAdjoint X
+        (Scheme.Hom.compactSpace_of_finitePresentation f)
+        (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).counit.app Klim)
+        (thickeningSystemStageMap (p n) F (ℱ n) n (stageIso n)) E := rfl
 
 /-- The canonical internal-Hom base-change map from a presented homotopy limit to a stage
 of a cartesian system of closed thickenings. -/
@@ -499,8 +541,7 @@ noncomputable def globalHomLimitBaseChangeMap
         (congrArg (fun k : Xn n ⟶ Spec A_lim.cone.pt ↦ k.appTop)
           (h_pullback n).w)))
     H_X (H_Xn n) P n (ℱ n)
-    ((@Adjunction.ofIsLeftAdjoint _ _ _ _
-      (ModuleDerived.Quasicoherent.inclusion X)
+    ((inclusionCoheratorAdjunctionOfIsLeftAdjoint X
       (@inclusionIsLeftAdjoint X
         (Scheme.Hom.compactSpace_of_finitePresentation f)
         (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).counit.app Klim)
@@ -552,11 +593,127 @@ theorem globalHomLimitBaseChangeMap_def
             (congrArg (fun k : Xn n ⟶ Spec A_lim.cone.pt ↦ k.appTop)
               (h_pullback n).w)))
         H_X (H_Xn n) P n (ℱ n)
-        ((@Adjunction.ofIsLeftAdjoint _ _ _ _
-          (ModuleDerived.Quasicoherent.inclusion X)
-          (@inclusionIsLeftAdjoint X
-            (Scheme.Hom.compactSpace_of_finitePresentation f)
-            (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).counit.app Klim)
-        (thickeningSystemStageMap (p n) F (ℱ n) n (stageIso n)) E := sorry
+        ((inclusionCoheratorAdjunctionOfIsLeftAdjoint X
+      (@inclusionIsLeftAdjoint X
+        (Scheme.Hom.compactSpace_of_finitePresentation f)
+        (Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f))).counit.app Klim)
+        (thickeningSystemStageMap (p n) F (ℱ n) n (stageIso n)) E := rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The actual limit comparison is induced by the counit of the specified Brown
+adjunction, transported through the right-adjoint uniqueness isomorphism. -/
+theorem globalSectionsTensorLimitBaseChangeMap_brown_def
+    (A : SequentialInverseSystem CommRingCat.{u}) (A_lim : LimitCone A)
+    (X : Scheme.{u}) (f : X ⟶ Spec A_lim.cone.pt)
+    [IsSeparated f] [Scheme.Hom.FinitePresentation f]
+    (Xn : ℕ → Scheme.{u}) (p : ∀ n, Xn n ⟶ X)
+    (q : ∀ n, Xn n ⟶ Spec (A.obj (Opposite.op n)))
+    (h_pullback : ∀ n,
+      IsPullback (q n) (p n) (Spec.map (A_lim.cone.stageMap n)) f)
+    [∀ n, IsClosedImmersion (p n)]
+    (ℱ : ∀ n, (Xn n).Modules) [∀ n, (ℱ n).IsFinitePresentation]
+    (F : SequentialInverseSystem (Scheme.QCoh X))
+    (stageIso : ∀ n, F.obj (Opposite.op n) ≅
+      (Scheme.QCoh.pushforward (p n)).obj
+        (⟨ℱ n, inferInstance⟩ : Scheme.QCoh (Xn n)))
+    (Klim : RingedSpace.ModuleDerived X.toRingedSpace)
+    (P : HomotopyLimit.Presentation
+      (F ⋙ Scheme.QCoh.inclusion X ⋙
+        DerivedCategory.singleFunctor X.toRingedSpace.Modules (0 : ℤ)) Klim)
+    (E : RingedSpace.ModuleDerived X.toRingedSpace)
+    [HomotopyTensorDescends X.toRingedSpace]
+    [TensorDescends X.toRingedSpace]
+    [IsLocalization X.toRingedSpace]
+    [∀ n, HomotopyTensorDescends (Xn n).toRingedSpace]
+    [∀ n, TensorDescends (Xn n).toRingedSpace]
+    [∀ n, IsLocalization (Xn n).toRingedSpace]
+    [∀ n, HasPair (RingedSpace.opensRingedSiteHom (p n).toShHom)]
+    [∀ n, (RingedSpace.modulePullbackDerived (p n).toShHom).Monoidal]
+    (T_X : @Monoidal.Model
+      (RingedSpace.Modules X.toRingedSpace) _ _ _ _ _ _ _)
+    (T_Xn : ∀ n, @Monoidal.Model
+      (RingedSpace.Modules (Xn n).toRingedSpace) _ _ _ _ _ _ _)
+    (n : ℕ) {I : Type u} (G : I → Scheme.ModuleDerived.Quasicoherent X)
+    (hcompact : ∀ i, IsCompactObject (G i)) (hgen : IsGeneratingFamily G) :
+    letI : CompactSpace X := Scheme.Hom.compactSpace_of_finitePresentation f
+    letI : QuasiSeparatedSpace X := Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f
+    globalSectionsTensorLimitBaseChangeMap A A_lim X f Xn p q h_pullback
+        ℱ F stageIso Klim P E T_X T_Xn n =
+      globalSectionsTensorBaseChangeMapOfStage
+        A_lim.cone.pt (A.obj (Opposite.op n)) (A_lim.cone.stageMap n)
+        f (q n) (p n)
+        ((Scheme.ΓSpecIso_inv_naturality_assoc
+            (A_lim.cone.stageMap n) (q n).appTop).trans
+          (congrArg (fun k ↦ (Scheme.ΓSpecIso A_lim.cone.pt).inv ≫ k)
+            (congrArg (fun k : Xn n ⟶ Spec A_lim.cone.pt ↦ k.appTop)
+              (h_pullback n).w)))
+        T_X (T_Xn n) P n (ℱ n)
+        ((ModuleDerived.Quasicoherent.inclusion X).map
+            ((inclusionRightAdjointIsoOfGeneratingFamily X G hcompact hgen).hom.app Klim) ≫
+          (inclusionCoheratorAdjunctionOfGeneratingFamily X G hcompact hgen).counit.app Klim)
+        (thickeningSystemStageMap (p n) F (ℱ n) n (stageIso n)) E := by
+  letI : CompactSpace X := Scheme.Hom.compactSpace_of_finitePresentation f
+  letI : QuasiSeparatedSpace X := Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f
+  rw [inclusionRightAdjointIsoOfGeneratingFamily_hom_counit]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The actual limit comparison is induced by the counit of the specified Brown
+adjunction, transported through the right-adjoint uniqueness isomorphism. -/
+theorem globalHomLimitBaseChangeMap_brown_def
+    (A : SequentialInverseSystem CommRingCat.{u}) (A_lim : LimitCone A)
+    (X : Scheme.{u}) (f : X ⟶ Spec A_lim.cone.pt)
+    [IsSeparated f] [Scheme.Hom.FinitePresentation f]
+    (Xn : ℕ → Scheme.{u}) (p : ∀ n, Xn n ⟶ X)
+    (q : ∀ n, Xn n ⟶ Spec (A.obj (Opposite.op n)))
+    (h_pullback : ∀ n,
+      IsPullback (q n) (p n) (Spec.map (A_lim.cone.stageMap n)) f)
+    [∀ n, IsClosedImmersion (p n)]
+    (ℱ : ∀ n, (Xn n).Modules) [∀ n, (ℱ n).IsFinitePresentation]
+    (F : SequentialInverseSystem (Scheme.QCoh X))
+    (stageIso : ∀ n, F.obj (Opposite.op n) ≅
+      (Scheme.QCoh.pushforward (p n)).obj
+        (⟨ℱ n, inferInstance⟩ : Scheme.QCoh (Xn n)))
+    (Klim : RingedSpace.ModuleDerived X.toRingedSpace)
+    (P : HomotopyLimit.Presentation
+      (F ⋙ Scheme.QCoh.inclusion X ⋙
+        DerivedCategory.singleFunctor X.toRingedSpace.Modules (0 : ℤ)) Klim)
+    (E : RingedSpace.ModuleDerived X.toRingedSpace)
+    [HomotopyTensorDescends X.toRingedSpace]
+    [TensorDescends X.toRingedSpace]
+    [IsLocalization X.toRingedSpace]
+    [∀ n, HomotopyTensorDescends (Xn n).toRingedSpace]
+    [∀ n, TensorDescends (Xn n).toRingedSpace]
+    [∀ n, IsLocalization (Xn n).toRingedSpace]
+    [∀ n, HasPair (RingedSpace.opensRingedSiteHom (p n).toShHom)]
+    [∀ n, (RingedSpace.modulePullbackDerived (p n).toShHom).Monoidal]
+    (H_X : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace))
+    (H_Xn : ∀ n, @MonoidalClosed
+      (RingedSpace.ModuleDerived (Xn n).toRingedSpace) _
+      (RingedSpace.ModuleDerived.monoidalCategory (Xn n).toRingedSpace))
+    (n : ℕ) {I : Type u} (G : I → Scheme.ModuleDerived.Quasicoherent X)
+    (hcompact : ∀ i, IsCompactObject (G i)) (hgen : IsGeneratingFamily G) :
+    letI : CompactSpace X := Scheme.Hom.compactSpace_of_finitePresentation f
+    letI : QuasiSeparatedSpace X := Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f
+    globalHomLimitBaseChangeMap A A_lim X f Xn p q h_pullback
+        ℱ F stageIso Klim P E H_X H_Xn n =
+      globalHomBaseChangeMapOfStage
+        A_lim.cone.pt (A.obj (Opposite.op n)) (A_lim.cone.stageMap n)
+        f (q n) (p n)
+        ((Scheme.ΓSpecIso_inv_naturality_assoc
+            (A_lim.cone.stageMap n) (q n).appTop).trans
+          (congrArg (fun k ↦ (Scheme.ΓSpecIso A_lim.cone.pt).inv ≫ k)
+            (congrArg (fun k : Xn n ⟶ Spec A_lim.cone.pt ↦ k.appTop)
+              (h_pullback n).w)))
+        H_X (H_Xn n) P n (ℱ n)
+        ((ModuleDerived.Quasicoherent.inclusion X).map
+            ((inclusionRightAdjointIsoOfGeneratingFamily X G hcompact hgen).hom.app Klim) ≫
+          (inclusionCoheratorAdjunctionOfGeneratingFamily X G hcompact hgen).counit.app Klim)
+        (thickeningSystemStageMap (p n) F (ℱ n) n (stageIso n)) E := by
+  letI : CompactSpace X := Scheme.Hom.compactSpace_of_finitePresentation f
+  letI : QuasiSeparatedSpace X := Scheme.Hom.quasiSeparatedSpace_of_finitePresentation f
+  rw [inclusionRightAdjointIsoOfGeneratingFamily_hom_counit]
+  rfl
 
 end AlgebraicGeometry.Scheme.DerivedQCoh

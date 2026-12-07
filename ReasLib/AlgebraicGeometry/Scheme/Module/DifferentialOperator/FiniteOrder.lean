@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialOperator.FiniteOrder
@@ -67,6 +61,11 @@ theorem underlying_ofQCoh (F : Scheme.QCoh X) : underlying a (ofQCoh a F) = F.ob
   change (asQCoh a (ofQCoh a F)).obj = F.obj
   rw [asQCoh_ofQCoh]
 
+/-- The underlying module retains the quasicoherence certificate of its object. -/
+instance underlying_isQuasicoherent (F : FiniteOrderDifferentialOperatorCat a) :
+    (underlying a F).IsQuasicoherent :=
+  (asQCoh a F).property
+
 /-- The coefficient-sheaf morphism defining differential operators relative to `a`. -/
 abbrev coefficientMap :=
   RingedSpace.Hom.inverseImageStructureSheafHomComm a.toShHom
@@ -126,7 +125,10 @@ instance instCategory : Category (FiniteOrderDifferentialOperatorCat a) where
   Hom := Hom a
   id := id a
   comp := comp a
-  id_comp := by sorry
+  id_comp := by
+    intro F G D
+    apply DifferentialOperators.FiniteOrder.ext
+    simp
   comp_id := by
     intro F G D
     apply DifferentialOperators.FiniteOrder.ext
@@ -172,7 +174,21 @@ def transport {F G : FiniteOrderDifferentialOperatorCat a} {M N : X.Modules}
 /-- The finite-order differential-operator category is preadditive. -/
 instance instPreadditive : Preadditive (FiniteOrderDifferentialOperatorCat a) where
   homGroup := fun F G ↦ inferInstanceAs (AddCommGroup (Hom a F G))
-  comp_add := by sorry
+  comp_add := by
+    intro F G H D E K
+    apply DifferentialOperators.FiniteOrder.ext
+    change
+      homToHom (X := X) (S := S) a (F := F) (G := G) D ≫
+          (homToHom (X := X) (S := S) a (F := G) (G := H) E +
+            homToHom (X := X) (S := S) a (F := G) (G := H) K) =
+        homToHom (X := X) (S := S) a (F := F) (G := G) D ≫
+            homToHom (X := X) (S := S) a (F := G) (G := H) E +
+          homToHom (X := X) (S := S) a (F := F) (G := G) D ≫
+            homToHom (X := X) (S := S) a (F := G) (G := H) K
+    exact Preadditive.comp_add _ _ _
+      (homToHom (X := X) (S := S) a (F := F) (G := G) D)
+      (homToHom (X := X) (S := S) a (F := G) (G := H) E)
+      (homToHom (X := X) (S := S) a (F := G) (G := H) K)
   add_comp := by
     intro F G H D E K
     apply DifferentialOperators.FiniteOrder.ext
@@ -188,6 +204,27 @@ instance instPreadditive : Preadditive (FiniteOrderDifferentialOperatorCat a) wh
       (homToHom (X := X) (S := S) a (F := F) (G := G) D)
       (homToHom (X := X) (S := S) a (F := F) (G := G) E)
       (homToHom (X := X) (S := S) a (F := G) (G := H) K)
+
+open scoped ZeroObject
+
+/-- The actual zero module, regarded as a finite-order operator object. -/
+def zeroObject : FiniteOrderDifferentialOperatorCat a :=
+  ofQCoh a ⟨0, (Scheme.quasiCoherentModuleProperty X).prop_zero⟩
+
+/-- The zero module is zero also for finite-order differential operators. -/
+theorem zeroObject_isZero : CategoryTheory.Limits.IsZero (zeroObject a) := by
+  apply (CategoryTheory.Limits.IsZero.iff_id_eq_zero _).2
+  apply DifferentialOperators.FiniteOrder.ext
+  change 𝟙 ((restrictionAlong (coefficientMap a)).obj (underlying a (zeroObject a))) = 0
+  have hz : CategoryTheory.Limits.IsZero (underlying a (zeroObject a)) := by
+    change CategoryTheory.Limits.IsZero (0 : X.Modules)
+    exact CategoryTheory.Limits.isZero_zero _
+  exact ((restrictionAlong (coefficientMap a)).map_isZero hz).eq_of_src _ _
+
+/-- Extension by zero uses the actual zero module, independently of finite biproducts. -/
+instance instHasZeroObject :
+    CategoryTheory.Limits.HasZeroObject (FiniteOrderDifferentialOperatorCat a) :=
+  ⟨⟨zeroObject a, zeroObject_isZero a⟩⟩
 
 /-- The finite-order differential-operator category admits all finite biproducts. -/
 instance instHasFiniteBiproducts :
@@ -205,6 +242,76 @@ theorem homToHom_zero {F G : FiniteOrderDifferentialOperatorCat a} :
 theorem homToHom_add {F G : FiniteOrderDifferentialOperatorCat a} (D E : F ⟶ G) :
     homToHom a (D + E) = homToHom a D + homToHom a E :=
   rfl
+
+end FiniteOrderDifferentialOperatorCat
+
+
+namespace FiniteOrderDifferentialOperatorCat
+
+namespace Sections
+
+variable (a : X ⟶ S)
+
+/-- Sections on an open lying over `W`, with scalars restricted along the actual scheme map. -/
+def module (W : S.Opens) (U : X.Opens) (h : U ≤ a ⁻¹ᵁ W) (M : X.Modules) :
+    ModuleCat Γ(S, W) :=
+  (ModuleCat.restrictScalars (a.appLE W U h).hom).obj (M.val.obj (.op U))
+
+/-- The component function, with both restricted section-module carriers explicit. -/
+def operatorFun
+    (W : S.Opens) (U : X.Opens) (h : U ≤ a ⁻¹ᵁ W)
+    {M N : X.Modules}
+    (D : DifferentialOperators.FiniteOrder (J := Opens.grothendieckTopology X) (coefficientMap a) M N) :
+    module a W U h M → module a W U h N :=
+  fun x ↦ ((DifferentialOperators.FiniteOrder.toHom D).val.app (.op U)).hom x
+
+/-- The relative component function is linear over the actual base-open section ring. -/
+theorem operator_smul
+    (W : S.Opens) (U : X.Opens) (h : U ≤ a ⁻¹ᵁ W)
+    {M N : X.Modules}
+    (D : DifferentialOperators.FiniteOrder (J := Opens.grothendieckTopology X) (coefficientMap a) M N)
+    (r : Γ(S, W)) (x : module a W U h M) :
+    operatorFun a W U h D (r • x) = r • operatorFun a W U h D x := by
+  sorry
+
+/-- A canonical bound for a supplied finite-order operator. This is the least natural-number
+bound in the operator's own certificate, rather than a choice of an extending operator. -/
+def orderBound {M N : X.Modules}
+    (D : DifferentialOperators.FiniteOrder (J := Opens.grothendieckTopology X) (coefficientMap a) M N) : ℕ :=
+  by
+    classical
+    exact Nat.find D.2
+
+theorem orderBound_spec {M N : X.Modules}
+    (D : DifferentialOperators.FiniteOrder (J := Opens.grothendieckTopology X) (coefficientMap a) M N) :
+    IsDifferentialOperatorOfOrder (J := Opens.grothendieckTopology X)
+      (coefficientMap a) D.1 (orderBound a D) :=
+  by
+    classical
+    exact Nat.find_spec D.2
+
+/-- The section operator over a specified base open uses the given operator's component,
+without choosing a bound or an extension. -/
+def operator
+    (W : S.Opens) (U : X.Opens) (h : U ≤ a ⁻¹ᵁ W)
+    {M N : X.Modules}
+    (D : DifferentialOperators.FiniteOrder (J := Opens.grothendieckTopology X) (coefficientMap a) M N) :
+    module a W U h M →ₗ[Γ(S, W)] module a W U h N where
+  toFun := operatorFun a W U h D
+  map_add' := fun x y ↦
+    ((DifferentialOperators.FiniteOrder.toHom D).val.app (.op U)).hom.map_add x y
+  map_smul' := operator_smul a W U h D
+
+@[simp]
+theorem operator_apply
+    (W : S.Opens) (U : X.Opens) (h : U ≤ a ⁻¹ᵁ W)
+    {M N : X.Modules}
+    (D : DifferentialOperators.FiniteOrder (J := Opens.grothendieckTopology X) (coefficientMap a) M N)
+    (x : module a W U h M) :
+    operator a W U h D x =
+      ((DifferentialOperators.FiniteOrder.toHom D).val.app (.op U)).hom x := rfl
+
+end Sections
 
 end FiniteOrderDifferentialOperatorCat
 

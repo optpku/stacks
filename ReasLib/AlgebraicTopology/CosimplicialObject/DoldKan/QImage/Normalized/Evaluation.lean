@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.DoldKan.QImage.Normalized
@@ -13,9 +7,9 @@ public import Mathlib.Tactic.CrossRefAttribute
 /-!
 # Evaluation of the canonical normalized image quotient
 
-Evaluation of a cokernel of cochain complexes in an abelian category is the cokernel of the
-evaluated morphism. This leaf exposes that comparison for the canonical normalized quotient,
-together with both quotient-map coordinates.
+The default evaluation uses the same actual source image inclusion as the default quotient:
+degree zero is unchanged, and positive degrees are its cokernels. The historical evaluation of
+the cochain `QInfty` cokernel remains under `transported`.
 
 @stack 019I
 -/
@@ -29,7 +23,7 @@ noncomputable section
 
 universe u v
 
-namespace CategoryTheory.CosimplicialObject.DoldKan.degenerate.normalized
+namespace CategoryTheory.CosimplicialObject.DoldKan.degenerate.normalized.transported
 
 variable {A : Type u} [Category.{v} A] [Preadditive A]
 variable [HasImages (ChainComplex Aᵒᵖ ℕ)] [HasCokernels (CochainComplex A ℕ)]
@@ -61,5 +55,41 @@ theorem π_comp_inv :
     cokernel.π ((degenerate.ι U).f n) ≫ (evalCokernelIso U n).inv = (π U).f n := sorry
 
 end evalCokernelIso
+
+end CategoryTheory.CosimplicialObject.DoldKan.degenerate.normalized.transported
+
+namespace CategoryTheory.CosimplicialObject.DoldKan.degenerate.normalized
+
+open scoped Simplicial
+
+variable {A : Type u} [Category.{v} A] [Preadditive A]
+variable [HasFiniteCoproducts A] [HasImages A] [HasCokernels A] [HasEqualizers A]
+
+/-- The evaluation object of the default source quotient, using the same image inclusion. -/
+def evalObject (U : CosimplicialObject A) : ℕ → A := sourceNormalized.obj U
+
+/-- Evaluation is definitionally the object of the actual source owner. -/
+def evalIso (U : CosimplicialObject A) (n : ℕ) : (obj U).X n ≅ evalObject U n := Iso.refl _
+
+def evalZeroIso (U : CosimplicialObject A) : (obj U).X 0 ≅ U.obj ⦋0⦌ := Iso.refl _
+
+def evalCokernelIso (U : CosimplicialObject A) (n : ℕ) :
+    (obj U).X (n + 1) ≅ cokernel (sourceDegenerate.ι U n) := Iso.refl _
+
+@[reassoc (attr := simp)] theorem π_f_comp_evalIso_hom (U : CosimplicialObject A) (n : ℕ) :
+    (π U).f n ≫ (evalIso U n).hom = sourceNormalized.π U n := Category.comp_id _
+
+@[reassoc (attr := simp)] theorem π_f_zero (U : CosimplicialObject A) :
+    (π U).f 0 ≫ (evalZeroIso U).hom = 𝟙 _ := Category.comp_id _
+
+@[reassoc (attr := simp)] theorem evalCokernelIso.π_f_comp_hom
+    (U : CosimplicialObject A) (n : ℕ) :
+    (π U).f (n + 1) ≫ (evalCokernelIso U n).hom = cokernel.π (sourceDegenerate.ι U n) :=
+  Category.comp_id _
+
+@[reassoc (attr := simp)] theorem evalCokernelIso.π_comp_inv
+    (U : CosimplicialObject A) (n : ℕ) :
+    cokernel.π (sourceDegenerate.ι U n) ≫ (evalCokernelIso U n).inv = (π U).f (n + 1) :=
+  Category.comp_id _
 
 end CategoryTheory.CosimplicialObject.DoldKan.degenerate.normalized

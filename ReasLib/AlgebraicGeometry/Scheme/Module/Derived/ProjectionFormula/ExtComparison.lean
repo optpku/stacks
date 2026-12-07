@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.ProjectionFormula.CohomologyComparison
@@ -65,7 +59,7 @@ theorem dualSourceCohomology_obj (i : ℤ) (F : Scheme.QCoh S) :
         ((GlobalSections.toAbelian S.toRingedSpace).obj
           (DerivedTensor.Right.obj
             ((DerivedCategory.singleFunctor S.Modules 0).obj F.obj)
-            (kernel f (MonoidalClosed.dual E) G))) := sorry
+            (kernel f (MonoidalClosed.dual E) G))) := rfl
 
 /-- Degree-`i` cohomology of the projection-formula target specialized to the canonical
 dual of `E`, restricted to quasicoherent coefficients. -/
@@ -82,7 +76,7 @@ theorem dualTargetCohomology_obj (i : ℤ) (F : Scheme.QCoh S) :
         ((GlobalSections.toAbelian X.toRingedSpace).obj
           (DerivedTensor.Right.obj
             (DerivedCategory.Q.obj (coefficientComplex f G F.obj))
-            (MonoidalClosed.dual E))) := sorry
+            (MonoidalClosed.dual E))) := rfl
 
 /-- The derived internal-Hom target sending `F` to derived global sections of
 `RHom(E, Q(G ⊗ f^*F))`. -/
@@ -99,7 +93,7 @@ noncomputable def internalHomTarget :
 theorem internalHomTarget_obj (F : S.Modules) :
     (internalHomTarget f E G).obj F =
       (GlobalSections.toAbelian X.toRingedSpace).obj
-        ((ihom E).obj (DerivedCategory.Q.obj (coefficientComplex f G F))) := sorry
+        ((ihom E).obj (DerivedCategory.Q.obj (coefficientComplex f G F))) := rfl
 
 /-- The dual-tensor target is canonically isomorphic to the derived internal-Hom target. -/
 noncomputable def dualTargetInternalHomIso :
@@ -120,7 +114,28 @@ noncomputable def dualTargetInternalHomIso :
               hE.isRightDualizable.isIso_tensorIhomUnitToEnd).app
                 (DerivedCategory.Q.obj (coefficientComplex f G F))) ≪≫
         (eqToIso (internalHomTarget_obj f E G F)).symm)
-    (fun φ ↦ sorry)
+    (by
+      intro F F' φ
+      dsimp only [target_obj, internalHomTarget_obj]
+      simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
+        eqToIso.hom, eqToIso.inv, eqToHom_refl, Category.id_comp, Category.comp_id]
+      let e := (@Model.functorIsoTensorRight
+              (RingedSpace.Modules X.toRingedSpace) _ _ _ _ _ _
+              (monoidalCategory X.toRingedSpace)
+              (@kFlatTensorModel X (hasKFlatResolutions X) h_homotopy_tensor_X
+                h_tensor_X h_tensor_X h_localization_X h_localization_X
+                (homotopyLocalization_isLocalization X))
+              (MonoidalClosed.dual E) _) ≪≫
+        (@MonoidalClosed.Dual.tensorIsoIhom _ _ _ _ _ E
+          hE.isRightDualizable.isIso_tensorIhomUnitToEnd)
+      let H := GlobalSections.toAbelian X.toRingedSpace
+      let ψ := DerivedCategory.Q.map ((coefficientComplexFunctor f G).map φ)
+      set_option backward.isDefEq.respectTransparency false in
+       change H.map ((DerivedTensor.Right.functor (MonoidalClosed.dual E)).map ψ) ≫
+          H.map (e.hom.app _) =
+        H.map (e.hom.app _) ≫ H.map ((ihom E).map ψ)
+      rw [← H.map_comp, ← H.map_comp]
+      exact congrArg H.map (e.hom.naturality ψ))
 
 /-- The component of `dualTargetInternalHomIso` is the canonical fixed-right tensor
 comparison followed by the tensor-dual/internal-Hom comparison. -/
@@ -139,7 +154,9 @@ theorem dualTargetInternalHomIso_app (F : S.Modules) :
             (@MonoidalClosed.Dual.tensorIsoIhom _ _ _ _ _ E
               hE.isRightDualizable.isIso_tensorIhomUnitToEnd).hom.app
                 (DerivedCategory.Q.obj (coefficientComplex f G F))) ≫
-        (eqToIso (internalHomTarget_obj f E G F)).inv := sorry
+        (eqToIso (internalHomTarget_obj f E G F)).inv := by
+  simp only [dualTargetInternalHomIso, NatIso.ofComponents_hom_app,
+    Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Iso.app_hom]
 
 /-- The internal-Hom target equipped with connecting morphisms transported from the
 dual-tensor target. -/
@@ -167,14 +184,19 @@ noncomputable def dualCohomologyComparison (i : ℤ) :
 boundary-compatible projection-formula comparison. -/
 theorem dualCohomologyComparison_app (i : ℤ) (F : Scheme.QCoh S) :
     (dualCohomologyComparison f E G i).app F =
-      cohomologyMap (comparison f (MonoidalClosed.dual E) G) F.obj i := sorry
+      cohomologyMap (comparison f (MonoidalClosed.dual E) G) F.obj i := rfl
 
 include hE hG_bounded
 
 /-- Perfectness of `E` makes the dualized cohomology comparison invertible on every
 quasicoherent coefficient. -/
 theorem dualCohomologyComparison_isIso (i : ℤ) :
-    IsIso (dualCohomologyComparison f E G i) := sorry
+    IsIso (dualCohomologyComparison f E G i) := by
+  haveI : ∀ F : Scheme.QCoh S, IsIso ((dualCohomologyComparison f E G i).app F) := by
+    intro F
+    change IsIso (cohomologyMap (comparison f (MonoidalClosed.dual E) G) F.obj i)
+    exact cohomologyComparison_isIso f (MonoidalClosed.dual E) hE.dual G hG_bounded F.obj i
+  exact NatIso.isIso_of_isIso_app _
 
 omit hG_bounded
 
@@ -192,7 +214,7 @@ theorem extCohomology_obj (i : ℤ) (F : Scheme.QCoh S) :
       (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).obj
         ((GlobalSections.toAbelian X.toRingedSpace).obj
           ((ihom E).obj
-            (DerivedCategory.Q.obj (coefficientComplex f G F.obj)))) := sorry
+            (DerivedCategory.Q.obj (coefficientComplex f G F.obj)))) := rfl
 
 /-- The degreewise projection-formula comparison with derived internal-Hom target. -/
 noncomputable def extCohomologyComparison (i : ℤ) :
@@ -205,7 +227,18 @@ include hG_bounded
 
 /-- The degreewise comparison with derived internal-Hom target is invertible. -/
 theorem extCohomologyComparison_isIso (i : ℤ) :
-    IsIso (extCohomologyComparison f E hE G i) := sorry
+    IsIso (extCohomologyComparison f E hE G i) := by
+  letI := dualCohomologyComparison_isIso f E hE G hG_bounded i
+  let e := Functor.isoWhiskerLeft (Scheme.QCoh.inclusion S)
+    (Functor.isoWhiskerRight (dualTargetInternalHomIso f E hE G)
+      (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i))
+  have h : extCohomologyComparison f E hE G i =
+      dualCohomologyComparison f E G i ≫ e.hom := by
+    apply NatTrans.ext
+    funext F
+    exact (DerivedCategory.homologyFunctor AddCommGrpCat.{u} i).map_comp _ _
+  rw [h]
+  exact (asIso (dualCohomologyComparison f E G i) ≪≫ e).isIso_hom
 
 /-- The degreewise projection-formula comparison commutes with the connecting maps of a
 short exact sequence of quasicoherent modules. -/
@@ -217,7 +250,8 @@ theorem extCohomologyComparison_boundary
       ((extCohomologyComparison f E hE G i).app ⟨T.X₃, hT₃⟩)
       (boundaryMap (source f (MonoidalClosed.dual E) G) hT i)
       (boundaryMap (extTarget f E hE G) hT i)
-      ((extCohomologyComparison f E hE G (i + 1)).app ⟨T.X₁, hT₁⟩) := sorry
+      ((extCohomologyComparison f E hE G (i + 1)).app ⟨T.X₁, hT₁⟩) := by
+  exact cohomologyMap_boundary (extComparison f E hE G) T hT i
 
 end ProjectionFormula
 end ModuleDerived

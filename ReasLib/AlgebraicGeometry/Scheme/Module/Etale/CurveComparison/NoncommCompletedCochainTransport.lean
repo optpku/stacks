@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommPointwiseCompletedAction
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.EquivariantTopTrace
@@ -18,9 +12,31 @@ namespace NoncommCompletedCochainTransport
 variable (R : Type u) [Ring R]
 variable (G : Type v) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
 
+/-- Completion retains the underlying additive groups and maps. -/
+def forgetAdditiveIso :
+    NoncommPointwiseCompletedAction.functor R G ⋙
+      forget₂ (ModuleCat.{max u v} (completedGroupRing R G)) AddCommGrpCat ≅
+    (openStabilizer R G).ι ⋙ Action.forget (ModuleCat.{max u v} R) G ⋙
+      forget₂ (ModuleCat.{max u v} R) AddCommGrpCat :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ rfl)
+
 /-- Kernels and cokernels retain their original vectors and induced pointwise
 actions. No identification with ALL algebraic completed modules is asserted. -/
-instance preservesHomology : (NoncommPointwiseCompletedAction.functor R G).PreservesHomology := by sorry
+instance preservesHomology : (NoncommPointwiseCompletedAction.functor R G).PreservesHomology where
+  preservesKernels := by
+    intro X Y f
+    letI := (openStabilizer R G).preservesKernels_ι f
+    letI := preservesLimit_of_natIso (parallelPair f 0) (forgetAdditiveIso R G).symm
+    exact preservesLimit_of_reflects_of_preserves
+      (NoncommPointwiseCompletedAction.functor R G)
+      (forget₂ (ModuleCat.{max u v} (completedGroupRing R G)) AddCommGrpCat)
+  preservesCokernels := by
+    intro X Y f
+    letI := (openStabilizer R G).preservesCokernels_ι f
+    letI := preservesColimit_of_natIso (parallelPair f 0) (forgetAdditiveIso R G).symm
+    exact preservesColimit_of_reflects_of_preserves
+      (NoncommPointwiseCompletedAction.functor R G)
+      (forget₂ (ModuleCat.{max u v} (completedGroupRing R G)) AddCommGrpCat)
 
 variable (K : CochainComplex (DiscreteModuleCat R G) ℤ)
 
@@ -35,7 +51,9 @@ def homologyMap (n : ℤ) {T : DiscreteModuleCat R G} (t : K.homology n ⟶ T) :
     (NoncommPointwiseCompletedAction.functor R G).map t
 
 theorem homology_zero (i : ℤ) (h : IsZero (K.homology i)) :
-    IsZero ((cochain R G K).homology i) := by sorry
+    IsZero ((cochain R G K).homology i) := by
+  exact ((NoncommPointwiseCompletedAction.functor R G).map_isZero h).of_iso
+    (K.mapHomologyIso (NoncommPointwiseCompletedAction.functor R G) i)
 
 variable [HasDerivedCategory (ModuleCat.{max u v} (completedGroupRing R G))]
 

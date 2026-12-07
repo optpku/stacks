@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Complex.SmallRepresentative
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Complex.SmallRepresentative
 public import StacksCheckRecall
 
 @[expose] public section
@@ -25,5 +20,41 @@ still a representative of the same derived object. -/
 #check @representationIsoOfSubcomplex
 #check @representationIsoOfSubcomplex_hom
 #check @derivedObjectCardinal_le_of_subcomplex
+#check @boundaryStages
+#check @boundaryClosure
+#check @boundaryClosure_has_preimage
+#check @small_boundaryClosure
+#check @representative
+#check @representativeι
+#check @representativeι_quasiIso
+#check @smallRepresentative
+#check @smallRepresentativeComparison_apply
+#check @diagramStages
+#check @diagramClosure
+#check @map_mem_diagramClosure
+#check @diagramClosure_has_preimage
+#check @small_diagramClosure
+#check @diagramRepresentative
+#check @diagramComparison
+#check @diagramComparison_quasiIso
+#check @smallDiagramRepresentative
+#check @smallDiagramComparison_apply
+#check @smallDiagramComparison_naturality
+#check @smallDiagramComparison_restriction
+#check @smallDiagramComparison_differential
+
+#check @SheafOfModules.SmallRepresentative.representative
+#check @SheafOfModules.SmallRepresentative.comparison
+#check @SheafOfModules.SmallRepresentative.smallRepresentative
+#check @SheafOfModules.SmallRepresentative.smallComparison_apply
+#check @SheafOfModules.SmallRepresentative.comparison_quasiIso
+#check @SheafOfModules.SmallRepresentative.diagramRepresentative
+#check @SheafOfModules.SmallRepresentative.diagramComparison
+#check @SheafOfModules.SmallRepresentative.diagramComparison_quasiIso
+#check @SheafOfModules.SmallRepresentative.smallDiagramRepresentative
+#check @SheafOfModules.SmallRepresentative.smallDiagramComparison_apply
+#check @SheafOfModules.SmallRepresentative.smallDiagramComparison_naturality
+#check @SheafOfModules.SmallRepresentative.smallDiagramComparison_restriction
+#check @SheafOfModules.SmallRepresentative.smallDiagramComparison_differential
 
 end CategoryTheory.PresheafOfModules.Cochain

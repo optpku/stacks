@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.HigherChern
@@ -52,7 +46,8 @@ theorem cap_zero {Y : AlgebraicSpace S} (g : Y ⟶ X)
     [QuasiSeparated (g ≫ f)] [LocallyOfFiniteType (g ≫ f)] (k : ℤ) :
     capFamily f δ E q 0 g k =
       (AddEquiv.cast (M := Hom.chowGroup (g ≫ f) δ) (sub_zero k).symm).toAddMonoidHom :=
-  sorry
+  by
+  exact HigherChern.positive_zero (g ≫ f) δ ((Modules.pullback g).obj E) q k
 
 /-- The characterizing alternating relation after base change to `P(g^* E)`. -/
 theorem source_relation {Y : AlgebraicSpace S} (g : Y ⟶ X)
@@ -61,7 +56,8 @@ theorem source_relation {Y : AlgebraicSpace S} (g : Y ⟶ X)
     ∑ i : Fin (q + 2),
         (-1 : ℤ) ^ i.val •
           relationTerm (g ≫ f) δ ((Modules.pullback g).obj E) q k i α = 0 :=
-  sorry
+  by
+  exact HigherChern.source_relation (g ≫ f) δ ((Modules.pullback g).obj E) q k α
 
 /-- The `i`-th summand of the characterizing relation on `P(g^* E)`, for a
 candidate family of caps. -/
@@ -169,14 +165,26 @@ theorem total_def :
       ∑ i : Fin (q + 2),
         OperationalChow.homogeneous δ f i.val
           (degree f δ E q i.val (Nat.lt_succ_iff.mp i.isLt)) :=
-  sorry
+  rfl
 
 /-- The degree-`i` component of the total Chern class is the homogeneous
 class `c_i(E)`. -/
 theorem total_coeff (i : ℕ) (hi : i ≤ q + 1) :
     (total f δ E q) (i : ℤ) =
       OperationalChow.Graded.ofOperational δ f (degree f δ E q i hi) :=
-  sorry
+  by
+  classical
+  rw [total, DirectSum.sum_apply]
+  rw [Finset.sum_eq_single (⟨i, by omega⟩ : Fin (q + 2))]
+  · exact DirectSum.of_eq_same _ _
+  · intro b _ hb
+    apply DirectSum.of_eq_of_ne
+    intro h
+    apply hb
+    apply Fin.ext
+    change b.val = i
+    omega
+  · simp
 
 end AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.ConstantRankChern
 
@@ -245,7 +253,19 @@ Chern class for every `i ≤ r`. -/
 theorem totalOfRank_coeff (i : ℕ) (hi : i ≤ r) :
     (totalOfRank f δ E r) (i : ℤ) =
       OperationalChow.Graded.ofOperational δ f (degreeOfRank f δ E r i hi) :=
-  sorry
+  by
+  classical
+  rw [totalOfRank, DirectSum.sum_apply]
+  rw [Finset.sum_eq_single (⟨i, by omega⟩ : Fin (r + 1))]
+  · exact DirectSum.of_eq_same _ _
+  · intro b _ hb
+    apply DirectSum.of_eq_of_ne
+    intro h
+    apply hb
+    apply Fin.ext
+    change b.val = i
+    omega
+  · simp
 
 end AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.ConstantRankChern
 
@@ -275,13 +295,49 @@ theorem cap_comm (j : ℕ) (hj : j ≤ r)
       (AddEquiv.cast (M := Hom.chowGroup (g ≫ f) δ)
         (sub_right_comm k (j : ℤ) p)).toAddMonoidHom
         (c.cap g (k - j) ((ConstantRankChern.degreeOfRank f δ E r j hj).cap g k α)) :=
-  sorry
+  by
+  have eval {a b : ℤ} (hab : a = b)
+      (x : OperationalChow δ f a) (y : OperationalChow δ f b)
+      (h : OperationalChow.homogeneous δ f a x =
+        OperationalChow.homogeneous δ f b y) :
+      HEq (x.cap g k α) (y.cap g k α) := by
+    subst b
+    have hxy := DirectSum.of_injective (β := OperationalChow.Graded δ f) a h
+    exact heq_of_eq (congrArg
+      (fun z : OperationalChow.Graded δ f a ↦ z.val g k α) hxy)
+  have transport {a b : ℤ} (hab : a = b)
+      (x : Hom.chowGroup (g ≫ f) δ a) :
+      HEq ((AddEquiv.cast (M := Hom.chowGroup (g ≫ f) δ)
+        hab).toAddMonoidHom x) x := by
+    subst b
+    rfl
+  have hcomm := comm δ f E r j hj p c
+  simp only [OperationalChow.homogeneous, DirectSum.of_mul_of] at hcomm
+  have heval := eval (add_comm (j : ℤ) p)
+    (OperationalChow.mul δ f (degreeOfRank f δ E r j hj) c)
+    (OperationalChow.mul δ f c (degreeOfRank f δ E r j hj)) hcomm
+  change HEq
+    ((AddEquiv.cast (M := Hom.chowGroup (g ≫ f) δ)
+      (show k - p - j = k - ((j : ℤ) + p) by omega)).toAddMonoidHom
+      ((degreeOfRank f δ E r j hj).cap g (k - p) (c.cap g k α)))
+    ((AddEquiv.cast (M := Hom.chowGroup (g ≫ f) δ)
+      (show k - j - p = k - (p + (j : ℤ)) by omega)).toAddMonoidHom
+      (c.cap g (k - j) ((degreeOfRank f δ E r j hj).cap g k α))) at heval
+  have hraw := ((transport _ _).symm.trans heval).trans (transport _ _)
+  exact eq_of_heq (hraw.trans (transport (sub_right_comm k (j : ℤ) p) _).symm)
 
 /-- The identity class `OperationalChow.homogeneous δ f j (ConstantRankChern.degreeOfRank f δ E r j hj)`
 lies in the center of the Chow cohomology ring `A^*(X)`. -/
 theorem mem_center (j : ℕ) (hj : j ≤ r) :
     OperationalChow.homogeneous δ f j (ConstantRankChern.degreeOfRank f δ E r j hj) ∈ Set.center (OperationalChow.ring δ f) :=
-  sorry
+  by
+  rw [Semigroup.mem_center_iff]
+  intro c
+  induction c using DirectSum.induction_on with
+  | zero => simp
+  | of p c =>
+      exact (comm δ f E r j hj p (OperationalChow.Graded.toOperational δ f c)).symm
+  | add c d hc hd => simp only [add_mul, mul_add, hc, hd]
 
 /-- Capping with Chern identity classes of two finite locally free modules
 commutes on Chow groups, after reindexing along `k - i - j = k - j - i`. -/
@@ -297,6 +353,8 @@ theorem classes_cap_comm (F : X.Modules) (s : ℕ)
         (sub_right_comm k (i : ℤ) (j : ℤ))).toAddMonoidHom
         ((ConstantRankChern.degreeOfRank f δ F s j hj).cap g (k - i)
           ((ConstantRankChern.degreeOfRank f δ E r i hi).cap g k α)) :=
-  sorry
+  by
+  exact cap_comm δ f E r i hi g (j : ℤ)
+    (ConstantRankChern.degreeOfRank f δ F s j hj) k α
 
 end AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.ConstantRankChern

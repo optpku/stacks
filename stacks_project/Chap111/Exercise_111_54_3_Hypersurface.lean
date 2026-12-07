@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.PlaneCurve.Cohomology
@@ -63,6 +57,9 @@ abbrev hom := Hypersurface.hom 2 d F hF
 
 #check (inferInstance : IsProper (hom d F hF))
 
-#check (inferInstance : (twistingSheaf k 2 (-d)).IsCoherent)
+#check (by
+  letI : IsLocallyNoetherian (ProjectiveSpace.scheme k 2) :=
+    LocallyOfFiniteType.isLocallyNoetherian (ProjectiveSpace.toSpec k 2)
+  infer_instance : (twistingSheaf k 2 (-d)).IsCoherent)
 
 end AlgebraicGeometry.ProjectiveSpace.PlaneCurve

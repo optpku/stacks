@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Depth.Exact
@@ -38,16 +32,18 @@ variable {R : Type u} [CommRing R] [IsLocalRing R]
 variable {M : Type v} {N : Type w}
 variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
-/-- The range of a linear map from a finite module satisfies the quotient-side depth bound. -/
+/-- Over a Noetherian local ring, the range of a linear map from a finite module
+satisfies the quotient-side depth bound. -/
 @[stacks 00LX "depth bound for the range of a linear map"]
-theorem moduleDepth_range_ge_min (f : M →ₗ[R] N) [Module.Finite R M]
+theorem moduleDepth_range_ge_min [IsNoetherianRing R] (f : M →ₗ[R] N) [Module.Finite R M]
     [Module.Finite R (LinearMap.ker f)] :
     moduleDepth R (LinearMap.range f) ≥
       min (moduleDepth R M) (moduleDepth R (LinearMap.ker f) - 1) := sorry
 
-/-- The kernel of a linear map from a finite module satisfies the submodule-side depth bound. -/
+/-- Over a Noetherian local ring, the kernel of a linear map from a finite module
+satisfies the submodule-side depth bound. -/
 @[stacks 00LX "depth bound for the kernel of a linear map"]
-theorem moduleDepth_ker_ge_min (f : M →ₗ[R] N) [Module.Finite R M]
+theorem moduleDepth_ker_ge_min [IsNoetherianRing R] (f : M →ₗ[R] N) [Module.Finite R M]
     [Module.Finite R (LinearMap.ker f)] :
     moduleDepth R (LinearMap.ker f) ≥
       min (moduleDepth R M) (moduleDepth R (LinearMap.range f) + 1) := sorry

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Sheaf
@@ -81,7 +75,8 @@ theorem relocalizationStructureMap_adjunct :
       RingCat.{max u v} (localizationTopology G) (localizationTopology F)).homEquiv
         (site O F).structureSheaf (site O G).structureSheaf).symm
           (relocalizationStructureMap O s) =
-      (relocalizationInverseImageStructureIso O s).hom := sorry
+      (relocalizationInverseImageStructureIso O s).hom := by
+  exact Equiv.symm_apply_apply _ _
 
 section ToposMorphism
 

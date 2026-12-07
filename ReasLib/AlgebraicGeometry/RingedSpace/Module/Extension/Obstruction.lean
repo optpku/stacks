@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
@@ -61,7 +55,10 @@ end
 private theorem differenceShortComplex_zero (E G : ModuleExtension i)
     (φ : E.cokernel ⟶ G.cokernel) (ψ : E.kernel ⟶ G.kernel) :
     biprod.lift E.ι (-((i _*).map ψ ≫ G.ι)) ≫
-      biprod.desc (E.π ≫ (i _*).map φ) G.π = 0 := sorry
+      biprod.desc (E.π ≫ (i _*).map φ) G.π = 0 := by
+  rw [biprod.lift_desc]
+  rw [← Category.assoc, E.zero, zero_comp]
+  simp [Category.assoc, G.zero]
 
 /-- The complex with maps `(1, -ψ)` and `(φ, 1)` between the two middle modules. -/
 def differenceShortComplex (E G : ModuleExtension i)
@@ -79,7 +76,10 @@ theorem differenceShortComplex_spec (E G : ModuleExtension i)
 
 private theorem differenceInclusion_cycle (E G : ModuleExtension i)
     (φ : E.cokernel ⟶ G.cokernel) (ψ : E.kernel ⟶ G.kernel) :
-    (G.ι ≫ biprod.inr) ≫ (differenceShortComplex E G φ ψ).g = 0 := sorry
+    (G.ι ≫ biprod.inr) ≫ (differenceShortComplex E G φ ψ).g = 0 := by
+  change (G.ι ≫ biprod.inr) ≫
+      biprod.desc (E.π ≫ (i _*).map φ) G.π = 0
+  rw [Category.assoc, biprod.inr_desc, G.zero]
 
 /-- The target kernel maps into the middle homology through the second summand's cycles. -/
 def differenceInclusion (E G : ModuleExtension i)
@@ -91,7 +91,10 @@ def differenceInclusion (E G : ModuleExtension i)
 private theorem differenceProjection_boundary (E G : ModuleExtension i)
     (φ : E.cokernel ⟶ G.cokernel) (ψ : E.kernel ⟶ G.kernel) :
     (differenceShortComplex E G φ ψ).toCycles ≫
-      ((differenceShortComplex E G φ ψ).iCycles ≫ biprod.fst ≫ E.π) = 0 := sorry
+      ((differenceShortComplex E G φ ψ).iCycles ≫ biprod.fst ≫ E.π) = 0 := by
+  rw [ShortComplex.toCycles_i_assoc]
+  change biprod.lift E.ι (-((i _*).map ψ ≫ G.ι)) ≫ biprod.fst ≫ E.π = 0
+  rw [← Category.assoc, biprod.lift_fst, E.zero]
 
 /-- Projection onto the first summand induces a map from middle homology to the source quotient. -/
 def differenceProjection (E G : ModuleExtension i)
@@ -103,7 +106,18 @@ def differenceProjection (E G : ModuleExtension i)
 
 private theorem differenceSequence_zero (E G : ModuleExtension i)
     (φ : E.cokernel ⟶ G.cokernel) (ψ : E.kernel ⟶ G.kernel) :
-    differenceInclusion E G φ ψ ≫ differenceProjection E G φ ψ = 0 := sorry
+    differenceInclusion E G φ ψ ≫ differenceProjection E G φ ψ = 0 := by
+  dsimp [differenceInclusion, differenceProjection]
+  rw [Category.assoc, ShortComplex.π_descHomology]
+  rw [← Category.assoc, ShortComplex.liftCycles_i]
+  simp only [differenceShortComplex]
+  have h : (biprod.inr : G.middle ⟶ E.middle ⊞ G.middle) ≫
+      (biprod.fst : E.middle ⊞ G.middle ⟶ E.middle) = 0 := biprod.inr_fst
+  calc
+    (G.ι ≫ biprod.inr) ≫ biprod.fst ≫ E.π =
+        G.ι ≫ ((biprod.inr ≫ biprod.fst) ≫ E.π) := by
+          simp only [Category.assoc]
+    _ = 0 := by rw [h, zero_comp, comp_zero]
 
 /-- The sequence from the target kernel through difference homology to the source quotient. -/
 def differenceSequence (E G : ModuleExtension i)

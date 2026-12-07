@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Inertia.DiagonalComparison.Counit.Construction
@@ -40,14 +34,14 @@ isomorphism. -/
 theorem RelativeInertia.diagonalComparison.counitIso.app.hom.base (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.baseMap (RelativeInertia.diagonalComparison.counitIso.app F P).hom =
-      (RelativeInertia.diagonalComparison.counitIso.app.baseIso F P).hom := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.baseIso F P).hom := rfl
 
 /-- The first component of the forward explicit comparison counit is the identity component. -/
 @[simp, stacks 034H "diagonal-comparison counit component first projection"]
 theorem RelativeInertia.diagonalComparison.counitIso.app.hom.fst (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.fstMap (RelativeInertia.diagonalComparison.counitIso.app F P).hom =
-      (RelativeInertia.diagonalComparison.counitIso.app.fstIso F P).hom := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.fstIso F P).hom := rfl
 
 /-- The second component of the forward explicit comparison counit is the structural second
 component. -/
@@ -55,7 +49,7 @@ component. -/
 theorem RelativeInertia.diagonalComparison.counitIso.app.hom.snd (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.sndMap (RelativeInertia.diagonalComparison.counitIso.app F P).hom =
-      (RelativeInertia.diagonalComparison.counitIso.app.sndIso F P).hom := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.sndIso F P).hom := rfl
 
 /-- The base component of the inverse explicit comparison counit is the inverse stored base
 isomorphism. -/
@@ -63,7 +57,7 @@ isomorphism. -/
 theorem RelativeInertia.diagonalComparison.counitIso.app.inv.base (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.baseMap (RelativeInertia.diagonalComparison.counitIso.app F P).inv =
-      (RelativeInertia.diagonalComparison.counitIso.app.baseIso F P).inv := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.baseIso F P).inv := rfl
 
 /-- The first component of the inverse explicit comparison counit is the inverse identity
 component. -/
@@ -71,7 +65,7 @@ component. -/
 theorem RelativeInertia.diagonalComparison.counitIso.app.inv.fst (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.fstMap (RelativeInertia.diagonalComparison.counitIso.app F P).inv =
-      (RelativeInertia.diagonalComparison.counitIso.app.fstIso F P).inv := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.fstIso F P).inv := rfl
 
 /-- The second component of the inverse explicit comparison counit is the inverse structural
 second component. -/
@@ -79,7 +73,7 @@ second component. -/
 theorem RelativeInertia.diagonalComparison.counitIso.app.inv.snd (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.sndMap (RelativeInertia.diagonalComparison.counitIso.app F P).inv =
-      (RelativeInertia.diagonalComparison.counitIso.app.sndIso F P).inv := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.sndIso F P).inv := rfl
 
 /-- The forward component of the based comparison counit is the explicit pseudo-pullback
 component. -/
@@ -87,14 +81,15 @@ component. -/
 theorem RelativeInertia.diagonalComparison.counitIso.hom.app (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (RelativeInertia.diagonalComparison.counitIso F).hom.toNatTrans.app P =
-      (RelativeInertia.diagonalComparison.counitIso.app F P).hom := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app F P).hom := rfl
 
 /-- Every forward packaged comparison-counit component is vertical over the identity of its base. -/
 theorem RelativeInertia.diagonalComparison.counitIso.hom.app.isHomLift (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).p.IsHomLift
       (𝟙 ((PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).p.obj P))
-      ((RelativeInertia.diagonalComparison.counitIso F).hom.toNatTrans.app P) := sorry
+      ((RelativeInertia.diagonalComparison.counitIso F).hom.toNatTrans.app P) := by
+  infer_instance
 
 /-- The inverse component of the based comparison counit is the inverse explicit
 pseudo-pullback component. -/
@@ -102,14 +97,15 @@ pseudo-pullback component. -/
 theorem RelativeInertia.diagonalComparison.counitIso.inv.app (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (RelativeInertia.diagonalComparison.counitIso F).inv.toNatTrans.app P =
-      (RelativeInertia.diagonalComparison.counitIso.app F P).inv := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app F P).inv := rfl
 
 /-- Every inverse packaged comparison-counit component is vertical over the identity of its base. -/
 theorem RelativeInertia.diagonalComparison.counitIso.inv.app.isHomLift (F : X ⥤ᵇ Y)
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).p.IsHomLift
       (𝟙 ((PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).p.obj P))
-      ((RelativeInertia.diagonalComparison.counitIso F).inv.toNatTrans.app P) := sorry
+      ((RelativeInertia.diagonalComparison.counitIso F).inv.toNatTrans.app P) := by
+  infer_instance
 
 /-- The base projection of a forward packaged comparison-counit component is the stored base
 isomorphism. -/
@@ -118,7 +114,7 @@ theorem RelativeInertia.diagonalComparison.counitIso.hom.app.base (F : X ⥤ᵇ 
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.baseMap
         ((RelativeInertia.diagonalComparison.counitIso F).hom.toNatTrans.app P) =
-      (RelativeInertia.diagonalComparison.counitIso.app.baseIso F P).hom := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.baseIso F P).hom := rfl
 
 /-- The first projection of a forward packaged comparison-counit component is the identity
 component. -/
@@ -127,7 +123,7 @@ theorem RelativeInertia.diagonalComparison.counitIso.hom.app.fst (F : X ⥤ᵇ Y
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.fstMap
         ((RelativeInertia.diagonalComparison.counitIso F).hom.toNatTrans.app P) =
-      (RelativeInertia.diagonalComparison.counitIso.app.fstIso F P).hom := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.fstIso F P).hom := rfl
 
 /-- The second projection of a forward packaged comparison-counit component is the structural
 second component. -/
@@ -136,7 +132,7 @@ theorem RelativeInertia.diagonalComparison.counitIso.hom.app.snd (F : X ⥤ᵇ Y
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.sndMap
         ((RelativeInertia.diagonalComparison.counitIso F).hom.toNatTrans.app P) =
-      (RelativeInertia.diagonalComparison.counitIso.app.sndIso F P).hom := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.sndIso F P).hom := rfl
 
 /-- The base projection of an inverse packaged comparison-counit component is the inverse stored
 base isomorphism. -/
@@ -145,7 +141,7 @@ theorem RelativeInertia.diagonalComparison.counitIso.inv.app.base (F : X ⥤ᵇ 
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.baseMap
         ((RelativeInertia.diagonalComparison.counitIso F).inv.toNatTrans.app P) =
-      (RelativeInertia.diagonalComparison.counitIso.app.baseIso F P).inv := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.baseIso F P).inv := rfl
 
 /-- The first projection of an inverse packaged comparison-counit component is the inverse
 identity component. -/
@@ -154,7 +150,7 @@ theorem RelativeInertia.diagonalComparison.counitIso.inv.app.fst (F : X ⥤ᵇ Y
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.fstMap
         ((RelativeInertia.diagonalComparison.counitIso F).inv.toNatTrans.app P) =
-      (RelativeInertia.diagonalComparison.counitIso.app.fstIso F P).inv := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.fstIso F P).inv := rfl
 
 /-- The second projection of an inverse packaged comparison-counit component is the inverse
 structural second component. -/
@@ -163,7 +159,7 @@ theorem RelativeInertia.diagonalComparison.counitIso.inv.app.snd (F : X ⥤ᵇ Y
     (P : (PseudoPullback (relativeDiagonal F) (relativeDiagonal F)).obj) :
     PseudoPullback.sndMap
         ((RelativeInertia.diagonalComparison.counitIso F).inv.toNatTrans.app P) =
-      (RelativeInertia.diagonalComparison.counitIso.app.sndIso F P).inv := sorry
+      (RelativeInertia.diagonalComparison.counitIso.app.sndIso F P).inv := rfl
 
 end BasedFunctor
 

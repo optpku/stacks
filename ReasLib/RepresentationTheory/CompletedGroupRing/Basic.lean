@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -82,23 +76,67 @@ def π (N : OpenNormalSubgroup G) :
 
 /-- Scalar inclusion at every quotient, valid for noncommutative coefficients. -/
 def ofScalar : Λ →+* completedGroupRing Λ G where
-  toFun r := ⟨fun _ ↦ (MonoidAlgebra.singleOneRingHom : Λ →+* _) r, by sorry⟩
-  map_one' := sorry
-  map_mul' := sorry
-  map_zero' := sorry
-  map_add' := sorry
+  toFun r := ⟨fun _ ↦ (MonoidAlgebra.singleOneRingHom : Λ →+* _) r, by
+    intro N N' h
+    change CompletedGroupRing.transition Λ G h
+      ((MonoidAlgebra.singleOneRingHom : Λ →+* _) r) =
+      (MonoidAlgebra.singleOneRingHom : Λ →+* _) r
+    simp [CompletedGroupRing.transition]
+  ⟩
+  map_one' := by
+    apply Subtype.ext
+    funext N
+    change (MonoidAlgebra.singleOneRingHom : Λ →+* _) 1 = 1
+    exact map_one _
+  map_mul' := by
+    intro a b
+    apply Subtype.ext
+    funext N
+    simp
+  map_zero' := by
+    apply Subtype.ext
+    funext N
+    simp
+  map_add' := by
+    intro a b
+    apply Subtype.ext
+    funext N
+    simp
 
 /-- The compatible Dirac family of a group element. -/
 def dirac (g : G) : completedGroupRing Λ G :=
-  ⟨fun N ↦ MonoidAlgebra.single (QuotientGroup.mk g : G ⧸ N.toSubgroup) 1, by sorry⟩
+  ⟨fun N ↦ MonoidAlgebra.single (QuotientGroup.mk g : G ⧸ N.toSubgroup) 1, by
+    intro N N' h
+    change CompletedGroupRing.transition Λ G h
+      (MonoidAlgebra.single (QuotientGroup.mk g : G ⧸ N.toSubgroup) 1) =
+      MonoidAlgebra.single (QuotientGroup.mk g : G ⧸ N'.toSubgroup) 1
+    simp [CompletedGroupRing.transition]
+  ⟩
 
 /-- Augmentation evaluates the coefficient of the identity in the trivial quotient. -/
 def augmentation : completedGroupRing Λ G →+* Λ where
   toFun f := (π Λ G (⊤ : OpenNormalSubgroup G) f).coeff 1
-  map_one' := sorry
-  map_mul' := sorry
-  map_zero' := sorry
-  map_add' := sorry
+  map_one' := by simp [π, MonoidAlgebra.coeff_one_one]
+  map_mul' := by
+    intro f g
+    letI : Subsingleton (G ⧸ (⊤ : OpenNormalSubgroup G).toSubgroup) :=
+      ⟨fun x y =>
+        QuotientGroup.induction_on x (fun a =>
+          QuotientGroup.induction_on y (fun b =>
+            (QuotientGroup.eq_iff_div_mem).2 (by simp)))⟩
+    change (MonoidAlgebra.uniqueRingEquiv (R := Λ)
+        (G ⧸ (⊤ : OpenNormalSubgroup G).toSubgroup))
+        (π Λ G (⊤ : OpenNormalSubgroup G) (f * g)) =
+      (MonoidAlgebra.uniqueRingEquiv (R := Λ)
+        (G ⧸ (⊤ : OpenNormalSubgroup G).toSubgroup))
+        (π Λ G (⊤ : OpenNormalSubgroup G) f) *
+      (MonoidAlgebra.uniqueRingEquiv (R := Λ)
+        (G ⧸ (⊤ : OpenNormalSubgroup G).toSubgroup))
+        (π Λ G (⊤ : OpenNormalSubgroup G) g)
+    exact (MonoidAlgebra.uniqueRingEquiv (R := Λ)
+      (G ⧸ (⊤ : OpenNormalSubgroup G).toSubgroup)).map_mul _ _
+  map_zero' := by simp [π]
+  map_add' := by simp [π]
 
 /-- Scalars have their supplied value in every quotient group ring. -/
 @[simp]
@@ -112,7 +150,9 @@ theorem π_dirac (N : OpenNormalSubgroup G) (g : G) :
 
 /-- The augmentation splits scalar inclusion. -/
 @[simp]
-theorem augmentation_ofScalar (a : Λ) : augmentation Λ G (ofScalar Λ G a) = a := sorry
+theorem augmentation_ofScalar (a : Λ) : augmentation Λ G (ofScalar Λ G a) = a := by
+  change ((MonoidAlgebra.singleOneRingHom : Λ →+* _ ) a).coeff 1 = a
+  simp
 
 end completedGroupRing
 

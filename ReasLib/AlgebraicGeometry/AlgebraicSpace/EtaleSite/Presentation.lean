@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite
@@ -12,6 +6,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
+public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 public import Mathlib.CategoryTheory.Sites.Continuous
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Pullbacks
 
@@ -301,6 +296,134 @@ instance smallEtalePrecoverage.instHasPullbacks {S : Scheme.{u}} (X : AlgebraicS
     (smallEtalePrecoverage X).HasPullbacks :=
   ⟨smallEtalePrecoverage.hasPullbacks_of_mem⟩
 
+/-- The canonical scheme map of a chart over a represented algebraic space. -/
+def smallEtaleSite.homLeft {S : Scheme.{u}} {U : Over S}
+    (V : smallEtaleSite (ofOver U)) : V.left ⟶ U := yonedaEquiv V.hom
+
+/-- The chart triangle, expressed as an equality of scheme maps over the base. -/
+theorem smallEtaleSite.comp_homLeft {S : Scheme.{u}} {U : Over S}
+    {V W : smallEtaleSite (ofOver U)} (f : V ⟶ W) :
+    f.left ≫ W.homLeft = V.homLeft := by
+  have h := congrArg yonedaEquiv f.w
+  change yonedaEquiv (yoneda.map f.left ≫ W.hom) = yonedaEquiv V.hom at h
+  rw [← yonedaEquiv_naturality] at h
+  exact h
+
+/-- The underlying point formula for a morphism of represented charts. -/
+theorem smallEtaleSite.comp_homLeft_apply {S : Scheme.{u}} {U : Over S}
+    {V W : smallEtaleSite (ofOver U)} (f : V ⟶ W) (x : V.left.left) :
+    W.homLeft.left (f.left.left x) = V.homLeft.left x := by
+  exact congrArg (fun k : V.left ⟶ U => k.left x) (smallEtaleSite.comp_homLeft f)
+
+/-- Point detection after every chart base change. This stronger form makes pullback
+stability formal, without identifying a covering sieve with a family of points. -/
+def smallEtaleSite.DetectsPoints {S : Scheme.{u}} {X : AlgebraicSpace S}
+    {Z : smallEtaleSite X} (R : Sieve Z) : Prop :=
+  ∀ (V : smallEtaleSite X) (f : V ⟶ Z) (x : V.left.left),
+    ∃ (W : smallEtaleSite X) (g : W ⟶ V), R (g ≫ f) ∧
+      ∃ y : W.left.left, g.left.left y = x
+
+/-- Scheme étale covers are jointly surjective before taking the generated topology. -/
+theorem smallEtalePrecoverage.exists_point {S : Scheme.{u}} {X : AlgebraicSpace S}
+    {Z : smallEtaleSite X} {R : Presieve Z} (hR : R ∈ smallEtalePrecoverage X Z)
+    (x : Z.left.left) :
+    ∃ (W : smallEtaleSite X) (g : W ⟶ Z), R g ∧
+      ∃ y : W.left.left, g.left.left y = x := by
+  obtain ⟨cover, coverOver, heq⟩ := hR
+  letI := coverOver
+  obtain ⟨i, y, hy⟩ := cover.exists_eq x
+  have hm : R.map (smallEtaleToOver X) ((cover.f i).asOver S) := by
+    rw [heq]
+    exact Presieve.ofArrows.mk i
+  have liftPoint {T : Over S} (a : T ⟶ Z.left)
+      (ha : R.map (smallEtaleToOver X) a) (t : T.left) :
+      ∃ (W : smallEtaleSite X) (g : W ⟶ Z), R g ∧
+        ∃ y : W.left.left, g.left.left y = a.left t := by
+    obtain ⟨W, e, g, hg, heq⟩ := Presieve.map_iff.mp ha
+    subst T
+    simp only [eqToHom_refl, Category.id_comp] at heq
+    exact ⟨W, g, hg, t, congrArg (fun k : W.left ⟶ Z.left => k.left t) heq⟩
+  obtain ⟨W, g, hg, t, ht⟩ := liftPoint _ hm y
+  exact ⟨W, g, hg, t, ht.trans hy⟩
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A generating cover detects points after every chart base change. -/
+theorem smallEtalePrecoverage.detectsPoints_generate {S : Scheme.{u}}
+    {X : AlgebraicSpace S} {Z : smallEtaleSite X} {R : Presieve Z}
+    (hR : R ∈ smallEtalePrecoverage X Z) :
+    smallEtaleSite.DetectsPoints (Sieve.generate R) := by
+  intro V f x
+  obtain ⟨W, g, hg, y, hy⟩ := smallEtalePrecoverage.exists_point hR (f.left.left x)
+  letI := smallEtalePrecoverage.etale_of_mem hR hg
+  let c := smallEtaleSite.pullbackConeOfEtale f g
+  letI : HasPullback f g :=
+    ⟨⟨c, smallEtaleSite.pullbackConeOfEtaleIsLimit f g⟩⟩
+  letI := smallEtaleSite.preservesPullback_toScheme_of_etale f g
+  have square := (IsPullback.of_isLimit
+    (smallEtaleSite.pullbackConeOfEtaleIsLimit f g)).map (smallEtaleToScheme X)
+  obtain ⟨p, hp, _⟩ := Scheme.exists_preimage_of_isPullback square x y hy.symm
+  refine ⟨c.pt, c.fst, ?_, p, hp⟩
+  rw [c.condition]
+  exact (Sieve.generate R).downward_closed (Sieve.le_generate R _ _ hg) c.snd
+
+/-- The maximal sieve detects points. -/
+theorem smallEtaleSite.detectsPoints_top {S : Scheme.{u}} {X : AlgebraicSpace S}
+    (Z : smallEtaleSite X) : DetectsPoints (⊤ : Sieve Z) := by
+  intro V f x
+  exact ⟨V, 𝟙 V, trivial, x, rfl⟩
+
+/-- Point detection is stable under sieve pullback. -/
+theorem smallEtaleSite.DetectsPoints.pullback {S : Scheme.{u}} {X : AlgebraicSpace S}
+    {Z V : smallEtaleSite X} {R : Sieve Z} (hR : DetectsPoints R) (f : V ⟶ Z) :
+    DetectsPoints (R.pullback f) := by
+  intro W g x
+  obtain ⟨T, k, hk, t, ht⟩ := hR W (g ≫ f) x
+  exact ⟨T, k, by simpa only [Sieve.pullback_apply, Category.assoc] using hk, t, ht⟩
+
+/-- Point detection is stable under the transitivity axiom for covering sieves. -/
+theorem smallEtaleSite.DetectsPoints.transitive {S : Scheme.{u}}
+    {X : AlgebraicSpace S} {Z : smallEtaleSite X} {R T : Sieve Z}
+    (hR : DetectsPoints R)
+    (hT : ∀ ⦃V : smallEtaleSite X⦄ ⦃f : V ⟶ Z⦄, R f → DetectsPoints (T.pullback f)) :
+    DetectsPoints T := by
+  intro V f x
+  obtain ⟨W, g, hg, y, hy⟩ := hR V f x
+  obtain ⟨A, k, hk, a, ha⟩ := hT hg W (𝟙 W) y
+  refine ⟨A, k ≫ g, ?_, a, ?_⟩
+  · simpa only [Sieve.pullback_apply, Category.comp_id, Category.assoc] using hk
+  · change g.left.left (k.left.left a) = x
+    rw [ha, hy]
+
+/-- Every sieve in the generated topology detects underlying scheme points. -/
+theorem smallEtaleTopology_detectsPoints {S : Scheme.{u}} {X : AlgebraicSpace S}
+    {Z : smallEtaleSite X} {R : Sieve Z} (hR : R ∈ smallEtaleTopology X Z) :
+    smallEtaleSite.DetectsPoints R := by
+  induction hR with
+  | of Z R hR => exact smallEtalePrecoverage.detectsPoints_generate hR
+  | top Z => exact smallEtaleSite.detectsPoints_top Z
+  | pullback Z R hR V f ih => exact ih.pullback f
+  | transitive Z R T hR hT ihR ihT => exact ihR.transitive ihT
+
+/-- A family covering the terminal object over a represented space is jointly
+surjective on the underlying scheme points. -/
+theorem smallEtaleTopology_covers_points {S : Scheme.{u}} {U : Over S}
+    {I : Type*} (Y : I → smallEtaleSite (ofOver U))
+    (hY : (smallEtaleTopology (ofOver U)).CoversTop Y) :
+    ∀ x : U.left, ∃ i, ∃ y : (Y i).left.left,
+      (smallEtaleSite.homLeft (Y i)).left y = x := by
+  let terminalChart : smallEtaleSite (ofOver U) := smallEtaleSite.mk (𝟙 (ofOver U))
+  intro x
+  obtain ⟨W, g, hg, y, hy⟩ :=
+    smallEtaleTopology_detectsPoints (hY terminalChart) terminalChart (𝟙 _) x
+  obtain ⟨i, ⟨k⟩⟩ := hg
+  refine ⟨i, k.left.left y, ?_⟩
+  rw [smallEtaleSite.comp_homLeft_apply k]
+  have hw := smallEtaleSite.comp_homLeft_apply g y
+  have hid : terminalChart.homLeft = 𝟙 U := by
+    rfl
+  rw [hid] at hw
+  exact hw.symm.trans hy
+
 /-- The presentation precoverage is stable under binding covering families. -/
 theorem smallEtalePrecoverage.bind_mem {S : Scheme.{u}} {X : AlgebraicSpace S}
     {U : smallEtaleSite X} {R : Presieve U}
@@ -316,10 +439,25 @@ theorem smallEtalePrecoverage.pullbackArrows_mem {S : Scheme.{u}} {X : Algebraic
     [R.HasPullbacks f] (hR : R ∈ (smallEtalePrecoverage X).coverings U) :
     Presieve.pullbackArrows f R ∈ (smallEtalePrecoverage X).coverings V := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Étaleness of a map from a representable algebraic space agrees with representable étaleness. -/
 theorem SmallEtale.etale_iff {S : Scheme.{u}} {X : AlgebraicSpace S} {U : Over S}
     (φ : ofOver U ⟶ X) :
-    AlgebraicGeometry.AlgebraicSpace.Etale φ ↔ Representable.Etale φ := sorry
+    AlgebraicGeometry.AlgebraicSpace.Etale φ ↔ Representable.Etale φ := by
+  constructor
+  · intro hφ
+    have h := hφ.of_etale (𝟙 (yoneda.obj U)) (ofOver_id_presheaf_etale U)
+    change (MorphismProperty.over (@AlgebraicGeometry.Etale)).presheaf
+      (𝟙 (yoneda.obj U) ≫ (φ : yoneda.obj U ⟶ X.functorOfPoints)) at h
+    rw [Category.id_comp] at h
+    exact h
+  · intro hφ
+    letI : (MorphismProperty.over (@AlgebraicGeometry.Etale) (X := S)).IsStableUnderComposition := by
+      rw [MorphismProperty.over_eq_inverseImage]
+      infer_instance
+    constructor
+    intro V ψ hψ
+    exact MorphismProperty.comp_mem _ ψ φ hψ hφ
 
 /-- The forward functor from the chart presentation to the canonical site. -/
 def SmallEtale.fromPresentation {S : Scheme.{u}} (X : AlgebraicSpace S) :

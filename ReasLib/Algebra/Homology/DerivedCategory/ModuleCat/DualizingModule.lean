@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Intrinsic
+public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Normalized.Intrinsic
+public import ReasLib.RingTheory.CohenMacaulay.Module
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleEmbedding
 public import ReasLib.RingTheory.Normal.Local
 public import Mathlib.RingTheory.KrullDimension.Basic
@@ -21,15 +16,23 @@ universe u
 
 namespace ModuleCat
 
-/-- A finite module over a Noetherian ring is dualizing when every shift of
-its degree-zero derived complex is an intrinsic dualizing complex. -/
+/-- A dualizing module of a Noetherian local ring is the degree-minus-dimension
+cohomology of a normalized dualizing complex, up to module isomorphism.
+Locality is included in the predicate to retain its ring-polymorphic interface.
+In particular this definition does not require the ring to be Cohen--Macaulay. -/
 def IsDualizingModule {A : Type u} [CommRing A] [IsNoetherianRing A]
     (ω : ModuleCat.{u} A) : Prop :=
-  Module.Finite A ω ∧
-    ∀ n : ℤ, DerivedCategory.IsDualizing ((ModuleCat.single0 ω)⟦n⟧)
+  ∃ hlocal : IsLocalRing A,
+    letI := hlocal
+    ∃ K : DerivedCategory (ModuleCat.{u} A),
+      DerivedCategory.IsNormalizedDualizing K ∧
+        Nonempty (ω ≅ (DerivedCategory.homologyFunctor (ModuleCat.{u} A)
+          (-(((ringKrullDim A).unbotD 0).toNat : ℤ))).obj K)
 
-/-- The finiteness-and-all-shifts characterization of an intrinsic dualizing module. -/
+/-- Over a Cohen--Macaulay Noetherian local ring, a dualizing module is equivalently
+finite with every shift of its degree-zero complex dualizing. -/
 theorem isDualizingModule_iff {A : Type u} [CommRing A] [IsNoetherianRing A]
+    [IsLocalRing A] [Module.CohenMacaulay A A]
     (ω : ModuleCat.{u} A) :
     IsDualizingModule ω ↔
       Module.Finite A ω ∧
@@ -38,8 +41,10 @@ theorem isDualizingModule_iff {A : Type u} [CommRing A] [IsNoetherianRing A]
 
 namespace IsDualizingModule
 
-/-- Every integer shift of the degree-zero complex of a dualizing module is dualizing. -/
+/-- Over a Cohen--Macaulay local ring, every integer shift of the degree-zero complex
+of a dualizing module is dualizing. -/
 theorem shift {A : Type u} [CommRing A] [IsNoetherianRing A]
+    [IsLocalRing A] [Module.CohenMacaulay A A]
     {ω : ModuleCat.{u} A} (hω : IsDualizingModule ω) (n : ℤ) :
     DerivedCategory.IsDualizing ((ModuleCat.single0 ω)⟦n⟧) := sorry
 

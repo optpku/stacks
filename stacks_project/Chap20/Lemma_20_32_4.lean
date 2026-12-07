@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpenSubspace.BaseChange.Basic
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpenSubspace.BaseChange.Derived
 public import stacks_project.Chap20.«20_14_1_1»
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.BaseChange.OfSites
 public import stacks_project.Chap20.Lemma_20_32_2
@@ -210,12 +204,7 @@ isomorphic to first restricting to `U = f^{-1}(V)` and then applying the derived
 along `g : U ⟶ V`. -/
 theorem moduleDerivedPushforward_restrict_isomorphic :
     IsIsomorphic (R(f)_* ⋙ DResY) (DResX ⋙ R(g)_*) := by
-  -- Route correction: the next stable route is the `Lemma_21_20_4` pattern. First normalize the
-  -- underived Beck-Chevalley isomorphism on cochain complexes, then lift it with
-  -- `Functor.rightDerivedNatIso`.
-  -- TODO: once `modulePushforward_restrictToOpenIso` is available on the explicit owner surface,
-  -- define the source and target right-derived units and apply `Functor.rightDerivedNatIso`.
-  sorry
+  exact ⟨OpenSubspace.BaseChange.derivedBaseChangeIso f V⟩
 
 /-- Lemma 20.32.4: for `E : D(𝒪_X)`, the restriction of `R(f)_* E` to `V` is canonically
 isomorphic to `Rg_*(E|_U)`, where `U = f^{-1}(V)` and `g : U ⟶ V` is the induced morphism. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
@@ -40,7 +34,9 @@ variable {S : Scheme.{u}} {X Y : GroupoidsOver S}
 
 /-- Quasi-coherent higher direct images along an affine morphism of algebraic
 stacks vanish in every positive degree. -/
-theorem higherDirectImage_isZero (F : QCoh X) (i : ℕ) (hi : 0 < i) :
+theorem higherDirectImage_isZero
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
+    (F : QCoh X) (i : ℕ) (hi : 0 < i) :
     IsZero ((higherDirectImageFunctor f i).obj F) :=
   sorry
 

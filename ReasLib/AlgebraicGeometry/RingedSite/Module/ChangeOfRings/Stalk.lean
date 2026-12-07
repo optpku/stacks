@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Stalk.BaseChange
@@ -79,17 +73,24 @@ noncomputable def constructionToExtensionInv (p : O ⟶ O')
   (SheafOfModules.ChangeOfRings.pullbackIso (ringSheafMap p)).inv.app F ≫
     (SheafOfModules.pullbackIso (ringedSiteStructureMap p)).hom.app F
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The pullback construction comparison followed by its inverse is the identity. -/
 @[simp]
 theorem constructionToExtension_hom_inv_id (p : O ⟶ O')
     (F : SheafOfModules (ringSheafOfComm O)) :
-    constructionToExtension p F ≫ constructionToExtensionInv p F = 𝟙 _ := sorry
+    constructionToExtension p F ≫ constructionToExtensionInv p F = 𝟙 _ := by
+  simp only [constructionToExtension, constructionToExtensionInv, Category.assoc,
+    Iso.hom_inv_id_app_assoc, Iso.inv_hom_id_app]
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse pullback construction comparison followed by the comparison is the identity. -/
 @[simp]
 theorem constructionToExtension_inv_hom_id (p : O ⟶ O')
     (F : SheafOfModules (ringSheafOfComm O)) :
-    constructionToExtensionInv p F ≫ constructionToExtension p F = 𝟙 _ := sorry
+    constructionToExtensionInv p F ≫ constructionToExtension p F = 𝟙 _ := by
+  simp only [constructionToExtension, constructionToExtensionInv, Category.assoc,
+    Iso.hom_inv_id_app_assoc, Iso.inv_hom_id_app]
 
 /-- The canonical isomorphism from the explicit pullback construction to the chosen
 extension-of-scalars functor. -/
@@ -132,17 +133,29 @@ noncomputable def comparisonInvApp (p : O ⟶ O') (x : X)
       (constructionToExtensionInv p F) ≫
     TopCat.Sheaf.moduleBaseChangeStalkComparisonInv p F x
 
+set_option backward.isDefEq.respectTransparency false in
 /-- A comparison component followed by its explicit inverse is the identity. -/
 @[simp]
 theorem comparisonApp_hom_inv_id (p : O ⟶ O') (x : X)
     (F : SheafOfModules (ringSheafOfComm O)) :
-    comparisonApp p x F ≫ comparisonInvApp p x F = 𝟙 _ := sorry
+    comparisonApp p x F ≫ comparisonInvApp p x F = 𝟙 _ := by
+  simp only [comparisonApp, comparisonInvApp, Category.assoc]
+  rw [← Functor.map_comp_assoc, constructionToExtension_hom_inv_id,
+    (SheafOfModules.stalkFunctorOfCommRing O' x).map_id,
+    Category.id_comp, moduleBaseChangeStalkComparison_hom_inv_id]
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- An explicit inverse component followed by the comparison is the identity. -/
 @[simp]
 theorem comparisonApp_inv_hom_id (p : O ⟶ O') (x : X)
     (F : SheafOfModules (ringSheafOfComm O)) :
-    comparisonInvApp p x F ≫ comparisonApp p x F = 𝟙 _ := sorry
+    comparisonInvApp p x F ≫ comparisonApp p x F = 𝟙 _ := by
+  simp only [comparisonApp, comparisonInvApp, Category.assoc]
+  rw [← Category.assoc (moduleBaseChangeStalkComparisonInv p F x),
+    moduleBaseChangeStalkComparison_inv_hom_id, Category.id_comp,
+    ← Functor.map_comp, constructionToExtension_inv_hom_id]
+  exact (SheafOfModules.stalkFunctorOfCommRing O' x).map_id _
 
 /-- A component of the same-site scalar-extension stalk comparison as literal isomorphism
 data. -/
@@ -189,12 +202,18 @@ noncomputable def comparisonInv (p : O ⟶ O') (x : X) : target p x ⟶ source p
 /-- The comparison followed by its inverse natural transformation is the identity. -/
 @[simp]
 theorem comparison_hom_inv_id (p : O ⟶ O') (x : X) :
-    comparison p x ≫ comparisonInv p x = 𝟙 _ := sorry
+    comparison p x ≫ comparisonInv p x = 𝟙 _ := by
+  apply NatTrans.ext
+  funext F
+  exact comparisonApp_hom_inv_id p x F
 
 /-- The inverse followed by the comparison natural transformation is the identity. -/
 @[simp]
 theorem comparison_inv_hom_id (p : O ⟶ O') (x : X) :
-    comparisonInv p x ≫ comparison p x = 𝟙 _ := sorry
+    comparisonInv p x ≫ comparison p x = 𝟙 _ := by
+  apply NatTrans.ext
+  funext F
+  exact comparisonApp_inv_hom_id p x F
 
 /-- Same-site extension of scalars commutes with stalks as a natural isomorphism in the module
 sheaf. -/

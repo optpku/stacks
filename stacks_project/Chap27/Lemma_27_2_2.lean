@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Gluing.Basis.QuasiCoherent
@@ -62,18 +56,9 @@ universe u v
       (M_U : X_U.Modules) (M_V : X_V.Modules) (M : X.Modules)
       (i_V : (f ⁻¹ᵁ V).toScheme ≅ X_V) {U : S.Opens} (hVU : V ≤ U)
       (i_U : (f ⁻¹ᵁ U).toScheme ≅ X_U)
-      (sourceIdentification :
-        (Scheme.Modules.pullback ρ).obj M_U ≅
-          (Scheme.Modules.pullback i_V.inv).obj
-            (((Scheme.Modules.pullback i_U.hom).obj M_U).restrict
-              (X.homOfLE (f.preimage_mono hVU))))
-      (thetaURestrict :
-        (Scheme.Modules.pullback i_V.inv).obj
-            (((Scheme.Modules.pullback i_U.hom).obj M_U).restrict
-              (X.homOfLE (f.preimage_mono hVU))) ⟶
-          (Scheme.Modules.pullback i_V.inv).obj (M.restrict (f ⁻¹ᵁ V).ι))
-      (thetaV :
-        M_V ≅ (Scheme.Modules.pullback i_V.inv).obj (M.restrict (f ⁻¹ᵁ V).ι)),
+      (hρ : i_V.inv ≫ X.homOfLE (f.preimage_mono hVU) ≫ i_U.hom = ρ)
+      (thetaU : (Scheme.Modules.pullback i_U.hom).obj M_U ≅ M.restrict (f ⁻¹ᵁ U).ι)
+      (thetaV : (Scheme.Modules.pullback i_V.hom).obj M_V ≅ M.restrict (f ⁻¹ᵁ V).ι),
       (Scheme.Modules.pullback ρ).obj M_U ⟶ M_V)
 
 /- The shared comparison theorem records the complete three-factor formula. -/
@@ -83,21 +68,14 @@ universe u v
       (M_U : X_U.Modules) (M_V : X_V.Modules) (M : X.Modules)
       (i_V : (f ⁻¹ᵁ V).toScheme ≅ X_V) {U : S.Opens} (hVU : V ≤ U)
       (i_U : (f ⁻¹ᵁ U).toScheme ≅ X_U)
-      (sourceIdentification :
-        (Scheme.Modules.pullback ρ).obj M_U ≅
-          (Scheme.Modules.pullback i_V.inv).obj
-            (((Scheme.Modules.pullback i_U.hom).obj M_U).restrict
-              (X.homOfLE (f.preimage_mono hVU))))
-      (thetaURestrict :
-        (Scheme.Modules.pullback i_V.inv).obj
-            (((Scheme.Modules.pullback i_U.hom).obj M_U).restrict
-              (X.homOfLE (f.preimage_mono hVU))) ⟶
-          (Scheme.Modules.pullback i_V.inv).obj (M.restrict (f ⁻¹ᵁ V).ι))
-      (thetaV :
-        M_V ≅ (Scheme.Modules.pullback i_V.inv).obj (M.restrict (f ⁻¹ᵁ V).ι)),
+      (hρ : i_V.inv ≫ X.homOfLE (f.preimage_mono hVU) ≫ i_U.hom = ρ)
+      (thetaU : (Scheme.Modules.pullback i_U.hom).obj M_U ≅ M.restrict (f ⁻¹ᵁ U).ι)
+      (thetaV : (Scheme.Modules.pullback i_V.hom).obj M_V ≅ M.restrict (f ⁻¹ᵁ V).ι),
       Scheme.Modules.relativeGlueingComparison f ρ M_U M_V M i_V hVU i_U
-          sourceIdentification thetaURestrict thetaV =
-        sourceIdentification.hom ≫ thetaURestrict ≫ thetaV.inv)
+          hρ thetaU thetaV =
+        (Scheme.Modules.relativeGlueingSourceIdentification f ρ M_U i_V hVU i_U hρ).hom ≫
+          (Scheme.Modules.relativeGlueingThetaURestriction f M_U M i_V hVU i_U thetaU).hom ≫
+            (Scheme.Modules.relativeGlueingThetaV f M_V M i_V thetaV).inv)
 
 /- The shared datum retains the complete basis-indexed scheme and quasi-coherent-module gluing
 data. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.DifferentialGradedAlgebra
@@ -61,3 +55,10 @@ product on the derived direct image of Ω^•_{X/S} in D(Y, q⁻¹𝒪_T). -/
 #check AlgebraicGeometry.Scheme.DeRham.DerivedPushforward.cupProduct_assoc
 
 #check AlgebraicGeometry.Scheme.DeRham.DerivedPushforward.pushedCohomologyCupProduct_compatibility
+
+#check AlgebraicGeometry.Scheme.DeRham.DerivedPushforward.restrictionDerivedTensoratorOf_counit
+#check AlgebraicGeometry.Scheme.DeRham.DerivedPushforward.restrictionDerivedTensoratorOf_cohomologyProduct
+#check AlgebraicGeometry.Scheme.DeRham.DerivedPushforward.pushedCoefficientPairingOf_eq
+#check AlgebraicGeometry.Scheme.DeRham.DerivedPushforward.pushedCohomologyCupProductOf
+
+#check AlgebraicGeometry.Scheme.DeRham.DerivedPushforward.pushedCohomologyCupProductOf_factor

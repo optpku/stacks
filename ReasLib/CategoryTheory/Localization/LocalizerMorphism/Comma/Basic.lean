@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -41,7 +35,9 @@ def obj (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
 theorem map_comm (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     {U V : MorphismProperty.Under W₁ ⊤ X} (f : U ⟶ V) :
     Φ.functor.map U.hom ≫ Φ.functor.map f.right =
-      Φ.functor.map V.hom := sorry
+      Φ.functor.map V.hom := by
+  rw [← Φ.functor.map_comp, MorphismProperty.Under.w f]
+  rfl
 
 /-- The image of a target-denominator refinement under a localizer morphism. -/
 def map (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
@@ -52,13 +48,19 @@ def map (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
 /-- Mapping the identity target-denominator refinement gives the identity. -/
 theorem map_id (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     (U : MorphismProperty.Under W₁ ⊤ X) :
-    map Φ (𝟙 U) = 𝟙 (obj Φ U) := sorry
+    map Φ (𝟙 U) = 𝟙 (obj Φ U) := by
+  apply MorphismProperty.Under.Hom.ext
+  change Φ.functor.map (𝟙 U.right) = 𝟙 _
+  exact Φ.functor.map_id _
 
 /-- Mapping a composite of target-denominator refinements preserves composition. -/
 theorem map_comp (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     {U V Z : MorphismProperty.Under W₁ ⊤ X}
     (f : U ⟶ V) (g : V ⟶ Z) :
-    map Φ (f ≫ g) = map Φ f ≫ map Φ g := sorry
+    map Φ (f ≫ g) = map Φ f ≫ map Φ g := by
+  apply MorphismProperty.Under.Hom.ext
+  change Φ.functor.map (f.right ≫ g.right) = _
+  exact Φ.functor.map_comp _ _
 
 end targetDenominators
 
@@ -78,19 +80,19 @@ namespace targetDenominators
 @[simp]
 theorem obj_right (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     (U : MorphismProperty.Under W₁ ⊤ X) :
-    ((Φ.targetDenominators X).obj U).right = Φ.functor.obj U.right := sorry
+    ((Φ.targetDenominators X).obj U).right = Φ.functor.obj U.right := rfl
 
 /-- The structural map of a mapped target denominator is the mapped structural map. -/
 @[simp]
 theorem obj_hom (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     (U : MorphismProperty.Under W₁ ⊤ X) :
-    ((Φ.targetDenominators X).obj U).hom = Φ.functor.map U.hom := sorry
+    ((Φ.targetDenominators X).obj U).hom = Φ.functor.map U.hom := rfl
 
 /-- A mapped target-denominator refinement has the expected target component. -/
 @[simp]
 theorem map_right (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     {U V : MorphismProperty.Under W₁ ⊤ X} (f : U ⟶ V) :
-    ((Φ.targetDenominators X).map f).right = Φ.functor.map f.right := sorry
+    ((Φ.targetDenominators X).map f).right = Φ.functor.map f.right := rfl
 
 end targetDenominators
 
@@ -106,7 +108,9 @@ def obj (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
 theorem map_comm (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     {U V : MorphismProperty.Over W₁ ⊤ X} (f : U ⟶ V) :
     Φ.functor.map f.left ≫ Φ.functor.map V.hom =
-      Φ.functor.map U.hom := sorry
+      Φ.functor.map U.hom := by
+  rw [← Φ.functor.map_comp, MorphismProperty.Over.w f]
+  rfl
 
 /-- The image of a source-denominator refinement under a localizer morphism. -/
 def map (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
@@ -117,13 +121,19 @@ def map (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
 /-- Mapping the identity source-denominator refinement gives the identity. -/
 theorem map_id (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     (U : MorphismProperty.Over W₁ ⊤ X) :
-    map Φ (𝟙 U) = 𝟙 (obj Φ U) := sorry
+    map Φ (𝟙 U) = 𝟙 (obj Φ U) := by
+  apply MorphismProperty.Over.Hom.ext
+  change Φ.functor.map (𝟙 U.left) = 𝟙 _
+  exact Φ.functor.map_id _
 
 /-- Mapping a composite of source-denominator refinements preserves composition. -/
 theorem map_comp (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     {U V Z : MorphismProperty.Over W₁ ⊤ X}
     (f : U ⟶ V) (g : V ⟶ Z) :
-    map Φ (f ≫ g) = map Φ f ≫ map Φ g := sorry
+    map Φ (f ≫ g) = map Φ f ≫ map Φ g := by
+  apply MorphismProperty.Over.Hom.ext
+  change Φ.functor.map (f.left ≫ g.left) = _
+  exact Φ.functor.map_comp _ _
 
 end sourceDenominators
 
@@ -143,19 +153,19 @@ namespace sourceDenominators
 @[simp]
 theorem obj_left (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     (U : MorphismProperty.Over W₁ ⊤ X) :
-    ((Φ.sourceDenominators X).obj U).left = Φ.functor.obj U.left := sorry
+    ((Φ.sourceDenominators X).obj U).left = Φ.functor.obj U.left := rfl
 
 /-- The structural map of a mapped source denominator is the mapped structural map. -/
 @[simp]
 theorem obj_hom (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     (U : MorphismProperty.Over W₁ ⊤ X) :
-    ((Φ.sourceDenominators X).obj U).hom = Φ.functor.map U.hom := sorry
+    ((Φ.sourceDenominators X).obj U).hom = Φ.functor.map U.hom := rfl
 
 /-- A mapped source-denominator refinement has the expected source component. -/
 @[simp]
 theorem map_left (Φ : LocalizerMorphism W₁ W₂) {X : C₁}
     {U V : MorphismProperty.Over W₁ ⊤ X} (f : U ⟶ V) :
-    ((Φ.sourceDenominators X).map f).left = Φ.functor.map f.left := sorry
+    ((Φ.sourceDenominators X).map f).left = Φ.functor.map f.left := rfl
 
 end sourceDenominators
 

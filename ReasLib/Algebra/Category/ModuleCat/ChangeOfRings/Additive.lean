@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -52,6 +46,13 @@ namespace ModuleCat.CoextendScalars
 /-- Coextension of scalars along a ring homomorphism is additive. -/
 noncomputable instance additive
     {R : Type u} {S : Type v} [Ring R] [Ring S] (f : R →+* S) :
-    (ModuleCat.coextendScalars.{u, v, w} f).Additive := sorry
+    (ModuleCat.coextendScalars.{u, v, w} f).Additive where
+  map_add {X Y} g h := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    apply LinearMap.ext
+    intro s
+    rfl
 
 end ModuleCat.CoextendScalars

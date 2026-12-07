@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Homology.Conservative
@@ -24,7 +18,7 @@ only needs the existence of compatible derived-limit data. Neither public
 surface expands a chosen product presentation.
 -/
 
-open CategoryTheory CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits Opposite
 
 universe w v u
 
@@ -48,13 +42,66 @@ def Comparison.Exists (K : DerivedCategory 𝒜) {L : DerivedCategory 𝒜}
 
 namespace Comparison.Exists
 
+/-- A product of the standard lower-truncation stages supplies a compatible
+comparison, with every projection equal to the canonical truncation map after
+composition. The comparison and its presentation remain existential. -/
+@[stacks 0H72]
+theorem exists_specified (K : DerivedCategory 𝒜) [HasProduct (tower K).family] :
+    ∃ (L : DerivedCategory 𝒜) (c : K ⟶ L) (C : Comparison K c),
+      ∀ n : ℕ, c ≫ C.presentation.stageProjection n =
+        (DerivedCategory.TStructure.t.truncGEπ (index n)).app K := by
+  obtain ⟨L, c, C, hC⟩ := HomotopyLimit.Comparison.exists_of_hasProduct (cone K)
+  exact ⟨L, c, C, hC⟩
+
+/-- The standard lower-truncation tower has a compatible comparison whenever
+its product exists. No source comparison is assumed or selected. -/
+@[stacks 0H72]
+theorem exists_comparison (K : DerivedCategory 𝒜) [HasProduct (tower K).family] :
+    ∃ (L : DerivedCategory 𝒜) (c : K ⟶ L), Comparison.Exists K c := by
+  obtain ⟨L, c, C, _⟩ := exists_specified K
+  exact ⟨L, c, ⟨C⟩⟩
+
+/- A compatible comparison whose target map is an isomorphism can be transported
+to the identity on its source.  The result is kept proposition-valued: the
+presentation is eliminated only inside this proof, while the displayed stage
+equations remain available to callers through the existential witness. -/
+@[stacks 0H72]
+theorem identity_of_isIso {K L : DerivedCategory 𝒜} {c : K ⟶ L}
+    (hc : Comparison.Exists K c) [IsIso c] :
+    ∃ C : Comparison K (𝟙 K),
+      ∀ n : ℕ, C.presentation.stageProjection n = (cone K).π.app (op n) := by
+  obtain ⟨C⟩ := hc
+  let e : L ≅ K := (asIso c).symm
+  let P : HomotopyLimit.Presentation (tower K) K :=
+    C.presentation.ofObjectIso e
+  refine ⟨HomotopyLimit.Comparison.ofPresentation P ?_, ?_⟩
+  · intro n
+    change 𝟙 K ≫ P.stageProjection n = (cone K).π.app (op n)
+    rw [Category.id_comp, HomotopyLimit.Presentation.ofObjectIso_stageProjection]
+    simpa [e, cone] using C.comp_stageProjection n
+  · intro n
+    change P.stageProjection n = (cone K).π.app (op n)
+    rw [HomotopyLimit.Presentation.ofObjectIso_stageProjection]
+    simpa [e, cone] using C.comp_stageProjection n
+
+/- The bare existence interface is the projection-specified construction above
+with its equations forgotten. -/
+@[stacks 0H72]
+theorem identity {K L : DerivedCategory 𝒜} {c : K ⟶ L}
+    (hc : Comparison.Exists K c) [IsIso c] :
+    Comparison.Exists K (𝟙 K) := by
+  obtain ⟨C, _⟩ := identity_of_isIso hc
+  exact ⟨C⟩
+
 /-- A compatible lower-truncation comparison ensures that its target is a
 homotopy limit of the canonical lower derived-truncation tower. The concrete
 presentation remains owned by `Comparison`. -/
 @[stacks 0H72]
 theorem isOf {K L : DerivedCategory 𝒜} {c : K ⟶ L}
     (hc : Comparison.Exists K c) :
-    HomotopyLimit.IsOf (tower K) L := sorry
+    HomotopyLimit.IsOf (tower K) L := by
+  obtain ⟨C⟩ := hc
+  exact C.isOf
 
 /-- Stacks 0H72: two compatible maps from the same derived object to derived
 limits of its lower derived-truncation tower are simultaneously isomorphisms. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Pushforward.Abelian
@@ -23,8 +17,8 @@ namespace AlgebraicGeometry.Scheme.Crystalline.DerivedPushforward
 
 variable {p : ℕ} [Fact (Nat.Prime p)]
 variable (B : Base.{u} p)
-variable (Ω : CrystallineDifferentials p B.scheme B.ideal B.dividedPowers B.compatible
-  B.quasiCoherent B.toSpec B.source B.sourceToClosed B.prime_nilpotent)
+variable (Ω : CrystallineDifferentials B.scheme B.ideal B.dividedPowers B.compatible
+      B.source B.sourceToClosed)
 
 /-- A positive differential-form tensor of a locally quasi-coherent crystalline
 module sheaf with epimorphic closed-immersion comparisons has zero derived direct image. -/

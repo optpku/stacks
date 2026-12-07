@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -32,6 +26,7 @@ variable (F' : C' ⥤ FintypeCat.{w}) [FiberFunctor F']
 #check (CategoryTheory.PreGaloisCategory.inducedMonoidHom F F' :
   ∀ (H : C ⥤ C'), (H ⋙ F' ≅ F) → Aut F' →* Aut F)
 
+@[stacks 0BN5]
 #check (CategoryTheory.PreGaloisCategory.inducedContinuousHomCore F F' :
   ∀ (H : C ⥤ C'), (H ⋙ F' ≅ F) → ContinuousMonoidHom (Aut F') (Aut F))
 
@@ -40,16 +35,19 @@ variable (F' : C' ⥤ FintypeCat.{w}) [FiberFunctor F']
     inducedContinuousHomCore F F' H t g =
       t.conjAut (((whiskeringLeft C C' FintypeCat).obj H).mapAut F' g))
 
+@[stacks 0BN5]
 #check (CategoryTheory.PreGaloisCategory.inducedContinuousHomCore_catCommSq F F' :
   ∀ (H : C ⥤ C') (t : H ⋙ F' ≅ F),
     CatCommSq H (functorToContAction F) (functorToContAction F')
       (ContAction.res FintypeCat (inducedContinuousHomCore F F' H t)))
 
+@[stacks 0BN5]
 #check (CategoryTheory.PreGaloisCategory.inducedContinuousHomCore_conj F F' :
   ∀ (H : C ⥤ C') (t t' : H ⋙ F' ≅ F), ∃ g : Aut F, ∀ σ : Aut F',
     inducedContinuousHomCore F F' H t' σ =
       g * inducedContinuousHomCore F F' H t σ * g⁻¹)
 
+@[stacks 0BN5]
 #check (CategoryTheory.PreGaloisCategory.functorOfContinuousHomCore F F' :
   ContinuousMonoidHom (Aut F') (Aut F) → C ⥤ C')
 
@@ -69,14 +67,17 @@ variable (F' : C' ⥤ FintypeCat.{w}) [FiberFunctor F']
 #check (CategoryTheory.PreGaloisCategory.inv_comp_fiberIso_functorToContAction F' :
   (functorToContAction F').inv ⋙ F' ≅ forgetContAction (Aut F'))
 
+@[stacks 0BN5]
 #check (CategoryTheory.PreGaloisCategory.fiberIsoOfContinuousHom F F' :
   ∀ h : ContinuousMonoidHom (Aut F') (Aut F),
     functorOfContinuousHomCore F F' h ⋙ F' ≅ F)
 
+@[stacks 0BN5]
 #check (CategoryTheory.PreGaloisCategory.functorOfContinuousHom_exact F F' :
   ∀ h : ContinuousMonoidHom (Aut F') (Aut F),
     exactFunctor C C' (functorOfContinuousHomCore F F' h))
 
+@[stacks 0BN5]
 #check (CategoryTheory.PreGaloisCategory.functorOfContinuousHom_induced F F' :
   ∀ h : ContinuousMonoidHom (Aut F') (Aut F),
     inducedContinuousHomCore F F' (functorOfContinuousHomCore F F' h)

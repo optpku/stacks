@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -36,7 +30,7 @@ variable [(Comp.inKFunctor : Comp R A ⥤ K R A).CommShift ℤ]
 the admissible-cone triangle of its connecting morphism. The third component is represented by
 an explicit homotopy equivalence in `Comp R A`. -/
 @[stacks 09QS]
-theorem exists_rotateRotateIso
+theorem exists_rotateRotateIso [ShiftCompatibility R A] [B.IsCanonical]
     {S : ShortComplex (Comp R A)} (σ : S.GradedSplitting)
     (C : B.AdmissibleCone (B.boundary σ)) :
     ∃ (e : HomotopyEquiv (S.X₂⟦(1 : ℤ)⟧) C.obj)
@@ -52,7 +46,7 @@ theorem exists_rotateRotateIso
 its first map by a triangle isomorphism represented on the third object by a homotopy
 equivalence. -/
 @[stacks 09QU]
-theorem exists_triangleIso_toShortComplex
+theorem exists_triangleIso_toShortComplex [ShiftCompatibility R A] [B.IsCanonical]
     (S : ShortComplex (Comp R A)) (σ : S.GradedSplitting) (C : B.AdmissibleCone S.f) :
     ∃ (e : HomotopyEquiv C.obj S.X₃)
       (φ : C.triangleInK ≅ B.associatedTriangleInK σ),
@@ -63,7 +57,7 @@ theorem exists_triangleIso_toShortComplex
 retract compares its graded-split short complex to the admissible cone of the original map by a
 triangle isomorphism. -/
 @[stacks 09QU]
-theorem exists_triangleIso_fromFactorization
+theorem exists_triangleIso_fromFactorization [ShiftCompatibility R A] [B.IsCanonical]
     (S : ShortComplex (Comp R A)) (σ : S.GradedSplitting)
     {y : Comp R A} {f : S.X₁ ⟶ y} (r : HomotopyRetract S.X₂ y)
     (hfactor : S.f ≫ r.projection = f) (C : B.AdmissibleCone f) :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -16,8 +10,9 @@ public import ReasLib.AlgebraicGeometry.GroupoidsOver.VersalAt
 The cartesian restriction of an object of `CohStack f` along a morphism of test
 schemes, the induced morphism `hat` of predeformation categories at a residue
 field, and the resulting versality predicate. Hom-types of `Obj f`
-live in `Type (u + 1)`, so this cannot be an instance of
-`AlgebraicGeometry.GroupoidsOver.IsVersalAt`.
+live in `Type (u + 1)`. The explicit pullback representative below bridges
+this predicate to `AlgebraicGeometry.GroupoidsOver.IsVersalAt` without changing
+either owner definition.
 -/
 
 @[expose] public section
@@ -49,30 +44,32 @@ def restrictAlongArrow (x : Obj f) {T : Over S} (h : T ⟶ (p f).obj x) :
     restrictAlongTest f x h ⟶ x.σ :=
   CostructuredArrow.homMk' x.σ h
 
+/-- The pullback module retains the three defining properties of a coherent object. -/
+theorem restrictAlong_properties (x : Obj f) {T : Over S} (h : T ⟶ (p f).obj x) :
+    let σ := restrictAlongTest f x h
+    let M := (Modules.pullback (fiberMap f (restrictAlongArrow f x h))).obj x.module
+    M.IsFinitePresentation ∧ Modules.flatOver M (fiberToBase f σ) ∧
+      Modules.HasProperSupportOver (fiberToBase f σ) M := by
+  sorry
+
 /-- The cartesian lift of an object of `CohStack f` along a morphism of test schemes. -/
 def restrictAlong (x : Obj f) {T : Over S} (h : T ⟶ (p f).obj x) : Obj f :=
-  let σ := restrictAlongTest f x h
-  let pulledModule := (Modules.pullback (fiberMap f (restrictAlongArrow f x h))).obj x.module
-  let laws : pulledModule.IsFinitePresentation ∧
-      Modules.flatOver pulledModule (fiberToBase f σ) ∧
-      Modules.HasProperSupportOver (fiberToBase f σ) pulledModule := sorry
-  { σ := σ
-    module := pulledModule
-    isFinitePresentation := laws.1
-    isFlat := laws.2.1
-    hasProperSupport := laws.2.2 }
+  { σ := restrictAlongTest f x h
+    module := (Modules.pullback (fiberMap f (restrictAlongArrow f x h))).obj x.module
+    isFinitePresentation := (restrictAlong_properties f x h).1
+    isFlat := (restrictAlong_properties f x h).2.1
+    hasProperSupport := (restrictAlong_properties f x h).2.2 }
 
 /-- The test scheme of `restrictAlong x h` is the source of `h`. -/
 theorem restrictAlong_p (x : Obj f) {T : Over S} (h : T ⟶ (p f).obj x) :
-    (p f).obj (restrictAlong f x h) = T :=
-  sorry
+    (p f).obj (restrictAlong f x h) = T := rfl
 
 /-- The module of `restrictAlong x h` is the pullback of `x.module` along the fibre map of `h`. -/
 theorem restrictAlong_spec (x : Obj f) {T : Over S} (h : T ⟶ (p f).obj x) :
     (restrictAlong f x h).σ = restrictAlongTest f x h ∧
       (restrictAlong f x h).module =
         (Modules.pullback (fiberMap f (restrictAlongArrow f x h))).obj x.module :=
-  sorry
+  ⟨rfl, rfl⟩
 
 /-- Functoriality of `restrictAlongTest` along a composite morphism of test schemes. -/
 private theorem restrictAlongTest_map_comp (x : Obj f) {T T' : Over S} (h : T' ⟶ (p f).obj x)
@@ -128,6 +125,80 @@ def restrictAlong_congr (x : Obj f) {T : Over S} {h₁ h₂ : T ⟶ (p f).obj x}
     (e : h₁ = h₂) : restrictAlong f x h₁ ⟶ restrictAlong f x h₂ :=
   eqToHom (congrArg (restrictAlong f x) e)
 
+/-- The arrow part of the explicit Yoneda representative: transport the source
+along the slice triangle, then use the pullback-composition isomorphism. -/
+def groupoidRestrictAlongMap (x : Obj f) {a b : Over ((p f).obj x)} (k : a ⟶ b) :
+    restrictAlong f x a.hom ⟶ restrictAlong f x b.hom :=
+  restrictAlong_congr f x k.w.symm ≫ restrictAlong_hom f x b.hom k.left
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The explicitly constructed arrow lies over the underlying slice arrow. -/
+theorem groupoidRestrictAlongMap_p (x : Obj f) {a b : Over ((p f).obj x)} (k : a ⟶ b) :
+    (p f).map (groupoidRestrictAlongMap f x k) = k.left := by
+  have hcongr {T : Over S} {h₁ h₂ : T ⟶ (p f).obj x} (e : h₁ = h₂) :
+      (p f).map (restrictAlong_congr f x e) = 𝟙 T := by
+    cases e
+    rfl
+  rw [groupoidRestrictAlongMap, Functor.map_comp, hcongr]
+  change 𝟙 a.left ≫ (restrictAlong_hom_base f x b.hom k.left).left = k.left
+  rw [Category.id_comp]
+  simp [restrictAlong_hom_base]
+
+/-- Functor laws of the explicit pullback representative. These are
+properties of the specified maps, and do not select any object or isomorphism. -/
+theorem groupoidRestrictAlong_properties (x : Obj f) :
+    (∀ a : Over ((p f).obj x), groupoidRestrictAlongMap f x (𝟙 a) =
+      𝟙 (restrictAlong f x a.hom)) ∧
+    (∀ {a b c : Over ((p f).obj x)} (k : a ⟶ b) (l : b ⟶ c),
+      groupoidRestrictAlongMap f x (k ≫ l) =
+        groupoidRestrictAlongMap f x k ≫ groupoidRestrictAlongMap f x l) := by
+  sorry
+
+/-- The explicit Yoneda representative on total categories. Its objects are
+actual module pullbacks, and its arrows use `Modules.pullbackCompIso`. -/
+def groupoidRestrictAlongFunctor (x : Obj f) : Over ((p f).obj x) ⥤ Obj f where
+  obj a := restrictAlong f x a.hom
+  map k := groupoidRestrictAlongMap f x k
+  map_id := (groupoidRestrictAlong_properties f x).1
+  map_comp := (groupoidRestrictAlong_properties f x).2
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The explicit representative strictly preserves the test scheme. -/
+theorem groupoidRestrictAlongFunctor_p (x : Obj f) :
+    groupoidRestrictAlongFunctor f x ⋙ p f = Over.forget ((p f).obj x) := by
+  refine CategoryTheory.Functor.ext
+    (F := groupoidRestrictAlongFunctor f x ⋙ p f)
+    (G := Over.forget ((p f).obj x)) (fun _ => rfl) ?_
+  intro a b k
+  change (p f).map (groupoidRestrictAlongMap f x k) = 𝟙 a.left ≫ k.left ≫ 𝟙 b.left
+  simpa only [Category.id_comp, Category.comp_id] using groupoidRestrictAlongMap_p f x k
+
+/-- A Yoneda representative with independent slice and coherent-object Hom
+universes. No cartesian lift is selected from the groupoid-fibration instance. -/
+def groupoidRestrictAlong (x : Obj f) :
+    (GroupoidsOver.slice ((p f).obj x)).toBasedCategory ⥤ᵇ
+      (toGroupoids f).toBasedCategory where
+  toFunctor := groupoidRestrictAlongFunctor f x
+  w := groupoidRestrictAlongFunctor_p f x
+
+/-- The object formula for the explicit representative. -/
+theorem groupoidRestrictAlong_obj (x : Obj f) (a : Over ((p f).obj x)) :
+    (groupoidRestrictAlong f x).obj a = restrictAlong f x a.hom := rfl
+
+/-- The arrow formula for the explicit representative. -/
+theorem groupoidRestrictAlong_map (x : Obj f) {a b : Over ((p f).obj x)} (k : a ⟶ b) :
+    (groupoidRestrictAlong f x).map k =
+      restrictAlong_congr f x k.w.symm ≫ restrictAlong_hom f x b.hom k.left := rfl
+
+/-- On objects the representative projects to the domain of the slice arrow. -/
+theorem groupoidRestrictAlong_obj_p (x : Obj f) (a : Over ((p f).obj x)) :
+    (p f).obj ((groupoidRestrictAlong f x).obj a) = a.left := rfl
+
+/-- On arrows the representative projects to the underlying slice arrow. -/
+theorem groupoidRestrictAlong_map_p (x : Obj f) {a b : Over ((p f).obj x)} (k : a ⟶ b) :
+    (p f).map ((groupoidRestrictAlong f x).map k) = k.left :=
+  groupoidRestrictAlongMap_p f x k
+
 variable {U : Scheme.{u}} (hU : U ⟶ S)
 
 /-- The morphism `Spec(κ(u0)) ⟶ U` over `S`, as an arrow into the test scheme of `x`. -/
@@ -146,8 +217,7 @@ def residueObj (x : Obj f) (hx : (p f).obj x = Over.mk hU) (u0 : U) :
 /-- `residueObj` is the cartesian restriction of `x` along `fromResidueField u0`. -/
 theorem residueObj_spec (x : Obj f) (hx : (p f).obj x = Over.mk hU) (u0 : U) :
     Fiber.fiberInclusion.obj (residueObj f hU x hx u0) =
-      restrictAlong f x (residueToObj f hU x hx u0) :=
-  sorry
+      restrictAlong f x (residueToObj f hU x hx u0) := rfl
 
 /-- The arrow `Spec(A) ⟶ U` over `S` carried by a slice predeformation object, as an
 arrow into the test scheme of `x`. -/
@@ -298,7 +368,7 @@ theorem hat_obj [AlgebraicGeometry.IsLocallyNoetherian S] [AlgebraicGeometry.Loc
     ((hat f hU x hx u0 openImmersion h_factor).obj ξ).base = ξ.base ∧
       Fiber.fiberInclusion.obj ((hat f hU x hx u0 openImmersion h_factor).obj ξ).target =
         restrictAlong f x (specToObj f hU x hx u0 openImmersion h_factor ξ) :=
-  sorry
+  ⟨rfl, rfl⟩
 
 /-- `hat` is the based functor of cartesian restrictions of `x` along Artinian test
 schemes over `U` at `κ(u0)`. -/
@@ -316,8 +386,7 @@ theorem hat_spec [AlgebraicGeometry.IsLocallyNoetherian S] [AlgebraicGeometry.Lo
           (residueObj f hU x hx u0) =
       AlgebraicGeometry.GroupoidsOver.Predeformation.forget openImmersion
         (fromResidueField u0 ≫ hU) h_factor (GroupoidsOver.slice (Over.mk hU))
-        (residueSliceObject hU u0) :=
-  sorry
+        (residueSliceObject hU u0) := rfl
 
 /-- An object `x` of `CohStack f` over `U` is versal at a finite type point `u0` of
 `U` when the morphism `hat x` of predeformation categories at
@@ -336,7 +405,7 @@ def IsVersalAt [AlgebraicGeometry.IsLocallyNoetherian S] [AlgebraicGeometry.Loca
 
 /-- Versality at `u0` is smoothness of the canonical residue-field `hat` on every
 affine-open factorization of `Spec(κ(u0)) ⟶ S`. -/
-theorem isVersalAt_iff [AlgebraicGeometry.IsLocallyNoetherian S] [AlgebraicGeometry.LocallyOfFiniteType hU] (x : Obj f)
+theorem isVersalAt_iff_isSmooth [AlgebraicGeometry.IsLocallyNoetherian S] [AlgebraicGeometry.LocallyOfFiniteType hU] (x : Obj f)
     (hx : (p f).obj x = Over.mk hU) (u0 : U) [IsFiniteTypePoint u0] :
     IsVersalAt f hU x hx u0 ↔
       ∀ {Λ : Type u} [CommRing Λ] [IsNoetherianRing Λ]
@@ -347,7 +416,47 @@ theorem isVersalAt_iff [AlgebraicGeometry.IsLocallyNoetherian S] [AlgebraicGeome
           Spec.map (CommRingCat.ofHom (algebraMap Λ (residueFieldType u0))) ≫
               openImmersion =
             fromResidueField u0 ≫ hU),
-        BasedFunctor.IsSmooth (hat f hU x hx u0 openImmersion h_factor) :=
+        BasedFunctor.IsSmooth (hat f hU x hx u0 openImmersion h_factor) := by
+  constructor
+  · intro h
+    exact h
+  · intro h
+    exact h
+
+/-- Smoothness is independent of the explicit module-pullback representative
+and the groupoid owner's selected Yoneda representative, including the resulting
+isomorphism of residue objects and the two presentations of predeformations. -/
+theorem hat_isSmooth_iff [AlgebraicGeometry.IsLocallyNoetherian S]
+    [AlgebraicGeometry.LocallyOfFiniteType hU] (x : Obj f)
+    (hx : (p f).obj x = Over.mk hU) (u0 : U) [IsFiniteTypePoint u0]
+    {Λ : Type u} [CommRing Λ] [IsNoetherianRing Λ]
+    [Algebra Λ (residueFieldType u0)] [Module.Finite Λ (residueFieldType u0)]
+    (openImmersion : Spec (CommRingCat.of Λ) ⟶ S)
+    [AlgebraicGeometry.IsOpenImmersion openImmersion]
+    (h_factor :
+      Spec.map (CommRingCat.ofHom (algebraMap Λ (residueFieldType u0))) ≫
+          openImmersion = fromResidueField u0 ≫ hU) :
+    BasedFunctor.IsSmooth (hat f hU x hx u0 openImmersion h_factor) ↔
+      BasedFunctor.IsSmooth (GroupoidsOver.hat (X := toGroupoids f)
+        hU x hx u0 openImmersion h_factor) := by
   sorry
+
+/-- The coherent-sheaf versality predicate agrees with the groupoid owner's
+versal-at predicate. Both original definitions are retained. -/
+theorem isVersalAt_iff [AlgebraicGeometry.IsLocallyNoetherian S]
+    [AlgebraicGeometry.LocallyOfFiniteType hU] (x : Obj f)
+    (hx : (p f).obj x = Over.mk hU) (u0 : U) :
+    IsVersalAt f hU x hx u0 ↔
+      GroupoidsOver.IsVersalAt (X := toGroupoids f) hU x hx u0 := by
+  constructor
+  · intro h
+    constructor
+    intro _ Λ _ _ _ _ openImmersion _ h_factor
+    exact (hat_isSmooth_iff f hU x hx u0 openImmersion h_factor).mp
+      (h openImmersion h_factor)
+  · intro h
+    intro _ Λ _ _ _ _ openImmersion _ h_factor
+    exact (hat_isSmooth_iff f hU x hx u0 openImmersion h_factor).mpr
+      (h.isSmooth openImmersion h_factor)
 
 end AlgebraicGeometry.AlgebraicSpace.CohStack

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.Cech.Nerve.Coefficients
@@ -54,6 +48,15 @@ noncomputable def productComponentIso (F : A ⥤ B)
       (Discrete.functor (fun i : X.unop.I ↦ P.obj (op (X.unop.obj i)))) ≪≫
     Limits.lim.mapIso (Discrete.natIso (fun _ ↦ Iso.refl _))
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The coefficient-product comparison is characterized by its actual projections. -/
+@[reassoc (attr := simp)]
+theorem productComponentIso_hom_π (F : A ⥤ B)
+    [∀ J : Type w, PreservesLimitsOfShape (Discrete J) F]
+    (P : Cᵒᵖ ⥤ A) (X : (Limits.FormalCoproduct.{w} C)ᵒᵖ) (i : X.unop.I) :
+    (productComponentIso F P X).hom ≫ Pi.π _ i = F.map (Pi.π _ i) := by
+  simp [productComponentIso, Category.assoc, Pi.π]
+
 variable (F : A ⥤ B) [F.Additive]
   [∀ J : Type w, PreservesLimitsOfShape (Discrete J) F]
 
@@ -76,6 +79,7 @@ noncomputable def cosimplicialComponentIso
       ((cosimplicialTarget F E).obj P).obj n :=
   productComponentIso F P (E.rightOp.obj n)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The simplexwise product comparisons commute with all cosimplicial structure maps. -/
 theorem cosimplicialComponentIso_naturality
     (E : SimplicialObject (Limits.FormalCoproduct.{w} C))
@@ -83,7 +87,19 @@ theorem cosimplicialComponentIso_naturality
     ((cosimplicialSource F E).obj P).map f ≫
         (cosimplicialComponentIso F E P n).hom =
       (cosimplicialComponentIso F E P m).hom ≫
-        ((cosimplicialTarget F E).obj P).map f := sorry
+        ((cosimplicialTarget F E).obj P).map f := by
+  apply Pi.hom_ext
+  intro i
+  change (F.map (((Limits.FormalCoproduct.evalOp C A).obj P).map
+      (E.rightOp.map f)) ≫ (productComponentIso F P (E.rightOp.obj n)).hom) ≫ _ =
+    ((productComponentIso F P (E.rightOp.obj m)).hom ≫
+      ((Limits.FormalCoproduct.evalOp C B).obj (P ⋙ F)).map (E.rightOp.map f)) ≫ _
+  dsimp only [pointwise, Functor.whiskeringRight, Functor.comp_obj]
+  rw [Category.assoc, productComponentIso_hom_π]
+  dsimp only [Limits.FormalCoproduct.evalOp]
+  simp only [Category.assoc, Pi.lift_π, Pi.map_π]
+  rw [← Category.assoc, productComponentIso_hom_π, ← F.map_comp]
+  simp
 
 /-- The coefficient-product comparison on the Cech cosimplicial object of one presheaf. -/
 noncomputable def cosimplicialAppIso
@@ -93,12 +109,27 @@ noncomputable def cosimplicialAppIso
   NatIso.ofComponents (cosimplicialComponentIso F E P)
     (cosimplicialComponentIso_naturality F E P)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The coefficient-product comparison is natural in the coefficient presheaf. -/
 theorem cosimplicialAppIso_naturality
     (E : SimplicialObject (Limits.FormalCoproduct.{w} C))
     {P Q : Cᵒᵖ ⥤ A} (f : P ⟶ Q) :
     (cosimplicialSource F E).map f ≫ (cosimplicialAppIso F E Q).hom =
-      (cosimplicialAppIso F E P).hom ≫ (cosimplicialTarget F E).map f := sorry
+      (cosimplicialAppIso F E P).hom ≫ (cosimplicialTarget F E).map f := by
+  ext n
+  apply Pi.hom_ext
+  intro i
+  change (F.map (((Limits.FormalCoproduct.evalOp C A).map f).app (E.rightOp.obj n)) ≫
+      (productComponentIso F Q (E.rightOp.obj n)).hom) ≫ _ =
+    ((productComponentIso F P (E.rightOp.obj n)).hom ≫
+      ((Limits.FormalCoproduct.evalOp C B).map (Functor.whiskerRight f F)).app
+        (E.rightOp.obj n)) ≫ _
+  dsimp only [pointwise, Functor.whiskeringRight, Functor.comp_obj]
+  rw [Category.assoc, productComponentIso_hom_π]
+  dsimp only [Limits.FormalCoproduct.evalOp]
+  simp only [Category.assoc, Pi.lift_π, Pi.map_π]
+  rw [← Category.assoc, productComponentIso_hom_π, ← F.map_comp]
+  simp
 
 /-- Applying a product-preserving additive functor to coefficient values commutes canonically
 with the Cech cosimplicial-object construction. -/
@@ -108,13 +139,30 @@ noncomputable def cosimplicialIso
   NatIso.ofComponents (cosimplicialAppIso F E)
     (cosimplicialAppIso_naturality F E)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- An additive functor commutes with passage from a cosimplicial object to its alternating
 coface complex. -/
 theorem map_alternatingCofaceMapComplex :
     AlgebraicTopology.alternatingCofaceMapComplex A ⋙
         F.mapHomologicalComplex (ComplexShape.up ℕ) =
       (CosimplicialObject.whiskering A B).obj F ⋙
-        AlgebraicTopology.alternatingCofaceMapComplex B := sorry
+        AlgebraicTopology.alternatingCofaceMapComplex B := by
+  apply CategoryTheory.Functor.ext
+  · intro X Y f
+    ext n
+    simp [AlgebraicTopology.alternatingCofaceMapComplex,
+      AlgebraicTopology.AlternatingCofaceMapComplex.map,
+      HomologicalComplex.eqToHom_f, eqToHom_refl]
+  · intro X
+    apply HomologicalComplex.ext
+    · rintro i j (rfl : i + 1 = j)
+      dsimp only [Functor.comp_obj]
+      simp [AlgebraicTopology.alternatingCofaceMapComplex,
+        AlgebraicTopology.AlternatingCofaceMapComplex.obj,
+        AlgebraicTopology.AlternatingCofaceMapComplex.objD,
+        CosimplicialObject.δ]
+    · rfl
 
 /-- The coefficient Cech complex after applying `F` degreewise. -/
 abbrev complexSource {I : Type w} (U : I → C) :

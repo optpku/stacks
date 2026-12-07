@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Over.FormallyLifting.EtaleSurjective
@@ -16,7 +10,8 @@ If `a : F ⟶ G` is a representable, surjective, and étale transformation of
 functors on `(Sch/S)_fppf`, then formal smoothness, étaleness, or unramifiedness
 of `b : G ⟶ H` passes to `a ≫ b`. Conversely, formal smoothness of `a ≫ b`
 yields an étale affine local lift against an affine first-order thickening, while
-formal unramifiedness or étaleness of `a ≫ b` implies the same property of `b`.
+formal unramifiedness descends when `G` is étale-separated, and formal étaleness
+descends when `G` is an étale sheaf and `H` is étale-separated.
 -/
 
 @[expose] public section
@@ -67,18 +62,23 @@ an affine first-order thickening lifts étale-locally on `T'` through an affine
             ∀ t : T.left, ∃ (U' : Over S) (π : U' ⟶ T') (z : G.obj (op U')),
               FormallySmooth.IsEtaleAffineLocalLift b i π x y z t)
 
-/- Lemma 76.13.6 (5): If `a ≫ b` is formally unramified and `a` is representable,
-surjective, and étale, then `b` is formally unramified. -/
+-- Printed Stacks (5),(6) are false: the doubled-section presheaf over ℚ is a counterexample.
+/- Corrected Lemma 76.13.6 (5): If `a ≫ b` is formally unramified and `a` is representable,
+surjective, and étale, and `G` is étale-separated, then `b` is formally unramified. -/
 @[stacks 04CY]
 #check (AlgebraicGeometry.Scheme.Over.FormallyUnramified.of_precomp :
     ∀ {S : Scheme.{u}} {F G H : (Over S)ᵒᵖ ⥤ Type u} (a : F ⟶ G) (b : G ⟶ H),
       (MorphismProperty.over (@Etale ⊓ @Surjective)).presheaf a →
-        FormallyUnramified (a ≫ b) → FormallyUnramified b)
+        Presieve.IsSeparated (Scheme.etaleTopology.over S) G →
+          FormallyUnramified (a ≫ b) → FormallyUnramified b)
 
-/- Lemma 76.13.6 (6): If `a ≫ b` is formally étale and `a` is representable,
-surjective, and étale, then `b` is formally étale. -/
+/- Corrected Lemma 76.13.6 (6): If `a ≫ b` is formally étale and `a` is representable,
+surjective, and étale, `G` is an étale sheaf, and `H` is étale-separated,
+then `b` is formally étale. -/
 @[stacks 04CY]
 #check (AlgebraicGeometry.Scheme.Over.FormallyEtale.of_precomp :
     ∀ {S : Scheme.{u}} {F G H : (Over S)ᵒᵖ ⥤ Type u} (a : F ⟶ G) (b : G ⟶ H),
       (MorphismProperty.over (@Etale ⊓ @Surjective)).presheaf a →
-        FormallyEtale (a ≫ b) → FormallyEtale b)
+        Presieve.IsSheaf (Scheme.etaleTopology.over S) G →
+          Presieve.IsSeparated (Scheme.etaleTopology.over S) H →
+            FormallyEtale (a ≫ b) → FormallyEtale b)

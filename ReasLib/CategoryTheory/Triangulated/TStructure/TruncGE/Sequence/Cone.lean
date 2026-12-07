@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Triangulated.TStructure.TruncGE.Sequence.Functoriality
+public import ReasLib.CategoryTheory.Pretriangulated.HomotopyLimit.Shift
+public import ReasLib.CategoryTheory.Pretriangulated.HomotopyLimit.Presentation.Transport.Tower
 
 @[expose] public section
 
@@ -153,6 +149,85 @@ def coneMap (t : TStructure C) {X Y : C} (f : X ⟶ Y)
 theorem coneMap_hom (t : TStructure C) {X Y : C} (f : X ⟶ Y)
     (p : ℕ → ℤ) (hp : Antitone p) :
     (coneMap t f p hp).hom = f := rfl
+
+/-- The specified cone over the tower with cutoffs `c - n`. -/
+def offsetCone (t : TStructure C) (X : C) (c : ℤ) : Cone (offsetTower t X c) :=
+  cone t X (offsetIndex c) (offsetIndex_antitone c)
+
+@[simp]
+theorem offsetCone_pt (t : TStructure C) (X : C) (c : ℤ) :
+    (offsetCone t X c).pt = X := rfl
+
+@[simp]
+theorem offsetCone_π_app (t : TStructure C) (X : C) (c : ℤ) (n : ℕ) :
+    (offsetCone t X c).π.app (op n) = (t.truncGEπ (c - (n : ℤ))).app X := rfl
+
+/-- Equality transport of towers carries the actual truncation projections. -/
+@[reassoc]
+theorem π_comp_congrIso_hom (t : TStructure C) (X : C) (p q : ℕ → ℤ)
+    (hp : Antitone p) (hq : Antitone q) (h : p = q) (i : ℕ) :
+    (cone t X p hp).π.app (op i) ≫ (congrIso t X p q hp hq h).hom.app (op i) =
+      (cone t X q hq).π.app (op i) := by
+  subst q
+  simp [congrIso]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- All cone legs, including the truncation projection itself, commute with
+the specified finite-tail reindexing. -/
+@[reassoc]
+theorem shift_π_comp_reindexIso_hom (t : TStructure C) (X : C) (p q : ℕ → ℤ)
+    (hp : Antitone p) (hq : Antitone q) (n : ℕ)
+    (h : ∀ i, p (n + i) = q i) (i : ℕ) :
+    ((cone t X p hp).shift n).π.app (op i) ≫
+        (reindexIso t X p q hp hq n h).hom.app (op i) =
+      (cone t X q hq).π.app (op i) := by
+  simp only [reindexIso, Iso.trans_hom, NatTrans.comp_app, shiftIso_hom_app,
+    Category.id_comp, Category.comp_id]
+  exact π_comp_congrIso_hom t X _ q
+    (fun _ _ hij ↦ hp (Nat.add_le_add_left hij n)) hq (funext h) i
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse reindexing likewise retains the specified cone legs. -/
+@[reassoc]
+theorem π_comp_reindexIso_inv (t : TStructure C) (X : C) (p q : ℕ → ℤ)
+    (hp : Antitone p) (hq : Antitone q) (n : ℕ)
+    (h : ∀ i, p (n + i) = q i) (i : ℕ) :
+    (cone t X q hq).π.app (op i) ≫
+        (reindexIso t X p q hp hq n h).inv.app (op i) =
+      ((cone t X p hp).shift n).π.app (op i) := by
+  rw [← shift_π_comp_reindexIso_hom t X p q hp hq n h i]
+  simp only [Category.assoc, Iso.hom_inv_id_app, Category.comp_id]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Transport a tail comparison to the tower with the equal cutoff function `q`.
+The isomorphism is the specified reindexing, and the product is explicit. -/
+def reindexComparison (t : TStructure C) (X : C) (p q : ℕ → ℤ)
+    (hp : Antitone p) (hq : Antitone q) (n : ℕ)
+    (h : ∀ i, p (n + i) = q i) {L : C} {c : X ⟶ L}
+    (A : HomotopyLimit.Comparison ((cone t X p hp).shift n) c)
+    (Q : LimitCone (Discrete.functor (ofAntitone t X q hq).family)) :
+    HomotopyLimit.Comparison (cone t X q hq) c :=
+  HomotopyLimit.Comparison.ofPresentation
+    (A.presentation.ofTowerIso (reindexIso t X p q hp hq n h) Q) (by
+      intro i
+      rw [HomotopyLimit.Presentation.ofTowerIso_stageProjection, ← Category.assoc,
+        A.comp_stageProjection]
+      exact shift_π_comp_reindexIso_hom t X p q hp hq n h i)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Transport in the reverse direction through that same specified reindexing. -/
+def ofReindexComparison (t : TStructure C) (X : C) (p q : ℕ → ℤ)
+    (hp : Antitone p) (hq : Antitone q) (n : ℕ)
+    (h : ∀ i, p (n + i) = q i) {L : C} {c : X ⟶ L}
+    (A : HomotopyLimit.Comparison (cone t X q hq) c)
+    (Q : LimitCone (Discrete.functor ((ofAntitone t X p hp).shift n).family)) :
+    HomotopyLimit.Comparison ((cone t X p hp).shift n) c :=
+  HomotopyLimit.Comparison.ofPresentation
+    (A.presentation.ofTowerIso (reindexIso t X p q hp hq n h).symm Q) (by
+      intro i
+      rw [HomotopyLimit.Presentation.ofTowerIso_stageProjection, ← Category.assoc,
+        A.comp_stageProjection]
+      exact π_comp_reindexIso_inv t X p q hp hq n h i)
 
 end
 

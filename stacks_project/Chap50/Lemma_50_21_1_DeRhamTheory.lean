@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.ChernClass.Domain.Qcqs
 public import stacks_project.Chap45.Proposition_45_12_1
 public import stacks_project.Chap50.Lemma_50_3_4
 public import stacks_project.Chap50.Lemma_50_4_1_CupProduct
@@ -23,40 +18,6 @@ noncomputable section
 universe u moduleUniverse
 
 namespace AlgebraicGeometry.Scheme
-
-/-- A scheme is qcqs when its underlying space is quasi-compact and quasi-separated. -/
-class IsQcqs (X : Scheme.{u}) : Prop extends CompactSpace X, QuasiSeparatedSpace X
-
-/-- The full subcategory of quasi-compact and quasi-separated schemes. -/
-def Qcqs : Type (u + 1) :=
-  ObjectProperty.FullSubcategory (fun X : Scheme.{u} ↦ IsQcqs X)
-
-namespace Qcqs
-
-/-- The category structure inherited by the full subcategory of qcqs schemes. -/
-instance category : Category.{u} Qcqs.{u} :=
-  inferInstanceAs
-    (Category.{u} (ObjectProperty.FullSubcategory (fun X : Scheme.{u} ↦ IsQcqs X)))
-
-/-- Regard a scheme with its canonical qcqs properties as an object of `Scheme.Qcqs`. -/
-def of (X : Scheme.{u}) [CompactSpace X] [QuasiSeparatedSpace X] : Qcqs.{u} :=
-  ⟨X, IsQcqs.mk⟩
-
-/-- The scheme underlying `Qcqs.of X` is `X`. -/
-theorem of_obj (X : Scheme.{u}) [CompactSpace X] [QuasiSeparatedSpace X] :
-    (of X).obj = X := sorry
-
-/-- Every object of `Scheme.Qcqs` carries its defining qcqs property. -/
-instance (X : Qcqs.{u}) : IsQcqs X.obj := X.property
-
-/-- The inclusion of qcqs schemes into all schemes. -/
-def toScheme : Qcqs.{u} ⥤ Scheme.{u} :=
-  ObjectProperty.ι (fun X : Scheme.{u} ↦ IsQcqs X)
-
-/-- The qcqs inclusion sends an object to its underlying scheme. -/
-theorem toScheme_obj (X : Qcqs.{u}) : toScheme.obj X = X.obj := sorry
-
-end Qcqs
 
 namespace DeRham
 
@@ -114,8 +75,10 @@ structure ChernTheory.{v} where
   Agrade : ∀ X, ℕ → Submodule ℤ (A.obj (Opposite.op X))
   /-- The graded-algebra structure on each value of the cohomology theory. -/
   gradedAlgebra : ∀ X, GradedAlgebra (Agrade X)
+  /-- The geometric closure data carried by the realization. -/
+  domain : ChernClass.Domain Qcqs.toScheme
   /-- The five axioms which construct total Chern classes. -/
-  toTheory : @ChernClass.CohomologyTheory Qcqs _ Qcqs.toScheme A Agrade gradedAlgebra
+  toTheory : @ChernClass.CohomologyTheory Qcqs _ Qcqs.toScheme domain A Agrade gradedAlgebra
   /-- Identification of the degree-`i` piece with `H_dR^(2i)(X/ℤ)`. -/
   componentEquiv : ∀ X i, Agrade X i ≃+ evenCohomology X.obj i
   /-- The concrete Chapter 50 constant-one class in degree-zero absolute de Rham cohomology. -/
@@ -204,21 +167,11 @@ structure ChernTheory.{v} where
     deRhamPullback f i (componentEquiv X i a) =
       componentEquiv X' i
         ⟨A.map f.op a, toTheory.pullback_mem f i a⟩
-  /-- The Chapter 50 de Rham first-Chern and cup-product context on each absolute scheme. -/
-  chernClass : ∀ (X : Qcqs.{v}), ChernClassContext (absoluteBase X.obj)
-  /-- The Chapter 50 pullback comparison for the absolute de Rham contexts. -/
-  chernPullback : ∀ {X' X : Qcqs.{v}} (f : X' ⟶ X),
-    ChernClassContext.Pullback (absoluteCommSq (Qcqs.toScheme.map f))
-      (chernClass X) (chernClass X')
-  /-- The all-degree pullback specializes in degree one to the Chapter 50 pullback map. -/
-  pullback_degree_one : ∀ {X' X : Qcqs.{v}} (f : X' ⟶ X)
-      (a : evenCohomology X.obj 1),
-    deRhamPullback f 1 a = (chernPullback f).deRhamPullback a
   /-- The abstract and Chapter 50 de Rham first Chern classes agree degreewise. -/
   firstChernClass_component : ∀ (X : Qcqs.{v})
       (L : (Qcqs.toScheme.obj X).PicardGroup),
     componentEquiv X 1 (toTheory.firstChernClass X L) =
-      (chernClass X).deRhamFirstChern L
+      firstChernClassOfPicard (absoluteBase X.obj) L
   /-- The series `1 + c₁(L) T` has homogeneous coefficients. -/
   lineBundleCoeff_mem : ∀ (X : Qcqs.{v})
       (L : (Qcqs.toScheme.obj X).PicardGroup) i,
@@ -267,7 +220,7 @@ theorem pullback_spec (D : ChernTheory.{u}) {X' X : Qcqs.{u}} (f : X' ⟶ X)
     D.deRhamPullback f i (D.componentEquiv X i a) =
       D.componentEquiv X' i
         ⟨D.A.map f.op a,
-          @ChernClass.CohomologyTheory.pullback_mem _ _ Qcqs.toScheme D.A D.Agrade
+          @ChernClass.CohomologyTheory.pullback_mem _ _ Qcqs.toScheme D.domain D.A D.Agrade
             D.gradedAlgebra D.toTheory X' X f i a⟩ := sorry
 
 /-- The all-degree pullback is the map induced by the canonical de Rham-complex comparison. -/
@@ -307,22 +260,23 @@ theorem deRhamPullback_eq_of_theories (D D' : ChernTheory.{u})
 theorem firstChernClass_spec (D : ChernTheory.{u}) (X : Qcqs.{u})
     (L : X.obj.PicardGroup) :
     D.componentEquiv X 1
-        (@ChernClass.CohomologyTheory.firstChernClass _ _ Qcqs.toScheme D.A D.Agrade
+        (@ChernClass.CohomologyTheory.firstChernClass _ _ Qcqs.toScheme D.domain D.A D.Agrade
           D.gradedAlgebra D.toTheory X L) =
-      (D.chernClass X).deRhamFirstChern L := sorry
+      firstChernClassOfPicard (absoluteBase X.obj) L :=
+  D.firstChernClass_component X L
 
 /-- The graded first Chern class carried by an absolute de Rham Chern theory. -/
 def gradedFirstChernClass (D : ChernTheory.{u}) :
     ∀ X, (Qcqs.toScheme.obj X).PicardGroup →+ D.Agrade X 1 :=
-  @ChernClass.CohomologyTheory.firstChernClass _ _ Qcqs.toScheme D.A D.Agrade
+  @ChernClass.CohomologyTheory.firstChernClass _ _ Qcqs.toScheme D.domain D.A D.Agrade
     D.gradedAlgebra D.toTheory
 
 /-- `gradedFirstChernClass` is the first Chern class stored in the underlying theory. -/
 theorem gradedFirstChernClass_apply (D : ChernTheory.{u}) (X : Qcqs.{u})
     (L : (Qcqs.toScheme.obj X).PicardGroup) :
     D.gradedFirstChernClass X L =
-      @ChernClass.CohomologyTheory.firstChernClass _ _ Qcqs.toScheme D.A D.Agrade
-        D.gradedAlgebra D.toTheory X L := sorry
+      @ChernClass.CohomologyTheory.firstChernClass _ _ Qcqs.toScheme D.domain D.A D.Agrade
+        D.gradedAlgebra D.toTheory X L := rfl
 
 end ChernTheory
 
@@ -395,7 +349,7 @@ def lineBundleValue (D : ChernTheory.{u}) (X : Scheme.Qcqs.{u})
   | 0 => D.deRhamUnit X 0
   | 1 => D.deRhamUnit X 1 +
       D.componentEquiv X 1
-        (@ChernClass.CohomologyTheory.firstChernClass _ _ Scheme.Qcqs.toScheme D.A D.Agrade
+        (@ChernClass.CohomologyTheory.firstChernClass _ _ Scheme.Qcqs.toScheme D.domain D.A D.Agrade
           D.gradedAlgebra D.toTheory X L)
   | n + 2 => D.deRhamUnit X (n + 2)
 
@@ -407,7 +361,10 @@ theorem lineBundleValue_zero (D : ChernTheory.{u}) (X : Scheme.Qcqs.{u})
 /-- The degree-one component of `lineBundleValue` is the de Rham first Chern class. -/
 theorem lineBundleValue_one (D : ChernTheory.{u}) (X : Scheme.Qcqs.{u})
     (L : X.obj.PicardGroup) :
-    lineBundleValue D X L 1 = (D.chernClass X).deRhamFirstChern L := sorry
+    lineBundleValue D X L 1 = firstChernClassOfPicard (absoluteBase X.obj) L := by
+  change D.deRhamUnit X 1 + _ = _
+  rw [show D.deRhamUnit X 1 = 0 from D.deRhamUnit_succ X 0, zero_add]
+  exact D.firstChernClass_component X L
 
 /-- Every component of `lineBundleValue` above degree one vanishes. -/
 theorem lineBundleValue_succ_succ (D : ChernTheory.{u}) (X : Scheme.Qcqs.{u})

@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.Algebra.Category.ModuleCat.Descent.Pushforward
+public import ReasLib.Algebra.Category.ModuleCat.Descent.Comparison
 
 /-!
 # Faithfully flat descent for module categories
@@ -50,5 +44,35 @@ theorem faithfullyFlatDescentEquivalence_inverse (f : R →+* S)
     (hf : f.FaithfullyFlat) :
     (faithfullyFlatDescentEquivalence f hf).inverse =
       descentPushforward.{u, u, u} f := rfl
+
+/-- Faithfully flat descent onto the category of concrete module descent data.
+The inverse is literally the invariant-submodule functor of Stacks 023N(3). -/
+noncomputable def faithfullyFlatConcreteDescentEquivalence [Algebra R S]
+    (hf : (algebraMap R S).FaithfullyFlat) :
+    ModuleCat.{u} R ≌ ConcreteDescentData R S :=
+  ((faithfullyFlatDescentEquivalence (algebraMap R S) hf).trans
+    ConcreteDescentData.coalgebraEquivalence.symm).changeInverse
+      ConcreteDescentData.h0ComparisonIso.symm
+
+/-- The concrete descent equivalence extends scalars with its canonical datum. -/
+theorem faithfullyFlatConcreteDescentEquivalence_functor [Algebra R S]
+    (hf : (algebraMap R S).FaithfullyFlat) :
+    (faithfullyFlatConcreteDescentEquivalence hf).functor =
+      ConcreteDescentData.canonicalScalarExtension := rfl
+
+/-- The concrete descent inverse is exactly `D ↦ D.datum.h0Module`, on maps as well. -/
+theorem faithfullyFlatConcreteDescentEquivalence_inverse [Algebra R S]
+    (hf : (algebraMap R S).FaithfullyFlat) :
+    (faithfullyFlatConcreteDescentEquivalence hf).inverse =
+      ConcreteDescentData.h0Functor := rfl
+
+/-- The original coalgebra inverse, evaluated on concrete data, is canonically
+its degree-zero invariant module. No additional hypothesis on the datum is needed. -/
+noncomputable def faithfullyFlatDescentEquivalence_inverse_h0 [Algebra R S]
+    (hf : (algebraMap R S).FaithfullyFlat) (D : ConcreteDescentData R S) :
+    (faithfullyFlatDescentEquivalence (algebraMap R S) hf).inverse.obj
+        (ConcreteDescentData.toCoalgebraObj D) ≅
+      ModuleCat.of R D.datum.h0Module :=
+  (ConcreteDescentData.h0EqualizerIso D).symm
 
 end ModuleCat

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Free.Retract.Pullback
@@ -42,10 +36,18 @@ variable [K.HasSheafCompose (forget₂ RingCat.{w} AddCommGrpCat.{w})]
 variable (f : S ⟶ (F.sheafPushforwardContinuous RingCat.{w} J K).obj R)
 variable [(SheafOfModules.pushforward f).IsRightAdjoint]
 
+-- Supply the zero-morphism certificate before elaborating `mapHomologicalComplex`.
+local instance pullback_preservesZeroMorphisms :
+    (SheafOfModules.pullback f).PreservesZeroMorphisms := by
+  letI := (SheafOfModules.pullbackPushforwardAdjunction f).isLeftAdjoint
+  exact Functor.preservesZeroMorphisms_of_isLeftAdjoint (SheafOfModules.pullback f)
+
 /-- Pullback along a final continuous site functor preserves strictly perfect complexes. -/
 theorem IsStrictlyPerfect.pullback {E : CochainComplex (SheafOfModules S) ℤ}
     (hE : IsStrictlyPerfect (R := S) E) :
     IsStrictlyPerfect (R := R)
-      (((SheafOfModules.pullback f).mapHomologicalComplex (up ℤ)).obj E) := sorry
+      (((SheafOfModules.pullback f).mapHomologicalComplex (up ℤ)).obj E) := by
+  exact _root_.CochainComplex.boundedTermsIn_map (SheafOfModules.pullback f)
+    (SheafOfModules.finiteFreeRetractModuleProperty_pullback f) hE
 
 end SheafOfModules.CochainComplex

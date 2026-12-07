@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -54,7 +48,15 @@ theorem associatedRestrictLinear_laws (U : Over S)
     {x y : (GroupoidsOver.slice U).totalᵒᵖ} (f : x ⟶ y) :
     ∀ (a : Γ(U.left, ⊤)) (s : coefficients U x),
       associatedRestrictRingHom U f (a • s) =
-        a • (show coefficients U y from associatedRestrictRingHom U f s) := sorry
+        a • (show coefficients U y from associatedRestrictRingHom U f s) := by
+  intro a s
+  have h : f.unop.left.left ≫ x.unop.hom.left = y.unop.hom.left :=
+    congrArg (fun g => g.left) (Over.w f.unop)
+  have ha := congrArg (fun g => g.appTop.hom a) h
+  change associatedRestrictRingHom U f (associatedSectionHom U x a * (show Γ(x.unop.left.left, ⊤) from s)) =
+    associatedSectionHom U y a * associatedRestrictRingHom U f s
+  rw [map_mul]
+  exact congrArg (· * associatedRestrictRingHom U f s) ha
 
 /-- Restriction on section rings, linear over the coordinate ring. -/
 def associatedRestrictLinear (U : Over S)
@@ -69,6 +71,7 @@ private def restrictionFunction (U : Over S) (M : ModuleCat.{u} Γ(U.left, ⊤))
     associatedExtend U M x → associatedExtend U M y :=
   TensorProduct.map (associatedRestrictLinear U f) (LinearMap.id (R := Γ(U.left, ⊤)))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Tensor restriction is additive and semilinear over the restriction of sections. -/
 theorem associatedPresheafMap_laws (U : Over S) (M : ModuleCat.{u} Γ(U.left, ⊤))
     {x y : (GroupoidsOver.slice U).totalᵒᵖ} (f : x ⟶ y) :
@@ -77,7 +80,20 @@ theorem associatedPresheafMap_laws (U : Over S) (M : ModuleCat.{u} Γ(U.left, �
       restrictionFunction U M f a + restrictionFunction U M f b) ∧
     (∀ (r : Γ(x.unop.left.left, ⊤)) m,
       restrictionFunction U M f (r • m) =
-        associatedRestrictRingHom U f r • restrictionFunction U M f m) := sorry
+      associatedRestrictRingHom U f r • restrictionFunction U M f m) := by
+  refine ⟨map_zero _, map_add _, ?_⟩
+  intro r m
+  induction m using TensorProduct.induction_on with
+  | zero => simp only [smul_zero, restrictionFunction, LinearMap.map_zero]
+  | tmul s m =>
+    change (associatedRestrictRingHom U f (r * (show Γ(x.unop.left.left, ⊤) from s))) ⊗ₜ[Γ(U.left, ⊤),
+      associatedSectionHom U y] m =
+      (associatedRestrictRingHom U f r * associatedRestrictRingHom U f s) ⊗ₜ[
+        Γ(U.left, ⊤), associatedSectionHom U y] m
+    rw [map_mul]
+  | add m n hm hn =>
+    dsimp only [restrictionFunction] at *
+    simp only [smul_add, LinearMap.map_add, hm, hn]
 
 /-- The scalar-extension restriction map on associated modules. -/
 def associatedPresheafMap (U : Over S) (M : ModuleCat.{u} Γ(U.left, ⊤))
@@ -93,6 +109,7 @@ def associatedPresheafMap (U : Over S) (M : ModuleCat.{u} Γ(U.left, ⊤))
         map_add' := (associatedPresheafMap_laws U M f).2.1 })
     (fun r ↦ by ext m; exact ((associatedPresheafMap_laws U M f).2.2 r m).symm)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Associated restriction maps preserve identities and composition on sections. -/
 theorem associatedPresheaf_laws (U : Over S) (M : ModuleCat.{u} Γ(U.left, ⊤)) :
     (∀ (x : (GroupoidsOver.slice U).totalᵒᵖ) (m : associatedExtend U M x),
@@ -100,7 +117,33 @@ theorem associatedPresheaf_laws (U : Over S) (M : ModuleCat.{u} Γ(U.left, ⊤))
     (∀ {x y z : (GroupoidsOver.slice U).totalᵒᵖ} (f : x ⟶ y) (g : y ⟶ z)
       (m : associatedExtend U M x),
       associatedPresheafMap U M (f ≫ g) m =
-        associatedPresheafMap U M g (associatedPresheafMap U M f m)) := sorry
+      associatedPresheafMap U M g (associatedPresheafMap U M f m)) := by
+  constructor
+  · intro x m
+    change restrictionFunction U M (𝟙 x) m = m
+    induction m using TensorProduct.induction_on with
+    | zero => exact map_zero _
+    | tmul s m =>
+      change (associatedRestrictRingHom U (𝟙 x) s) ⊗ₜ[Γ(U.left, ⊤),
+        associatedSectionHom U x] m = s ⊗ₜ[Γ(U.left, ⊤), associatedSectionHom U x] m
+      rfl
+    | add m n hm hn =>
+      dsimp only [restrictionFunction] at *
+      simp only [LinearMap.map_add, hm, hn]
+  · intro x y z f g m
+    change restrictionFunction U M (f ≫ g) m =
+      restrictionFunction U M g (restrictionFunction U M f m)
+    induction m using TensorProduct.induction_on with
+    | zero => simp only [smul_zero, restrictionFunction, LinearMap.map_zero]
+    | tmul s m =>
+      change (associatedRestrictRingHom U (f ≫ g) s) ⊗ₜ[Γ(U.left, ⊤),
+        associatedSectionHom U z] m =
+        (associatedRestrictRingHom U g (associatedRestrictRingHom U f s)) ⊗ₜ[
+          Γ(U.left, ⊤), associatedSectionHom U z] m
+      rfl
+    | add m n hm hn =>
+      dsimp only [restrictionFunction] at *
+      simp only [LinearMap.map_add, hm, hn]
 
 /-- The module presheaf whose sections are scalar extensions of a coordinate-ring module. -/
 def associatedPresheaf (U : Over S) (M : ModuleCat.{u} Γ(U.left, ⊤)) :
@@ -115,6 +158,7 @@ theorem associatedPresheaf_obj (U : Over S) (M : ModuleCat.{u} Γ(U.left, ⊤))
     (x : (GroupoidsOver.slice U).totalᵒᵖ) :
     (associatedPresheaf U M).obj x = associatedExtend U M x := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Extension of a module map commutes with the associated restriction maps. -/
 theorem associatedPresheafHom_naturality (U : Over S)
     {M N : ModuleCat.{u} Γ(U.left, ⊤)} (φ : M ⟶ N)
@@ -124,7 +168,20 @@ theorem associatedPresheafHom_naturality (U : Over S)
           ((GroupoidsOver.structureSheaf (GroupoidsOver.slice U)).obj.map f).hom).map
           ((ModuleCat.extendScalars (associatedSectionHom U y)).map φ) =
       (ModuleCat.extendScalars (associatedSectionHom U x)).map φ ≫
-        associatedPresheafMap U N f := sorry
+        associatedPresheafMap U N f := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro m
+  change ((ModuleCat.extendScalars (associatedSectionHom U y)).map φ).hom
+      (restrictionFunction U M f m) =
+    restrictionFunction U N f
+      (((ModuleCat.extendScalars (associatedSectionHom U x)).map φ).hom m)
+  induction m using TensorProduct.induction_on with
+  | zero => simp [restrictionFunction]
+  | tmul s m => rfl
+  | add m n hm hn =>
+    dsimp only [restrictionFunction] at *
+    simp only [LinearMap.map_add, hm, hn]
 
 /-- The sectionwise scalar extension of a module morphism. -/
 def associatedPresheafHom (U : Over S) {M N : ModuleCat.{u} Γ(U.left, ⊤)}
@@ -137,7 +194,23 @@ theorem associatedModules_laws (U : Over S) :
     (∀ M : ModuleCat.{u} Γ(U.left, ⊤), associatedPresheafHom U (𝟙 M) = 𝟙 _) ∧
     (∀ {M N P : ModuleCat.{u} Γ(U.left, ⊤)} (f : M ⟶ N) (g : N ⟶ P),
       associatedPresheafHom U (f ≫ g) =
-        associatedPresheafHom U f ≫ associatedPresheafHom U g) := sorry
+      associatedPresheafHom U f ≫ associatedPresheafHom U g) := by
+  constructor
+  · intro M
+    apply PresheafOfModules.hom_ext
+    intro x
+    rw [PresheafOfModules.id_app]
+    change (ModuleCat.extendScalars (associatedSectionHom U x)).map (𝟙 M) = 𝟙 _
+    exact (ModuleCat.extendScalars (associatedSectionHom U x)).map_id M
+  · intro M N P f g
+    apply PresheafOfModules.hom_ext
+    intro x
+    dsimp [associatedPresheafHom]
+    rw [PresheafOfModules.comp_app]
+    change (ModuleCat.extendScalars (associatedSectionHom U x)).map (f ≫ g) =
+      (ModuleCat.extendScalars (associatedSectionHom U x)).map f ≫
+        (ModuleCat.extendScalars (associatedSectionHom U x)).map g
+    exact (ModuleCat.extendScalars (associatedSectionHom U x)).map_comp f g
 
 /-- The scalar-extension presheaf functor on the big fppf slice of a scheme. -/
 def associatedPresheaves (U : Over S) :
@@ -222,6 +295,7 @@ private def coordinateUnitIso (U : Over S) (x : (GroupoidsOver.slice U).totalᵒ
       (coefficients U x).isModule.toSMul
       (fun a b c ↦ mul_assoc (associatedSectionHom U x a) b c))).toModuleIso
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The scalar-extension identification with the structure module commutes with restrictions. -/
 theorem associatedQCohStructureSheaf_laws (U : Over S) [IsAffine U.left] :
     (∀ {x y : (GroupoidsOver.slice U).totalᵒᵖ} (f : x ⟶ y),
@@ -231,7 +305,21 @@ theorem associatedQCohStructureSheaf_laws (U : Over S) [IsAffine U.left] :
             (coordinateUnitIso U y).hom =
         (coordinateUnitIso U x).hom ≫ (structureSheaf (GroupoidsOver.slice U)).obj.val.map f) ∧
     (∀ x, (coordinateUnitIso U x).hom ≫ (coordinateUnitIso U x).inv = 𝟙 _) ∧
-    (∀ x, (coordinateUnitIso U x).inv ≫ (coordinateUnitIso U x).hom = 𝟙 _) := sorry
+    (∀ x, (coordinateUnitIso U x).inv ≫ (coordinateUnitIso U x).hom = 𝟙 _) := by
+  refine ⟨?_, fun x => (coordinateUnitIso U x).hom_inv_id,
+    fun x => (coordinateUnitIso U x).inv_hom_id⟩
+  intro x y f
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro m
+  induction m using TensorProduct.induction_on with
+  | zero => simp only [LinearMap.map_zero]
+  | tmul s a =>
+    change associatedSectionHom U y a * associatedRestrictRingHom U f s =
+      associatedRestrictRingHom U f (associatedSectionHom U x a * (show Γ(x.unop.left.left, ⊤) from s))
+    exact (associatedRestrictLinear_laws U f a s).symm
+  | add m n hm hn =>
+    simp only [LinearMap.map_add, hm, hn]
 
 /-- The module associated to the affine coordinate ring is the structure module,
 via the sectionwise identification `Γ(T) ⊗[A] A ≅ Γ(T)`. -/
@@ -278,6 +366,7 @@ private def mulLeftApp (U : Over S) (a : Γ(U.left, ⊤))
     (Y := (structureSheaf (GroupoidsOver.slice U)).obj.val.obj x)
     (LinearMap.mulLeft Γ(x.unop.left.left, ⊤) (associatedSectionHom U x a))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Coordinate multiplication is linear and commutes with structure-sheaf restrictions. -/
 theorem structureSheafMulLeft_module_laws (U : Over S) (a : Γ(U.left, ⊤)) :
     (∀ (x : (GroupoidsOver.slice U).totalᵒᵖ) (r : (GroupoidsOver.structureSheaf (GroupoidsOver.slice U)).obj.obj x) m,
@@ -287,7 +376,17 @@ theorem structureSheafMulLeft_module_laws (U : Over S) (a : Γ(U.left, ⊤)) :
           (ModuleCat.restrictScalars
             ((GroupoidsOver.structureSheaf (GroupoidsOver.slice U)).obj.map f).hom).map
             (mulLeftApp U a y) =
-        mulLeftApp U a x ≫ (structureSheaf (GroupoidsOver.slice U)).obj.val.map f) := sorry
+        mulLeftApp U a x ≫ (structureSheaf (GroupoidsOver.slice U)).obj.val.map f) := by
+  constructor
+  · intro x r m
+    exact (mulLeftApp U a x).hom.map_smul r m
+  · intro x y f
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro m
+    change associatedSectionHom U y a * associatedRestrictRingHom U f m =
+      associatedRestrictRingHom U f (associatedSectionHom U x a * (show Γ(x.unop.left.left, ⊤) from m))
+    exact (associatedRestrictLinear_laws U f a m).symm
 
 /-- Multiplication by a global coordinate section on the structure module sheaf. -/
 def structureSheafMulLeft_module (U : Over S) (a : Γ(U.left, ⊤)) :

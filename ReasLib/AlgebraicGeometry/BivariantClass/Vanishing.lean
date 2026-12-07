@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.Restriction
+public import ReasLib.AlgebraicGeometry.ChowGroup.Fundamental
 public import ReasLib.AlgebraicGeometry.CycleGroup.Fundamental.Pushforward
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Modification
 
@@ -45,9 +40,13 @@ theorem pullback_fst_comp_testScheme
       pullback.snd V.hom f.left ≫ X.hom := sorry
 
 /-- A test scheme over the target determines a morphism of schemes over the base. -/
-def testSchemeMorphism {S : Scheme.{u}} {Y : Over S} (V : Over Y.left) :
+def testSchemeToTarget {S : Scheme.{u}} {Y : Over S} (V : Over Y.left) :
     Over.mk (V.hom ≫ Y.hom) ⟶ Y :=
   Over.homMk V.hom
+
+/-- Compatibility name for the canonical test-scheme morphism. -/
+abbrev testSchemeMorphism {S : Scheme.{u}} {Y : Over S} (V : Over Y.left) :=
+  testSchemeToTarget V
 
 /-- The underlying scheme morphism of `testSchemeMorphism V` is `V.hom`. -/
 theorem testSchemeMorphism_left {S : Scheme.{u}} {Y : Over S} (V : Over Y.left) :
@@ -100,16 +99,14 @@ theorem capFundamentalClass_apply
           Over.mk (pullback.snd V.hom f.left ≫ X.hom) ⟶ X)
         (Over.homMk (pullback.fst V.hom f.left) (pullback_fst_comp_testScheme f V) :
           Over.mk (pullback.snd V.hom f.left ≫ X.hom) ⟶ Over.mk (V.hom ≫ Y.hom))
-        (testSchemeMorphism V) (inferInstance : LocallyOfFiniteType V.hom)
+        (testSchemeToTarget V)
+        (inferInstance : LocallyOfFiniteType V.hom)
         (IsPullback.of_hasPullback V.hom f.left).flip
         ((V.hom ≫ Y.hom).relativeDimensionFunction delta (genericPoint V.left))
-        (@chowClass V.left (LocallyOfFiniteType.isLocallyNoetherian (V.hom ≫ Y.hom))
+        (@ChowGroup.fundamentalClass V.left
+          (LocallyOfFiniteType.isLocallyNoetherian (V.hom ≫ Y.hom))
           ((V.hom ≫ Y.hom).relativeDimensionFunction delta) inferInstance
-          ((V.hom ≫ Y.hom).relativeDimensionFunction delta (genericPoint V.left))
-          (@CycleGroup.fundamental V.left
-            (LocallyOfFiniteType.isLocallyNoetherian (V.hom ≫ Y.hom))
-            ((V.hom ≫ Y.hom).relativeDimensionFunction delta)
-            ((V.hom ≫ Y.hom).relativeDimensionFunction delta (genericPoint V.left)))) := sorry
+          ((V.hom ≫ Y.hom).relativeDimensionFunction delta (genericPoint V.left))) := rfl
 
 /-- A class vanishes on integral fundamental classes when every such evaluation is zero. -/
 def VanishesOnIntegralFundamentalClasses
@@ -121,7 +118,7 @@ def VanishesOnIntegralFundamentalClasses
     capFundamentalClass delta X Y f p V c = 0
 
 /-- Evaluate a bivariant class on an integral fundamental class after a modification. -/
-noncomputable def capFundamentalClassAfterModification
+noncomputable def capFundamentalModification
     {S : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (X Y : Over S)
     [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
@@ -133,6 +130,17 @@ noncomputable def capFundamentalClassAfterModification
     (@locallyOfFiniteType_comp _ _ _ V'.hom V.hom
       hmod.toIsProper.toLocallyOfFiniteType inferInstance)
     hmod.isIntegralSource c
+
+/-- Compatibility name for evaluation after the specified modification. -/
+abbrev capFundamentalClassAfterModification
+    {S : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (X Y : Over S)
+    [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
+    (f : X ⟶ Y) (p : ℤ) (V : Over Y.left)
+    [LocallyOfFiniteType V.hom] [IsIntegral V.left]
+    (V' : Over V.left) (hmod : IsModification V'.hom)
+    (c : BivariantClass delta f p) :=
+  capFundamentalModification delta X Y f p V V' hmod c
 
 /-- Evaluation after a modification is evaluation on the composite test scheme. -/
 theorem capFundamentalClassAfterModification_apply

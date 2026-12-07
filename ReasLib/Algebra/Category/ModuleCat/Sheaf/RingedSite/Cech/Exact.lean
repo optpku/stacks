@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
@@ -45,11 +39,11 @@ theorem sectionsOnOver_exact
       ((Over U)ᵒᵖ ⥤ ModuleCat.{w} (𝒪.obj.obj (op U)))
       (sectionsOnOver 𝒪 U) := sorry
 
-/-- The ringed-site Cech complex is additive in its presheaf-module coefficients. -/
-instance cechComplexAdditive
+/-- Compatibility entry for `cechComplex_additive`, the canonical additivity instance. -/
+theorem cechComplexAdditive
     (𝒪 : Sheaf J RingCat.{w}) (U : C) [HasFiniteProducts (Over U)]
     {ι : Type w} (family : ι → Over U) :
-    (cechComplex 𝒪 U family).Additive := sorry
+    (cechComplex 𝒪 U family).Additive := cechComplex_additive 𝒪 U family
 
 /-- Lemma 20.10.1 (Tag 01EJ): for a family in `Over U`, the ringed-site Cech complex functor on
 presheaf modules is exact. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.LocalRing.Quotient
@@ -54,7 +48,6 @@ noncomputable abbrev algebra : Algebra RCompletion SCompletion :=
 /-- Finite closed fiber implies that a positive power of the target maximal
 ideal lies in the extended source maximal ideal. -/
 theorem exists_pow_le_map
-    (hmR : (maximalIdeal R).FG)
     (hfinite : Module.Finite (R ⧸ mR) (S ⧸ mRS)) :
     ∃ n : ℕ, 0 < n ∧ mS ^ n ≤ mRS := by
   letI := hfinite
@@ -66,80 +59,72 @@ theorem exists_pow_le_map
 /-- A chosen positive exponent comparing the target and source-induced
 maximal-ideal filtrations. -/
 noncomputable def exponent
-    (hmR : (maximalIdeal R).FG)
     (hfinite : Module.Finite (R ⧸ mR) (S ⧸ mRS)) : ℕ :=
-  Classical.choose (exists_pow_le_map hmR hfinite)
+  Classical.choose (exists_pow_le_map hfinite)
 
 /-- The chosen filtration-comparison exponent is positive. -/
 theorem exponent_pos
-    (hmR : (maximalIdeal R).FG)
     (hfinite : Module.Finite (R ⧸ mR) (S ⧸ mRS)) :
-    0 < exponent hmR hfinite :=
-  (Classical.choose_spec (exists_pow_le_map hmR hfinite)).1
+    0 < exponent hfinite :=
+  (Classical.choose_spec (exists_pow_le_map hfinite)).1
 
 /-- The chosen exponent has the required power containment. -/
 theorem exponent_pow_le
-    (hmR : (maximalIdeal R).FG)
     (hfinite : Module.Finite (R ⧸ mR) (S ⧸ mRS)) :
-    mS ^ exponent hmR hfinite ≤ mRS :=
-  (Classical.choose_spec (exists_pow_le_map hmR hfinite)).2
+    mS ^ exponent hfinite ≤ mRS :=
+  (Classical.choose_spec (exists_pow_le_map hfinite)).2
 
 /-- The extended source maximal ideal lies in the target maximal ideal. -/
-theorem map_pow_one_le : mRS ^ 1 ≤ mS := sorry
+theorem map_pow_one_le : mRS ^ 1 ≤ mS := by
+  simpa only [pow_one] using IsLocalRing.map_maximalIdeal_le (algebraMap R S)
 
 /-- The canonical linear equivalence between the target maximal-ideal
 completion and its completion along the extended source maximal ideal. -/
 noncomputable def comparisonLinearEquiv
-    (hmR : (maximalIdeal R).FG)
     (hfinite : Module.Finite (R ⧸ mR) (S ⧸ mRS)) :
     SCompletion ≃ₗ[S] SmCompletion :=
   AdicCompletion.linearEquivOfPowLe mS mRS S
-    (exponent hmR hfinite) 1
-    (exponent_pos hmR hfinite) Nat.one_pos
-    (exponent_pow_le hmR hfinite) map_pow_one_le
+    (exponent hfinite) 1
+    (exponent_pos hfinite) Nat.one_pos
+    (exponent_pow_le hfinite) map_pow_one_le
 
 /-- The maximal-ideal completion comparison sends one to one. -/
 theorem comparisonLinearEquiv_map_one
-    (hmR : (maximalIdeal R).FG)
     (hfinite : Module.Finite (R ⧸ mR) (S ⧸ mRS)) :
-    comparisonLinearEquiv hmR hfinite 1 = 1 := sorry
+    comparisonLinearEquiv hfinite 1 = 1 := sorry
 
 /-- The maximal-ideal completion comparison preserves multiplication. -/
 theorem comparisonLinearEquiv_map_mul
-    (hmR : (maximalIdeal R).FG)
     (hfinite : Module.Finite (R ⧸ mR) (S ⧸ mRS))
     (x y : SCompletion) :
-    comparisonLinearEquiv hmR hfinite (x * y) =
-      comparisonLinearEquiv hmR hfinite x *
-        comparisonLinearEquiv hmR hfinite y := sorry
+    comparisonLinearEquiv hfinite (x * y) =
+      comparisonLinearEquiv hfinite x *
+        comparisonLinearEquiv hfinite y := sorry
 
 /-- The algebra equivalence between the two cofinal completions of `S`. -/
 @[stacks 0394 "cofinal completion comparison"]
 noncomputable def comparisonEquiv
-    (hmR : (maximalIdeal R).FG)
     (hfinite : Module.Finite (R ⧸ mR) (S ⧸ mRS)) :
     SCompletion ≃ₐ[S] SmCompletion :=
   AlgEquiv.ofLinearEquiv
-    (comparisonLinearEquiv hmR hfinite)
-    (comparisonLinearEquiv_map_one hmR hfinite)
-    (comparisonLinearEquiv_map_mul hmR hfinite)
+    (comparisonLinearEquiv hfinite)
+    (comparisonLinearEquiv_map_one hfinite)
+    (comparisonLinearEquiv_map_mul hfinite)
 
 /-- The completion comparison preserves the canonical image of `S`. -/
 @[simp]
 theorem comparisonEquiv_of
-    (hmR : (maximalIdeal R).FG)
     (hfinite : Module.Finite (R ⧸ mR) (S ⧸ mRS)) (x : S) :
-    comparisonEquiv hmR hfinite (AdicCompletion.of mS S x) =
+    comparisonEquiv hfinite (AdicCompletion.of mS S x) =
       AdicCompletion.of mRS S x := sorry
 
 /-- At every finite stage, the completion comparison intertwines `mapLocal`
 with the quotient map induced by `R → S`. -/
 theorem comparisonEquiv_eval
-    (hmR : (maximalIdeal R).FG)
     (hfinite : Module.Finite (R ⧸ mR) (S ⧸ mRS))
     (n : ℕ) (c : RCompletion) :
     AdicCompletion.evalₐ mRS n
-        (comparisonEquiv hmR hfinite
+        (comparisonEquiv hfinite
           (AdicCompletion.mapLocal (algebraMap R S) c)) =
       (Ideal.quotientMapₐ (mRS ^ n) (Algebra.ofId R S)
         ((Ideal.pow_right_mono

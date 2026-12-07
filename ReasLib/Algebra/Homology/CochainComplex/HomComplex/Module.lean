@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Products
@@ -58,13 +52,15 @@ namespace Cochain
 theorem postDifferential_smul (M N : CochainComplex C ℤ) (n : ℤ)
     (r : R) (f : Cochain M N n) :
     postDifferential M N n (r • f) =
-      r • postDifferential M N n f := sorry
+      r • postDifferential M N n f := by
+  exact Cochain.smul_comp r f (Cochain.diff N) rfl
 
 /-- Precomposition with the source differential commutes with scalar multiplication. -/
 theorem preDifferential_smul (M N : CochainComplex C ℤ) (n : ℤ)
     (r : R) (f : Cochain M N n) :
     preDifferential M N n (r • f) =
-      r • preDifferential M N n f := sorry
+      r • preDifferential M N n f := by
+  exact Cochain.comp_smul (Cochain.diff M) r f (add_comm 1 n)
 
 end Cochain
 
@@ -100,19 +96,32 @@ abbrev moduleDifferential (M N : CochainComplex C ℤ) (n : ℤ) :
 @[simp]
 theorem moduleDifferential_apply (M N : CochainComplex C ℤ) (n : ℤ)
     (f : Cochain M N n) :
-    moduleDifferential R M N n f = δ n (n + 1) f := sorry
+    moduleDifferential R M N n f = δ n (n + 1) f := by
+  rfl
 
 /-- The enriched Hom differential is the sum of its target and source linear parts. -/
 theorem moduleDifferential_eq_post_add_pre
     (M N : CochainComplex C ℤ) (n : ℤ) :
     moduleDifferential R M N n =
       postDifferentialLinear R M N n +
-        (n + 1).negOnePow • preDifferentialLinear R M N n := sorry
+        (n + 1).negOnePow • preDifferentialLinear R M N n := by
+  apply LinearMap.ext
+  intro z
+  change δ n (n + 1) z = Cochain.postDifferential M N n z +
+    (n + 1).negOnePow • Cochain.preDifferential M N n z
+  apply Cochain.ext
+  intro p q hpq
+  rw [δ_v n (n + 1) rfl z p q hpq (p + n) (p + 1) (by omega) rfl]
+  rfl
 
 /-- Consecutive differentials of the `R`-linear Hom complex compose to zero. -/
 theorem moduleDifferential_comp (M N : CochainComplex C ℤ) (n : ℤ) :
     ModuleCat.ofHom (moduleDifferential R M N n) ≫
-      ModuleCat.ofHom (moduleDifferential R M N (n + 1)) = 0 := sorry
+      ModuleCat.ofHom (moduleDifferential R M N (n + 1)) = 0 := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro z
+  exact δ_δ n (n + 1) (n + 1 + 1) z
 
 /-- The `R`-linear Hom complex, obtained from the differential graded enrichment of cochain
 complexes. -/
@@ -131,13 +140,16 @@ scoped[ModuleComplex] notation:70 "⟪" M:70 ", " N:70 "⟫[" R "]" =>
 cochains. -/
 @[simp]
 theorem moduleComplex_X (M N : CochainComplex C ℤ) (n : ℤ) :
-    (moduleComplex R M N).X n = moduleFamily R M N n := sorry
+    (moduleComplex R M N).X n = moduleFamily R M N n := by
+  rfl
 
 /-- The differential of the module-valued Hom complex is `moduleDifferential`. -/
 @[simp]
 theorem moduleComplex_d (M N : CochainComplex C ℤ) (n : ℤ) :
     (moduleComplex R M N).d n (n + 1) =
-      ModuleCat.ofHom (moduleDifferential R M N n) := sorry
+      ModuleCat.ofHom (moduleDifferential R M N n) := by
+  exact CochainComplex.of_d (moduleFamily R M N)
+    (fun i => ModuleCat.ofHom (moduleDifferential R M N i)) n
 
 /-- The family of homogeneous maps whose product describes degree `n` of the Hom complex. -/
 @[stacks 0A8H "homogeneous degree family of a Hom complex"]
@@ -159,23 +171,35 @@ def cochainToFamily (M N : CochainComplex C ℤ) (n : ℤ)
 /-- Assembling and then reading a homogeneous family is the identity. -/
 theorem cochainToFamily_familyToCochain (M N : CochainComplex C ℤ) (n : ℤ)
     (f : ∀ p : ℤ, M.X p ⟶ N.X (p + n)) :
-    cochainToFamily M N n (familyToCochain M N n f) = f := sorry
+    cochainToFamily M N n (familyToCochain M N n f) = f := by
+  funext p
+  simp [cochainToFamily, familyToCochain]
 
 /-- Reading and then assembling the components of a cochain is the identity. -/
 theorem familyToCochain_cochainToFamily (M N : CochainComplex C ℤ) (n : ℤ)
     (z : Cochain M N n) :
-    familyToCochain M N n (cochainToFamily M N n z) = z := sorry
+    familyToCochain M N n (cochainToFamily M N n z) = z := by
+  apply Cochain.ext
+  intro p q hpq
+  subst q
+  simp [familyToCochain, cochainToFamily]
 
 /-- Assembly of homogeneous component families preserves addition. -/
 theorem familyToCochain_add (M N : CochainComplex C ℤ) (n : ℤ)
     (f g : ∀ p : ℤ, M.X p ⟶ N.X (p + n)) :
     familyToCochain M N n (f + g) =
-      familyToCochain M N n f + familyToCochain M N n g := sorry
+      familyToCochain M N n f + familyToCochain M N n g := by
+  apply Cochain.ext
+  intro p q hpq
+  simp [familyToCochain, Preadditive.add_comp]
 
 /-- Assembly of homogeneous component families preserves scalar multiplication. -/
 theorem familyToCochain_smul (M N : CochainComplex C ℤ) (n : ℤ) (r : R)
     (f : ∀ p : ℤ, M.X p ⟶ N.X (p + n)) :
-    familyToCochain M N n (r • f) = r • familyToCochain M N n f := sorry
+    familyToCochain M N n (r • f) = r • familyToCochain M N n f := by
+  apply Cochain.ext
+  intro p q hpq
+  simp [familyToCochain, Linear.smul_comp]
 
 /-- Degree-`n` cochains are linearly equivalent to their family of homogeneous components. -/
 @[stacks 0A8H "homogeneous-family equivalence for Hom complexes"]
@@ -193,13 +217,15 @@ def familyLinearEquiv (M N : CochainComplex C ℤ) (n : ℤ) :
 theorem familyLinearEquiv_apply_v (M N : CochainComplex C ℤ) (n p q : ℤ)
     (f : ∀ r : ℤ, M.X r ⟶ N.X (r + n)) (hpq : p + n = q) :
     ((familyLinearEquiv R M N n) f).v p q hpq =
-      f p ≫ eqToHom (congrArg N.X hpq) := sorry
+      f p ≫ eqToHom (congrArg N.X hpq) := by
+  rfl
 
 /-- The inverse homogeneous-family equivalence reads the canonical component of a cochain. -/
 @[simp]
 theorem familyLinearEquiv_symm_apply (M N : CochainComplex C ℤ) (n p : ℤ)
     (z : Cochain M N n) :
-    (familyLinearEquiv R M N n).symm z p = z.v p (p + n) rfl := sorry
+    (familyLinearEquiv R M N n).symm z p = z.v p (p + n) rfl := by
+  rfl
 
 /-- The canonical product decomposition of degree `n` in the module-valued Hom complex. -/
 @[stacks 0A8H "degree decomposition of a module-valued Hom complex"]
@@ -219,19 +245,29 @@ projection. -/
 @[reassoc (attr := simp)]
 theorem degreeIso_hom_proj (M N : CochainComplex C ℤ) (n p : ℤ) :
     (degreeIso R M N n).hom ≫ proj R M N n p =
-      Pi.π (degreeFamily R M N n) p := sorry
+      Pi.π (degreeFamily R M N n) p := by
+  simp [proj]
 
 /-- Applying `proj` reads the corresponding homogeneous component of a cochain. -/
 @[simp]
 theorem proj_apply (M N : CochainComplex C ℤ) (n p : ℤ)
     (z : (moduleComplex R M N).X n) :
-    (proj R M N n p).hom z = z.v p (p + n) rfl := sorry
+    (proj R M N n p).hom z = z.v p (p + n) rfl := by
+  have h := ModuleCat.piIsoPi_inv_kernel_ι (degreeFamily R M N n) p
+  have h' := congrArg (fun k => k.hom z)
+    (show proj R M N n p =
+      (familyLinearEquiv R M N n).toModuleIso.inv ≫
+        ModuleCat.ofHom (LinearMap.proj p) by
+      simp only [proj, degreeIso, Iso.trans_inv, Category.assoc, h]
+      rfl)
+  exact h'
 
 /-- The degree-zero cochain underlying a cochain map is closed in the canonical differential
 graded category of cochain complexes. -/
 theorem cochainOfHom_closed {M N : CochainComplex C ℤ} (f : M ⟶ N) :
     (CategoryTheory.CochainComplex.differentialGradedCategory C R).d 0
-      (Cochain.ofHom f) = 0 := sorry
+      (Cochain.ofHom f) = 0 := by
+  exact δ_ofHom f
 
 /-- A cochain map determines a closed degree-zero morphism in the canonical differential graded
 category of cochain complexes. -/
@@ -244,7 +280,8 @@ def closedHom {M N : CochainComplex C ℤ} (f : M ⟶ N) :
 /-- The underlying degree-zero cochain of `closedHom f` is `Cochain.ofHom f`. -/
 @[simp]
 theorem closedHom_val {M N : CochainComplex C ℤ} (f : M ⟶ N) :
-    (closedHom R f).val = Cochain.ofHom f := sorry
+    (closedHom R f).val = Cochain.ofHom f := by
+  rfl
 
 /-- Contravariant source and covariant target functoriality of the module-valued Hom complex. -/
 @[stacks 0GWQ "map of module-valued Hom complexes"]
@@ -269,7 +306,8 @@ theorem map_f {M₁ M₂ N₁ N₂ : CochainComplex C ℤ}
         ModuleCat.ofHom
           (DifferentialGradedCategory.HomComplex.postcompLinear
             (DA := CategoryTheory.CochainComplex.differentialGradedCategory C R)
-            (closedHom R g) n) := sorry
+            (closedHom R g) n) := by
+  rfl
 
 /-- On degree-`n` cochains, `map f g` is precomposition by `f` followed by postcomposition by
 `g`. -/
@@ -278,7 +316,16 @@ theorem map_f_apply {M₁ M₂ N₁ N₂ : CochainComplex C ℤ}
     (f : M₂ ⟶ M₁) (g : N₁ ⟶ N₂) (n : ℤ) (z : Cochain M₁ N₁ n) :
     ((map R f g).f n).hom z =
       ((Cochain.ofHom f).comp z (zero_add n)).comp
-        (Cochain.ofHom g) (add_zero n) := sorry
+        (Cochain.ofHom g) (add_zero n) := by
+  change castHom (add_zero n)
+    (Cochain.comp (castHom (zero_add n) (Cochain.comp (Cochain.ofHom f) z rfl))
+      (Cochain.ofHom g) rfl) = _
+  have cast_comp {A B D : CochainComplex C ℤ} {i j k l : ℤ}
+      (a : Cochain A B i) (b : Cochain B D j) (h : i + j = k) (e : k = l) :
+      castHom e (a.comp b h) = a.comp b (h.trans e) := by
+    cases e
+    rfl
+  rw [cast_comp, cast_comp]
 
 /-- Componentwise, `map f g` sends a homogeneous map to `f.f p ≫ z ≫ g.f q`. -/
 @[simp]
@@ -286,17 +333,41 @@ theorem map_f_apply_v {M₁ M₂ N₁ N₂ : CochainComplex C ℤ}
     (f : M₂ ⟶ M₁) (g : N₁ ⟶ N₂) (n p q : ℤ) (hpq : p + n = q)
     (z : Cochain M₁ N₁ n) :
     (((map R f g).f n).hom z).v p q hpq =
-      f.f p ≫ z.v p q hpq ≫ g.f q := sorry
+      f.f p ≫ z.v p q hpq ≫ g.f q := by
+  rw [map_f_apply]
+  simp only [Cochain.comp_zero_cochain_v, Cochain.zero_cochain_comp_v,
+    Cochain.ofHom_v, Category.assoc]
 
 /-- The two-variable Hom-complex map preserves identity morphisms. -/
 theorem map_id (M N : CochainComplex C ℤ) :
-    map R (𝟙 M) (𝟙 N) = 𝟙 (moduleComplex R M N) := sorry
+    map R (𝟙 M) (𝟙 N) = 𝟙 (moduleComplex R M N) := by
+  apply HomologicalComplex.Hom.ext
+  funext n
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro z
+  apply Cochain.ext
+  intro p q hpq
+  rw [map_f_apply_v]
+  simp only [HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply,
+    Category.id_comp, Category.comp_id]
 
 /-- The two-variable Hom-complex map preserves composition with the source variance reversed. -/
 theorem map_comp
     {M₁ M₂ M₃ N₁ N₂ N₃ : CochainComplex C ℤ}
     (f : M₂ ⟶ M₁) (f' : M₃ ⟶ M₂) (g : N₁ ⟶ N₂) (g' : N₂ ⟶ N₃) :
-    map R (f' ≫ f) (g ≫ g') = map R f g ≫ map R f' g' := sorry
+    map R (f' ≫ f) (g ≫ g') = map R f g ≫ map R f' g' := by
+  apply HomologicalComplex.Hom.ext
+  funext n
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro z
+  apply Cochain.ext
+  intro p q hpq
+  change (((map R (f' ≫ f) (g ≫ g')).f n).hom z).v p q hpq =
+    (((map R f' g').f n).hom (((map R f g).f n).hom z)).v p q hpq
+  rw [map_f_apply_v, map_f_apply_v, map_f_apply_v]
+  simp only [HomologicalComplex.comp_f, Category.assoc]
 
 /-- The module-valued Hom complex as a bifunctor, contravariant in the source and covariant in
 the target. -/

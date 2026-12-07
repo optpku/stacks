@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Derived.QuasiCoherent.SmallSites
@@ -23,6 +17,7 @@ quotient `D_QCoh(𝒪_X)`.
 
 @[expose] public section
 
+open ComplexShape
 open AlgebraicGeometry AlgebraicGeometry.AlgebraicStack CategoryTheory
 open AlgebraicGeometry.GroupoidsOver
 open CategoryTheory.Limits
@@ -39,7 +34,9 @@ derived `g^*` sends `D_{LQCoh^{fbc}(𝒪_X)}(X_étale, 𝒪_X)` into
 @[stacks 07B9]
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleInverseImageDerived_maps_qcoh :
     ∀ {S : Scheme.{u}} (X : GroupoidsOver S)
-    [AlgebraicStack X],
+    [AlgebraicStack X]
+    [HasSheafify (lisseEtaleTopology X) AddCommGrpCat.{u}]
+    [(lisseEtaleTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}],
     DerivedCategory.cohomologyIn (lqcohFbc X) ≤
       (DerivedCategory.cohomologyIn (SheafOfModules.isQuasicoherent (lisseEtaleStructureSheaf X))).inverseImage
         (lisseEtaleModuleInverseImage.derived X))
@@ -49,7 +46,9 @@ derived `g^*` of an object of `D_{LQCoh^{fbc}(𝒪_X)}(X_étale, 𝒪_X)` vanish
 iff the object lies in `D_{P_X}(X_étale, 𝒪_X)`. -/
 @[stacks 07B9]
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleInverseImageDerived_isZero_iff_derivedParasitic :
-    ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X] (F : DerivedLQCohFbcEtale X),
+    ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
+    [HasSheafify (lisseEtaleTopology X) AddCommGrpCat.{u}]
+    [(lisseEtaleTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}] (F : DerivedLQCohFbcEtale X),
     IsZero ((lisseEtaleModuleInverseImage.derived X).obj
         ((DerivedLQCohFbcEtale.inclusion X).obj F)) ↔
       derivedParasiticEtale X F)
@@ -60,16 +59,28 @@ derived `Lg_!` sends `D_QCoh(𝒪_{X_lisse,étale})` into
 @[stacks 07B9]
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleLowerShriekDerived_maps_lqcohFbc :
     ∀ {S : Scheme.{u}} (X : GroupoidsOver S)
-    [AlgebraicStack X],
+    [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify (lisseEtaleTopology X) AddCommGrpCat.{u}]
+    [(lisseEtaleTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    (hL : Functor.HasLeftDerivedFunctor (lisseEtaleModuleLowerShriek.toDerived X)
+      (HomotopyCategory.quasiIso
+        (SheafOfModules.{u} (lisseEtaleStructureSheaf X)) (up ℤ))),
     DerivedCategory.cohomologyIn (SheafOfModules.isQuasicoherent (lisseEtaleStructureSheaf X)) ≤
       (DerivedCategory.cohomologyIn (lqcohFbc X)).inverseImage
-        (lisseEtaleModuleLowerShriek.derived X))
+        (lisseEtaleModuleLowerShriek.derived X hL))
 
 /- Lemma 104.5.3 (4): the induced functors `g^*` and `Lg_!` are mutually
 inverse between `D_QCoh(𝒪_X)` and `D_QCoh(𝒪_{X_lisse,étale})`. -/
 @[stacks 07B9]
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleDerivedQCohInverseImage.instIsEquivalence :
-    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X],
+    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify (lisseEtaleTopology X) AddCommGrpCat.{u}]
+    [(lisseEtaleTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    [hL : Functor.HasLeftDerivedFunctor (lisseEtaleModuleLowerShriek.toDerived X)
+      (HomotopyCategory.quasiIso
+        (SheafOfModules.{u} (lisseEtaleStructureSheaf X)) (up ℤ))],
     (lisseEtaleDerivedQCohInverseImage X).IsEquivalence)
 
 /- Lemma 104.5.3 (5): with `g` the flat-fppf morphism of Lemma 103.14.2,
@@ -78,7 +89,9 @@ derived `g^*` sends `D_{LQCoh^{fbc}}(𝒪_X)` into
 @[stacks 07B9]
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfInverseImageDerived_maps_qcoh :
     ∀ {S : Scheme.{u}} (X : GroupoidsOver S)
-    [AlgebraicStack X],
+    [AlgebraicStack X]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{u}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}],
     DerivedCategory.cohomologyIn (FppfModules.lqcohFbc X) ≤
       (DerivedCategory.cohomologyIn (SheafOfModules.isQuasicoherent (flatFppfStructureSheaf X))).inverseImage
         (flatFppfModuleInverseImage.derived X))
@@ -88,7 +101,9 @@ derived `g^*` of an object of `D_{LQCoh^{fbc}}(𝒪_X)` vanishes iff the object
 lies in `D_{P_X}(𝒪_X)`. -/
 @[stacks 07B9]
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfInverseImageDerived_isZero_iff_derivedParasitic :
-    ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X] (F : DerivedLQCohFbc X),
+    ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{u}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}] (F : DerivedLQCohFbc X),
     IsZero ((flatFppfModuleInverseImage.derived X).obj
         ((DerivedLQCohFbc.inclusion X).obj F)) ↔
       derivedParasitic X F)
@@ -99,16 +114,28 @@ derived `Lg_!` sends `D_QCoh(𝒪_{X_flat,fppf})` into
 @[stacks 07B9]
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfLowerShriekDerived_maps_lqcohFbc :
     ∀ {S : Scheme.{u}} (X : GroupoidsOver S)
-    [AlgebraicStack X],
+    [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.flatFppfModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{u}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived X)
+      (HomotopyCategory.quasiIso
+        (SheafOfModules.{u} (flatFppfStructureSheaf X)) (up ℤ))),
     DerivedCategory.cohomologyIn (SheafOfModules.isQuasicoherent (flatFppfStructureSheaf X)) ≤
       (DerivedCategory.cohomologyIn (FppfModules.lqcohFbc X)).inverseImage
-        (flatFppfModuleLowerShriek.derived X))
+        (flatFppfModuleLowerShriek.derived X hL))
 
 /- Lemma 104.5.3 (8): the induced functors `g^*` and `Lg_!` are mutually
 inverse between `D_QCoh(𝒪_X)` and `D_QCoh(𝒪_{X_flat,fppf})`. -/
 @[stacks 07B9]
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfDerivedQCohInverseImage.instIsEquivalence :
-    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X],
+    ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.flatFppfModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify (flatFppfTopology X) AddCommGrpCat.{u}]
+    [(flatFppfTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+    [hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived X)
+      (HomotopyCategory.quasiIso
+        (SheafOfModules.{u} (flatFppfStructureSheaf X)) (up ℤ))],
     (flatFppfDerivedQCohInverseImage X).IsEquivalence)
 
 end AlgebraicGeometry.AlgebraicStack

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.ProperSmoothCurve
@@ -48,10 +42,6 @@ on the small étale site of `S`. -/
     [∀ (Y : Scheme.{u}) (g : Y ⟶ S) (G : S.Etaleᵒᵖ ⥤ ModuleCat.{u} Λ),
       (smallEtalePullback g).op.HasLeftKanExtension G],
     IsConstructibleEtaleModule
-      (fun {Y} g ↦
-        ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-          S.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteTypeLocallyConstantModule G)
       (((etaleModulePushforward f Λ).rightDerived q).obj
         ((constantSheaf X.smallEtaleTopology (ModuleCat.{u} Λ)).obj (.of Λ M))))
 

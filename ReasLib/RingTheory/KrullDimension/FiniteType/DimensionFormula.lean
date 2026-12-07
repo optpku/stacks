@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Ideal.Height
@@ -51,7 +45,7 @@ generic term through `FractionRing.trdegNatOf`. -/
 /-- For a universally catenary base, the finite-type domain dimension inequality is an equality. -/
 @[stacks 02IJ "(2), prime-spectrum form"]
 theorem height_add_residueFieldTrdeg_eq_of_universallyCatenary
-    [Algebra.FiniteType R S] [UniversallyCatenaryRing.{u, v} R]
+    [Algebra.FiniteType R S] [UniversallyCatenaryRing R]
     (hinj : Function.Injective (algebraMap R S)) (q : PrimeSpectrum S) :
     ENat.toNat (Ideal.height q.asIdeal) +
         Cardinal.toNat

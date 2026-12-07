@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DividedPowers.Envelope.Coordinates
@@ -42,22 +36,31 @@ variable {hIJ : Ideal.map (algebraMap A (MvPolynomial ι A)) I ≤ J}
 variable (E : DividedPowerEnvelope I γ (algebraMap A (MvPolynomial ι A)) J hIJ)
 variable (hE : DividedPowerEnvelope.IsUniversal γ (algebraMap A (MvPolynomial ι A)) hIJ E)
 
-/-- A nilpotence-derived bound for extending the envelope divided powers to its completion. -/
-private def envelopeBound : ℕ :=
-  (pAdicCompletionIsCrisWedgeObject p A (MvPolynomial ι A) I γ C (algebraMap A C)
-    π.toRingHom π.comp_algebraMap hIC J hJ hπ hpnil E hE).choose
+/-- Choose the least nilpotence exponent from the given nilpotence hypothesis,
+without using any completion-existence theorem. -/
+def envelopeBound : ℕ := by
+  classical
+  exact Nat.find hpnil
 
-/-- The bound places the required power of `p` in the distinguished envelope ideal. -/
-private def envelopeContainment :
-    Ideal.span {(p : E.D)} ^ envelopeBound p γ π hπ hJ hIC hpnil E hE ≤ E.D.ideal :=
-  (pAdicCompletionIsCrisWedgeObject p A (MvPolynomial ι A) I γ C (algebraMap A C)
-    π.toRingHom π.comp_algebraMap hIC J hJ hπ hpnil E hE).choose_spec.2.choose
+include hJ in
+/-- The given nilpotence exponent puts the corresponding power in the envelope
+ideal, by the actual presentation map and the envelope's ideal-map field. -/
+theorem envelopeContainment :
+    Ideal.span {(p : E.D)} ^ envelopeBound p hpnil ≤ E.D.ideal := by
+  classical
+  rw [Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem]
+  have hp : (p : MvPolynomial ι A) ^ envelopeBound p hpnil ∈ J := by
+    rw [hJ]
+    change π ((p : MvPolynomial ι A) ^ envelopeBound p hpnil) = 0
+    simpa only [map_pow, map_natCast, envelopeBound] using (Nat.find_spec hpnil)
+  have hmem := E.ideal_map (Ideal.mem_map_of_mem E.toD hp)
+  simpa only [map_pow, map_natCast] using hmem
 
 /-- The completed crystalline object of the universal polynomial envelope, with its
 canonical extended divided powers and quotient onto the presented algebra. -/
 def envelopeObject :=
-  let N := envelopeBound p γ π hπ hJ hIC hpnil E hE
-  let hN := envelopeContainment p γ π hπ hJ hIC hpnil E hE
+  let N := envelopeBound p hpnil
+  let hN := envelopeContainment p γ π hJ hpnil E
   envelopeCompletedCrisObject p γ (algebraMap A C) π.toRingHom hπ π.comp_algebraMap
     hIC hpnil hJ E hE N hN (envelopeCompletionDividedPowers E N hN)
     (envelopeCompletionDividedPowers_isDPMorphism E N hN)
@@ -256,17 +259,17 @@ private def stageKaehlerComparison (e : ℕ) :
 theorem stageDifferentialComparison_relations (e : ℕ) :
     dividedPowerRelations (DividedPowerEnvelope.Coordinates.completedBaseMap E p)
         (DividedPowerEnvelope.Coordinates.completedDividedPowers E p
-          (envelopeBound p γ π hπ hJ hIC hpnil E hE) (envelopeContainment p γ π hπ hJ hIC hpnil E hE)) ≤
+          (envelopeBound p hpnil) (envelopeContainment p γ π hJ hpnil E)) ≤
       LinearMap.ker (stageKaehlerComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e) := sorry
 
 /-- The differential comparison descended through the divided-power relations. -/
 private def stageFormsComparison (e : ℕ) :
     DividedPowerEnvelope.Coordinates.completedEnvelopeForms E p
-        (envelopeBound p γ π hπ hJ hIC hpnil E hE) (envelopeContainment p γ π hπ hJ hIC hpnil E hE) →ₗ[
+        (envelopeBound p hpnil) (envelopeContainment p γ π hJ hpnil E) →ₗ[
       DividedPowerEnvelope.Coordinates.completedRing E p] stageForms p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e :=
   (dividedPowerRelations (DividedPowerEnvelope.Coordinates.completedBaseMap E p)
     (DividedPowerEnvelope.Coordinates.completedDividedPowers E p
-      (envelopeBound p γ π hπ hJ hIC hpnil E hE) (envelopeContainment p γ π hπ hJ hIC hpnil E hE))).liftQ
+      (envelopeBound p hpnil) (envelopeContainment p γ π hJ hpnil E))).liftQ
     (stageKaehlerComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e) (stageDifferentialComparison_relations p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e)
 
 /-- The geometric differential comparison kills the power defining its actual quotient stage. -/
@@ -275,8 +278,15 @@ theorem stageDifferentialComparison_killsPower (e : ℕ) :
         stageExponent p γ π hπ hJ hIC hpnil E hE e •
         (⊤ : Submodule (DividedPowerEnvelope.Coordinates.completedRing E p)
           (DividedPowerEnvelope.Coordinates.completedEnvelopeForms E p
-            (envelopeBound p γ π hπ hJ hIC hpnil E hE) (envelopeContainment p γ π hπ hJ hIC hpnil E hE))) ≤
-      LinearMap.ker (stageFormsComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e) := sorry
+            (envelopeBound p hpnil) (envelopeContainment p γ π hJ hpnil E))) ≤
+      LinearMap.ker (stageFormsComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e) := by
+  exact Ideal.PowerQuotient.Hom.power_smul_le_ker
+    (AdicCompletion.principalIdeal (DividedPowerEnvelope.Coordinates.completedRing E p) p)
+    (DividedPowerEnvelope.Coordinates.completedEnvelopeForms E p
+      (envelopeBound p hpnil) (envelopeContainment p γ π hJ hpnil E))
+    (affineStageForms p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e)
+    (ModuleCat.ofHom (Y := stageForms p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e)
+      (stageFormsComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e))
 
 /-- The finite-stage differential comparison descends through the actual power quotient. -/
 private def differentialQuotientComparison (e : ℕ) :=
@@ -284,7 +294,7 @@ private def differentialQuotientComparison (e : ℕ) :=
     stageExponent p γ π hπ hJ hIC hpnil E hE e •
       (⊤ : Submodule (DividedPowerEnvelope.Coordinates.completedRing E p)
         (DividedPowerEnvelope.Coordinates.completedEnvelopeForms E p
-          (envelopeBound p γ π hπ hJ hIC hpnil E hE) (envelopeContainment p γ π hπ hJ hIC hpnil E hE)))).liftQ
+          (envelopeBound p hpnil) (envelopeContainment p γ π hJ hpnil E)))).liftQ
     (stageFormsComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e) (stageDifferentialComparison_killsPower p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ e)
 
 /-- The comparison from completed envelope forms to geometric stage differential sections. -/
@@ -295,9 +305,9 @@ def stageDifferentialComparison (e : ℕ) :
     ((AdicCompletion.eval (AdicCompletion.principalIdeal
         (DividedPowerEnvelope.Coordinates.completedRing E p) p)
       (DividedPowerEnvelope.Coordinates.completedEnvelopeForms E p
-        (envelopeBound p γ π hπ hJ hIC hpnil E hE) (envelopeContainment p γ π hπ hJ hIC hpnil E hE)) (stageExponent p γ π hπ hJ hIC hpnil E hE e)).comp
+        (envelopeBound p hpnil) (envelopeContainment p γ π hJ hpnil E)) (stageExponent p γ π hπ hJ hIC hpnil E hE e)).comp
       (DividedPowerEnvelope.Coordinates.completedFormsComparisonLinear E hE p
-        (envelopeBound p γ π hπ hJ hIC hpnil E hE) (envelopeContainment p γ π hπ hJ hIC hpnil E hE)))
+        (envelopeBound p hpnil) (envelopeContainment p γ π hJ hpnil E)))
 
 /-- The finite-stage comparison has the universal geometric derivative, with the canonical sign. -/
 theorem stageDifferentialComparison_derivation (e : ℕ)
@@ -402,7 +412,16 @@ theorem stageTensorComparison_killsPower (e : ℕ) :
     AdicCompletion.principalIdeal (DividedPowerEnvelope.Coordinates.completedRing E p) p ^ stageExponent p γ π hπ hJ hIC hpnil E hE e •
       (⊤ : Submodule (DividedPowerEnvelope.Coordinates.completedRing E p)
         (coefficientModule p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F ⊗[(DividedPowerEnvelope.Coordinates.completedRing E p)] DividedPowerEnvelope.Coordinates.completedForms E p)) ≤
-      LinearMap.ker (stageTensorLinear p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F e) := sorry
+      LinearMap.ker (stageTensorLinear p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F e) := by
+  exact Ideal.PowerQuotient.Hom.power_smul_le_ker
+    (AdicCompletion.principalIdeal (DividedPowerEnvelope.Coordinates.completedRing E p) p)
+    (ModuleCat.of (DividedPowerEnvelope.Coordinates.completedRing E p)
+      (coefficientModule p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F ⊗[DividedPowerEnvelope.Coordinates.completedRing E p]
+        DividedPowerEnvelope.Coordinates.completedForms E p))
+    ((moduleSpecΓFunctor (R := .of (stageRing p γ π hπ hJ hIC hpnil E hE e))).obj
+      (stageTensorSheaf p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F e))
+    (ModuleCat.ofHom (Y := stageTensorModule p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F e)
+      (stageTensorLinear p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F e))
 
 /-- The tensor comparison descended through the power quotient of its actual geometric stage. -/
 private def stageTensorComparison (e : ℕ) :=
@@ -455,7 +474,10 @@ def completedTensorComparison : completedTensor p γ π hπ hJ hIC hpnil E hE IS
 /-- Projection of the completed tensor comparison is its actual finite-stage comparison. -/
 theorem completedTensorComparison_π (e : ℕ) (z : completedTensor p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) :
     (limit.π (stageTensorSystem p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) (op e)).hom (completedTensorComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F z) =
-      tensorProjection p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F e z := sorry
+      tensorProjection p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F e z := by
+  unfold completedTensorComparison
+  rw [← AddCommGrpCat.comp_apply, limit.lift_π]
+  rfl
 
 /-- The coefficient projection descended through the power defining a geometric stage. -/
 private def coefficientQuotient (e : ℕ) :=
@@ -469,21 +491,33 @@ private def coefficientQuotient (e : ℕ) :=
 
 variable [hcrystal : IsCrystal F] [hqc : IsLocallyQuasiCoherent F]
 
+include hcrystal hqc in
 /-- The inverse-limit coefficient module of a quasi-coherent crystal is complete. -/
 theorem coefficientModule_isAdicComplete :
     IsAdicComplete (AdicCompletion.principalIdeal (DividedPowerEnvelope.Coordinates.completedRing E p) p) (coefficientModule p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) := sorry
 
+include hcrystal hqc in
 /-- Reducing inverse-limit coefficients gives exactly the coefficients on a quotient thickening. -/
 theorem coefficientQuotient_bijective (e : ℕ) :
     Function.Bijective (coefficientQuotient p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F e) := sorry
 
+include hcrystal hqc in
 /-- The finite-stage tensor comparison is bijective for a quasi-coherent crystal. -/
 theorem stageTensorComparison_bijective (e : ℕ) :
     Function.Bijective (stageTensorComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F e) := sorry
 
+include hcrystal hqc in
 /-- The completed algebraic tensor is canonically the limit of its geometric stage tensors. -/
 theorem completedTensorComparison_bijective :
     Function.Bijective (completedTensorComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) := sorry
+
+/-- Invertibility refers to the specified tensor projection comparison, so its
+inverse is uniquely determined by the finite-stage projections. -/
+theorem completedTensorComparison_isIso :
+    IsIso (AddCommGrpCat.ofHom
+      (completedTensorComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)) :=
+  (ConcreteCategory.isIso_iff_bijective _).2
+    (completedTensorComparison_bijective p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
 
 /-- The canonical crystalline connection evaluated on the actual coefficient projection. -/
 private def stageConnectionValue (e : ℕ) :
@@ -507,9 +541,12 @@ private def connectionToLimit : coefficientModule p γ π hπ hJ hIC hpnil E hE 
 
 /-- Transport the compatible canonical connections through the constructed tensor comparison. -/
 private def connectionAddMap : coefficientModule p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F →+ completedTensor p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F :=
-  (AddEquiv.ofBijective (completedTensorComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
-    (completedTensorComparison_bijective p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)).symm.toAddMonoidHom.comp
-      (connectionToLimit p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
+  let f := AddCommGrpCat.ofHom
+    (completedTensorComparison p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
+  letI : IsIso f :=
+    completedTensorComparison_isIso p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F
+  (asIso f).symm.addCommGroupIsoToAddEquiv.toAddMonoidHom.comp
+    (connectionToLimit p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
 
 /-- The induced connection obeys the completed Leibniz identity for every completed scalar. -/
 theorem connection_leibniz (r : (DividedPowerEnvelope.Coordinates.completedRing E p)) (m : coefficientModule p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) :
@@ -573,7 +610,13 @@ theorem connectionPair_spec :
             (m ⊗ₜ[(DividedPowerEnvelope.Coordinates.completedRing E p)] DPPolynomial.DeRham.completedDerivation A E.D E.D.dividedPowers p r)) ∧
       Connection.Adic.IsIntegrable A E.D E.D.dividedPowers p (connection p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) ∧
       Connection.Adic.IsTopologicallyQuasiNilpotent (connection p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) hcomplete
-        (DividedPowerEnvelope.Coordinates.completedCoord E hE p) := sorry
+        (DividedPowerEnvelope.Coordinates.completedCoord E hE p) := by
+  letI := DividedPowerEnvelope.Coordinates.baseAlgebra E
+  refine ⟨coefficientModule_isAdicComplete p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F, ?_,
+    connection_isIntegrable p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F,
+    connection_isTopologicallyQuasiNilpotent p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F⟩
+  intro r m
+  exact (connection p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F).leibniz r m
 
 
 variable {G : CrisModuleSheaf (Spec (.of A)) IS γS hc X x₀}
@@ -600,7 +643,8 @@ def coefficientMap (φ : F ⟶ G) : coefficientModule p γ π hπ hJ hIC hpnil E
 
 /-- The induced coefficient map respects the completed-envelope scalar action. -/
 theorem coefficientMap_smul (φ : F ⟶ G) (r : (DividedPowerEnvelope.Coordinates.completedRing E p)) (m : coefficientModule p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) :
-    coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ (r • m) = r • coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ m := sorry
+    coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ (r • m) = r • coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ m := by
+  exact map_smul (coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ) r m
 
 variable [IsCrystal G] [IsLocallyQuasiCoherent G]
 
@@ -630,7 +674,20 @@ abbrev quasiCoherentCrystals :=
 theorem toConnectionPairs_map_id :
     -- Local instance justification (noncanonical choice): the relative connection uses the coefficient action selected by the explicit polynomial envelope.
     letI := DividedPowerEnvelope.Coordinates.baseAlgebra E
-    connectionMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F (𝟙 F) = Connection.Adic.Hom.id (connection p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) := sorry
+    connectionMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F (𝟙 F) = Connection.Adic.Hom.id (connection p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) := by
+  apply Connection.Adic.Hom.ext
+  change coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F (𝟙 F) = LinearMap.id
+  unfold coefficientMap
+  have hmap : coefficientSystemMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F (𝟙 F) = 𝟙 _ := by
+    apply NatTrans.ext
+    funext e
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    change x = x
+    rfl
+  rw [hmap, lim.map_id]
+  rfl
 
 /-- The assignment on reconstructed connection pairs preserves composition. -/
 theorem toConnectionPairs_map_comp {H : CrisModuleSheaf (Spec (.of A)) IS γS hc X x₀}
@@ -638,7 +695,24 @@ theorem toConnectionPairs_map_comp {H : CrisModuleSheaf (Spec (.of A)) IS γS hc
     -- Local instance justification (noncanonical choice): the relative connection uses the coefficient action selected by the explicit polynomial envelope.
     letI := DividedPowerEnvelope.Coordinates.baseAlgebra E
     connectionMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F (φ ≫ ψ) =
-      Connection.Adic.Hom.comp (connectionMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ) (connectionMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ G ψ) := sorry
+      Connection.Adic.Hom.comp (connectionMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ) (connectionMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ G ψ) := by
+  apply Connection.Adic.Hom.ext
+  change coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F (φ ≫ ψ) =
+    (coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ G ψ).comp
+      (coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ)
+  unfold coefficientMap
+  have hmap : coefficientSystemMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F (φ ≫ ψ) =
+      coefficientSystemMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ ≫
+        coefficientSystemMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ G ψ := by
+    apply NatTrans.ext
+    funext e
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    simp only [NatTrans.comp_app]
+    rfl
+  rw [hmap, lim.map_comp]
+  rfl
 
 /-- Quasi-coherent crystals determine complete integrable topologically quasi-nilpotent connections
 by their canonical connections on the actual polynomial-envelope quotient thickenings. -/
@@ -694,11 +768,14 @@ theorem toConnectionPairs_obj_π (e : ℕ)
       ⟨F, hcrystal, hqc⟩).1) :
     (limit.π (coefficientSystem p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) (op e)).hom m =
       (limit.π (CechCrisCover.completedModuleSystem γ hIC hpnil IS γS hc x₀ eX.hom heX hI hγ
-        inferInstance (envelopeObject p γ π hπ hJ hIC hpnil E hE) F) (op e)).hom m := sorry
+        inferInstance (envelopeObject p γ π hπ hJ hIC hpnil E hE) F) (op e)).hom m := by
+  rfl
 
 /-- The coefficient map projects to the component of the given crystal morphism on stage sections. -/
 theorem toConnectionPairs_map_π (φ : F ⟶ G) (e : ℕ) (m : coefficientModule p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) :
     (limit.π (coefficientSystem p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ G) (op e)).hom (coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ m) =
-      ((φ.app ((stages p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ).obj e)).val.app (op ⊤)).hom ((limit.π (coefficientSystem p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) (op e)).hom m) := sorry
+      ((φ.app ((stages p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ).obj e)).val.app (op ⊤)).hom ((limit.π (coefficientSystem p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) (op e)).hom m) := by
+  exact congrArg (fun f ↦ (ModuleCat.Hom.hom f) m)
+    (limMap_π (coefficientSystemMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ) (op e))
 
 end CrystallineModuleSheaf.CrisModuleSheaf.Completed

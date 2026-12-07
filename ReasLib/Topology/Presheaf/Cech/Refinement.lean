@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Cech.Refinement
@@ -76,13 +70,13 @@ abbrev complexMap {𝒰 𝒱 : OpenCover.{v} X}
 
 /-- The coefficient-natural Čech-complex map of the identity refinement is the identity. -/
 theorem complexMapNatTrans_id (𝒰 : OpenCover.{v} X) :
-    complexMapNatTrans (OpenCover.Refinement.id 𝒰) = 𝟙 _ := sorry
+    complexMapNatTrans (𝟙 𝒰) = 𝟙 _ := sorry
 
 /-- Coefficient-natural Čech-complex maps respect composition of selected refinements. -/
 theorem complexMapNatTrans_comp
     {𝒰 𝒱 𝒲 : OpenCover.{v} X}
     (r : OpenCover.Refinement 𝒰 𝒱) (s : OpenCover.Refinement 𝒱 𝒲) :
-    complexMapNatTrans (OpenCover.Refinement.comp r s) =
+    complexMapNatTrans (r ≫ s) =
       complexMapNatTrans r ≫ complexMapNatTrans s := sorry
 
 /-- The raw open-cover refinement diagram of Čech complexes, functorially in additive
@@ -149,13 +143,13 @@ abbrev cohomologyMap {𝒰 𝒱 : OpenCover.{v} X}
 
 /-- The coefficient-natural Čech cohomology map of the identity refinement is the identity. -/
 theorem cohomologyMapNatTrans_id (𝒰 : OpenCover.{v} X) (p : ℕ) :
-    cohomologyMapNatTrans (OpenCover.Refinement.id 𝒰) p = 𝟙 _ := sorry
+    cohomologyMapNatTrans (𝟙 𝒰) p = 𝟙 _ := sorry
 
 /-- Coefficient-natural Čech cohomology maps respect composition of selected refinements. -/
 theorem cohomologyMapNatTrans_comp
     {𝒰 𝒱 𝒲 : OpenCover.{v} X}
     (r : OpenCover.Refinement 𝒰 𝒱) (s : OpenCover.Refinement 𝒱 𝒲) (p : ℕ) :
-    cohomologyMapNatTrans (OpenCover.Refinement.comp r s) p =
+    cohomologyMapNatTrans (r ≫ s) p =
       cohomologyMapNatTrans r p ≫ cohomologyMapNatTrans s p := sorry
 
 /-- Parallel selected refinements induce equal coefficient-natural maps on Čech cohomology. -/

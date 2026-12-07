@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Grothendieck
@@ -42,30 +36,23 @@ variable (X : LCCat.{u})
 
 /-- Inverse image of type-valued sheaves along `opensOver X` into the qc slice site
 preserves finite limits. -/
-instance opensOver_qc_sheafPullback_preservesFiniteLimits
-    [HasWeakSheafify (qcTopology.over X) (Type u)]
-    [∀ P : (Opens X.obj)ᵒᵖ ⥤ Type u, (opensOver X).op.HasLeftKanExtension P] :
+instance opensOver_qc_sheafPullback_preservesFiniteLimits :
     PreservesFiniteLimits
       (SmallToSlice.qcTypePullback X) :=
   sorry
 
 /-- The morphism of topoi `h₋₁ : Sh(LC_qc / X) ⟶ Sh(X)` presented by `opensOver X`. -/
-def opensOverQcTopos
-    [HasWeakSheafify (qcTopology.over X) (Type u)]
-    [∀ P : (Opens X.obj)ᵒᵖ ⥤ Type u, (opensOver X).op.HasLeftKanExtension P] :
+def opensOverQcTopos :
     MorphismOfTopoiIn (Opens.grothendieckTopology X.obj) (qcTopology.over X) := by
   exact
     { inverseImageFunctor :=
         ⟨SmallToSlice.qcTypePullback X, opensOver_qc_sheafPullback_preservesFiniteLimits X⟩
       pushforward := (opensOver X).sheafPushforwardContinuous (Type u)
         (Opens.grothendieckTopology X.obj) (qcTopology.over X)
-      adjunction := Functor.sheafPullbackConstruction.sheafAdjunctionContinuous
-        (opensOver X) (Type u) (Opens.grothendieckTopology X.obj) (qcTopology.over X) }
+      adjunction := SmallToSlice.qcTypeAdjunction X }
 
 /-- Inverse image of `opensOverQcTopos` is qc sheaf pullback along `opensOver`. -/
-theorem opensOverQcTopos_inverseImage
-    [HasWeakSheafify (qcTopology.over X) (Type u)]
-    [∀ P : (Opens X.obj)ᵒᵖ ⥤ Type u, (opensOver X).op.HasLeftKanExtension P] :
+theorem opensOverQcTopos_inverseImage :
     (opensOverQcTopos X)⁻¹ = SmallToSlice.qcTypePullback X :=
   rfl
 

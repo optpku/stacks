@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
@@ -33,7 +27,12 @@ of an immersion followed by a smooth morphism. -/
 theorem iff_exists {S : Scheme.{u}} {X Y : Over S} (f : X ⟶ Y) :
     HasGysinMap f ↔
       ∃ (middle : Over S) (i : X ⟶ middle) (g : middle ⟶ Y),
-        IsImmersion i.left ∧ Smooth g.left ∧ i ≫ g = f := sorry
+        IsImmersion i.left ∧ Smooth g.left ∧ i ≫ g = f := by
+  constructor
+  · rintro ⟨d⟩
+    exact ⟨d.Z, d.i, d.p, d.hi, d.hp, d.fac⟩
+  · rintro ⟨P, i, g, hi, hg, hfac⟩
+    exact ⟨{ Z := P, i := i, p := g, fac := hfac, hi := hi, hp := hg }⟩
 
 end HasGysinMap
 

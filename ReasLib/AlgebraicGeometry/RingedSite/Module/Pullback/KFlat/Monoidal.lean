@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Flat.Coproduct
@@ -59,10 +53,14 @@ variable [HomotopyCategory.Koszul.TensorDescends
 namespace TensorComparison
 
 /-- The canonical homotopy-level tensor comparison for module pullback is invertible. This is a
-theorem rather than an instance because its deferred proof must not select inverse data. -/
+theorem rather than an instance; the proof uses preservation of coproducts by the pullback
+left adjoint. -/
 @[stacks 07A4 "homotopy pullback tensor comparison"]
 theorem isInvertible :
-    Functor.Homotopy.Cochain.TensorComparison.IsInvertible f.modulePullback.{w} := sorry
+    Functor.Homotopy.Cochain.TensorComparison.IsInvertible f.modulePullback.{w} := by
+  letI := (RingedSite.Hom.modulePullbackPushforwardAdjunction f).isLeftAdjoint
+  exact Functor.Homotopy.Cochain.tensorComparison_isIso_of_preservesColimits
+    f.modulePullback.{w}
 
 end TensorComparison
 

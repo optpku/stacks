@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.LocalizedModule.Away.Gluing.Formal.Descent
+public import ReasLib.Algebra.Module.LocalizedModule.Away.Gluing.Formal.Descent.Raw.MapTo
+public import ReasLib.Algebra.Module.LocalizedModule.Away.Gluing.Formal.Descent.RawMapFrom
 import StacksCheckRecall
 
 /-!
@@ -53,6 +49,54 @@ variable (hcoker : Module.IsIdealPowerTorsion
     (e : (ModuleCat.extendScalars σ).obj M ≅ M'),
     CommSq e.hom ((ModuleCat.extendScalars σ).map ψ) α (𝟙 _))
 
+/- The final clause of (1) concerns one gluing witness, including its
+raw R-module comparisons. The original comparisons for arbitrary descent
+squares remain available below. -/
+
+#check (exists_mapToBaseChangeDescent_with_raw_kernel_cokernel
+    σ I hI hflat hquot N M' α hker hcoker :
+    ∃ (M₀ : ModuleCat.{u} R) (ψ₀ : M₀ ⟶ N)
+      (e₀ : (ModuleCat.extendScalars σ).obj M₀ ≅ M')
+      (hcomm₀ : CommSq e₀.hom ((ModuleCat.extendScalars σ).map ψ₀) α (𝟙 _))
+      (rawKernelIso :
+        (ModuleCat.restrictScalars σ).obj (kernel α) ≅ kernel ψ₀)
+      (rawCokernelIso :
+        (ModuleCat.restrictScalars σ).obj (cokernel α) ≅ cokernel ψ₀),
+      Module.IsIdealPowerTorsion I (kernel ψ₀ : ModuleCat.{u} R) ∧
+      Module.IsIdealPowerTorsion I (cokernel ψ₀ : ModuleCat.{u} R) ∧
+      rawKernelIso.inv =
+        (ModuleCat.extendRestrictScalarsAdj σ).unit.app (kernel ψ₀) ≫
+          (ModuleCat.restrictScalars σ).map
+            (mapToBaseChangeKernelIso σ hflat ψ₀ α e₀ hcomm₀).hom ∧
+      rawCokernelIso.inv =
+        (ModuleCat.extendRestrictScalarsAdj σ).unit.app (cokernel ψ₀) ≫
+          (ModuleCat.restrictScalars σ).map
+            (mapToBaseChangeCokernelIso σ ψ₀ α e₀ hcomm₀).hom )
+
+#check (exists_mapToBaseChangeDescent_with_raw_kernel_cokernel_elementwise
+    σ I hI hflat hquot N M' α hker hcoker :
+    ∃ (M₀ : ModuleCat.{u} R) (ψ₀ : M₀ ⟶ N)
+      (e₀ : (ModuleCat.extendScalars σ).obj M₀ ≅ M')
+      (hcomm₀ : CommSq e₀.hom ((ModuleCat.extendScalars σ).map ψ₀) α (𝟙 _))
+      (rawKernelIso :
+        (ModuleCat.restrictScalars σ).obj (kernel α) ≅ kernel ψ₀)
+      (rawCokernelIso :
+        (ModuleCat.restrictScalars σ).obj (cokernel α) ≅ cokernel ψ₀),
+      Module.IsIdealPowerTorsion I (kernel ψ₀ : ModuleCat.{u} R) ∧
+      Module.IsIdealPowerTorsion I (cokernel ψ₀ : ModuleCat.{u} R) ∧
+      (∀ x : (kernel ψ₀ : ModuleCat.{u} R), ∃ n : ℕ+, ∀ a : R,
+        a ∈ I ^ (n : ℕ) → a • x = 0) ∧
+      (∀ x : (cokernel ψ₀ : ModuleCat.{u} R), ∃ n : ℕ+, ∀ a : R,
+        a ∈ I ^ (n : ℕ) → a • x = 0) ∧
+      rawKernelIso.inv =
+        (ModuleCat.extendRestrictScalarsAdj σ).unit.app (kernel ψ₀) ≫
+          (ModuleCat.restrictScalars σ).map
+            (mapToBaseChangeKernelIso σ hflat ψ₀ α e₀ hcomm₀).hom ∧
+      rawCokernelIso.inv =
+        (ModuleCat.extendRestrictScalarsAdj σ).unit.app (cokernel ψ₀) ≫
+          (ModuleCat.restrictScalars σ).map
+            (mapToBaseChangeCokernelIso σ ψ₀ α e₀ hcomm₀).hom )
+
 variable {M : ModuleCat.{u} R} (ψ : M ⟶ N)
 variable (e : (ModuleCat.extendScalars σ).obj M ≅ M')
 variable (hcomm :
@@ -91,6 +135,26 @@ variable (hcoker' : Module.IsIdealPowerTorsion
   ∃ (N : ModuleCat.{u} R) (ψ : M ⟶ N)
     (e : (ModuleCat.extendScalars σ).obj N ≅ N'),
     CommSq ((ModuleCat.extendScalars σ).map ψ) β e.hom (𝟙 _))
+
+#check (exists_mapFromBaseChangeDescent_with_raw_kernel_cokernel
+    σ I hI hflat hquot M N' β hker' hcoker' :
+    ∃ (N₀ : ModuleCat.{u} R) (ψ₀ : M ⟶ N₀)
+      (e₀ : (ModuleCat.extendScalars σ).obj N₀ ≅ N')
+      (hcomm₀ : CommSq ((ModuleCat.extendScalars σ).map ψ₀) β e₀.hom (𝟙 _))
+      (rawKernelIso :
+        (ModuleCat.restrictScalars σ).obj (kernel β) ≅ kernel ψ₀)
+      (rawCokernelIso :
+        (ModuleCat.restrictScalars σ).obj (cokernel β) ≅ cokernel ψ₀),
+      Module.IsIdealPowerTorsion I (kernel ψ₀ : ModuleCat.{u} R) ∧
+      Module.IsIdealPowerTorsion I (cokernel ψ₀ : ModuleCat.{u} R) ∧
+      rawKernelIso.inv =
+        (ModuleCat.extendRestrictScalarsAdj σ).unit.app (kernel ψ₀) ≫
+          (ModuleCat.restrictScalars σ).map
+            (mapFromBaseChangeKernelIso σ hflat ψ₀ β e₀ hcomm₀).hom ∧
+      rawCokernelIso.inv =
+        (ModuleCat.extendRestrictScalarsAdj σ).unit.app (cokernel ψ₀) ≫
+          (ModuleCat.restrictScalars σ).map
+            (mapFromBaseChangeCokernelIso σ ψ₀ β e₀ hcomm₀).hom )
 
 variable {N₀ : ModuleCat.{u} R} (ψ' : M ⟶ N₀)
 variable (e' : (ModuleCat.extendScalars σ).obj N₀ ≅ N')

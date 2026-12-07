@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.FiniteInjective.Extension.Cochain
@@ -27,7 +21,7 @@ universe v₁ v₂ u₁ u₂
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B] [Abelian A] [Abelian B]
@@ -75,4 +69,4 @@ complexes and hence induces the canonical bounded-below homotopy functor. -/
 /- Reverse naturality of the associated-graded comparison. -/
 #check @Extension.Homotopy.gradedIso_inv_naturality
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective

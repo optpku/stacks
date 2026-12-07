@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.ResidueField
@@ -21,9 +15,9 @@ quotient is a shift of the quotient ring in the derived category. -/
   (CategoryTheory.DerivedCategory.IsDualizingComplex.coextensionToResidueField :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))],
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A))) →
+    (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A)) →
     (ω : DerivedCategory (ModuleCat.{u} A)) →
-    ω.IsDualizingComplex H →
+    ω.IsCanonicalDualizingComplex C →
     (m : Ideal A) → m.IsMaximal →
     ∃ n : ℤ, Nonempty
       ((ModuleCat.derivedCoextensionOfScalars (Ideal.Quotient.mk m)).obj ω ≅

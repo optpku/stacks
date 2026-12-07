@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.TangentSpace.Basic
@@ -47,7 +41,7 @@ relative tangent dimension equals the intrinsic embedding dimension. -/
 theorem tangentDimensionAt_eq_embeddingDimensionAt_of_closedPoint
     (X : SchemeOverField k) [LocallyAlgebraic X]
     (x : X.left) (hx : IsClosed {x}) :
-    Scheme.Hom.tangentDimensionAt X.hom x = Scheme.embeddingDimensionAt x := sorry
+    Scheme.Hom.tangentDimensionAt X.hom x = Scheme.localEmbeddingDimensionAt x := sorry
 
 end
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective
@@ -40,12 +34,12 @@ namespace StrictReplacement
 filtered quasi-isomorphism to a bounded-below complex of filtered-injective objects. -/
 @[stacks 05TW "strict filtered-injective replacement"]
 theorem exists_of_finiteComplex (a : ℤ)
-    (K : FilteredObject.Finite.CochainComplex A) (hK : K.IsStrictlyGE a) :
+    (K : DecreasingFilteredObject.Finite.CochainComplex A) (hK : K.IsStrictlyGE a) :
     ∃ (I : CochainComplex.FilteredInjectivePlus A) (f : K ⟶ I),
       _root_.CochainComplex.FilteredReplacement.IsStrict
-        (FilteredObject.Finite.inclusion A)
-        (FilteredObject.Finite.AssociatedGraded.functor A)
-        (FilteredObject.Finite.FilteredInjective.property A) a I f := sorry
+        (DecreasingFilteredObject.Finite.inclusion A)
+        (DecreasingFilteredObject.Finite.AssociatedGraded.functor A)
+        (DecreasingFilteredObject.Finite.FilteredInjective.property A) a I f := sorry
 
 /-- A bounded-below filtered complex with termwise finite filtrations admits a termwise strict
 monomorphic filtered quasi-isomorphism to a bounded-below filtered-injective complex. -/
@@ -54,11 +48,11 @@ theorem exists_of_finiteFiltrations (a : ℤ)
     (K : FilteredComplex A) (hK : K.underlying.IsStrictlyGE a)
     (hKfin : K.HasFiniteFiltrations) :
     ∃ (I : CochainComplex.FilteredInjectivePlus A)
-      (f : K ⟶ (FilteredObject.Finite.CochainComplex.inclusion A).obj I),
+      (f : K ⟶ (DecreasingFilteredObject.Finite.CochainComplex.inclusion A).obj I),
       _root_.CochainComplex.FilteredReplacement.IsStrict
-        (FilteredObject.Finite.inclusion A)
-        (FilteredObject.Finite.AssociatedGraded.functor A)
-        (FilteredObject.Finite.FilteredInjective.property A) a I
+        (DecreasingFilteredObject.Finite.inclusion A)
+        (DecreasingFilteredObject.Finite.AssociatedGraded.functor A)
+        (DecreasingFilteredObject.Finite.FilteredInjective.property A) a I
           (Finite.liftMapTo hKfin f) := sorry
 
 end StrictReplacement

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Jacobson.Ring
@@ -16,10 +10,12 @@ universe u v
 
 namespace Algebra.FiniteType
 
-/-- A finite-type algebra over a Jacobson commutative ring is Jacobson. -/
+/-- Compatibility wrapper for `isJacobsonRing_of_finiteType` with an explicit base ring. -/
+@[deprecated isJacobsonRing_of_finiteType (since := "2026-11-19")]
 theorem isJacobsonRing
     (A : Type u) {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
-    [IsJacobsonRing A] [Algebra.FiniteType A B] : IsJacobsonRing B := sorry
+    [IsJacobsonRing A] [Algebra.FiniteType A B] : IsJacobsonRing B :=
+  isJacobsonRing_of_finiteType (A := A)
 
 /-- A non-nilpotent element of a finite-type algebra over a field avoids some maximal ideal. -/
 theorem exists_isMaximal_notMem_of_not_isNilpotent

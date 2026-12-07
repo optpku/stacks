@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.Homotopy.DeltaOne.Functoriality
@@ -43,43 +37,56 @@ namespace DeltaOneHomotopy.directed
 /-- A concrete product-free homotopy supplies a directed product-free homotopy step. -/
 @[stacks 0FKJ "concrete product-free homotopy gives a directed step"]
 theorem of_homotopy (h : DeltaOneHomotopy a b) :
-    DeltaOneHomotopy.directed a b := sorry
+    DeltaOneHomotopy.directed a b :=
+  ⟨h⟩
 
 /-- Equality of cosimplicial morphisms supplies a directed product-free homotopy step. -/
 @[stacks 0FKJ "equality gives a directed product-free homotopy"]
-theorem of_eq (h : a = b) : DeltaOneHomotopy.directed a b := sorry
+theorem of_eq (h : a = b) : DeltaOneHomotopy.directed a b :=
+  ⟨DeltaOneHomotopy.ofEq h⟩
 
 /-- Directed product-free homotopy is reflexive. -/
 @[refl, stacks 0FKJ "reflexivity of directed product-free homotopy"]
-theorem refl (a : U ⟶ V) : DeltaOneHomotopy.directed a a := sorry
+theorem refl (a : U ⟶ V) : DeltaOneHomotopy.directed a a :=
+  ⟨DeltaOneHomotopy.refl a⟩
 
 /-- Precomposition preserves directed product-free homotopy. -/
 @[stacks 0FKJ "precomposition preserves directed product-free homotopy"]
 theorem precomp {T : CosimplicialObject C}
     (h : DeltaOneHomotopy.directed a b) (p : T ⟶ U) :
-    DeltaOneHomotopy.directed (p ≫ a) (p ≫ b) := sorry
+    DeltaOneHomotopy.directed (p ≫ a) (p ≫ b) := by
+  rcases h with ⟨h⟩
+  exact ⟨h.precomp p⟩
 
 /-- Postcomposition preserves directed product-free homotopy. -/
 @[stacks 0FKJ "postcomposition preserves directed product-free homotopy"]
 theorem postcomp {W : CosimplicialObject C}
     (h : DeltaOneHomotopy.directed a b) (p : V ⟶ W) :
-    DeltaOneHomotopy.directed (a ≫ p) (b ≫ p) := sorry
+    DeltaOneHomotopy.directed (a ≫ p) (b ≫ p) := by
+  rcases h with ⟨h⟩
+  exact ⟨h.postcomp p⟩
 
 /-- Simultaneous precomposition and postcomposition preserve directed product-free homotopy. -/
 theorem precomp_postcomp {T W : CosimplicialObject C}
     (h : DeltaOneHomotopy.directed a b) (p : T ⟶ U) (q : V ⟶ W) :
-    DeltaOneHomotopy.directed (p ≫ a ≫ q) (p ≫ b ≫ q) := sorry
+    DeltaOneHomotopy.directed (p ≫ a ≫ q) (p ≫ b ≫ q) := by
+  rcases h with ⟨h⟩
+  exact ⟨h.precompPostcomp p q⟩
 
 /-- Conjugation along an isomorphism preserves directed product-free homotopy. -/
 theorem conjugate {T : CosimplicialObject C} {a b : U ⟶ U}
     (h : DeltaOneHomotopy.directed a b) (e : T ≅ U) :
-    DeltaOneHomotopy.directed (e.hom ≫ a ≫ e.inv) (e.hom ≫ b ≫ e.inv) := sorry
+    DeltaOneHomotopy.directed (e.hom ≫ a ≫ e.inv) (e.hom ≫ b ≫ e.inv) := by
+  rcases h with ⟨h⟩
+  exact ⟨h.conjugate e⟩
 
 /-- Applying a functor degreewise preserves directed product-free homotopy. -/
 @[stacks 019Y "functors preserve directed product-free homotopy"]
 theorem whiskerRight (h : DeltaOneHomotopy.directed a b) (F : C ⥤ D) :
     DeltaOneHomotopy.directed
-      (Functor.whiskerRight a F) (Functor.whiskerRight b F) := sorry
+      (Functor.whiskerRight a F) (Functor.whiskerRight b F) := by
+  rcases h with ⟨h⟩
+  exact ⟨h.whiskerRight F⟩
 
 end DeltaOneHomotopy.directed
 
@@ -91,32 +98,38 @@ def DeltaOneHomotopic (a b : U ⟶ V) : Prop :=
 
 /-- Product-free `Δ[1]`-homotopy is reflexive. -/
 @[refl, stacks 0FKJ "reflexivity of product-free cosimplicial homotopy"]
-lemma DeltaOneHomotopic.refl (a : U ⟶ V) : DeltaOneHomotopic a a := sorry
+lemma DeltaOneHomotopic.refl (a : U ⟶ V) : DeltaOneHomotopic a a :=
+  Relation.EqvGen.refl a
 
 /-- Product-free `Δ[1]`-homotopy is symmetric. -/
 @[symm, stacks 0FKJ "symmetry of product-free cosimplicial homotopy"]
 lemma DeltaOneHomotopic.symm {a b : U ⟶ V} (h : DeltaOneHomotopic a b) :
-    DeltaOneHomotopic b a := sorry
+    DeltaOneHomotopic b a :=
+  Relation.EqvGen.symm _ _ h
 
 /-- Product-free `Δ[1]`-homotopy is transitive. -/
 @[trans, stacks 0FKJ "transitivity of product-free cosimplicial homotopy"]
 lemma DeltaOneHomotopic.trans {a b c : U ⟶ V}
     (hab : DeltaOneHomotopic a b) (hbc : DeltaOneHomotopic b c) :
-    DeltaOneHomotopic a c := sorry
+    DeltaOneHomotopic a c :=
+  Relation.EqvGen.trans _ _ _ hab hbc
 
 /-- A concrete product-free homotopy gives its associated zigzag relation. -/
 @[stacks 0FKJ "concrete homotopy belongs to the product-free relation"]
 theorem DeltaOneHomotopic.of_homotopy (h : DeltaOneHomotopy a b) :
-    DeltaOneHomotopic a b := sorry
+    DeltaOneHomotopic a b :=
+  Relation.EqvGen.rel _ _ (DeltaOneHomotopy.directed.of_homotopy h)
 
 /-- A directed product-free homotopy step belongs to its generated zigzag relation. -/
 @[stacks 0FKJ "directed step belongs to the product-free relation"]
 theorem DeltaOneHomotopic.of_directed (h : DeltaOneHomotopy.directed a b) :
-    DeltaOneHomotopic a b := sorry
+    DeltaOneHomotopic a b :=
+  Relation.EqvGen.rel _ _ h
 
 /-- Equal cosimplicial morphisms belong to the product-free zigzag homotopy relation. -/
 @[stacks 0FKJ "equality belongs to the product-free relation"]
-theorem DeltaOneHomotopic.of_eq (h : a = b) : DeltaOneHomotopic a b := sorry
+theorem DeltaOneHomotopic.of_eq (h : a = b) : DeltaOneHomotopic a b :=
+  DeltaOneHomotopic.of_directed (DeltaOneHomotopy.directed.of_eq h)
 
 /-- A function on morphisms that carries directed product-free homotopies to zigzags preserves
 the induced `DeltaOneHomotopic` relation. -/
@@ -128,36 +141,71 @@ theorem DeltaOneHomotopic.map
     (F : (U ⟶ V) → (U' ⟶ V'))
     (hF : ∀ {x y : U ⟶ V},
       DeltaOneHomotopy.directed x y → DeltaOneHomotopic (F x) (F y)) :
-    DeltaOneHomotopic (F a) (F b) := sorry
+    DeltaOneHomotopic (F a) (F b) := by
+  induction h with
+  | rel x y hxy => exact hF hxy
+  | refl x => exact DeltaOneHomotopic.refl (F x)
+  | symm x y hxy ih => exact DeltaOneHomotopic.symm ih
+  | trans x y z hxy hyz ihxy ihyz => exact DeltaOneHomotopic.trans ihxy ihyz
 
 /-- Precomposition preserves product-free `Δ[1]`-homotopy. -/
 @[stacks 0FKJ "precomposition preserves product-free cosimplicial homotopy"]
 theorem DeltaOneHomotopic.precomp
     {T : CosimplicialObject C} (h : DeltaOneHomotopic a b) (p : T ⟶ U) :
-    DeltaOneHomotopic (p ≫ a) (p ≫ b) := sorry
+    DeltaOneHomotopic (p ≫ a) (p ≫ b) := by
+  induction h with
+  | rel x y hxy =>
+      exact Relation.EqvGen.rel _ _ (DeltaOneHomotopy.directed.precomp hxy p)
+  | refl x => exact DeltaOneHomotopic.refl (p ≫ x)
+  | symm x y hxy ih => exact DeltaOneHomotopic.symm ih
+  | trans x y z hxy hyz ihxy ihyz => exact DeltaOneHomotopic.trans ihxy ihyz
 
 /-- Postcomposition preserves product-free `Δ[1]`-homotopy. -/
 @[stacks 0FKJ "postcomposition preserves product-free cosimplicial homotopy"]
 theorem DeltaOneHomotopic.postcomp
     {W : CosimplicialObject C} (h : DeltaOneHomotopic a b) (p : V ⟶ W) :
-    DeltaOneHomotopic (a ≫ p) (b ≫ p) := sorry
+    DeltaOneHomotopic (a ≫ p) (b ≫ p) := by
+  induction h with
+  | rel x y hxy =>
+      exact Relation.EqvGen.rel _ _ (DeltaOneHomotopy.directed.postcomp hxy p)
+  | refl x => exact DeltaOneHomotopic.refl (x ≫ p)
+  | symm x y hxy ih => exact DeltaOneHomotopic.symm ih
+  | trans x y z hxy hyz ihxy ihyz => exact DeltaOneHomotopic.trans ihxy ihyz
 
 /-- Simultaneous precomposition and postcomposition preserve product-free `Δ[1]`-homotopy. -/
 theorem DeltaOneHomotopic.precomp_postcomp
     {T W : CosimplicialObject C} (h : DeltaOneHomotopic a b)
     (p : T ⟶ U) (q : V ⟶ W) :
-    DeltaOneHomotopic (p ≫ a ≫ q) (p ≫ b ≫ q) := sorry
+    DeltaOneHomotopic (p ≫ a ≫ q) (p ≫ b ≫ q) := by
+  induction h with
+  | rel x y hxy =>
+      exact Relation.EqvGen.rel _ _ (DeltaOneHomotopy.directed.precomp_postcomp hxy p q)
+  | refl x => exact DeltaOneHomotopic.refl (p ≫ x ≫ q)
+  | symm x y hxy ih => exact DeltaOneHomotopic.symm ih
+  | trans x y z hxy hyz ihxy ihyz => exact DeltaOneHomotopic.trans ihxy ihyz
 
 /-- Conjugation along an isomorphism preserves product-free `Δ[1]`-homotopy. -/
 theorem DeltaOneHomotopic.conjugate
     {T : CosimplicialObject C} {a b : U ⟶ U}
     (h : DeltaOneHomotopic a b) (e : T ≅ U) :
-    DeltaOneHomotopic (e.hom ≫ a ≫ e.inv) (e.hom ≫ b ≫ e.inv) := sorry
+    DeltaOneHomotopic (e.hom ≫ a ≫ e.inv) (e.hom ≫ b ≫ e.inv) := by
+  induction h with
+  | rel x y hxy =>
+      exact Relation.EqvGen.rel _ _ (DeltaOneHomotopy.directed.conjugate hxy e)
+  | refl x => exact DeltaOneHomotopic.refl (e.hom ≫ x ≫ e.inv)
+  | symm x y hxy ih => exact DeltaOneHomotopic.symm ih
+  | trans x y z hxy hyz ihxy ihyz => exact DeltaOneHomotopic.trans ihxy ihyz
 
 /-- Functors preserve the zigzag relation generated by product-free `Δ[1]`-homotopies. -/
 @[stacks 0FKJ "functors preserve product-free cosimplicial homotopy"]
 theorem DeltaOneHomotopic.whiskerRight (h : DeltaOneHomotopic a b) (F : C ⥤ D) :
-    DeltaOneHomotopic (Functor.whiskerRight a F) (Functor.whiskerRight b F) := sorry
+    DeltaOneHomotopic (Functor.whiskerRight a F) (Functor.whiskerRight b F) := by
+  induction h with
+  | rel x y hxy =>
+      exact Relation.EqvGen.rel _ _ (DeltaOneHomotopy.directed.whiskerRight hxy F)
+  | refl x => exact DeltaOneHomotopic.refl (Functor.whiskerRight x F)
+  | symm x y hxy ih => exact DeltaOneHomotopic.symm ih
+  | trans x y z hxy hyz ihxy ihyz => exact DeltaOneHomotopic.trans ihxy ihyz
 
 /-- The canonical hom-set relation on cosimplicial objects given by product-free
 `Δ[1]`-homotopy. -/
@@ -169,7 +217,7 @@ def homotopyRel (C : Type u) [Category.{v} C] : HomRel (CosimplicialObject C) :=
 @[simp, stacks 0FKJ "membership in the canonical cosimplicial homotopy relation"]
 theorem homotopyRel_iff {C : Type u} [Category.{v} C]
     {X Y : CosimplicialObject C} (f g : X ⟶ Y) :
-    homotopyRel C f g ↔ DeltaOneHomotopic f g := sorry
+    homotopyRel C f g ↔ DeltaOneHomotopic f g := Iff.rfl
 
 namespace homotopyRel
 
@@ -180,14 +228,24 @@ namespace whiskeringRight
 instance isMappedBy {C : Type u} [Category.{v} C]
     {D : Type u'} [Category.{v'} D] (F : C ⥤ D) :
     HomRel.IsMappedBy (homotopyRel C)
-      ((Functor.whiskeringRight SimplexCategory C D).obj F) (homotopyRel D) := sorry
+      ((Functor.whiskeringRight SimplexCategory C D).obj F) (homotopyRel D) where
+  map_rel := by
+    intro X Y f g h
+    exact DeltaOneHomotopic.whiskerRight h F
 
 end whiskeringRight
 
 /-- Product-free `Δ[1]`-homotopy is compatible with composition. -/
 @[stacks 0FKJ "product-free cosimplicial homotopy is a congruence"]
 instance congruence (C : Type u) [Category.{v} C] :
-    Congruence (homotopyRel C) := sorry
+    Congruence (homotopyRel C) where
+  equivalence := Relation.EqvGen.is_equivalence DeltaOneHomotopy.directed
+  comp_left := by
+    intro X Y Z f g g' h
+    exact DeltaOneHomotopic.precomp h f
+  comp_right := by
+    intro X Y Z f f' g h
+    exact DeltaOneHomotopic.postcomp h g
 
 end homotopyRel
 

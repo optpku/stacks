@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Representable.Property
@@ -35,7 +29,7 @@ of morphisms of algebraic spaces as in Definition 94.10.1, so each is stable
 under base change and fppf local on the target. If `P ≤ P'`, then `has P f`
 implies `has P' f`. -/
 @[stacks 045F]
-#check (AlgebraicGeometry.Groupoids.Hom.has.of_le :
+#check ((fun _ h hfP ↦ AlgebraicGeometry.Groupoids.Hom.has.of_le h hfP) :
   ∀ {S : Scheme.{u}} {X Y : GroupoidsOver S}
     {P P' : MorphismProperty (AlgebraicSpace S)}
     [P.IsStableUnderBaseChange]

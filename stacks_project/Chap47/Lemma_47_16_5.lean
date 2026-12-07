@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -58,10 +52,12 @@ universe u
     ∀ (A M : Type u) [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [AddCommGroup M] [Module A M] [Module.Finite A M]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-      (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsNormalizedDualizingComplex H),
+      (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
+      (ω : DerivedCategory (ModuleCat.{u} A))
+      (hω : ω.IsCanonicalNormalizedDualizingComplex C),
       moduleDepth A M =
         sInf {d : ℕ∞ | ∃ δ : ℕ, d = (δ : ℕ∞) ∧
           ¬ IsZero
             ((DerivedCategory.homologyFunctor (ModuleCat.{u} A) (-(δ : ℤ))).obj
-              ((MonoidalClosed.ihomOf H (ModuleCat.single0 (ModuleCat.of A M))).obj ω))})
+              (CategoryTheory.DerivedCategory.InternalHom.RHom.obj (A := A)
+                (ModuleCat.single0 (ModuleCat.of A M)) ω))})

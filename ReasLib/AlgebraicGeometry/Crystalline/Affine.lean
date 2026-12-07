@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Module
@@ -90,3 +84,15 @@ theorem ideal_map_eq_bot_of_map_le_ker
 end Affine
 
 end AlgebraicGeometry.Scheme.Crystalline
+
+/-- Compatibility spelling for the ideal sheaf on `Spec A` associated with `IA`. -/
+abbrev specIdealEqOfIdealTop {A : Type u} [CommRing A]
+    (IA : Ideal A) (I : (Spec.{u} (.of A)).IdealSheafData) : Prop :=
+  Affine.idealCompatible IA I
+
+/-- Compatibility spelling for divided powers transported along `ΓSpecIso`. -/
+abbrev specDividedPowersEq {A : Type u} [CommRing A]
+    (IA : Ideal A) (γA : DividedPowers IA)
+    (I : (Spec.{u} (.of A)).IdealSheafData)
+    (γS : ∀ V : (Spec.{u} (.of A)).affineOpens, DividedPowers (I.ideal V)) : Prop :=
+  Affine.dividedPowersCompatible IA γA I γS

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Conormal.VirtualNormalBundle.ZeroScheme
@@ -30,7 +24,21 @@ theorem gysin_eq_ofZeroScheme
     (D : ClosedDeformation (zeroSchemeι ℒ s ≫ X.hom) X.hom
       (zeroSchemeι ℒ s) rfl (ofZeroScheme ℒ s)) :
     BivariantClass.gysin δ X ℒ s =
-      globalClassOfRank δ (zeroSchemeι ℒ s ≫ X.hom) X.hom (zeroSchemeι ℒ s) rfl
+      globalClassOfRankWithDeformation δ (zeroSchemeι ℒ s ≫ X.hom) X.hom (zeroSchemeι ℒ s) rfl
         (ofZeroScheme ℒ s) D 1 := sorry
+
+/-- The zero-section Gysin class equals the canonical degree-one class. -/
+theorem canonicalGysin_eq_ofZeroScheme
+    {S : Scheme.{u}} [UniversallyCatenary S]
+    (δ : S → ℤ) [IsDimensionFunction δ]
+    (X : Over S) [LocallyOfFiniteType X.hom]
+    (ℒ : X.left.Modules) [Scheme.Modules.Invertible ℒ] (s : ℒ.sections)
+    :
+    BivariantClass.gysin δ X ℒ s =
+      globalClassOfRank δ (zeroSchemeι ℒ s ≫ X.hom) X.hom
+        (zeroSchemeι ℒ s) rfl (ofZeroScheme ℒ s) 1 := by
+  exact gysin_eq_ofZeroScheme δ X ℒ s
+    (ClosedDeformation.canonicalClosedDeformation (zeroSchemeι ℒ s ≫ X.hom) X.hom
+      (zeroSchemeι ℒ s) rfl (ofZeroScheme ℒ s))
 
 end AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle

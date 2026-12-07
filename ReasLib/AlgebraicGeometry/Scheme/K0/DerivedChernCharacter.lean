@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.K0.Ring
@@ -50,7 +44,7 @@ theorem chernCharacterValue_apply
     (E : RingedSpace.ModuleDerived.Perfect (X := X.toRingedSpace)) (i : ℕ) :
     chernCharacterValue δ p hqc classes E i =
       ChernClass.Derived.character δ p classes E.obj E.property
-        (isDefined_of_hqc δ p hqc E) i := sorry
+        (isDefined_of_hqc δ p hqc E) i := rfl
 
 /-- Completed Chern-character values are additive on distinguished triangles of
 perfect complexes. -/
@@ -60,8 +54,46 @@ theorem chernCharacterValue_distinguished
     (T : Triangle (RingedSpace.ModuleDerived.Perfect (X := X.toRingedSpace)))
     (hT : T ∈ distTriang (RingedSpace.ModuleDerived.Perfect (X := X.toRingedSpace))) :
     chernCharacterValue δ p hqc classes T.obj₂ =
-      chernCharacterValue δ p hqc classes T.obj₁ +
-        chernCharacterValue δ p hqc classes T.obj₃ := sorry
+        chernCharacterValue δ p hqc classes T.obj₁ +
+        chernCharacterValue δ p hqc classes T.obj₃ := by
+  let T' := (RingedSpace.ModuleDerived.Perfect.ι).mapTriangle.obj T
+  have hT' : T' ∈ distTriang (RingedSpace.ModuleDerived (X := X.toRingedSpace)) :=
+    (RingedSpace.ModuleDerived.Perfect.ι).map_distinguished T hT
+  have hcompact :
+      (∀ C : irreducibleComponents X, IsCompact (C : Set X)) ∨ CompactSpace X := by
+    exact hqc.elim (fun h => Or.inr h) (fun h => Or.inl h)
+  have h := ChernClass.Derived.character_distinguished δ p classes T' hT'
+    T.obj₁.property T.obj₂.property T.obj₃.property (by
+      exact hcompact.elim
+        (fun h => Or.inr (Or.inr (Or.inl h)))
+        (fun h => Or.inr (Or.inr (Or.inr h))))
+  have he₁ : T'.obj₁ = T.obj₁.obj := by
+    change (ObjectProperty.ι (RingedSpace.ModuleDerived.perfect
+      (X := X.toRingedSpace))).obj T.obj₁ = T.obj₁.obj
+    rfl
+  have he₂ : T'.obj₂ = T.obj₂.obj := by
+    change (ObjectProperty.ι (RingedSpace.ModuleDerived.perfect
+      (X := X.toRingedSpace))).obj T.obj₂ = T.obj₂.obj
+    rfl
+  have he₃ : T'.obj₃ = T.obj₃.obj := by
+    change (ObjectProperty.ι (RingedSpace.ModuleDerived.perfect
+      (X := X.toRingedSpace))).obj T.obj₃ = T.obj₃.obj
+    rfl
+  have h' : ChernClass.Derived.character δ p classes T.obj₂.obj T.obj₂.property
+        (isDefined_of_hqc δ p hqc T.obj₂) =
+      ChernClass.Derived.character δ p classes T.obj₁.obj T.obj₁.property
+          (isDefined_of_hqc δ p hqc T.obj₁) +
+        ChernClass.Derived.character δ p classes T.obj₃.obj T.obj₃.property
+          (isDefined_of_hqc δ p hqc T.obj₃) := by
+    convert h using 1
+    · cases he₂
+      rfl
+    · cases he₁
+      cases he₃
+      rfl
+  apply ChowCohomology.Nonnegative.RationalCompletion.ext
+  intro i
+  simpa [chernCharacterValue] using congrFun h' i
 
 /-- Completed Chern-character values send the structure sheaf in degree zero to the
 convolution unit. -/
@@ -76,8 +108,7 @@ theorem chernCharacterValue_tensor
     (classes : ChernClass.Theory δ p)
     (E F : RingedSpace.ModuleDerived.Perfect (X := X.toRingedSpace)) :
     chernCharacterValue δ p hqc classes (tensorObj X E F) =
-      chernCharacterValue δ p hqc classes E * chernCharacterValue δ p hqc classes F :=
-  sorry
+      chernCharacterValue δ p hqc classes E * chernCharacterValue δ p hqc classes F := sorry
 
 /-- The additive Chern character obtained by descent to perfect `K₀`. -/
 def chernCharacterAdd
@@ -93,13 +124,19 @@ theorem chernCharacterAdd_of
     (classes : ChernClass.Theory δ p)
     (E : RingedSpace.ModuleDerived.Perfect (X := X.toRingedSpace)) :
     chernCharacterAdd δ p hqc classes (TriangulatedK0.of E) =
-      chernCharacterValue δ p hqc classes E := sorry
+      chernCharacterValue δ p hqc classes E := by
+  exact TriangulatedK0.liftOfDistinguished_of
+    (chernCharacterValue δ p hqc classes)
+    (chernCharacterValue_distinguished δ p hqc classes) E
 
 /-- The additive Chern character preserves the structure-sheaf unit class. -/
 theorem chernCharacterAdd_map_one
     (hqc : CompactSpace X ∨ ∀ C : irreducibleComponents X, IsCompact (C : Set X))
     (classes : ChernClass.Theory δ p) :
-    chernCharacterAdd δ p hqc classes (1 : K0 X) = 1 := sorry
+    chernCharacterAdd δ p hqc classes (1 : K0 X) = 1 := by
+  rw [one_eq]
+  exact (chernCharacterAdd_of δ p hqc classes (unitObject X)).trans
+    (chernCharacterValue_unit δ p hqc classes)
 
 /-- The additive Chern character preserves derived-tensor multiplication. -/
 theorem chernCharacterAdd_map_mul
@@ -123,7 +160,7 @@ theorem chernCharacter_toAddMonoidHom
     (hqc : CompactSpace X ∨ ∀ C : irreducibleComponents X, IsCompact (C : Set X))
     (classes : ChernClass.Theory δ p) :
     (chernCharacter δ p hqc classes).toAddMonoidHom =
-      chernCharacterAdd δ p hqc classes := sorry
+      chernCharacterAdd δ p hqc classes := rfl
 
 /-- The Chern character sends a perfect-complex generator to its componentwise character. -/
 theorem chernCharacter_of
@@ -131,7 +168,11 @@ theorem chernCharacter_of
     (classes : ChernClass.Theory δ p)
     (E : RingedSpace.ModuleDerived.Perfect (X := X.toRingedSpace)) :
     chernCharacter δ p hqc classes (TriangulatedK0.of E) =
-      chernCharacterValue δ p hqc classes E := sorry
+      chernCharacterValue δ p hqc classes E := by
+  change (chernCharacter δ p hqc classes).toAddMonoidHom
+      (TriangulatedK0.of E) = chernCharacterValue δ p hqc classes E
+  rw [chernCharacter_toAddMonoidHom]
+  exact chernCharacterAdd_of δ p hqc classes E
 
 /-- The Chern character of a finite locally free module, placed in degree zero, recovers
 the vector-bundle Chern character. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.EssentialImage
@@ -25,11 +19,11 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Limits
 open ComplexShape
-open scoped FilteredObject.Finite ZeroObject
+open scoped DecreasingFilteredObject.Finite ZeroObject
 
 universe u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived.Quotient
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient
 
 variable {Λ : Type u} [Ring Λ]
 variable [CategoryWithHomology (GradedObject ℤ (ModuleCat.{u} Λ))]
@@ -41,9 +35,9 @@ noncomputable abbrev ofCochainComplex
   (functor (ModuleCat.{u} Λ)).obj
     ((HomotopyCategory.quotient (Filᶠ(ModuleCat.{u} Λ)) (up ℤ)).obj L)
 
-end CategoryTheory.FilteredObject.FiniteDerived.Quotient
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived.Quotient
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable {Λ : Type u} [Ring Λ]
 variable [CategoryWithHomology (GradedObject ℤ (ModuleCat.{u} Λ))]
@@ -80,7 +74,7 @@ theorem gradedPiece {K : Quotient.Category (ModuleCat.{u} Λ)} (hK : IsPerfect K
 
 end IsPerfect
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 namespace CategoryTheory.HomotopyCategory.FilteredPerfect
 
@@ -90,8 +84,8 @@ variable [CategoryWithHomology (GradedObject ℤ (ModuleCat.{u} Λ))]
 /-- The essential image of the filtered-perfect homotopy category in `DF(ModuleCat Λ)`
 is the class of filtered-perfect derived objects. -/
 theorem mem_essImage_toDerived_iff
-    (K : FilteredObject.FiniteDerived.Quotient.Category (ModuleCat.{u} Λ)) :
-    (toDerived Λ).essImage K ↔ FilteredObject.FiniteDerived.IsPerfect K :=
+    (K : DecreasingFilteredObject.FiniteDerived.Quotient.Category (ModuleCat.{u} Λ)) :
+    (toDerived Λ).essImage K ↔ DecreasingFilteredObject.FiniteDerived.IsPerfect K :=
   sorry
 
 end CategoryTheory.HomotopyCategory.FilteredPerfect

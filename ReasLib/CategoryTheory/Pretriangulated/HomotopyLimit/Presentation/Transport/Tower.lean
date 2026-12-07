@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.HomotopyLimit.Presentation.Definition
@@ -45,14 +39,14 @@ def productIso {K L : SequentialInverseSystem D} {X : D}
 @[simp]
 theorem productIso_hom {K L : SequentialInverseSystem D} {X : D}
     (P : Presentation K X) (Q : LimitCone (Discrete.functor L.family)) (e : K ≅ L) :
-    (productIso P Q e).hom = ProductCone.map P.product Q e.hom := sorry
+    (productIso P Q e).hom = ProductCone.map P.product Q e.hom := by rfl
 
 /-- The inverse morphism of the product-point isomorphism is the explicit reverse
 product-cone map. -/
 @[simp]
 theorem productIso_inv {K L : SequentialInverseSystem D} {X : D}
     (P : Presentation K X) (Q : LimitCone (Discrete.functor L.family)) (e : K ≅ L) :
-    (productIso P Q e).inv = ProductCone.map Q P.product e.inv := sorry
+    (productIso P Q e).inv = ProductCone.map Q P.product e.inv := by rfl
 
 /-- The inclusion into the target product cone used when transporting a presentation along a
 tower isomorphism. -/
@@ -73,14 +67,14 @@ the explicit product-point isomorphism. -/
 @[simp]
 theorem inclusion_eq {K L : SequentialInverseSystem D} {X : D}
     (P : Presentation K X) (Q : LimitCone (Discrete.functor L.family)) (e : K ≅ L) :
-    inclusion P Q e = P.ι ≫ (productIso P Q e).hom := sorry
+    inclusion P Q e = P.ι ≫ (productIso P Q e).hom := by rfl
 
 /-- The tower-transport connecting morphism can equivalently be written using the inverse
 morphism of the explicit product-point isomorphism. -/
 @[simp]
 theorem connecting_eq {K L : SequentialInverseSystem D} {X : D}
     (P : Presentation K X) (Q : LimitCone (Discrete.functor L.family)) (e : K ≅ L) :
-    connecting P Q e = (productIso P Q e).inv ≫ P.connecting := sorry
+    connecting P Q e = (productIso P Q e).inv ≫ P.connecting := by rfl
 
 /-- Transporting a homotopy-limit presentation along a tower isomorphism and a supplied target
 product cone preserves distinguishedness of its Milnor triangle. -/
@@ -88,7 +82,21 @@ product cone preserves distinguishedness of its Milnor triangle. -/
 theorem distinguished {K L : SequentialInverseSystem D} {X : D}
     (P : Presentation K X) (Q : LimitCone (Discrete.functor L.family)) (e : K ≅ L) :
     Triangle.mk (inclusion P Q e) (ProductCone.difference L Q)
-      (connecting P Q e) ∈ distTriang D := sorry
+      (connecting P Q e) ∈ distTriang D := by
+  let a := productIso P Q e
+  apply isomorphic_distinguished _ P.distinguished
+  exact (Triangle.isoMk _ _ (Iso.refl X) a a
+    (by
+      change P.ι ≫ ProductCone.map P.product Q e.hom =
+        𝟙 X ≫ (P.ι ≫ ProductCone.map P.product Q e.hom)
+      rw [Category.id_comp])
+    (by exact ProductCone.difference_naturality P.product Q e.hom)
+    (by
+      change P.connecting ≫ (𝟙 X)⟦(1 : ℤ)⟧' =
+        ProductCone.map P.product Q e.hom ≫
+          (ProductCone.map Q P.product e.inv ≫ P.connecting)
+      rw [Functor.map_id, Category.comp_id, ← Category.assoc,
+        ProductCone.map_hom_inv_id, Category.id_comp])).symm
 
 end Presentation.TowerIso
 
@@ -108,14 +116,14 @@ def Presentation.ofTowerIso {K L : SequentialInverseSystem D} {X : D}
 theorem Presentation.ofTowerIso_product {K L : SequentialInverseSystem D} {X : D}
     (P : Presentation K X) (e : K ≅ L)
     (Q : LimitCone (Discrete.functor L.family)) :
-    (P.ofTowerIso e Q).product = Q := sorry
+    (P.ofTowerIso e Q).product = Q := by rfl
 
 /-- Projections after tower transport are exactly those of the supplied target product cone. -/
 @[simp]
 theorem Presentation.ofTowerIso_projection {K L : SequentialInverseSystem D} {X : D}
     (P : Presentation K X) (e : K ≅ L)
     (Q : LimitCone (Discrete.functor L.family)) (n : ℕ) :
-    (P.ofTowerIso e Q).projection n = ProductCone.projection Q n := sorry
+    (P.ofTowerIso e Q).projection n = ProductCone.projection Q n := by rfl
 
 /-- The inclusion after tower transport is the original inclusion followed by the explicit
 product-cone map. -/
@@ -123,7 +131,7 @@ product-cone map. -/
 theorem Presentation.ofTowerIso_ι {K L : SequentialInverseSystem D} {X : D}
     (P : Presentation K X) (e : K ≅ L)
     (Q : LimitCone (Discrete.functor L.family)) :
-    (P.ofTowerIso e Q).ι = P.ι ≫ ProductCone.map P.product Q e.hom := sorry
+    (P.ofTowerIso e Q).ι = P.ι ≫ ProductCone.map P.product Q e.hom := by rfl
 
 /-- The connecting morphism after tower transport is precomposed with the explicit reverse
 product-cone map. -/
@@ -133,7 +141,7 @@ theorem Presentation.ofTowerIso_connecting
     (P : Presentation K X) (e : K ≅ L)
     (Q : LimitCone (Discrete.functor L.family)) :
     (P.ofTowerIso e Q).connecting =
-      ProductCone.map Q P.product e.inv ≫ P.connecting := sorry
+      ProductCone.map Q P.product e.inv ≫ P.connecting := by rfl
 
 /-- Stage projections after tower transport are the original stage projections followed by the
 corresponding component of the tower isomorphism. -/
@@ -143,7 +151,10 @@ theorem Presentation.ofTowerIso_stageProjection
     (P : Presentation K X) (e : K ≅ L)
     (Q : LimitCone (Discrete.functor L.family)) (n : ℕ) :
     (P.ofTowerIso e Q).stageProjection n =
-      P.stageProjection n ≫ e.hom.app (op n) := sorry
+      P.stageProjection n ≫ e.hom.app (op n) := by
+  change (P.ι ≫ ProductCone.map P.product Q e.hom) ≫ ProductCone.projection Q n =
+    (P.ι ≫ ProductCone.projection P.product n) ≫ e.hom.app (op n)
+  rw [Category.assoc, ProductCone.map_comp_projection, Category.assoc]
 
 namespace IsOf
 
@@ -154,14 +165,23 @@ is supplied explicitly. -/
 @[stacks 08TC]
 theorem ofProduct {K L : SequentialInverseSystem D} {X : D}
     (h : HomotopyLimit.IsOf K X) (e : K ≅ L)
-    (Q : LimitCone (Discrete.functor L.family)) : HomotopyLimit.IsOf L X := sorry
+    (Q : LimitCone (Discrete.functor L.family)) : HomotopyLimit.IsOf L X := by
+  obtain ⟨P⟩ := h.nonemptyPresentation
+  exact (P.ofTowerIso e Q).isOf
 
 end TowerIso
 
 /-- The homotopy-limit predicate is stable under an isomorphism of sequential inverse systems. -/
 @[stacks 08TC]
 theorem ofTowerIso {K L : SequentialInverseSystem D} {X : D}
-    (h : HomotopyLimit.IsOf K X) (e : K ≅ L) : HomotopyLimit.IsOf L X := sorry
+    (h : HomotopyLimit.IsOf K X) (e : K ≅ L) : HomotopyLimit.IsOf L X := by
+  obtain ⟨P⟩ := h.nonemptyPresentation
+  let a : Discrete.functor K.family ≅ Discrete.functor L.family :=
+    Discrete.natIso (fun n => e.app (op n.as))
+  let Q : LimitCone (Discrete.functor L.family) :=
+    ⟨(Cone.postcompose a.hom).obj P.product.cone,
+      (IsLimit.postcomposeHomEquiv a P.product.cone).symm P.product.isLimit⟩
+  exact (P.ofTowerIso e Q).isOf
 
 end IsOf
 

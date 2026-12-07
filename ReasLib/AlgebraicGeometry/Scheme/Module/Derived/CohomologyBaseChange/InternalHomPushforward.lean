@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.BaseChange.InternalHom
-public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.CohomologyBaseChange.TensorPushforward
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.Comparison
 
 /-!
 # Base change for internal Hom and derived pushforward
@@ -67,7 +61,7 @@ noncomputable def internalHomPushforwardBaseChangeMap
     (RingedSpace.moduleDerivedPushforward f'.toShHom).map
       ((H_X'.ihomOf
         ((RingedSpace.modulePullbackDerived g'.toShHom).obj E)).map
-        (pullbackComplexComparison g' G))
+        (RingedSpace.pullbackComplexComparison g'.toShHom G))
 
 /-- The internal-Hom pushforward base-change morphism is internal-Hom derived base change
 followed by pushforward of covariance along the ordinary-complex pullback comparison. -/
@@ -83,7 +77,7 @@ theorem internalHomPushforwardBaseChangeMap_def
         (RingedSpace.moduleDerivedPushforward f'.toShHom).map
           ((H_X'.ihomOf
             ((RingedSpace.modulePullbackDerived g'.toShHom).obj E)).map
-            (pullbackComplexComparison g' G)) := sorry
+            (RingedSpace.pullbackComplexComparison g'.toShHom G)) := rfl
 
 end AlgebraicGeometry.Scheme.DerivedQCoh
 

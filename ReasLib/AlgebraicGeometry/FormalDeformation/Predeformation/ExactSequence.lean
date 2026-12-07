@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Exact.Basic
@@ -98,7 +92,7 @@ theorem tangentComparisonLinearEquiv_apply
             (TwoFibreProduct.fst.{u + 1, u, u + 1, u} p q)
             (TwoFibreProduct.snd.{u + 1, u, u + 1, u} p q)
             (TwoFibreProduct.comparisonIso p q) w0)) x :=
-  sorry
+  rfl
 
 /-- The map `Inf(ℱ_{W, k, w0}) ⟶ Inf(ℱ_{X, k, x0}) × Inf(ℱ_{Z, k, z0})` induced by the
 two projections of `W`. -/

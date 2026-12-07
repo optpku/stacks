@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -70,22 +64,22 @@ def toEquivalence (h : OnHom f) : x ≌ y where
 /-- The forward morphism of the assembled equivalence is the fixed morphism. -/
 @[simp]
 theorem toEquivalence.hom (h : OnHom f) :
-    h.toEquivalence.hom = f := sorry
+    h.toEquivalence.hom = f := rfl
 
 /-- The inverse morphism of the assembled equivalence is the chosen inverse. -/
 @[simp]
 theorem toEquivalence.inv (h : OnHom f) :
-    h.toEquivalence.inv = h.inv := sorry
+    h.toEquivalence.inv = h.inv := rfl
 
 /-- The unit of the assembled equivalence is the chosen unit. -/
 @[simp]
 theorem toEquivalence.unit (h : OnHom f) :
-    h.toEquivalence.unit = h.unit := sorry
+    h.toEquivalence.unit = h.unit := rfl
 
 /-- The counit of the assembled equivalence is the chosen counit. -/
 @[simp]
 theorem toEquivalence.counit (h : OnHom f) :
-    h.toEquivalence.counit = h.counit := sorry
+    h.toEquivalence.counit = h.counit := rfl
 
 /-- Forget invertibility while retaining the chosen right adjoint of the fixed
 forward morphism. -/
@@ -96,13 +90,13 @@ def toRightAdjoint (h : OnHom f) : Bicategory.RightAdjoint f :=
 /-- The right adjoint retained by `toRightAdjoint` is the chosen inverse. -/
 @[simp]
 theorem toRightAdjoint.right (h : OnHom f) :
-    h.toRightAdjoint.right = h.inv := sorry
+    h.toRightAdjoint.right = h.inv := rfl
 
 /-- The adjunction retained by `toRightAdjoint` underlies the assembled
 equivalence. -/
 @[simp]
 theorem toRightAdjoint.adj (h : OnHom f) :
-    h.toRightAdjoint.adj = h.toEquivalence.toAdjunction := sorry
+    h.toRightAdjoint.adj = h.toEquivalence.toAdjunction := rfl
 
 /-- The unit obtained by replacing the fixed forward morphism along an
 invertible `2`-cell. -/
@@ -124,7 +118,61 @@ private theorem Implementation.changeHom.left_triangle
     {f' : x ⟶ y} (h : OnHom f) (i : f ≅ f') :
     Bicategory.leftZigzagIso
         (changeHom.unitIso h i) (changeHom.counitIso h i) =
-      λ_ f' ≪≫ (ρ_ f').symm := sorry
+      λ_ f' ≪≫ (ρ_ f').symm := by
+  apply Iso.ext
+  dsimp [changeHom.unitIso, changeHom.counitIso, Bicategory.leftZigzagIso,
+    bicategoricalIsoComp]
+  change
+    (h.unit.hom ≫ i.hom ▷ h.inv) ▷ f' ⊗≫
+        f' ◁ ((h.inv ◁ i.inv) ≫ h.counit.hom) =
+      (λ_ f').hom ≫ (ρ_ f').inv
+  calc
+    _ = (h.unit.hom ▷ f') ⊗≫
+          ((i.hom ▷ h.inv) ▷ f') ⊗≫
+          (f' ◁ (h.inv ◁ i.inv)) ⊗≫
+          (f' ◁ h.counit.hom) := by
+      bicategory
+    _ = (h.unit.hom ▷ f') ⊗≫
+          (i.hom ▷ (h.inv ≫ f') ≫ f' ◁ (h.inv ◁ i.inv)) ⊗≫
+          (f' ◁ h.counit.hom) := by
+      bicategory
+    _ = (h.unit.hom ▷ f') ⊗≫
+          (f ◁ (h.inv ◁ i.inv) ≫ i.hom ▷ (h.inv ≫ f)) ⊗≫
+          (f' ◁ h.counit.hom) := by
+      rw [← whisker_exchange i.hom (h.inv ◁ i.inv)]
+    _ = ((h.unit.hom ▷ f') ≫ ((f ≫ h.inv) ◁ i.inv)) ⊗≫
+          (i.hom ▷ (h.inv ≫ f)) ⊗≫
+          (f' ◁ h.counit.hom) := by
+      bicategory
+    _ = (𝟙 x ◁ i.inv ≫ h.unit.hom ▷ f) ⊗≫
+          (i.hom ▷ (h.inv ≫ f)) ⊗≫
+          (f' ◁ h.counit.hom) := by
+      rw [← whisker_exchange h.unit.hom i.inv]
+    _ = (𝟙 x ◁ i.inv ≫ h.unit.hom ▷ f) ⊗≫
+          ((i.hom ▷ (h.inv ≫ f)) ≫ f' ◁ h.counit.hom) := by
+      bicategory
+    _ = (𝟙 x ◁ i.inv ≫ h.unit.hom ▷ f) ⊗≫
+          (f ◁ h.counit.hom ≫ i.hom ▷ (𝟙 y)) := by
+      rw [← whisker_exchange i.hom h.counit.hom]
+    _ = (𝟙 x ◁ i.inv) ⊗≫
+          Bicategory.leftZigzag h.unit.hom h.counit.hom ⊗≫
+          (i.hom ▷ (𝟙 y)) := by
+      bicategory
+    _ = _ := by
+      have ht := congrArg Iso.hom h.left_triangle
+      change Bicategory.leftZigzag h.unit.hom h.counit.hom =
+          (λ_ f).hom ≫ (ρ_ f).inv at ht
+      rw [ht]
+      calc
+        _ = ((𝟙 x ◁ i.inv) ≫ (λ_ f).hom) ⊗≫
+              ((ρ_ f).inv ≫ i.hom ▷ (𝟙 y)) := by
+          bicategory
+        _ = ((λ_ f').hom ≫ i.inv) ⊗≫
+              ((ρ_ f).inv ≫ i.hom ▷ (𝟙 y)) := by
+          rw [leftUnitor_naturality]
+        _ = (λ_ f').hom ≫ (ρ_ f').inv := by
+          rw [rightUnitor_inv_naturality]
+          simp
 
 /-- Transport adjoint-equivalence data along an invertible `2`-cell between
 forward morphisms.
@@ -141,17 +189,17 @@ def changeHom {f' : x ⟶ y} (h : OnHom f) (i : f ≅ f') : OnHom f' where
 /-- Changing the forward morphism retains the chosen inverse. -/
 @[simp]
 theorem changeHom.inv {f' : x ⟶ y} (h : OnHom f) (i : f ≅ f') :
-    (h.changeHom i).inv = h.inv := sorry
+    (h.changeHom i).inv = h.inv := rfl
 
 /-- Changing the forward morphism uses the explicitly conjugated unit. -/
 @[simp]
 theorem changeHom.unit {f' : x ⟶ y} (h : OnHom f) (i : f ≅ f') :
-    (h.changeHom i).unit = changeHom.unitIso h i := sorry
+    (h.changeHom i).unit = changeHom.unitIso h i := rfl
 
 /-- Changing the forward morphism uses the explicitly conjugated counit. -/
 @[simp]
 theorem changeHom.counit {f' : x ⟶ y} (h : OnHom f) (i : f ≅ f') :
-    (h.changeHom i).counit = changeHom.counitIso h i := sorry
+    (h.changeHom i).counit = changeHom.counitIso h i := rfl
 
 /-- Restrict a bicategorical equivalence to adjoint-equivalence data on its
 forward morphism. -/
@@ -166,13 +214,13 @@ def ofEquivalence (e : x ≌ y) : OnHom e.hom where
 equivalence. -/
 @[simp]
 theorem ofEquivalence.toEquivalence (e : x ≌ y) :
-    (ofEquivalence e).toEquivalence = e := sorry
+    (ofEquivalence e).toEquivalence = e := rfl
 
 /-- Assembling fixed-morphism data and then restricting it recovers the
 original data. -/
 @[simp]
 theorem toEquivalence.ofEquivalence (h : OnHom f) :
-    ofEquivalence h.toEquivalence = h := sorry
+    ofEquivalence h.toEquivalence = h := rfl
 
 /-- The identity morphism carries its canonical identity equivalence data. -/
 @[stacks 0040 "fixed-morphism identity equivalence data"]
@@ -194,7 +242,8 @@ def trans (hf : OnHom f) (hg : OnHom g) : OnHom (f ≫ g) :=
 composite of the chosen inverses. -/
 @[simp]
 theorem trans.inv (hf : OnHom f) (hg : OnHom g) :
-    (trans hf hg).inv = hg.inv ≫ hf.inv := sorry
+    (trans hf hg).inv = hg.inv ≫ hf.inv := by
+  rfl
 
 /-- The unit chosen for composite fixed-morphism data is the canonical
 composite unit. -/
@@ -202,7 +251,8 @@ composite unit. -/
 theorem trans.unit (hf : OnHom f) (hg : OnHom g) :
     (trans hf hg).unit =
       Bicategory.Equivalence.trans.unitIso
-        hf.toEquivalence hg.toEquivalence := sorry
+        hf.toEquivalence hg.toEquivalence := by
+  rfl
 
 /-- The counit chosen for composite fixed-morphism data is the canonical
 composite counit. -/
@@ -210,7 +260,8 @@ composite counit. -/
 theorem trans.counit (hf : OnHom f) (hg : OnHom g) :
     (trans hf hg).counit =
       Bicategory.Equivalence.trans.counitIso
-        hf.toEquivalence hg.toEquivalence := sorry
+        hf.toEquivalence hg.toEquivalence := by
+  rfl
 
 /- Data audit (mathlib 4.32): `OnHom` owns all non-`Prop` inverse, unit, and
 counit data explicitly. `toEquivalence`, `toRightAdjoint`, `ofEquivalence`,

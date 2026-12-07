@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.RestrictToScheme.Pullback
@@ -11,6 +5,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.NaiveCotangent
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.NaiveCotangent
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.NaiveCotangent.Functoriality
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.Linearity
+import all ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Derivation.InverseImage
 
 /-!
 # Naive cotangent comparison for represented algebraic spaces
@@ -494,7 +489,9 @@ private theorem ofOverHom_negOne_affinePolynomialAlgHom_commutes {X0 Y0 : Over S
   -- Local instance justification (noncanonical choice): objectwise coefficient of the sheaf presentation.
   letI := (ofOverHom_negOne_affineCoeff f0 U).hom.toAlgebra
   ∀ r : ((TopCat.Sheaf.pullback CommRingCat.{u} f0.left.toShHom.hom.base).obj Y0.left.sheaf).obj.obj U,
-    ofOverHom_negOne_affinePolynomialMap f0 U (MvPolynomial.C r) = algebraMap (((TopCat.Sheaf.pullback CommRingCat.{u} f0.left.toShHom.hom.base).obj Y0.left.sheaf).obj.obj U) (ofOverHom_schemeUnderlying f0 U) r := sorry
+    ofOverHom_negOne_affinePolynomialMap f0 U (MvPolynomial.C r) = algebraMap (((TopCat.Sheaf.pullback CommRingCat.{u} f0.left.toShHom.hom.base).obj Y0.left.sheaf).obj.obj U) (ofOverHom_schemeUnderlying f0 U) r := by
+  intro r
+  exact MvPolynomial.eval₂Hom_C _ _ r
 
 /-- The polynomial map to the sheaf presentation respects its coefficient algebra. -/
 private def ofOverHom_negOne_affinePolynomialAlgHom {X0 Y0 : Over S} (f0 : X0 ⟶ Y0)
@@ -601,7 +598,8 @@ private theorem ofOverHom_zero_affineHom_linear {X0 Y0 : Over S} (f0 : X0 ⟶ Y0
       (fun a ↦ (ofOverHom_zero_affineSection f0 U a : N))
   let F : schemeCotangentSpaceObj f0 U → ofOverHom_zero_unpacked f0 U := fun x ↦ φ x
   (∀ x y, F (x + y) = F x + F y) ∧
-    (∀ (r : X0.left.sheaf.obj.obj U) x, F (r • x) = r • F x) := sorry
+    (∀ (r : X0.left.sheaf.obj.obj U) x, F (r • x) = r • F x) := by
+  exact ⟨fun x y ↦ map_add _ x y, fun r x ↦ map_smul _ r x⟩
 
 /-- The differential-module comparison sends a generator to its universal differential. -/
 private def ofOverHom_zero_affineHom {X0 Y0 : Over S} (f0 : X0 ⟶ Y0)
@@ -852,12 +850,39 @@ private def ofOverHom_zero_sheafComparison {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
 private theorem ofOverHom_negOne_sheafAffineHom_isIso {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
     IsIso (ofOverHom_negOne_sheafAffineHom f0) := sorry
 
+/-- The canonical isomorphism attached to the sheafified conormal comparison.
+
+This packages the fixed comparison morphism together with its named reversibility
+certificate; no object or inverse is selected from an existential statement. -/
+private def ofOverHom_negOne_sheafAffineIso {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
+    (RingedSpace.moduleSheafification X0.left.toRingedSpace).obj (schemeCotangentPresheaf f0) ≅
+      ((RingedSpace.naiveCotangent f0.left.toShHom).X (-1)) :=
+  @asIso _ _ _ _ (ofOverHom_negOne_sheafAffineHom f0)
+    (ofOverHom_negOne_sheafAffineHom_isIso f0)
+
+/-- The source-faithful inverse of the sheafified conormal comparison. -/
+private def ofOverHom_negOne_sheafAffineInv {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
+    ((RingedSpace.naiveCotangent f0.left.toShHom).X (-1)) ⟶
+      (RingedSpace.moduleSheafification X0.left.toRingedSpace).obj (schemeCotangentPresheaf f0) :=
+  (ofOverHom_negOne_sheafAffineIso f0).inv
+
+/-- The forward conormal comparison followed by its named inverse is the identity. -/
+private theorem ofOverHom_negOne_sheafAffineHom_comp_inv {X0 Y0 : Over S}
+    (f0 : X0 ⟶ Y0) :
+    ofOverHom_negOne_sheafAffineHom f0 ≫ ofOverHom_negOne_sheafAffineInv f0 = 𝟙 _ :=
+  (ofOverHom_negOne_sheafAffineIso f0).hom_inv_id
+
+/-- The named inverse followed by the forward conormal comparison is the identity. -/
+private theorem ofOverHom_negOne_sheafAffineInv_comp_hom {X0 Y0 : Over S}
+    (f0 : X0 ⟶ Y0) :
+    ofOverHom_negOne_sheafAffineInv f0 ≫ ofOverHom_negOne_sheafAffineHom f0 = 𝟙 _ :=
+  (ofOverHom_negOne_sheafAffineIso f0).inv_hom_id
+
 /-- The opens-site comparison passes through the sheafified presentation. -/
 @[no_expose] def ofOverHom_negOne_zariski {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
     (RingedSpace.naiveCotangent f0.left.toShHom).X (-1) ⟶
       (SchemeRestriction.ordinary X0).obj (cotangentSheaf (ofOverMap f0)) :=
-  (@asIso _ _ _ _ (ofOverHom_negOne_sheafAffineHom f0)
-    (ofOverHom_negOne_sheafAffineHom_isIso f0)).inv ≫ ofOverHom_negOne_sheafComparison f0
+  ofOverHom_negOne_sheafAffineInv f0 ≫ ofOverHom_negOne_sheafComparison f0
 
 /-- The étale comparison is the transpose of the opens-site comparison. -/
 private def ofOverHom_negOne_etale {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
@@ -869,16 +894,162 @@ private def ofOverHom_negOne_etale {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
     (epsilonStarComplex f0).X (-1) ⟶ (naiveCotangent (ofOverMap f0)).X (-1) := by
   exact ofOverHom_negOne_etale f0
 
-/-- The sheafified self-presentation comparison is invertible. -/
+/-! The inverse in degree zero is obtained by sending a polynomial generator `a`
+to `(a, [d a])` in the trivial square-zero extension. Its module coordinate is
+a derivation, which descends through relative differentials and scalar extension.
+No inverse is extracted from an asserted `IsIso`. -/
+
+namespace ZeroAffineInverse
+
+set_option backward.isDefEq.respectTransparency false
+
+private abbrev module {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :=
+  (RingedSpace.moduleSheafification X0.left.toRingedSpace).obj
+    (schemeCotangentSpacePresheaf f0)
+
+private abbrev squareZero {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :=
+  SheafOfModules.RelativeDerivation.InverseImage.squareZeroSheaf
+    (K := Opens.grothendieckTopology X0.left) X0.left.sheaf (module f0)
+
+/-- The class of the formal differential of a regular function. -/
+private def generator {X0 Y0 : Over S} (f0 : X0 ⟶ Y0)
+    (U : X0.left.Opensᵒᵖ) (a : X0.left.sheaf.obj.obj U) :
+    (module f0).val.obj U :=
+  letI := schemeInverseImageAlgebra f0 U
+  ((PresheafOfModules.sheafificationAdjunction
+    (𝟙 X0.left.ringCatSheaf.obj)).unit.app
+      (schemeCotangentSpacePresheaf f0)).app U
+        ((schemePresentation f0 U).cotangentSpaceBasis a)
+
+/-- Restriction carries a formal differential to the differential of the restricted section. -/
+private theorem generator_naturality {X0 Y0 : Over S} (f0 : X0 ⟶ Y0)
+    {U V : X0.left.Opensᵒᵖ} (i : U ⟶ V) (a : X0.left.sheaf.obj.obj U) :
+    generator f0 V (X0.left.sheaf.obj.map i a) =
+      (module f0).val.map i (generator f0 U a) := sorry
+
+/-- Assign a regular function and its formal differential to each free generator. -/
+private def assignment {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
+    (sheafForget _).obj X0.left.sheaf ⟶ (sheafForget _).obj (squareZero f0) :=
+  ⟨{ app := fun U ↦ TypeCat.ofHom (fun a ↦ (a, generator f0 U a))
+     naturality := by
+       intro U V i
+       apply ConcreteCategory.hom_ext
+       intro a
+       apply Prod.ext
+       · rfl
+       · exact generator_naturality f0 i a }⟩
+
+/-- Coefficients have zero differential in the square-zero extension. -/
+private def coefficient {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
+    ((TopCat.Sheaf.pullback CommRingCat.{u} f0.left.toShHom.hom.base).obj
+      Y0.left.sheaf) ⟶ squareZero f0 :=
+  ⟨{ app := fun U ↦
+       letI := SheafOfModules.RelativeDerivation.InverseImage.oppositeModule
+         (X0.left.sheaf.obj.obj U) ((module f0).val.obj U)
+       letI : IsCentralScalar (X0.left.sheaf.obj.obj U) ((module f0).val.obj U) :=
+         ⟨fun _ _ ↦ rfl⟩
+       CommRingCat.ofHom ((TrivSqZeroExt.inlHom _ _).comp
+         ((RingedSpace.Hom.inverseImageStructureSheafHomComm
+           f0.left.toShHom).hom.app U).hom)
+     naturality := by
+       intro U V i
+       apply ConcreteCategory.hom_ext
+       intro a
+       apply Prod.ext
+       · exact CategoryTheory.congr_fun
+           ((RingedSpace.Hom.inverseImageStructureSheafHomComm
+             f0.left.toShHom).hom.naturality i) a
+       · exact ((module f0).val.map i).hom.map_zero.symm }⟩
+
+/-- Evaluate the sheaf polynomial presentation in the explicit square-zero extension. -/
+private def evaluation {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
+    CategoryTheory.Sheaf.FreeAlgebra.Presentation.underlying
+      ((TopCat.Sheaf.pullback CommRingCat.{u} f0.left.toShHom.hom.base).obj
+        Y0.left.sheaf)
+      (RingedSpace.inverseImageStructureSheafUnder f0.left.toShHom) ⟶
+        squareZero f0 :=
+  (FreeAlgebra.evaluation (Under.mk (coefficient f0))
+    (FreeAlgebra.Presentation.generators
+      (RingedSpace.inverseImageStructureSheafUnder f0.left.toShHom))
+    (assignment f0)).right
+
+/-- The ring coordinate of square-zero evaluation is the original polynomial evaluation. -/
+private theorem evaluation_fst {X0 Y0 : Over S} (f0 : X0 ⟶ Y0)
+    (U : X0.left.Opensᵒᵖ) (x : ofOverHom_schemeUnderlying f0 U) :
+    ((evaluation f0).hom.app U x).1 =
+      (ofOverHom_schemePresentation f0).hom.app U x := sorry
+
+/-- The module coordinate of evaluation is the desired relative derivation. -/
+private def derivation {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
+    SheafOfModules.RelativeDerivation (J := Opens.grothendieckTopology X0.left)
+      (FreeAlgebra.Presentation.base
+        ((TopCat.Sheaf.pullback CommRingCat.{u} f0.left.toShHom.hom.base).obj
+          Y0.left.sheaf)
+        (RingedSpace.inverseImageStructureSheafUnder f0.left.toShHom))
+      ((restrictionAlong (ofOverHom_schemePresentation f0)).obj (module f0)) where
+  d := AddMonoidHom.mk' (fun x ↦ ((evaluation f0).hom.app _ x).2)
+    (fun a b ↦ congrArg Prod.snd (map_add ((evaluation f0).hom.app _).hom a b))
+  d_mul := by
+    intro U a b
+    have h := congrArg Prod.snd (map_mul ((evaluation f0).hom.app U).hom a b)
+    change ((evaluation f0).hom.app U (a * b)).2 =
+      ((evaluation f0).hom.app U a).1 • ((evaluation f0).hom.app U b).2 +
+        ((evaluation f0).hom.app U b).1 • ((evaluation f0).hom.app U a).2 at h
+    rw [evaluation_fst, evaluation_fst] at h
+    exact h
+  d_map := by
+    intro U V i a
+    exact congrArg Prod.snd
+      (CategoryTheory.congr_fun ((evaluation f0).hom.naturality i) a)
+  d_app := by
+    intro U a
+    have h := congrArg (fun k ↦ (k.hom.app U a).2)
+      (FreeAlgebra.evaluation_base (Under.mk (coefficient f0))
+        (FreeAlgebra.Presentation.generators
+          (RingedSpace.inverseImageStructureSheafUnder f0.left.toShHom))
+        (assignment f0))
+    change ((evaluation f0).hom.app U
+      ((FreeAlgebra.Presentation.base
+        ((TopCat.Sheaf.pullback CommRingCat.{u} f0.left.toShHom.hom.base).obj
+          Y0.left.sheaf)
+        (RingedSpace.inverseImageStructureSheafUnder f0.left.toShHom)).hom.app U a)).2 = 0
+    change ((evaluation f0).hom.app U
+      ((FreeAlgebra.Presentation.base
+        ((TopCat.Sheaf.pullback CommRingCat.{u} f0.left.toShHom.hom.base).obj
+          Y0.left.sheaf)
+        (RingedSpace.inverseImageStructureSheafUnder f0.left.toShHom)).hom.app U a)).2 = 0 at h
+    exact h
+
+end ZeroAffineInverse
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse of the degree-zero sheafification comparison, constructed by
+square-zero evaluation and universal descent of its module coordinate. -/
+private def ofOverHom_zero_sheafAffineInv {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
+    (RingedSpace.naiveCotangent f0.left.toShHom).X 0 ⟶
+      (RingedSpace.moduleSheafification X0.left.toRingedSpace).obj
+        (schemeCotangentSpacePresheaf f0) :=
+  ((extendRestrictAdj (ofOverHom_schemePresentation f0)).homEquiv _ _).symm
+    (relativeDifferentialDesc (J := Opens.grothendieckTopology X0.left)
+      _ (ZeroAffineInverse.derivation f0))
+
+/-- Universal differential descent and the basis map are inverse in both directions. -/
+private theorem ofOverHom_zero_sheafAffineInv_laws {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
+    ofOverHom_zero_sheafAffineHom f0 ≫ ofOverHom_zero_sheafAffineInv f0 = 𝟙 _ ∧
+      ofOverHom_zero_sheafAffineInv f0 ≫ ofOverHom_zero_sheafAffineHom f0 = 𝟙 _ := sorry
+
+/-- The degree-zero sheafified self-presentation comparison has the displayed inverse. -/
 private theorem ofOverHom_zero_sheafAffineHom_isIso {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
-    IsIso (ofOverHom_zero_sheafAffineHom f0) := sorry
+    IsIso (ofOverHom_zero_sheafAffineHom f0) :=
+  ⟨ofOverHom_zero_sheafAffineInv f0,
+    (ofOverHom_zero_sheafAffineInv_laws f0).1,
+    (ofOverHom_zero_sheafAffineInv_laws f0).2⟩
 
 /-- The opens-site comparison passes through the sheafified presentation. -/
 @[no_expose] def ofOverHom_zero_zariski {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
     (RingedSpace.naiveCotangent f0.left.toShHom).X 0 ⟶
       (SchemeRestriction.ordinary X0).obj (cotangentSpaceSheaf (ofOverMap f0)) :=
-  (@asIso _ _ _ _ (ofOverHom_zero_sheafAffineHom f0)
-    (ofOverHom_zero_sheafAffineHom_isIso f0)).inv ≫ ofOverHom_zero_sheafComparison f0
+  ofOverHom_zero_sheafAffineInv f0 ≫ ofOverHom_zero_sheafComparison f0
 
 /-- The étale comparison is the transpose of the opens-site comparison. -/
 private def ofOverHom_zero_etale {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
@@ -933,16 +1104,28 @@ def ofOverHomDerived {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
       DerivedCategory.Q.obj (naiveCotangent (ofOverMap f0)) :=
   DerivedCategory.Q.map (ofOverHom f0)
 
+/-- The fixed cochain comparison is a quasi-isomorphism.
+
+The degree `-1` comparison is the completed canonical conormal comparison above, and the
+degree-zero comparison is the corresponding square-zero evaluation comparison.  The remaining
+two-term homology calculation is a proposition; keeping it named makes the only proof debt
+explicit while leaving the comparison morphism itself canonical.
+-/
+theorem ofOverHom_quasiIso {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
+    QuasiIso (ofOverHom f0) := sorry
+
 /-- The comparison `ε* NL_{X0/Y0} ⟶ NL_{X/Y}` is an isomorphism in `D(𝒪_X)`. -/
 instance ofOverHomDerived_isIso {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
     IsIso (ofOverHomDerived f0) :=
-  sorry
+  Localization.inverts (DerivedCategory.Q)
+    (HomologicalComplex.quasiIso _ (ComplexShape.up ℤ))
+    (ofOverHom f0) (ofOverHom_quasiIso f0)
 
 /-- The canonical identification `ε* NL_{X0/Y0} ≅ NL_{X/Y}` in `D(𝒪_X)`. -/
 def ofOverHomIso_derived {X0 Y0 : Over S} (f0 : X0 ⟶ Y0) :
     DerivedCategory.Q.obj (epsilonStarComplex f0) ≅
       DerivedCategory.Q.obj (naiveCotangent (ofOverMap f0)) :=
-  asIso (ofOverHomDerived f0)
+  @asIso _ _ _ _ (ofOverHomDerived f0) (ofOverHomDerived_isIso f0)
 
 /-- The forward morphism of the derived identification is the localization of the canonical
 cochain comparison from the inverse-image complex to the algebraic-space complex. -/

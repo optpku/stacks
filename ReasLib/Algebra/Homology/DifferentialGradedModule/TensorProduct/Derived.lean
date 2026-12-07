@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.Derived.LeftDerived
@@ -87,18 +81,25 @@ theorem source_map_toK (N : DifferentialGradedModule.{u, w} A.opposite)
       DerivedCategory.Q.map
         (TensorProduct.mapRight (LeftDifferentialGradedModule.unop N) f) := sorry
 
-/-- Property-(P) resolutions make fixed-left relative tensor source-defined at every object. -/
+/-- Property-(P) resolutions make fixed-left relative tensor source-defined at every object.
+The homogeneous pieces of `A` must fit in the right-module universe, so that the shifts of `A`
+and their direct sums used in the resolutions belong to the source category. -/
 @[stacks 0GZI "existence of fixed-left relative derived tensor"]
 instance sourceEverywhereDefined
+    [∀ n : ℤ, Small.{v} (A.X n)]
     (N : DifferentialGradedModule.{u, w} A.opposite) :
-    Functor.LeftDerived.EverywhereDefined (source N)
+    Functor.LeftDerived.EverywhereDefined (source.{u, x, v, w} N)
       (DifferentialGradedModule.quasiIso A) := sorry
 
 /-- Fixed-left relative tensor admits Mathlib's canonical total left-derived functor. -/
 instance sourceHasLeftDerivedFunctor
+    [∀ n : ℤ, Small.{v} (A.X n)]
     (N : DifferentialGradedModule.{u, w} A.opposite) :
-    (source N).HasLeftDerivedFunctor
-      (DifferentialGradedModule.quasiIso A) := sorry
+    (source.{u, x, v, w} N).HasLeftDerivedFunctor
+      (DifferentialGradedModule.quasiIso A) :=
+  Functor.hasLeftDerivedFunctor_of_hasPointwiseLeftDerivedFunctor _ _
+
+variable [∀ n : ℤ, Small.{v} (A.X n)]
 
 /-- The relative derived tensor functor in the right-module variable, for a fixed left
 DG-module representative. -/
@@ -184,7 +185,7 @@ namespace LeftFactor
 
 /-- The homotopy-level functor of the left tensor factor, with values in functors out of
 `D(A)`. -/
-noncomputable def source (A : CochainDGAlgebra.{u, x} R) :
+noncomputable def source (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)] :
     K R (DifferentialGradedModule.{u, w} A.opposite) ⥤
       (DifferentialGradedModule.Derived.Category.{u, v} A ⥤
         DerivedCategory (ModuleCat.{max v w} R)) where
@@ -198,13 +199,13 @@ noncomputable def source (A : CochainDGAlgebra.{u, x} R) :
 
 /-- The homotopy-level left-factor functor sends quasi-isomorphisms to natural isomorphisms. -/
 @[stacks 0GZI "relative derived tensor inverts left-factor quasi-isomorphisms"]
-theorem source_inverts (A : CochainDGAlgebra.{u, x} R) :
+theorem source_inverts (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)] :
     (DifferentialGradedModule.quasiIso A.opposite).IsInvertedBy
       (source A) := sorry
 
 /-- Relative derived tensor descended through quasi-isomorphisms in its left-module factor. -/
 @[stacks 0GZI "descent of relative derived tensor in the left factor"]
-noncomputable def functor (A : CochainDGAlgebra.{u, x} R) :
+noncomputable def functor (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)] :
     DifferentialGradedModule.Derived.Category.{u, w} A.opposite ⥤
       (DifferentialGradedModule.Derived.Category.{u, v} A ⥤
         DerivedCategory (ModuleCat.{max v w} R)) :=
@@ -213,7 +214,7 @@ noncomputable def functor (A : CochainDGAlgebra.{u, x} R) :
 
 /-- Before localization in the left factor, the descended relative derived tensor functor
 recovers the fixed-representative construction. -/
-noncomputable def factorizationIso (A : CochainDGAlgebra.{u, x} R) :
+noncomputable def factorizationIso (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)] :
     DifferentialGradedModule.Derived.Q A.opposite ⋙ functor A ≅
       source A :=
   Localization.fac (source A) (source_inverts A)
@@ -222,7 +223,7 @@ noncomputable def factorizationIso (A : CochainDGAlgebra.{u, x} R) :
 /-- The left-factor relative derived tensor functor is registered as the canonical lift of its
 homotopy-level source. -/
 @[stacks 0GZI "lifting property of relative derived tensor in the left factor"]
-noncomputable instance functorLifting (A : CochainDGAlgebra.{u, x} R) :
+noncomputable instance functorLifting (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)] :
     Localization.Lifting
       (DifferentialGradedModule.Derived.Q A.opposite)
       (DifferentialGradedModule.quasiIso A.opposite)
@@ -235,7 +236,7 @@ end LeftFactor
 `D(A) ⥤ D(A.opposite) ⥤ D(R)`. -/
 @[stacks 0GZI "relative derived tensor bifunctor",
   stacks 0GZJ "relative derived tensor for powered Koszul systems"]
-noncomputable def functor (A : CochainDGAlgebra.{u, x} R) :
+noncomputable def functor (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)] :
     DifferentialGradedModule.Derived.Category.{u, v} A ⥤
       DifferentialGradedModule.Derived.Category.{u, w} A.opposite ⥤
         DerivedCategory (ModuleCat.{max v w} R) :=
@@ -243,7 +244,7 @@ noncomputable def functor (A : CochainDGAlgebra.{u, x} R) :
 
 /-- The value of the relative derived tensor bifunctor on a right and a left derived
 DG-module. -/
-noncomputable abbrev obj (A : CochainDGAlgebra.{u, x} R)
+noncomputable abbrev obj (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)]
     (M : DifferentialGradedModule.Derived.Category.{u, v} A)
     (N : DifferentialGradedModule.Derived.Category.{u, w} A.opposite) :
     DerivedCategory (ModuleCat.{max v w} R) :=
@@ -252,7 +253,7 @@ noncomputable abbrev obj (A : CochainDGAlgebra.{u, x} R)
 /-- Evaluating the relative derived tensor bifunctor agrees with the left-factor localization
 before flipping the variables. -/
 @[simp]
-theorem functor_obj_obj (A : CochainDGAlgebra.{u, x} R)
+theorem functor_obj_obj (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)]
     (M : DifferentialGradedModule.Derived.Category.{u, v} A)
     (N : DifferentialGradedModule.Derived.Category.{u, w} A.opposite) :
     obj A M N = ((LeftFactor.functor A).obj N).obj M := sorry
@@ -260,7 +261,7 @@ theorem functor_obj_obj (A : CochainDGAlgebra.{u, x} R)
 /-- On a represented left factor, relative derived tensor is canonically the fixed-left
 derived tensor functor. -/
 @[stacks 0GZI "factorization of relative derived tensor on a representative"]
-noncomputable def factorizationIso (A : CochainDGAlgebra.{u, x} R)
+noncomputable def factorizationIso (A : CochainDGAlgebra.{u, x} R) [∀ n : ℤ, Small.{v} (A.X n)]
     (M : DifferentialGradedModule.Derived.Category.{u, v} A)
     (N : K R (DifferentialGradedModule.{u, w} A.opposite)) :
     obj A M ((DifferentialGradedModule.Derived.Q A.opposite).obj N) ≅

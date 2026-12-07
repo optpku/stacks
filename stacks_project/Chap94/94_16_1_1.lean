@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.GroupoidsOver.CanonicalHom
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.KernelPair.Quotient
 import StacksCheckRecall
 
 /-!
@@ -28,14 +22,9 @@ universe u
 
 namespace AlgebraicGeometry
 
-/- 94.16.1.1: a fibrewise arrow `φ : a ⟶ b` is represented by the switched
-triple `(b, a, α)`, with `α : f(b) ≅ f(a)`. The fibrewise arrow rule used in
-the construction of `f_can` sends this triple to `α.inv : f(a) ⟶ f(b)`. -/
-@[stacks 04TG] #check (AlgebraicGeometry.canonicalHom_eq_inv :
-  ∀ {S : Scheme.{u}} {X U : GroupoidsOver S} (f : U ⟶ X)
-    {T : Over S} (a b : U.p.Fiber T)
-    (α : (fiberFunctor f T).obj b ≅ (fiberFunctor f T).obj a),
-    AlgebraicGeometry.canonicalHom f
-      (AlgebraicGeometry.ofSwitchedComparison f a b α) = α.inv)
+/- 94.16.1.1: the image under `fCan` of a quotient arrow represented by
+`(b, a, α)` is `α.inv`. The owner states the formula for all prestack arrows,
+with the stackification comparison and reindexing identifications explicit. -/
+@[stacks 04TG] #check @AlgebraicGeometry.canonicalHom_eq_inv
 
 end AlgebraicGeometry

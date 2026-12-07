@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplexCategory.Truncated.KanExtension.FiniteConnected
@@ -28,6 +22,9 @@ open CategoryTheory CategoryTheory.Limits Opposite
 open scoped SimplexCategory.Truncated Simplicial
 
 noncomputable section
+
+set_option backward.defeqAttrib.useBackward true
+set_option backward.isDefEq.respectTransparency false
 
 universe u v
 
@@ -89,7 +86,8 @@ theorem iso.hom {m n : ℕ} (U : SimplicialObject.Truncated C m) (hn : n ≤ m) 
     (iso U hn).hom =
       colimit.ι (inRange.diagram U hn)
         (CostructuredArrow.mk
-          (𝟙 ((SimplexCategory.Truncated.inclusion m).op.obj (op ⦋n, hn⦌ₘ)))) := sorry
+          (𝟙 ((SimplexCategory.Truncated.inclusion m).op.obj (op ⦋n, hn⦌ₘ)))) := by
+  rfl
 
 /-- Any injection into the in-range skeleton colimit followed by the inverse coordinate applies
 the truncated object to the unique preimage of that costructured-arrow leg. -/
@@ -97,7 +95,18 @@ the truncated object to the unique preimage of that costructured-arrow leg. -/
 theorem iso.ι_inv {m n : ℕ} (U : SimplicialObject.Truncated C m) (hn : n ≤ m)
     (g : inRange.Index m n hn) :
     colimit.ι (inRange.diagram U hn) g ≫ (iso U hn).inv =
-      U.map ((SimplexCategory.Truncated.inclusion m).op.preimage g.hom) := sorry
+      U.map ((SimplexCategory.Truncated.inclusion m).op.preimage g.hom) := by
+  let k : g ⟶ CostructuredArrow.mk
+      (𝟙 ((SimplexCategory.Truncated.inclusion m).op.obj (op ⦋n, hn⦌ₘ))) :=
+    CostructuredArrow.homMk
+      ((SimplexCategory.Truncated.inclusion m).op.preimage g.hom) (by
+        exact (Category.comp_id
+          ((SimplexCategory.Truncated.inclusion m).op.map
+            ((SimplexCategory.Truncated.inclusion m).op.preimage g.hom))).trans
+          ((SimplexCategory.Truncated.inclusion m).op.map_preimage g.hom))
+  apply (cancel_mono (iso U hn).hom).1
+  rw [Category.assoc, Iso.inv_hom_id, Category.comp_id, iso.hom]
+  exact (colimit.w (inRange.diagram U hn) k).symm
 
 end inRange
 
@@ -118,7 +127,12 @@ theorem iso.unit {m n : ℕ} (U : SimplicialObject.Truncated C m)
     [U.HasPointwiseSkeleton] (hn : n ≤ m) :
     (iso U hn).hom ≫ (isoColimit U ⦋n⦌).inv =
       ((SimplexCategory.Truncated.inclusion m).op.leftKanExtensionUnit U).app
-        (op ⦋n, hn⦌ₘ) := sorry
+        (op ⦋n, hn⦌ₘ) := by
+  rw [iso.hom]
+  apply (cancel_mono (isoColimit U ⦋n⦌).hom).1
+  rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  exact (Functor.leftKanExtensionUnit_leftKanExtensionObjIsoColimit_hom
+    (SimplexCategory.Truncated.inclusion m).op U (op ⦋n, hn⦌ₘ)).symm
 
 end inRange
 
@@ -141,13 +155,24 @@ theorem colimitMap.ι {m : ℕ} (U : SimplicialObject.Truncated C m)
     [HasColimit (diagram U Delta')]
     [HasColimit (diagram U Delta)] :
     colimit.ι (diagram U Delta') g ≫ colimitMap U f =
-      colimit.ι (diagram U Delta) ((Index.map f).obj g) := sorry
+      colimit.ι (diagram U Delta) ((Index.map f).obj g) := by
+  change colimit.ι _ g ≫
+    colimitComparison (H := CostructuredArrow.map f.op)
+      (M := diagram U Delta') (N := diagram U Delta) (𝟙 _) = _
+  rw [colimitComparison.ι]
+  exact Category.id_comp _
 
 /-- The degreewise colimit map associated to an identity is the identity. -/
 @[simp, stacks 018L "identity law for degreewise skeleton colimit maps"]
 theorem colimitMap.id {m : ℕ} (U : SimplicialObject.Truncated C m)
     (Delta : SimplexCategory) [HasColimit (diagram U Delta)] :
-    colimitMap U (𝟙 Delta) = 𝟙 (colimit (diagram U Delta)) := sorry
+    colimitMap U (𝟙 Delta) = 𝟙 (colimit (diagram U Delta)) := by
+  apply colimit.hom_ext
+  intro g
+  rw [colimitMap.ι, Category.comp_id]
+  change colimit.ι (diagram U Delta) (CostructuredArrow.mk (g.hom ≫ 𝟙 _)) = _
+  rw [Category.comp_id]
+  rfl
 
 /-- Degreewise skeleton colimit maps respect composition, with the order reversed by
 contravariance in the simplex category. -/
@@ -158,7 +183,15 @@ theorem colimitMap.comp {m : ℕ} (U : SimplicialObject.Truncated C m)
     [HasColimit (diagram U Delta'')]
     [HasColimit (diagram U Delta')]
     [HasColimit (diagram U Delta)] :
-    colimitMap U (f ≫ g) = colimitMap U g ≫ colimitMap U f := sorry
+    colimitMap U (f ≫ g) = colimitMap U g ≫ colimitMap U f := by
+  apply colimit.hom_ext
+  intro h
+  simp only [colimitMap.ι, colimitMap.ι_assoc]
+  change colimit.ι (diagram U Delta)
+      (CostructuredArrow.mk (h.hom ≫ (g.op ≫ f.op))) =
+    colimit.ι (diagram U Delta)
+      (CostructuredArrow.mk ((h.hom ≫ g.op) ≫ f.op))
+  rw [Category.assoc]
 
 namespace isoColimit
 
@@ -171,7 +204,9 @@ theorem injection_inv {m : ℕ}
     (g : Index m Delta) :
     colimit.ι (diagram U Delta) g ≫ (isoColimit U Delta).inv =
       ((SimplexCategory.Truncated.inclusion m).op.leftKanExtensionUnit U).app g.left ≫
-        U.skeleton.map g.hom := sorry
+        U.skeleton.map g.hom := by
+  exact Functor.ι_leftKanExtensionObjIsoColimit_inv
+    (SimplexCategory.Truncated.inclusion m).op U (op Delta) g
 
 /-- The forward skeleton coordinate sends the left-Kan-extension leg at a costructured arrow to
 the corresponding colimit injection. -/
@@ -183,7 +218,9 @@ theorem injection_hom {m : ℕ}
     ((SimplexCategory.Truncated.inclusion m).op.leftKanExtensionUnit U).app g.left ≫
           U.skeleton.map g.hom ≫
         (isoColimit U Delta).hom =
-      colimit.ι (diagram U Delta) g := sorry
+      colimit.ι (diagram U Delta) g := by
+  exact Functor.ι_leftKanExtensionObjIsoColimit_hom
+    (SimplexCategory.Truncated.inclusion m).op U (op Delta) g
 
 /-- In canonical degreewise colimit coordinates, the skeleton structure map is induced by
 reindexing costructured arrows. -/
@@ -195,7 +232,12 @@ theorem map {m : ℕ}
     (isoColimit U Delta').inv ≫
           U.skeleton.map f.op ≫
         (isoColimit U Delta).hom =
-      colimitMap U f := sorry
+      colimitMap U f := by
+  apply colimit.hom_ext
+  intro g
+  simp only [isoColimit.injection_inv_assoc, colimitMap.ι]
+  rw [← Functor.map_comp_assoc]
+  exact isoColimit.injection_hom U ((Index.map f).obj g)
 
 /-- In canonical degreewise colimit coordinates, a skeleton structure map sends an injection to
 the injection indexed by the reindexed costructured arrow. -/
@@ -208,7 +250,8 @@ theorem injection_map {m : ℕ}
           (isoColimit U Delta').inv ≫
           U.skeleton.map f.op ≫
         (isoColimit U Delta).hom =
-      colimit.ι (diagram U Delta) ((Index.map f).obj g) := sorry
+      colimit.ι (diagram U Delta) ((Index.map f).obj g) := by
+  rw [isoColimit.map, colimitMap.ι]
 
 end isoColimit
 

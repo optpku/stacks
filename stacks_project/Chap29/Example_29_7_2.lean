@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.Closure.NonDense
@@ -68,9 +62,8 @@ variable (k : Type u) [Field k]
 scheme-theoretic closure, although it is not topologically dense. -/
 @[stacks 01RC] #check
   (AlgebraicGeometry.SchemeTheoreticClosure.NonDenseExample.schemeTheoreticClosure_open k :
-    AlgebraicGeometry.schemeTheoreticClosure
-      (AlgebraicGeometry.SchemeTheoreticClosure.NonDenseExample.open k) =
-        AlgebraicGeometry.SchemeTheoreticClosure.NonDenseExample.scheme k)
+    CategoryTheory.IsIso (AlgebraicGeometry.schemeTheoreticClosureι
+      (AlgebraicGeometry.SchemeTheoreticClosure.NonDenseExample.open k)))
 
 #check
   (AlgebraicGeometry.SchemeTheoreticClosure.NonDenseExample.not_dense_open k :

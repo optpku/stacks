@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor
@@ -61,25 +55,25 @@ noncomputable abbrev map
 @[simp, stacks 01CK "zeroth tensor power on a ringed site"]
 theorem sheaf_zero
     (F : ringedSiteModuleCategory.{u, v, w, w} J 𝒪) :
-    sheaf 𝒪 F 0 = unitModule J 𝒪 := sorry
+    sheaf 𝒪 F 0 = unitModule J 𝒪 := rfl
 
 /-- Tensor powers satisfy the left-recursive successor formula. -/
 @[simp, stacks 01CK "successor tensor power on a ringed site"]
 theorem sheaf_succ
     (F : ringedSiteModuleCategory.{u, v, w, w} J 𝒪) (n : ℕ) :
-    sheaf 𝒪 F (n + 1) = tensorObj F (sheaf 𝒪 F n) := sorry
+    sheaf 𝒪 F (n + 1) = tensorObj F (sheaf 𝒪 F n) := rfl
 
 /-- The zeroth tensor-power map is the identity of the structure module. -/
 @[simp, stacks 01CK "zeroth tensor-power map on a ringed site"]
 theorem map_zero
     {F G : ringedSiteModuleCategory.{u, v, w, w} J 𝒪} (f : F ⟶ G) :
-    map 𝒪 f 0 = 𝟙 _ := sorry
+    map 𝒪 f 0 = 𝟙 _ := rfl
 
 /-- Tensor-power maps satisfy the left-recursive successor formula. -/
 @[simp, stacks 01CK "successor tensor-power map on a ringed site"]
 theorem map_succ
     {F G : ringedSiteModuleCategory.{u, v, w, w} J 𝒪} (f : F ⟶ G) (n : ℕ) :
-    map 𝒪 f (n + 1) = f ⊗ₘ map 𝒪 f n := sorry
+    map 𝒪 f (n + 1) = f ⊗ₘ map 𝒪 f n := rfl
 
 /-- The first tensor power is canonically isomorphic to the original module sheaf. -/
 @[stacks 01CK "first tensor power on a ringed site"]
@@ -114,25 +108,29 @@ noncomputable abbrev inv
 @[simp, stacks 01CK "inverse monoidal comparison in degree zero"]
 theorem inv_zero
     (F : ringedSiteModuleCategory.{u, v, w, w} J 𝒪) :
-    inv 𝒪 F 0 = unitModuleToTensorUnit (J := J) (𝒪 := 𝒪) := sorry
+    inv 𝒪 F 0 = unitModuleToTensorUnit (J := J) (𝒪 := 𝒪) := rfl
 
 /-- The structural inverse is recursive in successor degree. -/
 @[simp, stacks 01CK "inverse monoidal comparison in successor degree"]
 theorem inv_succ
     (F : ringedSiteModuleCategory.{u, v, w, w} J 𝒪) (n : ℕ) :
-    inv 𝒪 F (n + 1) = 𝟙 F ⊗ₘ inv 𝒪 F n := sorry
+    inv 𝒪 F (n + 1) = 𝟙 F ⊗ₘ inv 𝒪 F n := rfl
 
 /-- The tensor-power comparison followed by its structural inverse is the identity. -/
 @[simp, stacks 01CK "monoidal tensor-power comparison forward-inverse law"]
 theorem hom_inv_id
     (F : ringedSiteModuleCategory.{u, v, w, w} J 𝒪) (n : ℕ) :
-    monoidalComparison 𝒪 F n ≫ inv 𝒪 F n = 𝟙 _ := sorry
+    monoidalComparison 𝒪 F n ≫ inv 𝒪 F n = 𝟙 _ := by
+  exact (tensorPowerWithDegreeZeroMapIso
+    (unitIsoTensorUnit (J := J) (𝒪 := 𝒪)) (Iso.refl F) n).inv_hom_id
 
 /-- The structural inverse followed by the tensor-power comparison is the identity. -/
 @[simp, stacks 01CK "monoidal tensor-power comparison inverse-forward law"]
 theorem inv_hom_id
     (F : ringedSiteModuleCategory.{u, v, w, w} J 𝒪) (n : ℕ) :
-    inv 𝒪 F n ≫ monoidalComparison 𝒪 F n = 𝟙 _ := sorry
+    inv 𝒪 F n ≫ monoidalComparison 𝒪 F n = 𝟙 _ := by
+  exact (tensorPowerWithDegreeZeroMapIso
+    (unitIsoTensorUnit (J := J) (𝒪 := 𝒪)) (Iso.refl F) n).hom_inv_id
 
 /-- The comparison between ambient and structure-module tensor powers as explicit isomorphism
 data. -/
@@ -147,13 +145,13 @@ noncomputable abbrev iso
 @[simp, stacks 01CK "monoidal tensor-power comparison isomorphism hom"]
 theorem iso_hom
     (F : ringedSiteModuleCategory.{u, v, w, w} J 𝒪) (n : ℕ) :
-    (iso 𝒪 F n).hom = monoidalComparison 𝒪 F n := sorry
+    (iso 𝒪 F n).hom = monoidalComparison 𝒪 F n := rfl
 
 /-- The inverse map of the tensor-power comparison isomorphism is the structural inverse. -/
 @[simp, stacks 01CK "monoidal tensor-power comparison isomorphism inverse"]
 theorem iso_inv
     (F : ringedSiteModuleCategory.{u, v, w, w} J 𝒪) (n : ℕ) :
-    (iso 𝒪 F n).inv = inv 𝒪 F n := sorry
+    (iso 𝒪 F n).inv = inv 𝒪 F n := rfl
 
 /-- The forward maps of the tensor-power comparison isomorphisms are natural in the module
 sheaf. -/
@@ -161,7 +159,16 @@ sheaf. -/
 theorem iso_naturality
     {F G : ringedSiteModuleCategory.{u, v, w, w} J 𝒪} (f : F ⟶ G) (n : ℕ) :
     tensorPowerMap f n ≫ (iso 𝒪 G n).hom =
-      (iso 𝒪 F n).hom ≫ map 𝒪 f n := sorry
+      (iso 𝒪 F n).hom ≫ map 𝒪 f n := by
+  induction n with
+  | zero =>
+    change 𝟙 _ ≫ tensorUnitToUnitModule (J := J) (𝒪 := 𝒪) =
+      tensorUnitToUnitModule (J := J) (𝒪 := 𝒪) ≫ 𝟙 _
+    simp only [Category.id_comp, Category.comp_id]
+  | succ n ih =>
+    change (f ⊗ₘ tensorPowerMap f n) ≫ (𝟙 G ⊗ₘ (iso 𝒪 G n).hom) =
+      (𝟙 F ⊗ₘ (iso 𝒪 F n).hom) ≫ (f ⊗ₘ map 𝒪 f n)
+    simp only [tensorHom_comp_tensorHom, Category.comp_id, Category.id_comp, ih]
 
 end monoidalComparison
 
@@ -170,21 +177,22 @@ end monoidalComparison
 theorem monoidalComparison_zero
     (F : ringedSiteModuleCategory.{u, v, w, w} J 𝒪) :
     monoidalComparison 𝒪 F 0 =
-      tensorUnitToUnitModule (J := J) (𝒪 := 𝒪) := sorry
+      tensorUnitToUnitModule (J := J) (𝒪 := 𝒪) := rfl
 
 /-- The monoidal tensor-power comparison is recursive in successor degree. -/
 @[simp, stacks 01CK "monoidal tensor-power comparison in successor degree"]
 theorem monoidalComparison_succ
     (F : ringedSiteModuleCategory.{u, v, w, w} J 𝒪) (n : ℕ) :
     monoidalComparison 𝒪 F (n + 1) =
-      𝟙 F ⊗ₘ monoidalComparison 𝒪 F n := sorry
+      𝟙 F ⊗ₘ monoidalComparison 𝒪 F n := rfl
 
 /-- The monoidal tensor-power comparison is natural in the module sheaf. -/
 @[stacks 01CK "naturality of the monoidal tensor-power comparison"]
 theorem monoidalComparison_naturality
     {F G : ringedSiteModuleCategory.{u, v, w, w} J 𝒪} (f : F ⟶ G) (n : ℕ) :
     tensorPowerMap f n ≫ monoidalComparison 𝒪 G n =
-      monoidalComparison 𝒪 F n ≫ map 𝒪 f n := sorry
+      monoidalComparison 𝒪 F n ≫ map 𝒪 f n := by
+  exact monoidalComparison.iso_naturality 𝒪 f n
 
 /-- The degree-`n` comparisons assemble into a natural isomorphism of module-sheaf functors. -/
 @[stacks 01CK "natural isomorphism of ringed-site tensor-power comparisons"]
@@ -201,7 +209,11 @@ noncomputable def monoidalComparisonNatIso (n : ℕ) :
 theorem monoidalComparison_inv_naturality
     {F G : ringedSiteModuleCategory.{u, v, w, w} J 𝒪} (f : F ⟶ G) (n : ℕ) :
     map 𝒪 f n ≫ monoidalComparison.inv 𝒪 G n =
-      monoidalComparison.inv 𝒪 F n ≫ tensorPowerMap f n := sorry
+      monoidalComparison.inv 𝒪 F n ≫ tensorPowerMap f n := by
+  apply (cancel_epi (monoidalComparison.iso 𝒪 F n).hom).1
+  simpa [Category.assoc] using
+    congrArg (fun k => k ≫ (monoidalComparison.iso 𝒪 G n).inv)
+      (monoidalComparison.iso_naturality 𝒪 f n).symm
 
 /-- The monoidal tensor-power comparison is invertible in every degree. -/
 @[stacks 01CK "invertibility of the monoidal tensor-power comparison"]

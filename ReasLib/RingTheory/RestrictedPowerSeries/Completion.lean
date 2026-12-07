@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
@@ -33,14 +27,14 @@ variable (ι : Type u) (I : Ideal A)
 private def powIndex (hI : IsIdealOfDefinition I) (J : OpenIdeal A) : ℕ :=
   by
     classical
-    exact Nat.find (hI.2 (J.1 : Set A) (J.2.mem_nhds J.1.zero_mem))
+    exact Nat.find (hI.2.1 (J.1 : Set A) (J.2.mem_nhds J.1.zero_mem))
 
 /-- The least cofinal exponent gives containment in the specified open ideal. -/
 private theorem powIndex_le (hI : IsIdealOfDefinition I) (J : OpenIdeal A) :
     I ^ powIndex I hI J ≤ J.1 :=
   by
     classical
-    exact Nat.find_spec (hI.2 (J.1 : Set A) (J.2.mem_nhds J.1.zero_mem))
+    exact Nat.find_spec (hI.2.1 (J.1 : Set A) (J.2.mem_nhds J.1.zero_mem))
 
 section Components
 

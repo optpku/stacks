@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Stackification.Construction.Groupoids
@@ -25,7 +19,7 @@ open scoped CategoryTheory.Bicategory
 
 noncomputable section
 
-universe u v uX vX
+universe u v uX vX uF vF
 
 namespace CategoryTheory.Functor.StackificationConstruction
 
@@ -73,11 +67,38 @@ def verticalFactorIso {a b : Localized J p χ} (τ : a ⟶ b)
       (q.obj a) (q.obj b) a b (q.map τ) τ hτ
       (q.obj a) l.source (𝟙 (q.obj a)) (q.map τ) (Category.id_comp (q.map τ)).symm
       l.hom l.isStronglyCartesian.toIsHomLift
+  have inverse_fac : inverse ≫ τ = l.hom :=
+    @Functor.IsStronglyCartesian.fac C (Localized J p χ) _ _ q
+      (q.obj a) (q.obj b) a b (q.map τ) τ hτ
+      (q.obj a) l.source (𝟙 (q.obj a)) (q.map τ) (Category.id_comp (q.map τ)).symm
+      l.hom l.isStronglyCartesian.toIsHomLift
+  have forward_fac : (ξ.verticalFactor τ).1 ≫ l.hom = τ :=
+    Functor.Cleavage.verticalFactor.fac ξ τ
   exact
     { hom := ξ.verticalFactor τ
       inv := ⟨inverse, inverseLift⟩
-      hom_inv_id := by sorry
-      inv_hom_id := by sorry }
+      hom_inv_id := by
+        apply Fiber.hom_ext
+        change (ξ.verticalFactor τ).1 ≫ inverse = 𝟙 a
+        have hcomp : q.IsHomLift (𝟙 (q.obj a)) ((ξ.verticalFactor τ).1 ≫ inverse) :=
+          @IsHomLift.comp_of_lift_id C (Localized J p χ) _ _ q
+            (q.obj a) a l.source a (ξ.verticalFactor τ).1 inverse
+            (ξ.verticalFactor τ).2 inverseLift
+        refine @Functor.IsStronglyCartesian.ext C (Localized J p χ) _ _ q
+          (q.obj a) (q.obj b) a b (q.map τ) τ hτ
+          (q.obj a) a (𝟙 (q.obj a)) _ _ hcomp (IsHomLift.id rfl) ?_
+        erw [Category.assoc, inverse_fac, forward_fac, Category.id_comp]
+      inv_hom_id := by
+        apply Fiber.hom_ext
+        change inverse ≫ (ξ.verticalFactor τ).1 = 𝟙 l.source
+        have hcomp : q.IsHomLift (𝟙 (q.obj a)) (inverse ≫ (ξ.verticalFactor τ).1) :=
+          @IsHomLift.comp_of_lift_id C (Localized J p χ) _ _ q
+            (q.obj a) l.source a l.source inverse (ξ.verticalFactor τ).1
+            inverseLift (ξ.verticalFactor τ).2
+        refine @Functor.IsStronglyCartesian.ext C (Localized J p χ) _ _ q
+          (q.obj a) (q.obj b) l.source b (q.map τ) l.hom l.isStronglyCartesian
+          (q.obj a) l.source (𝟙 (q.obj a)) _ _ hcomp (IsHomLift.id l.sourceObj) ?_
+        erw [Category.assoc, forward_fac, inverse_fac, Category.id_comp] }
 
 /-- The realization fibre map of a Cartesian arrow has the explicit inverse
 obtained by mapping the reverse vertical factor and the unit restriction inverse. -/
@@ -93,39 +114,51 @@ def realizationFiberIso {a b : Localized J p χ} (τ : a ⟶ b)
       DescentCompletion.unitReindexIso J (localFibers J p χ)
         ((Localized.projection J p χ).map τ) (localFiberObject J p χ b)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+private theorem inclusion_comp_cartesianLift
+    (F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{vF, uF})
+    {a b : Pseudofunctor.CoGrothendieck F} (φ : a ⟶ b) :
+    (Pseudofunctor.CoGrothendieck.ι F a.base).map φ.fiber ≫
+      Pseudofunctor.CoGrothendieck.cartesianLift b.fiber φ.base = φ := by
+  apply Pseudofunctor.CoGrothendieck.Hom.ext _ _ (Category.id_comp _)
+  simp [Pseudofunctor.CoGrothendieck.ι, F.mapComp_id_right_inv_app,
+    Bicategory.Strict.rightUnitor_eqToIso, PrelaxFunctor.map₂_eqToHom]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The image of a Cartesian arrow has its actual co-Grothendieck factor:
 factor through the native lift and then use the explicit fibre inverse. -/
 theorem realizationArrowStrong {a b : Localized J p χ} (τ : a ⟶ b)
     (hτ : (Localized.projection J p χ).IsStronglyCartesian
       ((Localized.projection J p χ).map τ) τ) :
     (targetProjection J p χ).IsStronglyCartesian
-      ((Localized.projection J p χ).map τ) ((realizationFunctor J p χ).map τ) where
-  toIsHomLift := by
-    let hbase : (targetProjection J p χ).map ((realizationFunctor J p χ).map τ) =
-        (Localized.projection J p χ).map τ := rfl
-    exact hbase.symm ▸ Functor.IsHomLift.map ((realizationFunctor J p χ).map τ)
-  universal_property' := by
-    intro z g θ hθ
-    let F := (completedPresheaf J p χ).toPseudofunctor'
-    let e := (Pseudofunctor.CoGrothendieck.ι F
+      ((Localized.projection J p χ).map τ) ((realizationFunctor J p χ).map τ) := by
+  let F := (completedPresheaf J p χ).toPseudofunctor'
+  let e : (realizationFunctor J p χ).obj a ≅
+      Pseudofunctor.CoGrothendieck.domainCartesianLift
+        ((realizationFunctor J p χ).obj b).fiber ((Localized.projection J p χ).map τ) :=
+    (Pseudofunctor.CoGrothendieck.ι F
       ((Localized.projection J p χ).obj a)).mapIso (realizationFiberIso J p χ τ hτ)
-    let hbase : (targetProjection J p χ).map ((realizationFunctor J p χ).map τ) =
-        (Localized.projection J p χ).map τ := rfl
-    letI : (Pseudofunctor.CoGrothendieck.forget F).IsHomLift
-        (g ≫ (Localized.projection J p χ).map τ) θ :=
-      (congrArg (fun k ↦ g ≫ k) hbase) ▸ hθ
-    let nativeLift := Pseudofunctor.CoGrothendieck.cartesianLift
+  let l : Pseudofunctor.CoGrothendieck.domainCartesianLift
+      ((realizationFunctor J p χ).obj b).fiber ((Localized.projection J p χ).map τ) ⟶
+      (realizationFunctor J p χ).obj b :=
+    Pseudofunctor.CoGrothendieck.cartesianLift
       ((realizationFunctor J p χ).obj b).fiber ((Localized.projection J p χ).map τ)
-    let nativeStrong := Pseudofunctor.CoGrothendieck.isStronglyCartesian_homCartesianLift
+  have he : e.hom ≫ l = (realizationFunctor J p χ).map τ := by
+    convert! inclusion_comp_cartesianLift F ((realizationFunctor J p χ).map τ) using 1
+  haveI : (targetProjection J p χ).IsHomLift
+      (𝟙 ((Localized.projection J p χ).obj a)) e.hom :=
+    Functor.IsHomLift.map e.hom
+  letI := Functor.IsStronglyCartesian.of_iso (targetProjection J p χ)
+    (𝟙 ((Localized.projection J p χ).obj a)) e
+  haveI : (targetProjection J p χ).IsStronglyCartesian
+      ((Localized.projection J p χ).map τ) l :=
+    Pseudofunctor.CoGrothendieck.isStronglyCartesian_homCartesianLift
       ((realizationFunctor J p χ).obj b).fiber ((Localized.projection J p χ).map τ)
-    let factor := @Functor.IsStronglyCartesian.map C (Pseudofunctor.CoGrothendieck F) _ _
-      (Pseudofunctor.CoGrothendieck.forget F)
-      ((Localized.projection J p χ).obj a) ((Localized.projection J p χ).obj b)
-      _ ((realizationFunctor J p χ).obj b) ((Localized.projection J p χ).map τ)
-      nativeLift nativeStrong _ z g (g ≫ (Localized.projection J p χ).map τ) rfl θ hθ ≫ e.inv
-    exact ⟨factor, ⟨by sorry, by sorry⟩, by
-      intro ψ hψ
-      sorry⟩
+  have h : (targetProjection J p χ).IsStronglyCartesian
+      (𝟙 ((Localized.projection J p χ).obj a) ≫ (Localized.projection J p χ).map τ)
+      (e.hom ≫ l) := Functor.IsStronglyCartesian.comp (targetProjection J p χ)
+  simpa only [Category.id_comp, he] using h
 
 /-- The realization is a Cartesian functor, using the supplied source
 Cartesian witness only to construct its actual reverse fibre factor. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.BifunctorHomotopy
@@ -98,12 +92,16 @@ namespace Homotopy.BifunctorTotal
 /-- Fixing the left factor of bifunctor totalization preserves homotopies in the right factor. -/
 @[stacks 0G6E "left fixed-factor homotopy preservation"]
 theorem leftPreservesHomotopy (X : CochainComplex 𝒜 ℤ) :
-    (tensor.map₂CochainComplex.obj X).PreservesHomotopy := sorry
+    (tensor.map₂CochainComplex.obj X).PreservesHomotopy := by
+  rintro K L f g ⟨h⟩
+  exact ⟨mapBifunctorMapHomotopy₂ (𝟙 X) h tensor (up ℤ)⟩
 
 /-- Fixing the right factor of bifunctor totalization preserves homotopies in the left factor. -/
 @[stacks 0G6E, stacks 064I "right fixed-factor homotopy preservation"]
 theorem rightPreservesHomotopy (Y : CochainComplex ℬ ℤ) :
-    (tensor.map₂CochainComplex.flip.obj Y).PreservesHomotopy := sorry
+    (tensor.map₂CochainComplex.flip.obj Y).PreservesHomotopy := by
+  rintro K L f g ⟨h⟩
+  exact ⟨mapBifunctorMapHomotopy₁ h (𝟙 Y) tensor (up ℤ)⟩
 
 /-- The homotopy-category totalization obtained by fixing the left cochain-complex factor of a
 curried additive bifunctor. -/

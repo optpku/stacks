@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -36,6 +30,8 @@ universe u
 noncomputable section
 
 namespace PrincipalParts.RingHom
+
+open scoped ModuleCat.Algebra
 
 variable {R S : Type u} [CommRing R] [CommRing S]
 
@@ -119,7 +115,31 @@ noncomputable def representingEquiv (σ : R →+* S) (M : ModuleCat.{u} S) (k : 
 theorem representingEquiv_natural (σ : R →+* S) (M : ModuleCat.{u} S) (k : ℕ)
     {N P : ModuleCat.{u} S} (g : N ⟶ P) (f : module σ M k ⟶ N) :
     representingEquiv σ M k P (f ≫ g) =
-      ModuleCat.DifferentialOperators.postcompose σ g (representingEquiv σ M k N f) := sorry
+      ModuleCat.DifferentialOperators.postcompose σ g (representingEquiv σ M k N f) := by
+  letI : Algebra R S := algebra σ
+  letI : Module R M := sourceModule σ M
+  letI : IsScalarTower R S M := IsScalarTower.of_compHom R S M
+  letI : Module R N := sourceModule σ N
+  letI : IsScalarTower R S N := IsScalarTower.of_compHom R S N
+  letI : Module R P := sourceModule σ P
+  letI : IsScalarTower R S P := IsScalarTower.of_compHom R S P
+  apply (ModuleCat.DifferentialOperators.linearEquiv σ M k P).injective
+  have hnat := PrincipalParts.representingEquiv_natural (R := R) (S := S)
+    (M := (M : Type u)) (N := (N : Type u)) (N' := (P : Type u)) k
+      (g.hom : (N : Type u) →ₗ[S] (P : Type u))
+  have h := congrArg
+    (fun F : (PrincipalParts.module R S (M : Type u) k →ₗ[S] (N : Type u)) →ₗ[S] _ =>
+      F ((ModuleCat.homLinearEquiv :
+        (module σ M k ⟶ N) ≃ₗ[S] ((module σ M k) →ₗ[S] N)) f)) hnat
+  have h' := congrArg Subtype.val h
+  apply Subtype.ext
+  change
+    ((PrincipalParts.representingEquiv R S (M : Type u) k (P : Type u))
+      (((g.hom : (N : Type u) →ₗ[S] (P : Type u)).comp
+        ((ModuleCat.homLinearEquiv :
+          (module σ M k ⟶ N) ≃ₗ[S] ((module σ M k) →ₗ[S] N)) f))) :
+        (M : Type u) →ₗ[R] (P : Type u)) = _
+  exact h'.symm
 
 /-- The objectwise `ModuleCat S` isomorphism furnished by the principal-parts representing
 equivalence. -/
@@ -135,7 +155,18 @@ private theorem representingModuleIso_naturality (σ : R →+* S) (M : ModuleCat
     ((linearCoyoneda S (ModuleCat.{u} S)).obj (Opposite.op (module σ M k))).map g ≫
         (representingModuleIso σ M k P).hom =
       (representingModuleIso σ M k N).hom ≫
-        (ModuleCat.DifferentialOperators.moduleFunctor σ M k).map g := sorry
+        (ModuleCat.DifferentialOperators.moduleFunctor σ M k).map g := by
+  letI : Algebra R S := algebra σ
+  letI : Module R M := sourceModule σ M
+  letI : IsScalarTower R S M := IsScalarTower.of_compHom R S M
+  letI : Module R N := sourceModule σ N
+  letI : IsScalarTower R S N := IsScalarTower.of_compHom R S N
+  letI : Module R P := sourceModule σ P
+  letI : IsScalarTower R S P := IsScalarTower.of_compHom R S P
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro f
+  exact representingEquiv_natural σ M k g f
 
 /-- Principal parts represent the `ModuleCat S`-valued functor of differential operators of
 bounded order. -/

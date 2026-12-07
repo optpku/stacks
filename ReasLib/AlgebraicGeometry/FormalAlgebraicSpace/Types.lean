@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.AffinePresentation
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.AffineTypes
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale
+public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.ChosenFppf.LocalTypes
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ChosenFppf.FunctorOfPoints
 
 /-!
 # Local countable indexing, adic and Noetherian types of formal algebraic spaces
@@ -240,6 +236,26 @@ theorem iff {S : Scheme.{u}} (X : (Over S)ᵒᵖ ⥤ Type u)
   ⟨fun h ↦ h.exists_noetherian_atlas, fun h ↦ ⟨h⟩⟩
 
 end IsLocallyNoetherian
+
+/-- The auxiliary functor model and the canonical chosen-site model use
+different carriers.  On the full chosen fppf presentation the latter has a
+canonical carrier map, obtained by universe-lifting the former sheaf.  This
+is the comparison point for transporting the local Noetherian predicate.  The
+chosen formal-space instance is an explicit prerequisite: it records the
+separate formalness transport that is not implied by the auxiliary predicate.
+-/
+theorem IsLocallyNoetherian.fullUlift_iff {S : Scheme.{u}}
+    (X : (Over S)ᵒᵖ ⥤ Type u)
+    [hX : AlgebraicGeometry.FormalAlgebraicSpace.IsFormalAlgebraicSpace X]
+    [hXc : AlgebraicGeometry.IsFormalAlgebraicSpace
+      (𝒮 := AlgebraicGeometry.ChosenBigFppfSite.full.{u}) (S := S)
+      ((AlgebraicGeometry.ChosenBigFppfSite.fullUliftSheafFunctor S).obj
+        ⟨X, hX.isSheaf⟩)] :
+    AlgebraicGeometry.FormalAlgebraicSpace.IsLocallyNoetherian X ↔
+      AlgebraicGeometry.IsFormalAlgebraicSpace.IsLocallyNoetherian
+        ((AlgebraicGeometry.ChosenBigFppfSite.fullUliftSheafFunctor S).obj
+          ⟨X, hX.isSheaf⟩) := by
+  sorry
 
 namespace IsNoetherianAffine
 

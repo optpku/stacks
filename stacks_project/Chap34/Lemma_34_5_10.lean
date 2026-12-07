@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Smooth.Big
@@ -117,11 +111,11 @@ variable (ℱ : Sheaf (AlgebraicGeometry.Scheme.smoothOverTopology T) (Type (u +
   (V : Over S)
 
 #check
-  (CategoryTheory.Over.Site.DirectImage.obj_eq.{u + 1, u, u + 1}
+  (CategoryTheory.Over.Site.DirectImage.objIso.{u + 1, u, u + 1}
       (AlgebraicGeometry.Scheme.grothendieckTopology @AlgebraicGeometry.Smooth) f ℱ V :
       ((CategoryTheory.Over.Site.directImage.{u + 1, u, u + 1}
         (AlgebraicGeometry.Scheme.grothendieckTopology @AlgebraicGeometry.Smooth) f).obj
-          ℱ).obj.obj (op V) =
+          ℱ).obj.obj (op V) ≅
         ℱ.obj.obj (op ((CategoryTheory.Over.Site.pullbackFunctor f).obj V)))
 
 end

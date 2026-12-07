@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
@@ -45,7 +39,22 @@ variable [Koszul.TensorDescends (C := C)]
 
 /-- The K-flat object property contains the tensor unit and is closed under tensor products. -/
 @[stacks 0FPB "K-flat objects are monoidal", instance]
-theorem isMonoidal : (kFlat C).IsMonoidal := sorry
+theorem isMonoidal : (kFlat C).IsMonoidal := by
+  let Q := HomotopyCategory.quotient C (up ℤ)
+  refine { prop_unit := ?_, prop_tensor := ?_ }
+  · have h : kFlat C (Q.obj (𝟙_ (CochainComplex C ℤ))) := by
+      intro M _ hM n
+      exact (hM n).of_iso (ρ_ M).symm
+    exact ObjectProperty.prop_of_iso (kFlat C) (Functor.Monoidal.εIso Q).symm h
+  · intro X Y hX hY
+    obtain ⟨K, rfl⟩ := HomotopyCategory.quotient_obj_surjective X
+    obtain ⟨L, rfl⟩ := HomotopyCategory.quotient_obj_surjective Y
+    have h : kFlat C (Q.obj (K ⊗ L)) := by
+      intro M _ hM n
+      have hMK := hX hM
+      have hMKL := hY hMK
+      exact (hMKL n).of_iso (α_ M K L)
+    exact ObjectProperty.prop_of_iso (kFlat C) (Functor.Monoidal.μIso Q K L).symm h
 
 end KFlat
 

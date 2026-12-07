@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupScheme.Action.Module.Quasicoherent
@@ -23,7 +17,7 @@ namespace AlgebraicGeometry.Scheme.QCoh.Equivariant
 and iterated pullback. -/
 abbrev pullbackCompIso {W X Y : Scheme.{u}} (f : W ⟶ X) (g : X ⟶ Y) :
     QCoh.pullback (f ≫ g) ≅ QCoh.pullback g ⋙ QCoh.pullback f :=
-  GroupoidScheme.pullbackCompIso f g
+  Scheme.QCoh.pullbackCompIso f g
 
 end AlgebraicGeometry.Scheme.QCoh.Equivariant
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
@@ -11,6 +5,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleEmbedding
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Coextension
+public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension
 
 @[expose] public section
 
@@ -23,7 +18,10 @@ universe u
 namespace CategoryTheory.DerivedCategory
 
 /-- An integer-valued function records the normalization degrees of a derived complex when,
-at every prime, derived coextension to the residue field is the residue field in that degree. -/
+at every prime, the complex is first localized to the local ring, and derived coextension
+from that local ring to its residue field is the residue field shifted by that integer.
+Thus the localized complex shifted by `-δ p` is normalized in the sense of Stacks,
+Dualizing Complexes, Section 47.16 and the definition preceding Lemma 47.17.2. -/
 def IsNormalizationDegreeFunction
     {A : Type u} [CommRing A]
     (ω : DerivedCategory (ModuleCat.{u} A))
@@ -31,13 +29,16 @@ def IsNormalizationDegreeFunction
   ∀ p : PrimeSpectrum A,
     Nonempty
       ((ModuleCat.derivedCoextensionOfScalars
-          (algebraMap A p.asIdeal.ResidueField)).obj ω ≅
+          (algebraMap (Localization.AtPrime p.asIdeal) p.asIdeal.ResidueField)).obj
+            ((ModuleCat.derivedExtensionOfScalars
+              (algebraMap A (Localization.AtPrime p.asIdeal))).obj ω) ≅
         (shiftFunctor
           (DerivedCategory (ModuleCat.{u} p.asIdeal.ResidueField)) (δ p)).obj
             (ModuleCat.single0
               (ModuleCat.of p.asIdeal.ResidueField p.asIdeal.ResidueField)))
 
-/-- The pointwise residue-field characterization supplied by a normalization-degree function. -/
+/-- The pointwise local residue-field characterization supplied by a normalization-degree
+function, after derived extension to the local ring at the prime. -/
 theorem IsNormalizationDegreeFunction.at
     {A : Type u} [CommRing A]
     {ω : DerivedCategory (ModuleCat.{u} A)}
@@ -46,11 +47,14 @@ theorem IsNormalizationDegreeFunction.at
     (p : PrimeSpectrum A) :
     Nonempty
       ((ModuleCat.derivedCoextensionOfScalars
-          (algebraMap A p.asIdeal.ResidueField)).obj ω ≅
+          (algebraMap (Localization.AtPrime p.asIdeal) p.asIdeal.ResidueField)).obj
+            ((ModuleCat.derivedExtensionOfScalars
+              (algebraMap A (Localization.AtPrime p.asIdeal))).obj ω) ≅
         (shiftFunctor
           (DerivedCategory (ModuleCat.{u} p.asIdeal.ResidueField)) (δ p)).obj
             (ModuleCat.single0
-              (ModuleCat.of p.asIdeal.ResidueField p.asIdeal.ResidueField))) := sorry
+              (ModuleCat.of p.asIdeal.ResidueField p.asIdeal.ResidueField))) :=
+  hδ p
 
 end CategoryTheory.DerivedCategory
 

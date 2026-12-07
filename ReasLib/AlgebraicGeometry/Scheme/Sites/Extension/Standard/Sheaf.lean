@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.AlgebraicGeometry.Sites.Small
 public import ReasLib.AlgebraicGeometry.Scheme.Cover.Standard
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Extension.Zariski
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.SmallSheafify
 
 /-!
 # Standard-cover sheaf extensions
@@ -134,6 +129,34 @@ theorem extension_isSheaf_of_isSheaf
         Scheme.Over.PreservesDirectedAffineLimits S G →
         ∃! α : F' ≅ G, Functor.isoWhiskerLeft C.ι.op α ≪≫ eG = eF') :
     Presheaf.IsSheaf (τ.overTopology S) F' := sorry
+
+namespace EtaleSheaf
+
+/-- Same-universe additive-group étale sheafification for standard-site
+consumers.  All data are supplied by the affine local construction. -/
+
+abbrev functor (S : Scheme.{u}) :
+    ((Over S)ᵒᵖ ⥤ AddCommGrpCat.{u}) ⥤
+      Sheaf (S.overGrothendieckTopology @Etale) AddCommGrpCat.{u} :=
+  Scheme.Etale.SmallSheafify.functor
+
+/-- The specified local reflector adjunction. -/
+abbrev adjunction (S : Scheme.{u}) :
+    functor S ⊣
+      sheafToPresheaf (S.overGrothendieckTopology @Etale) AddCommGrpCat.{u} :=
+  Scheme.Etale.SmallSheafify.adjunction
+
+/-- The affine-model left adjoint and its restriction right adjoint. -/
+abbrev leftAdjoint (S : Scheme.{u}) :=
+  Scheme.Etale.SmallSheafify.smallToBigLeftAdjoint S
+
+abbrev restriction (S : Scheme.{u}) :=
+  Scheme.Etale.SmallSheafify.smallToBigRestriction S
+
+abbrev smallToBigAdjunction (S : Scheme.{u}) :=
+  Scheme.Etale.SmallSheafify.smallToBigAdjunction S
+
+end EtaleSheaf
 
 end StandardTopology
 

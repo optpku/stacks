@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -22,7 +16,8 @@ namespace AlgebraicGeometry.Scheme.FourierMukai
 /- Example 57.8.6 (1): for a separated scheme morphism, the relative diagonal is a closed
 immersion. -/
 @[stacks 0FYV]
-#check (AlgebraicGeometry.Scheme.FourierMukai.relativeDiagonal_isClosedImmersion :
+#check ((fun {S X : Scheme.{u}} (f : X ⟶ S) [IsSeparated f] =>
+  AlgebraicGeometry.IsSeparated.isClosedImmersion_diagonal (f := f)) :
   ∀ {S X : Scheme.{u}} (f : X ⟶ S) [IsSeparated f],
     IsClosedImmersion (Limits.pullback.diagonal f))
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Grothendieck
@@ -49,7 +43,9 @@ theorem locallyEqual_iff_equalRestrictionSieve_mem
     (J : GrothendieckTopology C) (X : FiberedCategoryOver.{u, v, w, vS} C)
     {x y : X.total} (f g : x ⟶ y) :
     locallyEqual J X f g ↔
-      X.p.map f = X.p.map g ∧ equalRestrictionSieve X f g ∈ J (X.p.obj x) := sorry
+      X.p.map f = X.p.map g ∧ equalRestrictionSieve X f g ∈ J (X.p.obj x) :=
+  Functor.Cleavage.LocalEquality.locallyEqual_iff_equalRestrictionSieve_mem
+    J X.chosenCleavage f g
 
 /-- The selected-cleavage local-equality criterion in the covering-family form used by source
 constructions. -/
@@ -62,7 +58,8 @@ theorem locallyEqual_iff_exists_cover
           (X.chosenCleavage).cartesianHom I.f
               (Functor.Fiber.mk (p := X.p) (a := x) rfl) ≫ f =
             (X.chosenCleavage).cartesianHom I.f
-              (Functor.Fiber.mk (p := X.p) (a := x) rfl) ≫ g := sorry
+              (Functor.Fiber.mk (p := X.p) (a := x) rfl) ≫ g :=
+  Functor.Cleavage.LocalEquality.locallyEqual_iff_exists_cover J X.chosenCleavage f g
 
 /-- The local-equality Hom relation on the total category of a bundled fibred category. -/
 noncomputable abbrev homRel (J : GrothendieckTopology C)
@@ -73,7 +70,7 @@ noncomputable abbrev homRel (J : GrothendieckTopology C)
 @[simp]
 theorem homRel_iff (J : GrothendieckTopology C)
     (X : FiberedCategoryOver.{u, v, w, vS} C) {x y : X.total} (f g : x ⟶ y) :
-    homRel J X f g ↔ locallyEqual J X f g := sorry
+    homRel J X f g ↔ locallyEqual J X f g := Iff.rfl
 
 /-- The local-equality quotient category of a bundled fibred category.  Its canonical owner is
 `CategoryTheory.Quotient (homRel J X)`. -/
@@ -103,7 +100,8 @@ noncomputable abbrev homMk (J : GrothendieckTopology C)
 /-- Equality of selected-cleavage quotient representatives is equivalent to local equality. -/
 theorem homMk_eq_iff_locallyEqual (J : GrothendieckTopology C)
     (X : FiberedCategoryOver.{u, v, w, vS} C) {x y : X.total} {f g : x ⟶ y} :
-    homMk J X f = homMk J X g ↔ locallyEqual J X f g := sorry
+    homMk J X f = homMk J X g ↔ locallyEqual J X f g :=
+  Functor.Cleavage.LocalEquality.QuotientTotal.homMk_eq_iff_locallyEqual J X.chosenCleavage
 
 /-- Equality of selected-cleavage quotient representatives is equivalently equality of base maps
 and coverage of the strict-equality restriction sieve. -/
@@ -111,7 +109,9 @@ theorem homMk_eq_iff_equalRestrictionSieve_mem
     (J : GrothendieckTopology C) (X : FiberedCategoryOver.{u, v, w, vS} C)
     {x y : X.total} {f g : x ⟶ y} :
     homMk J X f = homMk J X g ↔
-      X.p.map f = X.p.map g ∧ equalRestrictionSieve X f g ∈ J (X.p.obj x) := sorry
+      X.p.map f = X.p.map g ∧ equalRestrictionSieve X f g ∈ J (X.p.obj x) :=
+  Functor.Cleavage.LocalEquality.QuotientTotal.homMk_eq_iff_equalRestrictionSieve_mem
+    J X.chosenCleavage
 
 /-- A covering strict-equality restriction sieve identifies two selected-cleavage quotient
 representatives. -/
@@ -120,7 +120,9 @@ theorem homMk_eq_of_equalRestrictionSieve_mem
     {x y : X.total} {f g : x ⟶ y}
     (hbase : X.p.map f = X.p.map g)
     (hcover : equalRestrictionSieve X f g ∈ J (X.p.obj x)) :
-    homMk J X f = homMk J X g := sorry
+    homMk J X f = homMk J X g :=
+  Functor.Cleavage.LocalEquality.QuotientTotal.homMk_eq_of_equalRestrictionSieve_mem
+    J X.chosenCleavage hbase hcover
 
 /-- Quotient representatives agree when their cartesian restrictions agree over a covering
 family. -/
@@ -135,7 +137,9 @@ theorem homMk_eq_of_cover_eq (J : GrothendieckTopology C)
         homMk J X
           ((X.chosenCleavage).cartesianHom I.f
               (Functor.Fiber.mk (p := X.p) (a := x) rfl) ≫ g)) :
-    homMk J X f = homMk J X g := sorry
+    homMk J X f = homMk J X g :=
+  Functor.Cleavage.LocalEquality.QuotientTotal.homMk_eq_of_cover_eq
+    J X.chosenCleavage hbase R hR
 
 /-- Local equality follows when quotient representatives agree after cartesian restriction over
 a covering family. -/
@@ -150,7 +154,9 @@ theorem locallyEqual_of_cover_eq (J : GrothendieckTopology C)
         homMk J X
           ((X.chosenCleavage).cartesianHom I.f
               (Functor.Fiber.mk (p := X.p) (a := x) rfl) ≫ g)) :
-    locallyEqual J X f g := sorry
+    locallyEqual J X f g :=
+  Functor.Cleavage.LocalEquality.QuotientTotal.locallyEqual_of_cover_eq
+    J X.chosenCleavage hbase R hR
 
 /-- The canonical projection from the selected-cleavage quotient category to the base. -/
 noncomputable abbrev projection (J : GrothendieckTopology C)
@@ -161,7 +167,7 @@ noncomputable abbrev projection (J : GrothendieckTopology C)
 @[simp]
 theorem projection_map_homMk (J : GrothendieckTopology C)
     (X : FiberedCategoryOver.{u, v, w, vS} C) {x y : X.total} (f : x ⟶ y) :
-    (projection J X).map (homMk J X f) = X.p.map f := sorry
+    (projection J X).map (homMk J X f) = X.p.map f := rfl
 
 /-- A strongly cartesian representative remains strongly cartesian in the selected-cleavage
 quotient over any displayed base arrow for which it is a strongly cartesian lift. -/
@@ -169,7 +175,9 @@ theorem homMk_isStronglyCartesian (J : GrothendieckTopology C)
     (X : FiberedCategoryOver.{u, v, w, vS} C)
     {U V : C} {q : U ⟶ V} {x y : X.total} (φ : x ⟶ y)
     (hφ : X.p.IsStronglyCartesian q φ) :
-    (projection J X).IsStronglyCartesian q (homMk J X φ) := sorry
+    (projection J X).IsStronglyCartesian q (homMk J X φ) :=
+  Functor.Cleavage.LocalEquality.QuotientTotal.homMk_isStronglyCartesian
+    J X.chosenCleavage φ hφ
 
 /-- Quotient morphisms are equal when their base maps agree and their precomposites by the
 chosen cartesian arrows of a cover are equal. -/
@@ -185,7 +193,9 @@ theorem eq_of_cover_comp_homMk_eq (J : GrothendieckTopology C)
         homMk J X
           ((X.chosenCleavage).cartesianHom I.f
               (Functor.Fiber.mk (p := X.p) (a := x) rfl)) ≫ b) :
-    a = b := sorry
+    a = b :=
+  Functor.Cleavage.LocalEquality.QuotientTotal.eq_of_cover_comp_homMk_eq
+    J X.chosenCleavage a b hbase R hR
 
 /-- Quotient morphisms are equal when they agree after precomposition by any strongly cartesian
 testing family over a cover. -/
@@ -198,7 +208,9 @@ theorem eq_of_cover_comp_stronglyCartesian
     (φ : ∀ I : R.Arrow, w' I ⟶ ofObj J X x)
     (hφ : ∀ I : R.Arrow, (projection J X).IsStronglyCartesian I.f (φ I))
     (hR : ∀ I : R.Arrow, φ I ≫ a = φ I ≫ b) :
-    a = b := sorry
+    a = b :=
+  Functor.Cleavage.LocalEquality.QuotientTotal.eq_of_cover_comp_stronglyCartesian
+    J X.chosenCleavage a b hbase R w' φ hφ hR
 
 /-- Fiber morphisms of the selected-cleavage quotient are equal when a covering strongly
 cartesian testing family makes their underlying composites equal. -/
@@ -210,7 +222,9 @@ theorem fiberHom.eq_of_cover_comp_stronglyCartesian
     (φ : ∀ I : R.Arrow, w' I ⟶ x.1)
     (hφ : ∀ I : R.Arrow, (projection J X).IsStronglyCartesian I.f (φ I))
     (hR : ∀ I : R.Arrow, φ I ≫ a.1 = φ I ≫ b.1) :
-    a = b := sorry
+    a = b :=
+  Functor.Cleavage.LocalEquality.QuotientTotal.fiberHom.eq_of_cover_comp_stronglyCartesian
+    J X.chosenCleavage a b R w' φ hφ hR
 
 /-- A named selected-cleavage proof that the quotient projection is fibred.  Typeclass search
 uses the underlying cleavage-explicit instance. -/
@@ -226,12 +240,15 @@ noncomputable abbrev quotientFunctor (J : GrothendieckTopology C)
 /-- The selected-cleavage quotient functor commutes with the original projection to the base. -/
 theorem quotientFunctor_comp_projection (J : GrothendieckTopology C)
     (X : FiberedCategoryOver.{u, v, w, vS} C) :
-    quotientFunctor J X ⋙ projection J X = X.p := sorry
+    quotientFunctor J X ⋙ projection J X = X.p :=
+  Functor.Cleavage.LocalEquality.QuotientTotal.quotientFunctor_comp_projection
+    J X.chosenCleavage
 
 /-- Equality of maps under the selected-cleavage quotient functor is exactly local equality. -/
 theorem quotientFunctor_map_eq_iff_locallyEqual (J : GrothendieckTopology C)
     (X : FiberedCategoryOver.{u, v, w, vS} C) {x y : X.total} {f g : x ⟶ y} :
-    (quotientFunctor J X).map f = (quotientFunctor J X).map g ↔ locallyEqual J X f g := sorry
+    (quotientFunctor J X).map f = (quotientFunctor J X).map g ↔ locallyEqual J X f g :=
+  homMk_eq_iff_locallyEqual J X
 
 /-- The selected-cleavage quotient regarded as a bundled fibred category over the base. -/
 noncomputable def fiberedCategory (J : GrothendieckTopology C)
@@ -242,12 +259,13 @@ noncomputable def fiberedCategory (J : GrothendieckTopology C)
 @[simp]
 theorem fiberedCategory_p (J : GrothendieckTopology C)
     (X : FiberedCategoryOver.{u, v, w, vS} C) :
-    (fiberedCategory J X).p = projection J X := sorry
+    (fiberedCategory J X).p = projection J X := rfl
 
 /-- The quotient functor commutes with the projection of the bundled quotient fibred category. -/
 theorem quotientFunctor_comp_fiberedCategory_p (J : GrothendieckTopology C)
     (X : FiberedCategoryOver.{u, v, w, vS} C) :
-    quotientFunctor J X ⋙ (fiberedCategory J X).p = X.p := sorry
+    quotientFunctor J X ⋙ (fiberedCategory J X).p = X.p :=
+  quotientFunctor_comp_projection J X
 
 /-- The selected-cleavage quotient functor as a based functor over the base. -/
 noncomputable def basedFunctor (J : GrothendieckTopology C)
@@ -259,7 +277,12 @@ noncomputable def basedFunctor (J : GrothendieckTopology C)
 /-- The selected-cleavage quotient based functor preserves strongly cartesian morphisms. -/
 theorem basedFunctor_preservesStronglyCartesian (J : GrothendieckTopology C)
     (X : FiberedCategoryOver.{u, v, w, vS} C) :
-    (basedFunctor J X).PreservesStronglyCartesian := sorry
+    (basedFunctor J X).PreservesStronglyCartesian := by
+  intro x y φ hφ
+  change (projection J X).IsStronglyCartesian
+    ((projection J X).map (homMk J X φ)) (homMk J X φ)
+  rw [projection_map_homMk]
+  exact homMk_isStronglyCartesian J X φ hφ
 
 /-- The canonical morphism of fibred categories from a fibred category to its selected-cleavage
 local-equality quotient. -/
@@ -274,7 +297,7 @@ noncomputable def toFiberedCategory (J : GrothendieckTopology C)
 theorem toFiberedCategory_fiberFunctor_map_val (J : GrothendieckTopology C)
     (X : FiberedCategoryOver.{u, v, w, vS} C) {U : C} {x y : X.p.Fiber U} (f : x ⟶ y) :
     ((FiberedCategoryOver.fiberFunctor (toFiberedCategory J X) U).map f).1 = homMk J X f.1 :=
-  sorry
+  rfl
 
 end QuotientTotal
 

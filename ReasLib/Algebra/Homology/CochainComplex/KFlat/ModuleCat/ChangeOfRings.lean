@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.ChangeOfRings.Homology
@@ -38,6 +32,11 @@ K-flat cochain complexes. -/
 @[stacks 06Y1 "extension of scalars preserves K-flat complexes"]
 theorem extendScalars {K : CochainComplex (ModuleCat R) ℤ}
     (hK : K.IsKFlat) (f : R →+* S) :
-    (((ModuleCat.extendScalars f).mapHomologicalComplex (up ℤ)).obj K).IsKFlat := sorry
+    (((ModuleCat.extendScalars f).mapHomologicalComplex (up ℤ)).obj K).IsKFlat := by
+  intro M _ hM
+  apply (ModuleCat.restrictScalars_acyclic_iff f _).mp
+  have hT := hK ((ModuleCat.restrictScalars_acyclic_iff f M).mpr hM)
+  intro n
+  exact (hT n).of_iso (ModuleCat.RestrictScalars.tensorObjExtendIso f M K).symm
 
 end CochainComplex.IsKFlat

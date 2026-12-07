@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -160,16 +154,16 @@ isomorphism when the source schemes are quasi-compact with affine diagonal, `F` 
     (F : CochainComplex (Hom.FiniteOrderDifferentialOperatorCat a) ℤ)
     (G : CochainComplex (Hom.FiniteOrderDifferentialOperatorCat b) ℤ)
     [hasMapBifunctor : HomologicalComplex.HasMapBifunctor F G T (up ℤ)]
-    (globalSections : CoefficientGlobalSections S)
-    [globalSections.IsEquivalence]
-    (model : CoefficientGlobalTensorModel S globalSections
-      (RelativeCupProduct.coefficientDerivedTensor (𝟙 S)))
     [Fact (CochainComplex.bounded _ F)] [Fact (CochainComplex.plus _ G)]
     [∀ n, SheafOfModules.IsFlatOver
       (Hom.FiniteOrderDifferentialOperatorCat.underlying a (F.X n)) a.toShHom]
     [∀ n, SheafOfModules.IsFlatOver
       (Hom.FiniteOrderDifferentialOperatorCat.underlying b (G.X n)) b.toShHom],
-    IsIso (@canonicalGlobalCupProduct S X Y a b
+    IsIso (globalCupProduct a b T hT F G
+      (coefficientDerivedGlobalSections S)
+      (RelativeCupProduct.coefficientDerivedTensor (𝟙 S))
+      (standardCoefficientGlobalTensorModel S)
+      (@RelativeCupProduct.map S X Y a b
       leftPushforwardIsRightAdjoint rightPushforwardIsRightAdjoint
       aPushforwardIsRightAdjoint bPushforwardIsRightAdjoint
       fiberPushforwardIsRightAdjoint rightFiberPushforwardIsRightAdjoint
@@ -185,7 +179,7 @@ isomorphism when the source schemes are quasi-compact with affine diagonal, `F` 
       leftCompComparisonIsIso rightCompComparisonIsIso pullbackMonoidal
       baseTensorDescends fiberTensorDescends baseBifunctorHas fiberBifunctorHas
       pullbackTensorTargetIsLeftDerived T hT TPreservesZeroMorphisms
-      TObjPreservesZeroMorphisms F G hasMapBifunctor globalSections model))
+      TObjPreservesZeroMorphisms F G hasMapBifunctor)))
 
 end Modules.Kunneth
 end AlgebraicGeometry.Scheme

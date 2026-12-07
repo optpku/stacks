@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Frobenius.Colimit.Pullback
@@ -16,6 +10,8 @@ public import ReasLib.CategoryTheory.Fibered.CoGrothendieck.Basic
 
 This module constructs the groupoid-valued pseudofunctor of finite locally free modules over
 Frobenius-colimit structure sheaves and its co-Grothendieck fibered category.
+Reindexing is pseudofunctorial: its identity and composition comparisons are the canonical
+natural isomorphisms of module pullback, rather than strict equalities of functors.
 -/
 
 @[expose] public section
@@ -55,34 +51,20 @@ def moduleReindex (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
   (Scheme.FrobeniusColimit.ModuleModel.pullback p
     ((ChosenBigSite.sliceToScheme Schh S).map f)).core
 
-/-- Reindexing the core of finite locally free Frobenius-colimit modules along an identity in
-the chosen big slice is the identity functor. -/
-theorem moduleReindex_id (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
-    (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p] (U : Over S) :
-    moduleReindex p Schh S (𝟙 U) = 𝟭 (moduleCategory p Schh S U) := sorry
-
 /-- The identity comparison for core-valued reindexing on the chosen big slice. -/
 def moduleReindexIdIso (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p] (U : Over S) :
     (moduleReindex p Schh S (𝟙 U)).toCatHom ≅
       (𝟭 (moduleCategory p Schh S U)).toCatHom :=
-  Cat.Hom.isoMk (eqToIso (moduleReindex_id p Schh S U))
-
-/-- The identity comparison is induced by the canonical identity equality for module
-reindexing. -/
-theorem moduleReindexIdIso_toNatIso (p : ℕ) [Fact p.Prime]
-    (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
-    [Scheme.IsCharP (Schh.toScheme.obj S) p] (U : Over S) :
-    Cat.Hom.toNatIso (moduleReindexIdIso p Schh S U) =
-      eqToIso (moduleReindex_id p Schh S U) := sorry
-
-/-- Reindexing along a composite in the opposite chosen big slice is the composite of the two
-core-valued reindexing functors. -/
-theorem moduleReindex_comp (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
-    (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p]
-    {U V W : (Over S)ᵒᵖ} (f : U ⟶ V) (g : V ⟶ W) :
-    moduleReindex p Schh S (f ≫ g).unop =
-      moduleReindex p Schh S f.unop ⋙ moduleReindex p Schh S g.unop := sorry
+  letI : Scheme.IsCharP ((ChosenBigSite.sliceToScheme Schh S).obj U) p :=
+    Scheme.Hom.isCharP_of_target (Schh.toScheme.map U.hom)
+  Cat.Hom.isoMk
+    (eqToIso (congrArg
+      (fun a ↦ (Scheme.FrobeniusColimit.ModuleModel.pullback p a).core)
+      ((ChosenBigSite.sliceToScheme Schh S).map_id U)) ≪≫
+      (Scheme.FrobeniusColimit.ModuleModel.pullbackIdIso p
+        ((ChosenBigSite.sliceToScheme Schh S).obj U)).core ≪≫
+      Functor.coreId _)
 
 /-- The composition comparison for core-valued reindexing on the chosen big slice. -/
 def moduleReindexCompIso (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
@@ -90,23 +72,28 @@ def moduleReindexCompIso (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     {U V W : (Over S)ᵒᵖ} (f : U ⟶ V) (g : V ⟶ W) :
     (moduleReindex p Schh S (f ≫ g).unop).toCatHom ≅
       (moduleReindex p Schh S f.unop ⋙ moduleReindex p Schh S g.unop).toCatHom :=
-  Cat.Hom.isoMk (eqToIso (moduleReindex_comp p Schh S f g))
-
-/-- The composition comparison is induced by the canonical composition equality for module
-reindexing. -/
-theorem moduleReindexCompIso_toNatIso (p : ℕ) [Fact p.Prime]
-    (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
-    [Scheme.IsCharP (Schh.toScheme.obj S) p]
-    {U V W : (Over S)ᵒᵖ} (f : U ⟶ V) (g : V ⟶ W) :
-    Cat.Hom.toNatIso (moduleReindexCompIso p Schh S f g) =
-      eqToIso (moduleReindex_comp p Schh S f g) := sorry
+  letI : Scheme.IsCharP ((ChosenBigSite.sliceToScheme Schh S).obj U.unop) p :=
+    Scheme.Hom.isCharP_of_target (Schh.toScheme.map U.unop.hom)
+  letI : Scheme.IsCharP ((ChosenBigSite.sliceToScheme Schh S).obj V.unop) p :=
+    Scheme.Hom.isCharP_of_target (Schh.toScheme.map V.unop.hom)
+  letI : Scheme.IsCharP ((ChosenBigSite.sliceToScheme Schh S).obj W.unop) p :=
+    Scheme.Hom.isCharP_of_target (Schh.toScheme.map W.unop.hom)
+  Cat.Hom.isoMk
+    (eqToIso (congrArg
+      (fun a ↦ (Scheme.FrobeniusColimit.ModuleModel.pullback p a).core)
+      ((ChosenBigSite.sliceToScheme Schh S).map_comp g.unop f.unop)) ≪≫
+      (Scheme.FrobeniusColimit.ModuleModel.pullbackCompIso p
+        ((ChosenBigSite.sliceToScheme Schh S).map g.unop)
+        ((ChosenBigSite.sliceToScheme Schh S).map f.unop)).core ≪≫
+      Functor.coreComp _ _)
 
 /-- Reindexing identifies the two parenthesizations of a triple composite. -/
 theorem moduleReindex_assoc (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p]
     {U V W T : (Over S)ᵒᵖ} (f : U ⟶ V) (g : V ⟶ W) (h : W ⟶ T) :
     (moduleReindex p Schh S ((f ≫ g) ≫ h).unop).toCatHom =
-      (moduleReindex p Schh S (f ≫ (g ≫ h)).unop).toCatHom := sorry
+      (moduleReindex p Schh S (f ≫ (g ≫ h)).unop).toCatHom := by
+  rw [Category.assoc]
 
 /-- Reindexing along an identity followed by a morphism identifies with reindexing along the
 morphism. -/
@@ -115,7 +102,8 @@ theorem moduleReindex_leftUnit (p : ℕ) [Fact p.Prime]
     [Scheme.IsCharP (Schh.toScheme.obj S) p]
     {U V : (Over S)ᵒᵖ} (f : U ⟶ V) :
     (moduleReindex p Schh S ((𝟙 U) ≫ f).unop).toCatHom =
-      (moduleReindex p Schh S f.unop).toCatHom := sorry
+      (moduleReindex p Schh S f.unop).toCatHom := by
+  simp only [Category.id_comp]
 
 /-- Reindexing along a morphism followed by an identity identifies with reindexing along the
 morphism. -/
@@ -124,7 +112,8 @@ theorem moduleReindex_rightUnit (p : ℕ) [Fact p.Prime]
     [Scheme.IsCharP (Schh.toScheme.obj S) p]
     {U V : (Over S)ᵒᵖ} (f : U ⟶ V) :
     (moduleReindex p Schh S (f ≫ 𝟙 V).unop).toCatHom =
-      (moduleReindex p Schh S f.unop).toCatHom := sorry
+      (moduleReindex p Schh S f.unop).toCatHom := by
+  simp only [Category.comp_id]
 
 /-- The restricted module-pullback comparisons satisfy associativity. -/
 theorem moduleReindex_associator (p : ℕ) [Fact p.Prime]
@@ -182,7 +171,13 @@ def modulePseudofunctorRaw (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u
 theorem modulePseudofunctorRawIsGroupoid (p : ℕ) [Fact p.Prime]
     (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
     [Scheme.IsCharP (Schh.toScheme.obj S) p] :
-    ∀ U, IsGroupoid ((modulePseudofunctorRaw p Schh S).obj U) := sorry
+    ∀ U, IsGroupoid ((modulePseudofunctorRaw p Schh S).obj U) := by
+  intro U
+  letI : Scheme.IsCharP ((ChosenBigSite.sliceToScheme Schh S).obj U.as.unop) p :=
+    Scheme.Hom.isCharP_of_target (Schh.toScheme.map U.as.unop.hom)
+  change IsGroupoid (Core (Scheme.FrobeniusColimit.finiteLocallyFreeModules p
+    ((ChosenBigSite.sliceToScheme Schh S).obj U.as.unop)))
+  infer_instance
 
 /-- The groupoid-valued pseudofunctor of finite locally free modules over the
 Frobenius-colimit structure sheaves of objects of the chosen big slice. -/
@@ -200,7 +195,7 @@ theorem modulePseudofunctor_obj (p : ℕ) [Fact p.Prime]
     (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
     [Scheme.IsCharP (Schh.toScheme.obj S) p] (U : Over S) :
     (modulePseudofunctor p Schh S).toPseudofunctor.obj ⟨op U⟩ =
-      moduleCategory p Schh S U := sorry
+      moduleCategory p Schh S U := rfl
 
 /-- The morphism action of `modulePseudofunctor` is restricted module pullback followed by
 passage to the core. -/
@@ -208,13 +203,15 @@ theorem modulePseudofunctor_map (p : ℕ) [Fact p.Prime]
     (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
     [Scheme.IsCharP (Schh.toScheme.obj S) p] {U V : Over S} (f : U ⟶ V) :
     ((modulePseudofunctor p Schh S).toPseudofunctor.map f.op.toLoc).toFunctor =
-      moduleReindex p Schh S f := sorry
+      moduleReindex p Schh S f := rfl
 
 /-- The co-Grothendieck realization of finite locally free modules over the
 Frobenius-colimit structure sheaves. -/
 def moduleFiberedCategory (p : ℕ) [Fact p.Prime] (Schh : ChosenBigHSite.{u, u})
     (S : Schh.carrier) [Scheme.IsCharP (Schh.toScheme.obj S) p] :
     FiberedCategoryOver.Groupoids (Over S) :=
+  letI : ∀ U, IsGroupoid ((modulePseudofunctor p Schh S).toPseudofunctor.obj U) :=
+    modulePseudofunctorRawIsGroupoid p Schh S
   Pseudofunctor.CoGrothendieck.toFibered
     (modulePseudofunctor p Schh S).toPseudofunctor
 
@@ -223,7 +220,7 @@ theorem moduleFiberedCategory_p (p : ℕ) [Fact p.Prime]
     (Schh : ChosenBigHSite.{u, u}) (S : Schh.carrier)
     [Scheme.IsCharP (Schh.toScheme.obj S) p] :
     (moduleFiberedCategory p Schh S).p = Pseudofunctor.CoGrothendieck.forget
-      (modulePseudofunctor p Schh S).toPseudofunctor := sorry
+      (modulePseudofunctor p Schh S).toPseudofunctor := rfl
 
 /-- The standard fibre of `moduleFiberedCategory` is canonically equivalent to the core of
 finite locally free modules over the represented Frobenius-colimit sheaf. -/
@@ -242,6 +239,6 @@ theorem moduleFiberEquiv_inverse (p : ℕ) [Fact p.Prime]
     (moduleFiberEquiv p Schh S U).inverse =
       Functor.Fiber.inducedFunctor
         (Pseudofunctor.CoGrothendieck.comp_const
-          (modulePseudofunctor p Schh S).toPseudofunctor U) := sorry
+          (modulePseudofunctor p Schh S).toPseudofunctor U) := rfl
 
 end AlgebraicGeometry.ChosenBigHSite.FrobeniusColimit

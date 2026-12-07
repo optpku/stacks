@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Module.Coefficients
@@ -140,5 +134,16 @@ noncomputable def derivedOfCrystal
     ((HomotopyCategory.singleFunctor
       (RingedSite.ModuleCat.{u + 1} (liftedRingedSite I γ hc x₀ p s hp)) (0 : ℤ)).obj
       (liftedOfCrystal I γ hc x₀ F p s hp))
+
+/-- The actual coefficient of a crystalline sheaf placed in degree zero;
+descent, rather than invertibility of all comparisons, supplies its sheaf condition. -/
+noncomputable def derivedOfCrisSheaf
+    (F : CrystallineModuleSheaf.CrisModuleSheaf S I γ hc X x₀)
+    (hF : CrystallineModuleSheaf.IsCrisSheaf p s hp F) :
+    RingedSite.Hom.ModuleDerived.{u + 1} (liftedRingedSite I γ hc x₀ p s hp) :=
+  (RingedSite.Hom.moduleLocalization.{u + 1} (liftedRingedSite I γ hc x₀ p s hp)).obj
+    ((HomotopyCategory.singleFunctor
+      (RingedSite.ModuleCat.{u + 1} (liftedRingedSite I γ hc x₀ p s hp)) (0 : ℤ)).obj
+      (liftedOfCrisSheaf I γ hc x₀ F p s hp hF))
 
 end CrystallineCoefficients

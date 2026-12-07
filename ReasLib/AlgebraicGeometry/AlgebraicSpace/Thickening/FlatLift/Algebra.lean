@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Thickening.FlatLift.Conormal
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Thickening.SquareZeroRealization
@@ -40,8 +34,7 @@ square `L.i ≫ L.f' = f ≫ t`. -/
 theorem liftAlgebraOver_spec (L : FlatLift t f) :
     liftAlgebraOver L =
       (commInverseImageCongr L.isPullback.w).hom ≫
-        algebraMap L.i (L.i ≫ L.f') L.f' rfl :=
-  sorry
+        algebraMap L.i (L.i ≫ L.f') L.f' rfl := rfl
 
 /-- The projection `i⁻¹ 𝒪_{X'} ⟶ 𝒪_X` of a flat lift is locally surjective. -/
 theorem liftAlgebraProj_locallySurjective (L : FlatLift t f) :
@@ -91,9 +84,9 @@ private def restrictionTypeComparison (L : FlatLift t f) :
       ((forgetSpacesRing X).obj (closedStructureSheaf L.i))) ⟶
     (EtaleAdditive.ForgetComparison.forgetAdd X).obj (unitAdd (liftAlgebra L)) :=
   restrictInverseImageTypeHom L.i ≫
-    inv (inverseImageForgetAddHom L.i
+    ((EtaleAdditive.ForgetComparison.underlyingIso L.i).app
       ((sheafCompose (smallEtaleTopology L.space) (forget₂ RingCat AddCommGrpCat.{u})).obj
-        (structureSheaf L.space))) ≫
+        (structureSheaf L.space))).inv ≫
     (morphismOfTopoi L.i).ringInverseImageForgetIso.inv.app (structureSheaf L.space) ≫
     eqToHom (congrArg
       (fun R : Sheaf (smallEtaleTopology X) RingCat.{u} ↦
@@ -105,6 +98,7 @@ private def restrictionTypeComparison (L : FlatLift t f) :
 private theorem restrictionTypeComparison_add (L : FlatLift t f) :
     typeHomIsAdditive (restrictionTypeComparison L) := sorry
 
+set_option maxRecDepth 4096 in
 /-- The additive comparison from restricted closed structure sheaves to the inverse-image algebra. -/
 private def restrictionAddComparison (L : FlatLift t f) :
     (EtaleAdditive.restriction X).obj ((forgetSpacesRing X).obj (closedStructureSheaf L.i)) ⟶

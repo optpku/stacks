@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
@@ -195,7 +189,27 @@ variable [SMulZeroClass A M]
 theorem natToIntGrading_gradedSMul
     (𝒜 : ℕ → σ) (𝒩 : ℕ → Submodule R M)
     [SetLike.GradedSMul 𝒜 𝒩] :
-    SetLike.GradedSMul 𝒜 (fun d : ℤ ↦ natToIntGrading 𝒩 d) := sorry
+    SetLike.GradedSMul 𝒜 (fun d : ℤ ↦ natToIntGrading 𝒩 d) := by
+  refine ⟨?_⟩
+  intro i d a x ha hx
+  by_cases hd : 0 ≤ d
+  · have htarget : 0 ≤ i +ᵥ d := by
+      rw [AddAction.nat_vadd_int]
+      exact add_nonneg (Int.ofNat_nonneg _) hd
+    change x ∈ if 0 ≤ d then 𝒩 d.toNat else ⊥ at hx
+    rw [if_pos hd] at hx
+    change a • x ∈ if 0 ≤ i +ᵥ d then 𝒩 (i +ᵥ d).toNat else ⊥
+    rw [if_pos htarget]
+    have hidx : (i +ᵥ d).toNat = i + d.toNat := by
+      rw [AddAction.nat_vadd_int]
+      omega
+    rw [hidx]
+    exact SetLike.GradedSMul.smul_mem ha hx
+  · have hd' : d < 0 := lt_of_not_ge hd
+    change x ∈ if 0 ≤ d then 𝒩 d.toNat else ⊥ at hx
+    rw [if_neg (not_le_of_gt hd')] at hx
+    have hx0 : x = 0 := by simpa using hx
+    simp [hx0]
 
 end DirectSum.Decomposition
 

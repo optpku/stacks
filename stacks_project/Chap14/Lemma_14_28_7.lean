@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.Homotopy.Equiv.QuasiIso
@@ -82,26 +76,26 @@ variable (ha : IsHomotopyEquivalence a) (e : HomotopyEquiv U V)
 
 /- Lemma 14.28.7 (2): normalized cochains preserve cosimplicial homotopy equivalences. -/
 @[stacks 0FKK "Lemma 14.28.7 (2)"]
-#check (ha.normalizedCochain :
+#check (IsHomotopyEquivalence.degenerate.normalized ha :
   HomologicalComplex.homotopyEquivalences A (ComplexShape.up ℕ)
-    (normalizedCochainComplex.functor.map a))
+    (DoldKan.degenerate.normalized.functor.map a))
 
 /- The canonical owner also exposes preservation as an inclusion of morphism properties. -/
-#check (homotopyEquivalences.normalizedCochain (A := A) :
+#check (homotopyEquivalences.degenerate.normalized (A := A) :
   homotopyEquivalences A ≤
     (HomologicalComplex.homotopyEquivalences A (ComplexShape.up ℕ)).inverseImage
-      normalizedCochainComplex.functor)
+      DoldKan.degenerate.normalized.functor)
 
 /- The structured companion retains the chosen product-free homotopy inverse. -/
-#check (e.normalizedCochain :
+#check (HomotopyEquiv.degenerate.normalized e :
   HomRel.Equiv (homotopic A (ComplexShape.up ℕ))
-    (normalizedCochainComplex.functor.obj U) (normalizedCochainComplex.functor.obj V))
+    (DoldKan.degenerate.normalized.functor.obj U) (DoldKan.degenerate.normalized.functor.obj V))
 
 /- Canonical quasi-isomorphism consequence for normalized cochains. -/
-#check (homotopyEquivalences.normalizedCochain.le_quasiIso (A := A) :
+#check (homotopyEquivalences.degenerate.normalized.le_quasiIso (A := A) :
   homotopyEquivalences A ≤
     (HomologicalComplex.quasiIso A (ComplexShape.up ℕ)).inverseImage
-      normalizedCochainComplex.functor)
+      DoldKan.degenerate.normalized.functor)
 
 end Normalized
 
@@ -111,13 +105,13 @@ variable {A : Type u} [Category.{v} A] [Abelian A]
 variable {U V : CosimplicialObject A} (e : HomotopyEquiv U V)
 variable {a : U ⟶ V}
 
-/- Lemma 14.28.7: the canonical image quotient is the reusable normalized cochain target. -/
+/- Lemma 14.28.7: the source quotient is the reusable normalized cochain target. -/
 #check (homotopyEquivalences.degenerate.normalized (A := A) :
   homotopyEquivalences A ≤
     (HomologicalComplex.homotopyEquivalences A (ComplexShape.up ℕ)).inverseImage
       (DoldKan.degenerate.normalized.functor (A := A)))
 
-/- The structured companion retains the chosen inverse on the canonical normalized image. -/
+/- The structured companion retains the chosen inverse on the source normalized. -/
 #check (HomotopyEquiv.degenerate.normalized e :
   HomRel.Equiv (homotopic A (ComplexShape.up ℕ))
     ((DoldKan.degenerate.normalized.functor (A := A)).obj U)

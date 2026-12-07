@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -90,6 +84,13 @@ theorem homotopyHomLinearEquiv_naturality
         (HomologicalComplex.homologyMap (homComplexMap f g) n x) =
       (HomotopyCategory.quotient C (ComplexShape.up ℤ)).map f ≫
         homotopyHomLinearEquiv X₁ Y₁ n x ≫
-          ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).map g)⟦n⟧' := sorry
+          ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).map g)⟦n⟧' := by
+  simp only [homotopyHomLinearEquiv,
+    CochainComplex.HomComplex.Module.HomologyHom.linearEquiv, LinearEquiv.trans_apply,
+    CochainComplex.HomComplex.Module.HomologyHom.quotientShiftLinearEquiv,
+    CategoryTheory.Linear.homCongr_apply, Iso.refl_inv, Category.id_comp]
+  rw [CochainComplex.HomComplex.Module.homologyHomLinearEquiv_naturality]
+  simp only [Category.assoc, Iso.app_hom, Functor.commShiftIso_hom_naturality]
+
 
 end CategoryTheory.CochainComplex.Enriched.Over

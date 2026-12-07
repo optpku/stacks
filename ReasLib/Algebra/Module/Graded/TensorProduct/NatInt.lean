@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.GradedMulAction
@@ -41,8 +35,6 @@ variable (𝒜 : ℕ → σ) [gradedRing : GradedRing 𝒜]
 variable {M : Type uM} [AddCommGroup M] [Module A M]
 variable {N : Type uN} [AddCommGroup N] [Module A N]
 variable (ℳ : ℤ → Submodule ℤ M) (ℵ : ℤ → Submodule ℤ N)
-variable [gradedSMulM : SetLike.GradedSMul 𝒜 ℳ]
-variable [gradedSMulN : SetLike.GradedSMul 𝒜 ℵ]
 
 /-- Stacks `01MK`: the neutral total-degree carrier on `M ⊗[A] N`.
 
@@ -70,9 +62,29 @@ theorem gradingFor_eq_grading : gradingFor A 𝒜 ℳ ℵ = grading A ℳ ℵ :=
 @[simp, stacks 01MK "keyed tensor grading component"]
 theorem gradingFor_apply (k : ℤ) : gradingFor A 𝒜 ℳ ℵ k = grading A ℳ ℵ k := sorry
 
-/-- Stacks `01MK`: homogeneous scalar multiplication acts on the neutral total tensor grading. -/
+/-- Stacks `01MK`: homogeneous scalar multiplication acts on the neutral total tensor grading.
+Only compatibility with the first factor is needed, since the tensor action acts on that factor.
+Neither a ring decomposition nor compatibility with the second factor is required. -/
 @[stacks 01MK "graded scalar action on a tensor grading"]
-instance gradedSMul : SetLike.GradedSMul 𝒜 (grading A ℳ ℵ) := sorry
+instance gradedSMul [SetLike.GradedSMul 𝒜 ℳ] :
+    SetLike.GradedSMul 𝒜 (grading A ℳ ℵ) where
+  smul_mem {i k} {a z} ha hz := by
+    change z ∈ Submodule.span ℤ _ at hz
+    induction hz using Submodule.span_induction with
+    | mem z hz =>
+        rcases hz with ⟨p, q, m, n, hpq, rfl⟩
+        rw [_root_.TensorProduct.smul_tmul']
+        apply Submodule.subset_span
+        refine ⟨i +ᵥ p, q, ⟨a • (m : M), SetLike.GradedSMul.smul_mem ha m.property⟩,
+          n, ?_, rfl⟩
+        change (i : ℤ) + p + q = (i : ℤ) + k
+        rw [add_assoc, hpq]
+    | zero =>
+        simpa only [smul_zero] using (grading A ℳ ℵ (i +ᵥ k)).zero_mem
+    | add x y hx hy ihx ihy =>
+        simpa only [smul_add] using (grading A ℳ ℵ (i +ᵥ k)).add_mem ihx ihy
+    | smul r x hx ih =>
+        simpa only [smul_comm a r x] using (grading A ℳ ℵ (i +ᵥ k)).smul_mem r ih
 
 /-- A pure tensor of homogeneous elements belongs to the component indexed by the sum of their
 degrees. -/
@@ -140,6 +152,8 @@ def pairSum :
   DirectSum.toModule ℤ (ℤ × ℤ) _
     (fun pq ↦ componentMap A ℳ ℵ pq.1 pq.2)
 
+variable [gradedSMulM : SetLike.GradedSMul 𝒜 ℳ]
+variable [gradedSMulN : SetLike.GradedSMul 𝒜 ℵ]
 variable [decompM : DirectSum.Decomposition ℳ]
 variable [decompN : DirectSum.Decomposition ℵ]
 

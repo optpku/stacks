@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.Equiv.Defs
@@ -70,8 +64,28 @@ a residue-fibre object is strongly cocartesian over `residueToDualNumber`. -/
 instance instIsStronglyCocartesian_infAutIdTangentHom
     (p : F ⥤ ArtinianLocalAlgCat Λ k) [p.op.IsFibered]
     (x0 : p.Fiber (residue Λ k)) :
-    p.IsStronglyCocartesian (residueToDualNumber Λ k) (infAutIdTangentHom p x0) :=
-  sorry
+    p.IsStronglyCocartesian (residueToDualNumber Λ k) (infAutIdTangentHom p x0) := by
+  have residue_eq (A : ArtinianLocalAlgCat Λ k) (h : A = residue Λ k) :
+      toResidue A = eqToHom h := by
+    subst A
+    apply ArtinianLocalAlgCat.Hom.ext
+    apply AlgHom.ext
+    intro a
+    rfl
+  have transport {R S T : ArtinianLocalAlgCat Λ k} (h : R = S) (f : S ⟶ T)
+      {a b : F} (ψ : a ⟶ b)
+      (hc : p.IsStronglyCocartesian (eqToHom h ≫ f) ψ) :
+      p.IsStronglyCocartesian f ψ := by
+    subst S
+    simpa only [eqToHom_refl, Category.id_comp] using hc
+  have hc : p.IsStronglyCocartesian
+      (toResidue (p.obj (fiberInclusion.obj x0)) ≫ residueToDualNumber Λ k)
+      (infAutIdTangentHom p x0) :=
+    pushforwardHom.isStronglyCocartesian p
+      (toResidue (p.obj (fiberInclusion.obj x0)) ≫ residueToDualNumber Λ k)
+      (ofObj p (fiberInclusion.obj x0))
+  rw [residue_eq (p.obj (fiberInclusion.obj x0)) x0.property] at hc
+  exact transport x0.property (residueToDualNumber Λ k) (infAutIdTangentHom p x0) hc
 
 /-- On the identity-tangent pushforward, infinitesimal automorphisms form exactly
 the identity-restriction subgroup. -/

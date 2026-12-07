@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.PNat.Basic
@@ -34,7 +28,7 @@ def elementaryValue (n : ℕ) (i : ℕ) : MvPolynomial (Fin n) ℤ :=
 /-- The elementary specialization sends index `i` to the elementary symmetric
 polynomial of degree `i + 1`. -/
 theorem elementaryValue_apply (n i : ℕ) :
-    elementaryValue n i = MvPolynomial.esymm (Fin n) ℤ (i + 1) := sorry
+    elementaryValue n i = MvPolynomial.esymm (Fin n) ℤ (i + 1) := rfl
 
 /-- The Newton polynomial of positive degree `p` is homogeneous of weighted degree `p`
 when variable `i` has weight `i + 1`. -/
@@ -62,12 +56,31 @@ noncomputable def augmented : ℕ → MvPolynomial ℕ ℤ
   | n + 1 => MvPolynomial.rename Nat.succ (polynomial n.succPNat)
 
 /-- The degree-zero augmented Newton polynomial is the rank variable. -/
-theorem augmented_zero : augmented 0 = MvPolynomial.X 0 := sorry
+theorem augmented_zero : augmented 0 = MvPolynomial.X 0 := rfl
 
 /-- The augmented Newton polynomial is homogeneous of its index when variable `i` has
 weight `i`. -/
 theorem augmented_isWeightedHomogeneous (n : ℕ) :
-    MvPolynomial.IsWeightedHomogeneous id (augmented n) n := sorry
+    MvPolynomial.IsWeightedHomogeneous id (augmented n) n := by
+  cases n with
+  | zero =>
+      rw [augmented_zero]
+      exact MvPolynomial.isWeightedHomogeneous_X (R := ℤ) id 0
+  | succ n =>
+      change MvPolynomial.IsWeightedHomogeneous id
+        (MvPolynomial.rename Nat.succ (polynomial n.succPNat)) (n + 1)
+      intro d hd
+      obtain ⟨u, hu, hpoly⟩ := MvPolynomial.coeff_rename_ne_zero Nat.succ
+        (polynomial n.succPNat) d hd
+      calc
+        Finsupp.weight id d = Finsupp.weight Nat.succ u := by
+          rw [← hu]
+          simp only [Finsupp.weight_apply, AddMonoidHom.id_apply, Pi.one_apply,
+            smul_eq_mul, mul_one]
+          rw [Finsupp.sum_mapDomain_index_inj Nat.succ_injective]
+          simp
+        _ = (n.succPNat : ℕ) := polynomial_isWeightedHomogeneous n.succPNat hpoly
+        _ = n + 1 := by rfl
 
 /-- The augmented Newton family satisfies the integral Newton recurrence. -/
 theorem augmented_succ (n : ℕ) :
@@ -88,7 +101,8 @@ theorem coeff_chernSeries (n : ℕ) :
     PowerSeries.coeff n chernSeries =
       match n with
       | 0 => 1
-      | k + 1 => MvPolynomial.X k := sorry
+      | k + 1 => MvPolynomial.X k := by
+  rw [chernSeries, PowerSeries.coeff_mk]
 
 /-- The formal logarithm of the Chern series has coefficient
 `(-1)^(p-1) Pₚ / p` in every positive degree. -/
@@ -101,17 +115,26 @@ theorem log_chernSeries :
               MvPolynomial.map (Int.castRingHom ℚ) (polynomial n.succPNat) := sorry
 
 /-- The first augmented Newton polynomial is `c₁`. -/
-theorem augmented_one : augmented 1 = MvPolynomial.X 1 := sorry
+theorem augmented_one : augmented 1 = MvPolynomial.X 1 := by
+  simpa using (augmented_succ 0)
 
 /-- The second augmented Newton polynomial is `c₁² - 2c₂`. -/
 theorem augmented_two :
-    augmented 2 = MvPolynomial.X 1 ^ 2 - 2 * MvPolynomial.X 2 := sorry
+    augmented 2 = MvPolynomial.X 1 ^ 2 - 2 * MvPolynomial.X 2 := by
+  have h := augmented_succ 1
+  simp [Finset.sum_range_succ, augmented_one] at h
+  rw [h]
+  ring
 
 /-- The third augmented Newton polynomial is `c₁³ - 3c₁c₂ + 3c₃`. -/
 theorem augmented_three :
     augmented 3 =
       MvPolynomial.X 1 ^ 3 - 3 * MvPolynomial.X 1 * MvPolynomial.X 2 +
-        3 * MvPolynomial.X 3 := sorry
+        3 * MvPolynomial.X 3 := by
+  have h := augmented_succ 2
+  simp [Finset.sum_range_succ, augmented_two, augmented_one] at h
+  rw [h]
+  ring
 
 /-- The fourth augmented Newton polynomial is
 `c₁⁴ - 4c₁²c₂ + 4c₁c₃ + 2c₂² - 4c₄`. -/
@@ -119,6 +142,10 @@ theorem augmented_four :
     augmented 4 =
       MvPolynomial.X 1 ^ 4 - 4 * MvPolynomial.X 1 ^ 2 * MvPolynomial.X 2 +
         4 * MvPolynomial.X 1 * MvPolynomial.X 3 + 2 * MvPolynomial.X 2 ^ 2 -
-          4 * MvPolynomial.X 4 := sorry
+          4 * MvPolynomial.X 4 := by
+  have h := augmented_succ 3
+  simp [Finset.sum_range_succ, augmented_three, augmented_two, augmented_one] at h
+  rw [h]
+  ring
 
 end AlgebraicGeometry.ChernPolynomial.Newton

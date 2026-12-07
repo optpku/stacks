@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Finiteness.Descent
@@ -13,6 +7,7 @@ public import Mathlib.RingTheory.RingHom.Etale
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Descent
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import Mathlib.RingTheory.Kaehler.JacobiZariski
 import ReasLib.RingTheory.RingHom.FaithfullyFlat.Approximation
 
 @[expose] public section
@@ -41,6 +36,7 @@ universe t s
 
 open MvPolynomial
 open scoped TensorProduct
+open TensorProduct
 
 namespace Algebra.SubmersivePresentation.CoefficientModel
 
@@ -97,7 +93,18 @@ def liftPolynomial (p : MvPolynomial ι A) : MvPolynomial ι (CoefficientRing R 
 /-- Coefficient evaluation recovers a polynomial supported on the collected coefficients. -/
 theorem liftPolynomial_map (p : MvPolynomial ι A) (hp : p.coeffs ⊆ coefficients P) :
     MvPolynomial.map (algebraMap (CoefficientRing R P) A) (liftPolynomial R P p) = p := by
-  sorry
+  classical
+  change MvPolynomial.map _
+    (∑ m ∈ p.support, MvPolynomial.monomial m (liftCoefficient R P (p.coeff m))) = p
+  rw [map_sum]
+  conv_rhs => rw [← MvPolynomial.support_sum_monomial_coeff p]
+  apply Finset.sum_congr rfl
+  intro m hm
+  rw [MvPolynomial.map_monomial]
+  congr 1
+  have h := hp (MvPolynomial.coeff_mem_coeffs m (MvPolynomial.mem_support_iff.mp hm))
+  change coefficientMap R P (liftCoefficient R P (p.coeff m)) = _
+  simp [liftCoefficient, h, coefficientMap]
 
 /-- The actual finite relation family over the polynomial coefficient ring. -/
 def relation (j : σ) : MvPolynomial ι (CoefficientRing R P) :=
@@ -107,7 +114,10 @@ def relation (j : σ) : MvPolynomial ι (CoefficientRing R P) :=
 theorem relation_map (j : σ) :
     MvPolynomial.map (algebraMap (CoefficientRing R P) A) (relation R P j) =
       P.relation j := by
-  sorry
+  classical
+  apply liftPolynomial_map
+  intro a ha
+  exact Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, ha⟩
 
 /-- Quotient by the specified lifted relation family. -/
 abbrev RelationQuotient :=
@@ -154,12 +164,43 @@ theorem etale (hP : P.dimension = 0) : Etale (CoefficientRing R P) (Model R P) :
 
 /-- Evaluate the actual quotient at the original presentation generators. -/
 def quotientToOriginal : RelationQuotient R P →ₐ[CoefficientRing R P] B :=
-  Ideal.Quotient.liftₐ _ (MvPolynomial.aeval P.val) (by sorry)
+  Ideal.Quotient.liftₐ _ (MvPolynomial.aeval P.val) (by
+    change Ideal.span (Set.range (relation R P)) ≤
+      RingHom.ker (MvPolynomial.aeval P.val).toRingHom
+    rw [Ideal.span_le]
+    rintro _ ⟨j, rfl⟩
+    change MvPolynomial.aeval P.val (relation R P j) = 0
+    rw [← MvPolynomial.aeval_map_algebraMap A P.val (relation R P j), relation_map]
+    exact P.aeval_val_relation j)
 
 /-- Evaluation sends the lifted Jacobian to the unit supplied by the original presentation. -/
 theorem quotientToOriginal_jacobian :
     quotientToOriginal R P (prePresentation R P).jacobian = P.jacobian := by
-  sorry
+  classical
+  rw [PreSubmersivePresentation.jacobian_eq_jacobiMatrix_det,
+    PreSubmersivePresentation.jacobian_eq_jacobiMatrix_det]
+  simp only [Algebra.Generators.algebraMap_apply]
+  have hmap : (MvPolynomial.aeval (prePresentation R P).val :
+      MvPolynomial ι (CoefficientRing R P) →ₐ[CoefficientRing R P] RelationQuotient R P) =
+      Ideal.Quotient.mkₐ (CoefficientRing R P) _ := by
+    ext j
+    simp [prePresentation]
+  rw [hmap]
+  change MvPolynomial.aeval P.val ((prePresentation R P).jacobiMatrix.det) =
+    MvPolynomial.aeval P.val P.jacobiMatrix.det
+  have hmat :
+      (prePresentation R P).jacobiMatrix.map
+          (MvPolynomial.aeval P.val :
+            MvPolynomial ι (CoefficientRing R P) →ₐ[CoefficientRing R P] B) =
+        P.jacobiMatrix.map (MvPolynomial.aeval P.val : MvPolynomial ι A →ₐ[A] B) := by
+    ext i j
+    simp only [Matrix.map_apply, PreSubmersivePresentation.jacobiMatrix_apply]
+    change MvPolynomial.aeval P.val (MvPolynomial.pderiv (P.map i) (relation R P j)) =
+      MvPolynomial.aeval P.val (MvPolynomial.pderiv (P.map i) (P.relation j))
+    rw [← relation_map R P j, MvPolynomial.pderiv_map,
+      MvPolynomial.aeval_map_algebraMap]
+  rw [AlgHom.map_det, AlgHom.map_det]
+  exact congrArg Matrix.det (by simpa only [AlgHom.mapMatrix_apply] using hmat)
 
 /-- The map from the localized coefficient model uses the original Jacobian unit. -/
 def toOriginal : Model R P →ₐ[CoefficientRing R P] B :=
@@ -175,16 +216,75 @@ def reductionToOriginal : A ⊗[CoefficientRing R P] Model R P →ₐ[A] B :=
 def originalQuotientToReduction :
     P.Quotient →ₐ[A] A ⊗[CoefficientRing R P] Model R P :=
   Ideal.Quotient.liftₐ P.ker
-    (MvPolynomial.aeval fun j ↦ 1 ⊗ₜ[CoefficientRing R P] generator R P j) (by sorry)
+    (MvPolynomial.aeval fun j ↦ 1 ⊗ₜ[CoefficientRing R P] generator R P j) (by
+      change P.ker ≤ RingHom.ker (MvPolynomial.aeval fun j ↦
+        1 ⊗ₜ[CoefficientRing R P] generator R P j).toRingHom
+      rw [← P.span_range_relation_eq_ker, Ideal.span_le]
+      rintro _ ⟨j, rfl⟩
+      change MvPolynomial.aeval _ (P.relation j) = 0
+      rw [← relation_map R P j, MvPolynomial.aeval_map_algebraMap]
+      let h : RelationQuotient R P →ₐ[CoefficientRing R P]
+          A ⊗[CoefficientRing R P] Model R P :=
+        (Algebra.TensorProduct.includeRight).comp
+          (IsScalarTower.toAlgHom (CoefficientRing R P) (RelationQuotient R P) (Model R P))
+      have he : (MvPolynomial.aeval fun k ↦
+          1 ⊗ₜ[CoefficientRing R P] generator R P k) =
+          h.comp (Ideal.Quotient.mkₐ (CoefficientRing R P) _) := by
+        ext k
+        simp [h, generator]
+      rw [he]
+      change h (Ideal.Quotient.mk _ (relation R P j)) = 0
+      have hz : (Ideal.Quotient.mk (Ideal.span (Set.range (relation R P))))
+          (relation R P j) = 0 :=
+        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self j))
+      rw [hz, map_zero])
 
 /-- The reverse map uses the actual polynomial representatives in the original presentation. -/
 def originalToReduction : B →ₐ[A] A ⊗[CoefficientRing R P] Model R P :=
   (originalQuotientToReduction R P).comp
     (P.quotientEquiv.symm.restrictScalars A).toAlgHom
 
+/-- The reverse comparison sends the specified original generators to the
+corresponding tensor-product generators. -/
+theorem originalToReduction_val (j : ι) :
+    originalToReduction R P (P.val j) =
+      1 ⊗ₜ[CoefficientRing R P] generator R P j := by
+  have h : P.quotientEquiv (Ideal.Quotient.mk _ (MvPolynomial.X j)) = P.val j := by
+    rw [Algebra.Presentation.quotientEquiv_mk, Algebra.Generators.algebraMap_apply,
+      MvPolynomial.aeval_X]
+  change originalQuotientToReduction R P (P.quotientEquiv.symm (P.val j)) = _
+  rw [← h, AlgEquiv.symm_apply_apply]
+  simp [originalQuotientToReduction]
+
+/-- The forward comparison evaluates each coefficient-model generator at the
+specified original generator. -/
+theorem toOriginal_generator (j : ι) :
+    toOriginal R P (generator R P j) = P.val j := by
+  dsimp only [toOriginal, generator]
+  rw [IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq]
+  simp [quotientToOriginal]
+
 /-- Both directions of the coefficient-model base-change comparison are specified maps. -/
 def baseChangeEquiv : A ⊗[CoefficientRing R P] Model R P ≃ₐ[A] B :=
-  AlgEquiv.ofAlgHom (reductionToOriginal R P) (originalToReduction R P) (by sorry) (by sorry)
+  AlgEquiv.ofAlgHom (reductionToOriginal R P) (originalToReduction R P) (by
+    have h : ((reductionToOriginal R P).comp (originalToReduction R P)).comp
+        (MvPolynomial.aeval P.val) =
+        (AlgHom.id A B).comp (MvPolynomial.aeval P.val) := by
+      ext j
+      simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, AlgHom.id_apply]
+      rw [originalToReduction_val]
+      simp [reductionToOriginal, toOriginal_generator]
+    ext b
+    obtain ⟨p, rfl⟩ := P.aeval_val_surjective b
+    exact DFunLike.congr_fun h p) (by
+    apply Algebra.TensorProduct.ext_ring
+    apply IsLocalization.algHom_ext (Submonoid.powers (prePresentation R P).jacobian)
+    apply Ideal.Quotient.algHom_ext
+    ext j
+    change originalToReduction R P
+        (reductionToOriginal R P (1 ⊗ₜ[CoefficientRing R P] generator R P j)) =
+      1 ⊗ₜ[CoefficientRing R P] generator R P j
+    simp [reductionToOriginal, toOriginal_generator, originalToReduction_val])
 
 end Algebra.SubmersivePresentation.CoefficientModel
 
@@ -439,3 +539,49 @@ theorem of_comp_of_faithfullyFlat_of_etale
   exact EtaleSourceDescent.algebraFinitePresentation (R := R) (A := A) (B := B)
 
 end RingHom.FinitePresentation
+
+namespace RingHom.Etale
+
+private theorem flat_of_faithfullyFlat_tower
+    {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
+    [Module.FaithfullyFlat A B] [Module.Flat R B] : Module.Flat R A := by
+  rw [Module.Flat.iff_lTensor_preserves_injective_linearMap]
+  intro N Q _ _ _ _ f hf
+  have hi : Function.Injective (AlgebraTensorModule.lTensor A A f) := by
+    rw [← Module.FaithfullyFlat.lTensor_injective_iff_injective A B]
+    have he : (AlgebraTensorModule.lTensor A A f).lTensor B =
+        ((AlgebraTensorModule.cancelBaseChange R A B B Q).symm.toLinearMap ∘ₗ
+          AlgebraTensorModule.lTensor B B f ∘ₗ
+            (AlgebraTensorModule.cancelBaseChange R A B B N).toLinearMap).restrictScalars A := by
+      ext
+      simp
+    rw [he]
+    exact (AlgebraTensorModule.cancelBaseChange R A B B Q).symm.injective.comp
+      ((Module.Flat.lTensor_preserves_injective_linearMap f hf).comp
+        (AlgebraTensorModule.cancelBaseChange R A B B N).injective)
+  exact hi
+
+/-- Étaleness descends from a composite along a faithfully flat étale map.
+Finite presentation is supplied by the explicit coefficient model above; the
+Jacobi-Zariski sequence descends vanishing of differentials. -/
+theorem of_comp_of_faithfullyFlat_of_etale
+    {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
+    {f : R →+* A} {g : A →+* B}
+    (hcomp : (g.comp f).Etale) (hff : g.FaithfullyFlat) (hg : g.Etale) : f.Etale := by
+  algebraize [f, g, g.comp f]
+  letI : Algebra.FinitePresentation R A :=
+    FinitePresentation.EtaleSourceDescent.algebraFinitePresentation
+      (R := R) (A := A) (B := B)
+  letI : Module.Flat R A := flat_of_faithfullyFlat_tower (B := B)
+  have hex := Algebra.H1Cotangent.exact_δ_mapBaseChange R A B
+  have hδ : Algebra.H1Cotangent.δ R A B = 0 := Subsingleton.elim _ _
+  rw [hδ] at hex
+  have hi : Function.Injective (KaehlerDifferential.mapBaseChange R A B) :=
+    (LinearMap.exact_zero_iff_injective (Algebra.H1Cotangent A B) _).mp hex
+  letI : Subsingleton (B ⊗[A] KaehlerDifferential R A) := hi.subsingleton
+  letI : Algebra.FormallyUnramified R A :=
+    ⟨Module.FaithfullyFlat.lTensor_reflects_triviality A B _⟩
+  exact Algebra.Etale.of_formallyUnramified_of_flat
+
+end RingHom.Etale

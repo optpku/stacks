@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
@@ -55,7 +49,41 @@ theorem qHom_fac (K : CochainComplex A ℤ) (a : ℤ) :
 isomorphism. -/
 @[stacks 070F]
 instance qHom_isIso (K : CochainComplex A ℤ) (a : ℤ) :
-    IsIso (qHom K a) := sorry
+    IsIso (qHom K a) := by
+  have hq : IsIso (qHom K a) := by
+    have hg : IsIso ((t.truncGE a).map
+        (DerivedCategory.Q.map (K.shortComplexTruncLE (a - 1)).g)) := by
+      apply t.isIso₂_truncGE_map_of_isLE
+        (DerivedCategory.triangleOfSES (K.shortComplexTruncLE_shortExact (a - 1)))
+        (DerivedCategory.triangleOfSES_distinguished (K.shortComplexTruncLE_shortExact (a - 1)))
+        (a - 1) a (by omega)
+      change (DerivedCategory.Q.obj (K.truncLE (a - 1))).IsLE (a - 1)
+      infer_instance
+    letI := hg
+    haveI : IsIso ((t.truncGE a).map (DerivedCategory.Q.map (K.πTruncGE a))) := by
+      rw [← K.g_shortComplexTruncLEX₃ToTruncGE (a - 1) a (by omega)]
+      change IsIso ((t.truncGE a).map (DerivedCategory.Q.map
+        ((K.shortComplexTruncLE (a - 1)).g ≫
+          K.shortComplexTruncLEX₃ToTruncGE (a - 1) a (by omega))))
+      rw [DerivedCategory.Q.map_comp, (t.truncGE a).map_comp]
+      infer_instance
+    have hfac :
+        (t.truncGEπ a).app (DerivedCategory.Q.obj K) ≫
+          ((t.truncGE a).map (DerivedCategory.Q.map (K.πTruncGE a)) ≫
+            inv ((t.truncGEπ a).app (DerivedCategory.Q.obj (K.truncGE a)))) =
+          DerivedCategory.Q.map (K.πTruncGE a) := by
+      rw [← Category.assoc, ← (t.truncGEπ a).naturality]
+      simp only [Functor.id_map, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+    have heq : qHom K a =
+        (t.truncGE a).map (DerivedCategory.Q.map (K.πTruncGE a)) ≫
+          inv ((t.truncGEπ a).app (DerivedCategory.Q.obj (K.truncGE a))) := by
+      apply t.from_truncGE_obj_ext
+      rw [qHom, t.π_descTruncGE]
+      exact hfac.symm
+    rw [heq]
+    exact inferInstanceAs (IsIso ((t.truncGE a).map (DerivedCategory.Q.map (K.πTruncGE a)) ≫
+      inv ((t.truncGEπ a).app (DerivedCategory.Q.obj (K.truncGE a)))))
+  exact hq
 
 /-- The canonical comparison is natural in the cochain complex. -/
 @[reassoc, stacks 070F]

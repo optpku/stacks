@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.ExteriorAlgebra
@@ -42,11 +36,44 @@ noncomputable abbrev ringMap {U V : Cᵒᵖ} (i : U ⟶ V) :
 
 /-- The ring-valued exterior-algebra restriction maps preserve identities. -/
 theorem ringMap_id (U : Cᵒᵖ) :
-    ringMap R F (𝟙 U) = 𝟙 (ringObj R F U) := sorry
+    ringMap R F (𝟙 U) = 𝟙 (ringObj R F U) := by
+  ext x
+  change ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom
+    (R.map (𝟙 U)).hom (restriction R F (𝟙 U)) x = x
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r => simp
+  | ι m =>
+      rw [ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom_ι]
+      congr 1
+      change F.map (𝟙 U) m = m
+      rw [F.map_id]
+      rfl
+  | mul x y hx hy => simp only [map_mul, hx, hy]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The ring-valued exterior-algebra restriction maps preserve composition. -/
 theorem ringMap_comp {U V W : Cᵒᵖ} (i : U ⟶ V) (j : V ⟶ W) :
-    ringMap R F (i ≫ j) = ringMap R F i ≫ ringMap R F j := sorry
+    ringMap R F (i ≫ j) = ringMap R F i ≫ ringMap R F j := by
+  ext x
+  change ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom
+    (R.map (i ≫ j)).hom (restriction R F (i ≫ j)) x =
+    ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom
+      (R.map j).hom (restriction R F j)
+      (ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom
+        (R.map i).hom (restriction R F i) x)
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r => simp [R.map_comp]
+  | ι m =>
+      rw [ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom_ι,
+        ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom_ι]
+      change _root_.ExteriorAlgebra.ι (R.obj W) (M := sectionObj R F W) (F.map (i ≫ j) m) =
+        ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom
+          (R.map j).hom (restriction R F j)
+          (_root_.ExteriorAlgebra.ι (R.obj V) (M := sectionObj R F V) (F.map i m))
+      rw [ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom_ι]
+      exact congrArg (_root_.ExteriorAlgebra.ι (R.obj W) (M := sectionObj R F W)) (F.map_comp_apply i j m)
+  | mul x y hx hy => simp only [map_mul, hx, hy]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The ring-valued sectionwise exterior-algebra presheaf. -/
 @[stacks 01CH "ring-valued exterior-algebra presheaf"]
@@ -65,7 +92,10 @@ noncomputable abbrev ringUnitApp (U : Cᵒᵖ) :
 /-- The structural maps into exterior algebras commute with restriction. -/
 theorem ringUnit_naturality {U V : Cᵒᵖ} (i : U ⟶ V) :
     (RingPresheaf R).map i ≫ ringUnitApp R F V =
-      ringUnitApp R F U ≫ (ringPresheaf R F).map i := sorry
+      ringUnitApp R F U ≫ (ringPresheaf R F).map i := by
+  ext r
+  exact (ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom_algebraMap
+    (R.map i).hom (restriction R F i) r).symm
 
 /-- The canonical structural map from the base ring presheaf to the exterior-algebra presheaf. -/
 @[stacks 01CH "exterior-algebra presheaf structure map"]
@@ -78,14 +108,20 @@ presheaves. -/
 @[stacks 01CH "forward additive exterior-algebra comparison naturality"]
 theorem addCommGrpPresheafNatTrans_naturality {U V : Cᵒᵖ} (i : U ⟶ V) :
     ((ringPresheaf R F ⋙ forget₂ RingCat AddCommGrpCat).map i) ≫ 𝟙 _ =
-      𝟙 _ ≫ (presheaf R F).presheaf.map i := sorry
+      𝟙 _ ≫ (presheaf R F).presheaf.map i := by
+  simp only [Category.comp_id, Category.id_comp]
+  ext x
+  rfl
 
 /-- Naturality of the inverse identity comparison between the two additive exterior-algebra
 presheaves. -/
 @[stacks 01CH "inverse additive exterior-algebra comparison naturality"]
 theorem addCommGrpPresheafInvNatTrans_naturality {U V : Cᵒᵖ} (i : U ⟶ V) :
     ((presheaf R F).presheaf.map i) ≫ 𝟙 _ =
-      𝟙 _ ≫ (ringPresheaf R F ⋙ forget₂ RingCat AddCommGrpCat).map i := sorry
+      𝟙 _ ≫ (ringPresheaf R F ⋙ forget₂ RingCat AddCommGrpCat).map i := by
+  simp only [Category.comp_id, Category.id_comp]
+  ext x
+  rfl
 
 /-- The forward natural transformation forgetting multiplication from the ring-valued
 exterior-algebra presheaf. -/
@@ -109,13 +145,21 @@ noncomputable def addCommGrpPresheafInvNatTrans :
 the identity. -/
 @[simp, stacks 01CH "additive exterior-algebra comparison forward-inverse law"]
 theorem addCommGrpPresheafNatTrans_hom_inv_id :
-    addCommGrpPresheafNatTrans R F ≫ addCommGrpPresheafInvNatTrans R F = 𝟙 _ := sorry
+    addCommGrpPresheafNatTrans R F ≫ addCommGrpPresheafInvNatTrans R F = 𝟙 _ := by
+  apply NatTrans.ext
+  funext U
+  change 𝟙 _ ≫ 𝟙 _ = 𝟙 _
+  simp
 
 /-- The inverse and forward additive exterior-algebra comparison transformations compose to
 the identity. -/
 @[simp, stacks 01CH "additive exterior-algebra comparison inverse-forward law"]
 theorem addCommGrpPresheafNatTrans_inv_hom_id :
-    addCommGrpPresheafInvNatTrans R F ≫ addCommGrpPresheafNatTrans R F = 𝟙 _ := sorry
+    addCommGrpPresheafInvNatTrans R F ≫ addCommGrpPresheafNatTrans R F = 𝟙 _ := by
+  apply NatTrans.ext
+  funext U
+  change 𝟙 _ ≫ 𝟙 _ = 𝟙 _
+  simp
 
 /-- Forgetting multiplication from the ring-valued exterior-algebra presheaf recovers the
 additive presheaf underlying the module-valued exterior algebra. -/
@@ -131,26 +175,28 @@ noncomputable def addCommGrpPresheafIso :
 /-- The forward natural transformation of `addCommGrpPresheafIso`. -/
 @[simp, stacks 01CH "exterior-algebra additive comparison isomorphism hom"]
 theorem addCommGrpPresheafIso_hom :
-    (addCommGrpPresheafIso R F).hom = addCommGrpPresheafNatTrans R F := sorry
+    (addCommGrpPresheafIso R F).hom = addCommGrpPresheafNatTrans R F := by rfl
 
 /-- The inverse natural transformation of `addCommGrpPresheafIso`. -/
 @[simp, stacks 01CH "exterior-algebra additive comparison isomorphism inverse"]
 theorem addCommGrpPresheafIso_inv :
-    (addCommGrpPresheafIso R F).inv = addCommGrpPresheafInvNatTrans R F := sorry
+    (addCommGrpPresheafIso R F).inv = addCommGrpPresheafInvNatTrans R F := by rfl
 
 /-- A component of `addCommGrpPresheafIso` is the objectwise identity comparison. -/
 @[simp, stacks 01CH "exterior-algebra additive comparison isomorphism component"]
 theorem addCommGrpPresheafIso_app (U : Cᵒᵖ) :
-    (addCommGrpPresheafIso R F).app U = Iso.refl ((presheaf R F).presheaf.obj U) := sorry
+    (addCommGrpPresheafIso R F).app U = Iso.refl ((presheaf R F).presheaf.obj U) := by
+  apply Iso.ext
+  rfl
 
 /-- The forward component of `addCommGrpPresheafIso` is the identity morphism. -/
 @[simp, stacks 01CH "exterior-algebra additive comparison isomorphism hom component"]
 theorem addCommGrpPresheafIso_hom_app (U : Cᵒᵖ) :
-    (addCommGrpPresheafIso R F).hom.app U = 𝟙 ((presheaf R F).presheaf.obj U) := sorry
+    (addCommGrpPresheafIso R F).hom.app U = 𝟙 ((presheaf R F).presheaf.obj U) := by rfl
 
 /-- The inverse component of `addCommGrpPresheafIso` is the identity morphism. -/
 @[simp, stacks 01CH "exterior-algebra additive comparison isomorphism inverse component"]
 theorem addCommGrpPresheafIso_inv_app (U : Cᵒᵖ) :
-    (addCommGrpPresheafIso R F).inv.app U = 𝟙 ((presheaf R F).presheaf.obj U) := sorry
+    (addCommGrpPresheafIso R F).inv.app U = 𝟙 ((presheaf R F).presheaf.obj U) := by rfl
 
 end PresheafOfModules.ExteriorAlgebra

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.AffineAlgebraization
@@ -58,7 +52,12 @@ def closedPointIdeal (k : Type u) [CommRing k] : Ideal (PowerSeriesRing k) :=
 
 /-- The adic ideal is contained in the ideal of the removed closed point. -/
 theorem adicIdeal_le_closedPointIdeal (k : Type u) [CommRing k] :
-    adicIdeal k ≤ closedPointIdeal k := sorry
+    adicIdeal k ≤ closedPointIdeal k := by
+  apply Ideal.span_mono
+  intro z hz
+  rcases hz with rfl
+  exact Set.mem_insert_iff.mpr (Or.inr
+    (Set.mem_insert_iff.mpr (Or.inr (Set.mem_singleton (t k)))))
 
 /-- The affine algebraization setup for the punctured formal spectrum. -/
 def setup (k : Type u) [Field k] :
@@ -114,7 +113,41 @@ theorem transition_reduction (k : Type u) [Field k]
     (coefficients : ℕ → CoefficientRing k) (exponents : ℕ → ℕ)
     {n m : ℕ} (hnm : n ≤ m) :
     Localization.Away.PowerQuotient.reduction (x k * y k) (t k) hnm
-        (transition k coefficients exponents m) = transition k coefficients exponents n := sorry
+        (transition k coefficients exponents m) = transition k coefficients exponents n := by
+  classical
+  have hpow : ∀ {j : ℕ}, n ≤ j →
+      (algebraMap (PowerSeriesRing k) (OverlapQuotient k n) (t k)) ^ j = 0 := by
+    intro j hj
+    rw [← map_pow]
+    apply Ideal.Quotient.eq_zero_iff_mem.mpr
+    change algebraMap (PowerSeriesRing k) (Localization.Away (x k * y k)) (t k ^ j) ∈
+      Localization.Away.powerIdeal (x k * y k) (t k) n
+    rw [map_pow]
+    rw [show j = n + (j - n) by omega, pow_add]
+    have hgen : (algebraMap (PowerSeriesRing k)
+        (Localization.Away (x k * y k)) (t k)) ^ n ∈
+        Localization.Away.powerIdeal (x k * y k) (t k) n := by
+      exact Ideal.subset_span (by simp)
+    exact Ideal.mul_mem_right _ _ hgen
+  simp only [transition, Localization.Away.PowerQuotient.reduction_mk,
+    map_add, map_mul, map_one]
+  rw [map_sum]
+  congr 1
+  symm
+  apply Finset.sum_subset
+  · intro i hi
+    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_of_lt_of_le
+      (Finset.mem_range.mp (Finset.mem_filter.mp hi).1) hnm),
+      (Finset.mem_filter.mp hi).2⟩
+  · intro i hi hni
+    have hin : n ≤ i := by
+      have him : i < m := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
+      have hin' : ¬ i < n := by
+        intro h
+        exact hni (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr h,
+          (Finset.mem_filter.mp hi).2⟩)
+      omega
+    simp [hpow hin]
 
 /-- The overlap difference of a pair is its second coordinate minus the transition times
 its first coordinate, after both coordinates are localized to the overlap. -/
@@ -148,7 +181,39 @@ theorem gluingStep_comm (k : Type u) [Field k]
         (Localization.Away.PowerQuotient.reduction (x k) (t k) (Nat.le_succ n) pair.1,
           Localization.Away.PowerQuotient.reduction (y k) (t k) (Nat.le_succ n) pair.2) =
       Localization.Away.PowerQuotient.reduction (x k * y k) (t k) (Nat.le_succ n)
-        (gluingDifference k coefficients exponents (n + 1) pair) := sorry
+        (gluingDifference k coefficients exponents (n + 1) pair) := by
+  classical
+  have hx := congrArg (fun f => f pair.1)
+    (Localization.Away.PowerQuotient.map_reduction
+      (dvd_mul_right (x k) (y k)) (t k) (Nat.le_succ n))
+  have hy := congrArg (fun f => f pair.2)
+    (Localization.Away.PowerQuotient.map_reduction
+      (dvd_mul_left (y k) (x k)) (t k) (Nat.le_succ n))
+  have hx' : (Localization.Away.PowerQuotient.map (dvd_mul_right (x k) (y k))
+      (t k) n) (Localization.Away.PowerQuotient.reduction (x k) (t k)
+      (Nat.le_succ n) pair.1) =
+      (Localization.Away.PowerQuotient.reduction (x k * y k) (t k)
+      (Nat.le_succ n)) ((Localization.Away.PowerQuotient.map
+      (dvd_mul_right (x k) (y k)) (t k) (n + 1)) pair.1) := by
+    simpa using hx
+  have hy' : (Localization.Away.PowerQuotient.map (dvd_mul_left (y k) (x k))
+      (t k) n) (Localization.Away.PowerQuotient.reduction (y k) (t k)
+      (Nat.le_succ n) pair.2) =
+      (Localization.Away.PowerQuotient.reduction (x k * y k) (t k)
+      (Nat.le_succ n)) ((Localization.Away.PowerQuotient.map
+      (dvd_mul_left (y k) (x k)) (t k) (n + 1)) pair.2) := by
+    simpa using hy
+  simp only [gluingDifference, LinearMap.sub_apply, LinearMap.comp_apply,
+    map_sub, map_mul, LinearMap.mulLeft_apply]
+  have hx'' := hx'
+  have hy'' := hy'
+  change (Localization.Away.PowerQuotient.map (dvd_mul_right (x k) (y k))
+      (t k) n).toLinearMap (_ ) = _ at hx''
+  change (Localization.Away.PowerQuotient.map (dvd_mul_left (y k) (x k))
+      (t k) n).toLinearMap (_ ) = _ at hy''
+  simp only [LinearMap.fst_apply, LinearMap.snd_apply]
+  rw [hx'', hy'', transition_reduction k coefficients exponents (Nat.le_succ n)]
+  simp only [AlgHom.toLinearMap_apply]
 
 /-- Coordinatewise successor reduction preserves pairs satisfying the overlap transition. -/
 theorem kernelStep_mem (k : Type u) [Field k]
@@ -156,7 +221,13 @@ theorem kernelStep_mem (k : Type u) [Field k]
     (pair : gluingKernel k coefficients exponents (n + 1)) :
     (Localization.Away.PowerQuotient.reduction (x k) (t k) (Nat.le_succ n) pair.val.1,
       Localization.Away.PowerQuotient.reduction (y k) (t k) (Nat.le_succ n) pair.val.2) ∈
-        gluingKernel k coefficients exponents n := sorry
+        gluingKernel k coefficients exponents n := by
+  change gluingDifference k coefficients exponents n
+      (Localization.Away.PowerQuotient.reduction (x k) (t k) (Nat.le_succ n) pair.val.1,
+        Localization.Away.PowerQuotient.reduction (y k) (t k) (Nat.le_succ n) pair.val.2) = 0
+  rw [gluingStep_comm k coefficients exponents n pair.val]
+  simpa using congrArg
+    (Localization.Away.PowerQuotient.reduction (x k * y k) (t k) (Nat.le_succ n)) pair.property
 
 /-- The successor map on compatible pairs is coordinatewise quotient reduction. -/
 def kernelStep (k : Type u) [Field k]

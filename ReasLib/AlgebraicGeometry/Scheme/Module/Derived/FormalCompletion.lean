@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRingCat.InverseSystem
@@ -41,8 +35,7 @@ structure System
     (Xn : ℕ → Scheme.{u}) (p : ∀ n, Xn n ⟶ X)
     (q : ∀ n, Xn n ⟶ Spec (A.obj (Opposite.op n)))
     (i : ∀ n, Xn n ⟶ Xn (n + 1))
-    [IsProper f] [Flat f] [Scheme.Hom.FinitePresentation f]
-    [∀ n, HasPair (RingedSpace.opensRingedSiteHom (i n).toShHom)] where
+    [IsProper f] [Flat f] [Scheme.Hom.FinitePresentation f] where
   /-- Every successor transition of the ring system is surjective. -/
   surjective : A.Surjective
   /-- Every successor transition of the ring system has locally nilpotent kernel. -/
@@ -66,7 +59,7 @@ structure System
     (RingedSpace.moduleDerivedPushforward (i n).toShHom).obj (K n)
   /-- The derived-pullback map adjoint to every successor transition is an isomorphism. -/
   pullbackTransition_isIso : ∀ n, IsIso
-    (((RingedSpace.modulePullbackDerivedPushforwardAdjunction (i n).toShHom).homEquiv
+    (((RingedSpace.moduleDerivedAdjunction (i n).toShHom).homEquiv
       (K (n + 1)) (K n)).symm (φ n))
 
 namespace System
@@ -77,7 +70,6 @@ variable {Xn : ℕ → Scheme.{u}} {p : ∀ n, Xn n ⟶ X}
 variable {q : ∀ n, Xn n ⟶ Spec (A.obj (Opposite.op n))}
 variable {i : ∀ n, Xn n ⟶ Xn (n + 1)}
 variable [IsProper f] [Flat f] [Scheme.Hom.FinitePresentation f]
-variable [∀ n, HasPair (RingedSpace.opensRingedSiteHom (i n).toShHom)]
 
 /-- Construct a formal-completion system from its geometric stages, derived modules,
 successor maps, and their compatibility properties. -/
@@ -94,7 +86,7 @@ noncomputable def of
     (φ : ∀ n, K (n + 1) ⟶
       (RingedSpace.moduleDerivedPushforward (i n).toShHom).obj (K n))
     (hφ : ∀ n, IsIso
-      (((RingedSpace.modulePullbackDerivedPushforwardAdjunction (i n).toShHom).homEquiv
+      (((RingedSpace.moduleDerivedAdjunction (i n).toShHom).homEquiv
         (K (n + 1)) (K n)).symm (φ n))) :
     System A A_lim X f Xn p q i where
   surjective := h_surjective
@@ -111,7 +103,7 @@ noncomputable def of
 /-- The derived-pullback transition adjoint to the pushforward-form successor map. -/
 noncomputable def pullbackTransition (S : System A A_lim X f Xn p q i) (n : ℕ) :
     (RingedSpace.modulePullbackDerived (i n).toShHom).obj (S.K (n + 1)) ⟶ S.K n :=
-  ((RingedSpace.modulePullbackDerivedPushforwardAdjunction (i n).toShHom).homEquiv
+  ((RingedSpace.moduleDerivedAdjunction (i n).toShHom).homEquiv
     (S.K (n + 1)) (S.K n)).symm (S.φ n)
 
 /-- The constructed formal-completion system has the supplied derived modules and
@@ -129,7 +121,7 @@ theorem of_spec
     (φ : ∀ n, K (n + 1) ⟶
       (RingedSpace.moduleDerivedPushforward (i n).toShHom).obj (K n))
     (hφ : ∀ n, IsIso
-      (((RingedSpace.modulePullbackDerivedPushforwardAdjunction (i n).toShHom).homEquiv
+      (((RingedSpace.moduleDerivedAdjunction (i n).toShHom).homEquiv
         (K (n + 1)) (K n)).symm (φ n))) :
     (of h_surjective h_kernel h_pullback h_closed hiX hiA K hK φ hφ).K = K ∧
       (of h_surjective h_kernel h_pullback h_closed hiX hiA K hK φ hφ).φ = φ ∧

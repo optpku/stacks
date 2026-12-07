@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Restrict
@@ -54,9 +48,9 @@ object, up to isomorphism. -/
 theorem rightAdjoint_identityPushforward_obj_isomorphic (X : Scheme.{u}) [CompactSpace X]
     [QuasiSeparatedSpace X] (K : RingedSpace.ModuleDerived X.toRingedSpace) :
     IsIsomorphic
-      ((Scheme.ModuleDerived.Quasicoherent.inclusion X).rightAdjoint.obj
+      ((inclusionCoherator X).obj
         ((RingedSpace.moduleDerivedPushforward (𝟙 X.toRingedSpace)).obj K))
-      ((Scheme.ModuleDerived.Quasicoherent.inclusion X).rightAdjoint.obj K) := sorry
+      ((inclusionCoherator X).obj K) := sorry
 
 /-- Applying the ambient coherator after derived restriction and pushforward along a compact
 open is objectwise isomorphic to restriction, the open coherator, and quasicoherent
@@ -65,7 +59,7 @@ theorem rightAdjoint_alongDerived_obj_isomorphic (X : Scheme.{u}) [CompactSpace 
     [QuasiSeparatedSpace X] (W : CompactOpens X)
     (K : RingedSpace.ModuleDerived X.toRingedSpace) :
     IsIsomorphic
-      ((Scheme.ModuleDerived.Quasicoherent.inclusion X).rightAdjoint.obj
+      ((inclusionCoherator X).obj
         ((RingedSpace.OpenSubspace.Pushforward.alongDerived
           (𝟙 X.toRingedSpace) W.toOpens).obj K))
       ((openPushforwardCoherator X W).obj K) := sorry

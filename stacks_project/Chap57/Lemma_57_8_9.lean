@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -52,41 +46,39 @@ isomorphic to the transform of the perfect convolution kernel. -/
         (perfectConvolutionKernel f g h p12 p23 p13 hT h_p13_x h_p13_z K K')))
 
 /- Lemma 57.8.9 (3): the pr₁ dualizing kernel gives the specified right adjoint
-when the source morphism is Gorenstein. -/
+when the source morphism is Gorenstein. The actual sheaf RHom is supplied; the
+K-flat tensor/localization proof boundaries are still explicit. -/
 @[stacks 0FYY] #check
-  (AlgebraicGeometry.Scheme.FourierMukai.perfectNoetherian_rightAdjunction :
+  (AlgebraicGeometry.Scheme.FourierMukai.perfectNoetherian_rightAdjunction_canonical :
     ∀ {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [IsNoetherian S] [IsProper f] [IsProper g] [Flat g]
     [AlgebraicGeometry.Gorenstein f]
     [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
     [TensorDescends (Limits.pullback f g).toRingedSpace]
     [IsLocalization (Limits.pullback f g).toRingedSpace]
-    (H : MonoidalClosed
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : @RingedSpace.ModuleDerived.Perfect (Limits.pullback f g).toRingedSpace)
     (hK : Scheme.ModuleDerived.quasicoherentProperty (Limits.pullback f g) K.obj)
     (a : Scheme.DerivedQCoh S ⥤ Scheme.DerivedQCoh X)
     (aAdjunction : Scheme.DerivedQCoh.pushforwardCohomologyIn f ⊣ a),
     Nonempty (perfectNoetherian f g K ⊣
-      perfectNoetherian g f (perfectRightKernel f g H K hK a aAdjunction)))
+      perfectNoetherian g f (perfectRightKernelCanonical f g K hK a aAdjunction)))
 
 /- Lemma 57.8.9 (4): the pr₂ dualizing kernel gives the specified left adjoint
-when the target morphism is Gorenstein. -/
+when the target morphism is Gorenstein. The actual sheaf RHom is supplied; the
+K-flat tensor/localization proof boundaries are still explicit. -/
 @[stacks 0FYY] #check
-  (AlgebraicGeometry.Scheme.FourierMukai.perfectNoetherian_leftAdjunction :
+  (AlgebraicGeometry.Scheme.FourierMukai.perfectNoetherian_leftAdjunction_canonical :
     ∀ {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [IsNoetherian S] [IsProper f] [Flat f] [IsProper g]
     [AlgebraicGeometry.Gorenstein g]
     [HomotopyTensorDescends (Limits.pullback f g).toRingedSpace]
     [TensorDescends (Limits.pullback f g).toRingedSpace]
     [IsLocalization (Limits.pullback f g).toRingedSpace]
-    (H : MonoidalClosed
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : @RingedSpace.ModuleDerived.Perfect (Limits.pullback f g).toRingedSpace)
     (hK : Scheme.ModuleDerived.quasicoherentProperty (Limits.pullback f g) K.obj)
     (a : Scheme.DerivedQCoh S ⥤ Scheme.DerivedQCoh Y)
     (aAdjunction : Scheme.DerivedQCoh.pushforwardCohomologyIn g ⊣ a),
-    Nonempty (perfectNoetherian g f (perfectLeftKernel f g H K hK a aAdjunction) ⊣
+    Nonempty (perfectNoetherian g f (perfectLeftKernelCanonical f g K hK a aAdjunction) ⊣
       perfectNoetherian f g K))
 
 end AlgebraicGeometry.Scheme.FourierMukai

@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Henselization
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Stalk
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.StalkBaseChange
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.GlobalSections
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Acyclicity
 public import ReasLib.CategoryTheory.Sites.HigherDirectImage
@@ -29,6 +24,10 @@ open AlgebraicGeometry.Scheme
 open Opposite
 
 noncomputable section
+
+-- Use the canonical Abelian parent structures consistently in derived functors.
+attribute [local instance 1001] CategoryTheory.Abelian.toPreadditive
+  CategoryTheory.Preadditive.preadditiveHasZeroMorphisms
 
 universe u
 
@@ -112,6 +111,59 @@ theorem henselizedFiberModelIso_hom_toX
       henselizedFiberToX f s Rsh := by
   exact (pullback.lift_fst _ _ _).trans (Category.comp_id _)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Transport the pointed neighborhood data, including its closed geometric point
+and normalized lifts, along the supplied algebra identification. -/
+def henselizationModelNeighborhood
+    (model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh) :
+    StrictHenselianNeighborhood s (strictHenselizationMap S s Rsh) where
+  closedPoint := StrictHenselization.closedPoint s ≫
+    (henselizationModelSchemeIso s Rsh model).inv
+  closedPoint_over := by
+    rw [Category.assoc, ← henselizationModelSchemeIso_over s Rsh model]
+    simp only [Iso.inv_hom_id_assoc]
+    exact StrictHenselization.closedPoint_over s
+  lift U point := Over.homMk
+    ((henselizationModelSchemeIso s Rsh model).hom ≫ StrictHenselization.lift s U point)
+    (by change ((henselizationModelSchemeIso s Rsh model).hom ≫
+          StrictHenselization.lift s U point) ≫ U.hom = strictHenselizationMap S s Rsh
+        rw [Category.assoc, StrictHenselization.lift_over]
+        exact henselizationModelSchemeIso_over s Rsh model)
+  lift_closedPoint U point := by
+    simp only [Over.homMk_left, Category.assoc, Iso.inv_hom_id_assoc]
+    exact StrictHenselization.lift_closedPoint s U point
+  lift_unique U point other hother := by
+    have h := StrictHenselization.lift_unique s U point
+      (Over.homMk ((henselizationModelSchemeIso s Rsh model).inv ≫ other.left)
+        (by rw [Category.assoc, other.w, ← henselizationModelSchemeIso_over s Rsh model]
+            simp
+            rfl)) (by
+        change StrictHenselization.closedPoint s ≫
+          ((henselizationModelSchemeIso s Rsh model).inv ≫ other.left) = point.left
+        rw [← Category.assoc]
+        exact hother)
+    apply Over.OverMorphism.ext
+    have hleft : (henselizationModelSchemeIso s Rsh model).inv ≫ other.left =
+        StrictHenselization.lift s U point := congrArg Over.Hom.left h
+    exact (henselizationModelSchemeIso s Rsh model).inv_comp_eq.mp hleft
+
+/-- Compatible model transport carries the specified closed geometric point. -/
+@[simp]
+theorem henselizationModelNeighborhood_closedPoint
+    (model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh) :
+    (henselizationModelNeighborhood s Rsh model).closedPoint =
+      StrictHenselization.closedPoint s ≫ (henselizationModelSchemeIso s Rsh model).inv := rfl
+
+/-- The normalized neighborhood lifts are transported by the same model identification. -/
+@[simp]
+theorem henselizationModelNeighborhood_lift_left
+    (model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
+    (U : S.Etale) (point : s.toSmallEtalePoint.fiber.obj U) :
+    ((henselizationModelNeighborhood s Rsh model).lift U point).left =
+      (henselizationModelSchemeIso s Rsh model).hom ≫ StrictHenselization.lift s U point := rfl
+
+section LegacyPullback
+
 variable [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
 variable [HasSheafify S.smallEtaleTopology AddCommGrpCat.{u}]
 variable [HasWeakSheafify X.smallEtaleTopology AddCommGrpCat.{u}]
@@ -186,53 +238,70 @@ noncomputable def henselizedDerivedGlobalSections :
     (siteAbelianSectionsFunctor (henselizedFiber f s Rsh).smallEtaleTopology
       (globalEtale (henselizedFiber f s Rsh)))
 
-/-- For a quasi-compact quasi-separated scheme morphism, the geometric stalk of a
-higher direct image of an abelian étale sheaf is isomorphic to étale cohomology
-of its inverse image on the strict-henselized fibre. -/
-theorem higherDirectImage_stalk_eq_etaleCohomology
-    (_model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
-    [QuasiCompact f] [QuasiSeparated f]
-    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u}) (n : ℕ) :
-    IsIsomorphic
-      (s.toSmallEtalePoint.sheafFiber.obj
-        (Sheaf.higherDirectImage (smallEtalePullback f) F n))
-      ((henselizedSheafPullback f s Rsh F).H'
-        n (globalEtale (henselizedFiber f s Rsh))) := sorry
+end LegacyPullback
 
-/-- For a quasi-compact quasi-separated scheme morphism and a bounded-below
-derived étale sheaf, the geometric stalk of the degree-`n` derived direct image
-is isomorphic to degree-`n` étale cohomology of its inverse image on the
-strict-henselized fibre. -/
-theorem derivedHigherDirectImage_stalk_eq_etaleCohomology
-    (_model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
-    [QuasiCompact f] [QuasiSeparated f]
-    (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}))
-    (n : ℤ) :
-    IsIsomorphic
-      (s.toSmallEtalePoint.sheafFiber.obj
-        ((DerivedCategory.homologyFunctor
-            (Sheaf S.smallEtaleTopology AddCommGrpCat.{u}) n).obj
-          (DerivedCategory.Plus.ι.obj
-            ((etaleAbelianPushforward f).rightDerivedFunctorPlus.obj K))))
-      ((DerivedCategory.homologyFunctor AddCommGrpCat.{u} n).obj
-        ((henselizedDerivedGlobalSections f s Rsh).obj
-          (henselizedDerivedPullback f s Rsh (DerivedCategory.Plus.ι.obj K)))) := sorry
+/-- Canonical comparison from the derived stalk to derived sections on a compatible
+strict-henselization model. Both the closed point and the neighborhood lifts are
+transported using `model`; the cochain map is restriction of sections. -/
+def derivedPushforwardStalkComparison
+    (model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
+    (K : DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})) :=
+  (Derived.pointedDirectImageDerivedSections f (henselizedFiberToX f s Rsh)
+    (pullback.snd f (strictHenselizationMap S s Rsh)) (strictHenselizationMap S s Rsh)
+    (pullback.condition ..) s (henselizationModelNeighborhood s Rsh model)).app K
 
-/-- For a quasi-compact quasi-separated scheme morphism and a bounded-below
-derived étale sheaf, the derived geometric stalk of its derived direct image is
-isomorphic to derived étale global sections of its inverse image on the
-strict-henselized fibre, viewed in the ambient derived category. -/
+/-- The integer-degree comparison is induced by the same derived comparison,
+using exactness of the geometric stalk to commute it with cohomology. -/
+def derivedHigherDirectImageStalkComparison
+    (model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
+    (K : DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})) (n : ℤ) :=
+  ((etaleStalkExact s).homologyIso ((Derived.directImage f).obj K) n).inv ≫
+    (DerivedCategory.homologyFunctor AddCommGrpCat.{u + 1} n).map
+      (derivedPushforwardStalkComparison f s Rsh model K)
+
+/-- For a sheaf in degree zero, the comparison is the degree-`n` cohomology of
+`derivedPushforwardStalkComparison`. Its source is the stalk of the canonical
+higher-direct-image owner `Derived.higherDirectImage`; its target computes
+étale cohomology with inverse-image coefficients. -/
+def higherDirectImageStrictHenselianComparison
+    (model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) (n : ℕ) :=
+  derivedHigherDirectImageStalkComparison f s Rsh model
+    ((DerivedCategory.singleFunctor
+      (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) 0).obj F) (n : ℤ)
+
+/-- For bounded-below coefficients the canonical map from the derived stalk to
+derived global sections of the strict-henselian base change is invertible (03Q9).
+The target uses the canonical unbounded sections owner, viewed in `D(Ab)`. -/
 theorem derivedPushforward_stalk_eq_derivedGlobalSections
-    (_model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
+    (model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
     [QuasiCompact f] [QuasiSeparated f]
-    (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u})) :
-    IsIsomorphic
-      ((sheafToPresheaf S.smallEtaleTopology AddCommGrpCat.{u} ⋙
-          s.toSmallEtalePoint.presheafFiber).mapDerivedCategory.obj
-        (DerivedCategory.Plus.ι.obj
-          ((etaleAbelianPushforward f).rightDerivedFunctorPlus.obj K)))
-      ((henselizedDerivedGlobalSections f s Rsh).obj
-        (henselizedDerivedPullback f s Rsh (DerivedCategory.Plus.ι.obj K))) := sorry
+    (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})) :
+    IsIso (derivedPushforwardStalkComparison f s Rsh model K.obj) := sorry
+
+set_option backward.isDefEq.respectTransparency false in
+/-- For bounded-below coefficients, all integer-degree comparisons are induced
+by the same derived neighborhood-restriction map and are invertible (03Q9). -/
+theorem derivedHigherDirectImage_stalk_eq_etaleCohomology
+    (model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
+    [QuasiCompact f] [QuasiSeparated f]
+    (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}))
+    (n : ℤ) :
+    IsIso (derivedHigherDirectImageStalkComparison f s Rsh model K.obj n) := by
+  letI := derivedPushforward_stalk_eq_derivedGlobalSections f s Rsh model K
+  unfold derivedHigherDirectImageStalkComparison
+  infer_instance
+
+/-- The canonical stalk/strict-henselian cohomology comparison for a sheaf is
+invertible for a quasi-compact quasi-separated morphism (03Q9). -/
+theorem higherDirectImage_stalk_eq_etaleCohomology
+    (model : etaleLocalRing S s ≃ₐ[S.presheaf.stalk s.image] Rsh)
+    [QuasiCompact f] [QuasiSeparated f]
+    (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) (n : ℕ) :
+    IsIso (higherDirectImageStrictHenselianComparison f s Rsh model F n) := by
+  exact derivedHigherDirectImage_stalk_eq_etaleCohomology f s Rsh model
+    ((DerivedCategory.Plus.singleFunctor
+      (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) 0).obj F) (n : ℤ)
 
 end AlgebraicGeometry.Scheme.Etale
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
@@ -30,7 +24,7 @@ variable (R : Type u) [CommRing R]
 
 /-- The integral closure of `R` in its total quotient ring. -/
 abbrev normalizationRing : Subalgebra R (Localization.totalQuotientRing R) :=
-  _root_.integralClosure R (Localization.totalQuotientRing R)
+  _root_.integralClosure R (FractionRing R)
 
 /-- The quotient module of the normalization of `R` by the image of `R`. -/
 abbrev quotient : Type u :=

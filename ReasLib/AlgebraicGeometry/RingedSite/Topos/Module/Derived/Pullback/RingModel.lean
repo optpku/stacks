@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module.Derived.Comparison
@@ -189,6 +183,16 @@ def pullbackModel : Functor.LeftDerived.Model (modulePullbackToDerived f)
       (Localization.inverts (Q X)
         (HomologicalComplex.quasiIso (ModuleCat.{w} X) (up ℤ)) _
         (augmentationOnModels_quasiIso f K)))
+
+/-- The displayed cell model supplies the left-derived pullback endpoint.
+
+This packages the already constructed functor and its augmentation-based counit.  No
+functor or counit is selected from the proposition `HasModulePullbackDerived`; the
+universal property stored by `pullbackModel` is used directly. -/
+theorem hasModulePullbackDerived_of_cellModel : HasModulePullbackDerived f := by
+  let M := pullbackModel f
+  letI : M.functor.IsLeftDerivedFunctor M.counit (Hom.ModuleQis Y) := M.isLeftDerived
+  exact Functor.HasLeftDerivedFunctor.mk' (LF := M.functor) (α := M.counit)
 
 /-- The cell-derived pullback agrees with the canonical total left derived pullback. -/
 def canonicalIso [HasModulePullbackDerived f] :

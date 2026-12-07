@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
@@ -41,25 +35,43 @@ noncomputable def projection (f : Y ⟶ X) {n : ℕ} (i : Fin n) :
 /-- Every coordinate projection of a fibre power is a morphism over the common base. -/
 @[reassoc]
 theorem projection_comp (f : Y ⟶ X) {n : ℕ} (i : Fin n) :
-    projection f i ≫ f = (obj f n).hom := sorry
+    projection f i ≫ f = (obj f n).hom := by
+  change (Pi.π (fun _ : Fin n ↦ Over.mk f) i).left ≫ f = _
+  exact CategoryTheory.Over.w (Pi.π (fun _ : Fin n ↦ Over.mk f) i)
 
-/-- The locus in a finite fibre power where distinct coordinates have distinct images is open. -/
+/-- The locus where two coordinates lie on the relative diagonal.
+
+This is defined scheme-theoretically: equality of the underlying scheme points is too weak
+to describe the diagonal in a fibre product (for example, the generic point of `A^2` has two
+equal projections to `A^1`, but is not on the diagonal). -/
+def equalCoordinates (f : Y ⟶ X) {n : ℕ} (i j : Fin n) : Set (obj f n).left :=
+  (pullback.lift (projection f i) (projection f j) (by
+    change (Pi.π (fun _ : Fin n ↦ Over.mk f) i).left ≫ f =
+      (Pi.π (fun _ : Fin n ↦ Over.mk f) j).left ≫ f
+    exact (CategoryTheory.Over.w (Pi.π (fun _ : Fin n ↦ Over.mk f) i)).trans
+      (CategoryTheory.Over.w (Pi.π (fun _ : Fin n ↦ Over.mk f) j)).symm)) ⁻¹'
+    Set.range (pullback.diagonal f)
+
+/-- The configuration locus, obtained by removing every relative diagonal. -/
+def pairwiseDistinct (f : Y ⟶ X) (n : ℕ) : Set (obj f n).left :=
+  {x | ∀ i j : Fin n, i ≠ j → x ∉ equalCoordinates f i j}
+
+/-- The complement of the pairwise relative diagonals is open for a separated morphism. -/
 theorem isOpen_pairwiseDistinct (f : Y ⟶ X) (n : ℕ) [IsSeparated f] :
-    IsOpen {x : (obj f n).left |
-      ∀ i j : Fin n, i ≠ j → projection f i x ≠ projection f j x} := sorry
+    IsOpen (pairwiseDistinct f n) := sorry
 
 /-- The open locus in a finite fibre power on which all coordinate points are pairwise distinct. -/
 noncomputable def configurationOpen (f : Y ⟶ X) (n : ℕ) [IsSeparated f] :
     (obj f n).left.Opens where
-  carrier := {x | ∀ i j : Fin n, i ≠ j → projection f i x ≠ projection f j x}
+  carrier := pairwiseDistinct f n
   is_open' := isOpen_pairwiseDistinct f n
 
 /-- Membership in the configuration open means that every pair of distinct coordinate indices
-has distinct images in `Y`. -/
+lies outside the corresponding relative diagonal. -/
 theorem mem_configurationOpen (f : Y ⟶ X) (n : ℕ) [IsSeparated f]
     (x : (obj f n).left) :
     x ∈ configurationOpen f n ↔
-      ∀ i j : Fin n, i ≠ j → projection f i x ≠ projection f j x := sorry
+      ∀ i j : Fin n, i ≠ j → x ∉ equalCoordinates f i j := sorry
 
 /-- The canonical morphism from the pairwise-distinct configuration open to the base scheme. -/
 noncomputable def configurationToBase (f : Y ⟶ X) (n : ℕ) [IsSeparated f] :

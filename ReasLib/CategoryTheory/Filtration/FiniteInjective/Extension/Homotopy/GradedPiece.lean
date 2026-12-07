@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.FiniteInjective.Extension.Homotopy.Basic
@@ -26,7 +20,7 @@ universe v₁ v₂ u₁ u₂
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective.Extension.Homotopy
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective.Extension.Homotopy
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B] [Abelian A] [Abelian B]
@@ -36,7 +30,7 @@ homotopy categories. -/
 @[stacks 05U1 "bounded-below associated-graded comparison"]
 noncomputable def gradedIso {T : A ⥤+ B} (E : Extension T) (p : ℤ) :
     E.homotopy ⋙
-        (FilteredObject.Finite.AssociatedGraded.functor B ⋙
+        (DecreasingFilteredObject.Finite.AssociatedGraded.functor B ⋙
           GradedObject.eval p).mapHomotopyCategoryPlus ≅
       (FilteredInjective.GradedPiece.functor (A := A) p).mapHomotopyCategoryPlus ⋙
         T.obj.mapHomotopyCategoryPlus :=
@@ -69,7 +63,7 @@ theorem gradedIso_inv_app {T : A ⥤+ B} (E : Extension T) (p : ℤ)
 theorem gradedIso_hom_naturality {T : A ⥤+ B} (E : Extension T) (p : ℤ)
     {K L : HomotopyCategory.Plus (category A)} (f : K ⟶ L) :
     (E.homotopy ⋙
-          (FilteredObject.Finite.AssociatedGraded.functor B ⋙
+          (DecreasingFilteredObject.Finite.AssociatedGraded.functor B ⋙
             GradedObject.eval p).mapHomotopyCategoryPlus).map f ≫
         (gradedIso E p).hom.app L =
       (gradedIso E p).hom.app K ≫
@@ -85,7 +79,7 @@ theorem gradedIso_inv_naturality {T : A ⥤+ B} (E : Extension T) (p : ℤ)
         (gradedIso E p).inv.app L =
       (gradedIso E p).inv.app K ≫
         (E.homotopy ⋙
-          (FilteredObject.Finite.AssociatedGraded.functor B ⋙
+          (DecreasingFilteredObject.Finite.AssociatedGraded.functor B ⋙
             GradedObject.eval p).mapHomotopyCategoryPlus).map f := sorry
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective.Extension.Homotopy
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective.Extension.Homotopy

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.CategoryHomology.Bar.DeltaFunctor
@@ -50,8 +44,6 @@ variable [HasProjectiveResolutions (C'ᵒᵖ ⥤ AddCommGrpCat.{w})]
 /-- The derived-colimit map and the explicit bar-homology map define isomorphic arrows. -/
 @[stacks 08PH "derived category homology map computed by the bar map"]
 theorem map_isomorphic_barMap (u : C' ⥤ C)
-    [((Functor.whiskeringLeft C'ᵒᵖ Cᵒᵖ
-      AddCommGrpCat.{w}).obj u.op).PreservesProjectiveObjects]
     {ℱ : Cᵒᵖ ⥤ AddCommGrpCat.{w}}
     {ℱ' : C'ᵒᵖ ⥤ AddCommGrpCat.{w}}
     (t : ℱ' ⟶ u.op ⋙ ℱ) (n : ℕ) :

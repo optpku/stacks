@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
@@ -229,6 +223,9 @@ theorem etaleToProEt_pushforwardHom_app (F : Sheaf X.smallEtaleTopology A) :
 end Coefficients
 
 section Abelian
+
+-- Use the given sheafification before searching for other adjunctions.
+attribute [local instance 2000] HasSheafify.isRightAdjoint
 
 variable (f : X ⟶ Y)
 variable [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u + 1}]

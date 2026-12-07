@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.CompactSupport.Coproduct
@@ -13,6 +7,9 @@ import StacksCheckRecall
 
 open CategoryTheory
 open CategoryTheory.Limits
+
+-- Use the given coproduct shape before searching for specialized colimit instances.
+attribute [local instance 1100] hasColimitOfHasColimitsOfShape
 open CategoryTheory.Functor
 open CategoryTheory.GrothendieckTopology
 open AlgebraicGeometry

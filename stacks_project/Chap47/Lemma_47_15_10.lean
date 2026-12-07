@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -27,9 +21,9 @@ commutative ring `A` along `Polynomial.C : A →+* Polynomial A` is dualizing ov
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} (Polynomial A)))]
-      (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-      (HB : MonoidalClosed (DerivedCategory (ModuleCat.{u} (Polynomial A))))
-      (ω : DerivedCategory (ModuleCat.{u} A)), ω.IsDualizingComplex HA →
-        ((ModuleCat.derivedExtensionOfScalars Polynomial.C).obj ω).IsDualizingComplex HB)
+      (CA : CanonicalClosedPresentation (A := A))
+      (CB : CanonicalClosedPresentation (A := Polynomial A))
+      (ω : DerivedCategory (ModuleCat.{u} A)), ω.IsCanonicalDualizingComplex CA →
+        ((ModuleCat.derivedExtensionOfScalars Polynomial.C).obj ω).IsCanonicalDualizingComplex CB)
 
 end CategoryTheory.DerivedCategory.IsDualizingComplex

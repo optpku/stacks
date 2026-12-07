@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Simplicial.SmallTopos
@@ -218,25 +212,6 @@ private def augmentationDegreeZeroSection (V : (spacesEtaleSite X)ᵒᵖ) :
     (Functor.sheafPushforwardContinuousObjObjIso (augmentationFunctor U a)
       (J := spacesEtaleTopology X) RingCat.{u} (etaleTotalStructureSheaf U) V.unop).inv
 
-/-- The degree-zero section pullbacks commute with étale restriction maps. -/
-theorem augmentationDegreeZeroStructureSheafMap_naturality
-    {V W : (spacesEtaleSite X)ᵒᵖ} (f : V ⟶ W) :
-    (spacesStructureSheaf X).obj.map f ≫ augmentationDegreeZeroSection U a W =
-      augmentationDegreeZeroSection U a V ≫
-        (((augmentationFunctor U a).sheafPushforwardContinuous RingCat.{u}
-          (spacesEtaleTopology X) (spacesEtaleTotalTopology U)).obj
-            (etaleTotalStructureSheaf U)).obj.map f := sorry
-
-/-- The ring-valued section map associated to the degree-zero cartesian pullback functor. -/
-def spacesEtaleAugmentationRinged_structureSheafMap :
-    (spacesRingedSite X).structureSheaf ⟶
-      ((augmentationFunctor U a).sheafPushforwardContinuous RingCat.{u}
-        (spacesEtaleTopology X) (spacesEtaleTotalTopology U)).obj
-          (etaleTotalRingedSite U).structureSheaf :=
-  ObjectProperty.homMk
-    { app := augmentationDegreeZeroSection U a
-      naturality := fun _ _ f ↦ augmentationDegreeZeroStructureSheafMap_naturality U a f }
-
 /-- The degree-zero direct image of the total étale structure sheaf along the augmentation. -/
 private def etaleStructureZero :=
   (spacesRingedMorphismOfTopoi (a.app (op ⦋0⦌))).pushforward.obj
@@ -249,7 +224,63 @@ private def etaleStructureZeroApp (V : (spacesEtaleSite X)ᵒᵖ) :
       (etaleStructureZero U a).obj.obj V :=
   ↾fun x ↦ (augmentationDegreeZeroSection U a V) x
 
+/-- Both total structure sheaves use the same global sections on étale objects. -/
+theorem etaleTotalUnderlyingStructureSheaf_eq :
+    RingedSite.Hom.underlyingStructureSheaf (etaleTotalRingedSite U) =
+      (SmallCoefficients.fppfEtaleComparison U).pushforward.obj
+        (RingedSite.Hom.underlyingStructureSheaf (fppfTotalRingedSite U)) := rfl
+
+/-- The étale section formula is the restriction of the fppf cartesian section formula. -/
+private theorem etaleStructureZeroApp_eq (V : (spacesEtaleSite X)ᵒᵖ) :
+    etaleStructureZeroApp U a V =
+      ((sheafCompose (spacesEtaleTopology X) (forget RingCat.{u})).map
+        (Fppf.spacesRingedComparison_structureSheafMap X)).hom.app V ≫
+      (((Fppf.SmallCoefficients.spacesComparison X).pushforward).map
+        (fppfStructureZeroMap U a)).hom.app V := rfl
+
+private theorem equalizes_comp_of_factorization
+    {C : Type*} [Category C] {A B D E T : C}
+    {c : A ⟶ B} {b : B ⟶ D} {q : D ⟶ E} {p : B ⟶ E} {f g : E ⟶ T}
+    (hp : b ≫ q = p) (h : q ≫ f = q ≫ g) :
+    (c ≫ p) ≫ f = (c ≫ p) ≫ g := by
+  rw [← hp]
+  simpa only [Category.assoc] using congrArg (fun k ↦ c ≫ b ≫ k) h
+
 /-- The canonical section map satisfies the two-coface descent condition. -/
+theorem structureZero_equalizes
+    (V : (spacesEtaleSite X)ᵒᵖ) :
+    etaleStructureZeroApp U a V ≫
+      (SmallCoefficients.spacesEtaleAugmentationParallel U a
+        (RingedSite.Hom.underlyingStructureSheaf (etaleTotalRingedSite U)) 0).hom.app V =
+    etaleStructureZeroApp U a V ≫
+      (SmallCoefficients.spacesEtaleAugmentationParallel U a
+        (RingedSite.Hom.underlyingStructureSheaf (etaleTotalRingedSite U)) 1).hom.app V := by
+  let r := (Fppf.SmallCoefficients.spacesComparison X).pushforward
+  let F := RingedSite.Hom.underlyingStructureSheaf (fppfTotalRingedSite U)
+  let q := equalizer.ι
+    (SmallCoefficients.fppfAugmentationParallel U a (Type u) F 0)
+    (SmallCoefficients.fppfAugmentationParallel U a (Type u) F 1)
+  have hq : fppfAugmentationRinged_structureSheafMap U a ≫ q =
+      fppfStructureZeroMap U a := equalizer.lift_ι _ _
+  have hp : (r.map (fppfAugmentationRinged_structureSheafMap U a)).hom.app V ≫
+      (r.map q).hom.app V = (r.map (fppfStructureZeroMap U a)).hom.app V := by
+    exact congrArg (fun k ↦ k.hom.app V)
+      ((r.map_comp _ _).symm.trans (congrArg r.map hq))
+  -- Transport cofaces before composing, keeping their stage comparisons abstract.
+  have hc (F G : Sheaf (spacesEtaleTotalTopology U) (Type u)) (hFG : F = G)
+      (i : Fin 2) :
+      HEq ((SmallCoefficients.spacesEtaleAugmentationParallel U a F i).hom.app V)
+        ((SmallCoefficients.spacesEtaleAugmentationParallel U a G i).hom.app V) := by
+    cases hFG
+    rfl
+  rw [etaleStructureZeroApp_eq,
+    eq_of_heq (hc _ _ (etaleTotalUnderlyingStructureSheaf_eq U) 0),
+    eq_of_heq (hc _ _ (etaleTotalUnderlyingStructureSheaf_eq U) 1)]
+  refine equalizes_comp_of_factorization hp ?_
+  exact SmallCoefficients.fppfEtaleEqualizerProjection_equalizes U a
+    (RingedSite.Hom.underlyingStructureSheaf (fppfTotalRingedSite U)) V
+
+/-- Compatibility name for the all-stage degree-zero equalizer certificate. -/
 theorem spacesEtaleAugmentationRinged_totalStructureSheafMap_equalizes
     (V : (spacesEtaleSite X)ᵒᵖ) :
     etaleStructureZeroApp U a V ≫
@@ -257,21 +288,43 @@ theorem spacesEtaleAugmentationRinged_totalStructureSheafMap_equalizes
         (RingedSite.Hom.underlyingStructureSheaf (etaleTotalRingedSite U)) 0).hom.app V =
     etaleStructureZeroApp U a V ≫
       (SmallCoefficients.spacesEtaleAugmentationParallel U a
-        (RingedSite.Hom.underlyingStructureSheaf (etaleTotalRingedSite U)) 1).hom.app V := sorry
+        (RingedSite.Hom.underlyingStructureSheaf (etaleTotalRingedSite U)) 1).hom.app V :=
+  structureZero_equalizes U a V
 
 /-- The canonical degree-zero section map is natural as a map to stage direct image. -/
+theorem structureZero_naturality
+    {V W : (spacesEtaleSite X)ᵒᵖ} (f : V ⟶ W) :
+    (RingedSite.Hom.underlyingStructureSheaf (spacesRingedSite X)).obj.map f ≫
+      etaleStructureZeroApp U a W =
+    etaleStructureZeroApp U a V ≫ (etaleStructureZero U a).obj.map f := by
+  let c := (sheafCompose (spacesEtaleTopology X) (forget RingCat.{u})).map
+    (Fppf.spacesRingedComparison_structureSheafMap X)
+  let p := ((spacesEtaleToBig X).sheafPushforwardContinuous (Type u)
+    (spacesEtaleTopology X) (overFppfTopology X)).map (fppfStructureZeroMap U a)
+  have hs : (etaleStructureZero U a).obj.map f =
+      (((spacesEtaleToBig X).sheafPushforwardContinuous (Type u)
+        (spacesEtaleTopology X) (overFppfTopology X)).obj (fppfStructureZero U a)).obj.map f := by
+    ext x
+    exact congrArg (fun k ↦ k x)
+      ((SmallCoefficients.fppfEtaleCommSq_laws U a).1 ⦋0⦌
+        (RingedSite.Hom.underlyingStructureSheaf (fppfTotalRingedSite U)) f).1
+  rw [hs]
+  exact (c ≫ p).hom.naturality f
+
+/-- Compatibility name for the all-stage degree-zero naturality certificate. -/
 theorem spacesEtaleAugmentationRinged_totalStructureSheafMap_naturality
     {V W : (spacesEtaleSite X)ᵒᵖ} (f : V ⟶ W) :
     (RingedSite.Hom.underlyingStructureSheaf (spacesRingedSite X)).obj.map f ≫
       etaleStructureZeroApp U a W =
-    etaleStructureZeroApp U a V ≫ (etaleStructureZero U a).obj.map f := sorry
+    etaleStructureZeroApp U a V ≫ (etaleStructureZero U a).obj.map f :=
+  structureZero_naturality U a f
 
 /-- The degree-zero section map into the stage direct image. -/
 private def etaleStructureZeroMap :
     RingedSite.Hom.underlyingStructureSheaf (spacesRingedSite X) ⟶ etaleStructureZero U a :=
   ObjectProperty.homMk
     { app := etaleStructureZeroApp U a
-      naturality := fun _ _ f ↦ spacesEtaleAugmentationRinged_totalStructureSheafMap_naturality U a f }
+      naturality := fun _ _ f ↦ structureZero_naturality U a f }
 
 /-- The total étale augmentation structure map is the canonical section pullback in the coface equalizer. -/
 def spacesEtaleAugmentationRinged_totalStructureSheafMap :
@@ -283,19 +336,71 @@ def spacesEtaleAugmentationRinged_totalStructureSheafMap :
       apply ObjectProperty.hom_ext
       apply NatTrans.ext
       funext V
-      exact spacesEtaleAugmentationRinged_totalStructureSheafMap_equalizes U a V)
+      exact structureZero_equalizes U a V)
+
+/-- The direct-image structure map of the all-stage étale augmentation. -/
+def spacesEtaleAugmentationRinged_structureSheafMap :
+    RingedSite.Hom.underlyingStructureSheaf (spacesRingedSite X) ⟶
+      (SmallCoefficients.spacesEtaleAugmentation U a).pushforward.obj
+        (RingedSite.Hom.underlyingStructureSheaf (etaleTotalRingedSite U)) :=
+  spacesEtaleAugmentationRinged_totalStructureSheafMap U a
+
+/-- The total étale section map is the fppf section map transported around the canonical square. -/
+theorem spacesEtaleAugmentationRinged_totalStructureSheafMap_eq_comparison :
+    spacesEtaleAugmentationRinged_totalStructureSheafMap U a =
+      (sheafCompose (spacesEtaleTopology X) (forget RingCat.{u})).map
+          (Fppf.spacesRingedComparison_structureSheafMap X) ≫
+        (Fppf.SmallCoefficients.spacesComparison X).pushforward.map
+          (fppfAugmentationRinged_structureSheafMap U a) ≫
+        (SmallCoefficients.fppfEtaleDirectImageSquare U a).inv.app
+          (RingedSite.Hom.underlyingStructureSheaf (fppfTotalRingedSite U)) := by
+  let r := (Fppf.SmallCoefficients.spacesComparison X).pushforward
+  let F := RingedSite.Hom.underlyingStructureSheaf (fppfTotalRingedSite U)
+  let q := equalizer.ι
+    (SmallCoefficients.fppfAugmentationParallel U a (Type u) F 0)
+    (SmallCoefficients.fppfAugmentationParallel U a (Type u) F 1)
+  let c := (sheafCompose (spacesEtaleTopology X) (forget RingCat.{u})).map
+    (Fppf.spacesRingedComparison_structureSheafMap X)
+  have hq : fppfAugmentationRinged_structureSheafMap U a ≫ q =
+      fppfStructureZeroMap U a := equalizer.lift_ι _ _
+  have hp : r.map (fppfAugmentationRinged_structureSheafMap U a) ≫ r.map q =
+      r.map (fppfStructureZeroMap U a) :=
+    (r.map_comp _ _).symm.trans (congrArg r.map hq)
+  apply equalizer.hom_ext
+  change equalizer.lift (etaleStructureZeroMap U a) _ ≫ _ = _
+  refine (equalizer.lift_ι (etaleStructureZeroMap U a) _).trans ?_
+  apply ObjectProperty.hom_ext
+  apply NatTrans.ext
+  funext V
+  change etaleStructureZeroApp U a V =
+    c.hom.app V ≫ (r.map (fppfAugmentationRinged_structureSheafMap U a)).hom.app V ≫
+      ((SmallCoefficients.fppfEtaleDirectImageSquare U a).inv.app F ≫
+        equalizer.ι
+          (SmallCoefficients.spacesEtaleAugmentationParallel U a
+            ((SmallCoefficients.fppfEtaleComparison U).pushforward.obj F) 0)
+          (SmallCoefficients.spacesEtaleAugmentationParallel U a
+            ((SmallCoefficients.fppfEtaleComparison U).pushforward.obj F) 1)).hom.app V
+  erw [SmallCoefficients.fppfEtaleDirectImageSquare_inv_projection, etaleStructureZeroApp_eq]
+  exact congrArg (fun k ↦ c.hom.app V ≫ k.hom.app V) hp.symm
 
 /-- The total étale section pullback preserves the canonical internal ring operations. -/
-theorem spacesEtaleAugmentationRinged_isRingCompatible :
+theorem directStructureMap_isRingCompatible :
     UnderlyingRingCompatible (etaleTotalRingedSite U) (spacesRingedSite X)
       (SmallCoefficients.spacesEtaleAugmentation U a)
       (spacesEtaleAugmentationRinged_totalStructureSheafMap U a) := sorry
+
+/-- Compatibility name for the all-stage direct structure-map certificate. -/
+theorem spacesEtaleAugmentationRinged_isRingCompatible :
+    UnderlyingRingCompatible (etaleTotalRingedSite U) (spacesRingedSite X)
+      (SmallCoefficients.spacesEtaleAugmentation U a)
+      (spacesEtaleAugmentationRinged_totalStructureSheafMap U a) :=
+  directStructureMap_isRingCompatible U a
 
 /-- The genuine total étale augmentation, with its canonical structure-sheaf map. -/
 def spacesEtaleAugmentationRinged : ToposHom (etaleTotalRingedSite U) (spacesRingedSite X) :=
   ringedOfUnderlying _ _ (SmallCoefficients.spacesEtaleAugmentation U a)
     (spacesEtaleAugmentationRinged_totalStructureSheafMap U a)
-    (spacesEtaleAugmentationRinged_isRingCompatible U a)
+    (directStructureMap_isRingCompatible U a)
 
 /-- The underlying étale augmentation has the canonical inverse image in every degree. -/
 theorem spacesEtaleAugmentationRinged_toTopos :
@@ -309,7 +414,8 @@ theorem spacesEtaleAugmentationRinged_structureMap_restrict :
           (RingedSite.Hom.underlyingStructureSheaf (etaleTotalRingedSite U)) 0)
         (SmallCoefficients.spacesEtaleAugmentationParallel U a
           (RingedSite.Hom.underlyingStructureSheaf (etaleTotalRingedSite U)) 1) =
-      etaleStructureZeroMap U a := sorry
+      etaleStructureZeroMap U a := by
+  exact equalizer.lift_ι _ _
 
 /-- The underlying comparison of direct images around the canonical ringed square. -/
 def fppfEtaleRingedCommSq_homIso :

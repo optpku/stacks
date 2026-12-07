@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.Naturality.StrongTrans.Category
@@ -45,7 +39,11 @@ namespace Implementation
 private theorem mapPseudoPullbackCone.pseudofunctor.map₂.id (H : Pseudofunctor B D)
     {S T : Bicategory.PseudoPullbackCone f g} (u : S ⟶ T) :
     mapPseudoPullbackCone.map₂ H (𝟙 u) =
-      𝟙 (mapPseudoPullbackCone.map H u) := sorry
+      𝟙 (mapPseudoPullbackCone.map H u) := by
+  apply Bicategory.PseudoPullbackCone.hom₂_ext
+  change H.map₂ (𝟙 (Bicategory.PseudoPullbackCone.map u)) =
+    𝟙 (H.map (Bicategory.PseudoPullbackCone.map u))
+  exact H.map₂_id _
 
 /-- Mapping readable pseudopullback-cone `2`-morphisms preserves vertical composition. -/
 private theorem mapPseudoPullbackCone.pseudofunctor.map₂.comp (H : Pseudofunctor B D)
@@ -53,7 +51,11 @@ private theorem mapPseudoPullbackCone.pseudofunctor.map₂.comp (H : Pseudofunct
     (η : u ⟶ v) (θ : v ⟶ w) :
     mapPseudoPullbackCone.map₂ H (η ≫ θ) =
       mapPseudoPullbackCone.map₂ H η ≫
-        mapPseudoPullbackCone.map₂ H θ := sorry
+        mapPseudoPullbackCone.map₂ H θ := by
+  apply Bicategory.PseudoPullbackCone.hom₂_ext
+  change H.map₂ (Bicategory.PseudoPullbackCone.map₂ η ≫
+      Bicategory.PseudoPullbackCone.map₂ θ) = _
+  exact H.map₂_comp _ _
 
 /-- The explicit prelax core for transport of readable pseudopullback cones. -/
 private def mapPseudoPullbackCone.pseudofunctor.prelax (H : Pseudofunctor B D) :
@@ -75,7 +77,12 @@ private theorem mapPseudoPullbackCone.pseudofunctor.map₂.whiskerLeft
         (mapPseudoPullbackCone.mapComp H u v).hom ≫
           (mapPseudoPullbackCone.pseudofunctor.prelax H).map u ◁
             (mapPseudoPullbackCone.pseudofunctor.prelax H).map₂ η ≫
-          (mapPseudoPullbackCone.mapComp H u w).inv := sorry
+          (mapPseudoPullbackCone.mapComp H u w).inv := by
+  intro R S T u v w η
+  apply Bicategory.PseudoPullbackCone.hom₂_ext
+  change H.map₂ (Bicategory.PseudoPullbackCone.map u ◁
+      Bicategory.PseudoPullbackCone.map₂ η) = _
+  exact H.map₂_whisker_left _ _
 
 /-- Readable pseudopullback-cone transport preserves right whiskering up to its explicit
 composition comparisons. -/
@@ -87,7 +94,12 @@ private theorem mapPseudoPullbackCone.pseudofunctor.map₂.whiskerRight
         (mapPseudoPullbackCone.mapComp H u w).hom ≫
           (mapPseudoPullbackCone.pseudofunctor.prelax H).map₂ η ▷
             (mapPseudoPullbackCone.pseudofunctor.prelax H).map w ≫
-          (mapPseudoPullbackCone.mapComp H v w).inv := sorry
+          (mapPseudoPullbackCone.mapComp H v w).inv := by
+  intro R S T u v η w
+  apply Bicategory.PseudoPullbackCone.hom₂_ext
+  change H.map₂ (Bicategory.PseudoPullbackCone.map₂ η ▷
+      Bicategory.PseudoPullbackCone.map w) = _
+  exact H.map₂_whisker_right _ _
 
 /-- Readable pseudopullback-cone transport preserves associators. -/
 private theorem mapPseudoPullbackCone.pseudofunctor.map₂.associator
@@ -103,7 +115,12 @@ private theorem mapPseudoPullbackCone.pseudofunctor.map₂.associator
             ((mapPseudoPullbackCone.pseudofunctor.prelax H).map w)).hom ≫
           (mapPseudoPullbackCone.pseudofunctor.prelax H).map u ◁
             (mapPseudoPullbackCone.mapComp H v w).inv ≫
-          (mapPseudoPullbackCone.mapComp H u (v ≫ w)).inv := sorry
+          (mapPseudoPullbackCone.mapComp H u (v ≫ w)).inv := by
+  intro Q R S T u v w
+  apply Bicategory.PseudoPullbackCone.hom₂_ext
+  change H.map₂ (α_ (Bicategory.PseudoPullbackCone.map u)
+      (Bicategory.PseudoPullbackCone.map v) (Bicategory.PseudoPullbackCone.map w)).hom = _
+  exact H.map₂_associator _ _ _
 
 /-- Readable pseudopullback-cone transport preserves left unitors. -/
 private theorem mapPseudoPullbackCone.pseudofunctor.map₂.leftUnitor
@@ -113,7 +130,11 @@ private theorem mapPseudoPullbackCone.pseudofunctor.map₂.leftUnitor
         (mapPseudoPullbackCone.mapComp H (𝟙 S) u).hom ≫
           (mapPseudoPullbackCone.mapId H S).hom ▷
             (mapPseudoPullbackCone.pseudofunctor.prelax H).map u ≫
-          (λ_ ((mapPseudoPullbackCone.pseudofunctor.prelax H).map u)).hom := sorry
+          (λ_ ((mapPseudoPullbackCone.pseudofunctor.prelax H).map u)).hom := by
+  intro S T u
+  apply Bicategory.PseudoPullbackCone.hom₂_ext
+  change H.map₂ (λ_ (Bicategory.PseudoPullbackCone.map u)).hom = _
+  exact H.map₂_left_unitor _
 
 /-- Readable pseudopullback-cone transport preserves right unitors. -/
 private theorem mapPseudoPullbackCone.pseudofunctor.map₂.rightUnitor
@@ -123,7 +144,11 @@ private theorem mapPseudoPullbackCone.pseudofunctor.map₂.rightUnitor
         (mapPseudoPullbackCone.mapComp H u (𝟙 T)).hom ≫
           (mapPseudoPullbackCone.pseudofunctor.prelax H).map u ◁
             (mapPseudoPullbackCone.mapId H T).hom ≫
-          (ρ_ ((mapPseudoPullbackCone.pseudofunctor.prelax H).map u)).hom := sorry
+          (ρ_ ((mapPseudoPullbackCone.pseudofunctor.prelax H).map u)).hom := by
+  intro S T u
+  apply Bicategory.PseudoPullbackCone.hom₂_ext
+  change H.map₂ (ρ_ (Bicategory.PseudoPullbackCone.map u)).hom = _
+  exact H.map₂_right_unitor _
 
 end Implementation
 
@@ -157,7 +182,8 @@ def mapPseudoPullbackCone.pseudofunctor (H : Pseudofunctor B D) :
 theorem mapPseudoPullbackCone.pseudofunctor.obj (H : Pseudofunctor B D)
     (S : Bicategory.PseudoPullbackCone f g) :
     (mapPseudoPullbackCone.pseudofunctor f g H).obj S =
-      H.mapPseudoPullbackCone S := sorry
+      H.mapPseudoPullbackCone S := by
+  rfl
 
 /-- The `1`-morphism action of readable pseudopullback-cone transport is
 `mapPseudoPullbackCone.map`. -/
@@ -165,7 +191,8 @@ theorem mapPseudoPullbackCone.pseudofunctor.obj (H : Pseudofunctor B D)
 theorem mapPseudoPullbackCone.pseudofunctor.map (H : Pseudofunctor B D)
     {S T : Bicategory.PseudoPullbackCone f g} (u : S ⟶ T) :
     (mapPseudoPullbackCone.pseudofunctor f g H).map u =
-      mapPseudoPullbackCone.map H u := sorry
+      mapPseudoPullbackCone.map H u := by
+  rfl
 
 /-- The `2`-morphism action of readable pseudopullback-cone transport is
 `mapPseudoPullbackCone.map₂`. -/
@@ -174,7 +201,8 @@ theorem mapPseudoPullbackCone.pseudofunctor.map₂ (H : Pseudofunctor B D)
     {S T : Bicategory.PseudoPullbackCone f g}
     {u v : S ⟶ T} (η : u ⟶ v) :
     (mapPseudoPullbackCone.pseudofunctor f g H).map₂ η =
-      mapPseudoPullbackCone.map₂ H η := sorry
+      mapPseudoPullbackCone.map₂ H η := by
+  rfl
 
 /-- The unit comparison of readable pseudopullback-cone transport is
 `mapPseudoPullbackCone.mapId`. -/
@@ -182,7 +210,8 @@ theorem mapPseudoPullbackCone.pseudofunctor.map₂ (H : Pseudofunctor B D)
 theorem mapPseudoPullbackCone.pseudofunctor.mapId (H : Pseudofunctor B D)
     (S : Bicategory.PseudoPullbackCone f g) :
     (mapPseudoPullbackCone.pseudofunctor f g H).mapId S =
-      mapPseudoPullbackCone.mapId H S := sorry
+      mapPseudoPullbackCone.mapId H S := by
+  rfl
 
 /-- The composition comparison of readable pseudopullback-cone transport is
 `mapPseudoPullbackCone.mapComp`. -/
@@ -191,11 +220,13 @@ theorem mapPseudoPullbackCone.pseudofunctor.mapComp (H : Pseudofunctor B D)
     {R S T : Bicategory.PseudoPullbackCone f g}
     (u : R ⟶ S) (v : S ⟶ T) :
     (mapPseudoPullbackCone.pseudofunctor f g H).mapComp u v =
-      mapPseudoPullbackCone.mapComp H u v := sorry
+      mapPseudoPullbackCone.mapComp H u v := by
+  rfl
 
 -- Data audit: the object, `1`-morphism, and `2`-morphism actions and both comparison
--- isomorphisms are the explicit constructions imported above. The `sorryAx` dependency is
--- confined to law, naturality, compatibility, coherence, and computation propositions.
+-- isomorphisms are the explicit constructions imported above. The laws proved here reduce to
+-- the ambient pseudofunctor laws by apex-cell extensionality; inherited proof dependencies
+-- remain in the imported compatibility and coherence propositions.
 
 end Pseudofunctor
 

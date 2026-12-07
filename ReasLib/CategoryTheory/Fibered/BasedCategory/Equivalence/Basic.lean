@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.BasedCategory.Basic
@@ -65,7 +59,8 @@ variable {F : X ⥤ᵇ Y}
 quasi-inverse together with based unit and counit isomorphisms. This mirrors
 `Functor.IsEquivalence.mk'`. -/
 protected theorem mk' (G : Y ⥤ᵇ X) (eta : 𝟭 X ≅ F ⋙ G) (eps : G ⋙ F ≅ 𝟭 Y) :
-    F.IsEquivalence := sorry
+    F.IsEquivalence :=
+  ⟨⟨⟨G, eta, eps⟩⟩⟩
 /- Proof strategy: package `G`, `eta`, and `eps` as `QuasiInverse F`, introduce its
 `Nonempty` witness, and then use the sole field of `BasedFunctor.IsEquivalence`. -/
 
@@ -106,22 +101,23 @@ noncomputable def counitIso (F : X ⥤ᵇ Y) [F.IsEquivalence] :
 /-- The inverse projection of the chosen quasi-inverse data is the named chosen inverse. -/
 @[simp]
 theorem asQuasiInverse.inverse (F : X ⥤ᵇ Y) [F.IsEquivalence] :
-    F.asQuasiInverse.inverse = F.inv := sorry
+    F.asQuasiInverse.inverse = F.inv := rfl
 
 /-- The unit projection of the chosen quasi-inverse data is the named chosen unit. -/
 @[simp]
 theorem asQuasiInverse.unitIso (F : X ⥤ᵇ Y) [F.IsEquivalence] :
-    F.asQuasiInverse.unitIso = F.unitIso := sorry
+    F.asQuasiInverse.unitIso = F.unitIso := rfl
 
 /-- The counit projection of the chosen quasi-inverse data is the named chosen counit. -/
 @[simp]
 theorem asQuasiInverse.counitIso (F : X ⥤ᵇ Y) [F.IsEquivalence] :
-    F.asQuasiInverse.counitIso = F.counitIso := sorry
+    F.asQuasiInverse.counitIso = F.counitIso := rfl
 
 /-- A based functor is an equivalence over the base exactly when explicit based quasi-inverse
 data merely exist. -/
 theorem isEquivalence_iff_nonempty_quasiInverse (F : X ⥤ᵇ Y) :
-    F.IsEquivalence ↔ Nonempty (QuasiInverse F) := sorry
+    F.IsEquivalence ↔ Nonempty (QuasiInverse F) :=
+  ⟨fun h ↦ h.nonempty, fun h ↦ ⟨h⟩⟩
 
 namespace QuasiInverse
 
@@ -138,21 +134,22 @@ def symm (e : QuasiInverse F) : QuasiInverse e.inverse where
 inverse. -/
 @[simp]
 theorem symm.inverse (e : QuasiInverse F) :
-    e.symm.inverse = F := sorry
+    e.symm.inverse = F := rfl
 
 /-- Reversing explicit based quasi-inverse data uses the inverse counit as its unit. -/
 @[simp]
 theorem symm.unitIso (e : QuasiInverse F) :
-    e.symm.unitIso = e.counitIso.symm := sorry
+    e.symm.unitIso = e.counitIso.symm := rfl
 
 /-- Reversing explicit based quasi-inverse data uses the inverse unit as its counit. -/
 @[simp]
 theorem symm.counitIso (e : QuasiInverse F) :
-    e.symm.counitIso = e.unitIso.symm := sorry
+    e.symm.counitIso = e.unitIso.symm := rfl
 
 /-- Explicit quasi-inverse data exhibit the forward based functor as an equivalence over the
 base. -/
-theorem isEquivalence (e : QuasiInverse F) : F.IsEquivalence := sorry
+theorem isEquivalence (e : QuasiInverse F) : F.IsEquivalence :=
+  ⟨⟨e⟩⟩
 /- Proof strategy: use `e` as the explicit witness of `Nonempty (QuasiInverse F)` in the
 `IsEquivalence` constructor. -/
 
@@ -219,19 +216,19 @@ def trans (e : QuasiInverse F) (f : QuasiInverse G) :
 the two inverses. -/
 @[simp]
 theorem trans.inverse (e : QuasiInverse F) (f : QuasiInverse G) :
-    (e.trans f).inverse = f.inverse ⋙ e.inverse := sorry
+    (e.trans f).inverse = f.inverse ⋙ e.inverse := rfl
 
 /-- The unit in a composite of explicit based quasi-inverse data is the canonical composite
 unit. -/
 @[simp]
 theorem trans.unitIso (e : QuasiInverse F) (f : QuasiInverse G) :
-    (e.trans f).unitIso = transUnitIso e f := sorry
+    (e.trans f).unitIso = transUnitIso e f := rfl
 
 /-- The counit in a composite of explicit based quasi-inverse data is the canonical composite
 counit. -/
 @[simp]
 theorem trans.counitIso (e : QuasiInverse F) (f : QuasiInverse G) :
-    (e.trans f).counitIso = transCounitIso e f := sorry
+    (e.trans f).counitIso = transCounitIso e f := rfl
 
 end QuasiInverse
 
@@ -242,7 +239,10 @@ variable {Z : BasedCategory.{vS, uS} C} {F : X ⥤ᵇ Y} {G : Y ⥤ᵇ Z}
 /-- Equivalences over the base are closed under composition, including across heterogeneous
 total-category universes. -/
 theorem comp (hF : F.IsEquivalence) (hG : G.IsEquivalence) :
-    (F ⋙ G).IsEquivalence := sorry
+    (F ⋙ G).IsEquivalence := by
+  obtain ⟨e⟩ := hF.nonempty
+  obtain ⟨f⟩ := hG.nonempty
+  exact (e.trans f).isEquivalence
 /- Proof strategy: choose the two encapsulated quasi-inverses, compose their explicit data with
 `QuasiInverse.trans`, and package the result through `IsEquivalence.mk'` (or directly
 through the class constructor). -/
@@ -251,31 +251,52 @@ end IsEquivalence
 
 /-- The identity based functor is an equivalence over the base. -/
 instance isEquivalence_refl (X : BasedCategory.{vX, uX} C) :
-    (𝟭 X : X ⥤ᵇ X).IsEquivalence := sorry
+    (𝟭 X : X ⥤ᵇ X).IsEquivalence :=
+  IsEquivalence.mk' (𝟭 X) (eqToIso (BasedFunctor.id_comp (𝟭 X))).symm
+    (eqToIso (BasedFunctor.id_comp (𝟭 X)))
 
 /-- A composite of equivalences over the base is an equivalence over the base. -/
 instance isEquivalence_trans
     {Z : BasedCategory.{vS, uS} C} (F : X ⥤ᵇ Y) (G : Y ⥤ᵇ Z)
     [F.IsEquivalence] [G.IsEquivalence] :
-    (F ⋙ G).IsEquivalence := sorry
+    (F ⋙ G).IsEquivalence :=
+  IsEquivalence.comp inferInstance inferInstance
 
 /-- The chosen inverse of an equivalence over the base is again an equivalence over the base. -/
 instance isEquivalence_inv (F : X ⥤ᵇ Y) [F.IsEquivalence] :
-    F.inv.IsEquivalence := sorry
+    F.inv.IsEquivalence :=
+  F.asQuasiInverse.symm.isEquivalence
 /- Proof strategy: reverse `F.asQuasiInverse` with `QuasiInverse.symm` and package the resulting
 data with `QuasiInverse.isEquivalence`. -/
 
 /-- Equivalence over the base is invariant under isomorphism of based functors. -/
 theorem isEquivalence_of_iso
     {F G : X ⥤ᵇ Y} (e : F ≅ G) [F.IsEquivalence] :
-    G.IsEquivalence := sorry
+    G.IsEquivalence := by
+  obtain ⟨q⟩ := (inferInstance : F.IsEquivalence).nonempty
+  let unit : F ⋙ q.inverse ≅ G ⋙ q.inverse :=
+    BasedNatIso.mkNatIso
+      (Functor.isoWhiskerRight (BasedNatIso.toNatIso e) q.inverse.toFunctor)
+      (BasedCategory.whiskerRight e.hom q.inverse).isHomLift'
+  let counit : q.inverse ⋙ G ≅ q.inverse ⋙ F :=
+    BasedNatIso.mkNatIso
+      (Functor.isoWhiskerLeft q.inverse.toFunctor (BasedNatIso.toNatIso e.symm))
+      (BasedCategory.whiskerLeft q.inverse e.inv).isHomLift'
+  exact IsEquivalence.mk' q.inverse (q.unitIso ≪≫ unit) (counit ≪≫ q.counitIso)
 /- Proof strategy: keep `F.inv` and whisker the unit and counit selected for `F` by `e` and
 `e.symm`, then apply `IsEquivalence.mk'`. -/
 
 /-- Isomorphic based functors are simultaneously equivalences over the base. -/
 theorem isEquivalence_iff_of_iso
     {F G : X ⥤ᵇ Y} (e : F ≅ G) :
-    F.IsEquivalence ↔ G.IsEquivalence := sorry
+    F.IsEquivalence ↔ G.IsEquivalence := by
+  constructor
+  · intro h
+    letI := h
+    exact isEquivalence_of_iso e
+  · intro h
+    letI := h
+    exact isEquivalence_of_iso e.symm
 /- Proof strategy: apply `isEquivalence_of_iso` to `e` and `e.symm`. -/
 
 end BasedFunctor

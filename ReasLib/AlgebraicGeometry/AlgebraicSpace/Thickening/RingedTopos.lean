@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Thickening.StructureSheaf
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Thickening
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Thickening
 
 /-!
 # Ringed-topos comparison for thickenings of algebraic spaces
@@ -68,6 +63,13 @@ theorem closedRingedToposHom_structureMap :
 ringed topoi, identifying `(Sh(X'_spaces,étale), 𝒪_{X'})` with
 `(Sh(X_spaces,étale), 𝒪_{X'})`. -/
 instance closedRingedToposHom_isEquivalence_of_isThickening [IsThickening i] :
-    (closedRingedToposHom i).IsEquivalence := sorry
+    (closedRingedToposHom i).IsEquivalence where
+  inverseImage_isEquivalence := by
+    change (spacesEtaleTypeInverseImage i).IsEquivalence
+    letI := spacesEtalePullback.sheafPushforward_isEquivalence i (Type u)
+    exact (spacesEtaleTypeAdjunction i).isEquivalence_left_of_isEquivalence_right
+  structureMap_isIso := by
+    change IsIso (𝟙 (closedStructureSheaf i))
+    infer_instance
 
 end AlgebraicGeometry.AlgebraicSpace.Thickening

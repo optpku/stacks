@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Curve.StableOfGenus
@@ -22,10 +16,18 @@ open scoped AlgebraicGeometry
 
 universe u
 
-/- Lemma 109.22.5: a proper scheme of dimension at most one over a field is a
-stable curve if and only if it is a stable family of some genus `g ≥ 2`,
-equivalently at-worst-nodal of genus `g` with no rational tails or bridges,
-equivalently with ample canonical dualizing module. -/
+/- Lemma 109.22.5: the stable stack decomposes into clopen genus pieces
+indexed by `g ≥ 2`, characterized by stability and the rank of `R¹ f_* 𝒪`.
+The field-valued points have the two standard geometric characterizations. -/
+open AlgebraicGeometry.AlgebraicSpace.Spaces.Curves
+
+@[stacks 0E78] #check stableOfGenus_eq_inf_ofGenus
+@[stacks 0E78] #check stableOfGenus_iff_isStableFamily
+@[stacks 0E78] #check exists_stableOfGenus_clopen_decomposition
+@[stacks 0E78] #check classifying_factorsThrough_stableOfGenus_iff
+@[stacks 0E78] #check classifying_factorsThrough_stableOfGenus_iff_scheme
+@[stacks 0E78] #check classifying_factorsThrough_stableOfGenus_iff_scheme_dualizing
+
 @[stacks 0E78] #check (AlgebraicGeometry.exists_isStableFamilyOfGenus_iff :
   ∀ {k : Type u} [Field k] (X : SchemeOverField k) [IsProper X.hom]
     (hdim : topologicalKrullDim X.left ≤ 1),

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Category.Profinite.Basic
@@ -194,7 +188,7 @@ theorem t2Space_iff_constructibleTopology_eq (X : Type u) [TopologicalSpace X]
     have hU := isClosed_constructible_of_isOpen_isCompact hUo hUc
     rwa [h] at hU
 
-/-- Lemma 5.23.8: the standard profinite, separation, specialization, and
+/-- The standard profinite, separation, specialization, and
 constructible-topology criteria for a spectral space are equivalent. -/
 @[stacks 0905]
 theorem profinite_criteria (X : Type u) [TopologicalSpace X] [SpectralSpace X] :

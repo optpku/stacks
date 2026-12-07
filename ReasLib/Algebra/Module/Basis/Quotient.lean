@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
@@ -29,7 +23,6 @@ variable {M : Type v} [AddCommGroup M] [Module R M]
 variable {ι : Type w}
 
 /-- The basis induced on `M ⧸ (I • ⊤)` by a basis of `M` over `R`. -/
-@[stacks 00DV "basis reduction modulo an ideal"]
 noncomputable def quotientByIdeal (b : Module.Basis ι R M) (I : Ideal R) :
     Module.Basis ι (R ⧸ I) (M ⧸ (I • (⊤ : Submodule R M))) :=
   (b.baseChange (R ⧸ I)).map (Ideal.Quotient.tensorModuleEquiv I M)

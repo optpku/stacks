@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.ZeroScheme
@@ -116,16 +110,17 @@ theorem zeroSectionOver_isClosedImmersion :
 theorem zeroSectionOver_isProper :
     IsProper (zeroSectionOver X ℒ P).left := sorry
 
-/-- The inverse line bundle pulled back to the total space. -/
+/-- The dual line bundle pulled back to the total space. Its module is the canonical local
+internal Hom, so constructing it does not select an inverse from tensor-invertibility. -/
 noncomputable def inverseLine : (totalOver X ℒ P).left.Modules :=
   (Modules.pullback (projection X ℒ P).left).obj
-    (Modules.tensorPowerInt ℒ (-1))
+    (Modules.internalHom ℒ (SheafOfModules.unit X.left.ringCatSheaf))
 
-/-- `inverseLine` is the pullback of the negative first tensor power of `ℒ`. -/
+/-- `inverseLine` is the pullback of the canonical dual of `ℒ`. -/
 theorem inverseLine_def :
     inverseLine X ℒ P =
       (Modules.pullback (projection X ℒ P).left).obj
-        (Modules.tensorPowerInt ℒ (-1)) := sorry
+        (Modules.internalHom ℒ (SheafOfModules.unit X.left.ringCatSheaf)) := rfl
 
 /-- The pulled-back inverse line bundle is invertible. -/
 theorem inverseLine_invertible : Modules.Invertible (inverseLine X ℒ P) := sorry
@@ -133,16 +128,16 @@ theorem inverseLine_invertible : Modules.Invertible (inverseLine X ℒ P) := sor
 /-- The zero scheme of a section of `inverseLine`, regarded over `S`. -/
 noncomputable def zeroSchemeOver (σ : (inverseLine X ℒ P).sections) : Over S :=
   Over.mk
-    (@Scheme.zeroSchemeι (totalOver X ℒ P).left _ (inverseLine X ℒ P)
-      (Modules.Invertible.tensorRight_isEquivalence (inverseLine_invertible X ℒ P)) σ ≫
+    (@Scheme.zeroSchemeι (totalOver X ℒ P).left (inverseLine X ℒ P)
+      (inverseLine_invertible X ℒ P) σ ≫
         (totalOver X ℒ P).hom)
 
 /-- The structure morphism of `zeroSchemeOver` is its closed immersion followed by the
 structure morphism of the total space. -/
 theorem zeroSchemeOver_hom (σ : (inverseLine X ℒ P).sections) :
     (zeroSchemeOver X ℒ P σ).hom =
-      @Scheme.zeroSchemeι (totalOver X ℒ P).left _ (inverseLine X ℒ P)
-          (Modules.Invertible.tensorRight_isEquivalence (inverseLine_invertible X ℒ P)) σ ≫
+      @Scheme.zeroSchemeι (totalOver X ℒ P).left (inverseLine X ℒ P)
+          (inverseLine_invertible X ℒ P) σ ≫
         (totalOver X ℒ P).hom := sorry
 
 /-- A zero scheme in a locally finite-type total space is locally of finite type over `S`. -/
@@ -157,9 +152,8 @@ theorem existsRegularZeroScheme :
       RingedSpace.IsRegularSection (inverseLine X ℒ P) σ ∧
         ∃ e : X ≅ zeroSchemeOver X ℒ P σ,
           e.hom.left ≫
-              @Scheme.zeroSchemeι (totalOver X ℒ P).left _ (inverseLine X ℒ P)
-                (Modules.Invertible.tensorRight_isEquivalence
-                  (inverseLine_invertible X ℒ P)) σ =
+              @Scheme.zeroSchemeι (totalOver X ℒ P).left (inverseLine X ℒ P)
+                (inverseLine_invertible X ℒ P) σ =
             zeroSection X ℒ P := sorry
 
 end AlgebraicGeometry.Scheme.AssociatedVectorBundle

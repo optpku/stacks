@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -22,7 +16,7 @@ installing temporary instances merely to assemble these propositions.
 @stack 07QT
 -/
 
-universe u v
+universe u v w
 
 variable (R : Type u) [CommRing R]
 
@@ -33,7 +27,7 @@ class IsQuasiExcellentRing : Prop extends IsGRing R, IsJ2Ring.{u, v} R
 /-- A ring is excellent when it is quasi-excellent and universally catenary. -/
 @[stacks 07QT "(2), excellent rings"]
 class IsExcellentRing : Prop extends IsQuasiExcellentRing.{u, v} R,
-    UniversallyCatenaryRing.{u, v} R
+    UniversallyCatenaryRing R
 
 namespace IsQuasiExcellentRing
 
@@ -41,21 +35,29 @@ namespace IsQuasiExcellentRing
 @[stacks 07QT "quasi-excellence component constructor"]
 theorem ofComponents {R : Type u} [CommRing R]
     (hG : IsGRing R) (hJ2 : IsJ2Ring.{u, v} R) :
-    IsQuasiExcellentRing.{u, v} R := sorry
+    IsQuasiExcellentRing.{u, v} R := by
+  exact { hG, hJ2 with }
+
+/-- Changing the auxiliary `J-2` test universe preserves quasi-excellence. -/
+theorem of_universe {R : Type u} [CommRing R] [IsQuasiExcellentRing.{u, v} R] :
+    IsQuasiExcellentRing.{u, w} R := by
+  exact ofComponents (inferInstance : IsGRing R) (IsJ2Ring.of_universe (R := R))
 
 end IsQuasiExcellentRing
 
 /-- Quasi-excellence is exactly the conjunction of the `G`-ring and `J-2` conditions. -/
 @[stacks 07QT "quasi-excellence component criterion"]
 theorem isQuasiExcellentRing_iff {R : Type u} [CommRing R] :
-    IsQuasiExcellentRing.{u, v} R ↔ IsGRing R ∧ IsJ2Ring.{u, v} R := sorry
+    IsQuasiExcellentRing.{u, v} R ↔ IsGRing R ∧ IsJ2Ring.{u, v} R := by
+  exact ⟨fun h => ⟨h.toIsGRing, h.toIsJ2Ring⟩,
+    fun h => IsQuasiExcellentRing.ofComponents h.1 h.2⟩
 
 namespace IsExcellentRing
 
 /-- Assemble excellence from quasi-excellence and universal catenarity. -/
 @[stacks 07QT "excellence component constructor"]
 theorem ofComponents {R : Type u} [CommRing R]
-    (hQE : IsQuasiExcellentRing.{u, v} R) (hUC : UniversallyCatenaryRing.{u, v} R) :
+    (hQE : IsQuasiExcellentRing.{u, v} R) (hUC : UniversallyCatenaryRing R) :
     IsExcellentRing.{u, v} R := sorry
 
 end IsExcellentRing
@@ -64,4 +66,4 @@ end IsExcellentRing
 @[stacks 07QT "excellence component criterion"]
 theorem isExcellentRing_iff {R : Type u} [CommRing R] :
     IsExcellentRing.{u, v} R ↔
-      IsQuasiExcellentRing.{u, v} R ∧ UniversallyCatenaryRing.{u, v} R := sorry
+      IsQuasiExcellentRing.{u, v} R ∧ UniversallyCatenaryRing R := sorry

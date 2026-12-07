@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.BaseChange
@@ -48,7 +42,7 @@ theorem affineCommPresheaf_obj (X : GroupoidsOver S) (x : Affine X) :
     (affineCommPresheaf X).obj (op x) =
       CommRingCat.of
         (ULift.{u + 1, u} ((Scheme.Γ.obj (op (X.p.obj x.obj).left)))) :=
-  sorry
+  Scheme.Over.commStructurePresheaf_obj _ _
 
 /-- The chaotic commutative structure sheaf on `𝒳_affine`. -/
 def affineCommStructureSheaf (X : GroupoidsOver S) :
@@ -58,13 +52,13 @@ def affineCommStructureSheaf (X : GroupoidsOver S) :
 /-- The underlying presheaf of `affineCommStructureSheaf X` is `affineCommPresheaf X`. -/
 theorem affineCommStructureSheaf_obj (X : GroupoidsOver S) :
     (affineCommStructureSheaf X).obj = affineCommPresheaf X :=
-  sorry
+  rfl
 
 /-- `affineCommStructureSheaf X` is the chaotic sheaf packaging of `affineCommPresheaf X`. -/
 theorem affineCommStructureSheaf_eq (X : GroupoidsOver S) :
     affineCommStructureSheaf X =
       ⟨affineCommPresheaf X, Presheaf.isSheaf_bot _⟩ :=
-  sorry
+  rfl
 
 /-- Presheaves of `𝒪`-modules on `𝒳_affine`. -/
 abbrev AffineModule (X : GroupoidsOver S) :=
@@ -79,7 +73,7 @@ abbrev eval {X : GroupoidsOver S} (F : AffineModule X) (x : Affine X) :=
 /-- Evaluation of an affine module is the module presheaf at the opposite object. -/
 theorem eval_eq {X : GroupoidsOver S} (F : AffineModule X) (x : Affine X) :
     F.eval x = F.obj (op x) :=
-  sorry
+  rfl
 
 /-- The canonical comparison `F(x') ⊗[𝒪(x')] 𝒪(x) ⟶ F(x)` attached to
 `f : x ⟶ x'` in `𝒳_affine`. -/
@@ -97,25 +91,26 @@ theorem baseChangeMap_def {X : GroupoidsOver S} (F : AffineModule X)
     F.baseChangeMap f =
       PresheafOfModules.BaseChange.map.{u + 1, u, u + 1, 0}
         (affineCommPresheaf X) F f.op :=
-  sorry
+  rfl
 
 /-- Weak sheafification exists on every slice of the chaotic affine topology. -/
 instance hasWeakSheafify_affineTopology_over (X : GroupoidsOver S) (x : Affine X) :
     HasWeakSheafify ((affineTopology X).over x) AddCommGrpCat.{u + 1} :=
-  sorry
+  HasSheafify.isRightAdjoint
 
 /-- Local bijectivity characterizes sheafification on chaotic affine slices. -/
 instance wEqualsLocallyBijective_affineTopology_over (X : GroupoidsOver S)
     (x : Affine X) :
     ((affineTopology X).over x).WEqualsLocallyBijective AddCommGrpCat.{u + 1} :=
-  sorry
+  inferInstance
 
 /-- Ring-to-abelian-group sheaf composition exists on chaotic affine slices. -/
 instance hasSheafCompose_affineTopology_over_ring_addCommGrp
     (X : GroupoidsOver S) (x : Affine X) :
     ((affineTopology X).over x).HasSheafCompose
       (forget₂ RingCat.{u + 1} AddCommGrpCat.{u + 1}) :=
-  sorry
+  GrothendieckTopology.HasSheafCompose.over
+    (affineTopology X) (forget₂ RingCat.{u + 1} AddCommGrpCat.{u + 1}) x
 
 /-- The chaotic module sheaf associated to a module presheaf on `𝒳_affine`. -/
 def asChaoticSheaf {X : GroupoidsOver S} (F : AffineModule X) :
@@ -126,7 +121,7 @@ def asChaoticSheaf {X : GroupoidsOver S} (F : AffineModule X) :
 /-- The underlying module presheaf of `asChaoticSheaf F` is `F`. -/
 theorem asChaoticSheaf_val {X : GroupoidsOver S} (F : AffineModule X) :
     (asChaoticSheaf F).val = F :=
-  sorry
+  rfl
 
 /-- An affine module is cartesian when every scalar-extension comparison is an
 isomorphism. -/
@@ -138,7 +133,17 @@ def IsCartesian {X : GroupoidsOver S} (F : AffineModule X) : Prop :=
 theorem isCartesian_iff {X : GroupoidsOver S} (F : AffineModule X) :
     F.IsCartesian ↔
       ∀ ⦃x x' : Affine X⦄ (f : x ⟶ x'), IsIso (F.baseChangeMap f) :=
-  sorry
+  by
+    change PresheafOfModules.BaseChange.compatible.{u + 1, u, u + 1, 0}
+        (affineCommPresheaf X) F ↔ _
+    rw [PresheafOfModules.BaseChange.compatible_iff.{u + 1, u, u + 1, 0}]
+    constructor
+    · intro h x x' f
+      exact h (X := Opposite.op x') (Y := Opposite.op x) f.op
+    · intro h Y Z f
+      have hi := h (x := Z.unop) (x' := Y.unop) f.unop
+      rw [baseChangeMap_def] at hi
+      exact hi
 
 /-- Quasi-coherence of an affine module on the chaotic ringed site
 `(𝒳_affine, 𝒪)`, defined by local presentations. -/
@@ -148,7 +153,7 @@ def IsQuasicoherent {X : GroupoidsOver S} (F : AffineModule X) : Prop :=
 /-- Chaotic quasi-coherence is quasi-coherence of the associated chaotic module sheaf. -/
 theorem isQuasicoherent_iff {X : GroupoidsOver S} (F : AffineModule X) :
     F.IsQuasicoherent ↔ (asChaoticSheaf F).IsQuasicoherent :=
-  sorry
+  Iff.rfl
 
 end AffineModule
 
@@ -156,7 +161,30 @@ end AffineModule
 associated affine `τ`-topology. -/
 theorem affineCommPresheaf_isSheaf (X : GroupoidsOver S) (τ : StandardTopology) :
     Presheaf.IsSheaf (X.associatedAffineTopology τ) (affineCommPresheaf X) :=
-  sorry
+  by
+    apply (Presheaf.isSheaf_iff_isSheaf_forget
+      (X.associatedAffineTopology τ) _
+      (CategoryTheory.forget CommRingCat.{u + 1})).mpr
+    change Presheaf.IsSheaf (X.associatedAffineTopology τ)
+      ((affineCommPresheaf X ⋙
+        CategoryTheory.forget₂ CommRingCat.{u + 1} RingCat.{u + 1}) ⋙
+          CategoryTheory.forget RingCat.{u + 1})
+    apply (Presheaf.isSheaf_iff_isSheaf_forget
+      (X.associatedAffineTopology τ) _
+      (CategoryTheory.forget RingCat.{u + 1})).mp
+    let e₀ :
+        CommRingCat.universeLift.{u, u + 1} ⋙
+            CategoryTheory.forget₂ CommRingCat.{u + 1} RingCat.{u + 1} ≅
+          CategoryTheory.forget₂ CommRingCat.{u} RingCat.{u} ⋙
+            Scheme.Site.ringUniverseLift.{u, u + 1} :=
+      { hom := { app := fun R ↦ 𝟙 _, naturality := by intros; ext x; rfl }
+        inv := { app := fun R ↦ 𝟙 _, naturality := by intros; ext x; rfl }
+        hom_inv_id := by ext R x; rfl
+        inv_hom_id := by ext R x; rfl }
+    let e := Functor.isoWhiskerLeft
+      ((affineInclusion X ⋙ X.p).op ⋙ (Over.forget S).op ⋙ Scheme.Γ) e₀
+    exact (Presheaf.isSheaf_of_iso_iff e).mpr
+      (associatedAffineStructureSheaf_isSheaf X τ)
 
 /-- The commutative structure sheaf `𝒪` on the associated affine `τ`-site. -/
 def affineCommSheaf (X : GroupoidsOver S) (τ : StandardTopology) :
@@ -166,7 +194,7 @@ def affineCommSheaf (X : GroupoidsOver S) (τ : StandardTopology) :
 /-- The underlying presheaf of `affineCommSheaf X τ` is `affineCommPresheaf X`. -/
 theorem affineCommSheaf_obj (X : GroupoidsOver S) (τ : StandardTopology) :
     (affineCommSheaf X τ).obj = affineCommPresheaf X :=
-  sorry
+  rfl
 
 /-- Commutative-ring-to-ring sheaf composition exists on every associated affine
 `τ`-topology. -/
@@ -174,28 +202,29 @@ instance hasSheafCompose_associatedAffineCommRing (X : GroupoidsOver S)
     (τ : StandardTopology) :
     (X.associatedAffineTopology τ).HasSheafCompose
       (forget₂ CommRingCat.{u + 1} RingCat.{u + 1}) :=
-  sorry
+  inferInstance
 
 /-- Weak sheafification exists on every slice of an associated affine `τ`-topology. -/
 instance hasWeakSheafify_associatedAffineTopology_over (X : GroupoidsOver S)
     (τ : StandardTopology) (x : Affine X) :
     HasWeakSheafify ((X.associatedAffineTopology τ).over x)
       AddCommGrpCat.{u + 1} :=
-  sorry
+  HasSheafify.isRightAdjoint
 
 /-- Local bijectivity characterizes sheafification on associated affine slices. -/
 instance wEqualsLocallyBijective_associatedAffineTopology_over
     (X : GroupoidsOver S) (τ : StandardTopology) (x : Affine X) :
     ((X.associatedAffineTopology τ).over x).WEqualsLocallyBijective
       AddCommGrpCat.{u + 1} :=
-  sorry
+  inferInstance
 
 /-- Ring-to-abelian-group sheaf composition exists on associated affine slices. -/
 instance hasSheafCompose_associatedAffineTopology_over_ring_addCommGrp
     (X : GroupoidsOver S) (τ : StandardTopology) (x : Affine X) :
     ((X.associatedAffineTopology τ).over x).HasSheafCompose
       (forget₂ RingCat.{u + 1} AddCommGrpCat.{u + 1}) :=
-  sorry
+  GrothendieckTopology.HasSheafCompose.over
+    (X.associatedAffineTopology τ) (forget₂ RingCat.{u + 1} AddCommGrpCat.{u + 1}) x
 
 namespace AffineModule
 
@@ -217,7 +246,7 @@ theorem isQuasicoherentFor_iff {X : GroupoidsOver S} (F : AffineModule X)
         (⟨F, hF⟩ : SheafOfModules.{u + 1}
           (CategoryTheory.Sheaf.ringSheafOfComm.{u + 1, u + 1, u}
             (affineCommSheaf X τ))).IsQuasicoherent :=
-  sorry
+  Iff.rfl
 
 end AffineModule
 
@@ -227,15 +256,15 @@ def universeLiftForget₂Iso :
         forget₂ CommRingCat.{u + 1} RingCat.{u + 1} ≅
       forget₂ CommRingCat.{u} RingCat.{u} ⋙
         Scheme.Site.ringUniverseLift.{u, u + 1} where
-  hom := { app := fun R ↦ 𝟙 _, naturality := sorry }
-  inv := { app := fun R ↦ 𝟙 _, naturality := sorry }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom := { app := fun R ↦ 𝟙 _, naturality := by intros; ext x; rfl }
+  inv := { app := fun R ↦ 𝟙 _, naturality := by intros; ext x; rfl }
+  hom_inv_id := by ext R x; rfl
+  inv_hom_id := by ext R x; rfl
 
 /-- The forward map of `universeLiftForget₂Iso` is the identity on each object. -/
 theorem universeLiftForget₂Iso_app (R : CommRingCat.{u}) :
     universeLiftForget₂Iso.hom.app R = 𝟙 _ :=
-  sorry
+  rfl
 
 /-- The underlying ring presheaf of `affineCommSheaf` is the restriction of the
 lifted structure sheaf along the affine inclusion. -/
@@ -253,7 +282,7 @@ theorem affineRingPresheafIso_eq (X : GroupoidsOver S) (τ : StandardTopology) :
       Functor.isoWhiskerLeft
         ((affineInclusion X ⋙ X.p).op ⋙ (Over.forget S).op ⋙ Scheme.Γ)
         universeLiftForget₂Iso :=
-  sorry
+  rfl
 
 /-- Identification of the commutative and ring presentations of `𝒪` on the
 associated affine `τ`-site. -/
@@ -262,58 +291,67 @@ def affineRingSheafIso (X : GroupoidsOver S) (τ : StandardTopology) :
       associatedAffineStructureSheaf X τ where
   hom := Sheaf.homEquiv.symm (affineRingPresheafIso X τ).hom
   inv := Sheaf.homEquiv.symm (affineRingPresheafIso X τ).inv
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    apply Sheaf.hom_ext
+    change (affineRingPresheafIso X τ).hom ≫
+      (affineRingPresheafIso X τ).inv = 𝟙 _
+    exact (affineRingPresheafIso X τ).hom_inv_id
+  inv_hom_id := by
+    apply Sheaf.hom_ext
+    change (affineRingPresheafIso X τ).inv ≫
+      (affineRingPresheafIso X τ).hom = 𝟙 _
+    exact (affineRingPresheafIso X τ).inv_hom_id
 
 /-- The underlying presheaf morphism of `affineRingSheafIso` is
 `affineRingPresheafIso`. -/
 theorem affineRingSheafIso_hom (X : GroupoidsOver S) (τ : StandardTopology) :
     (affineRingSheafIso X τ).hom.hom = (affineRingPresheafIso X τ).hom :=
-  sorry
+  rfl
 
 /-- Type-valued sheafification exists on every associated affine `τ`-topology. -/
 instance hasSheafify_associatedAffineTopology (X : GroupoidsOver S)
     (τ : StandardTopology) :
     HasSheafify (X.associatedAffineTopology τ) (Type (u + 1)) :=
-  sorry
+  inferInstance
 
 /-- Pointwise right Kan extension along the opposite affine inclusion exists. -/
 instance hasPointwiseRightKanExtension_affineInclusion (X : GroupoidsOver S)
     (P : (Affine X)ᵒᵖ ⥤ Type (u + 1)) :
     (affineInclusion X).op.HasPointwiseRightKanExtension P :=
-  sorry
+  inferInstance
 
 /-- Ring-valued sheaf composition exists on every associated affine `τ`-topology. -/
 instance hasSheafCompose_associatedAffineTopology_forgetRing
     (X : GroupoidsOver S) (τ : StandardTopology) :
     (X.associatedAffineTopology τ).HasSheafCompose (forget RingCat.{u + 1}) :=
-  sorry
+  inferInstance
 
 /-- Ring-valued sheaf composition exists on every associated `τ`-topology of `X`. -/
 instance hasSheafCompose_associatedTopology_forgetRing
     (X : GroupoidsOver S) (τ : StandardTopology) :
     (X.associatedTopology τ).HasSheafCompose (forget RingCat.{u + 1}) :=
-  sorry
+  inferInstance
 
 /-- Weak sheafification exists on every slice of an associated `τ`-topology. -/
 instance hasWeakSheafify_associatedTopology_over (X : GroupoidsOver S)
     (τ : StandardTopology) (x : X.total) :
     HasWeakSheafify ((X.associatedTopology τ).over x) AddCommGrpCat.{u + 1} :=
-  sorry
+  HasSheafify.isRightAdjoint
 
 /-- Local bijectivity characterizes sheafification on associated `τ`-slices. -/
 instance wEqualsLocallyBijective_associatedTopology_over
     (X : GroupoidsOver S) (τ : StandardTopology) (x : X.total) :
     ((X.associatedTopology τ).over x).WEqualsLocallyBijective
       AddCommGrpCat.{u + 1} :=
-  sorry
+  inferInstance
 
 /-- Ring-to-abelian-group sheaf composition exists on associated `τ`-slices. -/
 instance hasSheafCompose_associatedTopology_over_ring_addCommGrp
     (X : GroupoidsOver S) (τ : StandardTopology) (x : X.total) :
     ((X.associatedTopology τ).over x).HasSheafCompose
       (forget₂ RingCat.{u + 1} AddCommGrpCat.{u + 1}) :=
-  sorry
+  GrothendieckTopology.HasSheafCompose.over
+    (X.associatedTopology τ) (forget₂ RingCat.{u + 1} AddCommGrpCat.{u + 1}) x
 
 namespace AffineModule
 
@@ -331,7 +369,7 @@ theorem toAssociatedModule_val {X : GroupoidsOver S} (F : AffineModule X)
     {τ : StandardTopology}
     (hF : Presheaf.IsSheaf (X.associatedAffineTopology τ) F.presheaf) :
     (toAssociatedModule F hF).val.presheaf = F.presheaf :=
-  sorry
+  rfl
 
 /-- An affine module corresponds to a quasi-coherent module on `𝒳` when it is
 an fppf sheaf whose pushforward along the affine ringed-topos comparison is
@@ -350,7 +388,7 @@ theorem correspondsToQuasicoherent_iff {X : GroupoidsOver S}
       ∃ hF : Presheaf.IsSheaf (X.associatedAffineTopology .fppf) F.presheaf,
         ((associatedAffineComparison X .fppf).modulePushforward.obj
           (toAssociatedModule F hF)).IsQuasicoherent :=
-  sorry
+  Iff.rfl
 
 end AffineModule
 

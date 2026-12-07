@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -124,3 +118,39 @@ surjective, flat, and locally of finite presentation is an algebraic space. -/
     IsAlgebraicSpace F)
 
 end AlgebraicGeometry.AlgebraicSpace
+
+
+/- The source-site specialization of (2). The chosen presentation's actual
+slice inclusion and its size bound are explicit in the checked declaration;
+all local-bijectivity assumptions are on that chosen slice. -/
+@[stacks 04S6] #check
+  @AlgebraicGeometry.AlgebraicSpace.IsAlgebraicSpace.of_groupoidScheme_chosenFppf
+
+/- The chosen sheaf is compared with restriction of the specified shared
+model by the Kan/sheafification unit. This does not assert equivalence of
+arbitrary sheaf categories for the two sites. -/
+#check @AlgebraicGeometry.ChosenBigFppfSite.toFullUnit_isLocallyBijective
+#check @AlgebraicGeometry.GroupoidScheme.quotientMk_chosenQuotientHom
+#check @AlgebraicGeometry.ChosenBigFppfSite.groupoidSchemeQuotientSpace
+
+
+/- The bounded source-site specialization of (1), with the object and
+relation presentations in the original chosen site. The ambient model is
+specified by Kan extension and sheafification; its comparison maps commute
+with the quotient projection and the chosen atlas. -/
+@[stacks 04S6] #check
+  @AlgebraicGeometry.ChosenBigFppfSite.isAlgebraicSpace_groupoidQuotient_extension
+#check @AlgebraicGeometry.GroupoidAlgebraicSpace.GroupoidOnSlice.inverseImageQuotientHom
+#check @AlgebraicGeometry.GroupoidAlgebraicSpace.GroupoidOnSlice.atlas_inverseImageQuotientHom
+#check @AlgebraicGeometry.ChosenBigFppfSite.boundedGroupoidQuotientHom_atlas
+#check @AlgebraicGeometry.ChosenBigFppfSite.groupoidAlgebraicSpaceQuotientSpace_recovery
+
+/- Recovery is an actual isomorphism whose forward map is the specified
+Kan/sheafification unit; its inverse commutes with the source quotient and
+atlas maps. Only the unit on the chosen site is inverted. -/
+#check @AlgebraicGeometry.ChosenBigFppfSite.toFullUnit_isIso
+#check @AlgebraicGeometry.ChosenBigFppfSite.toFullRecoveryIso_hom
+#check @AlgebraicGeometry.ChosenBigFppfSite.toFullRecoveryIso_atlas
+#check @AlgebraicGeometry.GroupoidScheme.chosenQuotientHom_recovery
+#check @AlgebraicGeometry.ChosenBigFppfSite.groupoidSchemeQuotientSpace_recoveryIso
+#check @AlgebraicGeometry.ChosenBigFppfSite.groupoidAlgebraicSpaceQuotientSpace_recoveryIso

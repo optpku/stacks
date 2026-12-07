@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Ample.Associated
@@ -53,9 +47,9 @@ theorem pullback_associatedTwisted_mul_comm
           GradedSections.twistedDegreeZeroIso L G.obj m)
     (F : X.Modules) (hF : F.IsQuasicoherent) (n : ℤ)
     (hLn : (L ^⊗ n).IsQuasicoherent)
-    (hFLn : (F ⊗ L ^⊗ n).IsQuasicoherent)
-    (C : GradedSections.AssociatedTwistedMultiplication L F) :
-    pullbackTensorMap f (C.hom n) ≫
+    (hFLn : (F ⊗ L ^⊗ n).IsQuasicoherent) :
+    (pullbackTensorMap f
+        ((GradedSections.AssociatedTwistedMultiplication.canonical L F).hom n)) ≫
         e.hom.app ⟨F ⊗ L ^⊗ n, hFLn⟩ =
       e.hom.app ⟨F, hF⟩ ⊗ₘ e.hom.app ⟨L ^⊗ n, hLn⟩ := sorry
 

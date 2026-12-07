@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.Proper
@@ -22,6 +16,8 @@ universe u
   (AlgebraicGeometry.ClosedSubset.IsProperOver.preimage :
     ∀ {X' X S' S : AlgebraicGeometry.Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ S'}
       {f : X ⟶ S} {g : S' ⟶ S} (sq : IsPullback g' f' f g)
-      [AlgebraicGeometry.LocallyOfFiniteType f] (Z : TopologicalSpace.Closeds X)
+      [hf : AlgebraicGeometry.LocallyOfFiniteType f] (Z : TopologicalSpace.Closeds X)
       [AlgebraicGeometry.ClosedSubset.IsProperOver f Z],
-      AlgebraicGeometry.ClosedSubset.IsProperOver f' (Z.preimage g'.continuous))
+      @AlgebraicGeometry.ClosedSubset.IsProperOver _ _ f'
+        (MorphismProperty.of_isPullback (P := @AlgebraicGeometry.LocallyOfFiniteType)
+          sq hf) (Z.preimage g'.continuous))

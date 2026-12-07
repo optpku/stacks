@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.NaiveCotangent.Presentation.Map
@@ -27,12 +21,17 @@ open PresheafOfModules.DifferentialsConstruction
 
 noncomputable section
 
-universe u
+universe c v w
 
 namespace SheafOfModules.RingedSite.NaiveCotangent.Presentation
 
-variable {C : Type u} [Category.{u} C] {J : GrothendieckTopology C}
-variable {A P B A' P' B' : Sheaf J CommRingCat.{u}}
+variable {C : Type c} [Category.{v} C] {J : GrothendieckTopology C}
+variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{w})]
+variable [HasSheafify J AddCommGrpCat.{w}]
+variable [HasWeakSheafify J AddCommGrpCat.{w}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [HasWeakSheafify J CommRingCat.{w}]
+variable {A P B A' P' B' : Sheaf J CommRingCat.{w}}
 variable {phi : A ⟶ P} {alpha : P ⟶ B}
 variable {phi' : A' ⟶ P'} {alpha' : P' ⟶ B'}
 
@@ -95,26 +94,29 @@ noncomputable abbrev secondMap :
   Hom.map (secondHom p)
 
 /-- The two middle maps agree after precomposition with the source base map. -/
-theorem base_eq : phi ≫ p.first = phi ≫ p.second := sorry
+theorem base_eq : phi ≫ p.first = phi ≫ p.second := p.firstBaseSq.w.symm.trans p.secondBaseSq.w
 
 /-- The two middle maps agree after postcomposition with the target presentation map. -/
-theorem target_eq : p.first ≫ alpha' = p.second ≫ alpha' := sorry
+theorem target_eq : p.first ≫ alpha' = p.second ≫ alpha' := p.firstTargetSq.w.trans p.secondTargetSq.w.symm
 
 /-- The sectionwise maps between presenting rings agree on the image of the source base ring. -/
 theorem base_app (U : Cᵒᵖ) :
     phi.hom.app U ≫ p.first.hom.app U =
-      phi.hom.app U ≫ p.second.hom.app U := sorry
+      phi.hom.app U ≫ p.second.hom.app U := congrArg (fun k ↦ k.hom.app U) (base_eq p)
 
 /-- The sectionwise maps between presenting rings agree after the target presentation map. -/
 theorem target_app (U : Cᵒᵖ) :
     p.first.hom.app U ≫ alpha'.hom.app U =
-      p.second.hom.app U ≫ alpha'.hom.app U := sorry
+      p.second.hom.app U ≫ alpha'.hom.app U := congrArg (fun k ↦ k.hom.app U) (target_eq p)
 
 /-- Sectionwise, the difference of the two middle maps lies in the kernel of the target
 presentation map. -/
 theorem difference_mem (U : Cᵒᵖ) (x : P.obj.obj U) :
     p.first.hom.app U x - p.second.hom.app U x ∈
-      RingHom.ker (alpha'.hom.app U).hom := sorry
+      RingHom.ker (alpha'.hom.app U).hom := by
+  change alpha'.hom.app U (p.first.hom.app U x - p.second.hom.app U x) = 0
+  rw [map_sub, sub_eq_zero]
+  exact CategoryTheory.congr_fun (target_app p U) x
 
 /-- The sectionwise difference derivation into the target conormal module before sheafification. -/
 noncomputable def rawDerivationApp (U : Cᵒᵖ) :
@@ -132,7 +134,7 @@ theorem rawDerivationApp_d (U : Cᵒᵖ) (x : P.obj.obj U) :
       Ideal.Cotangent.differenceClass
         (RingHom.ker (alpha'.hom.app U).hom)
         (p.first.hom.app U).hom (p.second.hom.app U).hom
-        (p.difference_mem U) x := sorry
+        (p.difference_mem U) x := rfl
 
 /-- The target presheaf of the raw difference derivation. -/
 abbrev rawTarget (p : Hom.Parallel phi alpha phi' alpha') :
@@ -140,12 +142,23 @@ abbrev rawTarget (p : Hom.Parallel phi alpha phi' alpha') :
   (PresheafOfModules.restrictScalars (ringSheafMap p.first).hom).obj
     (conormalPresheaf (O₂ := P') (O₃ := B') alpha')
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The sectionwise difference derivations commute with restriction maps in the site. -/
 theorem rawDerivationApp_naturality {U V : Cᵒᵖ} (i : U ⟶ V)
     (x : ((sheafToPresheaf J CommRingCat).obj P).obj U) :
     (p.rawDerivationApp V).d
         (ConcreteCategory.hom (((sheafToPresheaf J CommRingCat).obj P).map i) x) =
-      ConcreteCategory.hom ((rawTarget p).map i) ((p.rawDerivationApp U).d x) := sorry
+      ConcreteCategory.hom ((rawTarget p).map i) ((p.rawDerivationApp U).d x) := by
+  change (conormalIdeal alpha' V).toCotangent _ =
+    (conormalIdeal alpha' V).toCotangent _
+  apply congrArg (conormalIdeal alpha' V).toCotangent
+  apply Subtype.ext
+  change p.first.hom.app V (P.obj.map i x) - p.second.hom.app V (P.obj.map i x) =
+    P'.obj.map i (p.first.hom.app U x - p.second.hom.app U x)
+  rw [map_sub]
+  exact congrArg₂ (· - ·)
+    (CategoryTheory.congr_fun (p.first.hom.naturality i) x)
+    (CategoryTheory.congr_fun (p.second.hom.naturality i) x)
 
 /-- The raw difference derivation assembled over the entire site. -/
 @[stacks 0E1Y "presentation difference derivation"]
@@ -158,11 +171,12 @@ noncomputable def rawDerivation : (rawTarget p).Derivation' phi.hom :=
 derivation. -/
 @[simp]
 theorem rawDerivation_app (U : Cᵒᵖ) :
-    (rawDerivation p).app U = p.rawDerivationApp U := sorry
+    (rawDerivation p).app U = p.rawDerivationApp U := rfl
 
-variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-variable [HasWeakSheafify J AddCommGrpCat.{u}]
-variable [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{w})]
+variable [HasWeakSheafify J AddCommGrpCat.{w}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [HasWeakSheafify J CommRingCat.{w}]
 
 /-- The target conormal sheaf, restricted first to the source presented ring and then to the
 source presenting ring. -/
@@ -190,7 +204,8 @@ noncomputable def differentialsMap :
 /-- The map from relative differentials represents the sheaf-valued difference derivation. -/
 @[simp]
 theorem differentialsMap_fac :
-    (derivation' phi.hom).postcomp (differentialsMap p) = derivation p := sorry
+    (derivation' phi.hom).postcomp (differentialsMap p) = derivation p :=
+  (isUniversal' phi.hom).fac (derivation p)
 
 /-- The sectionwise map on relative differentials underlying `differentialsMap`. -/
 noncomputable abbrev differentialsMapApp (U : Cᵒᵖ) :
@@ -222,7 +237,8 @@ theorem differenceMap_adj :
         ((restrictionAlong p.target).obj (conormalSource alpha'))
         ((extendRestrictAdj p.target).homEquiv
           (conormalTensorTerm phi alpha) (conormalSource alpha') p.differenceMap) =
-      p.mapOverSource := sorry
+      p.mapOverSource := by
+  simp only [differenceMap, Equiv.apply_symm_apply]
 
 /-- The degree-lowering component family used to express the difference of the two induced
 cochain maps as a null-homotopic map. -/
@@ -238,7 +254,7 @@ noncomputable def homotopyComponent (i j : ℤ)
 @[simp]
 theorem homotopyComponent_zero_negOne
     (h : (ComplexShape.up ℤ).Rel (-1) 0) :
-    p.homotopyComponent 0 (-1) h = p.differenceMap := sorry
+    p.homotopyComponent 0 (-1) h = p.differenceMap := rfl
 
 /-- The difference of the maps induced by a parallel pair is the null-homotopic map determined
 by the presentation difference derivation. -/

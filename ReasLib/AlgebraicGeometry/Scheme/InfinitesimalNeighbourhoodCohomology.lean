@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Order.WithBotTop
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Ample.ZeroScheme
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Cohomology.GlobalSections
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Restriction
 public import ReasLib.AlgebraicGeometry.Scheme.OverField
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.Local
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.InfinitesimalNeighbourhood
@@ -64,7 +59,9 @@ theorem ideal_mono
     {k : Type u} [Field k] {P : SchemeOverField k}
     (L : P.left.Modules) [L.Invertible] (s : L.sections) (n : ℕ) :
     InfinitesimalNeighbourhood.ideal (Scheme.zeroIdealSheaf L s).subschemeι (n + 1) ≤
-      InfinitesimalNeighbourhood.ideal (Scheme.zeroIdealSheaf L s).subschemeι n := sorry
+      InfinitesimalNeighbourhood.ideal (Scheme.zeroIdealSheaf L s).subschemeι n := by
+  intro U
+  exact Ideal.pow_le_pow_right (Nat.le_succ (n + 1))
 
 /-- The canonical scheme morphism from the `n`th positive neighborhood into the next one. -/
 def schemeTransition
@@ -74,13 +71,16 @@ def schemeTransition
       InfinitesimalNeighbourhood.scheme (Scheme.zeroIdealSheaf L s).subschemeι (n + 1) :=
   Scheme.IdealSheafData.inclusion (ideal_mono L s n)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical neighborhood transition lies over the ambient scheme. -/
 theorem schemeTransition_toAmbient
     {k : Type u} [Field k] (P : SchemeOverField k)
     (L : P.left.Modules) [L.Invertible] (s : L.sections) (n : ℕ) :
     schemeTransition P L s n ≫
         InfinitesimalNeighbourhood.toAmbient (Scheme.zeroIdealSheaf L s).subschemeι (n + 1) =
-      InfinitesimalNeighbourhood.toAmbient (Scheme.zeroIdealSheaf L s).subschemeι n := sorry
+      InfinitesimalNeighbourhood.toAmbient (Scheme.zeroIdealSheaf L s).subschemeι n := by
+  unfold schemeTransition InfinitesimalNeighbourhood.toAmbient
+  rw [← Category.assoc, Scheme.IdealSheafData.inclusion_subschemeι]
 
 /-- The pullback comparison identifying the pullback from the next neighborhood with the
 pullback from the current neighborhood. -/
@@ -239,22 +239,61 @@ theorem system_obj_isomorphic
     {k : Type u} [Field k] (P : SchemeOverField k)
     (L : P.left.Modules) [L.Invertible] (s : L.sections)
     (F : P.left.Modules) (i n : ℕ) :
-    IsIsomorphic (stage P L s F i n) ((system P L s F i).obj (op n)) := sorry
+    IsIsomorphic (stage P L s F i n) ((system P L s F i).obj (op n)) := by
+  exact stage_isomorphic P L s F i n
 
 /-- The positive neighborhood system has its prescribed cohomology stage at every index. -/
 theorem system_obj
     {k : Type u} [Field k] (P : SchemeOverField k)
     (L : P.left.Modules) [L.Invertible] (s : L.sections)
     (F : P.left.Modules) (i n : ℕ) :
-    (system P L s F i).obj (op n) = ambientStage P L s F i n := sorry
+    (system P L s F i).obj (op n) = ambientStage P L s F i n := by
+  rfl
 
 /-- The successor map of the positive neighborhood system is the canonical transition. -/
 theorem system_stepMap
     {k : Type u} [Field k] (P : SchemeOverField k)
     (L : P.left.Modules) [L.Invertible] (s : L.sections)
     (F : P.left.Modules) (i n : ℕ) :
-    (system P L s F i).stepMap n = transition P L s F i n := sorry
+    (system P L s F i).stepMap n = transition P L s F i n := by
+  exact Functor.ofOpSequence_map_homOfLE_succ _ n
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The composite pullback unit is compatible with transport of the ambient morphism. -/
+private theorem pullbackPushforwardUnit_comp_congr
+    {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (h : X ⟶ Z)
+    (e : f ≫ g = h) (M : Z.Modules) :
+    (Scheme.Modules.pullbackPushforwardAdjunction g).unit.app M ≫
+      (Scheme.Modules.pushforward g).map
+        ((Scheme.Modules.pullbackPushforwardAdjunction f).unit.app
+            ((Scheme.Modules.pullback g).obj M) ≫
+          (Scheme.Modules.pushforward f).map
+            ((Scheme.Modules.pullbackComp f g).hom.app M ≫
+              (Scheme.Modules.pullbackCongr e).hom.app M)) ≫
+      (Scheme.Modules.pushforwardComp f g).hom.app ((Scheme.Modules.pullback h).obj M) ≫
+      (Scheme.Modules.pushforwardCongr e).hom.app ((Scheme.Modules.pullback h).obj M) =
+        (Scheme.Modules.pullbackPushforwardAdjunction h).unit.app M := by
+  subst h
+  have hc : (Scheme.Modules.pushforwardCongr (rfl : f ≫ g = f ≫ g)).hom.app
+      ((Scheme.Modules.pullback (f ≫ g)).obj M) = 𝟙 _ := by
+    ext U x
+    simp
+  simp only [Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app,
+    hc, Category.comp_id]
+  rw [(Scheme.Modules.pushforward g).map_comp]
+  have hn := (Scheme.Modules.pushforwardComp f g).hom.naturality
+    ((Scheme.Modules.pullbackComp f g).hom.app M)
+  change (Scheme.Modules.pushforward g).map
+      ((Scheme.Modules.pushforward f).map ((Scheme.Modules.pullbackComp f g).hom.app M)) ≫
+      (Scheme.Modules.pushforwardComp f g).hom.app ((Scheme.Modules.pullback (f ≫ g)).obj M) =
+    (Scheme.Modules.pushforwardComp f g).hom.app
+        ((Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj M)) ≫
+      (Scheme.Modules.pushforward (f ≫ g)).map ((Scheme.Modules.pullbackComp f g).hom.app M) at hn
+  simp only [Category.assoc]
+  rw [hn]
+  exact Scheme.Modules.pullbackComp_unit_app f g M
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The ambient restrictions satisfy the successor naturality equation for the positive system. -/
 theorem restriction_naturality
     {k : Type u} [Field k] (P : SchemeOverField k)
@@ -265,7 +304,26 @@ theorem restriction_naturality
       restriction P L s F i n =
     restriction P L s F i (n + 1) ≫
       (system P L s F i).map
-        (homOfLE (Nat.le_add_right n 1)).op := sorry
+        (homOfLE (Nat.le_add_right n 1)).op := by
+  simp only [Functor.const_obj_map]
+  change 𝟙 _ ≫ restriction P L s F i n = _
+  simp only [Category.id_comp]
+  change restriction P L s F i n =
+    restriction P L s F i (n + 1) ≫ (system P L s F i).stepMap n
+  rw [system_stepMap]
+  dsimp only [restriction, transition]
+  rw [← Functor.map_comp]
+  apply congrArg ((Scheme.Hom.cohomologyFunctor P.hom i).map)
+  simpa only [ambientTransitionMap, pushedSchemeTransitionFMap, schemeTransitionFMap,
+    pushforwardPullbackIso, pullbackIso, pushforwardCompIso, pushforwardCongrIso,
+    Functor.mapIso_hom, Iso.trans_hom, Iso.app_hom, Functor.id_obj]
+    using (pullbackPushforwardUnit_comp_congr
+    (schemeTransition P L s n)
+    (InfinitesimalNeighbourhood.toAmbient
+      (Scheme.zeroIdealSheaf L s).subschemeι (n + 1))
+    (InfinitesimalNeighbourhood.toAmbient
+      (Scheme.zeroIdealSheaf L s).subschemeι n)
+    (schemeTransition_toAmbient P L s n) F).symm
 
 /-- The canonical cone from ambient cohomology to the positive neighborhood system. -/
 noncomputable def cone
@@ -294,7 +352,8 @@ theorem comparison_π
     (L : P.left.Modules) [L.Invertible] (s : L.sections)
     (F : P.left.Modules) (i n : ℕ) :
     comparison P L s F i ≫ limit.π (system P L s F i) (op n) =
-      restriction P L s F i n := sorry
+      restriction P L s F i n := by
+  exact limit.lift_π (cone P L s F i) (op n)
 
 /-- For a proper scheme over a field and an ample invertible module with a section, the
 comparison from coherent-module cohomology to the inverse limit over the positive infinitesimal

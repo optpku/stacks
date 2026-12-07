@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
@@ -21,9 +15,22 @@ namespace AlgebraicGeometry
 
 namespace Scheme
 
+/-- Singleton isomorphisms are étale coverings. -/
+instance etalePrecoverageHasIsos : etalePrecoverage.{u}.HasIsos := by
+  change (precoverage (@Etale : MorphismProperty Scheme.{u})).HasIsos
+  infer_instance
+
+/-- Composing indexed étale coverings gives an étale covering. -/
+instance etalePrecoverageIsStableUnderComposition :
+    etalePrecoverage.{u}.IsStableUnderComposition := by
+  change (precoverage (@Etale : MorphismProperty Scheme.{u})).IsStableUnderComposition
+  infer_instance
+
 /-- The étale precoverage is stable under base change. -/
 instance etalePrecoverageIsStableUnderBaseChange :
-    etalePrecoverage.IsStableUnderBaseChange := sorry
+    etalePrecoverage.IsStableUnderBaseChange := by
+  change (precoverage (@Etale : MorphismProperty Scheme)).IsStableUnderBaseChange
+  infer_instance
 
 end Scheme
 

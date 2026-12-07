@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommSourceTarget
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommResidualDualComplex
@@ -31,20 +25,57 @@ by the compact projective tensor model. -/
 def residualCochain := NoncommResidualDualComplex.signedCharacterCochain Rᵐᵒᵖ
   (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber η))
   (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber (arithmeticPoint X η))) (NoncommSourceTarget.residualGroup X η)
-  (geometricToArithmetic X η).hom (arithmeticToGalois X (arithmeticPoint X η)).hom
+  (NoncommSourceTarget.geometricEmbedding X η) (arithmeticToGalois X (arithmeticPoint X η)).hom
   (geometricToArithmetic_range_eq_arithmeticToGalois_ker X η)
   (arithmeticToGalois_surjective X (arithmeticPoint X η))
   (NoncommArithmeticTate.compactInput R X η hR M)
 
-/-- Explicit phase/restriction/tensor comparison before coefficient normalization. -/
-def residualIso : residualCochain R X η hR M ≅ NoncommSourceTarget.residualCochain R X η hR M :=
-  NoncommResidualDualComplex.tensorIso Rᵐᵒᵖ
+/-- The residual coinvariant model retains its completed residual scalars. -/
+abbrev coinvariantCochain := NoncommDerivedTensor.coinvariantCochain Rᵐᵒᵖ
     (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber η))
     (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber (arithmeticPoint X η))) (NoncommSourceTarget.residualGroup X η)
-    (geometricToArithmetic X η).hom (arithmeticToGalois X (arithmeticPoint X η)).hom
+    (NoncommSourceTarget.geometricEmbedding X η) (arithmeticToGalois X (arithmeticPoint X η)).hom
     (geometricToArithmetic_range_eq_arithmeticToGalois_ker X η)
     (arithmeticToGalois_surjective X (arithmeticPoint X η))
     (NoncommArithmeticTate.compactInput R X η hR M)
+
+/-- Signs and character restriction, before the finite tensor comparison.
+This bridge is defined independently of `tensorIso`. -/
+def coinvariantIso : residualCochain R X η hR M ≅ coinvariantCochain R X η hR M :=
+  (ActualCurveHomSign.iso
+    (NoncommResidualDualComplex.completedCharacterCochain Rᵐᵒᵖ
+    (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber η))
+    (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber (arithmeticPoint X η))) (NoncommSourceTarget.residualGroup X η)
+    (NoncommSourceTarget.geometricEmbedding X η) (arithmeticToGalois X (arithmeticPoint X η)).hom
+    (geometricToArithmetic_range_eq_arithmeticToGalois_ker X η)
+    (arithmeticToGalois_surjective X (arithmeticPoint X η))
+    (NoncommArithmeticTate.compactInput R X η hR M))).symm ≪≫
+  (NoncommResidualDualComplex.cochainIso Rᵐᵒᵖ
+    (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber η))
+    (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber (arithmeticPoint X η))) (NoncommSourceTarget.residualGroup X η)
+    (NoncommSourceTarget.geometricEmbedding X η) (arithmeticToGalois X (arithmeticPoint X η)).hom
+    (geometricToArithmetic_range_eq_arithmeticToGalois_ker X η)
+    (arithmeticToGalois_surjective X (arithmeticPoint X η))
+    (NoncommArithmeticTate.compactInput R X η hR M)).symm
+
+/-- Explicit finite balanced-tensor comparison with completed residual scalars. -/
+def tensorCochainIso : coinvariantCochain R X η hR M ≅
+    NoncommSourceTarget.residualCochain R X η hR M :=
+  NoncommDerivedTensor.cochainIso Rᵐᵒᵖ
+    (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber η))
+    (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber (arithmeticPoint X η))) (NoncommSourceTarget.residualGroup X η)
+    (NoncommSourceTarget.geometricEmbedding X η) (arithmeticToGalois X (arithmeticPoint X η)).hom
+    (geometricToArithmetic_range_eq_arithmeticToGalois_ker X η)
+    (arithmeticToGalois_surjective X (arithmeticPoint X η))
+    (NoncommArithmeticTate.compactInput R X η hR M)
+
+/-- Explicit phase/restriction/tensor comparison before coefficient normalization. -/
+def residualIso : residualCochain R X η hR M ≅ NoncommSourceTarget.residualCochain R X η hR M :=
+  coinvariantIso R X η hR M ≪≫ tensorCochainIso R X η hR M
+
+/-- Equality in the category of completed residual modules, including its action. -/
+theorem residualIso_factorization : residualIso R X η hR M =
+    coinvariantIso R X η hR M ≪≫ tensorCochainIso R X η hR M := rfl
 
 def normalizedCochain :=
   ((NoncommCompletedTransport.doubleOppositeModules R
@@ -69,5 +100,25 @@ derived completed-tensor target. No geometric comparison is assumed here. -/
 def derivedIso : DerivedCategory.Q.obj (galoisCochain R X η hR M) ≅
     NoncommSourceTarget.derivedTarget R X η hR M :=
   DerivedCategory.Q.mapIso (cochainIso R X η hR M)
+
+section OriginalAction
+variable [HasDerivedCategory (ModuleCat.{u + 1} Rᵐᵒᵖᵐᵒᵖ)]
+
+/-- The C-node comparison forgets completed scalars, preserving the same
+arithmetic resolution and original residual quotient model. -/
+def coinvariantUnderlyingIso :=
+  NoncommDerivedTensor.completedChainUnderlyingIso Rᵐᵒᵖ
+    (NoncommSourceTarget.residualGroup X η)
+    (NoncommDerivedTensor.residualChain Rᵐᵒᵖ
+      (NoncommSourceTarget.geometricGroup X η)
+      (NoncommSourceTarget.arithmeticGroup X η)
+      (NoncommSourceTarget.residualGroup X η)
+      (NoncommSourceTarget.geometricEmbedding X η)
+      (arithmeticToGalois X (arithmeticPoint X η)).hom
+      (geometricToArithmetic_range_eq_arithmeticToGalois_ker X η)
+      (arithmeticToGalois_surjective X (arithmeticPoint X η))
+      (NoncommSourceTarget.arithmeticInput R X η hR M))
+
+end OriginalAction
 
 end NoncommSignedSourceTarget

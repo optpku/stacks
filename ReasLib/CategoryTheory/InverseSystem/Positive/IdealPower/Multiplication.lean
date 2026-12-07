@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.InverseSystem.Positive.IdealPower.Presentation
@@ -55,42 +49,6 @@ structure Multiplication
 
 section Construction
 
-/-- The mono evidence used to obtain a normal presentation comes directly from `P`, without
-selecting data from a separate existence assertion. -/
-theorem Presentation.mono_termInclusion_from_presentation
-    {I : Ideal A} {F : PNatInverseSystem C} (P : Presentation I F) (n : ℕ) :
-    Mono (termInclusion P n) := by
-  cases n with
-  | zero => exact inferInstanceAs (Mono (𝟙 (F.stage 1)))
-  | succ n => exact (P.isQuotient.1 (Nat.succPNat n)).1
-
-/-- Epimorphy is obtained from the supplied short exact rows and the functor laws. -/
-theorem Presentation.epi_degreeTransition_from_presentation
-    {I : Ideal A} {F : PNatInverseSystem C} (P : Presentation I F) (d n : ℕ) :
-    Epi (F.degreeTransition d n) := by
-  obtain ⟨hι, hse⟩ := P.isQuotient.2
-  have aux : ∀ (m : ℕ) (hnm : n ≤ m),
-      Epi (OrderDualInverseSystem.transitionMap F (Nat.succPNat_mono hnm)) := by
-    intro m hnm
-    induction m, hnm using Nat.le_induction with
-    | base =>
-        change Epi (F.map (𝟙 (OrderDual.toDual (Nat.succPNat n))))
-        rw [F.map_id]
-        infer_instance
-    | succ m hnm ih =>
-        have hcomp :
-            OrderDualInverseSystem.transitionMap F
-                (Nat.succPNat_mono (hnm.trans (Nat.le_succ m))) =
-              F.stepMap (Nat.succPNat m) ≫
-                OrderDualInverseSystem.transitionMap F (Nat.succPNat_mono hnm) :=
-          F.map_comp
-            (homOfLE (OrderDual.toDual_le_toDual.mpr
-              (PNat.lt_succ_self (Nat.succPNat m)).le))
-            (homOfLE (OrderDual.toDual_le_toDual.mpr (Nat.succPNat_mono hnm)))
-        rw [hcomp]
-        exact epi_comp' (hse (Nat.succPNat m)).epi_g ih
-  exact aux (d + n) (Nat.le_add_left n d)
-
 /-- Scalar multiplication by `a ∈ I ^ d` kills every relation in the quotient transition
 `F (d + n + 1) ⟶ F (n + 1)`. -/
 theorem Presentation.relation_comp_smul
@@ -109,7 +67,7 @@ noncomputable def Presentation.multiplicationStageMap
     {I : Ideal A} {F : PNatInverseSystem C} (P : Presentation I F)
     (d n : ℕ) (a : Ideal.AssociatedGraded.stage I A d) :
     F.stage (Nat.succPNat n) ⟶ F.stage (Nat.succPNat (d + n)) := by
-  letI := P.epi_degreeTransition_from_presentation d n
+  letI := P.epi_degreeTransition d n
   letI := normalEpiOfEpi (F.degreeTransition d n)
   exact (NormalEpi.desc' (F.degreeTransition d n) ((a : A) • 𝟙 _)
     (P.relation_comp_smul d n a _ (NormalEpi.w (f := F.degreeTransition d n)))).1
@@ -121,7 +79,7 @@ theorem Presentation.transition_comp_multiplicationStageMap
     {I : Ideal A} {F : PNatInverseSystem C} (P : Presentation I F)
     (d n : ℕ) (a : Ideal.AssociatedGraded.stage I A d) :
     F.degreeTransition d n ≫ P.multiplicationStageMap d n a = (a : A) • 𝟙 _ := by
-  letI := P.epi_degreeTransition_from_presentation d n
+  letI := P.epi_degreeTransition d n
   letI := normalEpiOfEpi (F.degreeTransition d n)
   exact (NormalEpi.desc' (F.degreeTransition d n) ((a : A) • 𝟙 _)
     (P.relation_comp_smul d n a _ (NormalEpi.w (f := F.degreeTransition d n)))).2
@@ -133,7 +91,7 @@ theorem Presentation.multiplicationStageMap_unique
     (f : F.stage (Nat.succPNat n) ⟶ F.stage (Nat.succPNat (d + n)))
     (hf : F.degreeTransition d n ≫ f = (a : A) • 𝟙 _) :
     f = P.multiplicationStageMap d n a := by
-  letI := P.epi_degreeTransition_from_presentation d n
+  letI := P.epi_degreeTransition d n
   exact (cancel_epi (F.degreeTransition d n)).1
     (hf.trans (P.transition_comp_multiplicationStageMap d n a).symm)
 
@@ -154,7 +112,7 @@ noncomputable def Presentation.multiplicationTermMap
     {I : Ideal A} {F : PNatInverseSystem C} (P : Presentation I F)
     (d n : ℕ) (a : Ideal.AssociatedGraded.stage I A d) :
     terms P n ⟶ terms P (d + n) := by
-  letI := P.mono_termInclusion_from_presentation (d + n)
+  letI := P.mono_termInclusion (d + n)
   letI := normalMonoOfMono (termInclusion P (d + n))
   exact (NormalMono.lift' (termInclusion P (d + n))
     (termInclusion P n ≫ P.multiplicationStageMap d n a)
@@ -168,7 +126,7 @@ theorem Presentation.multiplicationTermMap_comp_termInclusion
     (d n : ℕ) (a : Ideal.AssociatedGraded.stage I A d) :
     P.multiplicationTermMap d n a ≫ termInclusion P (d + n) =
       termInclusion P n ≫ P.multiplicationStageMap d n a := by
-  letI := P.mono_termInclusion_from_presentation (d + n)
+  letI := P.mono_termInclusion (d + n)
   letI := normalMonoOfMono (termInclusion P (d + n))
   exact (NormalMono.lift' (termInclusion P (d + n))
     (termInclusion P n ≫ P.multiplicationStageMap d n a)

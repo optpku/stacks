@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.IrreducibleComponent.Multiplicity
@@ -24,12 +18,10 @@ the scheme-level multiplicity of any irreducible component `T'` of a scheme
 @[stacks 0DR8] #check (AlgebraicGeometry.AlgebraicStack.irreducibleComponentMultiplicity_eq :
   ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
     [AlgebraicGeometry.AlgebraicStack.IsLocallyNoetherian X]
-    {τ : TopologicalSpace (Points X)} (hτ : IsPointsTopology X τ)
-    {T : @irreducibleComponents (Points X) τ} (c : ComponentChart T),
-    irreducibleComponentMultiplicity X τ T = c.multiplicity)
+    {T : irreducibleComponents (Points X)} (c : ComponentChart T),
+    irreducibleComponentMultiplicity X T = c.multiplicity)
 
 #check (AlgebraicGeometry.AlgebraicStack.irreducibleComponentMultiplicity :
   ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X]
-    [AlgebraicGeometry.AlgebraicStack.IsLocallyNoetherian X]
-    (τ : TopologicalSpace (Points X)),
-    @irreducibleComponents (Points X) τ → ℕ)
+    [AlgebraicGeometry.AlgebraicStack.IsLocallyNoetherian X],
+    @irreducibleComponents (Points X) (instTopologicalSpacePoints X) → ℕ)

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
@@ -14,6 +8,7 @@ public import ReasLib.CategoryTheory.Sites.Hypercovering.PresheafTarget.Terminal
 public import ReasLib.AlgebraicGeometry.RingedSite.FiberwiseSerre.Simplicial
 public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Simplicial.ModuleDescent
 public import ReasLib.CategoryTheory.ObjectProperty.FullSubcategory.Restriction.Adjunction
+public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Simplicial.DerivedModuleDescent
 
 /-!
 # Unbounded hypercovering equivalence on cohomology-in subcategories
@@ -138,11 +133,63 @@ def cohomologyInDerivedAdjunction : pullbackFunctor A K ⊣ pushforwardFunctor A
     (ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial))
     (mapsPullbackDerived A K) (mapsPushforwardDerived A K)
 
+/-- The restricted unit is the actual ToposHom derived unit after inclusion. -/
+theorem cohomologyInDerivedAdjunction_unit_app
+    (E : (DerivedCategory.cohomologyIn A.global).FullSubcategory) :
+    (DerivedCategory.cohomologyIn A.global).ι.map
+        ((cohomologyInDerivedAdjunction A K).unit.app E) =
+      (ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).unit.app E.obj := by
+  have h := (ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).map_restrictFullyFaithful_unit_app
+    (DerivedCategory.cohomologyIn A.global).fullyFaithfulι
+    (DerivedCategory.cohomologyIn (A.total K.simplicial)).fullyFaithfulι
+    (FullSubcategory.restrict.compιIso (toAmbient K.simplicial).modulePullbackDerived
+      (mapsPullbackDerived A K)).symm
+    (FullSubcategory.restrict.compιIso (toAmbient K.simplicial).modulePushforwardDerived
+      (mapsPushforwardDerived A K)).symm E
+  simp only [Iso.symm_hom, FullSubcategory.restrict.compιIso_inv_app] at h
+  refine h.trans ?_
+  change (ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).unit.app E.obj ≫
+      (toAmbient K.simplicial).modulePushforwardDerived.map
+        (𝟙 ((toAmbient K.simplicial).modulePullbackDerived.obj E.obj)) ≫ 𝟙 _ = _
+  rw [(toAmbient K.simplicial).modulePushforwardDerived.map_id
+    ((toAmbient K.simplicial).modulePullbackDerived.obj E.obj)]
+  simp only [Category.comp_id]
+  exact Category.comp_id _
+
+/-- The restricted counit is the actual ToposHom derived counit after inclusion. -/
+theorem cohomologyInDerivedAdjunction_counit_app
+    (G : (DerivedCategory.cohomologyIn (A.total K.simplicial)).FullSubcategory) :
+    (DerivedCategory.cohomologyIn (A.total K.simplicial)).ι.map
+        ((cohomologyInDerivedAdjunction A K).counit.app G) =
+      (ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).counit.app G.obj := by
+  have h := (ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).map_restrictFullyFaithful_counit_app
+    (DerivedCategory.cohomologyIn A.global).fullyFaithfulι
+    (DerivedCategory.cohomologyIn (A.total K.simplicial)).fullyFaithfulι
+    (FullSubcategory.restrict.compιIso (toAmbient K.simplicial).modulePullbackDerived
+      (mapsPullbackDerived A K)).symm
+    (FullSubcategory.restrict.compιIso (toAmbient K.simplicial).modulePushforwardDerived
+      (mapsPushforwardDerived A K)).symm G
+  simp only [Iso.symm_inv, FullSubcategory.restrict.compιIso_hom_app] at h
+  refine h.trans ?_
+  change 𝟙 _ ≫ (toAmbient K.simplicial).modulePullbackDerived.map
+      (𝟙 ((toAmbient K.simplicial).modulePushforwardDerived.obj G.obj)) ≫
+        (ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).counit.app G.obj = _
+  rw [(toAmbient K.simplicial).modulePullbackDerived.map_id
+    ((toAmbient K.simplicial).modulePushforwardDerived.obj G.obj)]
+  simp only [Category.id_comp]
+
 /-- The unit of the restricted derived adjunction is invertible on every object
 with global fiberwise cohomology. -/
 theorem cohomologyInUnit_app_isIso
     (E : (DerivedCategory.cohomologyIn A.global).FullSubcategory) :
-    IsIso ((cohomologyInDerivedAdjunction A K).unit.app E) := sorry
+    IsIso ((cohomologyInDerivedAdjunction A K).unit.app E) := by
+  have h : IsIso
+      ((ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).unit.app E.obj) :=
+    derivedUnit_app_isIso K E.obj
+  have : IsIso ((DerivedCategory.cohomologyIn A.global).ι.map
+      ((cohomologyInDerivedAdjunction A K).unit.app E)) :=
+    (cohomologyInDerivedAdjunction_unit_app A K E).symm ▸ h
+  exact isIso_of_reflects_iso _ (DerivedCategory.cohomologyIn A.global).ι
 
 /-- The counit of the restricted derived adjunction is invertible on every object
 with cartesian degreewise fiberwise cohomology. -/
@@ -150,9 +197,45 @@ theorem cohomologyInCounit_app_isIso
     (G : (DerivedCategory.cohomologyIn (A.total K.simplicial)).FullSubcategory) :
     IsIso ((cohomologyInDerivedAdjunction A K).counit.app G) := sorry
 
+/-- The specified restricted counit with its unique inverse. Its invertibility
+obligation is precisely `cohomologyInCounit_app_isIso`. -/
+def cohomologyInCounitIso
+    (G : (DerivedCategory.cohomologyIn (A.total K.simplicial)).FullSubcategory) :
+    (pushforwardFunctor A K ⋙ pullbackFunctor A K).obj G ≅ G :=
+  @asIso _ _ _ _ ((cohomologyInDerivedAdjunction A K).counit.app G)
+    (cohomologyInCounit_app_isIso A K G)
+
+@[simp]
+theorem cohomologyInCounitIso_hom
+    (G : (DerivedCategory.cohomologyIn (A.total K.simplicial)).FullSubcategory) :
+    (cohomologyInCounitIso A K G).hom =
+      (cohomologyInDerivedAdjunction A K).counit.app G := rfl
+
+/-- The inverse law is stated on the cohomology-in target, where the counit
+is required to be invertible. -/
+theorem cohomologyInCounitIso_hom_inv_id
+    (G : (DerivedCategory.cohomologyIn (A.total K.simplicial)).FullSubcategory) :
+    (cohomologyInDerivedAdjunction A K).counit.app G ≫
+        (cohomologyInCounitIso A K G).inv = 𝟙 _ :=
+  (cohomologyInCounitIso A K G).hom_inv_id
+
+/-- The other inverse law for the specified counit on the target subcategory. -/
+theorem cohomologyInCounitIso_inv_hom_id
+    (G : (DerivedCategory.cohomologyIn (A.total K.simplicial)).FullSubcategory) :
+    (cohomologyInCounitIso A K G).inv ≫
+        (cohomologyInDerivedAdjunction A K).counit.app G = 𝟙 _ :=
+  (cohomologyInCounitIso A K G).inv_hom_id
+
 /-- Derived augmentation pullback on a terminal hypercovering is an equivalence
 between the global and cartesian degreewise fiberwise cohomology subcategories. -/
-theorem pullbackFunctor_isEquivalence : (pullbackFunctor A K).IsEquivalence := sorry
+theorem pullbackFunctor_isEquivalence : (pullbackFunctor A K).IsEquivalence := by
+  letI : IsIso (cohomologyInDerivedAdjunction A K).unit := by
+    letI := cohomologyInUnit_app_isIso A K
+    exact NatIso.isIso_of_isIso_app _
+  letI : IsIso (cohomologyInDerivedAdjunction A K).counit := by
+    letI := cohomologyInCounit_app_isIso A K
+    exact NatIso.isIso_of_isIso_app _
+  exact (cohomologyInDerivedAdjunction A K).toEquivalence.isEquivalence_functor
 
 end RingedSite.Localization.AtSimplicialSR
 

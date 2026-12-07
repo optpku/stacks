@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Localization.AmbientSquare
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Localization
 public import ReasLib.CategoryTheory.Sites.Localization.Representable.BaseChange
 public import ReasLib.CategoryTheory.Sites.Localization.Representable.LowerShriek
+public import ReasLib.CategoryTheory.Sites.Localization.Representable.Relocalization
 public import ReasLib.CategoryTheory.Functor.LeftKanExtension.Flat
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -22,8 +17,9 @@ map of sheafified representables.  The canonical parameter and the slice-topos a
 are concrete data.  Compatibility with the forgotten structure maps is exposed separately.
 
 The representable-localization comparison is built from a canonical pullback isomorphism, so
-none of the interfaces below ask callers to supply auxiliary `IsIso` witnesses. Generic
-base-change conclusions remain `IsIsomorphic` until their natural isomorphisms are constructed.
+none of the interfaces below ask callers to supply auxiliary `IsIso` witnesses. The site/topos
+agreement is a proposition asserting a comparison with specified coherence equations; no
+comparison data is selected from its deferred proof.
 -/
 
 @[expose] public section
@@ -52,7 +48,19 @@ theorem structureObjectComparison_isIso :
     IsIso
       ((GrothendieckTopology.RepresentableLocalization.lowerShriekOverPullbackComparison
         (J := Z.siteTopology) W).app
-          (RingedSite.Hom.underlyingStructureSheaf Z)) := sorry
+          (RingedSite.Hom.underlyingStructureSheaf Z)) := by
+  letI := lowerShriekOverPullbackComparison_isIso (J := Z.siteTopology) W
+  infer_instance
+
+/-- The canonical 04J3 restriction comparison, including the change from the cocontinuous
+presentation of the ambient localization morphism to ordinary restriction. This uses only
+adjoint uniqueness and the explicit lower-shriek comparison, never `asIso` of a deferred proof. -/
+noncomputable def ambientRestrictionComparison :
+    (Localization.toAmbient Z W).toTopos.inverseImage ⋙ comparison Z.siteTopology W ⟶
+      Over.star (Z.siteTopology.sheafifiedRepresentable W) :=
+  Functor.whiskerRight (Z.siteTopology.overForgetInverseImageIso W).hom
+      (comparison Z.siteTopology W) ≫
+    lowerShriekOverPullbackComparison (J := Z.siteTopology) W
 
 end StructureObject
 
@@ -99,7 +107,9 @@ theorem ambientIso_structure :
             inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits) =
       (@RingedSite.Hom.localizedUnderlyingInverseImageMap X Y inferInstance inferInstance
           inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits _ _
-          (parameter f c)) := sorry
+          (parameter f c)) := by
+  exact @RingedSite.Hom.localizedAmbientIso_structure X Y inferInstance inferInstance
+    inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits _ _ (parameter f c)
 
 end StructureCompatibility
 
@@ -119,7 +129,9 @@ theorem parameter_naturality :
     parameter f c' ≫
         (f.sheafPullback (A := Type (max u v))).map
             (Y.siteTopology.sheafifiedRepresentableMap b) =
-      X.siteTopology.sheafifiedRepresentableMap a ≫ parameter f c := sorry
+      X.siteTopology.sheafifiedRepresentableMap a ≫ parameter f c := by
+  letI := f.base_isContinuous
+  exact baseChangeMap_naturality f.base c b a c' h
 
 section StructureCompatibility
 
@@ -127,7 +139,8 @@ variable [X.siteTopology.HasSheafCompose (forget RingCat.{max u v})]
 variable [Y.siteTopology.HasSheafCompose (forget RingCat.{max u v})]
 
 /-- The canonical base-change isomorphism
-for the representable parameter square respects the two localized underlying structure maps. -/
+for the representable parameter square respects the two localized underlying structure maps.
+`localizedInverseImage` additionally identifies these with the site-localized structure maps. -/
 @[stacks 04J9 "base-change structure compatibility"]
 theorem structureMap_commSq :
     CommSq
@@ -158,7 +171,13 @@ theorem structureMap_commSq :
           (X.siteTopology.sheafifiedRepresentableMap a)).app
             (RingedSite.Hom.underlyingStructureSheaf X)).hom)
       (𝟙 ((Over.star (X.siteTopology.sheafifiedRepresentable U')).obj
-        (RingedSite.Hom.underlyingStructureSheaf X))) := sorry
+        (RingedSite.Hom.underlyingStructureSheaf X))) := by
+  exact @RingedSite.Hom.localizedUnderlyingInverseImageMap_commSq X Y
+    inferInstance inferInstance inferInstance inferInstance f
+    f.baseSheafPullbackPreservesFiniteLimits _ _ _ _
+    (Y.siteTopology.sheafifiedRepresentableMap b)
+    (X.siteTopology.sheafifiedRepresentableMap a) (parameter f c) (parameter f c')
+    (parameter_naturality f c b a c' h)
 
 end StructureCompatibility
 
@@ -177,39 +196,83 @@ section LocalizedMorphism
 variable [X.siteTopology.HasSheafCompose (forget RingCat.{max u v})]
 variable [Y.siteTopology.HasSheafCompose (forget RingCat.{max u v})]
 
-/-- Under the two representable-localization
-comparisons, the inverse image of the site-localized morphism is the inverse image localized at
-`h_V^#`, followed by pullback along `parameter f c`. -/
-@[stacks 04J9 "localized morphism"]
-theorem localizedInverseImage :
-    IsIsomorphic
-      ((f.localizationAt V c).toTopos.inverseImage ⋙
-        comparison X.siteTopology U)
-      (comparison Y.siteTopology V ⋙
+/-- Agreement means equality of the specified 04J1/04J8 ambient cells, together with equality
+of the site-localized and slice-localized structure maps under 04J3. It is a property of a
+comparison, not extra comparison data or an assumption containing the desired conclusion. -/
+def ComparisonAgreement
+    (β : (f.localizationAt V c).toTopos.inverseImage ⋙ comparison X.siteTopology U ≅
+      comparison Y.siteTopology V ⋙
         ((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
-          X Y inferInstance inferInstance f (f.baseSheafPullbackPreservesFiniteLimits)).localization
+          X Y inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits).localization
           (Y.siteTopology.sheafifiedRepresentable V)).inverseImage ⋙
-        @Over.pullback (Sheaf X.siteTopology (Type (max u v))) _ _ _
-          (parameter f c) (by intro W h; infer_instance)) := sorry
+        Over.pullback (parameter f c)) : Prop :=
+  (∀ H : Sheaf Y.siteTopology (Type (max u v)),
+    (comparison X.siteTopology U).map
+        ((Localization.AmbientSquare.inverseImageComparison f c).app H) ≫
+      (ambientRestrictionComparison X U).app
+        ((f.toToposHom).toTopos.inverseImage.obj H) =
+    β.hom.app ((Localization.toAmbient Y V).toTopos.inverseImage.obj H) ≫
+      (((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
+        X Y inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits).localization
+          (Y.siteTopology.sheafifiedRepresentable V)).inverseImage ⋙
+        Over.pullback (parameter f c)).map
+          ((ambientRestrictionComparison Y V).app H) ≫
+      (ambientIso f c).hom.app H) ∧
+  ((comparison X.siteTopology U).map (f.localizationAt V c).underlyingMap ≫
+      (lowerShriekOverPullbackComparison (J := X.siteTopology) U).app
+        (RingedSite.Hom.underlyingStructureSheaf X) =
+    β.hom.app (RingedSite.Hom.underlyingStructureSheaf (Y.localization V)) ≫
+      (((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
+        X Y inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits).localization
+          (Y.siteTopology.sheafifiedRepresentable V)).inverseImage ⋙
+        Over.pullback (parameter f c)).map
+          ((lowerShriekOverPullbackComparison (J := Y.siteTopology) V).app
+            (RingedSite.Hom.underlyingStructureSheaf Y)) ≫
+      (@RingedSite.Hom.localizedUnderlyingInverseImageMap X Y inferInstance inferInstance
+        inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits _ _
+        (parameter f c)))
+
+/-- The site-localized inverse image agrees with the slice-localized inverse image through a
+comparison satisfying both the specified ambient-cell equation and the structure-map equation.
+In particular, the structure-map equation compares the actual map of `f.localizationAt V c`,
+not two maps constructed entirely in the slice topos. -/
+@[stacks 04J9 "localized morphism and ringed agreement"]
+theorem localizedInverseImage :
+    ∃ β : (f.localizationAt V c).toTopos.inverseImage ⋙ comparison X.siteTopology U ≅
+      comparison Y.siteTopology V ⋙
+        ((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
+          X Y inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits).localization
+          (Y.siteTopology.sheafifiedRepresentable V)).inverseImage ⋙
+        Over.pullback (parameter f c),
+      ComparisonAgreement f c β := sorry
 
 end LocalizedMorphism
 
-/-- After the representable-localization
-comparisons, the upper-right path of the slice-site square agrees with the left-lower path of
-the slice-topos square at `parameter f c`. -/
+/-- The ambient 04J1 cell, transported by 04J3, is the specified 04J8 cell. The equation in
+`ComparisonAgreement` uses the inverse-image mate of `AmbientSquare.comparison`, namely
+`AmbientSquare.inverseImageComparison`, rather than an unspecified isomorphism of paths. -/
 @[stacks 04J9 "ambient square comparison"]
 theorem ambientSquare :
-    IsIsomorphic
-      ((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
-          X Y inferInstance inferInstance f (f.baseSheafPullbackPreservesFiniteLimits)).inverseImage ⋙
-        X.siteTopology.overPullback (Type (max u v)) U ⋙
-        comparison X.siteTopology U)
-      (Y.siteTopology.overPullback (Type (max u v)) V ⋙
-        comparison Y.siteTopology V ⋙
+    ∃ β : (f.localizationAt V c).toTopos.inverseImage ⋙ comparison X.siteTopology U ≅
+      comparison Y.siteTopology V ⋙
         ((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
-          X Y inferInstance inferInstance f (f.baseSheafPullbackPreservesFiniteLimits)).localization
+          X Y inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits).localization
           (Y.siteTopology.sheafifiedRepresentable V)).inverseImage ⋙
-        Over.pullback (C := Sheaf X.siteTopology (Type (max u v))) (parameter f c)) := sorry
+        Over.pullback (parameter f c),
+      ∀ H : Sheaf Y.siteTopology (Type (max u v)),
+        (comparison X.siteTopology U).map
+            ((Localization.AmbientSquare.inverseImageComparison f c).app H) ≫
+          (ambientRestrictionComparison X U).app
+            ((f.toToposHom).toTopos.inverseImage.obj H) =
+        β.hom.app ((Localization.toAmbient Y V).toTopos.inverseImage.obj H) ≫
+          (((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
+            X Y inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits).localization
+              (Y.siteTopology.sheafifiedRepresentable V)).inverseImage ⋙
+            Over.pullback (parameter f c)).map
+              ((ambientRestrictionComparison Y V).app H) ≫
+          (ambientIso f c).hom.app H := by
+  obtain ⟨β, hβ⟩ := localizedInverseImage f c
+  exact ⟨β, hβ.1⟩
 
 end SiteComparison
 
@@ -230,22 +293,49 @@ variable [∀ P : Functor (Over U')ᵒᵖ (Type (max u v)),
 
 include h
 
-/-- For a commuting square
-`c' ≫ f.base.map b = a ≫ c`, the upper-right path of the slice-site square agrees, under
-representable localization, with the left-lower path of the slice-topos base-change square. -/
+/-- For a commuting square, coherent comparisons at `c` and `c'` identify the inverse-image
+mate of the specified 04J1 relocalization cell with the specified 04J8 base-change cell.
+The horizontal edge transports are the canonical 04J5 comparisons. Both vertical comparisons
+also satisfy the ambient and ringed agreements, so these are agreements of the same diagrams. -/
 @[stacks 04J9 "relocalization square comparison"]
 theorem relocalizationSquare :
-    IsIsomorphic
-      ((f.localizationAt V c).toTopos.inverseImage ⋙
-        X.siteTopology.overMapPullback (Type (max u v)) a ⋙
-        comparison X.siteTopology U')
-      (Y.siteTopology.overMapPullback (Type (max u v)) b ⋙
+    ∃ (β : (f.localizationAt V c).toTopos.inverseImage ⋙ comparison X.siteTopology U ≅
+        comparison Y.siteTopology V ⋙
+          ((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
+            X Y inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits).localization
+            (Y.siteTopology.sheafifiedRepresentable V)).inverseImage ⋙
+          Over.pullback (parameter f c))
+      (β' : (f.localizationAt V' c').toTopos.inverseImage ⋙ comparison X.siteTopology U' ≅
         comparison Y.siteTopology V' ⋙
-        ((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
-          X Y inferInstance inferInstance f (f.baseSheafPullbackPreservesFiniteLimits)).localization
-          (Y.siteTopology.sheafifiedRepresentable V')).inverseImage ⋙
-        @Over.pullback (Sheaf X.siteTopology (Type (max u v))) _ _ _
-          (parameter f c') (by intro W h; infer_instance)) := sorry
+          ((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
+            X Y inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits).localization
+            (Y.siteTopology.sheafifiedRepresentable V')).inverseImage ⋙
+          Over.pullback (parameter f c')),
+      ComparisonAgreement f c β ∧ ComparisonAgreement f c' β' ∧
+      ∀ H : Sheaf (Y.siteTopology.over V) (Type (max u v)),
+        (comparison X.siteTopology U').map
+            (((conjugateEquiv
+              (Localization.RelocalizationSquare.upperRight f c a).toTopos.adjunction
+              (Localization.RelocalizationSquare.leftLower f b c').toTopos.adjunction).symm
+                (Localization.RelocalizationSquare.comparison f c b a c' h).hom).app H) ≫
+          (relocalizationInverseImageOverPullback X.siteTopology a).app
+            ((f.localizationAt V c).toTopos.inverseImage.obj H) ≫
+          (Over.pullback (X.siteTopology.sheafifiedRepresentableMap a)).map
+            (β.hom.app H) =
+        β'.hom.app ((Localization.relocalization Y b).toTopos.inverseImage.obj H) ≫
+          (((@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
+            X Y inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits).localization
+              (Y.siteTopology.sheafifiedRepresentable V')).inverseImage ⋙
+            Over.pullback (parameter f c')).map
+              ((relocalizationInverseImageOverPullback Y.siteTopology b).app H) ≫
+          (LeftExactAdjunction.Localization.inverseImageBaseChangeIso
+            (@RingedSite.Hom.toMorphismOfTopoi.{u, v, u, v, max u v, max u v}
+              X Y inferInstance inferInstance f f.baseSheafPullbackPreservesFiniteLimits)
+            (Y.siteTopology.sheafifiedRepresentableMap b)
+            (X.siteTopology.sheafifiedRepresentableMap a)
+            (parameter f c) (parameter f c')
+            (parameter_naturality f c b a c' h)).hom.app
+              ((comparison Y.siteTopology V).obj H) := sorry
 
 end SiteFunctoriality
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
@@ -26,36 +20,108 @@ universe w u
 
 namespace SheafOfModules.AffineAdeq
 
-/-- The adequate module sheaf corresponding to an adequate module-valued functor under
-affine evaluation. -/
+/-- Actual sections sheafification, lifted using its proved adequacy. -/
 noncomputable def adequateRealization (τ : StandardTopology) (A : CommRingCat.{u}) :
     ModuleValuedFunctor.TensorAdeq A ⥤ SheafOfModules.AffineAdeq τ A :=
-  (SheafOfModules.affineEvaluationAdequate τ A).asEquivalence.inverse
+  ObjectProperty.lift _ (sectionsSheafificationFunctor τ A)
+    (sectionsSheafification_adequate τ A)
 
-/-- Affine evaluation of an adequately realized functor is canonically isomorphic to the
-original adequate module-valued functor. -/
+/-- Evaluation comparison obtained by inverting the specified affine unit (D1). -/
 noncomputable def evaluationRealizationIso (τ : StandardTopology) (A : CommRingCat.{u}) :
     adequateRealization τ A ⋙ SheafOfModules.affineEvaluationAdequate τ A ≅
       𝟭 (ModuleValuedFunctor.TensorAdeq A) :=
-  (SheafOfModules.affineEvaluationAdequate τ A).asEquivalence.counitIso
+  (NatIso.ofComponents (fun F ↦ ObjectProperty.isoMk _
+    (@asIso _ _ _ _ (sectionsSheafificationComparison τ A F)
+      (sectionsSheafificationComparison_isIso τ A F)))
+    (fun φ ↦ by
+      apply ObjectProperty.hom_ext
+      exact sectionsSheafificationComparison_naturality τ A φ)).symm
 
-/-- A functorial realization equipped with an affine-evaluation specification is naturally
-isomorphic to `adequateRealization`. -/
+/-- The canonical reconstruction of a sheaf from its affine evaluation. -/
+noncomputable def realizationReconstruction (τ : StandardTopology) (A : CommRingCat.{u})
+    (G : SheafOfModules.AffineAdeq τ A) :
+    (adequateRealization τ A).obj ((SheafOfModules.affineEvaluationAdequate τ A).obj G) ⟶ G :=
+  ObjectProperty.homMk (affineReconstruction τ A
+    ((SheafOfModules.affineEvaluationAdequate τ A).obj G) G.obj (𝟙 _))
+
+/-- The specified reconstruction is invertible by affine descent.
+This is a named D1 obligation, not a fullness preimage. -/
+theorem realizationReconstruction_isIso (τ : StandardTopology) (A : CommRingCat.{u})
+    (G : SheafOfModules.AffineAdeq τ A) :
+    IsIso (realizationReconstruction τ A G) := by
+  sorry
+
+/-- Reconstruction commutes with morphisms of adequate sheaves. -/
+theorem realizationReconstruction_naturality (τ : StandardTopology) (A : CommRingCat.{u})
+    {G H : SheafOfModules.AffineAdeq τ A} (f : G ⟶ H) :
+    (adequateRealization τ A).map ((SheafOfModules.affineEvaluationAdequate τ A).map f) ≫
+        realizationReconstruction τ A H = realizationReconstruction τ A G ≫ f := by
+  apply ObjectProperty.hom_ext
+  change (sectionsSheafificationFunctor τ A).map
+      ((SheafOfModules.affineEvaluationAdequate τ A).map f) ≫
+      affineReconstruction τ A _ H.obj (𝟙 _) =
+    affineReconstruction τ A _ G.obj (𝟙 _) ≫ f.hom
+  rw [← affineReconstruction_precomp, ← affineReconstruction_postcomp]
+  congr 1
+
+/-- Unit assembled from the specified reconstruction map. -/
+noncomputable def realizationUnitIso (τ : StandardTopology) (A : CommRingCat.{u}) :
+    𝟭 (SheafOfModules.AffineAdeq τ A) ≅
+      SheafOfModules.affineEvaluationAdequate τ A ⋙ adequateRealization τ A :=
+  (NatIso.ofComponents (fun G ↦ @asIso _ _ _ _ (realizationReconstruction τ A G)
+      (realizationReconstruction_isIso τ A G))
+    (fun f ↦ realizationReconstruction_naturality τ A f)).symm
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Affine evaluation and the actual sections realization form an equivalence,
+with the specified reconstruction and affine comparison as unit and counit. -/
+noncomputable def realizationEquivalence (τ : StandardTopology) (A : CommRingCat.{u}) :
+    SheafOfModules.AffineAdeq τ A ≌ ModuleValuedFunctor.TensorAdeq A where
+  functor := SheafOfModules.affineEvaluationAdequate τ A
+  inverse := adequateRealization τ A
+  unitIso := realizationUnitIso τ A
+  counitIso := evaluationRealizationIso τ A
+  functor_unitIso_comp G := by
+    have hr :
+        (SheafOfModules.affineEvaluationAdequate τ A).map
+            ((realizationUnitIso τ A).inv.app G) =
+          (evaluationRealizationIso τ A).hom.app
+            ((SheafOfModules.affineEvaluationAdequate τ A).obj G) := by
+      haveI : IsIso ((evaluationRealizationIso τ A).inv.app
+          ((SheafOfModules.affineEvaluationAdequate τ A).obj G)) := by
+        dsimp [evaluationRealizationIso]
+        infer_instance
+      haveI : Epi ((evaluationRealizationIso τ A).inv.app
+          ((SheafOfModules.affineEvaluationAdequate τ A).obj G)) :=
+        IsIso.epi_of_iso _
+      apply (cancel_epi ((evaluationRealizationIso τ A).inv.app
+        ((SheafOfModules.affineEvaluationAdequate τ A).obj G))).1
+      rw [Iso.inv_hom_id_app]
+      apply ObjectProperty.hom_ext
+      exact affineReconstruction_evaluation τ A
+        ((SheafOfModules.affineEvaluationAdequate τ A).obj G) G.obj (𝟙 _)
+    rw [← hr, ← CategoryTheory.Functor.map_comp, Iso.hom_inv_id_app]
+    exact (SheafOfModules.affineEvaluationAdequate τ A).map_id G
+
+/-- A realization specified on affines is compared using reconstruction. -/
 noncomputable def adequateRealizationIso
     (τ : StandardTopology) (A : CommRingCat.{u})
     (G : ModuleValuedFunctor.TensorAdeq A ⥤ SheafOfModules.AffineAdeq τ A)
     (evaluationIso : G ⋙ SheafOfModules.affineEvaluationAdequate τ A ≅
       𝟭 (ModuleValuedFunctor.TensorAdeq A)) :
     G ≅ adequateRealization τ A :=
-  Functor.fullyFaithfulCancelRight (SheafOfModules.affineEvaluationAdequate τ A)
-    (evaluationIso ≪≫ (evaluationRealizationIso τ A).symm)
+  (Functor.rightUnitor _).symm ≪≫
+    Functor.isoWhiskerLeft G (realizationUnitIso τ A) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight evaluationIso (adequateRealization τ A) ≪≫
+    Functor.leftUnitor _
 
-/-- The component of `evaluationRealizationIso` is the counit of the affine-evaluation
-equivalence. -/
+/-- The counit is the inverse of the specified affine comparison. -/
 theorem evaluationRealizationIso_hom_app
     (τ : StandardTopology) (A : CommRingCat.{u}) (F : ModuleValuedFunctor.TensorAdeq A) :
-    (evaluationRealizationIso τ A).hom.app F =
-      (SheafOfModules.affineEvaluationAdequate τ A).asEquivalence.counit.app F := sorry
+    ((evaluationRealizationIso τ A).hom.app F).hom =
+      (@asIso _ _ _ _ (sectionsSheafificationComparison τ A F)
+        (sectionsSheafificationComparison_isIso τ A F)).inv := rfl
 
 /-- Realization of an adequate module-valued functor as a module sheaf on the big
 `τ`-site of `Spec A`. -/
@@ -197,8 +263,8 @@ noncomputable def canonicalEvaluationIso
   NatIso.ofComponents (canonicalEvaluationIsoApp τ A)
     (fun f ↦ canonicalEvaluationIsoApp_naturality τ A f)
 
-/-- The realization-model module sheaf functor obtained from tensor extension and an inverse
-to affine evaluation. -/
+/-- The realization-model module sheaf functor obtained by actual sections sheafification
+of tensor extension. -/
 noncomputable def realizedAssociatedModule (τ : StandardTopology) (A : CommRingCat.{u}) :
     ModuleCat.{u} A ⥤ RingedSite.ModuleCat.{u}
       (StandardTopology.Big.ringedSite τ (Scheme.Spec.obj (op A))) :=
@@ -206,7 +272,7 @@ noncomputable def realizedAssociatedModule (τ : StandardTopology) (A : CommRing
     SheafOfModules.AffineAdeq.realization τ A
 
 /-- The canonical adequately evaluated associated-module functor is naturally isomorphic to
-the inverse-affine-evaluation realization of tensor extension. -/
+the sections-sheafification realization of tensor extension. -/
 noncomputable def canonicalAdequateIso
     (τ : StandardTopology) (A : CommRingCat.{u}) :
     canonicalAssociatedModuleAdeq τ A ≅
@@ -214,10 +280,10 @@ noncomputable def canonicalAdequateIso
         SheafOfModules.AffineAdeq.adequateRealization τ A :=
   (Functor.rightUnitor _).symm ≪≫
     Functor.isoWhiskerLeft (canonicalAssociatedModuleAdeq τ A)
-      (SheafOfModules.affineEvaluationAdequate τ A).asEquivalence.unitIso ≪≫
+      (SheafOfModules.AffineAdeq.realizationUnitIso τ A) ≪≫
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (canonicalEvaluationIso τ A)
-      (SheafOfModules.affineEvaluationAdequate τ A).asEquivalence.inverse
+      (SheafOfModules.AffineAdeq.adequateRealization τ A)
 
 /-- The realization model of `Mᵃ` is naturally isomorphic to the canonical associated-module
 functor. -/

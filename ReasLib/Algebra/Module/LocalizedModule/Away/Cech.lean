@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.LocalizedModule.Away.Map
@@ -40,7 +34,8 @@ theorem familyMap_apply
     (M : Type v) [AddCommMonoid M] [Module R M] (f : ι → R)
     (m : M) (i : ι) :
     familyMap M f m i =
-      LocalizedModule.mkLinearMap (Submonoid.powers (f i)) M m := sorry
+      LocalizedModule.mkLinearMap (Submonoid.powers (f i)) M m := by
+  rfl
 
 /-- Restriction from the principal open `D(a)` to the intersection
 `D(a * b)`. -/
@@ -65,7 +60,9 @@ theorem restrictionLeft_apply_mk
     (M : Type v) [AddCommMonoid M] [Module R M] (a b : R) (m : M) :
     restrictionLeft M a b
         (LocalizedModule.mkLinearMap (Submonoid.powers a) M m) =
-      LocalizedModule.mkLinearMap (Submonoid.powers (a * b)) M m := sorry
+      LocalizedModule.mkLinearMap (Submonoid.powers (a * b)) M m := by
+  unfold restrictionLeft LocalizedModule.Away.mapOfDvd LocalizedModule.Away.mapOfIsUnit
+  simp [LocalizedModule.mkLinearMap_apply, Localization.mk_one]
 
 /-- The right overlap restriction sends a canonical localized element to its
 canonical image on the intersection. -/
@@ -74,7 +71,9 @@ theorem restrictionRight_apply_mk
     (M : Type v) [AddCommMonoid M] [Module R M] (a b : R) (m : M) :
     restrictionRight M a b
         (LocalizedModule.mkLinearMap (Submonoid.powers b) M m) =
-      LocalizedModule.mkLinearMap (Submonoid.powers (a * b)) M m := sorry
+      LocalizedModule.mkLinearMap (Submonoid.powers (a * b)) M m := by
+  unfold restrictionRight LocalizedModule.Away.mapOfDvd LocalizedModule.Away.mapOfIsUnit
+  simp [LocalizedModule.mkLinearMap_apply, Localization.mk_one]
 
 /-- The first Cech differential for a family of principal-open localizations. Its `(i, j)`
 component is the difference of the two restrictions to `D(f i * f j)`. -/
@@ -95,7 +94,8 @@ theorem compatibilityMap_apply
     (x : ∀ i : ι, LocalizedModule.Away (f i) M) (i j : ι) :
     compatibilityMap M f x i j =
       restrictionLeft M (f i) (f j) (x i) -
-        restrictionRight M (f i) (f j) (x j) := sorry
+        restrictionRight M (f i) (f j) (x j) := by
+  rfl
 
 /-- A linear map of modules induces the coordinatewise map on their families of principal-open
 localizations. -/
@@ -114,7 +114,8 @@ theorem mapFamily_apply
     {M : Type v} {N : Type z} [AddCommMonoid M] [Module R M]
     [AddCommMonoid N] [Module R N] (f : ι → R) (g : M →ₗ[R] N)
     (x : ∀ i : ι, LocalizedModule.Away (f i) M) (i : ι) :
-    mapFamily f g x i = LocalizedModule.Away.map (f i) g (x i) := sorry
+    mapFamily f g x i = LocalizedModule.Away.map (f i) g (x i) := by
+  rfl
 
 /-- A linear map of modules induces the coordinatewise map on the pairwise overlaps of a
 principal-open family. -/
@@ -135,14 +136,18 @@ theorem overlapMap_apply
     [AddCommMonoid N] [Module R N] (f : ι → R) (g : M →ₗ[R] N)
     (x : ∀ i : ι, ∀ j : ι, LocalizedModule.Away (f i * f j) M)
     (i j : ι) :
-    overlapMap f g x i j = LocalizedModule.Away.map (f i * f j) g (x i j) := sorry
+    overlapMap f g x i j = LocalizedModule.Away.map (f i * f j) g (x i j) := by
+  rfl
 
 /-- The principal-open family maps are natural in the module. -/
 @[stacks 00EK "principal-open Cech augmentation naturality"]
 theorem mapFamily_comp_familyMap
     {M : Type v} {N : Type z} [AddCommMonoid M] [Module R M]
     [AddCommMonoid N] [Module R N] (f : ι → R) (g : M →ₗ[R] N) :
-    (mapFamily f g).comp (familyMap M f) = (familyMap N f).comp g := sorry
+    (mapFamily f g).comp (familyMap M f) = (familyMap N f).comp g := by
+  ext m i
+  simp only [LinearMap.comp_apply, mapFamily_apply, familyMap_apply]
+  exact LocalizedModule.map_mk (Submonoid.powers (f i)) g m 1
 
 /-- The first principal-open Cech differential is natural in the module. -/
 @[stacks 00EK "principal-open Cech compatibility naturality"]
@@ -150,12 +155,39 @@ theorem compatibilityMap_naturality
     {M : Type v} {N : Type z} [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] (f : ι → R) (g : M →ₗ[R] N) :
     (compatibilityMap N f).comp (mapFamily f g) =
-      (overlapMap f g).comp (compatibilityMap M f) := sorry
+      (overlapMap f g).comp (compatibilityMap M f) := by
+  have naturality (a b : R) (h : a ∣ b) :
+      (LocalizedModule.Away.map b g).comp (LocalizedModule.Away.mapOfDvd a b h) =
+        (LocalizedModule.Away.mapOfDvd a b h).comp (LocalizedModule.Away.map a g) := by
+    apply IsLocalizedModule.ext (Submonoid.powers a)
+      (LocalizedModule.mkLinearMap (Submonoid.powers a) M)
+    · rintro ⟨_, n, rfl⟩
+      rw [map_pow]
+      apply IsUnit.pow
+      rw [← (Algebra.lsmul R (A := Localization.Away b) R
+        (LocalizedModule.Away b N)).commutes]
+      exact (IsLocalization.Away.isUnit_of_dvd b h).map _
+    · ext m
+      unfold LocalizedModule.Away.map LocalizedModule.Away.mapOfDvd
+        LocalizedModule.Away.mapOfIsUnit
+      simp [LocalizedModule.mkLinearMap_apply, Localization.mk_one]
+  ext x i j
+  simp only [LinearMap.comp_apply, compatibilityMap_apply, mapFamily_apply, overlapMap_apply,
+    map_sub]
+  exact congrArg₂ (· - ·)
+    (LinearMap.congr_fun (naturality (f i) (f i * f j) (dvd_mul_right (f i) (f j)))
+      (x i)).symm
+    (LinearMap.congr_fun (naturality (f j) (f i * f j) (dvd_mul_left (f j) (f i)))
+      (x j)).symm
 
 /-- Consecutive maps in the principal-open Cech complex have zero composite. -/
 @[stacks 00EK "principal-open Cech complex"]
 theorem compatibilityMap_comp_familyMap
     (M : Type v) [AddCommGroup M] [Module R M] (f : ι → R) :
-    (compatibilityMap M f).comp (familyMap M f) = 0 := sorry
+    (compatibilityMap M f).comp (familyMap M f) = 0 := by
+  ext m i j
+  simp only [LinearMap.comp_apply, compatibilityMap_apply, familyMap_apply,
+    restrictionLeft_apply_mk, restrictionRight_apply_mk, sub_self, LinearMap.zero_apply,
+    Pi.zero_apply]
 
 end LocalizedModule.Away.Cech

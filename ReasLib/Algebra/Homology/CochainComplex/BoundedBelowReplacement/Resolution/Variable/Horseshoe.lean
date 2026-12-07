@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.BoundedBelowReplacement.Resolution.Variable
@@ -73,7 +67,7 @@ abbrev row (H : Horseshoe S R) : ShortComplex (Plus.TermsIn P) :=
 
 /-- The named resolving row remains short exact after forgetting to cochain complexes. -/
 theorem row_shortExact (H : Horseshoe S R) :
-    (H.row.map (Plus.TermsIn.ι P)).ShortExact := sorry
+    (H.row.map (Plus.TermsIn.ι P)).ShortExact := H.shortExact
 
 /-- The degree-`n` short complex underlying the resolving row. -/
 abbrev rowEval (H : Horseshoe S R) (n : ℤ) : ShortComplex A :=
@@ -82,27 +76,29 @@ abbrev rowEval (H : Horseshoe S R) (n : ℤ) : ShortComplex A :=
 
 /-- The degree-`n` resolving row is short exact. -/
 theorem rowEval_shortExact (H : Horseshoe S R) (n : ℤ) :
-    (H.rowEval n).ShortExact := sorry
+    (H.rowEval n).ShortExact := by
+  exact (HomologicalComplex.shortExact_iff_degreewise_shortExact
+    (H.row.map (Plus.TermsIn.ι P))).mp H.row_shortExact n
 
 /-- The left object of the resolving row is the prescribed model. -/
 @[simp]
-theorem row_X₁ (H : Horseshoe S R) : H.row.X₁ = R.model := sorry
+theorem row_X₁ (H : Horseshoe S R) : H.row.X₁ = R.model := rfl
 
 /-- The middle object of the resolving row is the horseshoe middle model. -/
 @[simp]
-theorem row_X₂ (H : Horseshoe S R) : H.row.X₂ = H.middle := sorry
+theorem row_X₂ (H : Horseshoe S R) : H.row.X₂ = H.middle := rfl
 
 /-- The right object of the resolving row is the chosen right model. -/
 @[simp]
-theorem row_X₃ (H : Horseshoe S R) : H.row.X₃ = H.rightResolution.model := sorry
+theorem row_X₃ (H : Horseshoe S R) : H.row.X₃ = H.rightResolution.model := rfl
 
 /-- The left arrow of the resolving row is the horseshoe left model morphism. -/
 @[simp]
-theorem row_f (H : Horseshoe S R) : H.row.f = H.f := sorry
+theorem row_f (H : Horseshoe S R) : H.row.f = H.f := rfl
 
 /-- The right arrow of the resolving row is the horseshoe right model morphism. -/
 @[simp]
-theorem row_g (H : Horseshoe S R) : H.row.g = H.g := sorry
+theorem row_g (H : Horseshoe S R) : H.row.g = H.g := rfl
 
 /-- The comparison from the source row to the resolving row, expressed through `row`. -/
 abbrev rowComparison (H : Horseshoe S R) : S ⟶ H.row.map (Plus.TermsIn.ι P) :=
@@ -115,29 +111,38 @@ abbrev middleComparison (H : Horseshoe S R) : S.X₂ ⟶ H.middle :=
 /-- The left component of the row comparison is the prescribed resolution comparison. -/
 @[simp]
 theorem rowComparison_τ₁ (H : Horseshoe S R) :
-    H.rowComparison.τ₁ = R.comparison := sorry
+    H.rowComparison.τ₁ = R.comparison := H.comparison_left
 
 /-- The middle component of the row comparison is the horseshoe middle comparison. -/
 @[simp]
 theorem rowComparison_τ₂ (H : Horseshoe S R) :
-    H.rowComparison.τ₂ = H.middleComparison := sorry
+    H.rowComparison.τ₂ = H.middleComparison := rfl
 
 /-- The right component of the row comparison is the chosen right-resolution comparison. -/
 @[simp]
 theorem rowComparison_τ₃ (H : Horseshoe S R) :
-    H.rowComparison.τ₃ = H.rightResolution.comparison := sorry
+    H.rowComparison.τ₃ = H.rightResolution.comparison := H.comparison_right
 
 /-- The left component of a property-indexed horseshoe comparison is a quasi-isomorphism. -/
 theorem leftComparison_quasiIso (H : Horseshoe S R) :
-    QuasiIso H.comparison.τ₁ := sorry
+    QuasiIso H.comparison.τ₁ := by
+  rw [H.comparison_left]
+  exact R.hw
 
 /-- The right component of a property-indexed horseshoe comparison is a quasi-isomorphism. -/
 theorem rightComparison_quasiIso (H : Horseshoe S R) :
-    QuasiIso H.comparison.τ₃ := sorry
+    QuasiIso H.comparison.τ₃ := by
+  rw [H.comparison_right]
+  exact H.rightResolution.hw
 
 /-- The middle component of a property-indexed horseshoe comparison is a quasi-isomorphism. -/
 theorem middleComparison_quasiIso (H : Horseshoe S R) :
-    QuasiIso H.middleComparison := sorry
+    QuasiIso H.middleComparison := by
+  apply HomologicalComplex.HomologySequence.quasiIso_τ₂ H.comparison
+  · exact H.sourceShortExact
+  · exact H.row_shortExact
+  · exact H.leftComparison_quasiIso
+  · exact H.rightComparison_quasiIso
 
 /-- The property-indexed bounded-below resolution of the middle term supplied by a horseshoe. -/
 @[stacks 013T "middle resolution of a property-indexed bounded-below horseshoe"]
@@ -147,17 +152,17 @@ def middleResolution (H : Horseshoe S R) : QuasiIsoTo P S.X₂ :=
 /-- The bundled model of the middle resolution is the horseshoe middle object. -/
 @[simp]
 theorem middleResolution_model (H : Horseshoe S R) :
-    H.middleResolution.model = H.middle := sorry
+    H.middleResolution.model = H.middle := rfl
 
 /-- The underlying complex of the middle resolution is the horseshoe middle complex. -/
 @[simp]
 theorem middleResolution_complex (H : Horseshoe S R) :
-    H.middleResolution.complex = (H.middle : CochainComplex A ℤ) := sorry
+    H.middleResolution.complex = (H.middle : CochainComplex A ℤ) := rfl
 
 /-- The comparison of the middle resolution is the middle comparison of the horseshoe. -/
 @[simp]
 theorem middleResolution_comparison (H : Horseshoe S R) :
-    H.middleResolution.comparison = H.middleComparison := sorry
+    H.middleResolution.comparison = H.middleComparison := rfl
 
 
 end Horseshoe

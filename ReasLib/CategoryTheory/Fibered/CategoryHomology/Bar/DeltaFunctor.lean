@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CategoryHomology.Bar.Complex
 public import ReasLib.CategoryTheory.Fibered.CategoryHomology
 public import ReasLib.CategoryTheory.Fibered.InheritedTopology.Projection
+public import ReasLib.CategoryTheory.Sites.CategoryHomology.Bar.Augmentation
 public import ReasLib.CategoryTheory.Homology.HomologicalDeltaFunctor.Coeffaceable
 public import ReasLib.CategoryTheory.Homology.HomologicalDeltaFunctor.ExactComplex
 public import ReasLib.CategoryTheory.Homology.HomologicalDeltaFunctor.Universal
@@ -30,6 +25,8 @@ open CategoryTheory CategoryTheory.Limits
 
 noncomputable section
 
+set_option backward.isDefEq.respectTransparency false
+
 universe u v wX vX w
 
 namespace CategoryTheory.FiberedCategoryOver.FiberHomology.Bar
@@ -38,6 +35,7 @@ variable {C : Type u} [Category.{v} C]
 variable (J : GrothendieckTopology C)
 variable (X : FiberedCategoryOver.{u, v, wX, vX} C)
 variable [UnivLE.{max wX vX, w}]
+variable [UnivLE.{max (max v wX) vX, w}]
 variable [HasSheafify J AddCommGrpCat.{w}]
 variable [HasSheafify (X.p.inheritedTopology J) AddCommGrpCat.{w}]
 
@@ -93,7 +91,7 @@ theorem deltaFunctor_obj (n : ℕ) :
     ((deltaFunctor J X n).obj) =
       sheafComplexFunctor J X ⋙
         HomologicalComplex.homologyFunctor
-          (Sheaf J AddCommGrpCat.{w}) (ComplexShape.down ℕ) n := sorry
+          (Sheaf J AddCommGrpCat.{w}) (ComplexShape.down ℕ) n := rfl
 
 /-- Homology after degreewise sheafification agrees with sheafification of the fiberwise Bar
 homology functor. -/
@@ -115,7 +113,7 @@ theorem deltaFunctor_δ
     (hS : S.ShortExact) (n : ℕ) :
     (deltaFunctor J X).δ hS n =
       HomologicalDeltaFunctor.ExactComplex.connecting
-        (sheafComplexExactFunctor J X).1 hS n := sorry
+        (sheafComplexExactFunctor J X).1 hS n := rfl
 
 /-- Every positive degree of the fiber Bar delta functor is coeffaceable. -/
 @[stacks 08PJ "coeffaceability of positive fiber bar homology"]
@@ -141,6 +139,73 @@ theorem lowerShriek_isomorphic_deltaFunctor_zero :
       (X.p.sheafPullback AddCommGrpCat.{w} (X.p.inheritedTopology J) J)
       ((deltaFunctor J X 0).obj) := sorry
 
+local instance fiberwiseColimits :
+    ∀ V : C, HasColimitsOfShape (X.p.Fiber V)ᵒᵖ AddCommGrpCat.{w} := by
+  letI : UnivLE.{vX, w} :=
+    @UnivLE.trans.{vX, max wX vX, w} (univLE_max.{vX, wX}) inferInstance
+  letI : UnivLE.{wX, w} :=
+    @UnivLE.trans.{wX, max wX vX, w} (univLE_max.{wX, vX}) inferInstance
+  letI : HasColimitsOfSize.{vX, wX} AddCommGrpCat.{w} :=
+    hasColimitsOfSizeOfUnivLE.{w, w, vX, wX} _
+  intro V
+  infer_instance
+
+/-- The degree-zero chain augmentation on a fiber sends each coefficient summand to its
+colimit injection.  This fixes the normalization without choosing an abstract isomorphism. -/
+noncomputable def zeroAugmentationApp
+    (F : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}) (V : Cᵒᵖ) :
+    (complexDegree X F 0).obj V ⟶
+      (Presheaf.fiberwiseColimit X AddCommGrpCat.{w} F).obj V :=
+  (CategoryHomology.complexMap (replacementEval X V.unop)
+    (𝟙 (replacementCoefficients X F V.unop))).f 0 ≫
+  (CategoryHomology.Bar.colimitAugmentationApp
+    (Presheaf.restrict X AddCommGrpCat.{w} F V.unop)).app
+      (Opposite.op (SimplexCategory.mk 0))
+
+/-- The degree-zero chain augmentation commutes with cartesian restriction on the base. -/
+theorem zeroAugmentationApp_naturality
+    (F : X.totalᵒᵖ ⥤ AddCommGrpCat.{w})
+    {U V : Cᵒᵖ} (f : U ⟶ V) :
+    (complexDegree X F 0).map f ≫ zeroAugmentationApp X F V =
+      zeroAugmentationApp X F U ≫
+        (Presheaf.fiberwiseColimit X AddCommGrpCat.{w} F).map f := sorry
+
+/-- The canonical augmentation of degree-zero chains to the fiberwise-colimit presheaf. -/
+noncomputable def zeroAugmentation
+    (F : X.totalᵒᵖ ⥤ AddCommGrpCat.{w}) :
+    complexDegree X F 0 ⟶ Presheaf.fiberwiseColimit X AddCommGrpCat.{w} F where
+  app := zeroAugmentationApp X F
+  naturality _ _ f := zeroAugmentationApp_naturality X F f
+
+/-- The sheafified chain augmentation to projection lower shriek, using the existing canonical
+fiberwise-colimit comparison.  No isomorphism is selected from an existence theorem. -/
+noncomputable def zeroAugmentationLowerShriek
+    (F : Sheaf (X.p.inheritedTopology J) AddCommGrpCat.{w}) :
+    ((sheafComplexFunctor J X).obj F).X 0 ⟶
+      (X.p.sheafPullback AddCommGrpCat.{w} (X.p.inheritedTopology J) J).obj F :=
+  (presheafToSheaf J AddCommGrpCat.{w}).map (zeroAugmentation X F.1) ≫
+    (Presheaf.fiberwiseColimit.lowerShriekIso X AddCommGrpCat.{w} J).inv.app F
+
+/-- The canonical universal comparison, normalized by the degree-zero chain augmentation.
+The displayed equation says that the prescribed lower-shriek identification sends each
+degree-zero chain to its homology class.  Since the class map is epic, it specifies the
+degree-zero comparison uniquely.  An isomorphism of delta functors includes naturality in
+coefficients and compatibility with every connecting map.  This proposition-valued API avoids
+extracting comparison data from the deferred proof of universality. -/
+@[stacks 08PJ "unique degree-zero-normalized universal fiber bar comparison"]
+theorem existsUnique_universalIso
+    (T : HomologicalDeltaFunctor
+      (Sheaf (X.p.inheritedTopology J) AddCommGrpCat.{w})
+      (Sheaf J AddCommGrpCat.{w}))
+    [T.IsUniversal]
+    (e₀ : (T 0).obj ≅
+      (X.p.sheafPullback AddCommGrpCat.{w} (X.p.inheritedTopology J) J)) :
+    ∃! e : T ≅ deltaFunctor J X,
+      ∀ F : Sheaf (X.p.inheritedTopology J) AddCommGrpCat.{w},
+        zeroAugmentationLowerShriek J X F ≫ e₀.inv.app F ≫ (e.hom.app 0).app F =
+          ((sheafComplexFunctor J X).obj F).pOpcycles 0 ≫
+            (ChainComplex.isoHomologyι₀ ((sheafComplexFunctor J X).obj F)).inv := sorry
+
 /-- Any universal homological delta functor extending projection lower shriek is degreewise
 isomorphic to fiber Bar homology.  This is the resolution-independent comparison underlying
 Lemma 21.40.2. -/
@@ -153,7 +218,11 @@ theorem universal_degree_isomorphic
     (h₀ : IsIsomorphic (T 0).obj
       (X.p.sheafPullback AddCommGrpCat.{w} (X.p.inheritedTopology J) J))
     (n : ℕ) :
-    IsIsomorphic (T n).obj (sheafOfSheafFunctor J X n) := sorry
+    IsIsomorphic (T n).obj (sheafOfSheafFunctor J X n) := by
+  obtain ⟨e₀⟩ := h₀
+  obtain ⟨e, _, _⟩ := existsUnique_universalIso J X T e₀
+  obtain ⟨e'⟩ := deltaFunctor_obj_isomorphic_sheafOfSheafFunctor J X n
+  exact ⟨HomologicalDeltaFunctor.Iso.app e n ≪≫ e'⟩
 
 /-- Objectwise readout of the universal comparison with fiber Bar homology. -/
 @[stacks 08PJ "universal derived lower shriek and fiber bar homology on an object"]
@@ -165,6 +234,8 @@ theorem universal_obj_isomorphic
     (h₀ : IsIsomorphic (T 0).obj
       (X.p.sheafPullback AddCommGrpCat.{w} (X.p.inheritedTopology J) J))
     (F : Sheaf (X.p.inheritedTopology J) AddCommGrpCat.{w}) (n : ℕ) :
-    IsIsomorphic ((T n).obj.obj F) (sheafOfSheaf J X F n) := sorry
+    IsIsomorphic ((T n).obj.obj F) (sheafOfSheaf J X F n) := by
+  obtain ⟨e⟩ := universal_degree_isomorphic J X T h₀ n
+  exact ⟨e.app F⟩
 
 end CategoryTheory.FiberedCategoryOver.FiberHomology.Bar

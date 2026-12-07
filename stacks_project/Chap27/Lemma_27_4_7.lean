@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeSpectrum.Pushforward
@@ -87,6 +81,7 @@ open scoped AlgebraicGeometry
 
 /- On an affine open, the restricted canonical morphism is the canonical morphism to the
 spectrum of sections. -/
+set_option maxHeartbeats 800000 in
 #check (AlgebraicGeometry.Scheme.pushforwardStructureSheafRelativeSpectrumHom_restrict_eq_toSpec :
     ∀ {X S : AlgebraicGeometry.Scheme.{u}} (f : X ⟶ S)
       [AlgebraicGeometry.QuasiCompact f] [AlgebraicGeometry.QuasiSeparated f]
@@ -116,7 +111,14 @@ spectrum of sections. -/
               (iSpec V' hV').hom =
             AlgebraicGeometry.Spec.map
               (AlgebraicGeometry.Scheme.qcAlgebraSectionRestrict
-                (AlgebraicGeometry.Scheme.pushforwardStructureSheafQcAlgebra f) h)),
+                (AlgebraicGeometry.Scheme.pushforwardStructureSheafQcAlgebra f) h))
+      (hUniversal :
+        (AlgebraicGeometry.Scheme.ΓSpecIso
+            (AlgebraicGeometry.Scheme.qcAlgebraSectionRing
+              (AlgebraicGeometry.Scheme.pushforwardStructureSheafQcAlgebra f) U)).inv ≫
+            (iSpec U hU).hom.appTop ≫
+            (AlgebraicGeometry.Scheme.relativeSpecπ P ⁻¹ᵁ U).topIso.hom =
+          P.universalMap.right.hom.app (Opposite.op U)),
       (AlgebraicGeometry.Scheme.pushforwardStructureSheafRelativeSpectrumHom f P).resLE
           (AlgebraicGeometry.Scheme.relativeSpecπ P ⁻¹ᵁ U) (f ⁻¹ᵁ U)
           (AlgebraicGeometry.Scheme.pushforwardStructureSheafRelativeSpectrumHom_restrict_le

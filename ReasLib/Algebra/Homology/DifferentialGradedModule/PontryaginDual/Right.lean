@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainDGAlgebra.Opposite
@@ -34,6 +28,28 @@ variable {A : CochainDGAlgebra.{u, v} R}
 
 namespace Pontryagin
 
+private theorem castLinearMap_apply {M N N' : ModuleCat.{w} R} (h : N = N')
+    (f : M →ₗ[R] N) (x : M) :
+    ModuleCat.castLinearMap h f x =
+      cast (congrArg (fun X : ModuleCat.{w} R ↦ (X : Type w)) h) (f x) := by
+  cases h
+  rfl
+
+private theorem cast_add (X : ℤ → ModuleCat.{w} R) {i j : ℤ} (h : i = j)
+    (x y : X i) :
+    cast (congrArg (fun n : ℤ ↦ (X n : Type w)) h) (x + y) =
+      cast (congrArg (fun n : ℤ ↦ (X n : Type w)) h) x +
+        cast (congrArg (fun n : ℤ ↦ (X n : Type w)) h) y := by
+  cases h
+  rfl
+
+private theorem cast_smul (X : ℤ → ModuleCat.{w} R) {i j : ℤ} (h : i = j)
+    (r : R) (x : X i) :
+    cast (congrArg (fun n : ℤ ↦ (X n : Type w)) h) (r • x) =
+      r • cast (congrArg (fun n : ℤ ↦ (X n : Type w)) h) x := by
+  cases h
+  rfl
+
 /-- The target degree of the differential on the Pontryagin dual. -/
 @[stacks 0FQD "degree transport for the right Pontryagin-dual differential"]
 theorem dIndex (n : ℤ) : -(n + 1) + 1 = -n :=
@@ -63,22 +79,31 @@ def rightAction (M : DifferentialGradedModule.{u, w} A)
   ModuleCat.castLinearMap (congrArg M.X (actionIndex i p))
     ((M.smul (-(i + p)) i).flip a)
 
-/-- The value of the Koszul-signed left action on the character dual of a right DG module. -/
+/-- The value of the Hom-complex-signed left action on the character dual of a right DG module. -/
 @[stacks 0FQD "right-dual action value"]
 def actionValue (M : DifferentialGradedModule.{u, w} A)
     (i p : ℤ) (a : A.X i) (f : CharacterModule (M.X (-p))) :
     CharacterModule (M.X (-(i + p))) :=
-  CochainDGAlgebra.oppositeSign R i p • CharacterModule.dual (rightAction M i p a) f
+  (i.negOnePow : R) • CharacterModule.dual (rightAction M i p a) f
 
 /-- The dual left action is additive in the character variable. -/
 theorem actionValue_add_right (M : DifferentialGradedModule.{u, w} A)
     (i p : ℤ) (a : A.X i) (f g : CharacterModule (M.X (-p))) :
-    actionValue M i p a (f + g) = actionValue M i p a f + actionValue M i p a g := sorry
+    actionValue M i p a (f + g) = actionValue M i p a f + actionValue M i p a g := by
+  change (i.negOnePow : R) • CharacterModule.dual (rightAction M i p a) (f + g) =
+    (i.negOnePow : R) • CharacterModule.dual (rightAction M i p a) f +
+      (i.negOnePow : R) • CharacterModule.dual (rightAction M i p a) g
+  rw [map_add, smul_add]
 
 /-- The dual left action is linear in the character variable. -/
 theorem actionValue_smul_right (M : DifferentialGradedModule.{u, w} A)
     (i p : ℤ) (a : A.X i) (r : R) (f : CharacterModule (M.X (-p))) :
-    actionValue M i p a (r • f) = r • actionValue M i p a f := sorry
+    actionValue M i p a (r • f) = r • actionValue M i p a f := by
+  change (i.negOnePow : R) • CharacterModule.dual (rightAction M i p a) (r • f) =
+    r • ((i.negOnePow : R) • CharacterModule.dual (rightAction M i p a) f)
+  rw [map_smul, smul_smul]
+  rw [mul_comm]
+  simpa only [smul_smul]
 
 /-- The dual left action by a fixed homogeneous algebra element. -/
 @[stacks 0FQD "right-dual action map"]
@@ -92,14 +117,48 @@ def actionRight (M : DifferentialGradedModule.{u, w} A)
 /-- The dual left action is additive in the algebra variable. -/
 theorem actionRight_add (M : DifferentialGradedModule.{u, w} A)
     (i p : ℤ) (a b : A.X i) :
-    actionRight M i p (a + b) = actionRight M i p a + actionRight M i p b := sorry
+    actionRight M i p (a + b) = actionRight M i p a + actionRight M i p b := by
+  apply LinearMap.ext
+  intro f
+  ext x
+  change ((i.negOnePow : R) • CharacterModule.dual (rightAction M i p (a + b)) f) x =
+    ((i.negOnePow : R) • CharacterModule.dual (rightAction M i p a) f +
+      (i.negOnePow : R) • CharacterModule.dual (rightAction M i p b) f) x
+  rw [show rightAction M i p (a + b) = rightAction M i p a + rightAction M i p b by
+    apply LinearMap.ext; intro x
+    simp only [rightAction, ModuleCat.castLinearMap_apply, LinearMap.add_apply, map_add]
+    exact cast_add M.X (actionIndex i p) _ _]
+  change f ((rightAction M i p a + rightAction M i p b) ((i.negOnePow : R) • x)) =
+    f (rightAction M i p a ((i.negOnePow : R) • x)) +
+      f (rightAction M i p b ((i.negOnePow : R) • x))
+  rw [LinearMap.add_apply, map_add]
 
 /-- The dual left action is linear in the algebra variable. -/
 theorem actionRight_smul (M : DifferentialGradedModule.{u, w} A)
     (i p : ℤ) (r : R) (a : A.X i) :
-    actionRight M i p (r • a) = r • actionRight M i p a := sorry
+    actionRight M i p (r • a) = r • actionRight M i p a := by
+  apply LinearMap.ext
+  intro f
+  ext x
+  change ((i.negOnePow : R) • CharacterModule.dual (rightAction M i p (r • a)) f) x =
+    (r • ((i.negOnePow : R) • CharacterModule.dual (rightAction M i p a) f)) x
+  rw [show rightAction M i p (r • a) = r • rightAction M i p a by
+    apply LinearMap.ext; intro x
+    simp only [rightAction, ModuleCat.castLinearMap_apply, LinearMap.smul_apply, map_smul]
+    exact cast_smul M.X (actionIndex i p) r _]
+  simp only [CharacterModule.smul_apply, CharacterModule.dual_apply]
+  change f ((r • rightAction M i p a) ((i.negOnePow : R) • x)) =
+    f (rightAction M i p a ((i.negOnePow : R) • r • x))
+  rw [LinearMap.smul_apply]
+  simp only [smul_smul]
+  have hu := (rightAction M i p a).map_smul ((i.negOnePow : R) * r) x
+  rw [hu]
+  rw [(rightAction M i p a).map_smul (i.negOnePow : R) x]
+  rw [smul_smul]
+  rw [mul_comm]
 
-/-- The Koszul-signed homogeneous left action on the Pontryagin dual of a right DG module. -/
+/-- The homogeneous left action on the Pontryagin dual, with the Hom-complex sign `(-1)^i`
+for the target degree-zero character module. -/
 @[stacks 0FQD "right-dual homogeneous action"]
 def action (M : DifferentialGradedModule.{u, w} A) (i p : ℤ) :
     A.X i →ₗ[R] CharacterModule (M.X (-p)) →ₗ[R]
@@ -126,17 +185,18 @@ def pontryaginDual (M : DifferentialGradedModule.{u, w} A) :
 /-- The degree-`n` component of the Pontryagin dual is the character module of degree `-n`. -/
 @[simp]
 theorem pontryaginDual_X (M : DifferentialGradedModule.{u, w} A) (n : ℤ) :
-    M.pontryaginDual.X n = ModuleCat.of R (CharacterModule (M.X (-n))) := sorry
+    M.pontryaginDual.X n = ModuleCat.of R (CharacterModule (M.X (-n))) := rfl
 
 /-- The differential on the right-to-left Pontryagin dual is the standard Hom differential. -/
 @[simp]
 theorem pontryaginDual_d (M : DifferentialGradedModule.{u, w} A) (n : ℤ) :
-    M.pontryaginDual.d n = Pontryagin.d M n := sorry
+    M.pontryaginDual.d n = Pontryagin.d M n := rfl
 
-/-- The induced left action includes the Koszul sign `(-1)^(i * p)`. -/
+/-- The induced left action uses the Hom-complex sign `(-1)^i` for the target degree-zero
+character module. -/
 @[simp]
 theorem pontryaginDual_smul (M : DifferentialGradedModule.{u, w} A) (i p : ℤ) :
-    M.pontryaginDual.smul i p = Pontryagin.action M i p := sorry
+    M.pontryaginDual.smul i p = Pontryagin.action M i p := rfl
 
 /-- A right-DG-module morphism induces a left-DG-module morphism on Pontryagin duals in the
 reverse direction. -/
@@ -151,7 +211,7 @@ def pontryaginDualMap {M N : DifferentialGradedModule.{u, w} A} (f : M ⟶ N) :
 @[simp]
 theorem pontryaginDualMap_hom {M N : DifferentialGradedModule.{u, w} A}
     (f : M ⟶ N) (n : ℤ) :
-    (pontryaginDualMap f).hom n = CharacterModule.dual (f.hom (-n)) := sorry
+    (pontryaginDualMap f).hom n = CharacterModule.dual (f.hom (-n)) := rfl
 
 /-- Pontryagin duality is a contravariant functor from right to left differential graded
 modules. -/
@@ -161,18 +221,30 @@ def pontryaginDualFunctor (A : CochainDGAlgebra.{u, v} R) :
       LeftDifferentialGradedModule.{u, w} A where
   obj M := M.unop.pontryaginDual
   map f := pontryaginDualMap f.unop
-  map_id := sorry
-  map_comp := sorry
+  map_id := by
+    intro X
+    apply LeftDifferentialGradedModule.hom_ext
+    intro n x
+    rfl
+  map_comp := by
+    intro X Y Z f g
+    apply LeftDifferentialGradedModule.hom_ext
+    intro n x
+    rfl
 
 /-- A degreewise injective morphism becomes degreewise surjective after Pontryagin duality. -/
 theorem pontryaginDualMap_surjective {M N : DifferentialGradedModule.{u, w} A}
     (f : M ⟶ N) (hf : ∀ n : ℤ, Function.Injective (f.hom n)) (n : ℤ) :
-    Function.Surjective ((pontryaginDualMap f).hom n) := sorry
+    Function.Surjective ((pontryaginDualMap f).hom n) := by
+  change Function.Surjective (CharacterModule.dual (f.hom (-n)))
+  exact CharacterModule.dual_surjective_of_injective (f.hom (-n)) (hf (-n))
 
 /-- A degreewise surjective morphism becomes degreewise injective after Pontryagin duality. -/
 theorem pontryaginDualMap_injective {M N : DifferentialGradedModule.{u, w} A}
     (f : M ⟶ N) (hf : ∀ n : ℤ, Function.Surjective (f.hom n)) (n : ℤ) :
-    Function.Injective ((pontryaginDualMap f).hom n) := sorry
+    Function.Injective ((pontryaginDualMap f).hom n) := by
+  change Function.Injective (CharacterModule.dual (f.hom (-n)))
+  exact CharacterModule.dual_injective_of_surjective (f.hom (-n)) (hf (-n))
 
 namespace Pontryagin
 
@@ -186,18 +258,53 @@ def evaluationValue (M : DifferentialGradedModule.{u, w} A)
         (pontryaginDual_X M (-n))) f)
       (cast (congrArg (fun k : ℤ ↦ (M.X k : Type w)) (doubleDualIndex n).symm)
         ((n.negOnePow : R) • x))
-  map_zero' := sorry
-  map_add' := sorry
+  map_zero' := by rfl
+  map_add' := by
+    intro f g
+    change
+      ((cast (congrArg (fun Q : ModuleCat.{w} R ↦ (Q : Type w))
+        (pontryaginDual_X M (-n))) f) +
+        (cast (congrArg (fun Q : ModuleCat.{w} R ↦ (Q : Type w))
+          (pontryaginDual_X M (-n))) g)) _ = _
+    rfl
 
 /-- Signed double-dual evaluation is additive in the original module element. -/
 theorem evaluationValue_add (M : DifferentialGradedModule.{u, w} A)
     (n : ℤ) (x y : M.X n) :
-    evaluationValue M n (x + y) = evaluationValue M n x + evaluationValue M n y := sorry
+    evaluationValue M n (x + y) = evaluationValue M n x + evaluationValue M n y := by
+  ext f
+  dsimp [evaluationValue]
+  let f' := cast (congrArg (fun Q : ModuleCat.{w} R ↦ (Q : Type w))
+    (pontryaginDual_X M (-n))) f
+  change f' (cast (congrArg (fun k : ℤ ↦ (M.X k : Type w)) (doubleDualIndex n).symm)
+      ((n.negOnePow : R) • (x + y))) =
+    f' (cast (congrArg (fun k : ℤ ↦ (M.X k : Type w)) (doubleDualIndex n).symm)
+      ((n.negOnePow : R) • x)) +
+      f' (cast (congrArg (fun k : ℤ ↦ (M.X k : Type w)) (doubleDualIndex n).symm)
+        ((n.negOnePow : R) • y))
+  rw [smul_add, cast_add M.X (doubleDualIndex n).symm]
+  exact f'.map_add _ _
 
 /-- Signed double-dual evaluation is linear in the original module element. -/
 theorem evaluationValue_smul (M : DifferentialGradedModule.{u, w} A)
     (n : ℤ) (r : R) (x : M.X n) :
-    evaluationValue M n (r • x) = r • evaluationValue M n x := sorry
+    evaluationValue M n (r • x) = r • evaluationValue M n x := by
+  ext f
+  dsimp [evaluationValue]
+  let f' := cast (congrArg (fun Q : ModuleCat.{w} R ↦ (Q : Type w))
+    (pontryaginDual_X M (-n))) f
+  change f' (cast (congrArg (fun k : ℤ ↦ (M.X k : Type w)) (doubleDualIndex n).symm)
+      ((n.negOnePow : R) • (r • x))) =
+    (r • f') (cast (congrArg (fun k : ℤ ↦ (M.X k : Type w)) (doubleDualIndex n).symm)
+      ((n.negOnePow : R) • x))
+  simp only [CharacterModule.smul_apply]
+  rw [cast_smul M.X (doubleDualIndex n).symm]
+  have hcast := cast_smul M.X (doubleDualIndex n).symm (n.negOnePow : R) x
+  have hcastR := cast_smul M.X (doubleDualIndex n).symm r x
+  rw [hcast, hcastR]
+  congr 1
+  simp only [smul_smul]
+  rw [mul_comm]
 
 /-- The degree-`n` linear map underlying double-dual evaluation. -/
 @[stacks 0FQD "double-dual evaluation map"]

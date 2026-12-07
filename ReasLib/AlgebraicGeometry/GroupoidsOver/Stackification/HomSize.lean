@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Stackification.Construction.HomCodes
@@ -51,7 +45,12 @@ instance localSiteFunctor_isCocontinuous (U : Over S) :
 /-- The distinguished chart maps by the actual identity arrow in the iterated slice. -/
 def localIdentityIso (U : Over S) :
     (localSiteFunctor U).obj (none : RelativeBasis U.left) ≅ Over.mk (𝟙 U) :=
-  Over.isoMk (Over.isoMk (Iso.refl _) (by sorry)) (by sorry)
+  Over.isoMk (Over.isoMk (Iso.refl _) (by
+    change 𝟙 _ ≫ U.hom = 𝟙 _ ≫ U.hom
+    rfl)) (by
+      ext
+      change 𝟙 U.left ≫ 𝟙 U.left = 𝟙 U.left
+      simp)
 
 /-- The chart's structural map is invertible with its specified identity-chart inverse. -/
 instance localIdentity_isIso (U : Over S) :

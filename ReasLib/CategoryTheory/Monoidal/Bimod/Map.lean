@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Bimod
@@ -38,18 +32,59 @@ noncomputable def mapBimodObj {A B : Mon C} (M : Bimod A B) :
   X := F.obj M.X
   actLeft := LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft
   actRight := LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight
-  one_actLeft := sorry
-  left_assoc := sorry
-  actRight_one := sorry
-  right_assoc := sorry
-  middle_assoc := sorry
+  one_actLeft := by
+    change ((LaxMonoidal.ε F ≫ F.map _) ▷ F.obj M.X) ≫
+      LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft = (λ_ (F.obj M.X)).hom
+    simp [← F.map_comp]
+  left_assoc := by
+    change ((LaxMonoidal.μ F A.X A.X ≫ F.map _) ▷ F.obj M.X) ≫
+      LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft =
+        (α_ (F.obj A.X) (F.obj A.X) (F.obj M.X)).hom ≫
+          F.obj A.X ◁ (LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft) ≫
+          LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft
+    simp only [comp_whiskerRight, Category.assoc, LaxMonoidal.μ_natural_left_assoc,
+      MonoidalCategory.whiskerLeft_comp, Category.assoc, LaxMonoidal.μ_natural_right_assoc]
+    rw [← F.map_comp, M.left_assoc]
+    simp [F.map_comp]
+  actRight_one := by
+    change (F.obj M.X ◁ (LaxMonoidal.ε F ≫ F.map _)) ≫
+      LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight = (ρ_ (F.obj M.X)).hom
+    simp [← F.map_comp]
+  right_assoc := by
+    change (F.obj M.X ◁ (LaxMonoidal.μ F B.X B.X ≫ F.map _)) ≫
+      LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight =
+        (α_ (F.obj M.X) (F.obj B.X) (F.obj B.X)).inv ≫
+          (LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight) ▷ F.obj B.X ≫
+          LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight
+    simp only [MonoidalCategory.whiskerLeft_comp, comp_whiskerRight, Category.assoc,
+      LaxMonoidal.μ_natural_right_assoc, LaxMonoidal.μ_natural_left_assoc]
+    rw [← F.map_comp, M.right_assoc]
+    simp [F.map_comp]
+  middle_assoc := by
+    change ((LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft) ▷ F.obj B.X) ≫
+      LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight =
+        (α_ (F.obj A.X) (F.obj M.X) (F.obj B.X)).hom ≫
+          F.obj A.X ◁ (LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight) ≫
+          LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft
+    simp only [comp_whiskerRight, MonoidalCategory.whiskerLeft_comp, Category.assoc,
+      LaxMonoidal.μ_natural_left_assoc, LaxMonoidal.μ_natural_right_assoc]
+    rw [← F.map_comp, M.middle_assoc]
+    simp [F.map_comp]
 
 /-- The image of a bimodule morphism under a lax monoidal functor. -/
 noncomputable def mapBimodMap {A B : Mon C} {M N : Bimod A B} (f : M ⟶ N) :
     mapBimodObj F M ⟶ mapBimodObj F N where
   hom := F.map f.hom
-  left_act_hom := sorry
-  right_act_hom := sorry
+  left_act_hom := by
+    change (LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft) ≫ F.map f.hom =
+      (F.obj A.X ◁ F.map f.hom) ≫ LaxMonoidal.μ F A.X N.X ≫ F.map N.actLeft
+    rw [Category.assoc, ← F.map_comp, f.left_act_hom, F.map_comp,
+      LaxMonoidal.μ_natural_right_assoc]
+  right_act_hom := by
+    change (LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight) ≫ F.map f.hom =
+      (F.map f.hom ▷ F.obj B.X) ≫ LaxMonoidal.μ F N.X B.X ≫ F.map N.actRight
+    rw [Category.assoc, ← F.map_comp, f.right_act_hom, F.map_comp,
+      LaxMonoidal.μ_natural_left_assoc]
 
 /-- A lax monoidal functor transports bimodules over a fixed pair of monoid objects. -/
 @[stacks 0FSA "monoidal transport of bimodule categories"]
@@ -57,37 +92,43 @@ noncomputable def mapBimod (A B : Mon C) :
     Bimod A B ⥤ Bimod (F.mapMon.obj A) (F.mapMon.obj B) where
   obj := mapBimodObj F
   map := mapBimodMap F
-  map_id := sorry
-  map_comp := sorry
+  map_id := by
+    intro M
+    apply Bimod.hom_ext
+    exact F.map_id M.X
+  map_comp := by
+    intro M N P f g
+    apply Bimod.hom_ext
+    exact F.map_comp f.hom g.hom
 
 /-- Transporting a bimodule applies the underlying functor to its carrier. -/
 @[simp]
 theorem mapBimodObj_X {A B : Mon C} (M : Bimod A B) :
-    (mapBimodObj F M).X = F.obj M.X := sorry
+    (mapBimodObj F M).X = F.obj M.X := rfl
 
 /-- The transported left action is obtained from the lax tensorator and the original action. -/
 @[simp]
 theorem mapBimodObj_actLeft {A B : Mon C} (M : Bimod A B) :
     (mapBimodObj F M).actLeft =
-      LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft := sorry
+      LaxMonoidal.μ F A.X M.X ≫ F.map M.actLeft := rfl
 
 /-- The transported right action is obtained from the lax tensorator and the original action. -/
 @[simp]
 theorem mapBimodObj_actRight {A B : Mon C} (M : Bimod A B) :
     (mapBimodObj F M).actRight =
-      LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight := sorry
+      LaxMonoidal.μ F M.X B.X ≫ F.map M.actRight := rfl
 
 /-- Transport of a bimodule morphism applies the underlying functor to its carrier map. -/
 @[simp]
 theorem mapBimodMap_hom {A B : Mon C} {M N : Bimod A B} (f : M ⟶ N) :
-    (mapBimodMap F f).hom = F.map f.hom := sorry
+    (mapBimodMap F f).hom = F.map f.hom := rfl
 
 /-- Evaluating `mapBimod` uses the explicit transported bimodule object. -/
 @[simp]
 theorem mapBimod_obj {A B : Mon C} (M : Bimod A B) :
-    (mapBimod F A B).obj M = mapBimodObj F M := sorry
+    (mapBimod F A B).obj M = mapBimodObj F M := rfl
 
--- The carrier and action maps are explicit; `sorryAx` is confined to bimodule coherence laws.
+-- The carrier and action maps are explicit, and all bimodule coherence laws are proved.
 
 end CategoryTheory.Functor
 

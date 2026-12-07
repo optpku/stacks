@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.CoherentCohomology
@@ -53,7 +47,8 @@ variable {Mpiece : ℤ → Type u} [∀ n : ℤ, AddCommGroup (Mpiece n)]
 canonical section map across the degree-zero cohomology equivalence. -/
 noncomputable def cohomologyZeroSectionMap
     (P : Proj.AssociatedModule.Presentation 𝒜 Mpiece) (n : ℤ) :
-    Mpiece n →+ (RingedSpace.moduleCohomology (P.associatedTwist n) 0 : Type u) :=
+    Mpiece n →+ (RingedSpace.moduleCohomology (X := (Proj 𝒜).toRingedSpace)
+      (P.associatedTwist n) 0 : Type u) :=
   (CategoryTheory.Sheaf.cohomologyZeroEquivSections
       (Opens.grothendieckTopology (Proj 𝒜).carrier)
       ((SheafOfModules.toSheaf (Proj 𝒜).toRingedSpace.ringCatSheaf).obj

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Perfect.Determinant
+public import ReasLib.Algebra.Homology.DerivedCategory.Perfect.TorAmplitudeModel
 public import ReasLib.Algebra.Homology.CochainComplex.TwoTerm
 public import Mathlib.RingTheory.Finiteness.Prod
 public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
@@ -39,15 +34,68 @@ attribute [instance] Model.ge Model.le Model.finiteNeg Model.projectiveNeg
 
 abbrev Object := PerfectDerived.TorNegOneZero R
 
-/-- The genuine representative existence theorem for perfect amplitude [-1,0].
-Only a representative is chosen below, not a determinant or determinant iso. -/
-theorem exists_model (K : Object R) :
-    ∃ P : Model R, Nonempty (K.obj.obj ≅ DerivedCategory.Q.obj P.complex) := by sorry
+/-- The bounded finite-projective representative supplied by the input perfectness witness.
+This choice uses no theorem asserting the existence of a new representative. -/
+def representativeComplex (K : Object R) : CochainComplex (ModuleCat.{u} R) ℤ :=
+  K.obj.property.choose
 
-def model (K : Object R) : Model R := (exists_model R K).choose
+/-- The identification supplied by that same input witness. -/
+def representativeRealization (K : Object R) :
+    K.obj.obj ≅ DerivedCategory.Q.obj (representativeComplex R K) :=
+  K.obj.property.choose_spec.choose
 
+theorem representativeComplex_isBoundedFiniteProjective (K : Object R) :
+    (representativeComplex R K).IsBoundedFiniteProjective :=
+  K.obj.property.choose_spec.choose_spec
+
+theorem representativeComplex_hasTorAmplitudeIn (K : Object R) :
+    DerivedCategory.HasTorAmplitudeIn R
+      (DerivedCategory.Q.obj (representativeComplex R K)) (-1) 0 :=
+  DerivedCategory.DerivedTensor.HasTorAmplitudeIn.ofIso K.property
+    (representativeRealization R K)
+
+theorem representativeComplex_isGE (K : Object R) :
+    (representativeComplex R K).IsGE (-1) := by
+  rw [← DerivedCategory.isGE_Q_obj_iff, DerivedCategory.isGE_iff]
+  intro i hi
+  exact DerivedCategory.HasTorAmplitudeIn.isZero_homology_of_not_mem
+    (representativeComplex_hasTorAmplitudeIn R K) (fun h ↦ (not_le_of_gt hi) h.1)
+
+theorem representativeComplex_isLE (K : Object R) :
+    (representativeComplex R K).IsLE 0 := by
+  rw [← DerivedCategory.isLE_Q_obj_iff, DerivedCategory.isLE_iff]
+  intro i hi
+  exact DerivedCategory.HasTorAmplitudeIn.isZero_homology_of_not_mem
+    (representativeComplex_hasTorAmplitudeIn R K) (fun h ↦ (not_le_of_gt hi) h.2)
+
+/-- Good truncations of the supplied representative give the actual two-term model. -/
+def model (K : Object R) : Model R := by
+  let E := representativeComplex R K
+  have hE := representativeComplex_isBoundedFiniteProjective R K
+  have hbounded : ∃ n, E.IsStrictlyLE n := by
+    obtain ⟨a, b, ha, hb⟩ := hE.bounded
+    exact ⟨b, hb⟩
+  have h := E.finiteProjectiveWindow_isFiniteProjectiveIn (-1) 0 hbounded
+    hE.finite hE.projective (representativeComplex_hasTorAmplitudeIn R K)
+  exact
+    { complex := E.finiteProjectiveWindow (-1) 0
+      ge := h.1
+      le := h.2.1
+      finiteNeg := (h.2.2 (-1)).1
+      projectiveNeg := (h.2.2 (-1)).2
+      finiteZero := (h.2.2 0).1
+      projectiveZero := (h.2.2 0).2 }
+
+/-- The comparison uses the specified upper inclusion and lower projection. -/
 def realization (K : Object R) : K.obj.obj ≅ DerivedCategory.Q.obj (model R K).complex :=
-  (exists_model R K).choose_spec.some
+  representativeRealization R K ≪≫
+    (representativeComplex R K).finiteProjectiveWindowRealization (-1) 0
+      (representativeComplex_isGE R K) (representativeComplex_isLE R K)
+
+/-- Existence packages the constructed model and comparison; it supplies no data to them. -/
+theorem exists_model (K : Object R) :
+    ∃ P : Model R, Nonempty (K.obj.obj ≅ DerivedCategory.Q.obj P.complex) :=
+  ⟨model R K, ⟨realization R K⟩⟩
 
 /-- Forget both full-subcategory witnesses, retaining the given derived map. -/
 def underlyingIso {K L : Object R} (a : K ≅ L) : K.obj.obj ≅ L.obj.obj where

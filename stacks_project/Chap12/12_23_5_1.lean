@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Morphism.PageRepresentatives
@@ -16,7 +10,7 @@ open CategoryTheory CategoryTheory.Limits
 
 universe v u
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+variable (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
 variable (p : ℤ)
 
 namespace StacksEquation012G
@@ -24,8 +18,8 @@ namespace StacksEquation012G
 /-- Intrinsic cycles lie below the displayed intersection whenever that intersection exists. -/
 theorem kernel_le_intersection (Z : Subobject (K.X PUnit.unit).obj)
     (hZ : IsGLB (Set.range fun r : ℕ ↦
-      FilteredObject.Hom.cycleRepresentative (K.d PUnit.unit PUnit.unit) r p) Z) :
-    FilteredObject.Hom.kernelRepresentative (K.d PUnit.unit PUnit.unit) p ≤ Z := by
+      DecreasingFilteredObject.Hom.cycleRepresentative (K.d PUnit.unit PUnit.unit) r p) Z) :
+    DecreasingFilteredObject.Hom.kernelRepresentative (K.d PUnit.unit PUnit.unit) p ≤ Z := by
   apply hZ.2
   rintro _ ⟨r, rfl⟩
   apply sup_le_sup_right
@@ -57,7 +51,7 @@ variable [LocallySmall.{v} C] [WellPowered.{v} C] [HasWidePullbacks.{v} C]
 /- 12.23.5.1: intrinsic cycles, with the filtration-negligible summand, lie in
 every finite-page cycle stage of the given filtered differential object. -/
 #check
-  (FilteredObject.Hom.Representative.Cycle.kernel_le_eventual
+  (DecreasingFilteredObject.Hom.Representative.Cycle.kernel_le_eventual
       (K.d PUnit.unit PUnit.unit) p :
     (kernelSubobject (K.d PUnit.unit PUnit.unit).hom ⊓ (K.X PUnit.unit).filtration.stage p) ⊔
         (K.X PUnit.unit).filtration.stage (p + 1) ≤

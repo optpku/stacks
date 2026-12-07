@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Endofunctor.ComonadResolution.Construction
@@ -46,7 +40,16 @@ noncomputable def simplicialResolution.augmentation :
 /-- The canonical comonad-resolution augmentation is the counit in degree zero. -/
 @[simp, stacks 0G5N "degree-zero component of the comonad resolution augmentation"]
 theorem simplicialResolution.augmentation.app_zero :
-    (simplicialResolution.augmentation G).app (op ⦋0⦌) = G.ε := sorry
+    (simplicialResolution.augmentation G).app (op ⦋0⦌) = G.ε := by
+  rw [simplicialResolution.augmentation,
+    EndofunctorResolution.Realization.augmentation.app_zero]
+  change (EndofunctorResolution.Realization.objIso (simplicialResolution.realization G) 0).hom ≫
+    G.ε = G.ε
+  rw [EndofunctorResolution.Realization.objIso.hom_eqToHom]
+  have hh : (simplicialResolution.realization G).obj_eq 0 = rfl := Subsingleton.elim _ _
+  rw [hh]
+  change 𝟙 _ ≫ G.ε = G.ε
+  simp
 
 /-- The canonical augmented simplicial object belonging to a comonad resolution.  Keeping the
 augmentation and its point bundled makes evaluation and whiskering compositional for downstream
@@ -59,18 +62,21 @@ noncomputable def simplicialResolution.augmented :
 /-- The left component of the canonical augmented resolution is the simplicial resolution. -/
 @[simp, stacks 0G5N "simplicial component of the augmented comonad resolution"]
 theorem simplicialResolution.augmented.left :
-    (simplicialResolution.augmented G).left = G.simplicialResolution := sorry
+    (simplicialResolution.augmented G).left = G.simplicialResolution := by
+  rfl
 
 /-- The point of the canonical augmented resolution is the identity endofunctor. -/
 @[simp, stacks 0G5N "point of the augmented comonad resolution"]
 theorem simplicialResolution.augmented.right :
-    (simplicialResolution.augmented G).right = 𝟭 C := sorry
+    (simplicialResolution.augmented G).right = 𝟭 C := by
+  rfl
 
 /-- The map of the canonical augmented resolution is the canonical augmentation. -/
 @[simp, stacks 0G5N "map of the augmented comonad resolution"]
 theorem simplicialResolution.augmented.hom :
     (simplicialResolution.augmented G).hom =
-      simplicialResolution.augmentation G := sorry
+      simplicialResolution.augmentation G := by
+  rfl
 
 variable {G : Comonad C}
 
@@ -105,25 +111,29 @@ noncomputable def Realizes.augmentedIso.map
 @[simp, stacks 0G5N "simplicial component of the augmented realization isomorphism"]
 theorem Realizes.augmentedIso.hom_left {U : SimplicialObject (C ⥤ C)}
     (hU : G.Realizes U) :
-    (Realizes.augmentedIso hU).hom.left = (Realizes.iso hU).hom := sorry
+    (Realizes.augmentedIso hU).hom.left = (Realizes.iso hU).hom := by
+  rfl
 
 /-- The forward point component of the canonical augmented realization isomorphism. -/
 @[simp, stacks 0G5N "point component of the augmented realization isomorphism"]
 theorem Realizes.augmentedIso.hom_right {U : SimplicialObject (C ⥤ C)}
     (hU : G.Realizes U) :
-    (Realizes.augmentedIso hU).hom.right = 𝟙 (𝟭 C) := sorry
+    (Realizes.augmentedIso hU).hom.right = 𝟙 (𝟭 C) := by
+  rfl
 
 /-- The inverse simplicial component of the canonical augmented realization isomorphism. -/
 @[simp, stacks 0G5N "inverse simplicial component of the augmented realization isomorphism"]
 theorem Realizes.augmentedIso.inv_left {U : SimplicialObject (C ⥤ C)}
     (hU : G.Realizes U) :
-    (Realizes.augmentedIso hU).inv.left = (Realizes.iso hU).inv := sorry
+    (Realizes.augmentedIso hU).inv.left = (Realizes.iso hU).inv := by
+  rfl
 
 /-- The inverse point component of the canonical augmented realization isomorphism. -/
 @[simp, stacks 0G5N "inverse point component of the augmented realization isomorphism"]
 theorem Realizes.augmentedIso.inv_right {U : SimplicialObject (C ⥤ C)}
     (hU : G.Realizes U) :
-    (Realizes.augmentedIso hU).inv.right = 𝟙 (𝟭 C) := sorry
+    (Realizes.augmentedIso hU).inv.right = 𝟙 (𝟭 C) := by
+  rfl
 
 /-- A comonad morphism's resolution map commutes with the canonical augmentations. -/
 @[stacks 0G5N "augmentation compatibility of a comonad resolution map"]
@@ -144,18 +154,23 @@ noncomputable def simplicialResolution.augmentedMap {G H : Comonad C}
 /-- The left component of an augmented resolution map is the simplicial resolution map. -/
 @[simp, stacks 0G5N "left component of an augmented comonad resolution map"]
 theorem simplicialResolution.augmentedMap.left {G H : Comonad C} (α : G ⟶ H) :
-    (simplicialResolution.augmentedMap α).left = simplicialResolution.hom α := sorry
+    (simplicialResolution.augmentedMap α).left = simplicialResolution.hom α := by
+  rfl
 
 /-- The point component of an augmented resolution map is the identity. -/
 @[simp, stacks 0G5N "point component of an augmented comonad resolution map"]
 theorem simplicialResolution.augmentedMap.right {G H : Comonad C} (α : G ⟶ H) :
-    (simplicialResolution.augmentedMap α).right = 𝟙 (𝟭 C) := sorry
+    (simplicialResolution.augmentedMap α).right = 𝟙 (𝟭 C) := by
+  rfl
 
 /-- The identity comonad morphism induces the identity augmented resolution map. -/
 @[simp, stacks 0G5N "identity augmented comonad resolution map"]
 theorem simplicialResolution.augmentedMap.id (G : Comonad C) :
     simplicialResolution.augmentedMap (𝟙 G) =
-      𝟙 (simplicialResolution.augmented G) := sorry
+      𝟙 (simplicialResolution.augmented G) := by
+  apply SimplicialObject.Augmented.hom_ext
+  · exact simplicialResolution.hom.id G
+  · rfl
 
 /-- Augmented resolution maps preserve composition of comonad morphisms. -/
 @[simp, stacks 0G5N "composition of augmented comonad resolution maps"]
@@ -163,7 +178,11 @@ theorem simplicialResolution.augmentedMap.comp {G H K : Comonad C}
     (α : G ⟶ H) (β : H ⟶ K) :
     simplicialResolution.augmentedMap (α ≫ β) =
       simplicialResolution.augmentedMap α ≫
-        simplicialResolution.augmentedMap β := sorry
+        simplicialResolution.augmentedMap β := by
+  apply SimplicialObject.Augmented.hom_ext
+  · exact simplicialResolution.hom.comp α β
+  · change 𝟙 (𝟭 C) = 𝟙 (𝟭 C) ≫ 𝟙 (𝟭 C)
+    simp
 
 /-- The canonical augmented simplicial resolution as a functor of the comonad. -/
 @[stacks 0G5N "functorial augmented comonad resolution"]
@@ -195,7 +214,8 @@ theorem augmented_eq {Y : C ⥤ C}
         (EndofunctorResolution.toComonad d s hσδ₀ hσδ₁ hσσ) =
       EndofunctorResolution.Realization.augmented
         (EndofunctorResolution.simplicial.resolution.realization
-          d s hσδ₀ hσδ₁ hσσ) := sorry
+          d s hσδ₀ hσδ₁ hσσ) := by
+  rfl
 
 end EndofunctorResolution.toComonad
 

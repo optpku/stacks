@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Simplicial.LowerShriek
@@ -133,6 +127,7 @@ theorem abelianTransition_homEquiv {m n : SimplexCategory} (φ : m ⟶ n)
   sheafTransition_homEquiv C J AddCommGrpCat.{w} φ F
 
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse-image comparison is natural in the total-site sheaf. -/
 theorem sheafTransition_naturality (A : Type (w + 1)) [Category.{w} A]
     [∀ n, HasWeakSheafify (J n).toGrothendieck A]
@@ -144,7 +139,19 @@ theorem sheafTransition_naturality (A : Type (w + 1)) [Category.{w} A]
       (C.map φ).toFunctor.sheafPullback A (J m).toGrothendieck (J n).toGrothendieck).map f ≫
         sheafTransition C J A φ G =
       sheafTransition C J A φ F ≫ (stageRestrict C J A n).map f :=
-  sorry
+  by
+    let adj := (C.map φ).toFunctor.sheafAdjunctionContinuous A
+      (J m).toGrothendieck (J n).toGrothendieck
+    change _ ≫ (adj.homEquiv _ _).symm _ =
+      (adj.homEquiv _ _).symm _ ≫ _
+    dsimp only [Functor.comp_map]
+    rw [← adj.homEquiv_naturality_left_symm,
+      ← adj.homEquiv_naturality_right_symm]
+    congr 1
+    exact ((sheafPushforwardContinuousNatTrans (stageInclusionWhisker C φ) A
+      (J m).toGrothendieck (topology C J)) ≫
+      (sheafPushforwardContinuousComp (C.map φ).toFunctor (ofStage C n) A
+        (J m).toGrothendieck (J n).toGrothendieck (topology C J)).inv).naturality f
 
 namespace Sheaf
 

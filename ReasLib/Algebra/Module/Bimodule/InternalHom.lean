@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.TransferInstance
@@ -63,12 +57,15 @@ def equiv : InternalHom B N P ≃ (N →ₗ[Bᵐᵒᵖ] P) :=
 /-- Unwrapping a wrapped right-linear map returns the original map. -/
 @[simp]
 theorem toLinearMap_ofLinearMap (f : N →ₗ[Bᵐᵒᵖ] P) :
-    toLinearMap (ofLinearMap (B := B) f) = f := sorry
+    toLinearMap (ofLinearMap (B := B) f) = f := by
+  rfl
 
 /-- Rewrapping the underlying right-linear map returns the original internal-Hom element. -/
 @[simp]
 theorem ofLinearMap_toLinearMap (f : InternalHom B N P) :
-    ofLinearMap (B := B) (toLinearMap f) = f := sorry
+    ofLinearMap (B := B) (toLinearMap f) = f := by
+  cases f
+  rfl
 
 /-- The additive group structure transported from right-`B`-linear maps. -/
 instance instAddCommGroup : AddCommGroup (InternalHom B N P) :=
@@ -90,11 +87,24 @@ instance instCoeFun : CoeFun (InternalHom B N P) (fun _ ↦ N → P) where
 
 /-- Wrapped internal Homs are determined by their underlying right-linear maps. -/
 @[ext]
-theorem ext {f g : InternalHom B N P} (h : toLinearMap f = toLinearMap g) : f = g := sorry
+theorem ext {f g : InternalHom B N P} (h : toLinearMap f = toLinearMap g) : f = g := by
+  cases f
+  cases g
+  cases h
+  rfl
 
 /-- Evaluation of a wrapped internal Hom is evaluation of its underlying linear map. -/
 @[simp]
-theorem coe_apply (f : InternalHom B N P) (n : N) : f n = toLinearMap f n := sorry
+theorem coe_apply (f : InternalHom B N P) (n : N) : f n = toLinearMap f n := by
+  rfl
+
+private theorem toLinearMap_zero :
+    toLinearMap (0 : InternalHom B N P) = 0 := by
+  exact (equiv (B := B) (N := N) (P := P)).addEquiv.map_zero
+
+private theorem toLinearMap_add (f g : InternalHom B N P) :
+    toLinearMap (f + g) = toLinearMap f + toLinearMap g := by
+  exact (equiv (B := B) (N := N) (P := P)).addEquiv.map_add f g
 
 section Precomposition
 
@@ -103,11 +113,18 @@ variable [Module A N] [SMulCommClass A Bᵐᵒᵖ N]
 /-- Evaluation after precomposition with a left scalar action is additive. -/
 theorem precomp_add (a : Aᵐᵒᵖ) (f : InternalHom B N P) (n n' : N) :
     f (MulOpposite.unop a • (n + n')) =
-      f (MulOpposite.unop a • n) + f (MulOpposite.unop a • n') := sorry
+      f (MulOpposite.unop a • n) + f (MulOpposite.unop a • n') := by
+  change toLinearMap f (MulOpposite.unop a • (n + n')) =
+    toLinearMap f (MulOpposite.unop a • n) +
+      toLinearMap f (MulOpposite.unop a • n')
+  rw [smul_add, map_add]
 
 /-- Evaluation after precomposition with a left scalar action is right-linear. -/
 theorem precomp_smul (a : Aᵐᵒᵖ) (f : InternalHom B N P) (b : Bᵐᵒᵖ) (n : N) :
-    f (MulOpposite.unop a • (b • n)) = b • f (MulOpposite.unop a • n) := sorry
+    f (MulOpposite.unop a • (b • n)) = b • f (MulOpposite.unop a • n) := by
+  change toLinearMap f (MulOpposite.unop a • (b • n)) =
+    b • toLinearMap f (MulOpposite.unop a • n)
+  rw [smul_comm, (toLinearMap f).map_smul]
 
 /-- Precomposition of an internal Hom by a left scalar action. -/
 def precomp (a : Aᵐᵒᵖ) (f : InternalHom B N P) : InternalHom B N P :=
@@ -117,25 +134,70 @@ def precomp (a : Aᵐᵒᵖ) (f : InternalHom B N P) : InternalHom B N P :=
       map_smul' := precomp_smul a f }
 
 /-- Precomposition by the unit scalar fixes an internal Hom. -/
-theorem one_smul (f : InternalHom B N P) : precomp (1 : Aᵐᵒᵖ) f = f := sorry
+theorem one_smul (f : InternalHom B N P) : precomp (1 : Aᵐᵒᵖ) f = f := by
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change toLinearMap f (MulOpposite.unop (1 : Aᵐᵒᵖ) • n) = toLinearMap f n
+  simp
 
 /-- Precomposition by a product agrees with successive precomposition. -/
 theorem mul_smul (a a' : Aᵐᵒᵖ) (f : InternalHom B N P) :
-    precomp (a * a') f = precomp a (precomp a' f) := sorry
+    precomp (a * a') f = precomp a (precomp a' f) := by
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change toLinearMap f (MulOpposite.unop (a * a') • n) =
+    toLinearMap f (MulOpposite.unop a' • (MulOpposite.unop a • n))
+  change toLinearMap f ((MulOpposite.unop a' * MulOpposite.unop a) • n) =
+    toLinearMap f (MulOpposite.unop a' • (MulOpposite.unop a • n))
+  rw [SemigroupAction.mul_smul]
 
 /-- Precomposition preserves the zero internal Hom. -/
-theorem smul_zero (a : Aᵐᵒᵖ) : precomp a (0 : InternalHom B N P) = 0 := sorry
+theorem smul_zero (a : Aᵐᵒᵖ) : precomp a (0 : InternalHom B N P) = 0 := by
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change toLinearMap (0 : InternalHom B N P) (MulOpposite.unop a • n) =
+    toLinearMap (0 : InternalHom B N P) n
+  rw [toLinearMap_zero]
+  rfl
 
 /-- Precomposition distributes over addition of internal Homs. -/
 theorem smul_add (a : Aᵐᵒᵖ) (f g : InternalHom B N P) :
-    precomp a (f + g) = precomp a f + precomp a g := sorry
+    precomp a (f + g) = precomp a f + precomp a g := by
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change toLinearMap (f + g) (MulOpposite.unop a • n) =
+    toLinearMap f (MulOpposite.unop a • n) +
+      toLinearMap g (MulOpposite.unop a • n)
+  rfl
 
 /-- Precomposition is additive in the scalar. -/
 theorem add_smul (a a' : Aᵐᵒᵖ) (f : InternalHom B N P) :
-    precomp (a + a') f = precomp a f + precomp a' f := sorry
+    precomp (a + a') f = precomp a f + precomp a' f := by
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change toLinearMap f (MulOpposite.unop (a + a') • n) =
+    toLinearMap f (MulOpposite.unop a • n) +
+      toLinearMap f (MulOpposite.unop a' • n)
+  change toLinearMap f ((MulOpposite.unop a + MulOpposite.unop a') • n) =
+    toLinearMap f (MulOpposite.unop a • n) +
+      toLinearMap f (MulOpposite.unop a' • n)
+  rw [Module.add_smul, map_add]
 
 /-- Precomposition by the zero scalar is zero. -/
-theorem zero_smul (f : InternalHom B N P) : precomp (0 : Aᵐᵒᵖ) f = 0 := sorry
+theorem zero_smul (f : InternalHom B N P) : precomp (0 : Aᵐᵒᵖ) f = 0 := by
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change toLinearMap f (MulOpposite.unop (0 : Aᵐᵒᵖ) • n) =
+    toLinearMap (0 : InternalHom B N P) n
+  change toLinearMap f ((0 : A) • n) = toLinearMap (0 : InternalHom B N P) n
+  rw [Module.zero_smul, toLinearMap_zero]
+  exact (toLinearMap f).map_zero
 
 /-- The concrete internal Hom carries the canonical right `A`-action by precomposition. -/
 instance instModuleRight : Module Aᵐᵒᵖ (InternalHom B N P) where
@@ -153,13 +215,23 @@ end Precomposition
 instance instIsScalarTowerRight [Module R N] [Module A N]
     [IsScalarTower R A N] [IsScalarTower R Bᵐᵒᵖ N] [SMulCommClass A Bᵐᵒᵖ N]
     [Module R P] [IsScalarTower R Bᵐᵒᵖ P] :
-    IsScalarTower R Aᵐᵒᵖ (InternalHom B N P) := sorry
+    IsScalarTower R Aᵐᵒᵖ (InternalHom B N P) := by
+  constructor
+  intro r a f
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change toLinearMap f (MulOpposite.unop (r • a) • n) =
+    r • toLinearMap f (MulOpposite.unop a • n)
+  rw [MulOpposite.unop_smul, smul_assoc]
+  exact (toLinearMap f).map_smul_of_tower r (MulOpposite.unop a • n)
 
 /-- The right `A`-action on concrete internal Hom evaluates by precomposition. -/
 @[simp]
 theorem smul_apply [Module A N] [SMulCommClass A Bᵐᵒᵖ N]
     (a : A) (f : InternalHom B N P) (n : N) :
-    (MulOpposite.op a • f) n = f (a • n) := sorry
+    (MulOpposite.op a • f) n = f (a • n) := by
+  rfl
 
 variable [Module R N] [Module A N]
 variable [IsScalarTower R A N] [IsScalarTower R Bᵐᵒᵖ N]
@@ -175,14 +247,29 @@ theorem mapSource_add
     (g h : InternalHom B N' P) :
     ofLinearMap ((toLinearMap (g + h)).comp (Hom.toRightLinearMap f)) =
       ofLinearMap ((toLinearMap g).comp (Hom.toRightLinearMap f)) +
-        ofLinearMap ((toLinearMap h).comp (Hom.toRightLinearMap f)) := sorry
+        ofLinearMap ((toLinearMap h).comp (Hom.toRightLinearMap f)) := by
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change toLinearMap (g + h) (Hom.toRightLinearMap f n) =
+    toLinearMap g (Hom.toRightLinearMap f n) +
+      toLinearMap h (Hom.toRightLinearMap f n)
+  rfl
 
 /-- Precomposition by a bimodule morphism preserves the right `A`-action on internal Homs. -/
 theorem mapSource_smul
     (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N'))
     (a : Aᵐᵒᵖ) (g : InternalHom B N' P) :
     ofLinearMap ((toLinearMap (a • g)).comp (Hom.toRightLinearMap f)) =
-      a • ofLinearMap ((toLinearMap g).comp (Hom.toRightLinearMap f)) := sorry
+      a • ofLinearMap ((toLinearMap g).comp (Hom.toRightLinearMap f)) := by
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change toLinearMap (a • g) (Hom.toRightLinearMap f n) =
+    toLinearMap g (Hom.toRightLinearMap f (MulOpposite.unop a • n))
+  change toLinearMap g (MulOpposite.unop a • Hom.toRightLinearMap f n) =
+    toLinearMap g (Hom.toRightLinearMap f (MulOpposite.unop a • n))
+  rw [Hom.map_left_smul]
 
 /-- Precomposition by a concrete bimodule morphism on internal Homs. -/
 def mapSource
@@ -197,13 +284,20 @@ def mapSource
 theorem mapSource_apply
     (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N'))
     (g : InternalHom B N' P) (n : N) :
-    mapSource (R := R) (A := A) f g n = g (f n) := sorry
+    mapSource (R := R) (A := A) f g n = g (f n) := by
+  rfl
 
 /-- Precomposition by the identity is the identity on concrete internal Hom. -/
 @[simp]
 theorem mapSource_id :
     mapSource (R := R) (A := A) (B := B) (N := N) (N' := N) (P := P)
-      (Hom.id (R := R) (A := A) (B := B) (N := N)) = LinearMap.id := sorry
+      (Hom.id (R := R) (A := A) (B := B) (N := N)) = LinearMap.id := by
+  apply LinearMap.ext
+  intro g
+  apply ext
+  apply LinearMap.ext
+  intro n
+  simp
 
 /-- Precomposition reverses composition of concrete bimodule morphisms. -/
 theorem mapSource_comp
@@ -213,7 +307,13 @@ theorem mapSource_comp
     (g : Hom (R := R) (A := A) (B := B) (N := N') (N' := N'')) :
     mapSource (R := R) (A := A) (B := B) (P := P) (Hom.comp g f) =
       (mapSource (R := R) (A := A) (B := B) (P := P) f).comp
-        (mapSource (R := R) (A := A) (B := B) (P := P) g) := sorry
+        (mapSource (R := R) (A := A) (B := B) (P := P) g) := by
+  apply LinearMap.ext
+  intro h
+  apply ext
+  apply LinearMap.ext
+  intro n
+  simp
 
 variable {Q : Type t} [AddCommGroup Q] [Module R Q] [Module Bᵐᵒᵖ Q]
 variable [IsScalarTower R Bᵐᵒᵖ Q]
@@ -221,11 +321,27 @@ variable [IsScalarTower R Bᵐᵒᵖ Q]
 /-- Postcomposition by a right-linear map is additive on internal Homs. -/
 theorem mapTarget_add (h : P →ₗ[Bᵐᵒᵖ] Q) (f g : InternalHom B N P) :
     ofLinearMap (h.comp (toLinearMap (f + g))) =
-      ofLinearMap (h.comp (toLinearMap f)) + ofLinearMap (h.comp (toLinearMap g)) := sorry
+      ofLinearMap (h.comp (toLinearMap f)) + ofLinearMap (h.comp (toLinearMap g)) := by
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change h (toLinearMap (f + g) n) =
+    h (toLinearMap f n) + h (toLinearMap g n)
+  have hfg := toLinearMap_add (B := B) f g
+  have hfg' := congrArg (fun l : N →ₗ[Bᵐᵒᵖ] P => h (l n)) hfg
+  simpa only [LinearMap.add_apply, map_add] using hfg'
 
 /-- Postcomposition by a right-linear map preserves the precomposition scalar action. -/
 theorem mapTarget_smul (h : P →ₗ[Bᵐᵒᵖ] Q) (a : Aᵐᵒᵖ) (f : InternalHom B N P) :
-    ofLinearMap (h.comp (toLinearMap (a • f))) = a • ofLinearMap (h.comp (toLinearMap f)) := sorry
+    ofLinearMap (h.comp (toLinearMap (a • f))) = a • ofLinearMap (h.comp (toLinearMap f)) := by
+  apply ext
+  apply LinearMap.ext
+  intro n
+  change h (toLinearMap (a • f) n) =
+    h (toLinearMap f (MulOpposite.unop a • n))
+  change h (toLinearMap f (MulOpposite.unop a • n)) =
+    h (toLinearMap f (MulOpposite.unop a • n))
+  rfl
 
 /-- Postcomposition by a right-`B`-linear map on concrete internal Homs. -/
 def mapTarget (h : P →ₗ[Bᵐᵒᵖ] Q) :
@@ -237,20 +353,33 @@ def mapTarget (h : P →ₗ[Bᵐᵒᵖ] Q) :
 /-- Postcomposition on concrete internal Hom evaluates by ordinary composition. -/
 @[simp]
 theorem mapTarget_apply (h : P →ₗ[Bᵐᵒᵖ] Q) (f : InternalHom B N P) (n : N) :
-    mapTarget (A := A) h f n = h (f n) := sorry
+    mapTarget (A := A) h f n = h (f n) := by
+  rfl
 
 /-- Postcomposition by the identity is the identity on concrete internal Hom. -/
 @[simp]
 theorem mapTarget_id :
     mapTarget (A := A) (B := B) (N := N) (P := P) (Q := P)
-      (LinearMap.id : P →ₗ[Bᵐᵒᵖ] P) = LinearMap.id := sorry
+      (LinearMap.id : P →ₗ[Bᵐᵒᵖ] P) = LinearMap.id := by
+  apply LinearMap.ext
+  intro f
+  apply ext
+  apply LinearMap.ext
+  intro n
+  simp
 
 /-- Successive postcomposition maps on concrete internal Hom compose in the same order. -/
 theorem mapTarget_comp {S : Type i} [AddCommGroup S] [Module R S] [Module Bᵐᵒᵖ S]
     [IsScalarTower R Bᵐᵒᵖ S] (h : P →ₗ[Bᵐᵒᵖ] Q) (k : Q →ₗ[Bᵐᵒᵖ] S) :
     mapTarget (A := A) (B := B) (N := N) (P := P) (Q := S) (k.comp h) =
       (mapTarget (A := A) (B := B) (N := N) (P := Q) (Q := S) k).comp
-        (mapTarget (A := A) (B := B) (N := N) (P := P) (Q := Q) h) := sorry
+        (mapTarget (A := A) (B := B) (N := N) (P := P) (Q := Q) h) := by
+  apply LinearMap.ext
+  intro f
+  apply ext
+  apply LinearMap.ext
+  intro n
+  simp
 
 /-- Simultaneously precompose in the source and postcompose in the target of concrete internal
 Hom. -/
@@ -268,7 +397,8 @@ postcomposition. -/
 theorem map_apply
     (f : Hom (R := R) (A := A) (B := B) (N := N) (N' := N'))
     (h : P →ₗ[Bᵐᵒᵖ] Q) (g : InternalHom B N' P) (n : N) :
-    map (R := R) (A := A) f h g n = h (g (f n)) := sorry
+    map (R := R) (A := A) f h g n = h (g (f n)) := by
+  rfl
 
 /-- Precomposition in the source and postcomposition in the target commute on concrete
 internal Hom. -/
@@ -278,7 +408,13 @@ theorem mapTarget_comp_mapSource
     (mapTarget (A := A) (B := B) (N := N) h).comp
         (mapSource (R := R) (A := A) (B := B) (P := P) f) =
       (mapSource (R := R) (A := A) (B := B) (P := Q) f).comp
-        (mapTarget (A := A) (B := B) (N := N') h) := sorry
+        (mapTarget (A := A) (B := B) (N := N') h) := by
+  apply LinearMap.ext
+  intro g
+  apply ext
+  apply LinearMap.ext
+  intro n
+  simp
 
 /-- Simultaneous identity maps induce the identity on concrete internal Hom. -/
 @[simp]
@@ -286,7 +422,13 @@ theorem map_id :
     map (R := R) (A := A) (B := B) (N := N) (N' := N) (P := P) (Q := P)
         (Hom.id (R := R) (A := A) (B := B) (N := N))
         (LinearMap.id : P →ₗ[Bᵐᵒᵖ] P) =
-      LinearMap.id := sorry
+      LinearMap.id := by
+  apply LinearMap.ext
+  intro g
+  apply ext
+  apply LinearMap.ext
+  intro n
+  simp
 
 /-- Simultaneous source and target mapping preserves composition, contravariantly in the source
 and covariantly in the target. -/
@@ -302,7 +444,13 @@ theorem map_comp
         (Hom.comp g f) (k.comp h) =
       (map (R := R) (A := A) (B := B) (N := N) (N' := N') (P := Q) (Q := S) f k).comp
         (map (R := R) (A := A) (B := B) (N := N') (N' := N'')
-          (P := P) (Q := Q) g h) := sorry
+          (P := P) (Q := Q) g h) := by
+  apply LinearMap.ext
+  intro φ
+  apply ext
+  apply LinearMap.ext
+  intro n
+  simp
 
 end InternalHom
 

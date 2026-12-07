@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.CartanEilenberg.AlternativeFiltrations.Realization
+public import ReasLib.CategoryTheory.Abelian.Injective.Enough
+public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence
 
 /-!
 # First-Page Comparisons for Alternative Cartan--Eilenberg Filtrations
@@ -40,7 +36,7 @@ variable [HasInjectiveResolutions A]
 Cartan--Eilenberg spectral sequence. -/
 @[stacks 015X "first Cartan-Eilenberg spectral-sequence comparison"]
 structure Comparison
-    (T : A ⥤ B) [T.Additive]
+    (T : A ⥤ B) [T.Additive] [PreservesFiniteLimits T]
     [T.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso A)]
     (Q : HomotopyCategory.Plus A ⥤ E)
@@ -48,13 +44,18 @@ structure Comparison
     (K : CochainComplex.Plus A) (I : CartanEilenbergResolution K) where
   /-- The spectral-sequence realization produced by the stupid filtration. -/
   alternative : Stupid.Realization T Q K
+  /-- The alternative is linked to a finite right-derived realization of the stupid filtration
+  of the source complex. -/
+  stupidFiltrationBridge :
+    ∃ (Kfin : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A))
+      (S : CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Realization
+        (CategoryTheory.LeftExactFunctor.of T) Kfin),
+      (DecreasingFilteredObject.Finite.CochainComplex.inclusion A).obj Kfin.obj = K.obj.stupidFiltration ∧
+        S.toFilteredRealization = alternative.toDerivedRealization.toRealization
   /-- The selected spectral sequence and concrete association data for the first standard
   Cartan--Eilenberg filtration. -/
   standard : FilteredComplex.AssociatedSpectralSequence
     (HomologicalComplex₂.First.Filtration.total (I.mapBicomplex T))
-  /-- The graded-piece comparisons for the selected first standard filtration. -/
-  gradedPieceComparisons :
-    HomologicalComplex₂.First.GradedPiece.Comparisons (I.mapBicomplex T)
   /-- The morphism from the alternative spectral sequence to the standard one. -/
   comparison : alternative.sequence ⟶ standard.sequence
   /-- The comparison commutes with the canonical first-page derived-functor identifications. -/
@@ -63,7 +64,7 @@ structure Comparison
       ((comparison.hom 1).f (p, Int.ofNat q))
       (alternative.pageOneIso p q).hom
       (CochainComplex.CartanEilenbergResolution.First.Association.pageOneIso
-        I T standard.association gradedPieceComparisons p q).hom
+        I T standard.association p q).hom
       (𝟙 _)
   /-- The comparison is an isomorphism on every page from page one onward. -/
   isIsoFromPageOne : comparison.IsIsoFrom 1 zero_le_one
@@ -73,7 +74,7 @@ namespace Comparison
 /-- Compute the first-page comparison map from the two derived-functor identifications. -/
 @[stacks 015X "first-page comparison map computation"]
 theorem pageOne_map_eq
-    {T : A ⥤ B} [T.Additive]
+    {T : A ⥤ B} [T.Additive] [PreservesFiniteLimits T]
     [T.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso A)]
     {Q : HomotopyCategory.Plus A ⥤ E}
@@ -83,12 +84,12 @@ theorem pageOne_map_eq
     (C.comparison.hom 1).f (p, Int.ofNat q) =
       (C.alternative.pageOneIso p q).hom ≫
         (CochainComplex.CartanEilenbergResolution.First.Association.pageOneIso
-          I T C.standard.association C.gradedPieceComparisons p q).inv := sorry
+          I T C.standard.association p q).inv := sorry
 
 /-- Inverse transport for the first-page comparison. -/
 @[stacks 015X "inverse transport for the first-page comparison"]
 theorem pageOne_inv_naturality
-    {T : A ⥤ B} [T.Additive]
+    {T : A ⥤ B} [T.Additive] [PreservesFiniteLimits T]
     [T.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso A)]
     {Q : HomotopyCategory.Plus A ⥤ E}
@@ -98,7 +99,7 @@ theorem pageOne_inv_naturality
     (C.alternative.pageOneIso p q).inv ≫
         (C.comparison.hom 1).f (p, Int.ofNat q) =
       (CochainComplex.CartanEilenbergResolution.First.Association.pageOneIso
-        I T C.standard.association C.gradedPieceComparisons p q).inv := sorry
+        I T C.standard.association p q).inv := sorry
 
 end Comparison
 
@@ -106,7 +107,7 @@ end Comparison
 first standard Cartan--Eilenberg spectral sequence that is an isomorphism from page one onward. -/
 @[stacks 015X "comparison with the first Cartan-Eilenberg spectral sequence"]
 theorem comparison
-    (T : A ⥤ B) [T.Additive]
+    (T : A ⥤ B) [T.Additive] [PreservesFiniteLimits T]
     [T.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso A)]
     (Q : HomotopyCategory.Plus A ⥤ E)
@@ -128,9 +129,6 @@ structure UnboundedComparison
   /-- The selected spectral sequence of the first standard Cartan--Eilenberg filtered total. -/
   standard : FilteredComplex.AssociatedSpectralSequence
     (HomologicalComplex₂.First.Filtration.total (I.mapBicomplex T))
-  /-- The graded-piece comparisons for the first standard filtration. -/
-  gradedPieceComparisons :
-    HomologicalComplex₂.First.GradedPiece.Comparisons (I.mapBicomplex T)
   /-- The morphism from the stupid-filtration sequence to the first standard sequence. -/
   comparison : alternative.sequence ⟶ standard.sequence
   /-- The comparison commutes with the common first-page right-derived identifications. -/
@@ -139,7 +137,7 @@ structure UnboundedComparison
       ((comparison.hom 1).f (p, Int.ofNat q))
       (alternative.pageOneIso p q).hom
       (CochainComplex.CartanEilenbergResolution.First.Association.pageOneIso
-        I T standard.association gradedPieceComparisons p q).hom
+        I T standard.association p q).hom
       (𝟙 _)
   /-- The comparison is an isomorphism from the first page onward. -/
   isIsoFromPageOne : comparison.IsIsoFrom 1 zero_le_one
@@ -158,7 +156,7 @@ theorem pageOne_map_eq
     (C.comparison.hom 1).f (p, Int.ofNat q) =
       (C.alternative.pageOneIso p q).hom ≫
         (CochainComplex.CartanEilenbergResolution.First.Association.pageOneIso
-          I T C.standard.association C.gradedPieceComparisons p q).inv := sorry
+          I T C.standard.association p q).inv := sorry
 
 /-- Inverse transport for the unbounded first-page comparison. -/
 @[stacks 015X "unbounded inverse transport for the first-page comparison"]
@@ -171,7 +169,7 @@ theorem pageOne_inv_naturality
     (C.alternative.pageOneIso p q).inv ≫
         (C.comparison.hom 1).f (p, Int.ofNat q) =
       (CochainComplex.CartanEilenbergResolution.First.Association.pageOneIso
-        I T C.standard.association C.gradedPieceComparisons p q).inv := sorry
+        I T C.standard.association p q).inv := sorry
 
 end UnboundedComparison
 

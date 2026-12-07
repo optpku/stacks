@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.InvertiblePower
@@ -33,6 +27,15 @@ universe u
 namespace AlgebraicGeometry.RingedSpace.InvertiblePower
 
 variable {X : RingedSpace.{u}}
+
+/-- Index transport on local sections changes only their type. This exposes the
+heterogeneous computation needed when a homogeneous numerator index is normalized. -/
+theorem indexIso_hom_app_heq (L : Modules X) [isInvertibleObject L]
+    {m n : ℤ} (h : m = n) (U : (TopologicalSpace.Opens X)ᵒᵖ)
+    (x : (L ^⊗ m).val.obj U) :
+    HEq ((indexIso L h).hom.val.app U x) x := by
+  cases h
+  rfl
 
 /-- The zeroth integral tensor power is canonically the structure module. -/
 @[stacks 01CU "zeroth integral tensor power"]
@@ -79,9 +82,11 @@ noncomputable def natIso
     (L : Modules X) [isInvertibleObject L] :
     (n : ℕ) → TensorPower.sheaf L n ≅ L ^⊗ (n : ℤ)
   | 0 =>
-      eqToIso (TensorPower.zero L) ≪≫ (zeroIso L).symm
+      eqToIso (show TensorPower.sheaf L 0 =
+        (SheafOfModules.unit X.ringCatSheaf : Modules X) from rfl) ≪≫ (zeroIso L).symm
   | n + 1 =>
-      eqToIso (TensorPower.succ L n) ≪≫
+      eqToIso (show TensorPower.sheaf L (n + 1) =
+        L ⊗ TensorPower.sheaf L n from rfl) ≪≫
         (Iso.refl L ⊗ᵢ natIso L n) ≪≫
           oneAddIso L (n : ℤ) ≪≫
             eqToIso ((by rw [Int.natCast_succ]) :

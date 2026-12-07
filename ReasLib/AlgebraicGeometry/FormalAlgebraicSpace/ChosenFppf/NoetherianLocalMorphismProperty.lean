@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.CommSq
@@ -38,7 +32,13 @@ instance instIsLocallyCountablyIndexed {𝒮 : ChosenBigFppfSite.{u, v}} {S : �
     [HasPullbacks (Sheaf (𝒮.bigTopology S) (Type (max u v)))]
     {X : Sheaf (𝒮.bigTopology S) (Type (max u v))}
     [IsFormalAlgebraicSpace.IsLocallyNoetherian X] :
-    IsLocallyCountablyIndexed X := sorry
+    IsLocallyCountablyIndexed X where
+  toIsFormalAlgebraicSpace := inferInstance
+  of_etale_affine := by
+    intro Y f hY hf
+    letI : IsNoetherianAffine Y :=
+      IsFormalAlgebraicSpace.IsLocallyNoetherian.of_etale_affine f hY hf
+    infer_instance
 
 end AlgebraicGeometry
 
@@ -139,7 +139,7 @@ theorem correspondsTo_iff {U V : Sheaf (𝒮.bigTopology S) (Type (max u v))}
                 cU.ι.app I ≫ iU.inv ≫ f ≫ iV.hom =
                   (𝒮.bigTopology S).sheafifiedRepresentableMap
                       ((𝒮.bigAffineInclusion S).map t) ≫ cV.ι.app J :=
-  sorry
+  Iff.rfl
 
 namespace correspondsTo
 
@@ -186,7 +186,11 @@ theorem of {U V : Sheaf (𝒮.bigTopology S) (Type (max u v))}
           cU.ι.app I ≫ iU.inv ≫ f ≫ iV.hom =
             (𝒮.bigTopology S).sheafifiedRepresentableMap
                 ((𝒮.bigAffineInclusion S).map t) ≫ cV.ι.app J) :
-    correspondsTo P f := sorry
+    correspondsTo P f := by
+  exact ⟨A, B, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance,
+    hA, hB, φ, hφ, h_over, DU, eU, cU, iU, DV, eV, cV, iV,
+    hPφ, hcU, hcV, hDU, hDV, hThU, hThV, hMap⟩
 
 /-- `correspondsTo P f` supplies Noetherian adic presentations and a continuous
 `S`-algebra map `φ` with `P φ` inducing `f`. -/
@@ -229,7 +233,7 @@ theorem spec {U V : Sheaf (𝒮.bigTopology S) (Type (max u v))}
               cU.ι.app I ≫ iU.inv ≫ f ≫ iV.hom =
                 (𝒮.bigTopology S).sheafifiedRepresentableMap
                     ((𝒮.bigAffineInclusion S).map t) ≫ cV.ι.app J :=
-  sorry
+  h
 
 end correspondsTo
 
@@ -255,7 +259,7 @@ theorem etaleAffineLocally_iff : etaleAffineLocally P f ↔
       ChosenBigFppfSite.etale pU →
         ChosenBigFppfSite.etale pV →
         CommSq q pU pV f → correspondsTo P q :=
-  sorry
+  Iff.rfl
 
 namespace etaleAffineLocally
 
@@ -267,7 +271,7 @@ theorem of (h : ∀ {U V : Sheaf (𝒮.bigTopology S) (Type (max u v))}
     ChosenBigFppfSite.etale pU →
       ChosenBigFppfSite.etale pV →
       CommSq q pU pV f → correspondsTo P q) :
-    etaleAffineLocally P f := sorry
+    etaleAffineLocally P f := h
 
 /-- `etaleAffineLocally P f` tests `P` on the top arrow of every étale affine
 chart square over `f`. -/
@@ -278,7 +282,7 @@ theorem spec (h : etaleAffineLocally P f)
     (hEtU : ChosenBigFppfSite.etale pU)
     (hEtV : ChosenBigFppfSite.etale pV)
     (sq : CommSq q pU pV f) :
-    correspondsTo P q := sorry
+    correspondsTo P q := h pU q pV hEtU hEtV sq
 
 end etaleAffineLocally
 
@@ -307,7 +311,7 @@ theorem existsCoverOnTarget_iff : existsCoverOnTarget P f ↔
           (X_ : ι' → Sheaf (𝒮.bigTopology S) (Type (max u v)))
           (σ : ∀ k, X_ k ⟶ pullback (π j) f),
           ChosenBigFppfSite.IsEtaleAffineCover σ ∧ ∀ k, correspondsTo P (σ k ≫ pullback.fst (π j) f) :=
-  sorry
+  Iff.rfl
 
 namespace existsCoverOnTarget
 
@@ -322,7 +326,7 @@ theorem of {ι : Type (max u v)}
       (X_ : ι' → Sheaf (𝒮.bigTopology S) (Type (max u v)))
       (σ : ∀ k, X_ k ⟶ pullback (π j) f),
       ChosenBigFppfSite.IsEtaleAffineCover σ ∧ ∀ k, correspondsTo P (σ k ≫ pullback.fst (π j) f)) :
-    existsCoverOnTarget P f := sorry
+    existsCoverOnTarget P f := ⟨ι, Y_, π, hY, hX⟩
 
 /-- `existsCoverOnTarget P f` supplies an affine étale covering of `Y`
 and compatible affine étale coverings of the fibre products with `X`. -/
@@ -334,7 +338,7 @@ theorem spec (h : existsCoverOnTarget P f) :
           (X_ : ι' → Sheaf (𝒮.bigTopology S) (Type (max u v)))
           (σ : ∀ k, X_ k ⟶ pullback (π j) f),
           ChosenBigFppfSite.IsEtaleAffineCover σ ∧ ∀ k, correspondsTo P (σ k ≫ pullback.fst (π j) f) :=
-  sorry
+  h
 
 end existsCoverOnTarget
 
@@ -364,7 +368,7 @@ theorem existsCoverOnSource_iff : existsCoverOnSource P f ↔
           IsAffineFormalAlgebraicSpace Y_i ∧
             ChosenBigFppfSite.etale p ∧
               π i ≫ f = q ≫ p ∧ correspondsTo P q :=
-  sorry
+  Iff.rfl
 
 namespace existsCoverOnSource
 
@@ -379,7 +383,7 @@ theorem of {ι : Type (max u v)}
       IsAffineFormalAlgebraicSpace Y_i ∧
         ChosenBigFppfSite.etale p ∧
           π i ≫ f = q ≫ p ∧ correspondsTo P q) :
-    existsCoverOnSource P f := sorry
+    existsCoverOnSource P f := ⟨ι, X_, π, hX, hFac⟩
 
 /-- `existsCoverOnSource P f` supplies an affine étale covering of `X`
 and affine étale factorizations through `Y`. -/
@@ -392,7 +396,7 @@ theorem spec (h : existsCoverOnSource P f) :
           IsAffineFormalAlgebraicSpace Y_i ∧
             ChosenBigFppfSite.etale p ∧
               π i ≫ f = q ≫ p ∧ correspondsTo P q :=
-  sorry
+  h
 
 end existsCoverOnSource
 
@@ -422,12 +426,12 @@ theorem tfae (hP : Noetherian.IsLocalMorphismProperty P) :
 square if and only if it holds on a target cover and covers of its pullbacks. -/
 theorem etaleAffineLocally_iff_existsCoverOnTarget
     (hP : Noetherian.IsLocalMorphismProperty P) :
-    etaleAffineLocally P f ↔ existsCoverOnTarget P f := sorry
+    etaleAffineLocally P f ↔ existsCoverOnTarget P f := (tfae P f hP).out 0 1
 
 /-- A local property of Noetherian adic ring maps holds on every affine étale
 square if and only if it holds on a source cover through affine étale target charts. -/
 theorem etaleAffineLocally_iff_existsCoverOnSource
     (hP : Noetherian.IsLocalMorphismProperty P) :
-    etaleAffineLocally P f ↔ existsCoverOnSource P f := sorry
+    etaleAffineLocally P f ↔ existsCoverOnSource P f := (tfae P f hP).out 0 2
 
 end AlgebraicGeometry.IsFormalAlgebraicSpace.IsLocallyNoetherian

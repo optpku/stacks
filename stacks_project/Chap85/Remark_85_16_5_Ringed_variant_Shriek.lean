@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Simplicial.Module
@@ -30,19 +24,24 @@ open SemiRepresentableFamily (OverSite overTopology overSiteDiagram overSiteTota
 
 variable {X : RingedSite.{u, v, w}}
 variable (K : SimplicialObject (FormalCoproduct.{ι} X.carrier))
-
 /-- The functor `a_! : Mod(O) ⥤ Mod(O_C)`, module lower shriek along `totalForget`.
 It is left adjoint to restriction and is not generally exact. -/
-abbrev moduleLowerShriek :
+abbrev moduleLowerShriek
+    [h_total : (Cocontinuous.moduleInverseImage (totalForget K) X.structureSheaf :
+      SheafOfModules.{z} X.structureSheaf ⥤ SheafOfModules.{z} (ringSheaf K)).IsRightAdjoint] :
     SheafOfModules.{z} (ringSheaf K) ⥤ SheafOfModules.{z} X.structureSheaf :=
-  Cocontinuous.moduleLowerShriek (totalForget K) X.structureSheaf
+  @Functor.leftAdjoint _ _ _ _
+    (Cocontinuous.moduleInverseImage (totalForget K) X.structureSheaf) h_total
 
 /-- The adjunction `a_! ⊣ a^*` of module lower shriek along `totalForget` with module
 inverse image. -/
-abbrev moduleLowerShriek_adjunction :
-    (moduleLowerShriek K :
+abbrev moduleLowerShriek_adjunction
+    [h_total : (Cocontinuous.moduleInverseImage (totalForget K) X.structureSheaf :
+      SheafOfModules.{z} X.structureSheaf ⥤ SheafOfModules.{z} (ringSheaf K)).IsRightAdjoint] :
+    (moduleLowerShriek (h_total := h_total) K :
       SheafOfModules.{z} (ringSheaf K) ⥤ SheafOfModules.{z} X.structureSheaf) ⊣
       Cocontinuous.moduleInverseImage (totalForget K) X.structureSheaf :=
-  Cocontinuous.moduleLowerShriek.adjunction (totalForget K) X.structureSheaf
+  @Adjunction.ofIsRightAdjoint _ _ _ _
+    (Cocontinuous.moduleInverseImage (totalForget K) X.structureSheaf) h_total
 
 end RingedSite.Localization.AtSimplicialSR

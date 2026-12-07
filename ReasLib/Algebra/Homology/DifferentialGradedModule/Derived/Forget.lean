@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -16,9 +10,10 @@ public import ReasLib.CategoryTheory.Functor.Derived.DefinedAt.Basic
 
 The functor which forgets a differential graded algebra action first descends to homotopy
 categories and then through the two quasi-isomorphism localizations.  The resulting functor to
-the ordinary derived category is conservative.  It also reflects source-defined derived values;
-this is the reusable mechanism behind enriched derived-Hom constructions whose existence is
-checked on underlying complexes.
+the ordinary derived category is conservative. Conservativity alone does not reflect
+essential constancy of localization-indexed diagrams, so it does not reflect source-definedness
+of arbitrary derived functors. Stacks 09LK concerns the specific enriched `Hom(K, -)`
+construction and requires an argument using that construction.
 -/
 
 @[expose] public section
@@ -76,37 +71,6 @@ noncomputable def forgetFactors :
 category. -/
 @[stacks 09LK "derived DG-module forgetful functor detects isomorphisms"]
 instance forget_reflectsIsomorphisms : (forget.{u, v} A).ReflectsIsomorphisms := sorry
-
-variable {𝒞 : Type w} [_root_.CategoryTheory.Category.{z} 𝒞]
-
-/-- A right-derived value of a DG-module-valued functor is source-defined whenever its
-underlying ordinary derived-complex value is source-defined. -/
-instance rightDerivedDefinedAt_of_forget
-    (F : 𝒞 ⥤ Category.{u, v} A) (S : MorphismProperty 𝒞) (X : 𝒞)
-    [Functor.RightDerived.DefinedAt (F ⋙ forget A) S X] :
-    Functor.RightDerived.DefinedAt F S X := sorry
-
-/-- A left-derived value of a DG-module-valued functor is source-defined whenever its
-underlying ordinary derived-complex value is source-defined. -/
-instance leftDerivedDefinedAt_of_forget
-    (F : 𝒞 ⥤ Category.{u, v} A) (S : MorphismProperty 𝒞) (X : 𝒞)
-    [Functor.LeftDerived.DefinedAt (F ⋙ forget A) S X] :
-    Functor.LeftDerived.DefinedAt F S X := sorry
-
-/-- Everywhere-definedness of a right-derived DG-module-valued functor can be checked after
-forgetting the differential graded algebra action. -/
-@[stacks 09LK "underlying criterion for enriched right-derived functors"]
-instance rightDerivedEverywhereDefined_of_forget
-    (F : 𝒞 ⥤ Category.{u, v} A) (S : MorphismProperty 𝒞)
-    [Functor.RightDerived.EverywhereDefined (F ⋙ forget A) S] :
-    Functor.RightDerived.EverywhereDefined F S := sorry
-
-/-- Everywhere-definedness of a left-derived DG-module-valued functor can be checked after
-forgetting the differential graded algebra action. -/
-instance leftDerivedEverywhereDefined_of_forget
-    (F : 𝒞 ⥤ Category.{u, v} A) (S : MorphismProperty 𝒞)
-    [Functor.LeftDerived.EverywhereDefined (F ⋙ forget A) S] :
-    Functor.LeftDerived.EverywhereDefined F S := sorry
 
 #synth (forget A).Additive
 #synth Functor.Linear R (forget A)

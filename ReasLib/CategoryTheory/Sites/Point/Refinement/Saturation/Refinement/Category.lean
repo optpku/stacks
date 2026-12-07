@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Point.Refinement.Saturation.Refinement.Hom
@@ -59,37 +53,50 @@ noncomputable def comp (f : Hom A B) (g : Hom B D) : Hom A D where
 refinement. -/
 @[simp]
 theorem id.toRefinement (A : RefinementStage.{u, v, q, r, r'} S) :
-    (id A).toRefinement = OrderedRefinement.id A.diagram := sorry
+    (id A).toRefinement = OrderedRefinement.id A.diagram := rfl
 
 /-- The ordered refinement underlying a composite refinement-stage morphism is the composite of
 the underlying refinements. -/
 @[simp]
 theorem comp.toRefinement (f : Hom A B) (g : Hom B D) :
-    (comp f g).toRefinement = f.toRefinement.comp g.toRefinement := sorry
+    (comp f g).toRefinement = f.toRefinement.comp g.toRefinement := rfl
 
 /-- Refinement-stage morphisms are determined by their underlying ordered refinement. -/
 @[ext]
-theorem ext {f g : Hom A B} (h_refinement : f.toRefinement = g.toRefinement) : f = g := sorry
+theorem ext {f g : Hom A B} (h_refinement : f.toRefinement = g.toRefinement) : f = g := by
+  cases f
+  cases g
+  cases h_refinement
+  rfl
 
 /-- Mapping through an identity refinement-stage morphism leaves a request unchanged. -/
 @[simp]
 theorem id.mapRequest (A : RefinementStage.{u, v, q, r, r'} S)
-    (request : A.target.Request J) : mapRequest (id A) request = request := sorry
+    (request : A.target.Request J) : mapRequest (id A) request = request := by
+  exact Target.Hom.id.mapRequest A.target request
 
 /-- Mapping through a composite refinement-stage morphism agrees with successive transport. -/
 @[simp]
 theorem comp.mapRequest (f : Hom A B) (g : Hom B D) (request : A.target.Request J) :
-    mapRequest (comp f g) request = mapRequest g (mapRequest f request) := sorry
+    mapRequest (comp f g) request = mapRequest g (mapRequest f request) := by
+  exact Target.Hom.comp.mapRequest f.toTarget g.toTarget request
 
 /-- Composing an identity refinement-stage morphism on the left changes no refinement. -/
-theorem id_comp (f : Hom A B) : comp (id A) f = f := sorry
+theorem id_comp (f : Hom A B) : comp (id A) f = f := by
+  apply ext
+  exact congrArg Target.Hom.toRefinement (Target.Hom.id_comp f.toTarget)
 
 /-- Composing an identity refinement-stage morphism on the right changes no refinement. -/
-theorem comp_id (f : Hom A B) : comp f (id B) = f := sorry
+theorem comp_id (f : Hom A B) : comp f (id B) = f := by
+  apply ext
+  exact congrArg Target.Hom.toRefinement (Target.Hom.comp_id f.toTarget)
 
 /-- Composition of compatible refinement-stage morphisms is associative. -/
 theorem comp_assoc (f : Hom A B) (g : Hom B D)
-    (h : Hom D E) : comp (comp f g) h = comp f (comp g h) := sorry
+    (h : Hom D E) : comp (comp f g) h = comp f (comp g h) := by
+  apply ext
+  exact congrArg Target.Hom.toRefinement
+    (Target.Hom.comp_assoc f.toTarget g.toTarget h.toTarget)
 
 end Hom
 
@@ -112,12 +119,12 @@ variable {D : RefinementStage.{u, v, q, r, r'''} S}
 /-- Forgetting an identity refinement-stage morphism gives the identity target morphism. -/
 @[simp]
 theorem id.toTarget (A : RefinementStage.{u, v, q, r, r'} S) :
-    (id A).toTarget = Target.Hom.id A.target := sorry
+    (id A).toTarget = Target.Hom.id A.target := rfl
 
 /-- Forgetting a composite refinement-stage morphism gives the composite target morphism. -/
 @[simp]
 theorem comp.toTarget (f : Hom A B) (g : Hom B D) :
-    (comp f g).toTarget = Target.Hom.comp f.toTarget g.toTarget := sorry
+    (comp f g).toTarget = Target.Hom.comp f.toTarget g.toTarget := rfl
 
 end Hom
 
@@ -135,13 +142,13 @@ namespace forget
 /-- The forgetful functor sends a refinement stage to its packaged target. -/
 @[simp]
 theorem obj (A : RefinementStage.{u, v, q, r, r'} S) :
-    (forget (S := S)).obj A = A.target := sorry
+    (forget (S := S)).obj A = A.target := rfl
 
 /-- The forgetful functor sends a refinement-stage morphism to its source-free target
 refinement. -/
 @[simp]
 theorem map {A B : RefinementStage.{u, v, q, r, r'} S} (f : Hom A B) :
-    (forget (S := S)).map f = f.toTarget := sorry
+    (forget (S := S)).map f = f.toTarget := rfl
 
 end forget
 end RefinementStage

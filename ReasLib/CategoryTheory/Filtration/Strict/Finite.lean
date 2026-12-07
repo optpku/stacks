@@ -1,14 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
+public import Mathlib.CategoryTheory.ComposableArrows.Basic
 public import Mathlib.Data.List.TFAE
 public import ReasLib.CategoryTheory.Filtration.Finite
-public import ReasLib.CategoryTheory.Filtration.Strict.Abelian
+public import ReasLib.CategoryTheory.Filtration.Strict.Abelian.Graded
+public import ReasLib.CategoryTheory.Filtration.Strict.Exact
 
 /-!
 # Strict Morphisms of Finite Filtered Objects
@@ -27,12 +24,12 @@ universe v u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
-open FilteredObject
+open DecreasingFilteredObject
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable {A B : FilteredObject C}
+variable {A B : DecreasingFilteredObject C}
 
 namespace CoimageImageComparison
 
@@ -51,14 +48,14 @@ namespace Kernel
 coimage-image isomorphism. -/
 theorem isIso_of_exact
     (f : A ⟶ B) (hA : IsFinite A) (hB : IsFinite B)
-    (hExact : ∀ p : ℤ, (FilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact) :
+    (hExact : ∀ p : ℤ, (DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact) :
     IsIso (coimageImageComparison f) := sorry
 
 /-- For finite filtrations, kernel-side exactness in every degree detects the associated-graded
 coimage-image isomorphism. -/
 theorem associated_isIso_of_exact
     (f : A ⟶ B) (hA : IsFinite A) (hB : IsFinite B)
-    (hExact : ∀ p : ℤ, (FilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact) :
+    (hExact : ∀ p : ℤ, (DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact) :
     IsIso (associatedGradedMap (coimageImageComparison f)) := sorry
 
 end Kernel
@@ -69,14 +66,14 @@ namespace Cokernel
 coimage-image isomorphism. -/
 theorem isIso_of_exact
     (f : A ⟶ B) (hA : IsFinite A) (hB : IsFinite B)
-    (hExact : ∀ p : ℤ, (FilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) :
+    (hExact : ∀ p : ℤ, (DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) :
     IsIso (coimageImageComparison f) := sorry
 
 /-- For finite filtrations, cokernel-side exactness in every degree detects the associated-graded
 coimage-image isomorphism. -/
 theorem associated_isIso_of_exact
     (f : A ⟶ B) (hA : IsFinite A) (hB : IsFinite B)
-    (hExact : ∀ p : ℤ, (FilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) :
+    (hExact : ∀ p : ℤ, (DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact) :
     IsIso (associatedGradedMap (coimageImageComparison f)) := sorry
 
 end Cokernel
@@ -91,8 +88,8 @@ theorem strict_tfae
       [ Strict f
       , IsIso (coimageImageComparison f)
       , IsIso (associatedGradedMap (coimageImageComparison f))
-      , ∀ p : ℤ, (FilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact
-      , ∀ p : ℤ, (FilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact
+      , ∀ p : ℤ, (DecreasingFilteredObject.Hom.Graded.Kernel.shortComplex f p).Exact
+      , ∀ p : ℤ, (DecreasingFilteredObject.Hom.Graded.Cokernel.shortComplex f p).Exact
       , ∀ p : ℤ,
           (ComposableArrows.mk₅
             (0 : 0 ⟶ (kernel f).gradedPiece p)
@@ -106,4 +103,4 @@ end Finite
 
 end CoimageImageComparison
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.BerthelotOgus.Eta.Int
@@ -90,26 +84,46 @@ noncomputable def affineGeneratorEvaluationLinear (D : X.IdealSheafData)
     (RingedSpace.InvertiblePower.mulSectionLinear D.toSubobject.toModule
       (Opposite.op U.1) 1 (-1) (affineGeneratorDegreeOne D U f hf))
 
+/-- Evaluation against a principal effective-Cartier generator is an isomorphism.
+This is the local trivialization of the dual of the ideal, not an arbitrary choice of
+an isomorphism between the section modules. -/
+theorem affineGeneratorEvaluationLinear_isIso (D : X.IdealSheafData)
+    [AlgebraicGeometry.IsEffectiveCartierDivisor D.subschemeι]
+    (U : X.affineOpens) (f : Γ(X, U.1)) (hf : D.ideal U = Ideal.span {f}) :
+    IsIso (ModuleCat.ofHom (affineGeneratorEvaluationLinear D U f hf)) := sorry
+
+/-- The specified evaluation map, bundled with its unique inverse. -/
+noncomputable def affineGeneratorEvaluationIso (D : X.IdealSheafData)
+    [AlgebraicGeometry.IsEffectiveCartierDivisor D.subschemeι]
+    (U : X.affineOpens) (f : Γ(X, U.1)) (hf : D.ideal U = Ideal.span {f}) :
+    ModuleCat.of Γ(X, U.1)
+        ((D.toSubobject.toModule ^⊗ (-1 : ℤ)).val.obj (Opposite.op U.1)) ≅
+      ModuleCat.of Γ(X, U.1) Γ(X, U.1) := by
+  letI := affineGeneratorEvaluationLinear_isIso D U f hf
+  exact asIso (ModuleCat.ofHom (affineGeneratorEvaluationLinear D U f hf))
+
 /-- On a principal effective-Cartier chart, evaluation against the generator identifies the
 inverse ideal power with the structure module. -/
 theorem affineGeneratorEvaluationLinear_bijective (D : X.IdealSheafData)
     [AlgebraicGeometry.IsEffectiveCartierDivisor D.subschemeι]
     (U : X.affineOpens) (f : Γ(X, U.1)) (hf : D.ideal U = Ideal.span {f}) :
-    Function.Bijective (affineGeneratorEvaluationLinear D U f hf) := sorry
+    Function.Bijective (affineGeneratorEvaluationLinear D U f hf) := by
+  exact (affineGeneratorEvaluationIso D U f hf).toLinearEquiv.bijective
 
 /-- The degree `-1` section inverse to the chosen affine generator. -/
 noncomputable def affineGeneratorInverseSection (D : X.IdealSheafData)
     [AlgebraicGeometry.IsEffectiveCartierDivisor D.subschemeι]
     (U : X.affineOpens) (f : Γ(X, U.1)) (hf : D.ideal U = Ideal.span {f}) :
     ((D.toSubobject.toModule ^⊗ (-1 : ℤ)).val.obj (Opposite.op U.1)) :=
-  Function.invFun (affineGeneratorEvaluationLinear D U f hf) 1
+  (affineGeneratorEvaluationIso D U f hf).inv.hom 1
 
 /-- Evaluating the inverse generator section against the generator gives the unit section. -/
 theorem affineGeneratorInverseSection_spec (D : X.IdealSheafData)
     [AlgebraicGeometry.IsEffectiveCartierDivisor D.subschemeι]
     (U : X.affineOpens) (f : Γ(X, U.1)) (hf : D.ideal U = Ideal.span {f}) :
     affineGeneratorEvaluationLinear D U f hf
-      (affineGeneratorInverseSection D U f hf) = 1 := sorry
+      (affineGeneratorInverseSection D U f hf) = 1 := by
+  exact (affineGeneratorEvaluationIso D U f hf).toLinearEquiv.apply_symm_apply 1
 
 /-- The inverse generator section is uniquely characterized by evaluation against the chosen
 generator. -/
@@ -118,7 +132,9 @@ theorem affineGeneratorInverseSection_unique (D : X.IdealSheafData)
     (U : X.affineOpens) (f : Γ(X, U.1)) (hf : D.ideal U = Ideal.span {f})
     (s : (D.toSubobject.toModule ^⊗ (-1 : ℤ)).val.obj (Opposite.op U.1))
     (hs : affineGeneratorEvaluationLinear D U f hf s = 1) :
-    s = affineGeneratorInverseSection D U f hf := sorry
+    s = affineGeneratorInverseSection D U f hf := by
+  apply (affineGeneratorEvaluationLinear_bijective D U f hf).1
+  rw [hs, affineGeneratorInverseSection_spec D U f hf]
 
 /-- The nonnegative powers of the chosen affine ideal generator as local tensor-power sections. -/
 noncomputable def affineGeneratorNonnegativePowerSection (D : X.IdealSheafData)

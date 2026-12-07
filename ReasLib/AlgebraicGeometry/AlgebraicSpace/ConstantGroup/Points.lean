@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ConstantGroup
@@ -125,11 +119,11 @@ def homMulEquiv {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GrpCat.{u})
         (lift a b).left ≫ ofOverPullbackHom U U
       have hcfst : c ≫ ofOverPullbackFst U U = a.left := by
         simp only [c, ofOverPullbackHom, ofOverPullbackFst, Category.assoc,
-          ReasLibPullback.pullbackLift_fst, Over.lift_left]
+          AlgebraicGeometry.AlgebraicSpace.pullbackLift_fst, Over.lift_left]
         exact pullback.lift_fst _ _ _
       have hcsnd : c ≫ ofOverPullbackSnd U U = b.left := by
         simp only [c, ofOverPullbackHom, ofOverPullbackSnd, Category.assoc,
-          ReasLibPullback.pullbackLift_snd, Over.lift_left]
+          AlgebraicGeometry.AlgebraicSpace.pullbackLift_snd, Over.lift_left]
         exact pullback.lift_snd _ _ _
       have ha : ofOverPoint ((ofOverPullbackFst U U).app (op T)
           (c.app (op T) (𝟙 T))) = pa := by
@@ -177,14 +171,14 @@ set_option backward.isDefEq.respectTransparency false in
 /-- Precomposition of points over `B` corresponds to precomposition of locally constant maps. -/
 theorem homMulEquiv_naturality {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GrpCat.{u})
     (T T' : Over S) (baseMap : ofOver T ⟶ B) (baseMap' : ofOver T' ⟶ B)
-    (testMap : T' ⟶ T) (h_over : SchemeRealization.ofOverMap testMap ≫ baseMap = baseMap')
+    (testMap : T' ⟶ T) (h_over : AlgebraicSpace.SchemeRealization.ofOverMap testMap ≫ baseMap = baseMap')
     (point : Over.mk baseMap ⟶ (space B G).X) :
     homMulEquiv G T' baseMap'
-        (Over.homMk (V := Over.mk baseMap) (SchemeRealization.ofOverMap testMap) h_over ≫ point) =
+        (Over.homMk (V := Over.mk baseMap) (AlgebraicSpace.SchemeRealization.ofOverMap testMap) h_over ≫ point) =
       pointsMap G testMap (homMulEquiv G T baseMap point) := by
   let A := Over.mk (toBase (ofOver (baseChange S G).X))
   let adj := Over.mapPullbackAdj (toBase B)
-  let k : Over.mk baseMap' ⟶ Over.mk baseMap := Over.homMk (ofOverMap testMap) h_over
+  let k : Over.mk baseMap' ⟶ Over.mk baseMap := Over.homMk (AlgebraicSpace.SchemeRealization.ofOverMap testMap) h_over
   let q := (adj.homEquiv (Over.mk baseMap) A).symm point
   let p : T ⟶ (baseChange S G).X := Yoneda.fullyFaithful.homEquiv.symm q.left
   have hp : Yoneda.fullyFaithful.homEquiv.symm

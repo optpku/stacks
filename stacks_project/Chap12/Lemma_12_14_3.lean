@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Homology.Homotopy.ChainShift
@@ -23,8 +17,11 @@ maps `A ⟶ B⟦1⟧`. -/
 #check (ChainComplex.Homotopy.selfEquivShiftHom a :
   Homotopy a a ≃ (A ⟶ B⟦(1 : ℤ)⟧))
 
-/- Lemma 12.14.3: homotopies between two chain maps are either empty or form a principal
-homogeneous space under the additive group of maps into the shifted target. -/
+variable [Nonempty (Homotopy a b)]
+
+/- The principal homogeneous space carries the canonical translation and subtraction. -/
 @[stacks 011C]
-#check (ChainComplex.Homotopy.isEmpty_or_nonempty_addTorsor a b :
-  IsEmpty (Homotopy a b) ∨ Nonempty (AddTorsor (A ⟶ B⟦(1 : ℤ)⟧) (Homotopy a b)))
+#check (ChainComplex.Homotopy.canonicalAddTorsor a b :
+  AddTorsor (A ⟶ B⟦(1 : ℤ)⟧) (Homotopy a b))
+
+#check (ChainComplex.Homotopy.vadd_eq (a := a) (b := b))

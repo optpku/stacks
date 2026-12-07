@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Complexes.Category
@@ -50,27 +44,13 @@ theorem fiberMap_comp_eq (f : X ⟶ B) {σ τ ρ : SchemeOver B}
     (h : σ ⟶ τ) (k : τ ⟶ ρ) :
     fiberMap f (h ≫ k) = fiberMap f h ≫ fiberMap f k := CohStack.fiberMap_comp_eq f h k
 
-/-- The carrier of the category of admissible complexes, with historical chart parameters. -/
+/-- The carrier of the category of admissible complexes. -/
 abbrev Obj (f : X ⟶ B)
-    [chartDerived : ∀ σ : SchemeOver B, ∀ sq : EtaleSquare (pullback.snd f σ.hom),
-      (Functor.Homotopy.toDerived (Modules.restrictToScheme sq.left.left)).HasLeftDerivedFunctor
-        (HomotopyCategory.quasiIso (Modules (ofOver sq.left.left)) (ComplexShape.up ℤ))]
-    [chartTensor : ∀ σ : SchemeOver B, ∀ sq : EtaleSquare (pullback.snd f σ.hom),
-      ∀ U : TopologicalSpace.Opens (RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).carrier,
-      let Z := (RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).restrict U.isOpenEmbedding
-      DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules Z)]
     [Proper f] [Flat f] [FinitePresentation f] : Type (u + 1) := category f
 
 /-- Package a test scheme and an admissible complex on the fibre as an object of
 `Obj f`. -/
 def of {f : X ⟶ B}
-    [chartDerived : ∀ σ : SchemeOver B, ∀ sq : EtaleSquare (pullback.snd f σ.hom),
-      (Functor.Homotopy.toDerived (Modules.restrictToScheme sq.left.left)).HasLeftDerivedFunctor
-        (HomotopyCategory.quasiIso (Modules (ofOver sq.left.left)) (ComplexShape.up ℤ))]
-    [chartTensor : ∀ σ : SchemeOver B, ∀ sq : EtaleSquare (pullback.snd f σ.hom),
-      ∀ U : TopologicalSpace.Opens (RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).carrier,
-      let Z := (RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).restrict U.isOpenEmbedding
-      DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules Z)]
     [Proper f] [Flat f] [FinitePresentation f] (σ : SchemeOver B)
     (complex : ModuleDerived (pullback f σ.hom))
     (isPerfectRelative :
@@ -84,14 +64,7 @@ def of {f : X ⟶ B}
 /-- Build a morphism of `Obj f` from a morphism of schemes over `B` and a
 derived-category isomorphism along the induced fibre map. -/
 def homMk {f : X ⟶ B}
-    [chartDerived : ∀ σ : SchemeOver B, ∀ sq : EtaleSquare (pullback.snd f σ.hom),
-      (Functor.Homotopy.toDerived (Modules.restrictToScheme sq.left.left)).HasLeftDerivedFunctor
-        (HomotopyCategory.quasiIso (Modules (ofOver sq.left.left)) (ComplexShape.up ℤ))]
-    [chartTensor : ∀ σ : SchemeOver B, ∀ sq : EtaleSquare (pullback.snd f σ.hom),
-      ∀ U : TopologicalSpace.Opens (RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).carrier,
-      let Z := (RingedSpace.Hom.inverseImageBase sq.map.left.toShHom).restrict U.isOpenEmbedding
-      DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules Z)]
-    [Proper f] [Flat f] [FinitePresentation f] {x y : (@Obj S X B f chartDerived chartTensor _ _ _)}
+    [Proper f] [Flat f] [FinitePresentation f] {x y : Obj f}
     (base : x.σ ⟶ y.σ)
     (iso : (ModuleDerived.pullback (fiberMap f base)).obj y.complex ≅ x.complex) :
     x ⟶ y := Hom.of (x := x) (y := y) base iso

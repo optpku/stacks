@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Fppf.Big
@@ -31,9 +25,9 @@ of those reusable declarations.
 /- Lemma 34.7.13: big fppf morphisms of topoi compose along composition of morphisms over `S`. -/
 @[stacks 021X] #check
   (AlgebraicGeometry.Scheme.Fppf.Big.morphismOfTopoi_comp f.left g.left :
-    MorphismOfTopoiIn.comp
+    (MorphismOfTopoiIn.comp
       (AlgebraicGeometry.Scheme.Fppf.Big.morphismOfTopoi g.left)
-      (AlgebraicGeometry.Scheme.Fppf.Big.morphismOfTopoi f.left) =
-      AlgebraicGeometry.Scheme.Fppf.Big.morphismOfTopoi (f.left ≫ g.left))
+      (AlgebraicGeometry.Scheme.Fppf.Big.morphismOfTopoi f.left))⁻¹ ≅
+      (AlgebraicGeometry.Scheme.Fppf.Big.morphismOfTopoi (f.left ≫ g.left))⁻¹)
 
 end AlgebraicGeometry

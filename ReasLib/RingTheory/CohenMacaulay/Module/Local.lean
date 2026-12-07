@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.CohenMacaulay.Module
@@ -42,9 +36,11 @@ theorem of_linearEquiv [IsLocalRing R] {N : Type w} [AddCommGroup N] [Module R N
     (e : M ≃ₗ[R] N) [h : Module.CohenMacaulay R M] :
     Module.CohenMacaulay R N := by
   letI : Module.Finite R N := Module.Finite.equiv e
-  letI : Nontrivial M := (Module.supportDim_ne_bot_iff_nontrivial R M).mp (by
-    rw [h.supportDim_eq_moduleDepth]
-    simp)
+  by_cases hzero : Subsingleton M
+  · letI := hzero
+    letI : Subsingleton N := ⟨fun x y ↦ e.symm.injective (Subsingleton.elim _ _)⟩
+    infer_instance
+  letI : Nontrivial M := not_subsingleton_iff_nontrivial.mp hzero
   letI : Nontrivial N := e.symm.toEquiv.nontrivial
   have hM := (Submodule.top_ne_ideal_smul_of_le_jacobson_annihilator
     (IsLocalRing.maximalIdeal_le_jacobson (Module.annihilator R M))).symm
@@ -55,8 +51,8 @@ theorem of_linearEquiv [IsLocalRing R] {N : Type w} [AddCommGroup N] [Module R N
     ext d
     simp only [Ideal.regularSequenceLengths, Set.mem_setOf_eq, e.isRegular_congr]
   have hdepth : moduleDepth R M = moduleDepth R N := by
-    simp only [moduleDepth, Ideal.depth, if_neg hM, if_neg hN, hlengths]
-  refine { supportDim_eq_moduleDepth := ?_ }
+    simp only [moduleDepth, Ideal.regularSequenceDepth, if_neg hM, if_neg hN, hlengths]
+  refine { subsingleton_or_supportDim_eq_moduleDepth := Or.inr ?_ }
   calc
     Module.supportDim R N = Module.supportDim R M := (Module.supportDim_eq_of_equiv e).symm
     _ = .some (moduleDepth R M) := h.supportDim_eq_moduleDepth
@@ -73,7 +69,7 @@ theorem of_supportDim_eq_zero [IsLocalRing R] [Module.Finite R M]
   have hM := (Submodule.top_ne_ideal_smul_of_le_jacobson_annihilator
     (IsLocalRing.maximalIdeal_le_jacobson (Module.annihilator R M))).symm
   have hdepth : moduleDepth R M = 0 := by
-    simp only [moduleDepth, Ideal.depth, if_neg hM]
+    simp only [moduleDepth, Ideal.regularSequenceDepth, if_neg hM]
     apply le_antisymm
     · change sSup (Ideal.regularSequenceLengths (IsLocalRing.maximalIdeal R) M) ≤ 0
       refine sSup_le ?_
@@ -94,7 +90,8 @@ theorem of_supportDim_eq_zero [IsLocalRing R] [Module.Finite R M]
       exact WithBot.coe_le_coe.mp hlen
     · change 0 ≤ sSup (Ideal.regularSequenceLengths (IsLocalRing.maximalIdeal R) M)
       exact zero_le
-  exact { supportDim_eq_moduleDepth := by simpa [hdepth] using hdim }
+  exact { subsingleton_or_supportDim_eq_moduleDepth :=
+    Or.inr (by simpa [hdepth] using hdim) }
 
 /-- A Noetherian local ring of Krull dimension zero is Cohen--Macaulay as its
 self-module.  The general finite-module construction is
@@ -119,11 +116,11 @@ theorem self_of_krullDimLE_zero
   apply self_of_ringKrullDim_eq_zero
   exact (ringKrullDimZero_iff_ringKrullDim_eq_zero (R := R)).mp inferInstance
 
-/-- Localizing a Cohen--Macaulay module at a prime in its support remains
-Cohen--Macaulay. -/
+/-- Localizing a Cohen--Macaulay module at any prime remains Cohen--Macaulay,
+including when the localization is zero. -/
 @[stacks 0AAG]
 theorem localizedModule_atPrime [IsLocalRing R] [Module.CohenMacaulay R M]
-    (p : PrimeSpectrum R) (hp : p ∈ Module.support R M) :
+    (p : PrimeSpectrum R) :
     Module.CohenMacaulay (Localization.AtPrime p.asIdeal)
       (LocalizedModule.AtPrime p.asIdeal M) := sorry
 
@@ -135,9 +132,7 @@ theorem localizedModule_atPrime_or_subsingleton
     Module.CohenMacaulay (Localization.AtPrime p.asIdeal)
         (LocalizedModule.AtPrime p.asIdeal M) ∨
       Subsingleton (LocalizedModule.AtPrime p.asIdeal M) := by
-  by_cases hp : p ∈ Module.support R M
-  · exact Or.inl (localizedModule_atPrime p hp)
-  · exact Or.inr (Module.notMem_support_iff.mp hp)
+  exact Or.inl (localizedModule_atPrime p)
 
 end Module.CohenMacaulay
 
@@ -199,19 +194,7 @@ private theorem moduleDepth_eq_of_ringEquiv
         by simpa using hd⟩
       rw [← Ideal.map_ofList, ← IsLocalRing.map_ringEquiv_maximalIdeal f.symm]
       exact Ideal.map_mono hI
-  simp only [moduleDepth, Ideal.depth, if_neg hM, if_neg hN, hlengths]
-
-/-- A locally Cohen-Macaulay module has full support. -/
-theorem support_eq_univ (h : Module.LocallyCohenMacaulay R M) :
-    Module.support R M = Set.univ := by
-  apply Set.eq_univ_of_forall
-  intro p
-  have hp := (h.localizedModule_cohenMacaulay p).supportDim_eq_moduleDepth
-  apply Module.mem_support_iff.mpr
-  apply (Module.supportDim_ne_bot_iff_nontrivial (Localization.AtPrime p.asIdeal)
-    (LocalizedModule.AtPrime p.asIdeal M)).mp
-  rw [hp]
-  simp
+  simp only [moduleDepth, Ideal.regularSequenceDepth, if_neg hM, if_neg hN, hlengths]
 
 /-- Local Cohen-Macaulayness is preserved by an `R`-linear equivalence. -/
 theorem of_linearEquiv {N : Type w} [AddCommGroup N] [Module R N]
@@ -231,6 +214,10 @@ theorem of_linearEquiv {N : Type w} [AddCommGroup N] [Module R N]
 theorem toCohenMacaulay [IsLocalRing R] (h : Module.LocallyCohenMacaulay R M) :
     Module.CohenMacaulay R M := by
   letI := h
+  by_cases hzero : Subsingleton M
+  · letI := hzero
+    infer_instance
+  letI : Nontrivial M := not_subsingleton_iff_nontrivial.mp hzero
   let p := IsLocalRing.closedPoint R
   let S := Localization.AtPrime p.asIdeal
   let N := LocalizedModule.AtPrime p.asIdeal M
@@ -249,11 +236,8 @@ theorem toCohenMacaulay [IsLocalRing R] (h : Module.LocallyCohenMacaulay R M) :
         change eR (r • m) = algebraMap R S r • eR m
         rw [eR.map_smul, algebraMap_smul] }
   letI hN : Module.CohenMacaulay S N := h.localizedModule_cohenMacaulay p
-  letI : Nontrivial N := (Module.supportDim_ne_bot_iff_nontrivial S N).mp (by
-    rw [hN.supportDim_eq_moduleDepth]
-    simp)
-  letI : Nontrivial M := e.toEquiv.nontrivial
-  refine { supportDim_eq_moduleDepth := ?_ }
+  letI : Nontrivial N := e.symm.toEquiv.nontrivial
+  refine { subsingleton_or_supportDim_eq_moduleDepth := Or.inr ?_ }
   calc
     Module.supportDim R M = Module.supportDim S N := supportDim_eq_of_ringEquiv f e
     _ = .some (moduleDepth S N) := hN.supportDim_eq_moduleDepth
@@ -269,14 +253,12 @@ instance cohenMacaulay_of_locallyCohenMacaulay [IsLocalRing R]
     Module.CohenMacaulay R M :=
   h.toCohenMacaulay
 
-/-- Over a Noetherian local ring, a Cohen-Macaulay module with full support is locally
-Cohen-Macaulay. -/
-theorem locallyCohenMacaulay_of_cohenMacaulay [IsLocalRing R] [Module.CohenMacaulay R M]
-    (hsupp : Module.support R M = Set.univ) :
+/-- Over a Noetherian local ring, a Cohen-Macaulay module is locally Cohen-Macaulay. -/
+theorem locallyCohenMacaulay_of_cohenMacaulay [IsLocalRing R] [Module.CohenMacaulay R M] :
     Module.LocallyCohenMacaulay R M := by
   refine { localizedModule_cohenMacaulay := ?_ }
   intro p
-  exact Module.CohenMacaulay.localizedModule_atPrime p (by simp [hsupp])
+  exact Module.CohenMacaulay.localizedModule_atPrime p
 
 end Module
 

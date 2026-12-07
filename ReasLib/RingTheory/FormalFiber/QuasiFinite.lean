@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.RingHom.QuasiFinite
@@ -27,7 +21,7 @@ universe u
 namespace FieldAlgebraProperty.QuasiFiniteAt
 
 variable (P : FieldAlgebraProperty.{u, u})
-variable [P.EssFiniteTypeBaseChange] [P.IsLocal]
+variable [P.EssFiniteTypeBaseChange] [P.IsLocal] [P.RespectsIso]
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
 variable [IsNoetherianRing R] [Algebra.FiniteType R S]
 
@@ -59,7 +53,7 @@ namespace IsPRing
 /-- A finite-type quasi-finite algebra over a `P`-ring is again a `P`-ring. -/
 @[stacks 0BIT "(3)"]
 theorem of_quasiFinite (P : FieldAlgebraProperty.{u, u})
-    [P.EssFiniteTypeBaseChange] [P.IsLocal]
+    [P.EssFiniteTypeBaseChange] [P.IsLocal] [P.RespectsIso]
     {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
     [Algebra.FiniteType R S] [Algebra.QuasiFinite R S]
     (hR : IsPRing P R) : IsPRing P S := sorry

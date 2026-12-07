@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FormallyUnramified.Conormal
@@ -46,8 +40,11 @@ if `i` is a local complete intersection morphism, then the canonical conormal tr
 complex is short exact. -/
 @[stacks 06BA] #check
   (AlgebraicGeometry.FormallyUnramified.conormalTransitivity_shortExact_of_localCompleteIntersection :
-    ∀ (i : Z ⟶ Y) (j : Y ⟶ X) [FormallyUnramified i] [FormallyUnramified j]
+    ∀ {X : Scheme.{u}} (T U : Thickening.Over X)
+      [Thickening.IsUniversalFirstOrder T] [Thickening.IsUniversalFirstOrder U]
+      (i : T.left.left ⟶ U.left.left) (hi : i ≫ U.left.hom = T.left.hom)
+      [FormallyUnramified T.left.hom] [FormallyUnramified U.left.hom] [FormallyUnramified i]
       [LocallyOfType RingHom.IsLocalCompleteIntersection i],
-      (complex i j).ShortExact)
+      (UniversalConormal.complex T U i hi).ShortExact)
 
 end AlgebraicGeometry.FormallyUnramified

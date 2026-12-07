@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Conormal.CommRingAdjunction
@@ -38,6 +32,51 @@ universe u
 namespace AlgebraicGeometry.AlgebraicSpace.ConormalAlgebra
 
 variable {S : Scheme.{u}}
+
+private theorem associatedGraded_map_id_map {R : Type u} [CommRing R] (I : Ideal R)
+    (h : I ≤ Ideal.comap (RingHom.id R) I) :
+    Ideal.AssociatedGraded.map (RingHom.id R) h =
+      RingHom.id (Ideal.AssociatedGraded.ring I) := by
+  apply RingHom.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  change Ideal.Quotient.mk _ (ReesAlgebra.Grading.map (RingHom.id R) h x) =
+    Ideal.Quotient.mk _ x
+  apply congrArg (Ideal.Quotient.mk _)
+  apply Subtype.ext
+  change Polynomial.map (RingHom.id R) (x : Polynomial R) = x
+  exact Polynomial.map_id
+
+private theorem associatedGraded_map_comp_map {R T W : Type u}
+    [CommRing R] [CommRing T] [CommRing W]
+    {I : Ideal R} {J : Ideal T} {K : Ideal W}
+    (f : R →+* T) (g : T →+* W)
+    (hIJ : I ≤ Ideal.comap f J) (hJK : J ≤ Ideal.comap g K)
+    (hIK : I ≤ Ideal.comap (g.comp f) K) :
+    Ideal.AssociatedGraded.map (g.comp f) hIK =
+      (Ideal.AssociatedGraded.map g hJK).comp (Ideal.AssociatedGraded.map f hIJ) := by
+  apply RingHom.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  change Ideal.Quotient.mk _ (ReesAlgebra.Grading.map (g.comp f) hIK x) =
+    Ideal.Quotient.mk _ (ReesAlgebra.Grading.map g hJK (ReesAlgebra.Grading.map f hIJ x))
+  apply congrArg (Ideal.Quotient.mk _)
+  apply Subtype.ext
+  change Polynomial.map (g.comp f) (x : Polynomial R) =
+    Polynomial.map g (Polynomial.map f (x : Polynomial R))
+  exact (Polynomial.map_map f g x).symm
+
+private theorem associatedGraded_map_algebraMap_map {R T : Type u}
+    [CommRing R] [CommRing T] {I : Ideal R} {J : Ideal T}
+    (f : R →+* T) (h : I ≤ Ideal.comap f J) (r : R) :
+    Ideal.AssociatedGraded.map f h (algebraMap R (Ideal.AssociatedGraded.ring I) r) =
+      algebraMap T (Ideal.AssociatedGraded.ring J) (f r) := by
+  change Ideal.Quotient.mk _ (ReesAlgebra.Grading.map f h (algebraMap R (reesAlgebra I) r)) =
+    Ideal.Quotient.mk _ (algebraMap T (reesAlgebra J) (f r))
+  apply congrArg (Ideal.Quotient.mk _)
+  apply Subtype.ext
+  change Polynomial.map f (Polynomial.C r) = Polynomial.C (f r)
+  exact Polynomial.map_C f
 
 /-- The total conormal algebra sheaf of `i'`, pulled back along `f` by inverse image of
 commutative-ring sheaves and pushout along the inverse-image structure map. -/
@@ -99,7 +138,7 @@ theorem pullback_spec {Z Z' X' : AlgebraicSpace S}
       pullbackSheaf f i' =
         pushout (inverseImageStructureSheafHom f)
           ((commRingInverseImage f).map (structureMap i')) :=
-  sorry
+  ⟨rfl, rfl⟩
 
 /-- The ideal-power `I^n ⊂ 𝒪_X` of the kernel ideal of a closed immersion. -/
 noncomputable def closedIdealPower {Z X : AlgebraicSpace S}
@@ -317,7 +356,19 @@ theorem closedKernel_sectionIdeal_le_comap {Z X : AlgebraicSpace S}
     KernelIdeal.sectionIdeal (commStructureSheafMap i) U ≤
       Ideal.comap (((commStructureSheaf X).obj.map h).hom)
         (KernelIdeal.sectionIdeal (commStructureSheafMap i) V) :=
-  sorry
+  by
+    intro x hx
+    rw [Ideal.mem_comap, KernelIdeal.sectionIdeal, RingHom.mem_ker]
+    have hnat := (InducedCategory.Hom.hom (commStructureSheafMap i)).naturality h
+    have hx' : ((InducedCategory.Hom.hom (commStructureSheafMap i)).app U).hom x = 0 := by
+      simpa [KernelIdeal.sectionIdeal, RingHom.mem_ker] using hx
+    have hcomp :=
+      congrArg
+        (fun φ : (commStructureSheaf X).obj.obj U ⟶
+            ((commRingPushforward i).obj (commStructureSheaf Z)).obj.obj V =>
+          φ.hom x)
+        hnat
+    simpa [ConcreteCategory.comp_apply, hx', map_zero] using hcomp
 
 /-- The sectionwise associated graded ring of the kernel ideal of a closed immersion. -/
 noncomputable def closedGradeObj {Z X : AlgebraicSpace S}
@@ -339,8 +390,17 @@ noncomputable def closedGradePresheaf {Z X : AlgebraicSpace S}
     (smallEtaleSite X)ᵒᵖ ⥤ CommRingCat.{u} where
   obj := closedGradeObj i
   map := closedGradeMap i
-  map_id := sorry
-  map_comp := sorry
+  map_id U := by
+    apply CommRingCat.hom_ext
+    change Ideal.AssociatedGraded.map _ _ = _
+    simp only [CommRingCat.hom_id]
+    exact associatedGraded_map_id_map _ _
+  map_comp f g := by
+    apply CommRingCat.hom_ext
+    change Ideal.AssociatedGraded.map _ _ =
+      (Ideal.AssociatedGraded.map _ _).comp (Ideal.AssociatedGraded.map _ _)
+    simp only [Functor.map_comp, CommRingCat.hom_comp]
+    exact associatedGraded_map_comp_map _ _ _ _ _
 
 /-- The closed-immersion associated graded, as the sheafification of the sectionwise
 associated graded of the kernel ideal. -/
@@ -371,7 +431,14 @@ noncomputable def closedGradeStructureMapPresheaf {Z X : AlgebraicSpace S}
     (i : Z ⟶ X) [IsClosedImmersion i] :
     (commStructureSheaf X).obj ⟶ closedGradePresheaf i where
   app U := closedGradeStructureMap_app i U
-  naturality := fun _ _ _ ↦ sorry
+  naturality := by
+    intro U V h
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro r
+    exact (associatedGraded_map_algebraMap_map
+      (((commStructureSheaf X).obj.map h).hom)
+      (closedKernel_sectionIdeal_le_comap i h) r).symm
 
 /-- The structure map from `𝒪_X` to the sheafified closed-immersion associated graded. -/
 noncomputable def closedGradeStructureMap {Z X : AlgebraicSpace S}
@@ -598,7 +665,9 @@ theorem mapClosed_comp {Z X Z' X' : AlgebraicSpace S}
     {f : Z ⟶ Z'} {i : Z ⟶ X} {i' : Z' ⟶ X'} {g : X ⟶ X'}
     [IsClosedImmersion i] [IsClosedImmersion i'] (sq : CommSq f i i' g) :
     closedPullbackStructureMap f i' ≫ mapClosedSheaf sq = closedStructureMap i :=
-  sorry
+  by
+    dsimp [mapClosedSheaf]
+    exact pushout.inl_desc _ _ _
 
 /-- The canonical comparison of total conormal algebras for a commutative square of closed
 immersions, assembled from `Ideal.AssociatedGraded.map` of `g^♯`. -/
@@ -614,14 +683,16 @@ sectionwise associated graded rings. -/
 noncomputable def coborderGradePresheafIsoClosed {Z X : AlgebraicSpace S}
     (i : Z ⟶ X) [IsImmersion i] :
     coborderGradePresheaf i ≅ closedGradePresheaf (IsImmersion.liftCoborder i) :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) sorry
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
+    intro U V h
+    rfl)
 
 /-- On sections, `coborderGradePresheafIsoClosed` is the identity of the associated graded
 ring. -/
 theorem coborderGradePresheafIsoClosed_hom_app {Z X : AlgebraicSpace S}
     (i : Z ⟶ X) [IsImmersion i] (U : (smallEtaleSite (Hom.coborder i))ᵒᵖ) :
     (coborderGradePresheafIsoClosed i).hom.app U = 𝟙 (coborderGradeObj i U) :=
-  sorry
+  rfl
 
 /-- The coborder associated graded of an immersion is isomorphic to the closed-immersion
 associated graded of its coborder lift, by sheafifying `coborderGradePresheafIsoClosed`. -/
@@ -637,8 +708,9 @@ theorem coborderGradeIsoClosed_hom_app {Z X : AlgebraicSpace S}
     (coborderGradeIsoClosed i).hom =
       (presheafToSheaf (smallEtaleTopology (Hom.coborder i)) CommRingCat.{u}).map
         (coborderGradePresheafIsoClosed i).hom :=
-  sorry
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The total conormal algebra sheaf of an immersion is isomorphic to the closed-immersion
 total algebra sheaf of its coborder lift. -/
 noncomputable def totalSheafIsoClosed {Z X : AlgebraicSpace S}
@@ -648,15 +720,42 @@ noncomputable def totalSheafIsoClosed {Z X : AlgebraicSpace S}
     pushout.desc (closedStructureMap (IsImmersion.liftCoborder i))
       ((commRingInverseImage (IsImmersion.liftCoborder i)).map
           (coborderGradeIsoClosed i).hom ≫
-        closedTotalInr (IsImmersion.liftCoborder i)) sorry
+        closedTotalInr (IsImmersion.liftCoborder i)) (by
+        have h : (coborderGradeIsoClosed i).hom = 𝟙 _ := by
+          change (presheafToSheaf _ CommRingCat.{u}).map (𝟙 _) = _
+          exact (presheafToSheaf _ CommRingCat.{u}).map_id _
+        have hs : coborderStructureMap i =
+            closedGradeStructureMap (IsImmersion.liftCoborder i) := rfl
+        rw [h, hs, CategoryTheory.Functor.map_id, Category.id_comp]
+        exact pushout.condition)
   inv :=
     pushout.desc (structureMap i)
       ((commRingInverseImage (IsImmersion.liftCoborder i)).map
           (coborderGradeIsoClosed i).inv ≫
-        totalInr i) sorry
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+        totalInr i) (by
+        have h : (coborderGradeIsoClosed i).inv = 𝟙 _ := by
+          change (presheafToSheaf _ CommRingCat.{u}).map (𝟙 _) = _
+          exact (presheafToSheaf _ CommRingCat.{u}).map_id _
+        have hs : closedGradeStructureMap (IsImmersion.liftCoborder i) =
+            coborderStructureMap i := rfl
+        rw [h, hs, CategoryTheory.Functor.map_id, Category.id_comp]
+        exact pushout.condition)
+  hom_inv_id := by
+    apply pushout.hom_ext
+    · simp [structureMap, closedStructureMap, Category.assoc, pushout.inl_desc, pushout.inl_desc_assoc] <;> exact (Category.comp_id _).symm
+    · simp only [totalInr, closedTotalInr, Category.assoc, pushout.inr_desc_assoc, pushout.inr_desc,
+        ← CategoryTheory.Functor.map_comp_assoc, Iso.hom_inv_id, Iso.inv_hom_id,
+        CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id,
+        Iso.hom_inv_id_app_assoc, Iso.inv_hom_id_app_assoc] <;> exact (Category.comp_id _).symm
+  inv_hom_id := by
+    apply pushout.hom_ext
+    · simp [structureMap, closedStructureMap, Category.assoc, pushout.inl_desc, pushout.inl_desc_assoc] <;> exact (Category.comp_id _).symm
+    · simp only [totalInr, closedTotalInr, Category.assoc, pushout.inr_desc_assoc, pushout.inr_desc,
+        ← CategoryTheory.Functor.map_comp_assoc, Iso.hom_inv_id, Iso.inv_hom_id,
+        CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id,
+        Iso.hom_inv_id_app_assoc, Iso.inv_hom_id_app_assoc] <;> exact (Category.comp_id _).symm
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse image of `total i'` along `f` is isomorphic to the closed-immersion pullback
 of the coborder lift of `i'`. -/
 noncomputable def pullbackSheafIsoClosed {Z Z' X' : AlgebraicSpace S}
@@ -667,14 +766,45 @@ noncomputable def pullbackSheafIsoClosed {Z Z' X' : AlgebraicSpace S}
       ((commRingInverseImage f).map (totalSheafIsoClosed i').hom ≫
         pushout.inr (inverseImageStructureSheafHom f)
           ((commRingInverseImage f).map
-            (closedStructureMap (IsImmersion.liftCoborder i')))) sorry
+            (closedStructureMap (IsImmersion.liftCoborder i')))) (by
+        simp only [← CategoryTheory.Functor.map_comp_assoc]
+        have h : structureMap i' ≫ (totalSheafIsoClosed i').hom =
+            closedStructureMap (IsImmersion.liftCoborder i') := by
+          dsimp [structureMap, totalSheafIsoClosed]
+          exact pushout.inl_desc _ _ _
+        rw [h]
+        dsimp only [closedPullbackStructureMap, pullbackStructureMap]
+        exact pushout.condition (f := inverseImageStructureSheafHom f)
+          (g := (commRingInverseImage f).map
+            (closedStructureMap (IsImmersion.liftCoborder i'))))
   inv :=
     pushout.desc (pullbackStructureMap f i')
       ((commRingInverseImage f).map (totalSheafIsoClosed i').inv ≫
         pushout.inr (inverseImageStructureSheafHom f)
-          ((commRingInverseImage f).map (structureMap i'))) sorry
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+          ((commRingInverseImage f).map (structureMap i'))) (by
+        simp only [← CategoryTheory.Functor.map_comp_assoc]
+        have h : closedStructureMap (IsImmersion.liftCoborder i') ≫
+            (totalSheafIsoClosed i').inv = structureMap i' := by
+          dsimp [closedStructureMap, totalSheafIsoClosed]
+          exact pushout.inl_desc _ _ _
+        rw [h]
+        dsimp only [closedPullbackStructureMap, pullbackStructureMap]
+        exact pushout.condition (f := inverseImageStructureSheafHom f)
+          (g := (commRingInverseImage f).map (structureMap i')))
+  hom_inv_id := by
+    apply pushout.hom_ext
+    · simp [pullbackStructureMap, closedPullbackStructureMap, Category.assoc, pushout.inl_desc, pushout.inl_desc_assoc] <;> exact (Category.comp_id _).symm
+    · simp only [Category.assoc, pushout.inr_desc_assoc, pushout.inr_desc,
+        ← CategoryTheory.Functor.map_comp_assoc, Iso.hom_inv_id, Iso.inv_hom_id,
+        CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id,
+        Iso.hom_inv_id_app_assoc, Iso.inv_hom_id_app_assoc] <;> exact (Category.comp_id _).symm
+  inv_hom_id := by
+    apply pushout.hom_ext
+    · simp [pullbackStructureMap, closedPullbackStructureMap, Category.assoc, pushout.inl_desc, pushout.inl_desc_assoc] <;> exact (Category.comp_id _).symm
+    · simp only [Category.assoc, pushout.inr_desc_assoc, pushout.inr_desc,
+        ← CategoryTheory.Functor.map_comp_assoc, Iso.hom_inv_id, Iso.inv_hom_id,
+        CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id,
+        Iso.hom_inv_id_app_assoc, Iso.inv_hom_id_app_assoc] <;> exact (Category.comp_id _).symm
 
 /-- Restriction of the coborder associated graded of `i` along the compatible open. -/
 noncomputable def compatibleOpenGradeMap {Z X Z' X' : AlgebraicSpace S}
@@ -782,6 +912,7 @@ noncomputable def inverseImageLiftIso {Z X Z' X' : AlgebraicSpace S}
     (commRingInverseImageCompIso (Hom.Conormal.liftToCompatibleOpen sq)
         (Hom.Conormal.compatibleOpenToCoborder i i' g)).symm
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The closed total algebra sheaf of the coborder lift is isomorphic to that of the
 compatible-open lift. -/
 noncomputable def compatibleOpenTotalIso {Z X Z' X' : AlgebraicSpace S}
@@ -803,8 +934,24 @@ noncomputable def compatibleOpenTotalIso {Z X Z' X' : AlgebraicSpace S}
         (inverseImageLiftIso sq).inv.app
           (closedGradeSheaf (IsImmersion.liftCoborder i)) ≫
         closedTotalInr (IsImmersion.liftCoborder i)) sorry
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    have h : compatibleOpenGradeMap sq ≫ compatibleOpenGradeMapInv sq = 𝟙 _ :=
+      (compatibleOpenGradeIso sq).hom_inv_id
+    apply pushout.hom_ext
+    · simp [closedStructureMap, Category.assoc, pushout.inl_desc, pushout.inl_desc_assoc] <;> exact (Category.comp_id _).symm
+    · simp only [closedTotalInr, Category.assoc, pushout.inr_desc_assoc, pushout.inr_desc,
+        ← CategoryTheory.Functor.map_comp_assoc, h, Iso.hom_inv_id, Iso.inv_hom_id,
+        CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id,
+        Iso.hom_inv_id_app_assoc, Iso.inv_hom_id_app_assoc] <;> exact (Category.comp_id _).symm
+  inv_hom_id := by
+    have h : compatibleOpenGradeMapInv sq ≫ compatibleOpenGradeMap sq = 𝟙 _ :=
+      (compatibleOpenGradeIso sq).inv_hom_id
+    apply pushout.hom_ext
+    · simp [closedStructureMap, Category.assoc, pushout.inl_desc, pushout.inl_desc_assoc] <;> exact (Category.comp_id _).symm
+    · simp only [closedTotalInr, Category.assoc, pushout.inr_desc_assoc, pushout.inr_desc,
+        ← CategoryTheory.Functor.map_comp_assoc, h, Iso.hom_inv_id, Iso.inv_hom_id,
+        CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id,
+        Iso.hom_inv_id_app_assoc, Iso.inv_hom_id_app_assoc] <;> exact (Category.comp_id _).symm
 
 /-- The canonical comparison as a morphism of commutative-ring sheaves
 `f^* C_{Z'/X',*} ⟶ C_{Z/X,*}` on `Z`. -/
@@ -816,12 +963,16 @@ noncomputable def mapSheaf {Z X Z' X' : AlgebraicSpace S}
     mapClosedSheaf (Hom.Conormal.restrictedSq sq) ≫
       (compatibleOpenTotalIso sq).inv ≫ (totalSheafIsoClosed i).inv
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The comparison `mapSheaf` commutes with structure maps from `𝒪_Z`. -/
 theorem mapSheaf_comp {Z X Z' X' : AlgebraicSpace S}
     {f : Z ⟶ Z'} {i : Z ⟶ X} {i' : Z' ⟶ X'} {g : X ⟶ X'}
     [IsImmersion i] [IsImmersion i'] (sq : CommSq f i i' g) :
-    pullbackStructureMap f i' ≫ mapSheaf sq = structureMap i :=
-  sorry
+    pullbackStructureMap f i' ≫ mapSheaf sq = structureMap i := by
+  simp [mapSheaf, pullbackSheafIsoClosed, compatibleOpenTotalIso, totalSheafIsoClosed,
+    pullbackStructureMap, closedPullbackStructureMap, mapClosedSheaf,
+    closedStructureMap, structureMap, Category.assoc,
+    pushout.inl_desc, pushout.inl_desc_assoc] <;> exact (Category.comp_id _).symm
 
 /-- The canonical underlying comparison of `𝒪_Z`-algebras `f^* C_{Z'/X',*} ⟶ C_{Z/X,*}` induced by a
 commutative square of immersions of algebraic spaces over `S`. -/
@@ -852,7 +1003,7 @@ noncomputable def degreeToTotal {Z X : AlgebraicSpace S}
   let e : (commRingUnderlying Z).obj (totalSheaf i) ⟶
       (Sheaf.InternalModule.ToInternal.underlying (structureSheaf Z)).obj N :=
     ⟨{ app := fun U ↦ TypeCat.ofHom (fun x ↦ x)
-       naturality := sorry }⟩
+       naturality := by intros; rfl }⟩
   let a : coborderGradeSheaf i ⟶ (commRingPushforward j).obj (totalSheaf i) :=
     (commRingInverseImageAdjunction j).homEquiv _ _ (totalInr i)
   let b := (commRingUnderlying (Hom.coborder i)).map a ≫
@@ -865,19 +1016,53 @@ noncomputable def degreeToTotal {Z X : AlgebraicSpace S}
           ((commStructureSheaf (Hom.coborder i)).obj.obj U) n)
       map := fun h ↦ AddCommGrpCat.ofHom
         { toFun := fun x ↦ ⟨((commStructureSheaf (Hom.coborder i)).obj.map h).hom x.val,
-            by sorry⟩
+            by
+              change _ ∈ Ideal.PowerSubmodule.stage _ _ n
+              rw [Ideal.PowerSubmodule.stage_regular]
+              have hx := x.property
+              change x.val ∈ Ideal.PowerSubmodule.stage _ _ n at hx
+              rw [Ideal.PowerSubmodule.stage_regular] at hx
+              have hp : ∀ k : ℕ,
+                  KernelIdeal.sectionIdeal (coborderKernelMap i) _ ^ k ≤
+                    Ideal.comap (((commStructureSheaf (Hom.coborder i)).obj.map h).hom)
+                      (KernelIdeal.sectionIdeal (coborderKernelMap i) _ ^ k) := by
+                intro k
+                induction k with
+                | zero => simp
+                | succ k hk =>
+                    simpa only [pow_succ] using
+                      (Ideal.mul_mono hk
+                        (coborderKernel_sectionIdeal_le_comap i h)).trans
+                        (Ideal.le_comap_mul _)
+              exact hp n hx⟩
           map_zero' := by ext; exact map_zero _
           map_add' := by intros; ext; exact map_add _ _ _ }
-      map_id := sorry
-      map_comp := sorry }
+      map_id := by
+        intro U
+        ext x
+        exact congrArg (fun φ ↦ φ.hom x.val)
+          ((commStructureSheaf (Hom.coborder i)).obj.map_id U)
+      map_comp := by
+        intro U V W h k
+        ext x
+        exact congrArg (fun φ ↦ φ.hom x.val)
+          ((commStructureSheaf (Hom.coborder i)).obj.map_comp h k) }
   let power := (coborderIdealPower i n).toModule
   let target := (Modules.pushforward j).obj N
   let toPower : P ⟶ ((SheafOfModules.toSheaf (structureSheaf (Hom.coborder i))).obj power).obj :=
     { app := fun U ↦ AddCommGrpCat.ofHom
         { toFun := fun x ↦ (Hom.Conormal.subobjectSectionsIso
             (coborderIdealPower i n) U).inv ⟨x.val, by sorry⟩
-          map_zero' := sorry
-          map_add' := sorry }
+          map_zero' := by
+            change (Hom.Conormal.subobjectSectionsIso (coborderIdealPower i n) U).inv.hom 0 = 0
+            exact map_zero _
+          map_add' := by
+            intro x y
+            change (Hom.Conormal.subobjectSectionsIso (coborderIdealPower i n) U).inv.hom _ =
+              (Hom.Conormal.subobjectSectionsIso (coborderIdealPower i n) U).inv.hom _ +
+                (Hom.Conormal.subobjectSectionsIso (coborderIdealPower i n) U).inv.hom _
+            rw [← _root_.map_add]
+            congr 1 }
       naturality := sorry }
   let toTarget : P ⟶ ((SheafOfModules.toSheaf (structureSheaf (Hom.coborder i))).obj target).obj :=
     { app := fun U ↦ AddCommGrpCat.ofHom
@@ -922,11 +1107,11 @@ noncomputable def pullbackTotalModuleComparison {Z Z' X' : AlgebraicSpace S}
   let eM : (Sheaf.InternalModule.ToInternal.underlying (structureSheaf Z')).obj M ⟶
       (commRingUnderlying Z').obj (totalSheaf i') :=
     ⟨{ app := fun U ↦ TypeCat.ofHom (fun x ↦ x)
-       naturality := sorry }⟩
+       naturality := by intros; rfl }⟩
   let eN : (commRingUnderlying Z).obj (pullbackSheaf f i') ⟶
       (Sheaf.InternalModule.ToInternal.underlying (structureSheaf Z)).obj N :=
     ⟨{ app := fun U ↦ TypeCat.ofHom (fun x ↦ x)
-       naturality := sorry }⟩
+       naturality := by intros; rfl }⟩
   let a : totalSheaf i' ⟶ (commRingPushforward f).obj (pullbackSheaf f i') :=
     (commRingInverseImageAdjunction f).homEquiv _ _
       (pushout.inr (inverseImageStructureSheafHom f)

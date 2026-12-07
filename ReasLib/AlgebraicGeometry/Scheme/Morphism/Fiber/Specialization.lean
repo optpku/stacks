@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
@@ -19,7 +13,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.Module.AssociatedCycle
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Coherent
 public import ReasLib.AlgebraicGeometry.Scheme.Module.FiberSupportDimension
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Pullback.Coherent
-public import ReasLib.AlgebraicGeometry.Scheme.Morphism.DimensionFunction
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiberCycleFamily
 public import ReasLib.AlgebraicGeometry.Scheme.UniversallyCatenary.ResidueField
 public import ReasLib.RingTheory.Catenary.DimensionOne
 public import ReasLib.RingTheory.Catenary.Field
@@ -44,7 +38,7 @@ namespace AlgebraicGeometry
 /-- A discrete valuation ring is universally catenary. -/
 instance instUniversallyCatenaryRing_of_isDiscreteValuationRing
     {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] :
-    UniversallyCatenaryRing.{u, u} R :=
+    UniversallyCatenaryRing.{u} R :=
   UniversallyCatenaryRing.of_isDomain_ringKrullDim_eq_one
     (IsDiscreteValuationRing.ringKrullDim_eq_one R)
 
@@ -67,29 +61,19 @@ instance instIsLocallyNoetherian_fiber {X S : Scheme.{u}} (f : X ⟶ S)
     (MorphismProperty.pullback_snd _ _ inferInstance)
     (isLocallyNoetherian_Spec.mpr inferInstance)
 
-/-- The standard dimension function on a scheme-theoretic fibre, obtained by viewing the
-fibre as a scheme locally of finite type over the residue field of the base point. -/
-noncomputable abbrev fiberDimensionFunction {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f] (s : S) :
-    f.fiber s → ℤ :=
-  @Scheme.Hom.relativeDimensionFunction _ _ (f.fiberToSpecResidueField s)
-    (inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd f (S.fromSpecResidueField s)))) (fun _ ↦ 0)
+/-- Compatibility alias for `fiberRelativeDimensionFunction`.
+New fibre-cycle APIs should use the canonical definition in `FiberCycleFamily`. -/
+noncomputable abbrev fiberDimensionFunction {X S : Scheme.{u}} (f : X ⟶ S)
+    [LocallyOfFiniteType f] (s : S) : f.fiber s → ℤ :=
+  f.fiberRelativeDimensionFunction s
 
-/-- The fibre dimension function is the relative dimension function of
-`fiberToSpecResidueField` against the zero function on the residue field. -/
+/-- Compatibility unfolding lemma for `fiberDimensionFunction`.
+The canonical computation API is `fiberRelativeDimensionFunction_apply`. -/
 theorem fiberDimensionFunction_apply {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f] (s : S)
     (x : f.fiber s) :
     f.fiberDimensionFunction s x =
       @Scheme.Hom.relativeDimensionFunction _ _ (f.fiberToSpecResidueField s)
     (inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd f (S.fromSpecResidueField s)))) (fun _ ↦ 0) x := rfl
-
-/-- The fibre dimension function is a dimension function. -/
-instance instIsDimensionFunction_fiberDimensionFunction {X S : Scheme.{u}}
-    (f : X ⟶ S) [LocallyOfFiniteType f] (s : S) :
-    IsDimensionFunction (f.fiberDimensionFunction s) := by
-  letI : LocallyOfFiniteType (f.fiberToSpecResidueField s) :=
-    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd f (S.fromSpecResidueField s)))
-  exact instIsDimensionFunctionRelativeDimensionFunction
-    (f.fiberToSpecResidueField s) (fun _ ↦ 0)
 
 /-- The generic fibre `X_K` of a morphism to the spectrum of a domain. -/
 noncomputable abbrev genericFiber {R : Type u} [CommRing R] [IsDomain R]

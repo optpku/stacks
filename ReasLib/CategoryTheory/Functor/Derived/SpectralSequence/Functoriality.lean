@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Derived.SpectralSequence.Basic
@@ -62,14 +56,14 @@ noncomputable abbrev toFilteredMap
 theorem toFilteredMap_filteredMap
     {K L : CochainComplex.Plus A} {f : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L} (m : Map T Q f S R) :
-    m.toFilteredMap.filteredMap = m.filteredMap := sorry
+    m.toFilteredMap.filteredMap = m.filteredMap := rfl
 
 /-- The generic map retains the spectral-sequence component. -/
 @[simp, stacks 015X "spectral-sequence component of a derived-functor realization map"]
 theorem toFilteredMap_sequenceMap
     {K L : CochainComplex.Plus A} {f : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L} (m : Map T Q f S R) :
-    m.toFilteredMap.sequenceMap = m.sequenceMap := sorry
+    m.toFilteredMap.sequenceMap = m.sequenceMap := rfl
 
 /-- The association morphism underlying a right-derived realization map. -/
 @[stacks 015X "association morphism of a derived-functor realization map"]
@@ -85,7 +79,7 @@ noncomputable abbrev toAssociationHom
 theorem toAssociationHom_hom
     {K L : CochainComplex.Plus A} {f : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L} (m : Map T Q f S R) :
-    (toAssociationHom T Q m).hom = m.sequenceMap := sorry
+    (toAssociationHom T Q m).hom = m.sequenceMap := rfl
 
 /-- Two right-derived realization maps over the same cochain map are equal when their filtered
 and spectral-sequence components agree. -/
@@ -94,14 +88,18 @@ theorem ext
     {K L : CochainComplex.Plus A} {f : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L} {m n : Map T Q f S R}
     (h_filtered : m.filteredMap = n.filteredMap)
-    (h_sequence : m.sequenceMap = n.sequenceMap) : m = n := sorry
+    (h_sequence : m.sequenceMap = n.sequenceMap) : m = n := by
+  apply FilteredComplex.SpectralSequence.Realization.WithAbutment.Map.ext
+  exact FilteredComplex.SpectralSequence.Realization.Map.ext h_filtered h_sequence
 
 /-- A right-derived realization map is determined by its filtered-complex component. -/
 @[stacks 015X "extensionality of derived-functor spectral-sequence realization maps"]
 theorem ext_filteredMap
     {K L : CochainComplex.Plus A} {f : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L} {m n : Map T Q f S R}
-    (h_filtered : m.filteredMap = n.filteredMap) : m = n := sorry
+    (h_filtered : m.filteredMap = n.filteredMap) : m = n := by
+  apply FilteredComplex.SpectralSequence.Realization.WithAbutment.Map.ext_filteredMap
+  exact h_filtered
 
 /-- Equation form of abutment naturality for a right-derived realization map. -/
 @[reassoc, stacks 015X "derived-functor spectral-sequence abutment naturality"]
@@ -112,7 +110,9 @@ theorem abutment_hom
     HomologicalComplex.homologyMap
           (FilteredComplex.underlyingMap m.filteredMap) n ≫
         (R.abutmentIso n).hom =
-      (S.abutmentIso n).hom ≫ abutmentMap T Q f n := sorry
+      (S.abutmentIso n).hom ≫ abutmentMap T Q f n :=
+  FilteredComplex.SpectralSequence.Realization.WithAbutment.Map.abutment_hom
+    (fun n => abutmentFunctor T Q n) m n
 
 /-- The inverse abutment comparisons are natural for a right-derived realization map. -/
 @[reassoc, stacks 015X "inverse derived-functor spectral-sequence abutment naturality"]
@@ -123,7 +123,9 @@ theorem abutment_inv_naturality
     abutmentMap T Q f n ≫ (R.abutmentIso n).inv =
       (S.abutmentIso n).inv ≫
         HomologicalComplex.homologyMap
-          (FilteredComplex.underlyingMap m.filteredMap) n := sorry
+          (FilteredComplex.underlyingMap m.filteredMap) n :=
+  FilteredComplex.SpectralSequence.Realization.WithAbutment.Map.abutment_inv_naturality
+    (fun n => abutmentFunctor T Q n) m n
 
 /-- Conjugating the abutment map by the chosen comparisons recovers the underlying homology
 map. -/
@@ -134,7 +136,9 @@ theorem abutment_naturality_inv
     (m : Map T Q f S R) (n : ℤ) :
     (S.abutmentIso n).hom ≫ abutmentMap T Q f n ≫ (R.abutmentIso n).inv =
       HomologicalComplex.homologyMap
-        (FilteredComplex.underlyingMap m.filteredMap) n := sorry
+        (FilteredComplex.underlyingMap m.filteredMap) n :=
+  FilteredComplex.SpectralSequence.Realization.WithAbutment.Map.abutment_naturality_inv
+    (fun n => abutmentFunctor T Q n) m n
 
 /-- The identity morphism of a right-derived realization. -/
 @[stacks 015X "identity map of a derived-functor spectral-sequence realization"]
@@ -148,23 +152,23 @@ noncomputable abbrev id {K : CochainComplex.Plus A} (S : Realization T Q K) :
 theorem id_toFilteredMap {K : CochainComplex.Plus A} (S : Realization T Q K) :
     (id T Q S).toFilteredMap =
       FilteredComplex.SpectralSequence.Realization.Map.id
-        S.toFilteredRealization := sorry
+        S.toFilteredRealization := rfl
 
 /-- The filtered-complex component of the identity realization map is the identity. -/
 @[simp, stacks 015X "identity map of a derived-functor spectral-sequence realization"]
 theorem id_filteredMap {K : CochainComplex.Plus A} (S : Realization T Q K) :
-    (id T Q S).filteredMap = 𝟙 S.filtered := sorry
+    (id T Q S).filteredMap = 𝟙 S.filtered := rfl
 
 /-- The spectral-sequence component of the identity realization map is the identity. -/
 @[simp, stacks 015X "identity map of a derived-functor spectral-sequence realization"]
 theorem id_sequenceMap {K : CochainComplex.Plus A} (S : Realization T Q K) :
-    (id T Q S).sequenceMap = 𝟙 S.sequence := sorry
+    (id T Q S).sequenceMap = 𝟙 S.sequence := rfl
 
 /-- The identity map induces the canonical identity association morphism. -/
 @[simp, stacks 015X "identity association morphism of a derived-functor realization"]
 theorem toAssociationHom_id {K : CochainComplex.Plus A} (S : Realization T Q K) :
     toAssociationHom T Q (id T Q S) =
-      FilteredComplex.Association.Hom.id S.association := sorry
+      FilteredComplex.Association.Hom.id S.association := rfl
 
 /-- The composite of two right-derived realization maps. -/
 @[stacks 015X "composition of derived-functor spectral-sequence realization maps"]
@@ -183,7 +187,7 @@ theorem comp_toFilteredMap
     (m : Map T Q f S R) (n : Map T Q g R U) :
     (comp T Q m n).toFilteredMap =
       FilteredComplex.SpectralSequence.Realization.Map.comp
-        m.toFilteredMap n.toFilteredMap := sorry
+        m.toFilteredMap n.toFilteredMap := rfl
 
 /-- The filtered-complex component of a composite is the composite filtered map. -/
 @[simp, stacks 015X "composition of derived-functor spectral-sequence realization maps"]
@@ -191,7 +195,7 @@ theorem comp_filteredMap
     {K L M : CochainComplex.Plus A} {f : K ⟶ L} {g : L ⟶ M}
     {S : Realization T Q K} {R : Realization T Q L} {U : Realization T Q M}
     (m : Map T Q f S R) (n : Map T Q g R U) :
-    (comp T Q m n).filteredMap = m.filteredMap ≫ n.filteredMap := sorry
+    (comp T Q m n).filteredMap = m.filteredMap ≫ n.filteredMap := rfl
 
 /-- The spectral-sequence component of a composite is the composite sequence map. -/
 @[simp, stacks 015X "composition of derived-functor spectral-sequence realization maps"]
@@ -199,7 +203,7 @@ theorem comp_sequenceMap
     {K L M : CochainComplex.Plus A} {f : K ⟶ L} {g : L ⟶ M}
     {S : Realization T Q K} {R : Realization T Q L} {U : Realization T Q M}
     (m : Map T Q f S R) (n : Map T Q g R U) :
-    (comp T Q m n).sequenceMap = m.sequenceMap ≫ n.sequenceMap := sorry
+    (comp T Q m n).sequenceMap = m.sequenceMap ≫ n.sequenceMap := rfl
 
 /-- Composition induces composition of association morphisms. -/
 @[simp, stacks 015X "composition of derived-functor association morphisms"]
@@ -209,7 +213,7 @@ theorem toAssociationHom_comp
     (m : Map T Q f S R) (n : Map T Q g R U) :
     toAssociationHom T Q (comp T Q m n) =
       FilteredComplex.Association.Hom.comp
-        (toAssociationHom T Q m) (toAssociationHom T Q n) := sorry
+        (toAssociationHom T Q m) (toAssociationHom T Q n) := rfl
 
 /-- Reindex a realization map along an equality of its underlying cochain maps. -/
 @[stacks 015X "reindexing derived-functor spectral-sequence realization maps"]
@@ -226,7 +230,9 @@ theorem reindex_toFilteredMap
     {K L : CochainComplex.Plus A} {f g : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L}
     (h : f = g) (m : Map T Q f S R) :
-    (reindex T Q h m).toFilteredMap = m.toFilteredMap := sorry
+    (reindex T Q h m).toFilteredMap = m.toFilteredMap := by
+  subst g
+  rfl
 
 /-- Reindexing leaves the filtered-complex component unchanged. -/
 @[simp, stacks 015X "reindexing derived-functor spectral-sequence realization maps"]
@@ -234,7 +240,9 @@ theorem reindex_filteredMap
     {K L : CochainComplex.Plus A} {f g : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L}
     (h : f = g) (m : Map T Q f S R) :
-    (reindex T Q h m).filteredMap = m.filteredMap := sorry
+    (reindex T Q h m).filteredMap = m.filteredMap := by
+  subst g
+  rfl
 
 /-- Reindexing leaves the spectral-sequence component unchanged. -/
 @[simp, stacks 015X "reindexing derived-functor spectral-sequence realization maps"]
@@ -242,7 +250,9 @@ theorem reindex_sequenceMap
     {K L : CochainComplex.Plus A} {f g : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L}
     (h : f = g) (m : Map T Q f S R) :
-    (reindex T Q h m).sequenceMap = m.sequenceMap := sorry
+    (reindex T Q h m).sequenceMap = m.sequenceMap := by
+  subst g
+  rfl
 
 /-- Reindexing preserves the association morphism after transporting its dependent index. -/
 @[simp, stacks 015X "reindexing derived-functor association morphisms"]
@@ -251,28 +261,34 @@ theorem toAssociationHom_reindex
     {S : Realization T Q K} {R : Realization T Q L}
     (h : f = g) (m : Map T Q f S R) :
     ((reindex_filteredMap T Q h m) ▸ toAssociationHom T Q (reindex T Q h m)) =
-      toAssociationHom T Q m := sorry
+      toAssociationHom T Q m := by
+  subst g
+  rfl
 
 /-- Reindexing along reflexivity leaves a realization map unchanged. -/
 @[simp, stacks 015X "reindexing derived-functor spectral-sequence realization maps"]
 theorem reindex_rfl
     {K L : CochainComplex.Plus A} {f : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L} (m : Map T Q f S R) :
-    reindex T Q rfl m = m := sorry
+    reindex T Q rfl m = m := rfl
 
 /-- The identity realization map is a left identity after reindexing. -/
 @[stacks 015X "left identity for derived-functor spectral-sequence realization maps"]
 theorem id_comp
     {K L : CochainComplex.Plus A} {f : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L} (m : Map T Q f S R) :
-    reindex T Q (Category.id_comp f) (comp T Q (id T Q S) m) = m := sorry
+    reindex T Q (Category.id_comp f) (comp T Q (id T Q S) m) = m := by
+  exact FilteredComplex.SpectralSequence.Realization.WithAbutment.Map.id_comp
+    (fun n => abutmentFunctor T Q n) m
 
 /-- The identity realization map is a right identity after reindexing. -/
 @[stacks 015X "right identity for derived-functor spectral-sequence realization maps"]
 theorem comp_id
     {K L : CochainComplex.Plus A} {f : K ⟶ L}
     {S : Realization T Q K} {R : Realization T Q L} (m : Map T Q f S R) :
-    reindex T Q (Category.comp_id f) (comp T Q m (id T Q R)) = m := sorry
+    reindex T Q (Category.comp_id f) (comp T Q m (id T Q R)) = m := by
+  exact FilteredComplex.SpectralSequence.Realization.WithAbutment.Map.comp_id
+    (fun n => abutmentFunctor T Q n) m
 
 /-- Composition of realization maps is associative after reindexing the cochain map. -/
 @[stacks 015X "associativity of derived-functor spectral-sequence realization maps"]
@@ -283,7 +299,9 @@ theorem assoc
     {U : Realization T Q M} {V : Realization T Q N}
     (m : Map T Q f S R) (n : Map T Q g R U) (k : Map T Q h U V) :
     reindex T Q (Category.assoc f g h) (comp T Q (comp T Q m n) k) =
-      comp T Q m (comp T Q n k) := sorry
+      comp T Q m (comp T Q n k) := by
+  exact FilteredComplex.SpectralSequence.Realization.WithAbutment.Map.assoc
+    (fun n => abutmentFunctor T Q n) m n k
 
 end Map
 

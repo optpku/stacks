@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Category.TopCat.Basic
@@ -63,7 +57,14 @@ abbrev specAprimeToBprime : TopCat.of (PrimeSpectrum A') ⟶ S.specBprime :=
 /-- The four spectrum maps of a surjective ring-pullback situation form a commutative square. -/
 @[stacks 0B7J "spectrum square commutes"]
 theorem specSquare_commutes :
-    S.specToB ≫ S.specBToBprime = S.specToAprime ≫ S.specAprimeToBprime := sorry
+    S.specToB ≫ S.specBToBprime = S.specToAprime ≫ S.specAprimeToBprime := by
+  have h : S.toA.comp S.bprimeToB = S.fromAprime.comp S.bprimeToAprime :=
+    congrArg CommRingCat.Hom.hom (pullback.condition
+      (f := CommRingCat.ofHom S.toA) (g := CommRingCat.ofHom S.fromAprime))
+  ext x : 1
+  change PrimeSpectrum.comap S.bprimeToB (PrimeSpectrum.comap S.toA x) =
+    PrimeSpectrum.comap S.bprimeToAprime (PrimeSpectrum.comap S.fromAprime x)
+  rw [← PrimeSpectrum.comap_comp_apply, ← PrimeSpectrum.comap_comp_apply, h]
 
 /-- The spectrum of a surjective ring pullback is the pushout of the other three spectra. -/
 @[stacks 0B7J "spectrum pushout"]

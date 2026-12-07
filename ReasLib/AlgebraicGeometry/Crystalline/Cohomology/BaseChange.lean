@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.RingedMorphism.Relative
@@ -73,8 +67,14 @@ variable [RingedSite.ToposHom.HasModulePullbackDerived
   (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)]
 variable [RingedSite.ToposHom.HasModulePushforwardDerived
   (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)]
-variable [RingedSite.ToposHom.HasModuleDerivedAdjunction
-  (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)]
+
+/-- The canonical crystalline morphism inherits the derived adjunction from the cell
+and K-injective module models; it is not an additional geometric hypothesis. -/
+local instance baseChange_hasModuleDerivedAdjunction :
+    RingedSite.ToposHom.HasModuleDerivedAdjunction
+      (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ) :=
+  RingedSite.ToposHom.hasModuleDerivedAdjunction_of_isGrothendieckAbelian
+    (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)
 
 /-- Derived sections of a crystalline direct image identify with scalar-restricted sections. -/
 noncomputable def crystallineDerivedGlobalSectionsIso :
@@ -96,6 +96,19 @@ noncomputable def cohomologyBaseChange
     (CrystallineCoefficients.baseToGlobalSections I' γ' hc' x'₀ p s' hpX') (CrystallineCoefficients.baseToGlobalSections I γ hc x₀ p s hpX)
     (CrystallineCoefficients.baseRingMap g.base) (baseActions_compatible I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ) K
 
+/-- The base-change map with ordinary pullback coefficients. This is the existing
+ringed-topos comparison composed with the left-derived counit, as in 07MT.
+No isomorphism of the two resulting objects is chosen. -/
+noncomputable abbrev cohomologyBaseChangeToOrdinary
+    (F' : RingedSite.ModuleCat.{u + 1}
+      (CrystallineCoefficients.liftedRingedSite I' γ' hc' x'₀ p s' hpX')) :=
+  RingedSite.ToposHom.baseScalarComparisonToOrdinary
+    (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)
+    (CrystallineCoefficients.baseToGlobalSections I' γ' hc' x'₀ p s' hpX')
+    (CrystallineCoefficients.baseToGlobalSections I γ hc x₀ p s hpX)
+    (CrystallineCoefficients.baseRingMap g.base)
+    (baseActions_compatible I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ) F'
+
 /-- Crystalline cohomology commutes with base change for flat quasi-coherent crystals
 along a cartesian Tor-independent square whose target closed-fibre morphism is
 quasi-compact, quasi-separated and a local complete intersection, when the prime
@@ -111,10 +124,7 @@ theorem cohomologyBaseChange_isIso
     (F' : CrisModuleSheaf S' I' γ' hc' X' x'₀)
     [CrisModuleSheaf.IsCrystal F'] [CrisModuleSheaf.IsLocallyQuasiCoherent F']
     [∀ T, SheafOfModules.IsFlat (F'.obj T)] :
-    IsIso (RingedSite.ToposHom.baseScalarComparisonToOrdinary
-      (smallRingedMorphism I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)
-      (CrystallineCoefficients.baseToGlobalSections I' γ' hc' x'₀ p s' hpX') (CrystallineCoefficients.baseToGlobalSections I γ hc x₀ p s hpX)
-      (CrystallineCoefficients.baseRingMap g.base) (baseActions_compatible I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ)
+    IsIso (cohomologyBaseChangeToOrdinary I γ hc x₀ I' γ' hc' s s' x'₀ f g hf hpX hpX' hγ
       (liftedOfCrystal I' γ' hc' x'₀ F' p s' hpX')) := sorry
 
 end CrystallineRingedGeometry

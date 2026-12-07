@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidScheme.InvariantSpectrum.Quotient
@@ -53,7 +47,7 @@ the invariant spectrum. -/
         (invariantSpectrumQuotientMap G tSharp eU
           (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
           (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))
-        (invariantSpectrumQuotientMap_equalizes G tSharp eU
+        (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
           (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
           (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))))
 
@@ -77,7 +71,7 @@ fppf topology over the original base scheme. -/
         (invariantSpectrumQuotientMap G tSharp eU
           (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
           (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))
-        (invariantSpectrumQuotientMap_equalizes G tSharp eU
+        (invariantSpectrumQuotientMap_equalizes G tSharp eU eR h_source h_target
           (invariantSpectrumMap_effectiveEpi G tSharp eU eR h_source h_target)
           (invariantSpectrumMap_respectsBase G tSharp eU eR h_source h_target))))
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
@@ -51,8 +45,9 @@ def constantMulBy_coeffNsmul (ℓ n : ℕ) :
       AddCommGrpCat.of (ULift.{u} (ZMod (ℓ ^ (n + 1)))) :=
   (ℓ : ℕ) • 𝟙 _
 
-/-- The coefficient homomorphism from the kernel of multiplication by `ℓ` to `ZMod ℓ`. -/
-def constantMulBy_nsmulKerHom (ℓ n : ℕ) :
+/-- For `ℓ > 0`, the coefficient homomorphism from the kernel of multiplication by `ℓ`
+to `ZMod ℓ`. -/
+def constantMulBy_nsmulKerHom (ℓ n : ℕ) (hℓ : 0 < ℓ) :
     (constantMulBy_coeffNsmul.{u} ℓ n).hom.ker →+ ULift.{u} (ZMod ℓ) where
   toFun := fun y ↦
     ULift.up (Nat.cast (ZMod.val (ULift.down (Subtype.val y)) / ℓ ^ n) : ZMod ℓ)
@@ -60,17 +55,17 @@ def constantMulBy_nsmulKerHom (ℓ n : ℕ) :
   map_add' := sorry
 
 /-- The coefficient-kernel morphism induced by `constantMulBy_nsmulKerHom`. -/
-def constantMulBy_kernelStageCoeff (ℓ n : ℕ) :
+def constantMulBy_kernelStageCoeff (ℓ n : ℕ) (hℓ : 0 < ℓ) :
     kernel (constantMulBy_coeffNsmul.{u} ℓ n) ⟶
       AddCommGrpCat.of (ULift.{u} (ZMod ℓ)) :=
   (AddCommGrpCat.kernelIsoKer (constantMulBy_coeffNsmul.{u} ℓ n)).hom ≫
-    AddCommGrpCat.ofHom (constantMulBy_nsmulKerHom ℓ n)
+    AddCommGrpCat.ofHom (constantMulBy_nsmulKerHom ℓ n hℓ)
 
 /-- Multiplication by `ℓ ^ n` recovers a kernel element after coefficient division, for `ℓ > 0`. -/
 theorem constantMulBy_nsmulKerHom_spec (ℓ n : ℕ) (hℓ : 0 < ℓ)
     (y : (constantMulBy_coeffNsmul.{u} ℓ n).hom.ker) :
     (ℓ ^ n : ZMod (ℓ ^ (n + 1))) *
-        ZMod.cast (ULift.down (constantMulBy_nsmulKerHom ℓ n y)) =
+        ZMod.cast (ULift.down (constantMulBy_nsmulKerHom ℓ n hℓ y)) =
       ULift.down (Subtype.val y) :=
   sorry
 
@@ -108,7 +103,7 @@ def constantMulBy_kernelStageHom (n : ℕ) :
         (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u})
         (constantMulBy_coeffNsmul ℓ n)).inv ≫
       (constantSheaf X.smallEtaleTopology AddCommGrpCat.{u}).map
-        (constantMulBy_kernelStageCoeff ℓ n)
+        (constantMulBy_kernelStageCoeff ℓ n (Fact.out : Nat.Prime ℓ).pos)
 
 /-- Every naive kernel stage is canonically isomorphic to the constant `ZMod ℓ`-sheaf. -/
 instance isIso_constantMulBy_kernelStageHom (n : ℕ) :

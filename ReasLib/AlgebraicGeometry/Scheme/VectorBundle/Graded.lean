@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Cone.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.RelativeSpectrum.UniversalMap
 public import ReasLib.AlgebraicGeometry.Scheme.QuasiCoherentAlgebra.SymmetricPower
+public import ReasLib.AlgebraicGeometry.Scheme.QuasiCoherentAlgebra.Symmetric.Map
 
 /-!
 # Graded vector bundles over a scheme
@@ -120,7 +116,7 @@ theorem spec (E : VectorBundleOver S) :
         HEq (E.pushforwardGrading.mul U n 0 a (E.pushforwardGrading.one U)) a) ∧
       (∃ degreeZeroIso : E.pushforwardGrading.degreePiece 0 ≅
           SheafOfModules.unit S.ringCatSheaf,
-        degreeZeroIso = E.pushforwardGrading.degreeZeroIso) ∧
+        degreeZeroIso = E.cone.degreeZero.iso) ∧
       (∀ n : ℕ,
         E.pushforwardGrading.degreePieceToUnderlying n ≫
             E.pushforwardGrading.underlyingToDegreePiece n =
@@ -128,15 +124,13 @@ theorem spec (E : VectorBundleOver S) :
       (∀ {n m : ℕ}, n ≠ m →
         E.pushforwardGrading.degreePieceToUnderlying n ≫
           E.pushforwardGrading.underlyingToDegreePiece m = 0) ∧
-      (∀ (U : (Opens S)ᵒᵖ)
-        (a : (QcAlgebraUnder.underlyingModule S
-          E.pushforwardGrading.algebra).val.obj U),
-        ∃ s : Finset ℕ,
-          a = Finset.sum s fun n ↦
-            (((E.pushforwardGrading.degreePieceToUnderlying n).val.app U).hom)
-              ((((E.pushforwardGrading.underlyingToDegreePiece n).val.app U).hom) a)) ∧
+      (LocallyFiniteComponentSupport S
+        (QcAlgebraUnder.underlyingModule S E.pushforwardGrading.algebra)
+        E.pushforwardGrading.degreePiece
+        E.pushforwardGrading.degreePieceToUnderlying
+        E.pushforwardGrading.underlyingToDegreePiece) ∧
       GradedQcAlgebra.algebraRespectsGradingProp S E.pushforwardGrading ∧
-      GradedQcAlgebra.degreeZeroUnitCompatibleProp S E.pushforwardGrading ∧
+      GradedQcAlgebra.degreeZeroUnitCompatibleProp S E.pushforwardGrading E.cone.degreeZero.iso ∧
       GradedQcAlgebra.IsSymmetricPowerComparison E.pushforwardGrading
         E.symmetricPowerToDegree ∧
       (∀ n : ℕ, IsIso (E.symmetricPowerToDegree n)) ∧
@@ -168,7 +162,7 @@ abbrev underlyingToDegreePieceMap (E : VectorBundleOver S) (n : ℕ) :
 /-- The identification of the degree-zero piece with the structure sheaf. -/
 abbrev degreeZeroIso (E : VectorBundleOver S) :
     E.pushforwardGrading.degreePiece 0 ≅ SheafOfModules.unit S.ringCatSheaf :=
-  E.pushforwardGrading.degreeZeroIso
+  E.cone.degreeZero.iso
 
 /-- The forward map of the degree-zero identification. -/
 abbrev degreeZeroHom (E : VectorBundleOver S) :
@@ -180,6 +174,46 @@ abbrev pushforwardAlgebraHom (E : VectorBundleOver S) :
     (QcAlgebraUnder.forget S).obj E.chosenAlgebra ⟶
       Under.mk (RingedSpace.Hom.commRingSheafPushforwardMap E.π.toShHom) :=
   E.pushforwardAlgebraIso.hom
+
+/- The actual vector-bundle object attached to a quasicoherent module.  The
+   total space is the explicit affine-glued relative spectrum of its symmetric
+   algebra; all grading maps are the canonical symmetric-power maps. -/
+noncomputable def ofQuasiCoherent {S : Scheme.{u}}
+    (ℱ : S.Modules) [ℱ.IsQuasicoherent] :
+    VectorBundleOver S :=
+  ofCone S
+    (@ConeOver.ofRelativeSpectrum S (SymmetricAlgebra.graded ℱ) (SymmetricAlgebra.degreeZero ℱ)
+      (relativeSpectrumOver (SymmetricAlgebra.qcAlgebra ℱ))
+      (relativeSpectrumOver_isRelativeSpectrumOver (SymmetricAlgebra.qcAlgebra ℱ)))
+    (SymmetricAlgebra.symmetricPowerComparison ℱ)
+    (SymmetricAlgebra.symmetricPowerComparison_isCanonical ℱ)
+    (fun n ↦ SymmetricAlgebra.symmetricPowerComparison_isIso ℱ n)
+
+@[simp]
+theorem ofQuasiCoherent_pushforwardGrading (ℱ : S.Modules) [ℱ.IsQuasicoherent] :
+    (ofQuasiCoherent ℱ).pushforwardGrading = SymmetricAlgebra.graded ℱ := by
+  rfl
+
+@[simp]
+theorem ofQuasiCoherent_degreePiece (ℱ : S.Modules) [ℱ.IsQuasicoherent] (n : ℕ) :
+    (ofQuasiCoherent ℱ).pushforwardGrading.degreePiece n =
+      RingedSpace.SymmetricPower.sheaf ℱ n := by
+  rfl
+
+@[simp]
+theorem ofQuasiCoherent_V (ℱ : S.Modules) [ℱ.IsQuasicoherent] :
+    (ofQuasiCoherent ℱ).V = (relativeSpectrumOver (SymmetricAlgebra.qcAlgebra ℱ)).scheme := by
+  rfl
+
+@[simp]
+theorem ofQuasiCoherent_π (ℱ : S.Modules) [ℱ.IsQuasicoherent] :
+    (ofQuasiCoherent ℱ).π = (relativeSpectrumOver (SymmetricAlgebra.qcAlgebra ℱ)).π := by
+  rfl
+
+@[simp]
+theorem ofQuasiCoherent_pushforwardAlgebraHom (ℱ : S.Modules) [ℱ.IsQuasicoherent] :
+    (ofQuasiCoherent ℱ).pushforwardAlgebraHom =
+      (relativeSpectrumOver (SymmetricAlgebra.qcAlgebra ℱ)).universalMap := rfl
 
 end VectorBundleOver
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Stackification.Construction.Realization
@@ -154,12 +148,18 @@ def fiberInverse (hG : Functor.IsFibered.InGroupoids p)
       eqToHom b.2 ≫ 𝟙 U ≫ eqToHom a.2.symm
     rw [Category.id_comp]⟩
 
+/-- Composing the explicit inverse local family with its original family
+is the identity. This is the remaining quotient-composition law for the given
+inverse operation, rather than an existence assumption used to select one. -/
+theorem fiberInverse_comp (hG : Functor.IsFibered.InGroupoids p)
+    {U : C} {a b : (Localized.projection J p χ).Fiber U} (τ : a ⟶ b) :
+    fiberInverse J p χ hG τ ≫ τ = 𝟙 b := sorry
+
 /-- The local-arrow fibres carry the actual inverse operation above. -/
 @[reducible]
 def localFiberGroupoid (hG : Functor.IsFibered.InGroupoids p) (U : C) :
     Groupoid.{max u v vX} ((Localized.projection J p χ).Fiber U) :=
-  have hinv : ∀ {a b : (Localized.projection J p χ).Fiber U} (τ : a ⟶ b),
-      fiberInverse J p χ hG τ ≫ τ = 𝟙 b := sorry
+  have hinv := @fiberInverse_comp _ _ _ _ J p χ hG U
   { toCategory := inferInstanceAs (Category.{max u v vX} ((Localized.projection J p χ).Fiber U))
     inv := fiberInverse J p χ hG
     inv_comp := hinv

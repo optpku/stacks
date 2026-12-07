@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.DerivedComparison
@@ -25,6 +19,28 @@ variable [AlgebraicStack X] [AlgebraicStack Y] [UnivLE.{u + 1, z}]
 /- 104.3.2.1 (1) The canonical smooth module comparison. -/
 @[stacks 07AX] #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleDerivedLowerShriekComparison :
   ∀ (φ : X ⟶ Y) [h_smooth : AlgebraicStack.Smooth φ]
+    [hLX : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := lisseEtaleTopology X) (K := X.etaleTopology)
+        (lisseEtaleInclusion X) (etaleStructureSheaf X))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := lisseEtaleTopology X) (K := X.etaleTopology)
+          (lisseEtaleInclusion X) (etaleStructureSheaf X)))]
+    [hPX : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := lisseEtaleTopology X) (K := X.etaleTopology)
+      (lisseEtaleInclusion X) (etaleStructureSheaf X)]
+    [hLY : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := lisseEtaleTopology Y) (K := Y.etaleTopology)
+        (lisseEtaleInclusion Y) (etaleStructureSheaf Y))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := lisseEtaleTopology Y) (K := Y.etaleTopology)
+          (lisseEtaleInclusion Y) (etaleStructureSheaf Y)))]
+    [hPY : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := lisseEtaleTopology Y) (K := Y.etaleTopology)
+      (lisseEtaleInclusion Y) (etaleStructureSheaf Y)]
     (G : RingedSite.Hom.ModuleDerived.{z}
       (RingedSite.ofRingSheaf (lisseEtaleTopology Y)
         (lisseEtaleInverseImageRingSheaf Y))),
@@ -36,6 +52,28 @@ variable [AlgebraicStack X] [AlgebraicStack Y] [UnivLE.{u + 1, z}]
 /- 104.3.2.1 (2) The canonical flat module comparison. -/
 @[stacks 07AX] #check (AlgebraicGeometry.AlgebraicStack.flatFppfDerivedLowerShriekComparison :
   ∀ (φ : X ⟶ Y) [h_flat : AlgebraicStack.Flat φ]
+    [hLX : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+        (flatFppfInclusion X) (structureSheaf X))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+          (flatFppfInclusion X) (structureSheaf X)))]
+    [hPX : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := flatFppfTopology X) (K := inheritedFppfTopology X)
+      (flatFppfInclusion X) (structureSheaf X)]
+    [hLY : Functor.HasLeftDerivedFunctor
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+        (J := flatFppfTopology Y) (K := inheritedFppfTopology Y)
+        (flatFppfInclusion Y) (structureSheaf Y))
+      (RingedSite.Hom.ModuleQis
+        (RingedSite.Cocontinuous.moduleInverseImage.source
+          (J := flatFppfTopology Y) (K := inheritedFppfTopology Y)
+          (flatFppfInclusion Y) (structureSheaf Y)))]
+    [hPY : RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+      (J := flatFppfTopology Y) (K := inheritedFppfTopology Y)
+      (flatFppfInclusion Y) (structureSheaf Y)]
     (G : RingedSite.Hom.ModuleDerived.{z}
       (RingedSite.ofRingSheaf (flatFppfTopology Y)
         (flatFppfInverseImageRingSheaf Y))),
@@ -43,6 +81,7 @@ variable [AlgebraicStack X] [AlgebraicStack Y] [UnivLE.{u + 1, z}]
       ((flatFppfDerivedInverseImage φ).obj G) ⟶
       (fppfDerivedInverseImage φ).obj
         ((flatFppfInclusionDerivedLowerShriek Y).obj G))
+
 
 /- 104.3.2.1 (3) The canonical smooth abelian-sheaf comparison. -/
 @[stacks 07AX] #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleAbelianDerivedLowerShriekComparison :

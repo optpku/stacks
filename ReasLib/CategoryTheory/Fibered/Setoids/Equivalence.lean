@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -39,7 +33,14 @@ namespace IsEquivalence
 its source, with independent universes for both total categories. -/
 theorem sourceInSetoids
     (F : X ⥤ᵇ Y) [F.IsEquivalence] [Functor.IsFibered.InSetoids Y.p] :
-    Functor.IsFibered.InSetoids X.p := sorry
+    Functor.IsFibered.InSetoids X.p := by
+  letI : F.toFunctor.Faithful := (BasedFunctor.toFunctor.isEquivalence F).faithful
+  have hcomp : (F.toFunctor ⋙ Y.p).Faithful := inferInstance
+  have hsource : X.p.Faithful := F.w ▸ hcomp
+  have hgroup : Functor.IsFibered.InGroupoids X.p :=
+    (BasedFunctor.IsEquivalence.inGroupoids_iff F).mpr
+      (inferInstance : Functor.IsFibered.InGroupoids Y.p)
+  exact { toInGroupoids := hgroup, toFaithful := hsource }
 /- Proof strategy: use the chosen quasi-inverse to transport fibredness and the induced equivalence
 on each standard fiber to transport groupoidality and thinness. -/
 
@@ -47,7 +48,8 @@ on each standard fiber to transport groupoidality and thinness. -/
 target. This is the symmetric companion of `sourceInSetoids`. -/
 theorem targetInSetoids
     (F : X ⥤ᵇ Y) [F.IsEquivalence] [Functor.IsFibered.InSetoids X.p] :
-    Functor.IsFibered.InSetoids Y.p := sorry
+    Functor.IsFibered.InSetoids Y.p := by
+  exact sourceInSetoids F.inv
 
 end IsEquivalence
 
@@ -56,7 +58,8 @@ setoids. -/
 @[stacks 0045 "equivalence to a discrete fibration gives setoid fibers"]
 theorem IsEquivalence.sourceInSetoids.of_targetSets
     (F : X ⥤ᵇ Y) [F.IsEquivalence] [Functor.IsDiscreteFibration Y.p] :
-    Functor.IsFibered.InSetoids X.p := sorry
+    Functor.IsFibered.InSetoids X.p := by
+  exact IsEquivalence.sourceInSetoids F
 /- Proof strategy: regard the target as fibred in setoids and apply
 `BasedFunctor.IsEquivalence.sourceInSetoids`. -/
 
@@ -65,7 +68,8 @@ isomorphism classes in each source fiber to target-fiber objects is bijective. -
 @[stacks 0045 "fiberwise isomorphism classes are bijective"]
 theorem IsEquivalence.fiberIsoClasses.bijective
     (F : X ⥤ᵇ Y) [F.IsEquivalence] [Functor.IsDiscreteFibration Y.p] (U : C) :
-    Function.Bijective (F.fiberFunctor U).isoClassesToObj := sorry
+    Function.Bijective (F.fiberFunctor U).isoClassesToObj := by
+  exact Functor.isoClassesToObj.bijective_of_isEquivalence (F.fiberFunctor U)
 /- Proof strategy: `F.fiberFunctor.isEquivalence` and discreteness of the target fiber reduce this
 to `Functor.isoClassesToObj.bijective_of_isEquivalence`. -/
 
@@ -82,10 +86,22 @@ noncomputable def IsEquivalence.fiberIsoClasses.equiv
     isomorphismClasses.obj (Cat.of (X.p.Fiber U)) ≃ Y.p.Fiber U where
   toFun := (F.fiberFunctor U).isoClassesToObj
   invFun := fun y => Quotient.mk'' ((F.inv.fiberFunctor U).obj y)
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := by
+    intro z
+    refine Quotient.inductionOn z (fun x ↦ ?_)
+    change Quotient.mk'' ((F.inv.fiberFunctor U).obj ((F.fiberFunctor U).obj x)) =
+      Quotient.mk'' x
+    apply Quotient.sound
+    let η := BasedNatIso.fiber F.unitIso U
+    exact ⟨η.app x |>.symm⟩
+  right_inv := by
+    intro y
+    rw [Functor.isoClassesToObj.mk]
+    let η := BasedNatIso.fiber F.counitIso U
+    exact obj_ext_of_isDiscrete ((η.app y).hom)
 /- Axiom audit: both functions are explicit. `toFun` is the canonical quotient map and `invFun`
-uses the named inverse based functor; `sorryAx` occurs only in the two Prop-valued inverse laws. -/
+uses the named inverse based functor; the inverse laws use the supplied unit and counit
+isomorphisms restricted to the fiber. -/
 
 /-- The forward map of `BasedFunctor.IsEquivalence.fiberIsoClasses.equiv` sends a represented class to
 the image of its representative under the fiber functor. -/
@@ -94,7 +110,8 @@ theorem IsEquivalence.fiberIsoClasses.equiv.apply
     (F : X ⥤ᵇ Y) [F.IsEquivalence] [Functor.IsDiscreteFibration Y.p]
     (U : C) (x : X.p.Fiber U) :
     IsEquivalence.fiberIsoClasses.equiv F U (Quotient.mk'' x) =
-      (F.fiberFunctor U).obj x := sorry
+      (F.fiberFunctor U).obj x := by
+  exact Functor.isoClassesToObj.mk (F.fiberFunctor U) x
 /- Proof strategy: apply `Functor.isoClassesToObj.mk` to `F.fiberFunctor U`. -/
 
 /-- The inverse map of `BasedFunctor.IsEquivalence.fiberIsoClasses.equiv` takes the class of the image
@@ -104,7 +121,7 @@ theorem IsEquivalence.fiberIsoClasses.equiv.symm_apply
     (F : X ⥤ᵇ Y) [F.IsEquivalence] [Functor.IsDiscreteFibration Y.p]
     (U : C) (y : Y.p.Fiber U) :
     (IsEquivalence.fiberIsoClasses.equiv F U).symm y =
-      Quotient.mk'' ((F.inv.fiberFunctor U).obj y) := sorry
+      Quotient.mk'' ((F.inv.fiberFunctor U).obj y) := by rfl
 /- Proof strategy: unfold the inverse function of the explicit equivalence. -/
 
 namespace QuasiInverse
@@ -120,8 +137,19 @@ noncomputable def fiberIsoClasses.equiv
     isomorphismClasses.obj (Cat.of (X.p.Fiber U)) ≃ Y.p.Fiber U where
   toFun := (F.fiberFunctor U).isoClassesToObj
   invFun := fun y ↦ Quotient.mk'' ((e.inverse.fiberFunctor U).obj y)
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := by
+    intro z
+    refine Quotient.inductionOn z (fun x ↦ ?_)
+    change Quotient.mk'' ((e.inverse.fiberFunctor U).obj ((F.fiberFunctor U).obj x)) =
+      Quotient.mk'' x
+    apply Quotient.sound
+    let η := BasedNatIso.fiber e.unitIso U
+    exact ⟨η.app x |>.symm⟩
+  right_inv := by
+    intro y
+    rw [Functor.isoClassesToObj.mk]
+    let η := BasedNatIso.fiber e.counitIso U
+    exact obj_ext_of_isDiscrete ((η.app y).hom)
 
 /-- The explicit fibre-class equivalence applies the forward fibre functor to a represented
 class. -/
@@ -130,7 +158,8 @@ theorem fiberIsoClasses.equiv.apply
     (e : QuasiInverse F) [Functor.IsDiscreteFibration Y.p]
     (U : C) (x : X.p.Fiber U) :
     fiberIsoClasses.equiv e U (Quotient.mk'' x) =
-      (F.fiberFunctor U).obj x := sorry
+      (F.fiberFunctor U).obj x := by
+  exact Functor.isoClassesToObj.mk (F.fiberFunctor U) x
 
 /-- The inverse of the explicit fibre-class equivalence applies the supplied inverse fibre
 functor and takes its isomorphism class. -/
@@ -139,7 +168,7 @@ theorem fiberIsoClasses.equiv.symm_apply
     (e : QuasiInverse F) [Functor.IsDiscreteFibration Y.p]
     (U : C) (y : Y.p.Fiber U) :
     (fiberIsoClasses.equiv e U).symm y =
-      Quotient.mk'' ((e.inverse.fiberFunctor U).obj y) := sorry
+      Quotient.mk'' ((e.inverse.fiberFunctor U).obj y) := by rfl
 
 end QuasiInverse
 
@@ -154,7 +183,8 @@ variable {X Y : BasedCategory.{vS, uS} C}
 @[stacks 0045 "based equivalence to a discrete fibration"]
 theorem Equivalence.inSetoids.of_targetDiscrete
     (e : X ≌ Y) [Functor.IsDiscreteFibration Y.p] :
-    Functor.IsFibered.InSetoids X.p := sorry
+    Functor.IsFibered.InSetoids X.p := by
+  exact BasedFunctor.IsEquivalence.sourceInSetoids e.hom
 /- Proof strategy: use closure of the fibred-in-setoids object property under bicategorical
 equivalence and the canonical implication from discrete fibrations to setoid fibrations. -/
 
@@ -163,7 +193,8 @@ from source-fiber isomorphism classes to target-fiber objects is bijective. -/
 @[stacks 0045 "based fiberwise isomorphism classes are bijective"]
 theorem Equivalence.fiberIsoClasses.bijective
     (e : X ≌ Y) [Functor.IsDiscreteFibration Y.p] (U : C) :
-    Function.Bijective (e.hom.fiberFunctor U).isoClassesToObj := sorry
+    Function.Bijective (e.hom.fiberFunctor U).isoClassesToObj := by
+  exact Functor.isoClassesToObj.bijective_of_isEquivalence (e.hom.fiberFunctor U)
 /- Proof strategy: restrict `e` to the fiber over `U`; essential surjectivity gives surjectivity
 onto the discrete target fiber, while full faithfulness and discreteness give injectivity on
 source isomorphism classes. -/
@@ -179,10 +210,21 @@ def Equivalence.fiberIsoClasses.equiv
     isomorphismClasses.obj (Cat.of (X.p.Fiber U)) ≃ Y.p.Fiber U where
   toFun := (e.hom.fiberFunctor U).isoClassesToObj
   invFun := fun y => Quotient.mk'' ((e.inv.fiberFunctor U).obj y)
-  left_inv := sorry
-  right_inv := sorry
-/- Axiom audit: the forward and inverse functions are explicit functions of `e.hom` and `e.inv`.
-Only the Prop-valued inverse laws remain deferred. -/
+  left_inv := by
+    intro z
+    refine Quotient.inductionOn z (fun x ↦ ?_)
+    change Quotient.mk'' ((e.inv.fiberFunctor U).obj ((e.hom.fiberFunctor U).obj x)) =
+      Quotient.mk'' x
+    apply Quotient.sound
+    let η := BasedNatIso.fiber e.unit U
+    exact ⟨η.app x |>.symm⟩
+  right_inv := by
+    intro y
+    rw [Functor.isoClassesToObj.mk]
+    let η := BasedNatIso.fiber e.counit U
+    exact obj_ext_of_isDiscrete ((η.app y).hom)
+/- Axiom audit: the forward and inverse functions are explicit functions of `e.hom` and `e.inv`;
+the inverse laws use the supplied bicategorical unit and counit isomorphisms on the fiber. -/
 
 /-- The forward map of `BasedCategory.Equivalence.fiberIsoClasses.equiv` is the ordinary induced fiber
 functor on a represented isomorphism class. -/
@@ -191,7 +233,8 @@ theorem Equivalence.fiberIsoClasses.equiv.apply
     (e : X ≌ Y) [Functor.IsDiscreteFibration Y.p]
     (U : C) (x : X.p.Fiber U) :
     Equivalence.fiberIsoClasses.equiv e U (Quotient.mk'' x) =
-      (e.hom.fiberFunctor U).obj x := sorry
+      (e.hom.fiberFunctor U).obj x := by
+  exact Functor.isoClassesToObj.mk (e.hom.fiberFunctor U) x
 /- Proof strategy: apply `Functor.isoClassesToObj.mk` to `e.hom.fiberFunctor U`. -/
 
 /-- The inverse map of `BasedCategory.Equivalence.fiberIsoClasses.equiv` takes the class of the image
@@ -201,7 +244,7 @@ theorem Equivalence.fiberIsoClasses.equiv.symm_apply
     (e : X ≌ Y) [Functor.IsDiscreteFibration Y.p]
     (U : C) (y : Y.p.Fiber U) :
     (Equivalence.fiberIsoClasses.equiv e U).symm y =
-      Quotient.mk'' ((e.inv.fiberFunctor U).obj y) := sorry
+      Quotient.mk'' ((e.inv.fiberFunctor U).obj y) := by rfl
 /- Proof strategy: unfold the inverse function of the explicit equivalence. -/
 
 end BasedCategory

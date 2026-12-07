@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.Kunneth.Derived
@@ -153,19 +147,11 @@ variable
 variable [Smooth a] [Smooth b] [CompactSpace X] [CompactSpace Y]
 variable [IsAffineHom (prod.lift (𝟙 X) (𝟙 X))]
 variable [IsAffineHom (prod.lift (𝟙 Y) (𝟙 Y))]
-variable (globalSections : Modules.Kunneth.CoefficientGlobalSections (Spec A))
-variable [globalSections.IsEquivalence]
-variable (model : Modules.Kunneth.CoefficientGlobalTensorModel (Spec A) globalSections
-  (Scheme.RelativeCupProduct.coefficientDerivedTensor (𝟙 (Spec A))))
-
-/- Lemma 50.8.2: for smooth quasi-compact schemes with affine diagonal over Spec A, the
-canonical map from the derived tensor of their derived de Rham global sections to the derived
-de Rham global sections of their fiber product is an isomorphism in D(A). -/
+/- Lemma 50.8.2 for the fixed actual derived global-sections comparison. -/
 @[stacks 0FMB] #check
-  (AlgebraicGeometry.Scheme.DeRham.Kunneth.affineComparison_isIso
-    (a := a) (b := b) (T := T) (hT := hT) globalSections model :
-    IsIso (AlgebraicGeometry.Scheme.DeRham.Kunneth.affineComparison
-      a b T hT globalSections model))
+  (AlgebraicGeometry.Scheme.DeRham.Kunneth.affineComparison_isIso_for_derivedGlobalSections
+    (a := a) (b := b) (T := T) (hT := hT) :
+    IsIso (AlgebraicGeometry.Scheme.DeRham.Kunneth.canonicalAffineComparison a b T hT))
 
 end Kunneth
 end AlgebraicGeometry.Scheme.DeRham

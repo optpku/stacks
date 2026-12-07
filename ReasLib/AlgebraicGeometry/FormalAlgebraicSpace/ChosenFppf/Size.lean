@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
@@ -63,7 +57,8 @@ theorem iff {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
       ∃ (U R : 𝒮.bigSite S)
         (π : (𝒮.bigTopology S).sheafifiedRepresentable U ⟶ X)
         (σ : (𝒮.bigTopology S).sheafifiedRepresentable R ⟶ pullback π π),
-          Sheaf.IsLocallySurjective π ∧ Sheaf.IsLocallySurjective σ := sorry
+          Sheaf.IsLocallySurjective π ∧ Sheaf.IsLocallySurjective σ :=
+  ⟨fun h ↦ h.exists_presentation, fun h ↦ ⟨h⟩⟩
 
 /-- An explicitly presented sheaf has locally surjective maps from two objects
 of the fixed site onto it and its self-pullback. -/
@@ -75,7 +70,8 @@ theorem spec {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     ∃ (U R : 𝒮.bigSite S)
       (π : (𝒮.bigTopology S).sheafifiedRepresentable U ⟶ X)
       (σ : (𝒮.bigTopology S).sheafifiedRepresentable R ⟶ pullback π π),
-        Sheaf.IsLocallySurjective π ∧ Sheaf.IsLocallySurjective σ := sorry
+        Sheaf.IsLocallySurjective π ∧ Sheaf.IsLocallySurjective σ :=
+  IsCoequalizerOfRepresentables.exists_presentation
 
 /-- The fixed-site presentation condition is equivalent to a coequalizer of two
 maps between sheafified representables on a size-closed chosen big site. -/

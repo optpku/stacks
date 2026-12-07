@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.TopologyComparison.Sheaf
@@ -136,52 +130,56 @@ noncomputable abbrev pushforwardPullbackUnit
       qh τ X ⋙ (pushforward hle X ⋙ pullback hle X) :=
   Adjunction.Derived.rightLeftUnit (pullback hle X) (pushforwardUnit hle X)
 
-/-- Compatibility facade for `Adjunction.Derived.HasPair` on the topology-comparison models.
-The two fields retain the original record-construction API; `hasPair_iff_derivedHasPair`
-identifies this facade with the common condition. -/
+/-- The common derived-pair condition specialized to the topology-comparison models.
+This transparent abbreviation accepts common certificates directly. -/
 @[stacks 0EZF "topology-comparison derived adjunction pair"]
-class HasPair
+abbrev HasPair
     [Functor.HasRightDerivedFunctor
-      (Functor.Homotopy.toDerived (comparisonTopologyPushforwardAb hle X)) (qis τ X)] : Prop where
-  /-- The pullback-pushforward composite remains a left-derived functor. -/
-  pullbackPushforward :
-    (pullback hle X ⋙ pushforward hle X).IsLeftDerivedFunctor
-      (pullbackPushforwardFactors hle X) (qis τ' X)
-  /-- The pushforward-pullback composite remains a right-derived functor. -/
-  pushforwardPullback :
-    (pushforward hle X ⋙ pullback hle X).IsRightDerivedFunctor
-      (pushforwardPullbackUnit hle X) (qis τ X)
-
-attribute [instance] HasPair.pullbackPushforward HasPair.pushforwardPullback
+      (Functor.Homotopy.toDerived (comparisonTopologyPushforwardAb hle X)) (qis τ X)] : Prop :=
+  Adjunction.Derived.HasPair (pullback hle X) (pushforward hle X)
+    (pullbackFactors hle X) (pushforwardUnit hle X) (qis τ' X) (qis τ X)
 
 section
 
 variable {hle X}
+variable [Functor.HasRightDerivedFunctor
+  (Functor.Homotopy.toDerived (comparisonTopologyPushforwardAb hle X)) (qis τ X)]
 
-/-- The compatibility facade supplies the common derived-pair condition. -/
-instance HasPair.toDerivedHasPair
-    [Functor.HasRightDerivedFunctor
-      (Functor.Homotopy.toDerived (comparisonTopologyPushforwardAb hle X)) (qis τ X)]
-    [self : HasPair hle X] :
+/-- Compatibility name for the left-derived composite certificate. -/
+theorem HasPair.pullbackPushforward (self : HasPair hle X) :
+    (pullback hle X ⋙ pushforward hle X).IsLeftDerivedFunctor
+      (pullbackPushforwardFactors hle X) (qis τ' X) :=
+  self.toIsLeftDerivedFunctor
+
+/-- Compatibility name for the right-derived composite certificate. -/
+theorem HasPair.pushforwardPullback (self : HasPair hle X) :
+    (pushforward hle X ⋙ pullback hle X).IsRightDerivedFunctor
+      (pushforwardPullbackUnit hle X) (qis τ X) :=
+  self.toIsRightDerivedFunctor
+
+/-- Compatibility constructor using the original composite certificate names. -/
+def HasPair.mk
+    (pullbackPushforward :
+      (pullback hle X ⋙ pushforward hle X).IsLeftDerivedFunctor
+        (pullbackPushforwardFactors hle X) (qis τ' X))
+    (pushforwardPullback :
+      (pushforward hle X ⋙ pullback hle X).IsRightDerivedFunctor
+        (pushforwardPullbackUnit hle X) (qis τ X)) : HasPair hle X where
+  toIsLeftDerivedFunctor := pullbackPushforward
+  toIsRightDerivedFunctor := pushforwardPullback
+
+/-- Compatibility identity from the specialization to the common pair condition. -/
+theorem HasPair.toDerivedHasPair [self : HasPair hle X] :
     Adjunction.Derived.HasPair (pullback hle X) (pushforward hle X)
-      (pullbackFactors hle X) (pushforwardUnit hle X) (qis τ' X) (qis τ X) where
-  toIsLeftDerivedFunctor := self.pullbackPushforward
-  toIsRightDerivedFunctor := self.pushforwardPullback
+      (pullbackFactors hle X) (pushforwardUnit hle X) (qis τ' X) (qis τ X) :=
+  self
 
-/-- The legacy fields impose exactly the common pair condition, with no extra hypotheses. -/
-theorem hasPair_iff_derivedHasPair
-    [Functor.HasRightDerivedFunctor
-      (Functor.Homotopy.toDerived (comparisonTopologyPushforwardAb hle X)) (qis τ X)] :
+/-- The specialization is definitionally the common pair condition. -/
+theorem hasPair_iff_derivedHasPair :
     HasPair hle X ↔
       Adjunction.Derived.HasPair (pullback hle X) (pushforward hle X)
-        (pullbackFactors hle X) (pushforwardUnit hle X) (qis τ' X) (qis τ X) := by
-  constructor
-  · intro h
-    exact HasPair.toDerivedHasPair (self := h)
-  · intro h
-    exact
-      { pullbackPushforward := h.toIsLeftDerivedFunctor
-        pushforwardPullback := h.toIsRightDerivedFunctor }
+        (pullbackFactors hle X) (pushforwardUnit hle X) (qis τ' X) (qis τ X) :=
+  Iff.rfl
 
 end
 
@@ -199,7 +197,7 @@ noncomputable def adjunction
     (qh τ' X) (qh τ X) (qis τ' X) (qis τ X) inferInstance inferInstance
     (pullback hle X) (pushforward hle X) (pullbackFactors hle X) (pushforwardUnit hle X)
     (pullback_isLeftDerived hle X) (pushforward_isRightDerived hle X)
-    hpair.pullbackPushforward hpair.pushforwardPullback
+    hpair.toIsLeftDerivedFunctor hpair.toIsRightDerivedFunctor
 
 /-- The canonical unit `𝟭 ⟶ pullback hle X ⋙ pushforward hle X` of the derived topology
 comparison. -/

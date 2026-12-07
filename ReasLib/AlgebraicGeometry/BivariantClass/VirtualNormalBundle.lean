@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.FlatPullback
@@ -62,7 +56,9 @@ theorem rankOpen_def {Z X : Scheme.{u}} (i : Z ⟶ X) [IsImmersion i]
 theorem rankOpen_le_preimage_top {S Z X : Scheme.{u}}
     (q : Z ⟶ S) (p : X ⟶ S) (i : Z ⟶ X) (hi : i ≫ p = q)
     [IsImmersion i] (V : VirtualNormalBundle i) (r : ℕ) :
-    rankOpen i V r ≤ (overHom q p i hi).left ⁻¹ᵁ (⊤ : X.Opens) := sorry
+    rankOpen i V r ≤ (overHom q p i hi).left ⁻¹ᵁ (⊤ : X.Opens) := by
+  change rankOpen i V r ≤ i ⁻¹ᵁ (⊤ : X.Opens)
+  simp
 
 /-- The componentwise completion of bivariant classes for a virtual normal bundle, indexed
 by the rank loci of its underlying finite locally free module. -/
@@ -100,7 +96,12 @@ theorem factorizationRestrictionHom_eq
         ⊤ ⊤ (by simp) =
       BivariantClass.ComponentRestriction.hom (overHom q p i hi)
         (@rankOpen Z X i h_i V r) ⊤
-          (rankOpen_le_preimage_top q p i hi V r) := sorry
+          (rankOpen_le_preimage_top q p i hi V r) := by
+  apply Over.OverMorphism.ext
+  change j.resLE (⊤ : U.Opens) (rankOpen i V r) _ ≫
+      k.resLE (⊤ : X.Opens) (⊤ : U.Opens) _ =
+    i.resLE (⊤ : X.Opens) (rankOpen i V r) _
+  rw [Scheme.Hom.resLE_comp_resLE, h]
 
 /-- Compose a completed closed-immersion class with the degree-zero flat-pullback class of
 the open part of a closed-open factorization. -/
@@ -130,11 +131,7 @@ noncomputable def composeClasses
       (BivariantClass.OpenRestriction.Completion.complete delta
         (overHom (k ≫ p) p k rfl) (fun _ : Unit ↦ ⊤) (fun _ : Unit ↦ ⊤)
         (fun _ ↦ Unit.unit) (fun _ ↦ by simp)
-        (@DirectSum.of ℕ
-          (fun n : ℕ ↦ BivariantClass delta (overHom (k ≫ p) p k rfl) (n : ℤ))
-          (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-            (overHom (k ≫ p) p k rfl) (n : ℤ)).toAddCommMonoid)
-          inferInstance 0
+        (DirectSum.of (fun n : ℕ ↦ BivariantClass delta (overHom (k ≫ p) p k rfl) (n : ℤ)) 0
           (@BivariantClass.flatPullback _ _ delta _ _ _ _ _
             (overHom (k ≫ p) p k rfl) 0
             (by change Flat k; infer_instance)
@@ -168,11 +165,7 @@ theorem composeClasses_apply
           (BivariantClass.OpenRestriction.Completion.complete delta
             (overHom (k ≫ p) p k rfl) (fun _ : Unit ↦ ⊤) (fun _ : Unit ↦ ⊤)
             (fun _ ↦ Unit.unit) (fun _ ↦ by simp)
-            (@DirectSum.of ℕ
-              (fun n : ℕ ↦ BivariantClass delta (overHom (k ≫ p) p k rfl) (n : ℤ))
-              (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
-                (overHom (k ≫ p) p k rfl) (n : ℤ)).toAddCommMonoid)
-              inferInstance 0
+            (DirectSum.of (fun n : ℕ ↦ BivariantClass delta (overHom (k ≫ p) p k rfl) (n : ℤ)) 0
               (@BivariantClass.flatPullback _ _ delta _ _ _ _ _
                 (overHom (k ≫ p) p k rfl) 0
                 (by change Flat k; infer_instance)
@@ -242,7 +235,9 @@ open Scheme.Hom.VirtualNormalBundle
 /-- An arrow of `Over S` agrees with the virtual-normal packaging of its underlying scheme
 morphism. -/
 theorem overHom_eq_over {S : Scheme.{u}} {X Y : Over S} (f : X ⟶ Y) :
-    overHom X.hom Y.hom f.left (Over.w f) = f := sorry
+    overHom X.hom Y.hom f.left (Over.w f) = f := by
+  apply Over.OverMorphism.ext
+  rfl
 
 /-- The underlying scheme morphism of `overHom` for an open immersion is an open immersion. -/
 instance overHom_isOpenImmersion

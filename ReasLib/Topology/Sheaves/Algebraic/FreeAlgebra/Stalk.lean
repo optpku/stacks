@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.FilteredColimits
@@ -42,6 +36,18 @@ universe u
 
 namespace TopCat.Sheaf
 
+/-- Naturality of the identification between underlying stalks and stalks of underlying sets. -/
+private theorem stalkForget_inv_naturality {X : TopCat.{u}}
+    {F G : X.Presheaf CommRingCat.{u}} (f : F ⟶ G) (x : X) :
+    (TopCat.Presheaf.stalkFunctor (Type u) x).map
+        (Functor.whiskerRight f (CategoryTheory.forget CommRingCat.{u})) ≫
+      (TopCat.Presheaf.stalkCompIso x (CategoryTheory.forget CommRingCat.{u}) G).inv =
+    (TopCat.Presheaf.stalkCompIso x (CategoryTheory.forget CommRingCat.{u}) F).inv ≫
+      (CategoryTheory.forget CommRingCat.{u}).map
+        ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map f) :=
+  (TopCat.Presheaf.filteredStalkCompIso x
+    (CategoryTheory.forget CommRingCat.{u})).inv.naturality f
+
 namespace FreeCommRing
 
 variable {X : TopCat.{u}}
@@ -75,7 +81,10 @@ generator. -/
 theorem comparison_generator (E : X.Sheaf (Type u)) (x : X)
     (e : E.presheaf.stalk x) :
     comparison E x ((CommRingCat.adj.unit.app (E.presheaf.stalk x)) e) =
-      generator E x e := sorry
+      generator E x e := by
+  have h := (CommRingCat.adj.homEquiv _ _).apply_symm_apply (generator E x)
+  rw [Adjunction.homEquiv_unit] at h
+  exact congrArg (fun f ↦ f e) h
 
 /-- The explicit inverse of the free-ring stalk comparison: the stalk of the sheafified
 presheaf `U ↦ ℤ[E(U)]` is identified with the presheaf stalk, and the free-ring maps induced by
@@ -86,6 +95,7 @@ noncomputable def comparisonInv (E : X.Sheaf (Type u)) (x : X) :
   TopCat.Presheaf.SheafificationStalk.comparisonInv (E.presheaf ⋙ CommRingCat.free) x ≫
     colimit.post ((OpenNhds.inclusion x).op ⋙ E.presheaf) CommRingCat.free
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse free-ring stalk comparison sends the germ of the image of `ℤ[E(U)]` in the
 sheafification to the free-ring map induced by the germ `E(U) → Eₓ`. -/
 @[reassoc, stacks 0D09 "inverse free-ring stalk comparison on germs"]
@@ -95,17 +105,76 @@ theorem toSheafify_germ_comparisonInv (E : X.Sheaf (Type u)) (x : X)
           (Opposite.op U) ≫
         TopCat.Presheaf.germ (CategoryTheory.Sheaf.FreeCommRing.obj E).obj U x hx ≫
           comparisonInv E x =
-      CommRingCat.free.map (E.presheaf.germ U x hx) := sorry
+      CommRingCat.free.map (E.presheaf.germ U x hx) := by
+  dsimp only [comparisonInv]
+  erw [TopCat.Presheaf.SheafificationStalk.toSheafify_germ_comparisonInv_assoc]
+  exact colimit.ι_post ((OpenNhds.inclusion x).op ⋙ E.presheaf) CommRingCat.free
+    (Opposite.op ⟨U, hx⟩)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Compatibility of the stalk generator with the sectionwise free-ring unit. -/
+@[reassoc]
+private theorem germ_generator (E : X.Sheaf (Type u)) (x : X)
+    (U : Opens X) (hx : x ∈ U) :
+    E.presheaf.germ U x hx ≫ generator E x =
+      CommRingCat.adj.unit.app (E.presheaf.obj (Opposite.op U)) ≫
+        (CategoryTheory.forget CommRingCat.{u}).map
+          ((toSheafify (Opens.grothendieckTopology X) (E.presheaf ⋙ CommRingCat.free)).app
+            (Opposite.op U) ≫
+            TopCat.Presheaf.germ (CategoryTheory.Sheaf.FreeCommRing.obj E).obj U x hx) := by
+  dsimp only [generator]
+  rw [← Category.assoc, TopCat.Presheaf.stalkFunctor_map_germ, Category.assoc]
+  change (CategoryTheory.Sheaf.FreeCommRing.generator E).hom.app (Opposite.op U) ≫
+      colimit.ι (((OpenNhds.inclusion x).op ⋙
+          (CategoryTheory.Sheaf.FreeCommRing.obj E).obj) ⋙
+          CategoryTheory.forget CommRingCat.{u})
+          (Opposite.op (⟨U, hx⟩ : OpenNhds x)) ≫
+        (preservesColimitIso (CategoryTheory.forget CommRingCat.{u})
+          ((OpenNhds.inclusion x).op ⋙ (CategoryTheory.Sheaf.FreeCommRing.obj E).obj)).inv = _
+  rw [ι_preservesColimitIso_inv]
+  simp only [CategoryTheory.Sheaf.FreeCommRing.generator,
+    CategoryTheory.Sheaf.adjunction_unit_app_hom, NatTrans.comp_app,
+    Functor.whiskerRight_app, Adjunction.whiskerRight_unit_app_app,
+    Category.assoc]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse comparison takes the stalk generator to the free-ring unit. -/
+private theorem generator_comparisonInv (E : X.Sheaf (Type u)) (x : X) :
+    generator E x ≫ (CategoryTheory.forget CommRingCat.{u}).map (comparisonInv E x) =
+      CommRingCat.adj.unit.app (E.presheaf.stalk x) := by
+  apply E.presheaf.stalk_hom_ext
+  intro U hx
+  rw [← Category.assoc, germ_generator, Category.assoc, ← Functor.map_comp, Category.assoc]
+  erw [toSheafify_germ_comparisonInv]
+  exact (CommRingCat.adj.unit.naturality (E.presheaf.germ U x hx)).symm
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The free-ring stalk comparison followed by its named inverse is the identity. -/
 @[simp, stacks 0D09 "free-ring stalk comparison forward-inverse law"]
 theorem comparison_comp_comparisonInv (E : X.Sheaf (Type u)) (x : X) :
-    comparison E x ≫ comparisonInv E x = 𝟙 _ := sorry
+    comparison E x ≫ comparisonInv E x = 𝟙 _ := by
+  apply (CommRingCat.adj.homEquiv _ _).injective
+  rw [Adjunction.homEquiv_naturality_right]
+  simp only [comparison, Equiv.apply_symm_apply]
+  exact generator_comparisonInv E x
 
 /-- The named inverse followed by the free-ring stalk comparison is the identity. -/
 @[simp, stacks 0D09 "free-ring stalk comparison inverse-forward law"]
 theorem comparisonInv_comp_comparison (E : X.Sheaf (Type u)) (x : X) :
-    comparisonInv E x ≫ comparison E x = 𝟙 _ := sorry
+    comparisonInv E x ≫ comparison E x = 𝟙 _ := by
+  letI : IsIso (TopCat.Presheaf.SheafificationStalk.comparisonInv
+      (E.presheaf ⋙ CommRingCat.free) x) :=
+    (TopCat.Presheaf.SheafificationStalk.iso (E.presheaf ⋙ CommRingCat.free) x).isIso_inv
+  haveI : IsIso (comparisonInv E x) := by
+    letI := CommRingCat.adj.isLeftAdjoint
+    change IsIso ((TopCat.Presheaf.SheafificationStalk.iso
+      (E.presheaf ⋙ CommRingCat.free) x).inv ≫
+      (preservesColimitIso CommRingCat.free
+        ((OpenNhds.inclusion x).op ⋙ E.presheaf)).inv)
+    infer_instance
+  apply (cancel_mono (comparisonInv E x)).1
+  rw [Category.assoc, comparison_comp_comparisonInv, Category.comp_id, Category.id_comp]
 
 /-- The free-ring stalk comparison as a literal isomorphism with an explicit inverse. -/
 @[stacks 0D09 "free-ring stalk comparison isomorphism"]
@@ -212,7 +281,35 @@ ring. -/
 @[stacks 0D09 "free-algebra stalk comparison on the base"]
 theorem comparison_base
     (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X) :
-    (algebraic A E x).hom ≫ comparison A E x = (sheaf A E x).hom := sorry
+    (algebraic A E x).hom ≫ comparison A E x = (sheaf A E x).hom :=
+  (comparisonUnder A E x).w
+
+/-- The comparison restricts to the free-ring comparison on the second coproduct summand. -/
+private theorem comparison_freeMap
+    (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X) :
+    (Under.costarAdjForget (A.presheaf.stalk x)).unit.app
+        (CommRingCat.free.obj (E.presheaf.stalk x)) ≫ comparison A E x =
+      TopCat.Sheaf.FreeCommRing.Stalk.comparison E x ≫
+        (TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+          (CategoryTheory.Sheaf.FreeAlgebra.freeMap A E).hom := by
+  exact ((Under.costarAdjForget (A.presheaf.stalk x)).homEquiv _ _).apply_symm_apply _
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Taking the generator stalk commutes with the inclusion of the free-ring summand. -/
+private theorem sheafGenerator_eq
+    (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X) :
+    sheafGenerator A E x =
+      TopCat.Sheaf.FreeCommRing.Stalk.generator E x ≫
+        (CategoryTheory.forget CommRingCat.{u}).map
+          ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+            (CategoryTheory.Sheaf.FreeAlgebra.freeMap A E).hom) := by
+  change (TopCat.Presheaf.stalkFunctor (Type u) x).map
+      ((CategoryTheory.Sheaf.FreeCommRing.generator E).hom ≫
+        Functor.whiskerRight (CategoryTheory.Sheaf.FreeAlgebra.freeMap A E).hom
+          (CategoryTheory.forget CommRingCat.{u})) ≫ _ = _
+  rw [Functor.map_comp, Category.assoc]
+  erw [stalkForget_inv_naturality]
+  rfl
 
 /-- The free-algebra stalk comparison sends each algebraic generator to the stalk of the
 corresponding sheaf generator. -/
@@ -220,7 +317,23 @@ corresponding sheaf generator. -/
 theorem comparison_generator
     (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X)
     (e : E.presheaf.stalk x) :
-    comparison A E x (generator A E x e) = sheafGenerator A E x e := sorry
+    comparison A E x (generator A E x e) = sheafGenerator A E x e := by
+  have h : generator A E x ≫
+      (CategoryTheory.forget CommRingCat.{u}).map (comparison A E x) =
+        sheafGenerator A E x := by
+    change (CommRingCat.adj.unit.app (E.presheaf.stalk x) ≫
+      (CategoryTheory.forget CommRingCat.{u}).map
+        ((Under.costarAdjForget (A.presheaf.stalk x)).unit.app _)) ≫ _ = _
+    erw [Category.assoc, ← Functor.map_comp, comparison_freeMap, Functor.map_comp,
+      ← Category.assoc, sheafGenerator_eq]
+    have h := (CommRingCat.adj.homEquiv _ _).apply_symm_apply
+      (TopCat.Sheaf.FreeCommRing.Stalk.generator E x)
+    rw [Adjunction.homEquiv_unit] at h
+    exact congrArg (fun f ↦ f ≫
+      (CategoryTheory.forget CommRingCat.{u}).map
+        ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+          (CategoryTheory.Sheaf.FreeAlgebra.freeMap A E).hom)) h
+  exact congrArg (fun f ↦ f e) h
 
 /-- The generator assignment induced on stalks by a generator assignment of sheaves. -/
 noncomputable def assignment
@@ -256,7 +369,49 @@ theorem comparison_evaluation
     comparison A E x ≫
         (TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
           (CategoryTheory.Sheaf.FreeAlgebra.evaluation B E assign).right.hom =
-      (evaluation B E assign x).right := sorry
+      (evaluation B E assign x).right := by
+  let S := TopCat.Presheaf.stalkFunctor CommRingCat.{u} x
+  let ev := CategoryTheory.Sheaf.FreeAlgebra.evaluation B E assign
+  have hbase : (sheaf A E x).hom ≫ S.map ev.right.hom = S.map B.hom.hom := by
+    change S.map (CategoryTheory.Sheaf.FreeAlgebra.base A E).hom ≫
+      S.map ev.right.hom = _
+    rw [← Functor.map_comp]
+    exact congrArg S.map (congrArg (fun f ↦ f.hom)
+      (CategoryTheory.Sheaf.FreeAlgebra.evaluation_base B E assign))
+  let evUnder : sheaf A E x ⟶ Under.mk (S.map B.hom.hom) :=
+    Under.homMk (S.map ev.right.hom) hbase
+  have hgen : sheafGenerator A E x ≫
+      (CategoryTheory.forget CommRingCat.{u}).map (S.map ev.right.hom) =
+        assignment B E assign x := by
+    dsimp only [sheafGenerator, assignment]
+    erw [Category.assoc, ← stalkForget_inv_naturality, ← Category.assoc,
+      ← Functor.map_comp]
+    have h := congrArg (fun f ↦ f.hom)
+      (CategoryTheory.Sheaf.FreeAlgebra.evaluation_generator B E assign)
+    change (CategoryTheory.Sheaf.FreeAlgebra.generator A E).hom ≫
+      Functor.whiskerRight ev.right.hom (CategoryTheory.forget CommRingCat.{u}) =
+        assign.hom at h
+    erw [h]
+    rfl
+  have heval : ((CommRingCat.Under.FreeAlgebra.adjunction
+      (A.presheaf.stalk x)).homEquiv _ _) (evaluation B E assign x) =
+        assignment B E assign x := by
+    rw [CommRingCat.Under.FreeAlgebra.adjunction, Adjunction.comp_homEquiv]
+    change (CommRingCat.adj.homEquiv _ _)
+      ((Under.costarAdjForget (A.presheaf.stalk x)).homEquiv _ _
+        (evaluation B E assign x)) = _
+    simp only [evaluation, Equiv.apply_symm_apply]
+  have h : comparisonUnder A E x ≫ evUnder = evaluation B E assign x := by
+    apply ((CommRingCat.Under.FreeAlgebra.adjunction
+      (A.presheaf.stalk x)).homEquiv _ _).injective
+    rw [heval, Adjunction.homEquiv_unit]
+    apply ConcreteCategory.ext_apply
+    intro e
+    change S.map ev.right.hom (comparison A E x (generator A E x e)) =
+      assignment B E assign x e
+    rw [comparison_generator]
+    exact congrArg (fun f ↦ f e) hgen
+  exact congrArg (fun f ↦ f.right) h
 
 /-- The map from the free algebra sheaf `A ⨿ ℤ[E]` to the skyscraper sheaf at `x` with value
 `Aₓ[Eₓ]`, given on `A` by the structural map of `Aₓ[Eₓ]` and on `ℤ[E]` by the inverse free-ring
@@ -283,12 +438,36 @@ noncomputable def comparisonInv
     (sheaf A E x).right ⟶ (algebraic A E x).right :=
   ((Skyscraper.stalkAdjunction x).homEquiv _ _).symm (toSkyscraper A E x)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse free-algebra stalk comparison is compatible with the structural maps from the
 base stalk ring. -/
 @[stacks 0D09 "inverse free-algebra stalk comparison on the base"]
 theorem comparisonInv_base
     (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X) :
-    (sheaf A E x).hom ≫ comparisonInv A E x = (algebraic A E x).hom := sorry
+    (sheaf A E x).hom ≫ comparisonInv A E x = (algebraic A E x).hom := by
+  apply ((Skyscraper.stalkAdjunction x).homEquiv _ _).injective
+  erw [(Skyscraper.stalkAdjunction x).homEquiv_naturality_left
+    (CategoryTheory.Sheaf.FreeAlgebra.base A E)]
+  simp only [comparisonInv, Equiv.apply_symm_apply]
+  simp only [CategoryTheory.Sheaf.FreeAlgebra.base,
+    CategoryTheory.Sheaf.FreeAlgebra.obj, Under.costar_obj_hom, toSkyscraper,
+    coprod.inl_desc]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse comparison restricts to the given inverse on the free-ring summand. -/
+private theorem freeMap_comparisonInv
+    (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X) :
+    (TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+        (CategoryTheory.Sheaf.FreeAlgebra.freeMap A E).hom ≫ comparisonInv A E x =
+      TopCat.Sheaf.FreeCommRing.Stalk.comparisonInv E x ≫
+        (Under.costarAdjForget (A.presheaf.stalk x)).unit.app
+          (CommRingCat.free.obj (E.presheaf.stalk x)) := by
+  apply ((Skyscraper.stalkAdjunction x).homEquiv _ _).injective
+  erw [(Skyscraper.stalkAdjunction x).homEquiv_naturality_left
+    (CategoryTheory.Sheaf.FreeAlgebra.freeMap A E)]
+  simp only [comparisonInv, Equiv.apply_symm_apply]
+  change coprod.inr ≫ toSkyscraper A E x = _
+  exact coprod.inr_desc _ _
 
 /-- The inverse free-algebra stalk comparison sends the stalk of each sheaf generator to the
 corresponding algebraic generator. -/
@@ -296,7 +475,15 @@ corresponding algebraic generator. -/
 theorem comparisonInv_sheafGenerator
     (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X)
     (e : E.presheaf.stalk x) :
-    comparisonInv A E x (sheafGenerator A E x e) = generator A E x e := sorry
+    comparisonInv A E x (sheafGenerator A E x e) = generator A E x e := by
+  have h : sheafGenerator A E x ≫
+      (CategoryTheory.forget CommRingCat.{u}).map (comparisonInv A E x) =
+        generator A E x := by
+    erw [sheafGenerator_eq, Category.assoc, ← Functor.map_comp, freeMap_comparisonInv,
+      Functor.map_comp, ← Category.assoc,
+      TopCat.Sheaf.FreeCommRing.Stalk.generator_comparisonInv]
+    rfl
+  exact congrArg (fun f ↦ f e) h
 
 /-- The explicit inverse of the free-algebra stalk comparison under the base stalk ring. -/
 @[stacks 0D09 "inverse free-algebra stalk comparison under the base"]
@@ -316,14 +503,106 @@ identity. -/
 @[simp, stacks 0D09 "free-algebra stalk comparison under-base forward-inverse law"]
 theorem comparisonUnder_comp_comparisonUnderInv
     (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X) :
-    comparisonUnder A E x ≫ comparisonUnderInv A E x = 𝟙 _ := sorry
+    comparisonUnder A E x ≫ comparisonUnderInv A E x = 𝟙 _ := by
+  apply ((CommRingCat.Under.FreeAlgebra.adjunction
+    (A.presheaf.stalk x)).homEquiv _ _).injective
+  rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
+  apply ConcreteCategory.ext_apply
+  intro e
+  change comparisonInv A E x (comparison A E x (generator A E x e)) = generator A E x e
+  rw [comparison_generator, comparisonInv_sheafGenerator]
 
+/-- The free-ring leg of the inverse, followed by the comparison, is the stalk inclusion. -/
+private theorem comparisonInv_freeMap_comparison
+    (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X) :
+    (TopCat.Sheaf.FreeCommRing.Stalk.comparisonInv E x ≫
+      (Under.costarAdjForget (A.presheaf.stalk x)).unit.app
+        (CommRingCat.free.obj (E.presheaf.stalk x))) ≫ comparison A E x =
+      (TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+        (CategoryTheory.Sheaf.FreeAlgebra.freeMap A E).hom := by
+  erw [Category.assoc, comparison_freeMap A E x, ← Category.assoc,
+    TopCat.Sheaf.FreeCommRing.Stalk.comparisonInv_comp_comparison E x, Category.id_comp]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The named inverse of the free-algebra stalk comparison under the base followed by the
 comparison is the identity. -/
 @[simp, stacks 0D09 "free-algebra stalk comparison under-base inverse-forward law"]
 theorem comparisonUnderInv_comp_comparisonUnder
     (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X) :
-    comparisonUnderInv A E x ≫ comparisonUnder A E x = 𝟙 _ := sorry
+    comparisonUnderInv A E x ≫ comparisonUnder A E x = 𝟙 _ := by
+  letI : HasBinaryCoproducts (X.Sheaf CommRingCat.{u}) :=
+    (inferInstance : HasBinaryCoproducts
+      (CategoryTheory.Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}))
+  let adj := Skyscraper.stalkAdjunction (C := CommRingCat.{u}) x
+  have hb : CategoryTheory.Sheaf.FreeAlgebra.base A E = coprod.inl := by
+    simp only [CategoryTheory.Sheaf.FreeAlgebra.base,
+      CategoryTheory.Sheaf.FreeAlgebra.obj, Under.costar_obj_hom, coprod.inl_desc]
+  have hf : CategoryTheory.Sheaf.FreeAlgebra.freeMap A E = coprod.inr := by
+    simp [CategoryTheory.Sheaf.FreeAlgebra.freeMap, Under.costarAdjForget,
+      Adjunction.comp_unit_app]
+    change coprod.inr ≫ 𝟙 _ = coprod.inr
+    exact Category.comp_id _
+  apply Under.UnderMorphism.ext
+  change comparisonInv A E x ≫ comparison A E x = 𝟙 _
+  apply (adj.homEquiv _ _).injective
+  erw [adj.homEquiv_naturality_right (comparisonInv A E x) (comparison A E x)]
+  simp only [adj, comparisonInv, Equiv.apply_symm_apply]
+  change toSkyscraper A E x ≫ (Skyscraper.functor x).map (comparison A E x) =
+    adj.homEquiv (CategoryTheory.Sheaf.FreeAlgebra.underlying A E)
+      (sheaf A E x).right (𝟙 (sheaf A E x).right)
+  apply coprod.hom_ext
+  · calc
+      coprod.inl ≫ toSkyscraper A E x ≫
+          (Skyscraper.functor x).map (comparison A E x) =
+        adj.homEquiv A (algebraic A E x).right (algebraic A E x).hom ≫
+          (Skyscraper.functor x).map (comparison A E x) := by
+            erw [← Category.assoc, toSkyscraper, coprod.inl_desc]
+      _ = adj.homEquiv A (sheaf A E x).right
+          ((algebraic A E x).hom ≫ comparison A E x) :=
+        (adj.homEquiv_naturality_right _ _).symm
+      _ = adj.homEquiv A (sheaf A E x).right (sheaf A E x).hom :=
+        congrArg (adj.homEquiv A (sheaf A E x).right) (comparison_base A E x)
+      _ = CategoryTheory.Sheaf.FreeAlgebra.base A E ≫
+          adj.homEquiv (CategoryTheory.Sheaf.FreeAlgebra.underlying A E)
+            (sheaf A E x).right (𝟙 (sheaf A E x).right) := by
+        have h := adj.homEquiv_naturality_left
+          (CategoryTheory.Sheaf.FreeAlgebra.base A E) (𝟙 (sheaf A E x).right)
+        change adj.homEquiv A (sheaf A E x).right ((sheaf A E x).hom ≫ 𝟙 _) = _ at h
+        erw [Category.comp_id] at h
+        exact h
+      _ = coprod.inl ≫ adj.homEquiv (CategoryTheory.Sheaf.FreeAlgebra.underlying A E)
+          (sheaf A E x).right (𝟙 (sheaf A E x).right) := by rw [hb]
+  · calc
+      coprod.inr ≫ toSkyscraper A E x ≫
+          (Skyscraper.functor x).map (comparison A E x) =
+        adj.homEquiv (CategoryTheory.Sheaf.FreeCommRing.obj E) (algebraic A E x).right
+          (TopCat.Sheaf.FreeCommRing.Stalk.comparisonInv E x ≫
+            (Under.costarAdjForget (A.presheaf.stalk x)).unit.app
+              (CommRingCat.free.obj (E.presheaf.stalk x))) ≫
+          (Skyscraper.functor x).map (comparison A E x) := by
+            erw [← Category.assoc, toSkyscraper, coprod.inr_desc]
+      _ = adj.homEquiv (CategoryTheory.Sheaf.FreeCommRing.obj E) (sheaf A E x).right
+          ((TopCat.Sheaf.FreeCommRing.Stalk.comparisonInv E x ≫
+            (Under.costarAdjForget (A.presheaf.stalk x)).unit.app
+              (CommRingCat.free.obj (E.presheaf.stalk x))) ≫ comparison A E x) :=
+        (adj.homEquiv_naturality_right _ _).symm
+      _ = adj.homEquiv (CategoryTheory.Sheaf.FreeCommRing.obj E) (sheaf A E x).right
+          ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+            (CategoryTheory.Sheaf.FreeAlgebra.freeMap A E).hom) :=
+        congrArg (adj.homEquiv (CategoryTheory.Sheaf.FreeCommRing.obj E)
+          (sheaf A E x).right) (comparisonInv_freeMap_comparison A E x)
+      _ = CategoryTheory.Sheaf.FreeAlgebra.freeMap A E ≫
+          adj.homEquiv (CategoryTheory.Sheaf.FreeAlgebra.underlying A E)
+            (sheaf A E x).right (𝟙 (sheaf A E x).right) := by
+        have h := adj.homEquiv_naturality_left
+          (CategoryTheory.Sheaf.FreeAlgebra.freeMap A E) (𝟙 (sheaf A E x).right)
+        change adj.homEquiv (CategoryTheory.Sheaf.FreeCommRing.obj E) (sheaf A E x).right
+          ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+            (CategoryTheory.Sheaf.FreeAlgebra.freeMap A E).hom ≫ 𝟙 _) = _ at h
+        erw [Category.comp_id] at h
+        exact h
+      _ = coprod.inr ≫ adj.homEquiv (CategoryTheory.Sheaf.FreeAlgebra.underlying A E)
+          (sheaf A E x).right (𝟙 (sheaf A E x).right) := by rw [hf]
 
 /-- The free-algebra stalk comparison under the base as a literal isomorphism with an explicit
 inverse. -/
@@ -366,13 +645,17 @@ instance comparisonUnderInv_isIso
 @[simp, stacks 0D09 "free-algebra stalk comparison forward-inverse law"]
 theorem comparison_comp_comparisonInv
     (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X) :
-    comparison A E x ≫ comparisonInv A E x = 𝟙 _ := sorry
+    comparison A E x ≫ comparisonInv A E x = 𝟙 _ := by
+  exact congrArg (fun f ↦ (Under.forget (A.presheaf.stalk x)).map f)
+    (comparisonUnder_comp_comparisonUnderInv A E x)
 
 /-- The explicit inverse followed by the free-algebra stalk comparison is the identity. -/
 @[simp, stacks 0D09 "free-algebra stalk comparison inverse-forward law"]
 theorem comparisonInv_comp_comparison
     (A : X.Sheaf CommRingCat.{u}) (E : X.Sheaf (Type u)) (x : X) :
-    comparisonInv A E x ≫ comparison A E x = 𝟙 _ := sorry
+    comparisonInv A E x ≫ comparison A E x = 𝟙 _ := by
+  exact congrArg (fun f ↦ (Under.forget (A.presheaf.stalk x)).map f)
+    (comparisonUnderInv_comp_comparisonUnder A E x)
 
 /-- The free-algebra stalk comparison on underlying rings as a literal isomorphism. -/
 @[stacks 0D09 "free-algebra stalk comparison isomorphism"]

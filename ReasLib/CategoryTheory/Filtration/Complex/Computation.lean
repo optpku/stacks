@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.HomologicalComplex.Functor
@@ -29,7 +23,7 @@ namespace CategoryTheory
 
 namespace FilteredComplex
 
-open FilteredObject
+open DecreasingFilteredObject
 
 variable {𝒜 : Type u} [Category.{v} 𝒜] [HasZeroMorphisms 𝒜]
 
@@ -52,7 +46,7 @@ theorem underlyingMap_f {K L : FilteredComplex 𝒜} (f : K ⟶ L) (n : ℤ) :
 complex in the same degree. -/
 @[simp, stacks 012C]
 theorem underlying_sc (K : FilteredComplex 𝒜) (n : ℤ) :
-    K.underlying.sc n = (K.sc n).map FilteredObject.forget := sorry
+    K.underlying.sc n = (K.sc n).map DecreasingFilteredObject.forget := sorry
 
 /-- The stage complex has the selected filtration stage in each degree. -/
 @[simp, stacks 012C]
@@ -72,7 +66,7 @@ theorem stageMap_f {K L : FilteredComplex 𝒜} (f : K ⟶ L) (p n : ℤ) :
 /-- The degree component of a stage inclusion is the corresponding stage-to-underlying map. -/
 @[simp, stacks 012C]
 theorem stageInclusion_f (K : FilteredComplex 𝒜) (p n : ℤ) :
-    (K.stageInclusion p).f n = (FilteredObject.Stage.toForget p).app (K.X n) := sorry
+    (K.stageInclusion p).f n = (DecreasingFilteredObject.Stage.toForget p).app (K.X n) := sorry
 
 /-- The degree component of a stage comparison is the filtration inclusion in that degree. -/
 @[simp, stacks 012C]
@@ -83,7 +77,7 @@ theorem stageComparison_f (K : FilteredComplex 𝒜) {p q : ℤ}
 /-- The short complex of a stage complex is the stagewise image of the filtered short complex. -/
 @[simp, stacks 012C]
 theorem stage_sc (K : FilteredComplex 𝒜) (p n : ℤ) :
-    (K.stage p).sc n = (K.sc n).map (FilteredObject.Stage.functor p) := sorry
+    (K.stage p).sc n = (K.sc n).map (DecreasingFilteredObject.Stage.functor p) := sorry
 
 section Graded
 
@@ -110,7 +104,7 @@ filtered short complex. -/
 @[simp, stacks 012C]
 theorem associatedGraded_sc (K : FilteredComplex 𝒜) (n : ℤ) :
     K.associatedGraded.sc n =
-      (K.sc n).map FilteredObject.associatedGradedFunctor := sorry
+      (K.sc n).map DecreasingFilteredObject.associatedGradedFunctor := sorry
 
 /-- The graded-piece complex has the selected associated graded piece in each degree. -/
 @[simp, stacks 012C]
@@ -133,7 +127,7 @@ filtered short complex. -/
 @[simp, stacks 012C]
 theorem gradedPiece_sc (K : FilteredComplex 𝒜) (p n : ℤ) :
     (K.gradedPiece p).sc n =
-      (K.sc n).map (FilteredObject.associatedGradedFunctor ⋙ GradedObject.eval p) := sorry
+      (K.sc n).map (DecreasingFilteredObject.associatedGradedFunctor ⋙ GradedObject.eval p) := sorry
 
 end Graded
 

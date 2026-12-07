@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Normalization.Over
@@ -126,7 +120,7 @@ def normalizedRelationToPullback {S : Scheme.{u}} (X : AlgebraicSpace S)
     (overNormalizationTo (finiteComponentsRelation X).left)
     (overNormalizationMap (finiteComponentsRelation X).s
       (mapsTo_genericPoints_of_etale (finiteComponentsRelation X).s.left))
-    (overNormalizationMap_comp (finiteComponentsRelation X).s
+    (overNormalizationMap_to (finiteComponentsRelation X).s
       (mapsTo_genericPoints_of_etale (finiteComponentsRelation X).s.left)).symm
 
 /-- The first projection of `R^ν`, the unique lift of the étale projection `t` through

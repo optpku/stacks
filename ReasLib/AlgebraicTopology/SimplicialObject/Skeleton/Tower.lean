@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Truncated.KanExtension.Pointwise
@@ -40,22 +34,47 @@ noncomputable def succMap (V : SimplicialObject A) (n : ℕ)
         ((skAdj (n + 1)).unit.app ((truncation (n + 1)).obj V)) ≫
       ((truncationCompTrunc (Nat.le_succ n)).app ((sk (n + 1)).obj V)).hom)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The skeleton transitions are compatible with the counits to the original simplicial
 object. -/
 @[reassoc, stacks 0193 "skeleton transition and counit"]
 theorem succMap_comp_counit (V : SimplicialObject A) (n : ℕ)
     [Truncated.HasSkeletons A n] [Truncated.HasSkeletons A (n + 1)] :
-    succMap V n ≫ (skAdj (n + 1)).counit.app V = (skAdj n).counit.app V := sorry
+    succMap V n ≫ (skAdj (n + 1)).counit.app V = (skAdj n).counit.app V := by
+  apply ((skAdj n).homEquiv _ _).injective
+  rw [Adjunction.homEquiv_naturality_right]
+  simp only [succMap, Equiv.apply_symm_apply, Iso.app_inv, Iso.app_hom, Category.assoc]
+  rw [← (truncationCompTrunc (C := A) (Nat.le_succ n)).hom.naturality
+    ((skAdj (n + 1)).counit.app V)]
+  simp only [Functor.comp_map]
+  rw [← Functor.map_comp_assoc, Adjunction.right_triangle_components]
+  simp [Adjunction.homEquiv_unit]
 
 namespace Tower
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The skeleton transition is natural in the simplicial object. -/
 @[stacks 0193 "naturality of a skeleton tower transition"]
 theorem step_naturality (n : ℕ)
     [Truncated.HasSkeletons A n] [Truncated.HasSkeletons A (n + 1)]
     {V W : SimplicialObject A} (f : V ⟶ W) :
     (sk (C := A) n).map f ≫ succMap W n =
-      succMap V n ≫ (sk (C := A) (n + 1)).map f := sorry
+      succMap V n ≫ (sk (C := A) (n + 1)).map f := by
+  apply ((skAdj n).homEquiv _ _).injective
+  change ((skAdj n).homEquiv _ _)
+    ((Truncated.sk n).map ((truncation n).map f) ≫ succMap W n) = _
+  rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_right]
+  simp only [succMap, Equiv.apply_symm_apply, Iso.app_inv, Iso.app_hom, Category.assoc]
+  rw [(truncationCompTrunc (C := A) (Nat.le_succ n)).inv.naturality_assoc f,
+    ← (truncationCompTrunc (C := A) (Nat.le_succ n)).hom.naturality
+      ((sk (n + 1)).map f)]
+  simp only [Functor.comp_map]
+  rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc]
+  simpa only [Functor.id_map, Functor.comp_map, sk] using
+    congrArg (fun k ↦ (truncationCompTrunc (C := A) (Nat.le_succ n)).inv.app V ≫
+      (Truncated.trunc A (n + 1) n).map k ≫
+      (truncationCompTrunc (C := A) (Nat.le_succ n)).hom.app ((sk (n + 1)).obj W))
+      ((skAdj (n + 1)).unit.naturality ((truncation (n + 1)).map f))
 
 /-- The canonical natural transition from the `n`-skeleton endofunctor to the
 `(n + 1)`-skeleton endofunctor. -/
@@ -70,7 +89,7 @@ noncomputable def step (n : ℕ)
 @[simp, stacks 0193 "objectwise skeleton tower transition"]
 theorem step_app (V : SimplicialObject A) (n : ℕ)
     [Truncated.HasSkeletons A n] [Truncated.HasSkeletons A (n + 1)] :
-    (step n).app V = succMap V n := sorry
+    (step n).app V = succMap V n := rfl
 
 /-- The skeleton transitions commute with the adjunction counits as natural
 transformations. -/
@@ -78,7 +97,10 @@ transformations. -/
 theorem step_comp_counit (n : ℕ)
     [Truncated.HasSkeletons A n] [Truncated.HasSkeletons A (n + 1)] :
     step (A := A) n ≫ (skAdj (C := A) (n + 1)).counit =
-      (skAdj (C := A) n).counit := sorry
+      (skAdj (C := A) n).counit := by
+  apply NatTrans.ext
+  funext V
+  exact succMap_comp_counit V n
 
 variable [∀ n, Truncated.HasSkeletons A n]
 
@@ -91,21 +113,35 @@ noncomputable def diagram : ℕ ⥤ (SimplicialObject A ⥤ SimplicialObject A) 
 /-- The endofunctor at stage `n` of the skeleton tower is `sk n`. -/
 @[simp, stacks 0193 "skeleton tower stage"]
 theorem diagram_obj (n : ℕ) :
-    (diagram (A := A)).obj n = sk (C := A) n := sorry
+    (diagram (A := A)).obj n = sk (C := A) n := rfl
 
 /-- The successor map of the functorial skeleton tower is its canonical transition. -/
 @[simp, stacks 0193 "skeleton tower successor map"]
 theorem diagram_map_succ (n : ℕ) :
-    (diagram (A := A)).map (homOfLE (Nat.le_succ n)) = step (A := A) n := sorry
+    (diagram (A := A)).map (homOfLE (Nat.le_succ n)) = step (A := A) n := by
+  exact Functor.ofSequence_map_homOfLE_succ _ n
 
 namespace diagram
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Every map in the functorial skeleton tower factors the source-stage counit through the
 target-stage counit. -/
 @[reassoc, stacks 0193 "compatibility of a functorial skeleton tower map with the counit"]
 theorem map_comp_counit {i j : ℕ} (f : i ⟶ j) :
     (Tower.diagram (A := A)).map f ≫ (skAdj (C := A) j).counit =
-      (skAdj (C := A) i).counit := sorry
+      (skAdj (C := A) i).counit := by
+  have h : i ≤ j := leOfHom f
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+  have hf : f = homOfLE h := Subsingleton.elim _ _
+  subst f
+  induction k with
+  | zero => simp
+  | succ k ih =>
+      simp only [Nat.add_succ] at *
+      rw [show homOfLE h = homOfLE (show i ≤ i + k by omega) ≫
+        homOfLE (Nat.le_succ (i + k)) from Subsingleton.elim _ _,
+        Functor.map_comp, Category.assoc, diagram_map_succ, step_comp_counit]
+      exact ih (by omega)
 
 end diagram
 
@@ -120,12 +156,12 @@ noncomputable def cocone : Cocone (diagram (A := A)) :=
 /-- The point of the functorial skeleton cocone is the identity endofunctor. -/
 @[simp, stacks 0193 "skeleton tower cocone point"]
 theorem cocone_pt :
-    (cocone (A := A)).pt = 𝟭 (SimplicialObject A) := sorry
+    (cocone (A := A)).pt = 𝟭 (SimplicialObject A) := rfl
 
 /-- A leg of the functorial skeleton cocone is the corresponding adjunction counit. -/
 @[simp, stacks 0193 "skeleton tower cocone leg"]
 theorem cocone_ι_app (n : ℕ) :
-    (cocone (A := A)).ι.app n = (skAdj (C := A) n).counit := sorry
+    (cocone (A := A)).ι.app n = (skAdj (C := A) n).counit := rfl
 
 end Tower
 
@@ -140,12 +176,15 @@ noncomputable def sequence (V : SimplicialObject A) : ℕ ⥤ SimplicialObject A
 /-- The object at stage `n` of the skeleton sequence is the `n`-skeleton. -/
 @[simp, stacks 0193 "skeleton sequence stage"]
 theorem sequence_obj (V : SimplicialObject A) (n : ℕ) :
-    (sequence V).obj n = (sk n).obj V := sorry
+    (sequence V).obj n = (sk n).obj V := rfl
 
 /-- The successor component of the skeleton sequence is its canonical transition map. -/
 @[simp, stacks 0193 "skeleton sequence successor map"]
 theorem sequence_map_succ (V : SimplicialObject A) (n : ℕ) :
-    (sequence V).map (homOfLE (Nat.le_succ n)) = succMap V n := sorry
+    (sequence V).map (homOfLE (Nat.le_succ n)) = succMap V n := by
+  change ((Tower.diagram (A := A)).map (homOfLE (Nat.le_succ n))).app V = _
+  rw [Tower.diagram_map_succ]
+  rfl
 
 namespace sequence
 
@@ -153,7 +192,8 @@ namespace sequence
 counit. -/
 @[stacks 0193 "compatibility of a skeleton sequence map with the counit", reassoc]
 theorem map_comp_counit (V : SimplicialObject A) {i j : ℕ} (f : i ⟶ j) :
-    (sequence V).map f ≫ (skAdj j).counit.app V = (skAdj i).counit.app V := sorry
+    (sequence V).map f ≫ (skAdj j).counit.app V = (skAdj i).counit.app V := by
+  exact congrArg (fun α ↦ α.app V) (Tower.diagram.map_comp_counit (A := A) f)
 
 end sequence
 
@@ -166,6 +206,6 @@ noncomputable def cocone (V : SimplicialObject A) : Cocone (sequence V) :=
 /-- A leg of the skeleton cocone is the counit of the corresponding skeleton adjunction. -/
 @[simp, stacks 0193 "skeleton sequence cocone leg"]
 theorem cocone_ι_app (V : SimplicialObject A) (n : ℕ) :
-    (cocone V).ι.app n = (skAdj n).counit.app V := sorry
+    (cocone V).ι.app n = (skAdj n).counit.app V := rfl
 
 end CategoryTheory.SimplicialObject.Skeleton

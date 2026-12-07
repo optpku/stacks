@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -38,13 +32,15 @@ theorem map_epi_of_isPullback [IsImmersion i] [IsImmersion i']
 
 /-- For a pullback square of schemes along a flat ambient morphism, the canonical conormal
 comparison is an isomorphism. -/
-theorem map_isIso_of_isPullback_of_flat [Flat g] (sq : IsPullback f i i' g) :
+theorem map_isIso_of_isPullback_of_flat [IsImmersion i] [IsImmersion i'] [Flat g]
+    (sq : IsPullback f i i' g) :
     IsIso (map sq.toCommSq) := sorry
 
 /-- For a pullback square whose lower horizontal morphism is formally unramified and whose
 ambient morphism is flat, the canonical conormal comparison is an isomorphism. -/
-theorem map_isIso_of_isPullback_of_flat_of_formallyUnramified [FormallyUnramified i']
-    [Flat g] (sq : IsPullback f i i' g) : IsIso (map sq.toCommSq) :=
+theorem map_isIso_of_isPullback_of_flat_of_formallyUnramified
+    [IsImmersion i] [IsImmersion i'] [FormallyUnramified i'] [Flat g]
+    (sq : IsPullback f i i' g) : IsIso (map sq.toCommSq) :=
   map_isIso_of_isPullback_of_flat sq
 
 end AlgebraicGeometry.Scheme.Hom.Conormal

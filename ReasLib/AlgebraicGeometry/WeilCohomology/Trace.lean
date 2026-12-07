@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
@@ -47,9 +41,8 @@ instance powerModule (F : Type u) [Field F] (L : Type v)
   | .ofNat n => inferInstanceAs (Module F (TensorPower F n L))
   | .negSucc n => inferInstanceAs (Module F (TensorPower F (n + 1) (Module.Dual F L)))
 
-/-- A coordinate on a genuine one-dimensional line, using mathlib's proved basis
-construction. No existence axiom for an equivalence is used here. Coordinate adapter using the chosen Tate coordinates; canonical external
-compatibility and coherence are tracked by RL-2195. -/
+/-- Coordinate adapter on a one-dimensional line. This choice is not part of
+the canonical Tate tensor operations. -/
 def lineCoordinate {F : Type u} [Field F] {L : Type v}
     [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1) : L ≃ₗ[F] F :=
   (Module.basisUnique Unit hL).equivFun ≪≫ₗ LinearEquiv.funUnique Unit F F
@@ -65,8 +58,7 @@ def tensorCoordinate {F : Type u} [Field F] {L : Type v}
       TensorProduct.lid F F
 
 /-- Coordinates on positive and negative Tate powers. These are auxiliary
-coordinates; the twisted objects themselves are external tensor products. Coordinate adapter using the chosen Tate coordinates; canonical external
-compatibility and coherence are tracked by RL-2195. -/
+coordinates; the twisted objects themselves are external tensor products. -/
 def coordinate {F : Type u} [Field F] {L : Type v}
     [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1) :
     (n : ℤ) → Power F L n ≃ₗ[F] F
@@ -99,24 +91,135 @@ theorem trivialization_map {F : Type u} [Field F] {L : Type v}
   ext a t
   simp
 
-/-- Multiplication of external Tate powers, in coherent tensor coordinates. Coordinate adapter using the chosen Tate coordinates; canonical external
-compatibility and coherence are tracked by RL-2195. -/
+/-- Reindex a Tate power along an equality of integers. -/
+def powerCongr {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L]
+    {r s : ℤ} (h : r = s) : Power F L r ≃ₗ[F] Power F L s := by
+  subst s
+  exact LinearEquiv.refl F _
+
+@[simp] theorem powerCongr_trans_apply {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] {r s t : ℤ} (h : r = s) (h' : s = t)
+    (x : Power F L r) : powerCongr h' (powerCongr h x) = powerCongr (h.trans h') x := by
+  subst s
+  subst t
+  rfl
+
+/-- On nonnegative powers reindexing agrees with tensor-power reindexing. -/
+theorem powerCongr_ofNat {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] {n m : ℕ} (h : (n : ℤ) = (m : ℤ)) :
+    powerCongr (F := F) (L := L) h = TensorPower.cast F L (by omega : n = m) := by
+  have hn : n = m := by omega
+  subst m
+  simp [powerCongr, TensorPower.cast_refl]
+
+/-- The tensor unit, without a coordinate on the line. -/
+def unit {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L] :
+    F ≃ₗ[F] Power F L 0 :=
+  (PiTensorProduct.isEmptyEquiv (Fin 0)).symm
+
+/-- A one-fold tensor power is the line itself. -/
+def oneEquiv {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L] :
+    Power F L 1 ≃ₗ[F] L := PiTensorProduct.subsingletonEquiv (0 : Fin 1)
+
+/-- Actual dual evaluation, with the line on the left. -/
+def evaluation {F : Type u} [Field F] (L : Type v) [AddCommGroup L] [Module F L] :
+    L ⊗[F] Module.Dual F L →ₗ[F] F :=
+  (TensorProduct.lift (LinearMap.id : Module.Dual F L →ₗ[F] Module.Dual F L)).comp
+    (TensorProduct.comm F L (Module.Dual F L)).toLinearMap
+
+@[simp] theorem evaluation_tmul {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (x : L) (ell : Module.Dual F L) :
+    evaluation L (x ⊗ₜ[F] ell) = ell x := rfl
+
+/-- Evaluation is invertible for a line. Coordinates occur only in this proof. -/
+theorem evaluation_bijective {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1) :
+    Function.Bijective (evaluation (F := F) L) := by
+  let e := lineCoordinate hL
+  let d := e.dualMap.symm ≪≫ₗ LinearMap.ringLmapEquivSelf F F F
+  let c := TensorProduct.congr e d ≪≫ₗ TensorProduct.lid F F
+  have hc : c.toLinearMap = evaluation L := by
+    ext x ell
+    change e x * ell (e.symm 1) = ell x
+    rw [← smul_eq_mul, ← map_smul]
+    congr 1
+    apply e.injective
+    simp
+  rw [← hc]
+  exact c.bijective
+
+/-- The unique inverse of actual evaluation; its bijectivity is proved above. -/
+def evaluationEquiv {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1) :
+    L ⊗[F] Module.Dual F L ≃ₗ[F] F :=
+  LinearEquiv.ofBijective (evaluation L) (evaluation_bijective hL)
+
+/-- Split off the final factor of a tensor power. -/
+def tensorSnoc {F : Type u} [Field F] (L : Type v) [AddCommGroup L] [Module F L]
+    (n : ℕ) : TensorPower F (n + 1) L ≃ₗ[F] TensorPower F n L ⊗[F] L :=
+  (TensorPower.mulEquiv (n := n) (m := 1)).symm ≪≫ₗ
+    TensorProduct.congr (LinearEquiv.refl F _) oneEquiv
+
+/-- Cancel positive and negative powers by successively evaluating a line
+against its genuine dual. No line coordinate is used in this recursion. -/
+def cancel {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L]
+    (hL : Module.finrank F L = 1) : (n m : ℕ) →
+    TensorPower F n L ⊗[F] TensorPower F m (Module.Dual F L) ≃ₗ[F]
+      Power F L ((n : ℤ) - (m : ℤ))
+  | 0, 0 => TensorProduct.congr unit.symm unit.symm ≪≫ₗ TensorProduct.lid F F ≪≫ₗ unit
+  | 0, m + 1 => TensorProduct.congr unit.symm (LinearEquiv.refl F _) ≪≫ₗ
+      TensorProduct.lid F _ ≪≫ₗ powerCongr (r := Int.negSucc m) (by simp only [Int.negSucc_eq]; omega)
+  | n + 1, 0 => TensorProduct.congr (LinearEquiv.refl F _) unit.symm ≪≫ₗ
+      TensorProduct.rid F _ ≪≫ₗ powerCongr (F := F) (L := L) (r := Int.ofNat (n + 1))
+        (by simp only [Int.ofNat_eq_natCast]; omega)
+  | n + 1, m + 1 =>
+      TensorProduct.congr (tensorSnoc L n) (tensorSnoc (Module.Dual F L) m) ≪≫ₗ
+      TensorProduct.tensorTensorTensorComm F _ L _ (Module.Dual F L) ≪≫ₗ
+      TensorProduct.congr (LinearEquiv.refl F _) (evaluationEquiv hL) ≪≫ₗ
+      TensorProduct.rid F _ ≪≫ₗ cancel hL n m ≪≫ₗ powerCongr (by omega)
+
+/-- Canonical multiplication: concatenate powers of the same sign, and
+contract opposite signs by dual evaluation. -/
 def mul {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L]
     (hL : Module.finrank F L = 1) (r s : ℤ) :
     Power F L r ⊗[F] Power F L s ≃ₗ[F] Power F L (r + s) :=
-  TensorProduct.congr (coordinate hL r) (coordinate hL s) ≪≫ₗ
-    TensorProduct.lid F F ≪≫ₗ (coordinate hL (r + s)).symm
+  match r, s with
+  | .ofNat n, .ofNat m => TensorPower.mulEquiv (n := n) (m := m) ≪≫ₗ
+      powerCongr (F := F) (L := L) (r := Int.ofNat (n + m))
+        (by simp only [Int.ofNat_eq_natCast]; omega)
+  | .ofNat n, .negSucc m => cancel hL n (m + 1) ≪≫ₗ powerCongr (by
+      simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]; omega)
+  | .negSucc n, .ofNat m => TensorProduct.comm F _ _ ≪≫ₗ
+      cancel hL m (n + 1) ≪≫ₗ powerCongr (by
+      simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]; omega)
+  | .negSucc n, .negSucc m => TensorPower.mulEquiv ≪≫ₗ
+      TensorPower.cast F (Module.Dual F L)
+        (show (n + 1) + (m + 1) = (n + m + 1) + 1 by omega) ≪≫ₗ
+      powerCongr (show Int.negSucc (n + m + 1) = Int.negSucc n + Int.negSucc m by omega)
 
-/-- Tensoring an external twist with the Tate line raises its external index. Coordinate adapter using the chosen Tate coordinates; canonical external
-compatibility and coherence are tracked by RL-2195. -/
+/-- Perfect pairing of opposite Tate powers, induced by actual evaluation. -/
+def pairing {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L]
+    (hL : Module.finrank F L = 1) (n : ℤ) :
+    Power F L n ⊗[F] Power F L (-n) ≃ₗ[F] F :=
+  mul hL n (-n) ≪≫ₗ powerCongr (add_neg_cancel n) ≪≫ₗ unit.symm
+
+/-- Tensoring with the Tate line raises the external index canonically. -/
 def shift {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L]
     (hL : Module.finrank F L = 1) (M : Type w) [AddCommGroup M] [Module F M]
     (n : ℤ) : Twist F L M n ⊗[F] L ≃ₗ[F] Twist F L M (n + 1) :=
-  TensorProduct.congr (trivialization hL M n) (lineCoordinate hL) ≪≫ₗ
-    TensorProduct.rid F M ≪≫ₗ (trivialization hL M (n + 1)).symm
+  TensorProduct.congr (LinearEquiv.refl F _) oneEquiv.symm ≪≫ₗ
+    TensorProduct.assoc F M (Power F L n) (Power F L 1) ≪≫ₗ
+    TensorProduct.congr (LinearEquiv.refl F M) (mul hL n 1)
 
-/-- A linear map transported between specified external twists. Coordinate adapter using the chosen Tate coordinates; canonical external
-compatibility and coherence are tracked by RL-2195. -/
+/-- Tensor a linear map with the identity of the external Tate power. -/
+def twistMap {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L]
+    {M N : Type*} [AddCommGroup M] [Module F M] [AddCommGroup N] [Module F N]
+    (f : M →ₗ[F] N) (n : ℤ) : Twist F L M n →ₗ[F] Twist F L N n :=
+  TensorProduct.map f LinearMap.id
+
+/-- Coordinate adapter transporting a map between possibly different twists.
+Changing the twist index requires this auxiliary choice; use `twistMap` when
+the index is unchanged. -/
 def map {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L]
     (hL : Module.finrank F L = 1) {M : Type w} {N : Type*}
     [AddCommGroup M] [Module F M] [AddCommGroup N] [Module F N]
@@ -124,16 +227,345 @@ def map {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L]
   (trivialization hL N s).symm.toLinearMap.comp
     (f.comp (trivialization hL M r).toLinearMap)
 
-/-- Exterior product on fixed external twists, using an actual untwisted map. Coordinate adapter using the chosen Tate coordinates; canonical external
-compatibility and coherence are tracked by RL-2195. -/
+/-- Exterior product on external twists, with the middle factors interchanged
+and the two Tate powers multiplied canonically. -/
 def tensorMap {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L]
     (hL : Module.finrank F L = 1) {M N P : Type*}
     [AddCommGroup M] [Module F M] [AddCommGroup N] [Module F N]
     [AddCommGroup P] [Module F P] (f : M ⊗[F] N →ₗ[F] P) (r s : ℤ) :
     Twist F L M r ⊗[F] Twist F L N s →ₗ[F] Twist F L P (r + s) :=
-  (trivialization hL P (r + s)).symm.toLinearMap.comp
-    (f.comp (TensorProduct.map (trivialization hL M r).toLinearMap
-      (trivialization hL N s).toLinearMap))
+  (TensorProduct.map f (mul hL r s).toLinearMap).comp
+    (TensorProduct.tensorTensorTensorComm F M (Power F L r) N
+      (Power F L s)).toLinearMap
+
+@[simp] theorem tensorMap_tmul {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1)
+    {M N P : Type*} [AddCommGroup M] [Module F M] [AddCommGroup N] [Module F N]
+    [AddCommGroup P] [Module F P] (f : M ⊗[F] N →ₗ[F] P) (r s : ℤ)
+    (a : M) (b : N) (x : Power F L r) (y : Power F L s) :
+    tensorMap hL f r s ((a ⊗ₜ[F] x) ⊗ₜ[F] (b ⊗ₜ[F] y)) =
+      f (a ⊗ₜ[F] b) ⊗ₜ[F] mul hL r s (x ⊗ₜ[F] y) := rfl
+
+/-- A line isomorphism acts by tensor powers and inverse dual tensor powers. -/
+def powerEquiv {F : Type u} [Field F] {L : Type v} {L' : Type w}
+    [AddCommGroup L] [Module F L] [AddCommGroup L'] [Module F L']
+    (e : L ≃ₗ[F] L') : (n : ℤ) → Power F L n ≃ₗ[F] Power F L' n
+  | .ofNat _ => PiTensorProduct.congr (fun _ => e)
+  | .negSucc _ => PiTensorProduct.congr (fun _ => e.dualMap.symm)
+
+@[simp] theorem powerEquiv_one_symm {F : Type u} [Field F] {L : Type v} {L' : Type w}
+    [AddCommGroup L] [Module F L] [AddCommGroup L'] [Module F L']
+    (e : L ≃ₗ[F] L') (x : L) :
+    powerEquiv e 1 (oneEquiv.symm x) = oneEquiv.symm (e x) := by
+  simp [powerEquiv, oneEquiv, PiTensorProduct.subsingletonEquiv_symm_apply']
+
+/-- Nonnegative powers multiply by ordinary tensor concatenation. -/
+theorem mul_ofNat {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1) (n m : ℕ) :
+    mul hL (n : ℤ) (m : ℤ) = TensorPower.mulEquiv (n := n) (m := m) ≪≫ₗ
+      powerCongr (F := F) (L := L) (r := Int.ofNat (n + m))
+        (by simp only [Int.ofNat_eq_natCast]; omega) := rfl
+
+/-- The mixed-sign computation rule: cancel one actual line/dual pair. -/
+theorem cancel_succ_tmul {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1)
+    (n m : ℕ) (a : TensorPower F n L) (b : TensorPower F m (Module.Dual F L))
+    (x : L) (ell : Module.Dual F L) :
+    cancel hL (n + 1) (m + 1)
+        ((tensorSnoc L n).symm (a ⊗ₜ[F] x) ⊗ₜ[F]
+          (tensorSnoc (Module.Dual F L) m).symm (b ⊗ₜ[F] ell)) =
+      powerCongr (by omega : (n : ℤ) - m = (↑(n + 1) : ℤ) - ↑(m + 1))
+        (ell x • cancel hL n m (a ⊗ₜ[F] b)) := by
+  rw [cancel]
+  dsimp only [LinearEquiv.trans_apply]
+  simp [evaluationEquiv, evaluation]
+
+/-- Left unit law, with the necessary reindexing made explicit. -/
+theorem mul_unit_left {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1)
+    (n : ℤ) (x : Power F L n) :
+    powerCongr (zero_add n) (mul hL 0 n (unit 1 ⊗ₜ[F] x)) = x := by
+  cases n with
+  | ofNat k =>
+    rw [mul.eq_def]
+    dsimp only [LinearEquiv.trans_apply]
+    rw [powerCongr_trans_apply, powerCongr_ofNat]
+    simpa only [unit, TensorPower.gMul_def, ← TensorPower.algebraMap₀_one,
+      TensorPower.algebraMap₀] using (TensorPower.one_mul (R := F) (M := L) x)
+  | negSucc k =>
+    simp [mul, cancel, unit, powerCongr]
+    rfl
+
+/- The following coordinate adapters are used only to verify the canonical
+operations above. In particular, none of the operations is defined using them.
+Allowing an arbitrary specified coordinate makes the naturality proof independent
+of the auxiliary basis used by `lineCoordinate`. -/
+section CoherenceCoordinates
+
+variable {F : Type u} [Field F] {L : Type v} [AddCommGroup L] [Module F L]
+
+private theorem tensorCoordinate_tprod (e : L ≃ₗ[F] F) (n : ℕ) (a : Fin n → L) :
+    tensorCoordinate e n (PiTensorProduct.tprod F a) = ∏ i, e (a i) := by
+  induction n with
+  | zero => simp [tensorCoordinate]
+  | succ n ih =>
+    have ha : Fin.append (fun i : Fin n => a i.castSucc)
+        (fun _ : Fin 1 => a (Fin.last n)) = a := by
+      funext i
+      refine Fin.addCases (fun i => ?_) (fun i => ?_) i
+      · simp only [Fin.append_left]
+        congr 1
+      · fin_cases i
+        simp
+        rfl
+    have ht := TensorPower.tprod_mul_tprod F (fun i : Fin n => a i.castSucc)
+      (fun _ : Fin 1 => a (Fin.last n))
+    rw [ha, TensorPower.gMul_def] at ht
+    rw [← ht]
+    simp [tensorCoordinate, ih, Fin.prod_univ_castSucc]
+
+private theorem tensorCoordinate_mul (e : L ≃ₗ[F] F) (n m : ℕ)
+    (a : TensorPower F n L) (b : TensorPower F m L) :
+    tensorCoordinate e (n + m) (TensorPower.mulEquiv (a ⊗ₜ[F] b)) =
+      tensorCoordinate e n a * tensorCoordinate e m b := by
+  induction a using PiTensorProduct.induction_on with
+  | smul_tprod c a =>
+    induction b using PiTensorProduct.induction_on with
+    | smul_tprod d b =>
+      simp only [TensorProduct.smul_tmul_smul, map_smul]
+      rw [← TensorPower.gMul_def, TensorPower.tprod_mul_tprod]
+      simp [tensorCoordinate_tprod,
+        Fin.prod_univ_add,
+        _root_.mul_assoc, _root_.mul_left_comm]
+    | add b b' hb hb' => simp_all [TensorProduct.tmul_add, map_add, mul_add]
+  | add a a' ha ha' => simp_all [TensorProduct.add_tmul, map_add, add_mul]
+
+private theorem tensorCoordinate_cast (e : L ≃ₗ[F] F) {n m : ℕ} (h : n = m)
+    (a : TensorPower F n L) :
+    tensorCoordinate e m (TensorPower.cast F L h a) = tensorCoordinate e n a := by
+  subst m
+  simp
+
+/-- Explicit coordinate adapter for integer powers, with a specified line coordinate. -/
+private def powerCoordinate (e : L ≃ₗ[F] F) :
+    (n : ℤ) → Power F L n ≃ₗ[F] F
+  | .ofNat n => tensorCoordinate e n
+  | .negSucc n => tensorCoordinate
+      (e.dualMap.symm ≪≫ₗ LinearMap.ringLmapEquivSelf F F F) (n + 1)
+
+@[simp] private theorem powerCoordinate_congr (e : L ≃ₗ[F] F) {r s : ℤ} (h : r = s)
+    (a : Power F L r) :
+    powerCoordinate e s (powerCongr h a) = powerCoordinate e r a := by
+  subst s
+  rfl
+
+private theorem tensorCoordinate_snoc (e : L ≃ₗ[F] F) (n : ℕ)
+    (a : TensorPower F n L) (x : L) :
+    tensorCoordinate e (n + 1) ((tensorSnoc L n).symm (a ⊗ₜ[F] x)) =
+      tensorCoordinate e n a * e x := by
+  simp [tensorSnoc, tensorCoordinate_mul, oneEquiv, tensorCoordinate_tprod]
+
+private theorem dual_coordinate_eval (e : L ≃ₗ[F] F) (x : L) (ell : Module.Dual F L) :
+    ell x = e x * (e.dualMap.symm ≪≫ₗ LinearMap.ringLmapEquivSelf F F F) ell := by
+  change ell x = e x * ell (e.symm 1)
+  rw [← smul_eq_mul, ← map_smul]
+  congr 1
+  apply e.injective
+  simp
+
+private theorem powerCoordinate_cancel (hL : Module.finrank F L = 1) (e : L ≃ₗ[F] F)
+    (n m : ℕ) (a : TensorPower F n L) (b : TensorPower F m (Module.Dual F L)) :
+    powerCoordinate e ((n : ℤ) - m) (cancel hL n m (a ⊗ₜ[F] b)) =
+      tensorCoordinate e n a *
+        tensorCoordinate (e.dualMap.symm ≪≫ₗ LinearMap.ringLmapEquivSelf F F F) m b := by
+  induction n generalizing m with
+  | zero =>
+    cases m with
+    | zero =>
+      simp only [cancel, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
+        TensorProduct.lid_tmul]
+      exact (unit (F := F) (L := L)).symm_apply_apply _
+    | succ m =>
+      simp only [cancel, LinearEquiv.trans_apply]
+      simp only [TensorProduct.congr_tmul, TensorProduct.lid_tmul, LinearEquiv.refl_apply]
+      rw [powerCoordinate_congr]
+      simp only [powerCoordinate, tensorCoordinate, unit, LinearEquiv.symm_symm,
+        map_smul, smul_eq_mul]
+  | succ n ih =>
+    cases m with
+    | zero =>
+      simp only [cancel, LinearEquiv.trans_apply]
+      simp only [TensorProduct.congr_tmul, TensorProduct.rid_tmul, LinearEquiv.refl_apply]
+      rw [powerCoordinate_congr]
+      simp only [powerCoordinate, tensorCoordinate, unit, LinearEquiv.symm_symm,
+        map_smul, smul_eq_mul]
+      all_goals first | rfl | exact _root_.mul_comm _ _
+    | succ m =>
+      obtain ⟨a, rfl⟩ := (tensorSnoc (F := F) L n).symm.surjective a
+      obtain ⟨b, rfl⟩ := (tensorSnoc (F := F) (Module.Dual F L) m).symm.surjective b
+      induction a using TensorProduct.induction_on with
+      | zero =>
+        simp only [map_zero, TensorProduct.zero_tmul, zero_mul]
+      | tmul a x =>
+        induction b using TensorProduct.induction_on with
+        | zero =>
+          simp only [map_zero, TensorProduct.tmul_zero, mul_zero]
+        | tmul b ell =>
+          rw [cancel_succ_tmul, powerCoordinate_congr, map_smul, ih,
+            tensorCoordinate_snoc, tensorCoordinate_snoc, dual_coordinate_eval e x ell]
+          simp [_root_.mul_assoc, _root_.mul_left_comm, _root_.mul_comm]
+        | add b b' hb hb' =>
+          simp only [map_add, TensorProduct.tmul_add, mul_add]
+          rw [hb, hb']
+      | add a a' ha ha' =>
+        simp only [map_add, TensorProduct.add_tmul, add_mul]
+        rw [ha, ha']
+
+private theorem powerCoordinate_mul (hL : Module.finrank F L = 1) (e : L ≃ₗ[F] F)
+    (r s : ℤ) (x : Power F L r) (y : Power F L s) :
+    powerCoordinate e (r + s) (mul hL r s (x ⊗ₜ[F] y)) =
+      powerCoordinate e r x * powerCoordinate e s y := by
+  cases r <;> cases s <;>
+    simp only [mul, LinearEquiv.trans_apply, TensorProduct.comm_tmul]
+  all_goals rw [powerCoordinate_congr]
+  all_goals first
+    | exact powerCoordinate_cancel hL e _ _ _ _
+    | simpa only [powerCoordinate] using (powerCoordinate_cancel hL e _ _ y x).trans
+        (_root_.mul_comm _ _)
+    | simp only [powerCoordinate, tensorCoordinate_cast, tensorCoordinate_mul]
+
+private theorem tensorCoordinate_congr {L' : Type w} [AddCommGroup L'] [Module F L']
+    (e : L ≃ₗ[F] L') (c : L' ≃ₗ[F] F) (n : ℕ) (x : TensorPower F n L) :
+    tensorCoordinate c n (PiTensorProduct.congr (fun _ => e) x) =
+      tensorCoordinate (e ≪≫ₗ c) n x := by
+  induction x using PiTensorProduct.induction_on with
+  | smul_tprod a x => simp [tensorCoordinate_tprod]
+  | add x y hx hy => simp [map_add, hx, hy]
+
+private theorem powerCoordinate_powerEquiv {L' : Type w} [AddCommGroup L'] [Module F L']
+    (e : L ≃ₗ[F] L') (c : L' ≃ₗ[F] F) (n : ℤ) (x : Power F L n) :
+    powerCoordinate c n (powerEquiv e n x) = powerCoordinate (e ≪≫ₗ c) n x := by
+  cases n with
+  | ofNat n => exact tensorCoordinate_congr e c n x
+  | negSucc n =>
+    simp only [powerEquiv, powerCoordinate, tensorCoordinate_congr]
+    rfl
+
+end CoherenceCoordinates
+
+set_option maxHeartbeats 4000000 in
+/-- The canonical exterior product agrees with its coordinate adapter. -/
+theorem tensorMap_eq_trivialization {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1)
+    {M N P : Type*} [AddCommGroup M] [Module F M] [AddCommGroup N] [Module F N]
+    [AddCommGroup P] [Module F P] (f : M ⊗[F] N →ₗ[F] P) (r s : ℤ) :
+    tensorMap hL f r s =
+      (trivialization hL P (r + s)).symm.toLinearMap.comp
+        (f.comp (TensorProduct.congr (trivialization hL M r)
+          (trivialization hL N s)).toLinearMap) := by
+  apply TensorProduct.ext
+  apply TensorProduct.ext'
+  intro a x
+  apply TensorProduct.ext'
+  intro b y
+  change tensorMap hL f r s ((a ⊗ₜ[F] x) ⊗ₜ[F] (b ⊗ₜ[F] y)) =
+    (trivialization hL P (r + s)).symm
+      (f (trivialization hL M r (a ⊗ₜ[F] x) ⊗ₜ[F]
+        trivialization hL N s (b ⊗ₜ[F] y)))
+  apply (trivialization hL P (r + s)).injective
+  simp only [TensorProduct.AlgebraTensorModule.curry_apply, LinearMap.restrictScalars_self,
+    TensorProduct.curry_apply, tensorMap_tmul, trivialization_tmul, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    TensorProduct.congr_tmul]
+  change powerCoordinate (lineCoordinate hL) (r + s) (mul hL r s (x ⊗ₜ[F] y)) •
+      f (a ⊗ₜ[F] b) = f ((coordinate hL r x • a) ⊗ₜ[F] (coordinate hL s y • b))
+  rw [powerCoordinate_mul]
+  simp [coordinate, powerCoordinate, TensorProduct.smul_tmul, TensorProduct.tmul_smul,
+    smul_smul, _root_.mul_comm]
+
+/-- Associativity of canonical multiplication in all integer degrees. -/
+theorem mul_assoc {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1)
+    (r s t : ℤ) (x : Power F L r) (y : Power F L s) (z : Power F L t) :
+    powerCongr (add_assoc r s t)
+        (mul hL (r + s) t (mul hL r s (x ⊗ₜ[F] y) ⊗ₜ[F] z)) =
+      mul hL r (s + t) (x ⊗ₜ[F] mul hL s t (y ⊗ₜ[F] z)) := by
+  apply (powerCoordinate (lineCoordinate hL) (r + (s + t))).injective
+  simp only [powerCoordinate_congr, powerCoordinate_mul]
+  exact _root_.mul_assoc _ _ _
+
+/-- The Tate line has even cohomological degree, so its symmetry has no sign. -/
+theorem mul_comm {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1)
+    (r s : ℤ) (x : Power F L r) (y : Power F L s) :
+    powerCongr (add_comm r s) (mul hL r s (x ⊗ₜ[F] y)) =
+      mul hL s r (y ⊗ₜ[F] x) := by
+  apply (powerCoordinate (lineCoordinate hL) (s + r)).injective
+  simp only [powerCoordinate_congr, powerCoordinate_mul]
+  exact _root_.mul_comm _ _
+
+/-- Right unit law. -/
+theorem mul_unit_right {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1)
+    (n : ℤ) (x : Power F L n) :
+    powerCongr (add_zero n) (mul hL n 0 (x ⊗ₜ[F] unit 1)) = x := by
+  cases n with
+  | ofNat k =>
+    rw [mul.eq_def]
+    dsimp only [LinearEquiv.trans_apply]
+    rw [powerCongr_trans_apply, powerCongr_ofNat]
+    simpa only [unit, TensorPower.gMul_def, ← TensorPower.algebraMap₀_one,
+      TensorPower.algebraMap₀] using (TensorPower.mul_one (R := F) (M := L) x)
+  | negSucc k =>
+    simp [mul, cancel, unit, powerCongr]
+    rfl
+
+/-- Canonical multiplication is natural under a specified line isomorphism. -/
+theorem mul_natural {F : Type u} [Field F] {L : Type v} {L' : Type w}
+    [AddCommGroup L] [Module F L] [AddCommGroup L'] [Module F L']
+    (hL : Module.finrank F L = 1) (e : L ≃ₗ[F] L')
+    (r s : ℤ) (x : Power F L r) (y : Power F L s) :
+    powerEquiv e (r + s) (mul hL r s (x ⊗ₜ[F] y)) =
+      mul (e.finrank_eq ▸ hL) r s
+        (powerEquiv e r x ⊗ₜ[F] powerEquiv e s y) := by
+  apply (powerCoordinate (lineCoordinate (e.finrank_eq ▸ hL)) (r + s)).injective
+  simp only [powerCoordinate_powerEquiv, powerCoordinate_mul]
+
+/-- Naturality of the exterior product under a specified line isomorphism. -/
+theorem tensorMap_natural {F : Type u} [Field F] {L : Type v} {L' : Type w}
+    [AddCommGroup L] [Module F L] [AddCommGroup L'] [Module F L']
+    (hL : Module.finrank F L = 1) (e : L ≃ₗ[F] L')
+    {M N P : Type*} [AddCommGroup M] [Module F M] [AddCommGroup N] [Module F N]
+    [AddCommGroup P] [Module F P] (f : M ⊗[F] N →ₗ[F] P) (r s : ℤ) :
+    (TensorProduct.map LinearMap.id (powerEquiv e (r + s)).toLinearMap).comp
+        (tensorMap hL f r s) =
+      (tensorMap (e.finrank_eq ▸ hL) f r s).comp
+        (TensorProduct.map
+          (TensorProduct.map LinearMap.id (powerEquiv e r).toLinearMap)
+          (TensorProduct.map LinearMap.id (powerEquiv e s).toLinearMap)) := by
+  ext a x b y
+  simp [mul_natural]
+
+@[simp] theorem shift_tmul {F : Type u} [Field F] {L : Type v}
+    [AddCommGroup L] [Module F L] (hL : Module.finrank F L = 1)
+    (M : Type w) [AddCommGroup M] [Module F M] (n : ℤ)
+    (a : M) (t : Power F L n) (x : L) :
+    shift hL M n ((a ⊗ₜ[F] t) ⊗ₜ[F] x) =
+      a ⊗ₜ[F] mul hL n 1 (t ⊗ₜ[F] oneEquiv.symm x) := rfl
+
+/-- The index-raising isomorphism is natural under a line isomorphism. -/
+theorem shift_natural {F : Type u} [Field F] {L : Type v} {L' : Type w}
+    [AddCommGroup L] [Module F L] [AddCommGroup L'] [Module F L']
+    (hL : Module.finrank F L = 1) (e : L ≃ₗ[F] L')
+    (M : Type*) [AddCommGroup M] [Module F M] (n : ℤ) :
+    (TensorProduct.map LinearMap.id (powerEquiv e (n + 1)).toLinearMap).comp
+        (shift hL M n).toLinearMap =
+      (shift (e.finrank_eq ▸ hL) M n).toLinearMap.comp
+        (TensorProduct.map (TensorProduct.map LinearMap.id (powerEquiv e n).toLinearMap)
+          e.toLinearMap) := by
+  ext a t x
+  simp
+  rw [mul_natural, powerEquiv_one_symm]
 
 /-- Tensor powers of a specified scalar-extension equivalence.  The recursion
 uses the canonical tensor-product base-change map and the actual given line

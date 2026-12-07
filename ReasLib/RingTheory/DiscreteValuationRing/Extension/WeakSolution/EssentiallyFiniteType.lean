@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DiscreteValuationRing.Extension.WeakSolution.PurelyInseparableStep
@@ -67,7 +61,12 @@ theorem exists_separable_of_essFiniteType
     (hsepKL : Algebra.IsSeparableOver K L) :
     ∃ (K1 : Type (max u v w x)) (_ : Field K1) (_ : Algebra A K1) (_ : Algebra K K1)
       (_ : IsScalarTower A K K1) (_ : FiniteDimensional K K1),
-      IsSeparableSolutionFor A B K L K1 := sorry
+      IsSeparableSolutionFor A B K L K1 := by
+  haveI : NagataRing B := hNagata.elim
+    (fun hA => by
+      letI := hA
+      exact NagataRing.of_essFiniteType (R := A) (S := B)) id
+  exact exists_separable_of_exists hsepKL (exists_of_essFiniteType (A := A) (B := B))
 -- Proof strategy: obtain `NagataRing B`: use `NagataRing.of_essFiniteType` in the left disjunct of
 -- `hNagata`, and the supplied instance in the right disjunct.  Apply `exists_of_essFiniteType` to
 -- get a finite solution and then `IsSolutionFor.exists_separable_of_exists hsepKL` to replace it by
@@ -80,7 +79,8 @@ theorem exists_separable_of_essFiniteType_of_target [NagataRing B]
     (hsepKL : Algebra.IsSeparableOver K L) :
     ∃ (K1 : Type (max u v w x)) (_ : Field K1) (_ : Algebra A K1) (_ : Algebra K K1)
       (_ : IsScalarTower A K K1) (_ : FiniteDimensional K K1),
-      IsSeparableSolutionFor A B K L K1 := sorry
+      IsSeparableSolutionFor A B K L K1 := by
+  exact exists_separable_of_essFiniteType (Or.inr inferInstance) hsepKL
 -- Proof strategy: apply `exists_separable_of_essFiniteType` with `Or.inr` and the ambient
 -- `NagataRing B` instance; no additional field or tower construction is required.
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
@@ -20,8 +14,11 @@ namespace RingHom
 
 /-- A commutative ring homomorphism is étale exactly when it is standard smooth of relative
 dimension zero. -/
+@[deprecated RingHom.etale_iff_isStandardSmoothOfRelativeDimension_zero
+  (since := "2026-11-19")]
 theorem etale_iff_standardSmooth_zero {R S : Type u} [CommRing R] [CommRing S]
     (f : R →+* S) :
-    f.Etale ↔ RingHom.IsStandardSmoothOfRelativeDimension 0 f := sorry
+    f.Etale ↔ RingHom.IsStandardSmoothOfRelativeDimension 0 f :=
+  RingHom.etale_iff_isStandardSmoothOfRelativeDimension_zero
 
 end RingHom

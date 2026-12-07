@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Perfect.Duality
@@ -40,10 +34,10 @@ the internal Hom out of that object. -/
 #check fun {K : ModuleDerived X} (hK : IsPerfect K) (M : ModuleDerived X) ↦
   hK.isRightDualizable.isIso_tensorComparison M
 
-/- Lemma 20.50.5 (4): the canonical map from morphisms out of the tensor unit into
-`M ⊗ MonoidalClosed.dual K` to morphisms `K ⟶ M` is bijective. -/
+/- Lemma 20.50.5 (4): global hypercohomology of `M ⊗ MonoidalClosed.dual K`
+in degree zero is naturally isomorphic to `Hom(K, M)` as an additive group, compatibly
+with the canonical tensor-unit comparison. -/
 @[stacks 08DQ "(4)"]
-#check fun {K : ModuleDerived X} (hK : IsPerfect K) (M : ModuleDerived X) ↦
-  hK.isRightDualizable.homComparison_bijective M
+#check @IsPerfect.globalHypercohomologyZero_duality
 
 end AlgebraicGeometry.RingedSpace.ModuleDerived

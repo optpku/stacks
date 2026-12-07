@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.ZMod
@@ -13,6 +7,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.Compactification.FixedInterior
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.ExtensionByZero
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.BaseChange.ZMod
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Pullback
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.AbelianPullback
 public import ReasLib.AlgebraicGeometry.Scheme.Etale.FrobeniusStalk
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Pullback.ZMod
 
@@ -298,6 +293,23 @@ def galoisPullbackPastingIso {ℓ n : ℕ} {X : SchemeOverField k}
       (FieldExtension.Galois.map_toSource k (AlgebraicClosure k) P.obj.right.hom σ)
       (ℓ ^ n)).app G
 
+section Frobenius
+
+-- Use the given sheafification witness directly in the coefficient comparison.
+local instance compactSupport_hasWeakSheafify_addCommGrp {S : Scheme.{u}}
+    [HasSheafify S.smallEtaleTopology AddCommGrpCat.{u}] :
+    HasWeakSheafify S.smallEtaleTopology AddCommGrpCat.{u} :=
+  HasSheafify.isRightAdjoint (J := S.smallEtaleTopology) (A := AddCommGrpCat.{u})
+
+-- Cohomology pullback takes a family of adjoints, rather than one adjoint at a time.
+local instance compactSupport_abelianPushforwardRightAdjoints :
+    ∀ {S T : Scheme.{u}} (f : T ⟶ S),
+      ((smallEtalePullback f).sheafPushforwardContinuous AddCommGrpCat.{u}
+        S.smallEtaleTopology T.smallEtaleTopology).IsRightAdjoint :=
+  fun {_ _} f ↦
+    AlgebraicGeometry.Scheme.Hom.instIsRightAdjoint_smallEtaleSheafPushforwardContinuous
+      (p := f)
+
 /-- Geometric Frobenius on compactly supported étale cohomology, as cohomology pullback along
 the Galois automorphism of `frob_k⁻¹` followed by the pasting identification of coefficients. -/
 def geometricFrobenius_cohomologyCompactSupport {ℓ n : ℕ} [Fintype k]
@@ -379,5 +391,7 @@ theorem geometricFrobenius_cohomologyCompactSupport_spec {ℓ n : ℕ} [Fintype 
               (forget₂ (ModuleCat.{u} (ZMod (ℓ ^ n))) AddCommGrpCat.{u})).map α.hom)
           i (globalEtale (geometricFibre P))
       (pull ≫ identify ≫ pasting).hom x := rfl
+
+end Frobenius
 
 end AlgebraicGeometry.Scheme.Etale

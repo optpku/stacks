@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Etale.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Etale.StandardEtale
 public import Mathlib.RingTheory.Etale.StandardEtale
 import StacksCheckRecall
 
@@ -36,11 +31,22 @@ point. -/
   (AlgebraicGeometry.Scheme.Hom.etale_iff_forall_etaleAt f :
     AlgebraicGeometry.Etale f ↔ ∀ x : X, f.EtaleAt x)
 
+section
+
+variable [IsAffine X] [IsAffine S]
+
+/- Definition 29.36.1 (3): an affine scheme morphism is standard etale when its induced
+coordinate-ring map on the whole source and target is standard etale. -/
+@[stacks 02GI] #check
+  (Scheme.Hom.IsStandardEtaleOver f
+    ⟨⊤, isAffineOpen_top S⟩ ⟨⊤, isAffineOpen_top X⟩ : Prop)
+
+end
+
 variable (R : Type u) (A : Type v) [CommRing R] [CommRing A] [Algebra R A]
 
-/- Definition 29.36.1 (3): a standard etale affine morphism is represented by a standard etale
-algebra. -/
-@[stacks 02GI] #check (Algebra.IsStandardEtale R A : Prop)
+/- The ring-level predicate used by the affine scheme definition. -/
+#check (Algebra.IsStandardEtale R A : Prop)
 
 /- A standard etale pair records the monic polynomial, localization polynomial, and derivative
 condition of a standard etale algebra. -/

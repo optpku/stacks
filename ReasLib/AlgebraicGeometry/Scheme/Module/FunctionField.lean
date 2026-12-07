@@ -1,24 +1,21 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.FunctionField
+public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.Topology.Sheaves.Stalks
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Definition
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.PullbackStalk
 
 /-!
 # Module stalks in the function field
 
 This file provides the linear section-to-stalk germ map and its affine quasicoherent localization
-property. It also bundles the canonical specialization map from a module stalk to the stalk at the
+property, together with a canonical comparison with global sections of the actual pullback to
+the spectrum of a local ring. It also bundles the canonical specialization map from a module stalk to the stalk at the
 generic point and records its functoriality and localization property.
 -/
 
@@ -312,6 +309,464 @@ theorem isLocalizedModule_sectionToStalk (ℱ : X.Modules) [ℱ.IsQuasicoherent]
     exact ℱ.presheaf.germ_res_apply (eqToHom htop) (hU.fromSpec p) (by simpa) m
   rw [← hgf]
   infer_instance
+
+/-- The inverse image of a neighbourhood of `x` in its local spectrum is the whole spectrum.
+No reducedness or integrality hypothesis is needed. -/
+theorem fromSpecStalk_preimage_eq_top (x : X) (U : X.Opens) (hx : x ∈ U) :
+    (X.fromSpecStalk x) ⁻¹ᵁ U = ⊤ := by
+  exact Scheme.preimage_eq_top_of_closedPoint_mem (X.fromSpecStalk x)
+    (by simpa using hx)
+
+/-- The actual pullback to the spectrum of the local ring, evaluated on the whole spectrum,
+with its canonical local-ring module structure. -/
+noncomputable abbrev stalkPullbackSections (ℱ : X.Modules) (x : X) :
+    ModuleCat (X.presheaf.stalk x) :=
+  (ModuleCat.restrictScalars (Scheme.ΓSpecIso (X.presheaf.stalk x)).inv.hom).obj
+    (((pullback (X.fromSpecStalk x)).obj ℱ).val.obj (op ⊤))
+
+/-- Pull a section on a neighbourhood of `x` back to the whole local spectrum, using the
+specified scheme-module adjunction unit. -/
+noncomputable def sectionToStalkPullback (ℱ : X.Modules) (x : X)
+    (U : X.Opens) (hx : x ∈ U) :
+    Γ(ℱ, U) ⟶ Γ((pullback (X.fromSpecStalk x)).obj ℱ, ⊤) :=
+  ((pullbackPushforwardAdjunction (X.fromSpecStalk x)).unit.app ℱ).app U ≫
+    ((pullback (X.fromSpecStalk x)).obj ℱ).presheaf.map
+      (eqToHom (fromSpecStalk_preimage_eq_top x U hx).symm).op
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Pullback to the local spectrum does not change when a representative is restricted to a
+smaller neighbourhood. -/
+theorem sectionToStalkPullback_restrict (ℱ : X.Modules) (x : X)
+    {U V : X.Opens} (i : U ⟶ V) (hx : x ∈ U) :
+    ℱ.presheaf.map i.op ≫ sectionToStalkPullback ℱ x U hx =
+      sectionToStalkPullback ℱ x V (i.le hx) := by
+  let η := (pullbackPushforwardAdjunction (X.fromSpecStalk x)).unit.app ℱ
+  let N := (pullback (X.fromSpecStalk x)).obj ℱ
+  have hn := η.val.naturality i.op
+  have hn' : ℱ.presheaf.map i.op ≫ η.app U =
+      η.app V ≫ N.presheaf.map ((Opens.map (X.fromSpecStalk x).base).map i).op := by
+    exact congrArg (fun f ↦ (forget₂ _ AddCommGrpCat).map f) hn
+  dsimp only [sectionToStalkPullback]
+  rw [← Category.assoc, hn']
+  change (η.app V ≫ N.presheaf.map _) ≫ N.presheaf.map _ = η.app V ≫ N.presheaf.map _
+  rw [Category.assoc, ← N.presheaf.map_comp]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The scalar map used by the neighbourhood comparison is the ordinary structure-sheaf
+germ followed by the canonical global-functions map of the local spectrum. -/
+theorem sectionToStalkPullback_scalar (x : X) (U : X.Opens) (hx : x ∈ U) :
+    (X.fromSpecStalk x).app U ≫
+        (Spec (X.presheaf.stalk x)).presheaf.map
+          (eqToHom (fromSpecStalk_preimage_eq_top x U hx).symm).op =
+      X.presheaf.germ U x hx ≫ (Scheme.ΓSpecIso (X.presheaf.stalk x)).inv := by
+  rw [Scheme.fromSpecStalk_app hx]
+  simp only [Category.assoc, ← Functor.map_comp]
+  rw [Subsingleton.elim
+    ((homOfLE le_top).op ≫
+      (eqToHom (fromSpecStalk_preimage_eq_top x U hx).symm).op)
+    (𝟙 (op (⊤ : (Spec (X.presheaf.stalk x)).Opens)))]
+  simp
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On neighbourhood representatives, the comparison is semilinear for the germ map. -/
+theorem sectionToStalkPullback_smul (ℱ : X.Modules) (x : X)
+    (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) (s : Γ(ℱ, U)) :
+    sectionToStalkPullback ℱ x U hx (r • s) =
+      (Scheme.ΓSpecIso (X.presheaf.stalk x)).inv (X.presheaf.germ U x hx r) •
+        sectionToStalkPullback ℱ x U hx s := by
+  let f := X.fromSpecStalk x
+  let N := (pullback f).obj ℱ
+  let η := (pullbackPushforwardAdjunction f).unit.app ℱ
+  have hη : η.app U (r • s) = f.app U r • (show Γ(N, f ⁻¹ᵁ U) from η.app U s) :=
+    (η.val.app (op U)).hom.map_smul r s
+  change N.presheaf.map _ (η.app U (r • s)) = _
+  rw [hη]
+  refine (N.map_smul (eqToHom (fromSpecStalk_preimage_eq_top x U hx).symm)
+    (f.app U r) (show Γ(N, f ⁻¹ᵁ U) from η.app U s)).trans ?_
+  exact congrArg (fun a ↦ a • sectionToStalkPullback ℱ x U hx s)
+    (ConcreteCategory.congr_hom (sectionToStalkPullback_scalar x U hx) r)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The ordinary additive stalk maps to global sections of the actual scheme pullback.
+The data is a colimit descent of the pullback adjunction unit, not a chosen inverse. -/
+noncomputable def stalkToPullbackSectionsAdd (ℱ : X.Modules) (x : X) :
+    ℱ.presheaf.stalk x ⟶ Γ((pullback (X.fromSpecStalk x)).obj ℱ, ⊤) :=
+  CategoryTheory.Limits.colimit.desc ((OpenNhds.inclusion x).op ⋙ ℱ.presheaf)
+    { pt := Γ((pullback (X.fromSpecStalk x)).obj ℱ, ⊤)
+      ι :=
+        { app := fun U ↦ sectionToStalkPullback ℱ x U.unop.1 U.unop.2
+          naturality := fun U V i ↦ by
+            change ℱ.presheaf.map ((OpenNhds.inclusion x).map i.unop).op ≫
+                sectionToStalkPullback ℱ x V.unop.1 V.unop.2 =
+              sectionToStalkPullback ℱ x U.unop.1 U.unop.2 ≫ 𝟙 _
+            rw [Category.comp_id]
+            exact sectionToStalkPullback_restrict ℱ x
+              ((OpenNhds.inclusion x).map i.unop) V.unop.2 } }
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The stalk comparison sends an ordinary germ to the pullback of its representative on the
+whole local spectrum. -/
+@[simp]
+theorem stalkToPullbackSectionsAdd_germ (ℱ : X.Modules) (x : X)
+    (U : X.Opens) (hx : x ∈ U) (s : Γ(ℱ, U)) :
+    stalkToPullbackSectionsAdd ℱ x (ℱ.presheaf.germ U x hx s) =
+      sectionToStalkPullback ℱ x U hx s := by
+  change (ℱ.presheaf.germ U x hx ≫ stalkToPullbackSectionsAdd ℱ x) s = _
+  rw [show ℱ.presheaf.germ U x hx ≫ stalkToPullbackSectionsAdd ℱ x =
+      sectionToStalkPullback ℱ x U hx from
+    CategoryTheory.Limits.colimit.ι_desc _ _]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The ordinary stalk comparison respects local-ring scalars. -/
+theorem stalkToPullbackSectionsAdd_smul (ℱ : X.Modules) (x : X)
+    (r : X.presheaf.stalk x) (m : RingedSpace.stalkModuleCat ℱ x) :
+    stalkToPullbackSectionsAdd ℱ x (r • m) =
+      (Scheme.ΓSpecIso (X.presheaf.stalk x)).inv r •
+        stalkToPullbackSectionsAdd ℱ x m := by
+  obtain ⟨U, hxU, a, ha⟩ := X.presheaf.exists_germ_eq r
+  obtain ⟨V, hxV, b, hb⟩ := ℱ.presheaf.exists_germ_eq m
+  let W : X.Opens := U ⊓ V
+  have hxW : x ∈ W := ⟨hxU, hxV⟩
+  let aW := X.presheaf.map (homOfLE (show W ≤ U from inf_le_left)).op a
+  let bW := ℱ.presheaf.map (homOfLE (show W ≤ V from inf_le_right)).op b
+  have haW : X.presheaf.germ W x hxW aW = r :=
+    (X.presheaf.germ_res_apply (homOfLE (show W ≤ U from inf_le_left)) x hxW a).trans ha
+  have hbW : ℱ.presheaf.germ W x hxW bW = m :=
+    (ℱ.presheaf.germ_res_apply (homOfLE (show W ≤ V from inf_le_right)) x hxW b).trans hb
+  have hsmul : ℱ.presheaf.germ W x hxW (aW • bW) = r • m :=
+    (PresheafOfModules.germ_smul ℱ.val x W hxW aW bW).trans
+      (congrArg₂ (· • ·) haW hbW)
+  rw [← hsmul, stalkToPullbackSectionsAdd_germ, sectionToStalkPullback_smul, haW,
+    ← stalkToPullbackSectionsAdd_germ, hbW]
+
+/-- The specified local-ring-linear map from the ordinary module stalk to global sections
+of its actual scheme pullback to `Spec(O_x)`. -/
+noncomputable def stalkToPullbackSections (ℱ : X.Modules) (x : X) :
+    RingedSpace.stalkModuleCat ℱ x ⟶ stalkPullbackSections ℱ x :=
+  let source := RingedSpace.stalkModuleCat ℱ x
+  let target := stalkPullbackSections ℱ x
+  @ModuleCat.ofHom (X.presheaf.stalk x) _ (source : Type _) (target : Type _)
+    (ModuleCat.isAddCommGroup source) (ModuleCat.isModule source)
+    (ModuleCat.isAddCommGroup target) (ModuleCat.isModule target)
+    { toFun := stalkToPullbackSectionsAdd ℱ x
+      map_add' := (stalkToPullbackSectionsAdd ℱ x).hom.map_add
+      map_smul' := stalkToPullbackSectionsAdd_smul ℱ x }
+
+/-- Representative formula for the linear comparison. -/
+@[simp]
+theorem stalkToPullbackSections_germ (ℱ : X.Modules) (x : X)
+    (U : X.Opens) (hx : x ∈ U) (s : Γ(ℱ, U)) :
+    stalkToPullbackSections ℱ x (sectionToStalk ℱ U x hx s) =
+      sectionToStalkPullback ℱ x U hx s :=
+  stalkToPullbackSectionsAdd_germ ℱ x U hx s
+
+/-- Local-ring linearity of the comparison, in the bundled target module. -/
+theorem stalkToPullbackSections_smul (ℱ : X.Modules) (x : X)
+    (r : X.presheaf.stalk x) (m : RingedSpace.stalkModuleCat ℱ x) :
+    stalkToPullbackSections ℱ x (r • m) =
+      r • stalkToPullbackSections ℱ x m :=
+  (stalkToPullbackSections ℱ x).hom.map_smul r m
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem stalkPullbackClosedGerm_bijective {R : CommRingCat.{u}} [IsLocalRing R] (N : (Spec R).Modules) :
+    Function.Bijective (N.presheaf.germ ⊤ (IsLocalRing.closedPoint R) trivial) := by
+  constructor
+  · intro s t h
+    obtain ⟨W, hW, i, j, hij⟩ := N.presheaf.germ_eq (U := ⊤) (V := ⊤) (IsLocalRing.closedPoint R) trivial trivial s t h
+    have hw : W = ⊤ := IsLocalRing.closed_point_mem_iff.mp hW
+    subst W
+    have hi : i = 𝟙 _ := Subsingleton.elim _ _
+    have hj : j = 𝟙 _ := Subsingleton.elim _ _
+    rw [hi, hj] at hij
+    simpa using hij
+  · intro m
+    obtain ⟨W, hW, s, hs⟩ := N.presheaf.exists_germ_eq m
+    have hw : W = ⊤ := IsLocalRing.closed_point_mem_iff.mp hW
+    subst W
+    exact ⟨s, hs⟩
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem stalkPullbackUnit_bijective_of_isIso {Y Z : RingedSpace.{u}} (f : Y ⟶ Z) (F : Z.Modules) (y : Y)
+    [IsIso (f.hom.stalkMap y)] :
+    Function.Bijective (RingedSpace.Hom.pullbackStalkUnitHom f F y) := by
+  let k := (f.hom.stalkMap y).hom
+  let M := RingedSpace.stalkModuleCat F (f.hom.base y)
+  let e := (asIso (f.hom.stalkMap y)).commRingCatIsoToRingEquiv
+  letI : (ModuleCat.restrictScalars k).IsEquivalence :=
+    ModuleCat.restrictScalars_isEquivalence_of_ringEquiv e
+  letI := (ModuleCat.extendRestrictScalarsAdj k).isEquivalence_left_of_isEquivalence_right
+  have hu := ConcreteCategory.bijective_of_isIso
+    ((ModuleCat.extendRestrictScalarsAdj k).unit.app M)
+  have hc := ConcreteCategory.bijective_of_isIso
+    (RingedSpace.Hom.pullbackStalkComparison f F y)
+  have heq : (fun m ↦ RingedSpace.Hom.pullbackStalkComparison f F y
+      ((ModuleCat.extendRestrictScalarsAdj k).unit.app M m)) =
+      (fun m ↦ RingedSpace.Hom.pullbackStalkUnitHom f F y m) := by
+    funext m
+    change ((ModuleCat.extendRestrictScalarsAdj k).homEquiv _ _
+      (RingedSpace.Hom.pullbackStalkComparison f F y)) m = _
+    change (ModuleCat.ExtendRestrictScalarsAdj.homEquiv k
+      ((ModuleCat.ExtendRestrictScalarsAdj.homEquiv k).symm
+        (RingedSpace.Hom.pullbackStalkUnitHomRestricted f F y))) m = _
+    rw [Equiv.apply_symm_apply]
+    rfl
+  change Function.Bijective (fun m ↦ RingedSpace.Hom.pullbackStalkUnitHom f F y m)
+  rw [← heq]
+  exact hc.comp hu
+
+set_option backward.isDefEq.respectTransparency false in
+/-- After taking the germ at the closed point, the section comparison is the stalk map of
+the actual pullback adjunction unit. -/
+theorem stalkToPullbackSectionsAdd_stalkUnit {X : Scheme.{u}} (F : X.Modules) (x : X) :
+    let p := X.fromSpecStalk x
+    let c : Spec (X.presheaf.stalk x) := IsLocalRing.closedPoint (X.presheaf.stalk x)
+    let e := F.presheaf.stalkCongr
+      (show Inseparable (p c) x from by simp [p, c])
+    let N := (Scheme.Modules.pullback p).obj F
+    e.hom ≫ Scheme.Modules.stalkToPullbackSectionsAdd F x ≫
+        N.presheaf.germ ⊤ c trivial =
+      RingedSpace.Hom.pullbackStalkUnitHom p.toLRSHom.toShHom F c := by
+  dsimp only
+  let p := X.fromSpecStalk x
+  let c : Spec (X.presheaf.stalk x) := IsLocalRing.closedPoint (X.presheaf.stalk x)
+  let N := (Scheme.Modules.pullback p).obj F
+  let η := (Scheme.Modules.pullbackPushforwardAdjunction p).unit.app F
+  let e := F.presheaf.stalkCongr
+    (show Inseparable (p c) x from by simp [p, c])
+  apply F.presheaf.stalk_hom_ext
+  intro U hU
+  have hxU : x ∈ U := by simpa [p, c] using hU
+  ext s
+  have he : e.hom (F.presheaf.germ U (p c) hU s) = F.presheaf.germ U x hxU s := by
+    exact ConcreteCategory.congr_hom
+      (F.presheaf.germ_stalkSpecializes hU (show x ⤳ p c from by simpa [p, c] using specializes_refl x)) s
+  change N.presheaf.germ ⊤ c trivial
+      (Scheme.Modules.stalkToPullbackSectionsAdd F x
+        (e.hom (F.presheaf.germ U (p c) hU s))) = _
+  rw [he, Scheme.Modules.stalkToPullbackSectionsAdd_germ]
+  change N.presheaf.germ ⊤ c trivial
+      (N.presheaf.map (eqToHom (Scheme.Modules.fromSpecStalk_preimage_eq_top x U hxU).symm).op
+        (η.app U s)) = _
+  rw [N.presheaf.germ_res_apply]
+  change _ = TopCat.Presheaf.stalkPushforward AddCommGrpCat p.base N.presheaf c
+    ((TopCat.Presheaf.stalkFunctor AddCommGrpCat (p c)).map η.mapPresheaf
+      (F.presheaf.germ U (p c) hU s))
+  have hn := TopCat.Presheaf.stalkFunctor_map_germ_apply
+    (F := F.presheaf) (G := ((Scheme.Modules.pushforward p).obj N).presheaf)
+    U (p c) hU η.mapPresheaf s
+  exact ((congrArg (fun z ↦
+      TopCat.Presheaf.stalkPushforward AddCommGrpCat p.base N.presheaf c z) hn).trans
+    (ConcreteCategory.congr_hom
+      (TopCat.Presheaf.stalkPushforward_germ AddCommGrpCat p.base N.presheaf U c hU)
+        (η.app U s))).symm
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem stalkPullbackClosedPoint_stalkMap_isIso {X : Scheme.{u}} (x : X) :
+    IsIso ((X.fromSpecStalk x).stalkMap (IsLocalRing.closedPoint (X.presheaf.stalk x))) := by
+  let p := X.fromSpecStalk x
+  let c : Spec (X.presheaf.stalk x) := IsLocalRing.closedPoint (X.presheaf.stalk x)
+  have h := Scheme.stalkClosedPointTo_fromSpecStalk (X := X) x
+  change p.stalkMap c ≫ (stalkClosedPointIso (X.presheaf.stalk x)).hom = _ at h
+  haveI : IsIso (p.stalkMap c ≫ (stalkClosedPointIso (X.presheaf.stalk x)).hom) := by
+    rw [h]
+    infer_instance
+  exact IsIso.of_isIso_comp_right (p.stalkMap c)
+    (stalkClosedPointIso (X.presheaf.stalk x)).hom
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The specified ordinary-stalk comparison is bijective, for arbitrary module sheaves. -/
+theorem stalkToPullbackSections_bijective {X : Scheme.{u}} (F : X.Modules) (x : X) :
+    Function.Bijective (Scheme.Modules.stalkToPullbackSections F x) := by
+  let p := X.fromSpecStalk x
+  let c : Spec (X.presheaf.stalk x) := IsLocalRing.closedPoint (X.presheaf.stalk x)
+  let N := (Scheme.Modules.pullback p).obj F
+  let e := F.presheaf.stalkCongr
+    (show Inseparable (p c) x from by simp [p, c])
+  letI : IsIso (p.toLRSHom.toShHom.hom.stalkMap c) := stalkPullbackClosedPoint_stalkMap_isIso x
+  have hu := stalkPullbackUnit_bijective_of_isIso p.toLRSHom.toShHom F c
+  have hc := stalkToPullbackSectionsAdd_stalkUnit F x
+  change e.hom ≫ Scheme.Modules.stalkToPullbackSectionsAdd F x ≫
+    N.presheaf.germ ⊤ c trivial = _ at hc
+  rw [← hc] at hu
+  have he := ConcreteCategory.bijective_of_isIso e.inv
+  have hfg : Function.Bijective (fun m ↦ N.presheaf.germ ⊤ c trivial
+      (Scheme.Modules.stalkToPullbackSectionsAdd F x m)) := by
+    have hcomp := hu.comp he
+    change Function.Bijective (fun m ↦ N.presheaf.germ ⊤ c trivial
+      (Scheme.Modules.stalkToPullbackSectionsAdd F x (e.hom (e.inv m)))) at hcomp
+    have hh : (fun m ↦ N.presheaf.germ ⊤ c trivial
+        (Scheme.Modules.stalkToPullbackSectionsAdd F x (e.hom (e.inv m)))) =
+        (fun m ↦ N.presheaf.germ ⊤ c trivial
+          (Scheme.Modules.stalkToPullbackSectionsAdd F x m)) := by
+      funext m
+      exact congrArg (fun n ↦ N.presheaf.germ ⊤ c trivial
+        (Scheme.Modules.stalkToPullbackSectionsAdd F x n)) (e.inv_hom_id_apply m)
+    exact hh ▸ hcomp
+  have hg := stalkPullbackClosedGerm_bijective N
+  change Function.Bijective (Scheme.Modules.stalkToPullbackSectionsAdd F x)
+  exact ⟨Function.Injective.of_comp hfg.1, fun s ↦ by
+    obtain ⟨m, hm⟩ := hfg.2 (N.presheaf.germ ⊤ c trivial s)
+    exact ⟨m, hg.1 hm⟩⟩
+
+/-- The specified stalk-to-pullback-sections map is invertible. -/
+theorem stalkToPullbackSections_isIso {X : Scheme.{u}} (F : X.Modules) (x : X) :
+    IsIso (stalkToPullbackSections F x) :=
+  (ConcreteCategory.isIso_iff_bijective (stalkToPullbackSections F x)).mpr
+    (stalkToPullbackSections_bijective F x)
+
+/-- The comparison isomorphism for the actual pullback over the local spectrum.
+Its forward map is the colimit descent of the specified adjunction unit. -/
+noncomputable def stalkPullbackSectionsIso {X : Scheme.{u}} (F : X.Modules) (x : X) :
+    RingedSpace.stalkModuleCat F x ≅ stalkPullbackSections F x := by
+  letI := stalkToPullbackSections_isIso F x
+  exact asIso (stalkToPullbackSections F x)
+
+/-- The unique inverse of the specified ordinary-stalk comparison. -/
+noncomputable def pullbackSectionsToStalk {X : Scheme.{u}} (F : X.Modules) (x : X) :
+    stalkPullbackSections F x ⟶ RingedSpace.stalkModuleCat F x :=
+  (stalkPullbackSectionsIso F x).inv
+
+/-- The inverse comparison recovers the ordinary germ of a neighbourhood representative. -/
+@[simp]
+theorem pullbackSectionsToStalk_section {X : Scheme.{u}} (F : X.Modules) (x : X)
+    (U : X.Opens) (hx : x ∈ U) (s : Γ(F, U)) :
+    pullbackSectionsToStalk F x (sectionToStalkPullback F x U hx s) = sectionToStalk F U x hx s := by
+  rw [← stalkToPullbackSections_germ]
+  exact (stalkPullbackSectionsIso F x).hom_inv_id_apply _
+
+/-- The isomorphism retains the specified forward comparison. -/
+@[simp]
+theorem stalkPullbackSectionsIso_hom (F : X.Modules) (x : X) :
+    (stalkPullbackSectionsIso F x).hom = stalkToPullbackSections F x := rfl
+
+@[simp]
+theorem pullbackSectionsToStalk_stalkToPullbackSections (F : X.Modules) (x : X)
+    (m : RingedSpace.stalkModuleCat F x) :
+    pullbackSectionsToStalk F x (stalkToPullbackSections F x m) = m :=
+  (stalkPullbackSectionsIso F x).hom_inv_id_apply m
+
+@[simp]
+theorem stalkToPullbackSections_pullbackSectionsToStalk (F : X.Modules) (x : X)
+    (s : stalkPullbackSections F x) :
+    stalkToPullbackSections F x (pullbackSectionsToStalk F x s) = s :=
+  (stalkPullbackSectionsIso F x).inv_hom_id_apply s
+
+/-- The inverse comparison is linear over the local ring. -/
+@[simp]
+theorem pullbackSectionsToStalk_smul (F : X.Modules) (x : X)
+    (r : X.presheaf.stalk x) (s : stalkPullbackSections F x) :
+    pullbackSectionsToStalk F x (r • s) = r • pullbackSectionsToStalk F x s :=
+  (pullbackSectionsToStalk F x).hom.map_smul r s
+
+/-- Restricting a neighbourhood representative before applying the inverse gives its usual germ. -/
+theorem pullbackSectionsToStalk_section_restrict (F : X.Modules) (x : X)
+    {U V : X.Opens} (i : U ⟶ V) (hx : x ∈ U) (m : Γ(F, V)) :
+    pullbackSectionsToStalk F x
+        (sectionToStalkPullback F x U hx (F.presheaf.map i.op m)) =
+      sectionToStalk F V x (i.le hx) m := by
+  rw [pullbackSectionsToStalk_section]
+  exact F.presheaf.germ_res_apply i x hx m
+
+/-- The neighbourhood comparison, linear over the neighbourhood structure ring via its germ. -/
+noncomputable def sectionToStalkPullbackLinear {X : Scheme.{u}} (F : X.Modules) (x : X)
+    (U : X.Opens) (hx : x ∈ U) :
+    Γ(F, U) →ₗ[Γ(X, U)]
+      (ModuleCat.restrictScalars (X.presheaf.germ U x hx).hom).obj
+        (stalkPullbackSections F x) :=
+  ((ModuleCat.restrictScalars (X.presheaf.germ U x hx).hom).map
+    (stalkToPullbackSections F x)).hom ∘ₗ sectionToStalk F U x hx
+
+/-- The linear neighbourhood comparison agrees with the actual adjunction-unit map. -/
+@[simp]
+theorem sectionToStalkPullbackLinear_apply {X : Scheme.{u}} (F : X.Modules) (x : X)
+    (U : X.Opens) (hx : x ∈ U) (s : Γ(F, U)) :
+    sectionToStalkPullbackLinear F x U hx s = sectionToStalkPullback F x U hx s :=
+  stalkToPullbackSections_germ F x U hx s
+
+set_option backward.isDefEq.respectTransparency false in
+/-- For an affine fraction representative, multiplying its image by the germ of its
+denominator recovers the pullback of the numerator. This permits zero divisors in the local ring. -/
+theorem stalkToPullbackSections_fraction {X : Scheme.{u}} (F : X.Modules) [F.IsQuasicoherent]
+    {U : X.Opens} (hU : IsAffineOpen U) (p : PrimeSpectrum Γ(X, U))
+    (hp : hU.fromSpec p ∈ U) :
+    letI : Module Γ(X, U) (RingedSpace.stalkModuleCat F (hU.fromSpec p)) :=
+      Module.compHom _ (X.presheaf.germ U (hU.fromSpec p) hp).hom
+    letI := isLocalizedModule_sectionToStalk F hU p hp
+    ∀ (m : Γ(F, U)) (s : p.asIdeal.primeCompl),
+      (X.presheaf.germ U (hU.fromSpec p) hp s : X.presheaf.stalk (hU.fromSpec p)) •
+          stalkToPullbackSections F (hU.fromSpec p)
+            (IsLocalizedModule.mk' (sectionToStalk F U (hU.fromSpec p) hp) m s) =
+        (show stalkPullbackSections F (hU.fromSpec p) from
+          sectionToStalkPullback F (hU.fromSpec p) U hp m) := by
+  letI : Module Γ(X, U) (RingedSpace.stalkModuleCat F (hU.fromSpec p)) :=
+    Module.compHom _ (X.presheaf.germ U (hU.fromSpec p) hp).hom
+  letI := isLocalizedModule_sectionToStalk F hU p hp
+  intro m s
+  have hfrac : (X.presheaf.germ U (hU.fromSpec p) hp s) •
+      (show RingedSpace.stalkModuleCat F (hU.fromSpec p) from
+        IsLocalizedModule.mk' (sectionToStalk F U (hU.fromSpec p) hp) m s) =
+      sectionToStalk F U (hU.fromSpec p) hp m :=
+    IsLocalizedModule.mk'_cancel' (sectionToStalk F U (hU.fromSpec p) hp) m s
+  rw [← stalkToPullbackSections_smul, hfrac, stalkToPullbackSections_germ]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On an affine neighbourhood, the actual pullback sections are the localization of the
+original sections at the prime corresponding to the point. -/
+theorem isLocalizedModule_sectionToStalkPullback {X : Scheme.{u}} (F : X.Modules) [F.IsQuasicoherent]
+    {U : X.Opens} (hU : IsAffineOpen U) (p : PrimeSpectrum Γ(X, U))
+    (hp : hU.fromSpec p ∈ U) :
+    IsLocalizedModule p.asIdeal.primeCompl
+      (sectionToStalkPullbackLinear F (hU.fromSpec p) U hp) := by
+  letI := isLocalizedModule_sectionToStalk F hU p hp
+  let e := ((ModuleCat.restrictScalars (X.presheaf.germ U (hU.fromSpec p) hp).hom).mapIso
+    (stalkPullbackSectionsIso F (hU.fromSpec p))).toLinearEquiv
+  exact IsLocalizedModule.of_linearEquiv p.asIdeal.primeCompl
+    (sectionToStalk F U (hU.fromSpec p) hp) e
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The specified comparison carries the ordinary localized fraction to the same fraction
+in the actual pullback-section localization. -/
+theorem stalkToPullbackSections_mk' {X : Scheme.{u}} (F : X.Modules) [F.IsQuasicoherent]
+    {U : X.Opens} (hU : IsAffineOpen U) (p : PrimeSpectrum Γ(X, U))
+    (hp : hU.fromSpec p ∈ U) :
+    letI := isLocalizedModule_sectionToStalk F hU p hp
+    letI := isLocalizedModule_sectionToStalkPullback F hU p hp
+    ∀ (m : Γ(F, U)) (s : p.asIdeal.primeCompl),
+      ((ModuleCat.restrictScalars (X.presheaf.germ U (hU.fromSpec p) hp).hom).map
+          (stalkToPullbackSections F (hU.fromSpec p)))
+        (IsLocalizedModule.mk' (sectionToStalk F U (hU.fromSpec p) hp) m s) =
+      IsLocalizedModule.mk' (sectionToStalkPullbackLinear F (hU.fromSpec p) U hp) m s := by
+  letI := isLocalizedModule_sectionToStalk F hU p hp
+  letI := isLocalizedModule_sectionToStalkPullback F hU p hp
+  intro m s
+  let φ := ((ModuleCat.restrictScalars (X.presheaf.germ U (hU.fromSpec p) hp).hom).map
+    (stalkToPullbackSections F (hU.fromSpec p))).hom
+  apply Eq.symm
+  apply (IsLocalizedModule.mk'_eq_iff
+    (f := sectionToStalkPullbackLinear F (hU.fromSpec p) U hp)).2
+  have h := congrArg φ
+    (IsLocalizedModule.mk'_cancel' (sectionToStalk F U (hU.fromSpec p) hp) m s)
+  exact h.symm.trans (φ.map_smul (s : Γ(X, U)) _)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse comparison carries a pullback-section fraction back to its ordinary stalk fraction. -/
+theorem pullbackSectionsToStalk_mk' {X : Scheme.{u}} (F : X.Modules) [F.IsQuasicoherent]
+    {U : X.Opens} (hU : IsAffineOpen U) (p : PrimeSpectrum Γ(X, U))
+    (hp : hU.fromSpec p ∈ U) :
+    letI := isLocalizedModule_sectionToStalk F hU p hp
+    letI := isLocalizedModule_sectionToStalkPullback F hU p hp
+    ∀ (m : Γ(F, U)) (s : p.asIdeal.primeCompl),
+      ((ModuleCat.restrictScalars (X.presheaf.germ U (hU.fromSpec p) hp).hom).map
+          (pullbackSectionsToStalk F (hU.fromSpec p)))
+        (IsLocalizedModule.mk' (sectionToStalkPullbackLinear F (hU.fromSpec p) U hp) m s) =
+      IsLocalizedModule.mk' (sectionToStalk F U (hU.fromSpec p) hp) m s := by
+  letI := isLocalizedModule_sectionToStalk F hU p hp
+  letI := isLocalizedModule_sectionToStalkPullback F hU p hp
+  intro m s
+  have h := congrArg (pullbackSectionsToStalk F (hU.fromSpec p))
+    (stalkToPullbackSections_mk' F hU p hp m s)
+  exact h.symm.trans (pullbackSectionsToStalk_stalkToPullbackSections F (hU.fromSpec p) _)
 
 variable [IsIntegral X]
 

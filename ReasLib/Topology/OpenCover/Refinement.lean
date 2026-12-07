@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sets.OpenCover
@@ -154,12 +148,6 @@ def ofIndexMap (indexMap : 𝒱.index → 𝒰.index)
   Opposite.op (ObjectProperty.homMk
     { f := indexMap, φ := fun j ↦ homOfLE (h j) })
 
-/-- The identity refinement as an explicit operation on canonical open covers. -/
-def id (𝒰 : OpenCover.{v} X) : Refinement 𝒰 𝒰 := 𝟙 𝒰
-
-/-- Composition of canonical open-cover refinements as an explicit operation. -/
-def comp (r : Refinement 𝒰 𝒱) (s : Refinement 𝒱 𝒲) : Refinement 𝒰 𝒲 := r ≫ s
-
 end Refinement
 
 namespace inter
@@ -178,28 +166,12 @@ end inter
 
 namespace Refinement
 
-variable {𝒰 𝒱 𝒲 𝒵 : OpenCover.{v} X}
-
-/-- Identity refinement is a left identity for composition. -/
-theorem id_comp (r : Refinement 𝒰 𝒱) : comp (id 𝒰) r = r := sorry
-
-/-- Identity refinement is a right identity for composition. -/
-theorem comp_id (r : Refinement 𝒰 𝒱) : comp r (id 𝒱) = r := sorry
-
-/-- Composition of selected open-cover refinements is associative. -/
-theorem assoc (r : Refinement 𝒰 𝒱) (s : Refinement 𝒱 𝒲) (t : Refinement 𝒲 𝒵) :
-    comp (comp r s) t = comp r (comp s t) := sorry
-
-end Refinement
-
-namespace Refinement
-
 variable {𝒰 𝒱 𝒲 : OpenCover.{v} X}
 
 /-- The selected index of an identity refinement is unchanged. -/
 @[simp]
 theorem id_indexMap (𝒰 : OpenCover.{v} X) (i : 𝒰.index) :
-    Refinement.indexMap (Refinement.id 𝒰) i = i := sorry
+    Refinement.indexMap (𝟙 𝒰) i = i := sorry
 
 /-- Selected indices compose in the same order as refinements. -/
 @[simp]
@@ -217,12 +189,12 @@ def comap (r : Refinement 𝒰 𝒱) (f : C(Y, X)) :
 
 /-- Pullback sends the identity refinement to the identity refinement. -/
 theorem comap_id (𝒰 : OpenCover.{v} X) (f : C(Y, X)) :
-    Refinement.comap (Refinement.id 𝒰) f = Refinement.id (𝒰.comap f) := sorry
+    Refinement.comap (𝟙 𝒰) f = 𝟙 (𝒰.comap f) := sorry
 
 /-- Pullback preserves composition of selected refinements. -/
 theorem comap_comp (r : Refinement 𝒰 𝒱) (s : Refinement 𝒱 𝒲) (f : C(Y, X)) :
-    Refinement.comap (Refinement.comp r s) f =
-      Refinement.comp (Refinement.comap r f) (Refinement.comap s f) := sorry
+    Refinement.comap (r ≫ s) f =
+      Refinement.comap r f ≫ Refinement.comap s f := sorry
 
 /-- A selected refinement induces the corresponding reverse morphism of formal coproducts of
 opens. -/
@@ -232,13 +204,13 @@ def toFormalCoproductHom (r : Refinement 𝒰 𝒱) :
 /-- The formal-coproduct morphism of the identity refinement is the identity. -/
 @[simp]
 theorem toFormalCoproductHom_id (𝒰 : OpenCover.{v} X) :
-    toFormalCoproductHom (Refinement.id 𝒰) = 𝟙 𝒰.toFormalCoproduct := sorry
+    toFormalCoproductHom (𝟙 𝒰) = 𝟙 𝒰.toFormalCoproduct := sorry
 
 /-- The formal-coproduct morphism of a composite refinement is the reversed composite of the
 corresponding formal-coproduct morphisms. -/
 @[simp]
 theorem toFormalCoproductHom_comp (r : Refinement 𝒰 𝒱) (s : Refinement 𝒱 𝒲) :
-    toFormalCoproductHom (Refinement.comp r s) =
+    toFormalCoproductHom (r ≫ s) =
       toFormalCoproductHom s ≫ toFormalCoproductHom r := sorry
 
 end Refinement

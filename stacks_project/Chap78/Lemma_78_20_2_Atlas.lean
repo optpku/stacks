@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoid.Quotient.StructureMap
@@ -25,10 +19,7 @@ universe u
 
 namespace AlgebraicGeometry.GroupoidAlgebraicSpace
 
-/-- The canonical fppf atlas with the definitionally compatible legacy quotient-stack type. -/
-def atlas {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GroupoidAlgebraicSpace B) :
-    CartesianBasedFunctor (stackInSets G.U.left).p (quotientStack G).p :=
-  fppfAtlas G
+#check @atlas
 
 #check
   (AlgebraicGeometry.GroupoidAlgebraicSpace.fppfAtlas :

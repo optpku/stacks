@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Syntomic.Basic
 public import ReasLib.CategoryTheory.Sites.Topos.ContinuousRightAdjoint.Computations
+public import ReasLib.CategoryTheory.Functor.Over.LeftKanExtension
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
 # Big syntomic sheaf functors
@@ -50,7 +46,7 @@ theorem inverseImage_obj_obj
     (f : T ⟶ S) (𝒢 : Sheaf (Scheme.syntomicOverTopology S) (Type (u + 1)))
     (U : Over T) :
     (((inverseImage f).obj 𝒢).obj.obj (op U)) =
-      𝒢.obj.obj (op ((map f).obj U)) := sorry
+      𝒢.obj.obj (op ((map f).obj U)) := by rfl
 
 /-- The inverse-image computation as a canonical objectwise isomorphism. -/
 noncomputable def inverseImage_objObjIso
@@ -66,7 +62,8 @@ noncomputable def inverseImage_objObjIso
 theorem inverseImage_objObjIso_hom_isIso
     (f : T ⟶ S) (𝒢 : Sheaf (Scheme.syntomicOverTopology S) (Type (u + 1)))
     (U : Over T) :
-    IsIso ((inverseImage_objObjIso f 𝒢 U).hom) := sorry
+    IsIso ((inverseImage_objObjIso f 𝒢 U).hom) := by
+  infer_instance
 
 /-- The inverse-image objectwise comparison is natural in the big syntomic slice object. -/
 theorem inverseImage_objObjIso_naturality
@@ -75,7 +72,10 @@ theorem inverseImage_objObjIso_naturality
     (inverseImage_objObjIso f 𝒢 V).hom ≫
         𝒢.obj.map ((map f).map φ).op =
       ((inverseImage f).obj 𝒢).obj.map φ.op ≫
-        (inverseImage_objObjIso f 𝒢 U).hom := sorry
+        (inverseImage_objObjIso f 𝒢 U).hom := by
+  exact (((map f).sheafPushforwardContinuousCompSheafToPresheafIso
+    (Type (u + 1)) (Scheme.syntomicOverTopology T)
+    (Scheme.syntomicOverTopology S)).app 𝒢).hom.naturality φ.op |>.symm
 
 /-- The direct-image functor on sheaves induced by big syntomic postcomposition. -/
 abbrev directImage (f : T ⟶ S) :
@@ -101,12 +101,14 @@ noncomputable def morphismOfTopoi (f : T ⟶ S) :
 /-- The inverse-image projection of the bundled big syntomic morphism. -/
 @[simp]
 theorem morphismOfTopoi_inverseImage (f : T ⟶ S) :
-    (morphismOfTopoi f)⁻¹ = inverseImage f := sorry
+    (morphismOfTopoi f)⁻¹ = inverseImage f := by
+  rfl
 
 /-- The direct-image projection of the bundled big syntomic morphism. -/
 @[simp]
 theorem morphismOfTopoi_pushforward (f : T ⟶ S) :
-    (morphismOfTopoi f).pushforward = directImage f := sorry
+    (morphismOfTopoi f).pushforward = directImage f := by
+  rfl
 
 /-- The continuous right-adjoint direct-image presentation on big syntomic sheaves. -/
 abbrev continuousDirectImage (f : T ⟶ S) :
@@ -122,7 +124,7 @@ theorem continuousDirectImage_obj_obj
     (f : T ⟶ S) (ℱ : Sheaf (Scheme.syntomicOverTopology T) (Type (u + 1)))
     (U : Over S) :
     (((continuousDirectImage f).obj ℱ).obj.obj (op U)) =
-      ℱ.obj.obj (op ((AlgebraicGeometry.Scheme.Syntomic.Big.pullback f).obj U)) := sorry
+      ℱ.obj.obj (op ((AlgebraicGeometry.Scheme.Syntomic.Big.pullback f).obj U)) := by rfl
 
 /-- The continuous direct-image computation as a canonical objectwise isomorphism. -/
 noncomputable def continuousDirectImage_objObjIso
@@ -153,7 +155,8 @@ noncomputable def directImage_objObjIso
 theorem directImage_objObjIso_hom_isIso
     (f : T ⟶ S) (ℱ : Sheaf (Scheme.syntomicOverTopology T) (Type (u + 1)))
     (U : Over S) :
-    IsIso ((directImage_objObjIso f ℱ U).hom) := sorry
+    IsIso ((directImage_objObjIso f ℱ U).hom) := by
+  infer_instance
 
 /-- The direct-image objectwise comparison is natural in the big syntomic slice object. -/
 theorem directImage_objObjIso_naturality
@@ -163,7 +166,17 @@ theorem directImage_objObjIso_naturality
         ℱ.obj.map
           ((AlgebraicGeometry.Scheme.Syntomic.Big.pullback f).map φ).op =
       ((directImage f).obj ℱ).obj.map φ.op ≫
-        (directImage_objObjIso f ℱ U).hom := sorry
+        (directImage_objObjIso f ℱ U).hom := by
+  let e :=
+    ((Functor.isoWhiskerRight
+      (Functor.ContinuousRightAdjoint.pushforwardContinuousIso
+        (map f) (AlgebraicGeometry.Scheme.Syntomic.Big.pullback f)
+        (Type (u + 1)) (mapPullbackAdjunction f)).symm
+      (sheafToPresheaf (Scheme.syntomicOverTopology S) (Type (u + 1)))).app ℱ) ≪≫
+      (((AlgebraicGeometry.Scheme.Syntomic.Big.pullback f).sheafPushforwardContinuousCompSheafToPresheafIso
+        (Type (u + 1)) (Scheme.syntomicOverTopology S)
+        (Scheme.syntomicOverTopology T)).app ℱ)
+  exact (e.hom.naturality φ.op).symm
 
 /-- The continuous right-adjoint direct-image presentation is canonically isomorphic to the
 cocontinuous presentation. -/
@@ -202,7 +215,8 @@ noncomputable def morphismOfTopoi_pushforward_objObjIso
 
 /-- The forward morphism in the direct-image presentation comparison is an isomorphism. -/
 theorem directImageIsoPullbackPresentation_hom_isIso (f : T ⟶ S) :
-    IsIso (directImageIsoPullbackPresentation f).hom := sorry
+    IsIso (directImageIsoPullbackPresentation f).hom := by
+  infer_instance
 
 /-- The lower-shriek functor on big syntomic sheaves. -/
 abbrev lowerShriek (f : T ⟶ S)
@@ -241,17 +255,84 @@ noncomputable def lowerShriekAdjunction_via_morphism (f : T ⟶ S)
 /-- The big syntomic inverse image is a right adjoint. -/
 theorem inverseImage_isRightAdjoint (f : T ⟶ S)
     [HasWeakSheafify (Scheme.syntomicOverTopology S) (Type (u + 1))] :
-    (inverseImage f).IsRightAdjoint := sorry
+    (inverseImage f).IsRightAdjoint := by
+  exact (lowerShriekAdjunction f).isRightAdjoint
 
 /-- The lower-shriek functor on big syntomic sheaves preserves pullbacks. -/
 theorem lowerShriek_preservesPullbacks (f : T ⟶ S)
     [HasWeakSheafify (Scheme.syntomicOverTopology S) (Type (u + 1))] :
-    PreservesLimitsOfShape WalkingCospan (lowerShriek f) := sorry
+    PreservesLimitsOfShape WalkingCospan (lowerShriek f) := by
+  letI : ∀ P : (Over T)ᵒᵖ ⥤ Type (u + 1),
+      (map f).op.HasLeftKanExtension P := fun P => map_op_hasLeftKanExtension f P
+  let e := (Over.iteratedSliceEquiv (Over.mk f)).op
+  let L := (Functor.whiskeringLeft _ _ (Type (u + 1))).obj e.functor
+  let F := (Over.forget (Over.mk f)).op
+  let K : ((Over (Over.mk f))ᵒᵖ ⥤ Type (u + 1)) ⥤
+      (Over S)ᵒᵖ ⥤ Type (u + 1) := F.lan
+  have adj : L ⋙ K ⊣ (Functor.whiskeringLeft _ _ (Type (u + 1))).obj (map f).op :=
+    ((e.symm.toAdjunction.whiskerLeft (Type (u + 1))).comp
+      (F.lanAdjunction (Type (u + 1)))).ofNatIsoRight
+        (Functor.whiskeringLeftObjCompIso e.inverse F).symm
+  letI : PreservesLimitsOfShape WalkingCospan L := by
+    dsimp [L]
+    infer_instance
+  letI : PreservesLimitsOfShape WalkingCospan K :=
+    Over.Forget.LeftKanExtension.preservesPullbacks (Over.mk f)
+  have hLK : PreservesLimitsOfShape WalkingCospan (L ⋙ K) :=
+    comp_preservesLimitsOfShape L K
+  letI : PreservesLimitsOfShape WalkingCospan
+      ((map f).op.lan : ((Over T)ᵒᵖ ⥤ Type (u + 1)) ⥤
+        (Over S)ᵒᵖ ⥤ Type (u + 1)) :=
+    (preservesLimitsOfShape_iff_of_natIso (J := WalkingCospan)
+      (adj.leftAdjointUniq ((map f).op.lanAdjunction (Type (u + 1))))).mp hLK
+  letI : PreservesLimitsOfShape WalkingCospan
+      (Functor.sheafPullbackConstruction.sheafPullback
+        (map f) (Type (u + 1)) (Scheme.syntomicOverTopology T)
+        (Scheme.syntomicOverTopology S)) := by
+    unfold Functor.sheafPullbackConstruction.sheafPullback
+    infer_instance
+  exact preservesLimitsOfShape_of_natIso
+    (Functor.sheafPullbackConstruction.sheafPullbackIso
+      (map f) (Type (u + 1)) (Scheme.syntomicOverTopology T)
+      (Scheme.syntomicOverTopology S)).symm
 
 /-- The lower-shriek functor on big syntomic sheaves preserves equalizers. -/
 theorem lowerShriek_preservesEqualizers (f : T ⟶ S)
     [HasWeakSheafify (Scheme.syntomicOverTopology S) (Type (u + 1))] :
-    PreservesLimitsOfShape WalkingParallelPair (lowerShriek f) := sorry
+    PreservesLimitsOfShape WalkingParallelPair (lowerShriek f) := by
+  letI : ∀ P : (Over T)ᵒᵖ ⥤ Type (u + 1),
+      (map f).op.HasLeftKanExtension P := fun P => map_op_hasLeftKanExtension f P
+  let e := (Over.iteratedSliceEquiv (Over.mk f)).op
+  let L := (Functor.whiskeringLeft _ _ (Type (u + 1))).obj e.functor
+  let F := (Over.forget (Over.mk f)).op
+  let K : ((Over (Over.mk f))ᵒᵖ ⥤ Type (u + 1)) ⥤
+      (Over S)ᵒᵖ ⥤ Type (u + 1) := F.lan
+  have adj : L ⋙ K ⊣ (Functor.whiskeringLeft _ _ (Type (u + 1))).obj (map f).op :=
+    ((e.symm.toAdjunction.whiskerLeft (Type (u + 1))).comp
+      (F.lanAdjunction (Type (u + 1)))).ofNatIsoRight
+        (Functor.whiskeringLeftObjCompIso e.inverse F).symm
+  letI : PreservesLimitsOfShape WalkingParallelPair L := by
+    dsimp [L]
+    infer_instance
+  letI : PreservesLimitsOfShape WalkingParallelPair K :=
+    Over.Forget.LeftKanExtension.preservesEqualizers (Over.mk f)
+  have hLK : PreservesLimitsOfShape WalkingParallelPair (L ⋙ K) :=
+    comp_preservesLimitsOfShape L K
+  letI : PreservesLimitsOfShape WalkingParallelPair
+      ((map f).op.lan : ((Over T)ᵒᵖ ⥤ Type (u + 1)) ⥤
+        (Over S)ᵒᵖ ⥤ Type (u + 1)) :=
+    (preservesLimitsOfShape_iff_of_natIso (J := WalkingParallelPair)
+      (adj.leftAdjointUniq ((map f).op.lanAdjunction (Type (u + 1))))).mp hLK
+  letI : PreservesLimitsOfShape WalkingParallelPair
+      (Functor.sheafPullbackConstruction.sheafPullback
+        (map f) (Type (u + 1)) (Scheme.syntomicOverTopology T)
+        (Scheme.syntomicOverTopology S)) := by
+    unfold Functor.sheafPullbackConstruction.sheafPullback
+    infer_instance
+  exact preservesLimitsOfShape_of_natIso
+    (Functor.sheafPullbackConstruction.sheafPullbackIso
+      (map f) (Type (u + 1)) (Scheme.syntomicOverTopology T)
+      (Scheme.syntomicOverTopology S)).symm
 
 end Big
 end Syntomic

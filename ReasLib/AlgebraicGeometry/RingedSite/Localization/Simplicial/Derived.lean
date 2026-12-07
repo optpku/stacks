@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
@@ -17,6 +11,7 @@ public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Composition
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Flat
 public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Simplicial.Cartesian
+public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Simplicial.DerivedAdjunction
 
 /-!
 # Cartesian objects of `D(O)` on a ringed total localization
@@ -87,7 +82,8 @@ abbrev stage_hasDerivedCategory (n : SimplexCategory) :
 
 /-- Module pullback along `g_n` is additive. -/
 instance stageIncl_modulePullback_additive (n : SimplexCategory) :
-    ((stageIncl K n).modulePullback).Additive := sorry
+    ((stageIncl K n).modulePullback).Additive :=
+  RingedSite.ToposHom.modulePullback_additive (stageIncl K n)
 
 /-- Module pullback along `g_n` preserves finite limits, by flatness of `g_n`. -/
 instance stageIncl_modulePullback_preservesFiniteLimits (n : SimplexCategory) :
@@ -101,7 +97,8 @@ instance stageIncl_modulePullback_preservesFiniteColimits (n : SimplexCategory) 
 
 /-- Module pullback along `f_φ` is additive. -/
 instance stageMap_modulePullback_additive {m n : SimplexCategory} (φ : m ⟶ n) :
-    ((stageMap K φ).modulePullback).Additive := sorry
+    ((stageMap K φ).modulePullback).Additive :=
+  RingedSite.ToposHom.modulePullback_additive (stageMap K φ)
 
 /-- Module pullback along `f_φ` preserves finite limits, by flatness of `f_φ`. -/
 instance stageMap_modulePullback_preservesFiniteLimits {m n : SimplexCategory} (φ : m ⟶ n) :
@@ -114,7 +111,8 @@ instance stageMap_modulePullback_preservesFiniteColimits {m n : SimplexCategory}
   (stageMap_modulePullback_exact K φ).2
 
 /-- Module pullback along the augmentation `a` is additive. -/
-instance toAmbient_modulePullback_additive : ((toAmbient K).modulePullback).Additive := sorry
+instance toAmbient_modulePullback_additive : ((toAmbient K).modulePullback).Additive :=
+  RingedSite.ToposHom.modulePullback_additive (toAmbient K)
 
 /-- Module pullback along `a` preserves finite limits, by flatness of `a`. -/
 instance toAmbient_modulePullback_preservesFiniteLimits :
@@ -158,7 +156,7 @@ def toAmbient_modulePullback_restrictScalars_underlyingIso
         ((SheafOfModules.restrictScalars (toAmbient K).structureMap).obj
           ((toAmbient K).modulePullback.obj M)) :=
   (fullyFaithfulSheafToPresheaf (site K).siteTopology (Type w)).preimageIso
-    (NatIso.ofComponents (fun _ ↦ Iso.refl _) sorry)
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _) (by intros; rfl))
 
 /-- The scalar-extension unit comparing geometric inverse image with `a^*`. -/
 def toAmbient_modulePullback_scalarUnit (M : SheafOfModules.{w} X.structureSheaf) :
@@ -233,7 +231,7 @@ def toAmbient_moduleInverseImage_underlyingIso (M : SheafOfModules.{w} X.structu
           (overSiteTotalTopology X.siteTopology K) X.siteTopology).obj
         ((Sheaf.InternalModule.ToInternal.underlying X.structureSheaf).obj M) :=
   (fullyFaithfulSheafToPresheaf (site K).siteTopology (Type w)).preimageIso
-    (NatIso.ofComponents (fun _ ↦ Iso.refl _) sorry)
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _) (by intros; rfl))
 
 /-- The specified underlying-sheaf comparison between the two canonical module pullbacks. -/
 def toAmbient_modulePullback_underlyingNatIso :
@@ -283,7 +281,9 @@ theorem toAmbient_modulePullbackIso_hom (M : SheafOfModules.{w} X.structureSheaf
     (Sheaf.InternalModule.ToInternal.underlying (site K).structureSheaf).map
         ((toAmbient_modulePullbackIso K).hom.app M) =
       (toAmbient_modulePullback_underlyingIso K M).hom ≫
-        (toAmbient_moduleInverseImage_underlyingIso K M).inv := sorry
+        (toAmbient_moduleInverseImage_underlyingIso K M).inv := by
+  ext U x
+  rfl
 
 /-- Restriction of scalars along the structure map of `g_n` does not change the
 underlying type-valued sheaf of `g_n^*`. -/
@@ -296,7 +296,7 @@ def stageIncl_modulePullback_restrictScalars_underlyingIso (n : SimplexCategory)
         ((SheafOfModules.restrictScalars (stageIncl K n).structureMap).obj
           ((stageIncl K n).modulePullback.obj M)) :=
   (fullyFaithfulSheafToPresheaf (overTopology X.siteTopology (K.obj (op n))) (Type w)).preimageIso
-    (NatIso.ofComponents (fun _ ↦ Iso.refl _) sorry)
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _) (by intros; rfl))
 
 /-- The scalar-extension unit comparing geometric inverse image with `g_n^*`. -/
 def stageIncl_modulePullback_scalarUnit (n : SimplexCategory)
@@ -390,8 +390,18 @@ def fiberComp_sheafPushforwardIso (n : SimplexCategory) :
           (fiber_comp_totalForget K n).hom (Type w) _
           (overTopology X.siteTopology (K.obj (op n))) X.siteTopology
           (fiber_comp_isContinuous X.siteTopology K n) (stageForget_isContinuous K n)
-      hom_inv_id := sorry
-      inv_hom_id := sorry }
+      hom_inv_id := by
+        ext P U x
+        change (P.obj.map ((fiber_comp_totalForget K n).inv.app _).op ≫
+          P.obj.map ((fiber_comp_totalForget K n).hom.app _).op) x = x
+        rw [← P.obj.map_comp, ← op_comp, Iso.hom_inv_id_app, op_id, P.obj.map_id]
+        rfl
+      inv_hom_id := by
+        ext P U x
+        change (P.obj.map ((fiber_comp_totalForget K n).hom.app _).op ≫
+          P.obj.map ((fiber_comp_totalForget K n).inv.app _).op) x = x
+        rw [← P.obj.map_comp, ← op_comp, Iso.inv_hom_id_app, op_id, P.obj.map_id]
+        rfl }
 
 /-- Underlying type-valued sheaves of geometric inverse image along `j_n`. -/
 def stageForget_moduleInverseImage_underlyingIso (n : SimplexCategory)
@@ -403,7 +413,7 @@ def stageForget_moduleInverseImage_underlyingIso (n : SimplexCategory)
           (overTopology X.siteTopology (K.obj (op n))) X.siteTopology).obj
         ((Sheaf.InternalModule.ToInternal.underlying X.structureSheaf).obj M) :=
   (fullyFaithfulSheafToPresheaf (overTopology X.siteTopology (K.obj (op n))) (Type w)).preimageIso
-    (NatIso.ofComponents (fun _ ↦ Iso.refl _) sorry)
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _) (by intros; rfl))
 
 /-- The specified underlying-sheaf comparison between the two canonical module pullbacks. -/
 def toAmbient_comp_stageIncl_underlyingNatIso (n : SimplexCategory) :
@@ -477,7 +487,7 @@ def stageMap_modulePullback_restrictScalars_underlyingIso {m n : SimplexCategory
         ((SheafOfModules.restrictScalars (stageMap K φ).structureMap).obj
           ((stageMap K φ).modulePullback.obj M)) :=
   (fullyFaithfulSheafToPresheaf (overTopology X.siteTopology (K.obj (op n))) (Type w)).preimageIso
-    (NatIso.ofComponents (fun _ ↦ Iso.refl _) sorry)
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _) (by intros; rfl))
 
 /-- The scalar-extension unit comparing geometric inverse image with `f_φ^*`. -/
 def stageMap_modulePullback_scalarUnit {m n : SimplexCategory} (φ : m ⟶ n)
@@ -557,7 +567,7 @@ def mapModulePullback_underlyingIso {m n : SimplexCategory} (φ : m ⟶ n)
           (overTopology X.siteTopology (K.obj (op m)))).obj
         ((Sheaf.InternalModule.ToInternal.underlying (AtSR.ringSheaf (K.obj (op m)))).obj M) :=
   (fullyFaithfulSheafToPresheaf (overTopology X.siteTopology (K.obj (op n))) (Type w)).preimageIso
-    (NatIso.ofComponents (fun _ ↦ Iso.refl _) sorry)
+    (NatIso.ofComponents (fun _ ↦ Iso.refl _) (by intros; rfl))
 
 /-- The specified underlying-sheaf comparison between the two canonical module pullbacks. -/
 def stageMap_mapModulePullback_underlyingNatIso {m n : SimplexCategory} (φ : m ⟶ n) :
@@ -609,7 +619,9 @@ theorem stageMap_mapModulePullbackIso_hom {m n : SimplexCategory} (φ : m ⟶ n)
     (Sheaf.InternalModule.ToInternal.underlying (AtSR.ringSheaf (K.obj (op n)))).map
         ((stageMap_mapModulePullbackIso K φ).hom.app M) =
       (stageMap_modulePullback_underlyingIso K φ M).hom ≫
-        (mapModulePullback_underlyingIso K φ M).inv := sorry
+        (mapModulePullback_underlyingIso K φ M).inv := by
+  ext U x
+  rfl
 
 namespace ModuleDerived
 
@@ -624,6 +636,50 @@ abbrev toAmbientDerived :
     Hom.ModuleDerived.{w} X ⥤ Hom.ModuleDerived.{w} (site K) :=
   (@ExactFunctor.mapDerivedCategory _ _ _ (ambient_hasDerivedCategory (X := X))
       _ _ _ (site_hasDerivedCategory K) (toAmbientExact K))
+
+section CanonicalComparison
+
+attribute [local instance] Hom.moduleCat_hasDerivedCategory
+
+/-- The exact derived augmentation has the original homotopy pullback as its
+specified localization factor. -/
+def toAmbientDerivedFactor :
+    Hom.moduleLocalization X ⋙ toAmbientDerived K ≅
+      ToposHom.modulePullbackToDerived (toAmbient K) :=
+  (toAmbient K).modulePullback.mapDerivedCategoryFactorsh
+
+/-- The exact augmentation model agrees canonically with the existing ToposHom
+total-derived pullback; the comparison is fixed by their localization counits. -/
+def toAmbientDerivedIso : toAmbientDerived K ≅ derivedPullback K := by
+  letI := toAmbient_hasModulePullbackDerived K
+  letI := Functor.isLeftDerivedFunctor_of_inverts (Hom.ModuleQis X)
+    (toAmbientDerived K) (toAmbientDerivedFactor K)
+  exact Functor.leftDerivedUnique (LF := toAmbientDerived K) (LF' := (ToposHom.modulePullbackToDerived (toAmbient K)).totalLeftDerived
+      (Hom.moduleLocalization X) (Hom.ModuleQis X))
+    (α := (toAmbientDerivedFactor K).hom)
+    (α'₂ := (ToposHom.modulePullbackToDerived (toAmbient K)).totalLeftDerivedCounit
+      (Hom.moduleLocalization X) (Hom.ModuleQis X)) (W := Hom.ModuleQis X)
+
+/-- The comparison retains the exact model's specified localization factor. -/
+theorem toAmbientDerivedIso_hom_counit :
+    Functor.whiskerLeft (Hom.moduleLocalization X) (toAmbientDerivedIso K).hom ≫
+        (@Functor.totalLeftDerivedCounit _ _ _ _ _ _
+          (ToposHom.modulePullbackToDerived (toAmbient K)) (Hom.moduleLocalization X)
+          (Hom.ModuleQis X) inferInstance (toAmbient_hasModulePullbackDerived K)) =
+      (toAmbientDerivedFactor K).hom := by
+  letI := toAmbient_hasModulePullbackDerived K
+  letI := Functor.isLeftDerivedFunctor_of_inverts (Hom.ModuleQis X)
+    (toAmbientDerived K) (toAmbientDerivedFactor K)
+  exact (Functor.leftDerivedNatTrans_fac (toAmbientDerived K)
+    ((ToposHom.modulePullbackToDerived (toAmbient K)).totalLeftDerived
+      (Hom.moduleLocalization X) (Hom.ModuleQis X))
+    (toAmbientDerivedFactor K).hom
+    (@Functor.totalLeftDerivedCounit _ _ _ _ _ _
+      (ToposHom.modulePullbackToDerived (toAmbient K)) (Hom.moduleLocalization X)
+      (Hom.ModuleQis X) inferInstance (toAmbient_hasModulePullbackDerived K))
+    (Hom.ModuleQis X) (𝟙 _)).trans (Category.comp_id _)
+
+end CanonicalComparison
 
 /-- Exact derived pullback along a simplex operator between the standard stage derived categories. -/
 abbrev stageMapDerived {m n : SimplexCategory} (φ : m ⟶ n) :
@@ -643,7 +699,7 @@ def moduleTransitionNatTrans {m n : SimplexCategory} (φ : m ⟶ n) :
 /-- The component of `moduleTransitionNatTrans` at a module sheaf `F` is `moduleTransition φ F`. -/
 theorem moduleTransitionNatTrans_app {m n : SimplexCategory} (φ : m ⟶ n)
     (F : SheafOfModules.{w} (ringSheaf K)) :
-    (moduleTransitionNatTrans K φ).app F = moduleTransition K φ F := sorry
+    (moduleTransitionNatTrans K φ).app F = moduleTransition K φ F := rfl
 
 /-- The bundled exact-functor morphism underlying `moduleTransitionNatTrans`. -/
 def moduleTransitionExact {m n : SimplexCategory} (φ : m ⟶ n) :
@@ -675,7 +731,8 @@ class IsCartesian (E : Hom.ModuleDerived.{w} (site K)) : Prop where
 being an isomorphism. -/
 theorem isCartesian_iff (E : Hom.ModuleDerived.{w} (site K)) :
     IsCartesian K E ↔
-      ∀ {m n : SimplexCategory} (φ : m ⟶ n), IsIso (moduleDerivedTransition K φ E) := sorry
+      ∀ {m n : SimplexCategory} (φ : m ⟶ n), IsIso (moduleDerivedTransition K φ E) :=
+  ⟨fun h ↦ h.isIso_transition, fun h ↦ ⟨h⟩⟩
 
 /-- An object of `D(O)` whose every simplex-operator comparison is an isomorphism is cartesian. -/
 instance instIsCartesian_of_isIso (E : ModuleDerived.{w} (site K))
@@ -700,7 +757,7 @@ def transitionIso (E : Hom.ModuleDerived.{w} (site K)) [IsCartesian K E]
 /-- The forward map of `transitionIso` is `moduleDerivedTransition`. -/
 theorem transitionIso_hom (E : Hom.ModuleDerived.{w} (site K)) [IsCartesian K E]
     {m n : SimplexCategory} (φ : m ⟶ n) :
-    (transitionIso K E φ).hom = moduleDerivedTransition K φ E := sorry
+    (transitionIso K E φ).hom = moduleDerivedTransition K φ E := rfl
 
 /-- Inverse image `La^* E` of an object of `D(O_C)` is a cartesian object of `D(O)`. -/
 instance toAmbientDerived_isCartesian (E : ModuleDerived.{w} X) :

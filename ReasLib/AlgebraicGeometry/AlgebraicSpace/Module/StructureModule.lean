@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Monoidal
@@ -45,8 +39,8 @@ noncomputable def structureModuleIsoRestrictCommUnitApp (U : (smallEtaleSite X)�
     (X := structureModuleSection X U)
     (Y := restrictCommUnitSection X U)
     { toFun := ((commRingSheafIso X).inv.hom.app U).hom
-      map_add' := sorry
-      map_smul' := sorry }
+      map_add' := by intros; exact map_add _ _ _
+      map_smul' := by intros; rfl }
 
 /-- The inverse component of the structure-module comparison at an étale object. -/
 noncomputable def structureModuleIsoRestrictCommUnitAppInv (U : (smallEtaleSite X)ᵒᵖ) :
@@ -55,8 +49,8 @@ noncomputable def structureModuleIsoRestrictCommUnitAppInv (U : (smallEtaleSite 
     (X := restrictCommUnitSection X U)
     (Y := structureModuleSection X U)
     { toFun := ((commRingSheafIso X).hom.hom.app U).hom
-      map_add' := sorry
-      map_smul' := sorry }
+      map_add' := by intros; exact map_add _ _ _
+      map_smul' := by intros; rfl }
 
 /-- The structure module of `X` as restriction of scalars of the commutative
 structure module along `commRingSheafIso`. -/
@@ -67,13 +61,13 @@ noncomputable def structureModuleIsoRestrictCommUnit :
   hom :=
     { val :=
         { app := fun U ↦ structureModuleIsoRestrictCommUnitApp X U
-          naturality := sorry } }
+          naturality := by intros; ext x; rfl } }
   inv :=
     { val :=
         { app := fun U ↦ structureModuleIsoRestrictCommUnitAppInv X U
-          naturality := sorry } }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+          naturality := by intros; ext x; rfl } }
+  hom_inv_id := by ext U x; rfl
+  inv_hom_id := by ext U x; rfl
 
 /-- The structure module of an algebraic space is canonically isomorphic to the
 tensor unit of `X.Modules`. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -26,6 +20,14 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.Scheme
+
+/-- Use the given sheafification certificate for pro-étale abelian sheaves before
+trying the concrete-category construction, whose covering shapes may be larger
+than the coefficient universe. -/
+instance (priority := 3000) ProEt.hasWeakSheafify_addCommGrp_of_hasSheafify
+    (X : Scheme.{u}) [HasSheafify (ProEt.topology X) AddCommGrpCat.{u}] :
+    HasWeakSheafify (ProEt.topology X) AddCommGrpCat.{u} :=
+  HasSheafify.isRightAdjoint
 
 /-- On an affine scheme, the inverse image of an injective abelian sheaf on the
 small étale site has zero pro-étale cohomology in every positive degree. -/

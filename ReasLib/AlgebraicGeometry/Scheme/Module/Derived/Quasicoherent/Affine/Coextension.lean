@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Coextension
@@ -13,7 +7,7 @@ public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.ToUnbounded
 /-!
 # Bounded-below derived coextension on affine schemes
 
-This module restricts derived coextension of scalars along a pseudo-coherent affine
+This module restricts derived coextension of scalars along an arbitrary affine
 morphism to bounded-below derived categories.
 -/
 
@@ -29,10 +23,9 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.DerivedQCoh
 
-/-- Derived coextension of scalars along a pseudo-coherent affine morphism preserves
-bounded-below complexes. -/
-theorem derivedCoextensionPlus_boundedBelow {A B : CommRingCat.{u}} (f : A ⟶ B)
-    [PseudoCoherent (Spec.map f)] :
+/-- Derived coextension of scalars along any ring map preserves bounded-below complexes.
+Indeed, `RHom_A(B, -)` is left t-exact since `B` is concentrated in degree zero. -/
+theorem derivedCoextensionPlus_boundedBelow {A B : CommRingCat.{u}} (f : A ⟶ B) :
     ∀ K : DerivedCategory.Plus (ModuleCat A),
       (t.plus : ObjectProperty (DerivedCategory (ModuleCat B)))
         ((((DerivedCategory.Plus.ι :
@@ -41,8 +34,7 @@ theorem derivedCoextensionPlus_boundedBelow {A B : CommRingCat.{u}} (f : A ⟶ B
 
 /-- Derived coextension of scalars, representing `RHom_A(B, -)`, restricted to
 bounded-below complexes. -/
-noncomputable def derivedCoextensionPlus {A B : CommRingCat.{u}} (f : A ⟶ B)
-    [PseudoCoherent (Spec.map f)] :
+noncomputable def derivedCoextensionPlus {A B : CommRingCat.{u}} (f : A ⟶ B) :
     DerivedCategory.Plus (ModuleCat A) ⥤ DerivedCategory.Plus (ModuleCat B) :=
   (t.plus : ObjectProperty (DerivedCategory (ModuleCat B))).lift
     ((DerivedCategory.Plus.ι :
@@ -53,7 +45,7 @@ noncomputable def derivedCoextensionPlus {A B : CommRingCat.{u}} (f : A ⟶ B)
 /-- Forgetting boundedness identifies `derivedCoextensionPlus f` with ordinary derived
 coextension of scalars. -/
 theorem derivedCoextensionPlus_comp_inclusion_isomorphic
-    {A B : CommRingCat.{u}} (f : A ⟶ B) [PseudoCoherent (Spec.map f)] :
+    {A B : CommRingCat.{u}} (f : A ⟶ B) :
     IsIsomorphic
       (derivedCoextensionPlus f ⋙ (DerivedCategory.Plus.ι :
         DerivedCategory.Plus (ModuleCat B) ⥤ DerivedCategory (ModuleCat B)))

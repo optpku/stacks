@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
@@ -71,12 +65,41 @@ theorem restrictFourierMukai_obj (K : (Limits.pullback x y).Modules)
         ((Scheme.QCoh.inclusion Y).obj
           ((Scheme.QCoh.fourierMukai x y
               (IsCoherentFourierMukaiKernel.toQCoh x y K)).obj
-            ((coherentToQCoh X).obj F))) := sorry
+        ((coherentToQCoh X).obj F))) := rfl
 
 /-- The Fourier--Mukai functor restricted to coherent modules is `k`-linear. -/
 instance instLinearOverCoh_restrictFourierMukai (K : (Limits.pullback x y).Modules)
     [IsCoherentFourierMukaiKernel x y K] :
-    LinearOverCoh x y (restrictFourierMukai x y K) := sorry
+    LinearOverCoh x y (restrictFourierMukai x y K) := by
+  letI : Linear k (Scheme.QCoh X) := Scheme.QCoh.baseLinear x
+  letI : Linear k (Scheme.QCoh Y) := Scheme.QCoh.baseLinear y
+  have hlin : Scheme.QCoh.LinearOver x y (Scheme.QCoh.fourierMukai x y
+      (IsCoherentFourierMukaiKernel.toQCoh x y K)) :=
+    Scheme.QCoh.fourierMukaiFunctor.linear x y
+      (IsCoherentFourierMukaiKernel.toQCoh x y K)
+  letI : (Scheme.QCoh.fourierMukai x y
+      (IsCoherentFourierMukaiKernel.toQCoh x y K)).Additive := hlin.toAdditive
+  letI : Functor.Linear k (Scheme.QCoh.fourierMukai x y
+      (IsCoherentFourierMukaiKernel.toQCoh x y K)) := hlin.toLinear
+  refine { map_add := ?_, map_smul := ?_ }
+  · intro F G f g
+    apply ObjectProperty.hom_ext
+    change ((Scheme.QCoh.fourierMukai x y
+      (IsCoherentFourierMukaiKernel.toQCoh x y K)).map
+        (((coherentToQCoh X).map f) + ((coherentToQCoh X).map g))).hom = _
+    exact (Scheme.QCoh.inclusion Y).congr_map
+      ((Scheme.QCoh.fourierMukai x y
+        (IsCoherentFourierMukaiKernel.toQCoh x y K)).map_add
+          (f := (coherentToQCoh X).map f) (g := (coherentToQCoh X).map g))
+  · intro F G f r
+    apply ObjectProperty.hom_ext
+    change ((Scheme.QCoh.fourierMukai x y
+      (IsCoherentFourierMukaiKernel.toQCoh x y K)).map
+        (r • ((coherentToQCoh X).map f))).hom = _
+    exact (Scheme.QCoh.inclusion Y).congr_map
+      ((Scheme.QCoh.fourierMukai x y
+        (IsCoherentFourierMukaiKernel.toQCoh x y K)).map_smul r
+          ((coherentToQCoh X).map f))
 
 /-- The Fourier--Mukai functor restricted to coherent modules is exact. -/
 instance instExactLinearOverCoh_restrictFourierMukai (K : (Limits.pullback x y).Modules)
@@ -101,19 +124,65 @@ noncomputable def restrictFourierMukaiMap {K K' : (Limits.pullback x y).Modules}
             (Scheme.QCoh.pushforward (Limits.pullback.snd x y))))
         (Scheme.QCoh.inclusion Y ⋙ Scheme.Modules.toRingedSpace Y)))
 
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
 /-- The natural transformation induced by the identity of a coherent kernel is
 an identity. -/
 theorem restrictFourierMukaiMap_id (K : (Limits.pullback x y).Modules)
     [IsCoherentFourierMukaiKernel x y K] :
-    restrictFourierMukaiMap x y (𝟙 K) = 𝟙 (restrictFourierMukai x y K) := sorry
+    restrictFourierMukaiMap x y (𝟙 K) = 𝟙 (restrictFourierMukai x y K) := by
+  have h : Scheme.QCoh.tensorRightHom
+      (homMk (P := Scheme.quasiCoherentModuleProperty (Limits.pullback x y)) (𝟙 K)) =
+      𝟙 (Scheme.QCoh.tensorRight (IsCoherentFourierMukaiKernel.toQCoh x y K)) := by
+    simp only [Scheme.QCoh.tensorRightHom, homMk_hom,
+      FullSubcategory.restrict.natTrans]
+    erw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.whiskerLeft_id']
+    exact ((Scheme.quasiCoherentModuleProperty (Limits.pullback x y)).fullyFaithfulι.whiskeringRight
+      (Scheme.quasiCoherentModuleProperty (Limits.pullback x y)).FullSubcategory).preimage_id
+        (X := Scheme.QCoh.tensorRight (IsCoherentFourierMukaiKernel.toQCoh x y K))
+  unfold restrictFourierMukaiMap
+  erw [h]
+  simp only [Functor.whiskerRight_id', Functor.whiskerLeft_id',
+    ObjectProperty.liftNatTrans]
+  erw [Functor.whiskerLeft_id']
+  exact ((SheafOfModules.isCoherent Y.toRingedSpace.ringCatSheaf).fullyFaithfulι.whiskeringRight
+    (RingedSpace.Coh X.toRingedSpace)).preimage_id
+      (X := restrictFourierMukai x y K)
 
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
 /-- The natural transformation induced by a composite of coherent kernel maps
 is the composite of the induced natural transformations. -/
 theorem restrictFourierMukaiMap_comp {K K' K'' : (Limits.pullback x y).Modules}
     [IsCoherentFourierMukaiKernel x y K] [IsCoherentFourierMukaiKernel x y K']
     [IsCoherentFourierMukaiKernel x y K''] (α : K ⟶ K') (β : K' ⟶ K'') :
     restrictFourierMukaiMap x y (α ≫ β) =
-      restrictFourierMukaiMap x y α ≫ restrictFourierMukaiMap x y β := sorry
+      restrictFourierMukaiMap x y α ≫ restrictFourierMukaiMap x y β := by
+  have h : Scheme.QCoh.tensorRightHom
+      (homMk (X := IsCoherentFourierMukaiKernel.toQCoh x y K)
+        (Y := IsCoherentFourierMukaiKernel.toQCoh x y K'') (α ≫ β)) =
+      Scheme.QCoh.tensorRightHom
+          (homMk (X := IsCoherentFourierMukaiKernel.toQCoh x y K)
+            (Y := IsCoherentFourierMukaiKernel.toQCoh x y K') α) ≫
+        Scheme.QCoh.tensorRightHom
+          (homMk (X := IsCoherentFourierMukaiKernel.toQCoh x y K')
+            (Y := IsCoherentFourierMukaiKernel.toQCoh x y K'') β) := by
+    simp only [Scheme.QCoh.tensorRightHom, homMk_hom,
+      FullSubcategory.restrict.natTrans, Functor.map_comp,
+      Functor.whiskerLeft_comp]
+    exact ((Scheme.quasiCoherentModuleProperty (Limits.pullback x y)).fullyFaithfulι.whiskeringRight
+      (Scheme.quasiCoherentModuleProperty (Limits.pullback x y)).FullSubcategory).preimage_comp
+        (X := Scheme.QCoh.tensorRight (IsCoherentFourierMukaiKernel.toQCoh x y K))
+        (Y := Scheme.QCoh.tensorRight (IsCoherentFourierMukaiKernel.toQCoh x y K'))
+        (Z := Scheme.QCoh.tensorRight (IsCoherentFourierMukaiKernel.toQCoh x y K'')) _ _
+  unfold restrictFourierMukaiMap
+  erw [h]
+  simp only [Functor.whiskerRight_comp, Functor.whiskerLeft_comp,
+    ObjectProperty.liftNatTrans]
+  exact ((SheafOfModules.isCoherent Y.toRingedSpace.ringCatSheaf).fullyFaithfulι.whiskeringRight
+    (RingedSpace.Coh X.toRingedSpace)).preimage_comp
+      (X := restrictFourierMukai x y K) (Y := restrictFourierMukai x y K')
+      (Z := restrictFourierMukai x y K'') _ _
 
 /-- The functor sending a coherent Fourier--Mukai kernel to its restricted
 Fourier--Mukai functor, viewed as a `k`-linear exact functor. -/
@@ -128,7 +197,7 @@ noncomputable def coherentExactFourierMukai :
 `restrictFourierMukai`. -/
 theorem coherentExactFourierMukai_obj (K : coherentFourierMukaiKernel x y) :
     ((coherentExactFourierMukai x y).obj K).obj = restrictFourierMukai x y K.obj :=
-  sorry
+  rfl
 
 end
 

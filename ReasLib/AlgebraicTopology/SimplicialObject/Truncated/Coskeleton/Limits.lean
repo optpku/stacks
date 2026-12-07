@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Truncated.KanExtension.Pointwise
@@ -76,7 +70,9 @@ noncomputable def iso [HasLimit (diagram K)] :
   stacks 018D "objectwise coskeleton pullback comparison on projections"]
 theorem iso_hom_π [HasLimit (diagram K)] (j : J) :
     (iso K).hom ≫ Limits.limit.π (diagram K) j =
-      map (Limits.limit.π K j) := sorry
+      map (Limits.limit.π K j) := by
+  exact Functor.RightKanExtension.limit.iso_hom_π
+    (SimplexCategory.Truncated.inclusion n).op K j
 
 /-- The inverse coskeleton limit comparison recovers every chosen target-limit projection. -/
 @[reassoc (attr := simp),
@@ -84,7 +80,9 @@ theorem iso_hom_π [HasLimit (diagram K)] (j : J) :
   stacks 018D "inverse objectwise coskeleton pullback comparison on projections"]
 theorem iso_inv_π [HasLimit (diagram K)] (j : J) :
     (iso K).inv ≫ map (Limits.limit.π K j) =
-      Limits.limit.π (diagram K) j := sorry
+      Limits.limit.π (diagram K) j := by
+  exact Functor.RightKanExtension.limit.iso_inv_π
+    (SimplexCategory.Truncated.inclusion n).op K j
 
 end limit
 
@@ -117,28 +115,36 @@ projection. -/
 @[reassoc (attr := simp), stacks 018C "objectwise coskeleton product comparison first projection"]
 theorem iso_hom_fst [HasBinaryProduct U.coskeleton V.coskeleton] :
     (iso U V).hom ≫ Limits.prod.fst =
-      map (Limits.prod.fst : U ⨯ V ⟶ U) := sorry
+      map (Limits.prod.fst : U ⨯ V ⟶ U) := by
+  exact Functor.RightKanExtension.prod.iso_hom_fst
+    (SimplexCategory.Truncated.inclusion n).op U V
 
 /-- The product comparison followed by the second projection is induced by the source second
 projection. -/
 @[reassoc (attr := simp), stacks 018C "objectwise coskeleton product comparison second projection"]
 theorem iso_hom_snd [HasBinaryProduct U.coskeleton V.coskeleton] :
     (iso U V).hom ≫ Limits.prod.snd =
-      map (Limits.prod.snd : U ⨯ V ⟶ V) := sorry
+      map (Limits.prod.snd : U ⨯ V ⟶ V) := by
+  exact Functor.RightKanExtension.prod.iso_hom_snd
+    (SimplexCategory.Truncated.inclusion n).op U V
 
 /-- The inverse product comparison followed by the induced first projection recovers the chosen
 target first projection. -/
 @[reassoc (attr := simp), stacks 018C "inverse objectwise coskeleton product first projection"]
 theorem iso_inv_fst [HasBinaryProduct U.coskeleton V.coskeleton] :
     (iso U V).inv ≫ map (Limits.prod.fst : U ⨯ V ⟶ U) =
-      Limits.prod.fst := sorry
+      Limits.prod.fst := by
+  exact Functor.RightKanExtension.prod.iso_inv_fst
+    (SimplexCategory.Truncated.inclusion n).op U V
 
 /-- The inverse product comparison followed by the induced second projection recovers the chosen
 target second projection. -/
 @[reassoc (attr := simp), stacks 018C "inverse objectwise coskeleton product second projection"]
 theorem iso_inv_snd [HasBinaryProduct U.coskeleton V.coskeleton] :
     (iso U V).inv ≫ map (Limits.prod.snd : U ⨯ V ⟶ V) =
-      Limits.prod.snd := sorry
+      Limits.prod.snd := by
+  exact Functor.RightKanExtension.prod.iso_inv_snd
+    (SimplexCategory.Truncated.inclusion n).op U V
 
 end prod
 
@@ -154,7 +160,9 @@ condition. -/
 @[stacks 018D "objectwise coskeleton pullback condition"]
 theorem condition :
     map (Limits.pullback.fst f g) ≫ map f =
-      map (Limits.pullback.snd f g) ≫ map g := sorry
+      map (Limits.pullback.snd f g) ≫ map g := by
+  exact Functor.RightKanExtension.pullback.condition
+    (SimplexCategory.Truncated.inclusion n).op f g
 
 /-- The pullback cone whose point is the coskeleton of the source pullback. -/
 @[stacks 018D "objectwise coskeleton pullback cone"]
@@ -181,28 +189,36 @@ projection. -/
 @[reassoc (attr := simp), stacks 018D "objectwise coskeleton pullback comparison first projection"]
 theorem iso_hom_fst [HasPullback (map f) (map g)] :
     (iso f g).hom ≫ Limits.pullback.fst (map f) (map g) =
-      map (Limits.pullback.fst f g) := sorry
+      map (Limits.pullback.fst f g) := by
+  exact Functor.RightKanExtension.pullback.iso_hom_fst
+    (SimplexCategory.Truncated.inclusion n).op f g
 
 /-- The pullback comparison followed by the second projection is induced by the source second
 projection. -/
 @[reassoc (attr := simp), stacks 018D "objectwise coskeleton pullback comparison second projection"]
 theorem iso_hom_snd [HasPullback (map f) (map g)] :
     (iso f g).hom ≫ Limits.pullback.snd (map f) (map g) =
-      map (Limits.pullback.snd f g) := sorry
+      map (Limits.pullback.snd f g) := by
+  exact Functor.RightKanExtension.pullback.iso_hom_snd
+    (SimplexCategory.Truncated.inclusion n).op f g
 
 /-- The inverse pullback comparison followed by the induced first projection recovers the chosen
 target first projection. -/
 @[reassoc (attr := simp), stacks 018D "inverse objectwise coskeleton pullback first projection"]
 theorem iso_inv_fst [HasPullback (map f) (map g)] :
     (iso f g).inv ≫ map (Limits.pullback.fst f g) =
-      Limits.pullback.fst (map f) (map g) := sorry
+      Limits.pullback.fst (map f) (map g) := by
+  exact Functor.RightKanExtension.pullback.iso_inv_fst
+    (SimplexCategory.Truncated.inclusion n).op f g
 
 /-- The inverse pullback comparison followed by the induced second projection recovers the chosen
 target second projection. -/
 @[reassoc (attr := simp), stacks 018D "inverse objectwise coskeleton pullback second projection"]
 theorem iso_inv_snd [HasPullback (map f) (map g)] :
     (iso f g).inv ≫ map (Limits.pullback.snd f g) =
-      Limits.pullback.snd (map f) (map g) := sorry
+      Limits.pullback.snd (map f) (map g) := by
+  exact Functor.RightKanExtension.pullback.iso_inv_snd
+    (SimplexCategory.Truncated.inclusion n).op f g
 
 end pullback
 

@@ -1,16 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Correspondence.Category
 public import ReasLib.AlgebraicGeometry.Correspondence.Monoidal
 public import ReasLib.AlgebraicGeometry.Correspondence.Graph
 public import ReasLib.AlgebraicGeometry.Correspondence.Chow
-public import ReasLib.AlgebraicGeometry.Correspondence.TateGraded
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Finite
 
 @[expose] public section
 
@@ -66,11 +60,11 @@ theorem tensorUnit_twist (k : Type u) [Field k] : (tensorUnit k).2 = 0 :=
 
 /-- Equality used to place identity correspondences in the graded Hom type. -/
 theorem degree_id (n : ℤ) : 0 = n - n :=
-  TateGraded.degree_id n
+  by omega
 
 /-- Equality identifying the sum of composable correspondence degrees. -/
 theorem degree_comp (a b c : ℤ) : (b - a) + (c - b) = c - a :=
-  TateGraded.degree_comp a b c
+  by omega
 
 /-- Homogeneous rational correspondences of Tate degree `Y.2 - X.2`. -/
 abbrev gradedHom (X Y : GradedCategory k) :=

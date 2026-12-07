@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.RestrictScalars
@@ -29,8 +23,7 @@ namespace RestrictScalars
 variable (R : Type u) (S : Type v) (M : Type w)
 variable [CommRing R] [Semiring S] [AddCommGroup M] [Module S M] [Algebra R S]
 
-/-- Stacks `00DV`: a restricted-scalar module has its canonical quotient by an `R`-submodule. -/
-@[stacks 00DV "restricted-scalar quotient carrier"]
+/-- A restricted-scalar module has its canonical quotient by an `R`-submodule. -/
 instance hasQuotient :
     HasQuotient (RestrictScalars R S M)
       (Submodule R (RestrictScalars R S M)) :=
@@ -39,9 +32,8 @@ instance hasQuotient :
       (inferInstance : Ring R) (inferInstance : AddCommGroup (RestrictScalars R S M))
       (inferInstance : Module R (RestrictScalars R S M)) p)⟩
 
-/-- Stacks `00DV`: quotienting a restricted-scalar module by `I` carries the canonical
-`R ⧸ I`-module structure. -/
-@[stacks 00DV "restricted-scalar quotient module"]
+/-- Quotienting a restricted-scalar module by `I` carries the canonical `R ⧸ I`-module
+structure. -/
 instance quotientModule (I : Ideal R) :
     Module (R ⧸ I)
       ((RestrictScalars R S M) ⧸

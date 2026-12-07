@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.Reanchor
@@ -54,8 +48,9 @@ theorem canonicalBaseComponent_of_not_isFiniteLocallyFree (Y : Over S)
 /-- The canonical Chern-class theory, whose classes are the Chern classes of
 Stacks, Remark 0ESW.  Its axioms are the source results on pullback, first Chern
 classes of invertible modules, normalization, vanishing above the rank,
-centrality (02UA), Whitney sums, additivity of `c_1` on tensor products
-(0FA6 in rank one), and the splitting principle (02UL). -/
+centrality (02UA), Whitney sums, and additivity of `c_1` on tensor products
+(0FA6 in rank one).  The geometric splitting principle is supplied by the
+standalone `Theory.exists_splitting_principle` theorem. -/
 def Theory.canonical {X : Scheme.{u}} (p : X ⟶ S) [LocallyOfFiniteType p] :
     Theory δ p where
   baseComponent := canonicalBaseComponent δ
@@ -67,7 +62,6 @@ def Theory.canonical {X : Scheme.{u}} (p : X ⟶ S) [LocallyOfFiniteType p] :
   component_mem_center := sorry
   component_biprod := sorry
   component_one_tensor := sorry
-  splitting_principle := sorry
 
 /-- The base-wide classes of the canonical theory are `canonicalBaseComponent`. -/
 theorem Theory.canonical_baseComponent {X : Scheme.{u}} (p : X ⟶ S)

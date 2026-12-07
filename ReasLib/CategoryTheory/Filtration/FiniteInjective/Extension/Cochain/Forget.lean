@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.FiniteInjective.Extension.Cochain.Basic
@@ -25,7 +19,7 @@ universe v₁ v₂ u₁ u₂
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Finite.FilteredInjective.Extension.Cochain
+namespace CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective.Extension.Cochain
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B] [Abelian A] [Abelian B]
@@ -35,7 +29,7 @@ complexes. -/
 @[stacks 05U1 "bounded-below cochain forgetful comparison"]
 noncomputable def forgetIso {T : A ⥤+ B} (E : Extension T) :
     E.cochain ⋙
-        (FilteredObject.Finite.Forget.functor B).mapCochainComplexPlus ≅
+        (DecreasingFilteredObject.Finite.Forget.functor B).mapCochainComplexPlus ≅
       (forget A).mapCochainComplexPlus ⋙ T.obj.mapCochainComplexPlus :=
   Functor.Cochain.Plus.compIso E.forgetIso ≪≫
     (Functor.Cochain.Plus.compIso (Iso.refl (forget A ⋙ T.obj))).symm
@@ -61,7 +55,7 @@ theorem forgetIso_inv_app {T : A ⥤+ B} (E : Extension T)
 theorem forgetIso_hom_naturality {T : A ⥤+ B} (E : Extension T)
     {K L : CochainComplex.Plus (category A)} (f : K ⟶ L) :
     (E.cochain ⋙
-          (FilteredObject.Finite.Forget.functor B).mapCochainComplexPlus).map f ≫
+          (DecreasingFilteredObject.Finite.Forget.functor B).mapCochainComplexPlus).map f ≫
         (forgetIso E).hom.app L =
       (forgetIso E).hom.app K ≫
         ((forget A).mapCochainComplexPlus ⋙ T.obj.mapCochainComplexPlus).map f := sorry
@@ -74,6 +68,6 @@ theorem forgetIso_inv_naturality {T : A ⥤+ B} (E : Extension T)
         (forgetIso E).inv.app L =
       (forgetIso E).inv.app K ≫
         (E.cochain ⋙
-          (FilteredObject.Finite.Forget.functor B).mapCochainComplexPlus).map f := sorry
+          (DecreasingFilteredObject.Finite.Forget.functor B).mapCochainComplexPlus).map f := sorry
 
-end CategoryTheory.FilteredObject.Finite.FilteredInjective.Extension.Cochain
+end CategoryTheory.DecreasingFilteredObject.Finite.FilteredInjective.Extension.Cochain

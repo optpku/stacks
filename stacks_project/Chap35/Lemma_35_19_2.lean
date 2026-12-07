@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.LocallyRingedSpace.Regular.Descent
@@ -20,7 +14,8 @@ locally of finite presentation, flat, and surjective and `X` is regular, then `Y
 regular. -/
 @[stacks 06QN]
 #check
-  (AlgebraicGeometry.LocallyRingedSpace.Hom.regular_of_flat_of_surjective :
+  ((fun {X Y} (f : X ⟶ Y) [RingedSpace.Hom.IsFlat f.toShHom] _ =>
+      AlgebraicGeometry.LocallyRingedSpace.Hom.regular_of_flat_of_surjective f) :
     ∀ {X Y : LocallyRingedSpace.{u}} (f : X ⟶ Y) [RingedSpace.Hom.IsFlat f.toShHom],
       (∀ x : X, (f.stalkMap x).hom.EssFinitePresentation) →
       Function.Surjective f.base →

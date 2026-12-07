@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Groupoid.Grpd.Basic
 public import Mathlib.CategoryTheory.Yoneda
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoid
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoid.Points
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
 
 /-!
@@ -60,12 +54,16 @@ theorem ofArrow_arrow {S : Scheme.{u}} {B : AlgebraicSpace S}
     (arrow : G.R.left.functorOfPoints.obj (op T))
     (source : G.s.left.app (op T) arrow = x)
     (target : G.t.left.app (op T) arrow = y) :
-    (ofArrow arrow source target).arrow = arrow := sorry
+    (ofArrow arrow source target).arrow = arrow := by rfl
 
 /-- Morphisms of functor-of-points with the same underlying arrow are equal. -/
 theorem ext {S : Scheme.{u}} {B : AlgebraicSpace S} {G : GroupoidAlgebraicSpace B}
     {T : Over S} {x y : G.U.left.functorOfPoints.obj (op T)}
-    {f g : G.FunctorPointHom x y} (h : f.arrow = g.arrow) : f = g := sorry
+    {f g : G.FunctorPointHom x y} (h : f.arrow = g.arrow) : f = g := by
+  cases f
+  cases g
+  cases h
+  rfl
 
 /-- The Yoneda morphism `ofOver T ⟶ G.R.left` associated to a functor-of-points arrow. -/
 def toHom {S : Scheme.{u}} {B : AlgebraicSpace S} {G : GroupoidAlgebraicSpace B}
@@ -77,7 +75,7 @@ def toHom {S : Scheme.{u}} {B : AlgebraicSpace S} {G : GroupoidAlgebraicSpace B}
 theorem toHom_eq {S : Scheme.{u}} {B : AlgebraicSpace S} {G : GroupoidAlgebraicSpace B}
     {T : Over S} {x y : G.U.left.functorOfPoints.obj (op T)}
     (f : G.FunctorPointHom x y) :
-    f.toHom = yonedaEquiv.symm f.arrow := sorry
+    f.toHom = yonedaEquiv.symm f.arrow := by rfl
 
 variable {S : Scheme.{u}} {B : AlgebraicSpace S} {G : GroupoidAlgebraicSpace B}
 
@@ -121,7 +119,7 @@ def comp {T : Over S} {x y z : G.U.left.functorOfPoints.obj (op T)}
 /-- The underlying arrow of a composite is `compArrow`. -/
 theorem comp_arrow {T : Over S} {x y z : G.U.left.functorOfPoints.obj (op T)}
     (f : G.FunctorPointHom x y) (g : G.FunctorPointHom y z) :
-    (f.comp g).arrow = compArrow f g := sorry
+    (f.comp g).arrow = compArrow f g := by rfl
 
 /-- The identity arrow at a point has that point as both endpoints. -/
 private theorem id_endpoints {T : Over S} (x : G.U.left.functorOfPoints.obj (op T)) :
@@ -218,12 +216,12 @@ def functorPoints {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GroupoidAlgebraic
 theorem functorPointGroupoid_hom {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) (T : Over S)
     (x y : G.U.left.functorOfPoints.obj (op T)) :
-    (G.functorPointGroupoid T).Hom x y = G.FunctorPointHom x y := sorry
+    (G.functorPointGroupoid T).Hom x y = G.FunctorPointHom x y := by rfl
 
 /-- The objects of `functorPoints G T` are the `T`-valued points of `U`. -/
 theorem functorPoints_obj {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) (T : Over S) :
-    (G.functorPoints T : Type u) = G.U.left.functorOfPoints.obj (op T) := sorry
+    (G.functorPoints T : Type u) = G.U.left.functorOfPoints.obj (op T) := by rfl
 
 /-- Restriction along a morphism of test schemes defines a functor on point groupoids. -/
 def functorPointsMap {S : Scheme.{u}} {B : AlgebraicSpace S}
@@ -257,19 +255,80 @@ def groupoidPresheaf {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GroupoidAlgebr
 theorem groupoidPresheaf_obj {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) (T : Over S) :
     (G.groupoidPresheaf.obj (op T) : Type u) = G.U.left.functorOfPoints.obj (op T) :=
-  sorry
+  by rfl
 
 /-- Restriction of objects in `groupoidPresheaf` is restriction of functor-of-points of `U`. -/
 theorem groupoidPresheaf_map_obj {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) {T T' : (Over S)ᵒᵖ} (f : T ⟶ T')
     (x : G.U.left.functorOfPoints.obj T) :
-    (G.groupoidPresheaf.map f).obj x = G.U.left.functorOfPoints.map f x := sorry
+    (G.groupoidPresheaf.map f).obj x = G.U.left.functorOfPoints.map f x := by rfl
 
 /-- Restriction of arrows in `groupoidPresheaf` is restriction of functor-of-points of `R`. -/
 theorem groupoidPresheaf_map_arrow {S : Scheme.{u}} {B : AlgebraicSpace S}
     (G : GroupoidAlgebraicSpace B) {T T' : Over S} (f : op T ⟶ op T')
     {x y : G.U.left.functorOfPoints.obj (op T)} (p : G.FunctorPointHom x y) :
     ((G.groupoidPresheaf.map f).map p).arrow = G.R.left.functorOfPoints.map f p.arrow :=
-  sorry
+  by rfl
+
+/-! ## The Yoneda comparison with scheme-valued points -/
+
+namespace FunctorPointHom
+
+/-- Yoneda turns a section arrow into an arrow between scheme-valued points. -/
+def toSpacePointHom {S : Scheme.{u}} {B : AlgebraicSpace S}
+    {G : GroupoidAlgebraicSpace B} {T : Over S}
+    {x y : G.U.left.functorOfPoints.obj (op T)} (f : G.FunctorPointHom x y) :
+    G.SpacePointHom (yonedaEquiv.symm x) (yonedaEquiv.symm y) where
+  arrow := yonedaEquiv.symm f.arrow
+  source := by
+    change yonedaEquiv.symm f.arrow ≫ G.s.left = yonedaEquiv.symm x
+    rw [yonedaEquiv_symm_naturality_right, f.source]
+  target := by
+    change yonedaEquiv.symm f.arrow ≫ G.t.left = yonedaEquiv.symm y
+    rw [yonedaEquiv_symm_naturality_right, f.target]
+
+/-- The Yoneda comparison preserves identity arrows. -/
+theorem toSpacePointHom_id {S : Scheme.{u}} {B : AlgebraicSpace S}
+    {G : GroupoidAlgebraicSpace B} {T : Over S}
+    (x : G.U.left.functorOfPoints.obj (op T)) :
+    toSpacePointHom (id x) = SpacePointHom.id (yonedaEquiv.symm x) := by
+  apply SpacePointHom.ext
+  exact (yonedaEquiv_symm_naturality_right _ G.e.left _).symm
+
+/-- The Yoneda comparison preserves composition, with the same two lifted arrows. -/
+theorem toSpacePointHom_comp {S : Scheme.{u}} {B : AlgebraicSpace S}
+    {G : GroupoidAlgebraicSpace B} {T : Over S}
+    {x y z : G.U.left.functorOfPoints.obj (op T)}
+    (f : G.FunctorPointHom x y) (g : G.FunctorPointHom y z) :
+    toSpacePointHom (comp f g) =
+      SpacePointHom.comp (toSpacePointHom f) (toSpacePointHom g) := by
+  apply SpacePointHom.ext
+  change yonedaEquiv.symm (yonedaEquiv _) = _
+  rw [Equiv.symm_apply_apply]
+  rfl
+
+end FunctorPointHom
+
+/-- The Yoneda functor from small section groupoids to scheme-valued point groupoids.
+Its object and arrow maps are both the inverse Yoneda equivalence. -/
+def yonedaPoints {S : Scheme.{u}} {B : AlgebraicSpace S}
+    (G : GroupoidAlgebraicSpace B) (T : Over S) :
+    G.functorPoints T ⥤ G.spacePoints T where
+  obj := yonedaEquiv.symm
+  map := FunctorPointHom.toSpacePointHom
+  map_id := FunctorPointHom.toSpacePointHom_id
+  map_comp := FunctorPointHom.toSpacePointHom_comp
+
+/-- The Yoneda functor sends a section to its corresponding morphism of presheaves. -/
+theorem yonedaPoints_obj {S : Scheme.{u}} {B : AlgebraicSpace S}
+    (G : GroupoidAlgebraicSpace B) (T : Over S)
+    (x : G.U.left.functorOfPoints.obj (op T)) :
+    (G.yonedaPoints T).obj x = yonedaEquiv.symm x := rfl
+
+/-- The Yoneda functor sends an arrow section to its corresponding morphism of presheaves. -/
+theorem yonedaPoints_map_arrow {S : Scheme.{u}} {B : AlgebraicSpace S}
+    (G : GroupoidAlgebraicSpace B) (T : Over S)
+    {x y : G.U.left.functorOfPoints.obj (op T)} (f : G.FunctorPointHom x y) :
+    ((G.yonedaPoints T).map f).arrow = yonedaEquiv.symm f.arrow := rfl
 
 end AlgebraicGeometry.GroupoidAlgebraicSpace

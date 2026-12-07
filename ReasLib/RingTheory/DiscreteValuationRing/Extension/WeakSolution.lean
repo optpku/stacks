@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DiscreteValuationRing.Extension.BaseChange
@@ -88,7 +82,8 @@ theorem localAlgebra_map_eq :
     -- Local instance justification (instance diamond): install the named branch orientation only
     -- while exposing its algebra map.
     letI : Algebra b.sourceLocal b.targetLocal := b.localAlgebra
-    algebraMap b.sourceLocal b.targetLocal = b.localRingHom := sorry
+    algebraMap b.sourceLocal b.targetLocal = b.localRingHom := by
+  rfl
 -- Proof strategy: unfold `localAlgebra`; `RingHom.toAlgebra` has the original ring homomorphism
 -- as its algebra map, so the equality is definitional after the displayed instance pin.
 
@@ -272,7 +267,9 @@ variable (A) (B) (K) (L) (K1)
 @[stacks 09EN "weak solution branch specification"]
 theorem branch_spec [FiniteDimensional K K1] (h : IsWeakSolutionFor A B K L K1)
     (b : DVR.BaseChange.Branch A B K L K1) :
-    b.IsWeakSolution := sorry
+    b.IsWeakSolution := by
+  letI := b.liesOver
+  exact h b.source.asIdeal b.target.asIdeal
 -- Proof strategy: apply `h` to `b.source` and `b.target`, then identify the reconstructed
 -- `Branch.ofIdeals` with `b` using `DVR.BaseChange.Branch.ext`.
 
@@ -284,7 +281,8 @@ theorem iff_forall_ideals [FiniteDimensional K K1] :
       ∀ (p : Ideal (integralClosure A K1)) [p.IsMaximal]
         (q : Ideal (integralClosure B (reduced K L K1)))
         [q.IsMaximal] [q.LiesOver p],
-        (DVR.BaseChange.Branch.ofIdeals (K := K) (L := L) p q).IsWeakSolution := sorry
+        (DVR.BaseChange.Branch.ofIdeals (K := K) (L := L) p q).IsWeakSolution := by
+  rfl
 -- Proof strategy: unfold `IsWeakSolutionFor`; the right-hand side is its defining ideal-pair
 -- quantification, with only namespace projections normalized.
 
@@ -297,7 +295,19 @@ theorem iff_map_maximalIdeal [FiniteDimensional K K1] :
         [q.IsMaximal] [q.LiesOver p],
         let b := DVR.BaseChange.Branch.ofIdeals (K := K) (L := L) p q
         Ideal.map b.localRingHom (maximalIdeal b.sourceLocal) =
-          maximalIdeal b.targetLocal := sorry
+          maximalIdeal b.targetLocal := by
+  unfold IsWeakSolutionFor
+  constructor
+  · intro h p hp q hq hqp
+    let b := DVR.BaseChange.Branch.ofIdeals (K := K) (L := L) p q
+    letI : Algebra b.sourceLocal b.targetLocal := b.localAlgebra
+    letI := b.localExtension
+    exact (weaklyUnramified_iff_map_maximalIdeal b.sourceLocal b.targetLocal).mp (h p q)
+  · intro h p hp q hq hqp
+    let b := DVR.BaseChange.Branch.ofIdeals (K := K) (L := L) p q
+    letI : Algebra b.sourceLocal b.targetLocal := b.localAlgebra
+    letI := b.localExtension
+    exact (weaklyUnramified_iff_map_maximalIdeal b.sourceLocal b.targetLocal).mpr (h p q)
 -- Proof strategy: rewrite with `iff_forall_ideals`, unfold `Branch.IsWeakSolution`, install the
 -- named `localAlgebra` and `localExtension`, then apply
 -- `IsExtensionOfDiscreteValuationRings.weaklyUnramified_iff_map_maximalIdeal` and
@@ -309,7 +319,14 @@ theorem iff_map_maximalIdeal_on_branch [FiniteDimensional K K1] :
     IsWeakSolutionFor A B K L K1 ↔
       ∀ b : DVR.BaseChange.Branch A B K L K1,
         Ideal.map b.localRingHom (maximalIdeal b.sourceLocal) =
-          maximalIdeal b.targetLocal := sorry
+          maximalIdeal b.targetLocal := by
+  rw [iff_map_maximalIdeal]
+  constructor
+  · intro h b
+    letI := b.liesOver
+    exact h b.source.asIdeal b.target.asIdeal
+  · intro h p hp q hq hqp
+    exact h (DVR.BaseChange.Branch.ofIdeals (K := K) (L := L) p q)
 -- Proof strategy: use `iff_map_maximalIdeal` in one direction; for the converse specialize the
 -- branch quantifier to `Branch.ofIdeals`, while `Branch.ext` identifies every bundled branch with
 -- the one reconstructed from its source and target ideals.
@@ -324,7 +341,9 @@ variable (A) (B) (K) (L) (K1)
 @[stacks 09EN "formal-smooth solution branch specification"]
 theorem branch_spec [FiniteDimensional K K1] (h : IsSolutionFor A B K L K1)
     (b : DVR.BaseChange.Branch A B K L K1) :
-    b.IsSolution := sorry
+    b.IsSolution := by
+  letI := b.liesOver
+  exact h b.source.asIdeal b.target.asIdeal
 -- Proof strategy: specialize `h` to `b.source` and `b.target`, and rewrite the reconstructed
 -- ideal-pair branch to `b` with `DVR.BaseChange.Branch.ext`.
 
@@ -335,7 +354,8 @@ theorem iff_forall_ideals [FiniteDimensional K K1] :
       ∀ (p : Ideal (integralClosure A K1)) [p.IsMaximal]
         (q : Ideal (integralClosure B (reduced K L K1)))
         [q.IsMaximal] [q.LiesOver p],
-        (DVR.BaseChange.Branch.ofIdeals (K := K) (L := L) p q).IsSolution := sorry
+        (DVR.BaseChange.Branch.ofIdeals (K := K) (L := L) p q).IsSolution := by
+  rfl
 -- Proof strategy: unfold `IsSolutionFor`; its definition is exactly the displayed quantification
 -- over maximal ideal pairs and the canonical `Branch.ofIdeals` formal-smoothness predicate.
 

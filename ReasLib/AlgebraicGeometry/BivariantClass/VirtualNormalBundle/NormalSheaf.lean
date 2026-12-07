@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.VirtualNormalBundle.ClosedImmersion
@@ -60,7 +54,7 @@ theorem ofNormalSheaf_map {Z X : Scheme.{u}} (i : Z ⟶ X) [IsImmersion i]
 
 /-- The degree-`r` bivariant class of the normal sheaf, formed from explicit deformation to
 the normal cone data. -/
-noncomputable def normalClass
+noncomputable def normalClassWithDeformation
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
     (i : Z ⟶ X) [LocallyOfFiniteType (i ≫ p)] [IsClosedImmersion i]
@@ -68,18 +62,18 @@ noncomputable def normalClass
     (e : Scheme.Modules.dual (Scheme.Hom.normalSheaf i) ≅ Scheme.Hom.conormalSheaf i)
     (D : ClosedDeformation (i ≫ p) p i rfl (ofNormalSheaf i r e)) :
     BivariantClass delta (overHom (i ≫ p) p i rfl) (r : ℤ) :=
-  globalClassOfRank delta (i ≫ p) p i rfl (ofNormalSheaf i r e) D r
+  globalClassOfRankWithDeformation delta (i ≫ p) p i rfl (ofNormalSheaf i r e) D r
 
 /-- The normal-sheaf class is the corresponding rank component of the virtual-normal class. -/
-theorem normalClass_def
+theorem normalClassWithDeformation_def
     {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
     (i : Z ⟶ X) [LocallyOfFiniteType (i ≫ p)] [IsClosedImmersion i]
     (r : ℕ) [Scheme.Modules.IsFiniteLocallyFreeOfRank r (Scheme.Hom.conormalSheaf i)]
     (e : Scheme.Modules.dual (Scheme.Hom.normalSheaf i) ≅ Scheme.Hom.conormalSheaf i)
     (D : ClosedDeformation (i ≫ p) p i rfl (ofNormalSheaf i r e)) :
-    normalClass delta p i r e D =
-      globalClassOfRank delta (i ≫ p) p i rfl (ofNormalSheaf i r e) D r := rfl
+    normalClassWithDeformation delta p i r e D =
+      globalClassOfRankWithDeformation delta (i ≫ p) p i rfl (ofNormalSheaf i r e) D r := rfl
 
 /-- The normal sheaf of a morphism with finite locally free conormal sheaf is finite
 locally free. -/
@@ -108,5 +102,26 @@ theorem ofNormalSheafOfRankLoci_map {Z X : Scheme.{u}} (i : Z ⟶ X)
     [IsImmersion i]
     [Scheme.Modules.IsFiniteLocallyFree (Scheme.Hom.conormalSheaf i)] :
     (ofNormalSheafOfRankLoci i).map = (Scheme.Hom.bidualityIsoOfRankLoci i).hom := rfl
+
+/-- The normal-sheaf class formed from the canonical Rees deformation. -/
+noncomputable def normalClass
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
+    (i : Z ⟶ X) [LocallyOfFiniteType (i ≫ p)] [IsClosedImmersion i]
+    (r : ℕ) [Scheme.Modules.IsFiniteLocallyFreeOfRank r (Scheme.Hom.conormalSheaf i)]
+    [Scheme.Modules.IsFiniteLocallyFree (Scheme.Hom.conormalSheaf i)] :
+    BivariantClass delta (overHom (i ≫ p) p i rfl) (r : ℤ) :=
+  globalClassOfRank delta (i ≫ p) p i rfl (ofNormalSheafOfRankLoci i) r
+
+/-- The canonical normal-sheaf class computes by the canonical global component. -/
+theorem normalClass_def
+    {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
+    (i : Z ⟶ X) [LocallyOfFiniteType (i ≫ p)] [IsClosedImmersion i]
+    (r : ℕ) [Scheme.Modules.IsFiniteLocallyFreeOfRank r (Scheme.Hom.conormalSheaf i)]
+    [Scheme.Modules.IsFiniteLocallyFree (Scheme.Hom.conormalSheaf i)] :
+    normalClass delta p i r =
+      globalClassOfRank delta (i ≫ p) p i rfl (ofNormalSheafOfRankLoci i) r := rfl
+
 
 end AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle

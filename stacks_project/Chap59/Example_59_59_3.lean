@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Cohomology.Field
@@ -25,6 +19,17 @@ open AlgebraicGeometry.Scheme.Etale.Small
 universe u
 
 noncomputable section
+
+/- The quasi-coherent comparison also has the standard lifted-coefficient
+form, without additional low-universe sheafification or Ext hypotheses. -/
+@[stacks 03QV] #check
+  (AlgebraicGeometry.Scheme.quasicoherentEtaleCohomologyIsomorphicZariskiLarge :
+    ∀ (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent] (i : ℕ),
+      IsIsomorphic
+        ((AssociatedModule.largeSmallSiteCohomologyFunctor .etale S i).obj
+          ⟨F, inferInstance⟩)
+        ((AssociatedModule.largeSmallSiteCohomologyFunctor .zariski S i).obj
+          ⟨F, inferInstance⟩))
 
 section Field
 

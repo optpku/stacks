@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Crystalline.SmoothLift.DividedPowers
 public import ReasLib.AlgebraicGeometry.Crystalline.Module.Coefficients
@@ -51,7 +45,6 @@ noncomputable def object :
   ideal := (smoothLift_inclusion yToS I).ker
   gamma := smoothLiftDividedPowers γA yToS I hI
   thickening_compatible := smoothLiftDividedPowers_compatible γA yToS I hI
-  isThickening := ideal_thickening γA yToS I hI hpnil
   inclusion_isThickening := inclusion_thickening γA yToS I hI hpnil
   ideal_eq_ker := rfl
   source_comm := by

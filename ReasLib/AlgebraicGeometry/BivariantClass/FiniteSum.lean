@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.Additive
@@ -26,8 +20,7 @@ def pointwiseSum
     {X Y : Over S} [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
     (f : X ⟶ Y) (p : ℤ) {ι : Type*} (s : Finset ι)
     (c : ι → BivariantClass δ f p) : BivariantClass δ f p :=
-  @Finset.sum ι (BivariantClass δ f p)
-    (pointwiseAddCommGroup δ f p).toAddCommMonoid s c
+  ∑ a ∈ s, c a
 
 /-- Evaluation of a finite pointwise sum by a cap map is the sum of the evaluations. -/
 theorem pointwiseSum_cap

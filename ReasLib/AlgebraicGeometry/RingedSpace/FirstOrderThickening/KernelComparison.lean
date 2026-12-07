@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.FirstOrderThickening
@@ -152,6 +146,132 @@ private theorem kernelComparison_laws :
       (∀ {U V : (Opens X)ᵒᵖ} (i : U ⟶ V) (x : (targetKernel h).val.obj U),
         reverseAdd h hr V ((targetKernel h).val.map i x) =
           (idealModule h).val.map i (reverseAdd h hr U x))) := sorry
+
+section DirectConormal
+
+set_option backward.privateInPublic true
+set_option backward.isDefEq.respectTransparency false
+
+/-- Transport a kernel section along the underlying homeomorphism, before changing scalars. -/
+private def conormalKernelRaw (U : (Opens X)ᵒᵖ)
+    (x : KernelIdeal.sectionIdeal (inverseImageStructureSheafHomComm h) U) :
+    X'.presheaf.obj (op ((Opens.map (thickeningBaseIso h).inv).obj U.unop)) :=
+  (homeoPullbackIso h).hom.hom.app U x.1
+
+/-- Transport of an inverse-image kernel section is in the original kernel. -/
+theorem conormalKernelRaw_mem (U : (Opens X)ᵒᵖ)
+    (x : KernelIdeal.sectionIdeal (inverseImageStructureSheafHomComm h) U) :
+    conormalKernelRaw h U x ∈ KernelIdeal.sectionIdeal (commRingSheafPushforwardMap h)
+      (op ((Opens.map (thickeningBaseIso h).inv).obj U.unop)) := sorry
+
+/-- Send an inverse-image kernel section to the pulled-back ideal by the module unit.
+The function uses only the homeomorphism, kernel inclusions, and the adjunction unit. -/
+def conormalKernelToIdealAdd (U : (Opens X)ᵒᵖ) :
+    KernelIdeal.sectionIdeal (inverseImageStructureSheafHomComm h) U →+
+      (idealModule h).val.obj U :=
+  ((idealModule h).val.map
+    ((Opens.mapMapIso (thickeningBaseIso h)).counitIso.inv.app U.unop).op).hom.toAddMonoidHom.comp
+    ((((pullbackPushforwardAdjunction h).unit.app (kernelIdealSheaf h)).val.app
+      (op ((Opens.map (thickeningBaseIso h).inv).obj U.unop))).hom.toAddMonoidHom.comp
+      (((KernelIdeal.sectionsIso (commRingSheafPushforwardMap h)
+        (op ((Opens.map (thickeningBaseIso h).inv).obj U.unop))).inv.hom.toAddMonoidHom).comp
+        { toFun := fun x ↦ ⟨conormalKernelRaw h U x, conormalKernelRaw_mem h U x⟩
+          map_zero' := by apply Subtype.ext; exact map_zero _
+          map_add' := by intro x y; apply Subtype.ext; exact map_add _ _ _ }))
+
+/-- Linearity, square-zero vanishing, and restriction compatibility of the direct
+conormal-to-ideal transport, without the descended target kernel module. -/
+theorem conormalKernelToIdeal_laws :
+    (∀ (U : (Opens X)ᵒᵖ)
+      (r : ((TopCat.Sheaf.pullback CommRingCat.{u} h.hom.base).obj X'.sheaf).obj.obj U)
+      (x : KernelIdeal.sectionIdeal (inverseImageStructureSheafHomComm h) U),
+      conormalKernelToIdealAdd h U (r • x) =
+        (inverseImageStructureSheafHomComm h).hom.app U r • conormalKernelToIdealAdd h U x) ∧
+    (∀ (U : (Opens X)ᵒᵖ)
+      (x y : KernelIdeal.sectionIdeal (inverseImageStructureSheafHomComm h) U),
+      conormalKernelToIdealAdd h U (x * y) = 0) := sorry
+
+/-- The linear map on kernel sections underlying the direct conormal comparison. -/
+def conormalKernelToIdealLinear (U : (Opens X)ᵒᵖ) :
+    KernelIdeal.sectionIdeal (inverseImageStructureSheafHomComm h) U →ₗ[
+      ((TopCat.Sheaf.pullback CommRingCat.{u} h.hom.base).obj X'.sheaf).obj.obj U]
+      ((restrictionAlong (inverseImageStructureSheafHomComm h)).obj (idealModule h)).val.obj U where
+  toFun := conormalKernelToIdealAdd h U
+  map_add' := map_add (conormalKernelToIdealAdd h U)
+  map_smul' := (conormalKernelToIdeal_laws h).1 U
+
+/-- The sectionwise conormal quotient map is compatible with restrictions. -/
+theorem conormalToIdealPresheaf_naturality {U V : (Opens X)ᵒᵖ} (i : U ⟶ V) :
+    conormalRestriction (inverseImageStructureSheafHomComm h) i ≫
+      (ModuleCat.restrictScalars
+        (((ringSheaf _ ((TopCat.Sheaf.pullback CommRingCat.{u} h.hom.base).obj
+          X'.sheaf)).obj.map i).hom)).map
+        (ModuleCat.ofHom (Ideal.Cotangent.lift (conormalKernelToIdealLinear h V)
+          ((conormalKernelToIdeal_laws h).2 V))) =
+      ModuleCat.ofHom (Ideal.Cotangent.lift (conormalKernelToIdealLinear h U)
+        ((conormalKernelToIdeal_laws h).2 U)) ≫
+      ((restrictionAlong (inverseImageStructureSheafHomComm h)).obj (idealModule h)).val.map i := sorry
+
+/-- The sectionwise conormal quotient maps directly to the restricted ideal module. -/
+def conormalToIdealPresheaf :
+    conormalPresheaf.{u, u, u} (inverseImageStructureSheafHomComm h) ⟶
+      ((restrictionAlong (inverseImageStructureSheafHomComm h)).obj (idealModule h)).val where
+  app U := ConcreteCategory.ofHom
+    (X := conormalObj (inverseImageStructureSheafHomComm h) U)
+    (Y := ((restrictionAlong (inverseImageStructureSheafHomComm h)).obj
+      (idealModule h)).val.obj U)
+    (Ideal.Cotangent.lift (conormalKernelToIdealLinear h U)
+      ((conormalKernelToIdeal_laws h).2 U))
+  naturality i := conormalToIdealPresheaf_naturality h i
+
+/-- Direct comparison from the conormal sheaf to the pulled-back ideal. It is the
+adjoint of the transported kernel-section quotient map, without scalar transport inverses. -/
+def conormalToIdealDirect : conormalSheaf h ⟶ idealModule h :=
+  ((extendRestrictAdj (inverseImageStructureSheafHomComm h)).homEquiv _ _).symm
+    (((PresheafOfModules.sheafificationAdjunction
+      (𝟙 (ringSheaf _ ((TopCat.Sheaf.pullback CommRingCat.{u} h.hom.base).obj
+        X'.sheaf)).obj)).homEquiv _ _).symm (conormalToIdealPresheaf h))
+
+/-- The direct kernel-section function towards the pushed-forward conormal sheaf. -/
+@[no_expose] def kernelIdealToConormalFun (U : (Opens X')ᵒᵖ)
+    (x : (kernelIdealSheaf h).val.obj U) :
+    ((h _*).obj (conormalSheaf h)).val.obj U :=
+  (conormalSourcePresheafUnit (inverseImageStructureSheafHomComm h)).app
+    (op ((Opens.map h.hom.base).obj U.unop))
+      ((conormalIdeal (inverseImageStructureSheafHomComm h)
+        (op ((Opens.map h.hom.base).obj U.unop))).toCotangent
+          ⟨forwardRaw h U x, (kernelComparison_laws h).1 U x⟩)
+
+/-- The direct map to conormal classes is additive, linear, and natural. -/
+theorem kernelIdealToConormalFun_laws :
+    (∀ U, kernelIdealToConormalFun h U 0 = 0) ∧
+    (∀ U x y, kernelIdealToConormalFun h U (x + y) =
+      kernelIdealToConormalFun h U x + kernelIdealToConormalFun h U y) ∧
+    (∀ U (r : X'.ringCatSheaf.obj.obj U) x,
+      kernelIdealToConormalFun h U (r • x) = r • kernelIdealToConormalFun h U x) ∧
+    (∀ {U V : (Opens X')ᵒᵖ} (i : U ⟶ V) x,
+      kernelIdealToConormalFun h V ((kernelIdealSheaf h).val.map i x) =
+        ((h _*).obj (conormalSheaf h)).val.map i (kernelIdealToConormalFun h U x)) := sorry
+
+/-- The direct map from the kernel ideal to pushed-forward conormal classes. -/
+def kernelIdealToPushforwardConormal :
+    kernelIdealSheaf h ⟶ (h _*).obj (conormalSheaf h) where
+  val := PresheafOfModules.homMk
+    { app U := AddCommGrpCat.ofHom
+        { toFun := kernelIdealToConormalFun h U
+          map_zero' := (kernelIdealToConormalFun_laws h).1 U
+          map_add' := (kernelIdealToConormalFun_laws h).2.1 U }
+      naturality := by
+        intro U V i
+        ext x
+        exact (kernelIdealToConormalFun_laws h).2.2.2 i x }
+    (fun U r x ↦ (kernelIdealToConormalFun_laws h).2.2.1 U r x)
+
+/-- Direct reverse comparison from the pulled-back ideal to conormal classes. -/
+def idealToConormalDirect : idealModule h ⟶ conormalSheaf h :=
+  ((pullbackPushforwardAdjunction h).homEquiv _ _).symm (kernelIdealToPushforwardConormal h)
+
+end DirectConormal
 
 /-- The kernel ideal maps to the pushforward of its inverse-image square-zero kernel module. -/
 @[no_expose] def kernelIdealToPushforwardTarget :

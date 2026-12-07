@@ -1,13 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.Relative
-public import ReasLib.AlgebraicGeometry.BivariantClass.ComponentRestriction
 public import ReasLib.AlgebraicGeometry.ChowGroup.FlatPullback
 public import ReasLib.AlgebraicGeometry.ChowGroup.Pushforward
 public import ReasLib.AlgebraicGeometry.ChowGroup.LocallyFiniteSum
@@ -127,6 +120,8 @@ theorem assembleCycles_zero (n : ℤ) :
   have hzero (i : I) :
       CycleGroup.toAlgebraicCycle (X.hom.relativeDimensionFunction δ) n
           (extendedCycles δ X U hclosed n 0 i) x = 0 := by
+    letI : LocallyOfFiniteType (over X (U i)).hom :=
+      inferInstanceAs (LocallyOfFiniteType ((U i).ι ≫ X.hom))
     letI : IsProper (ι X (U i)).left := inclusion_isProper X (U i) (hclosed i)
     change CycleGroup.toAlgebraicCycle (X.hom.relativeDimensionFunction δ) n
       (pushCycles δ (ι X (U i)) n (0 : cycles δ X (U i) n)) x = 0
@@ -164,6 +159,8 @@ theorem assembleCycles_add (n : ℤ)
           (extendedCycles δ X U hclosed n a i) x +
         CycleGroup.toAlgebraicCycle (X.hom.relativeDimensionFunction δ) n
           (extendedCycles δ X U hclosed n b i) x := by
+    letI : LocallyOfFiniteType (over X (U i)).hom :=
+      inferInstanceAs (LocallyOfFiniteType ((U i).ι ≫ X.hom))
     letI : IsProper (ι X (U i)).left := inclusion_isProper X (U i) (hclosed i)
     change CycleGroup.toAlgebraicCycle (X.hom.relativeDimensionFunction δ) n
       (pushCycles δ (ι X (U i)) n (a i + b i)) x =

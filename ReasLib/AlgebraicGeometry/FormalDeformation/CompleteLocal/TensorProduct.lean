@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts
@@ -63,7 +57,9 @@ theorem residueFieldHom_productMap_surjective (R S : CompleteLocalAlgCat Λ k) :
 
 /-- The kernel of the canonical map to `k` is a maximal ideal. -/
 theorem tensorAdicIdeal_isMaximal (R S : CompleteLocalAlgCat Λ k) :
-    (tensorAdicIdeal R S).IsMaximal := sorry
+    (tensorAdicIdeal R S).IsMaximal := by
+  apply RingHom.ker_isMaximal_of_surjective
+  exact residueFieldHom_productMap_surjective R S
 
 /-- The kernel of the canonical map to `k` is a maximal ideal. -/
 instance instTensorAdicIdealIsMaximal (R S : CompleteLocalAlgCat Λ k) :
@@ -76,29 +72,72 @@ theorem tensorAdicIdeal_fg (R S : CompleteLocalAlgCat Λ k) :
 
 /-- The completed tensor is a local ring. -/
 instance instTensorAdicCompletionIsLocalRing (R S : CompleteLocalAlgCat Λ k) :
-    IsLocalRing (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) := sorry
+    IsLocalRing (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) := by
+  letI : (tensorAdicIdeal R S).IsMaximal := tensorAdicIdeal_isMaximal R S
+  letI : IsAdicComplete ((tensorAdicIdeal R S).map
+      (algebraMap (R.carrier ⊗[Λ] S.carrier)
+        (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier))))
+      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) :=
+    AdicCompletion.isAdicComplete_self _ (tensorAdicIdeal_fg R S)
+  letI : ((tensorAdicIdeal R S).map
+      (algebraMap (R.carrier ⊗[Λ] S.carrier)
+        (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)))).IsMaximal :=
+    AdicCompletion.isMaximal_map_of_le _ _ le_rfl (tensorAdicIdeal_fg R S)
+  exact isLocalRing_of_isAdicComplete_maximal
+    ((tensorAdicIdeal R S).map
+      (algebraMap (R.carrier ⊗[Λ] S.carrier)
+        (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier))))
 
 /-- The completed tensor is a Noetherian ring. -/
 instance instTensorAdicCompletionIsNoetherianRing (R S : CompleteLocalAlgCat Λ k) :
     IsNoetherianRing
-      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) := sorry
+      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) := by
+  letI : IsNoetherianRing
+      ((R.carrier ⊗[Λ] S.carrier) ⧸ tensorAdicIdeal R S) := by
+    apply isNoetherianRing_of_ringEquiv k
+    exact ((Ideal.quotientEquivAlgOfEq Λ rfl).trans
+      (Ideal.quotientKerAlgEquivOfRightInverse
+        (residueFieldHom_productMap_rightInverse R S))).symm.toRingEquiv
+  exact AdicCompletion.isNoetherianRing (tensorAdicIdeal R S) (tensorAdicIdeal_fg R S)
 
 /-- The completed tensor is a complete local ring. -/
 instance instTensorAdicCompletionIsCompleteLocalRing (R S : CompleteLocalAlgCat Λ k) :
     IsCompleteLocalRing
-      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) := sorry
+      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) := by
+  letI : IsLocalRing
+      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) :=
+    instTensorAdicCompletionIsLocalRing R S
+  letI : IsAdicComplete ((tensorAdicIdeal R S).map
+      (algebraMap (R.carrier ⊗[Λ] S.carrier)
+        (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier))))
+      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) :=
+    AdicCompletion.isAdicComplete_self _ (tensorAdicIdeal_fg R S)
+  letI : IsAdicComplete
+      (IsLocalRing.maximalIdeal
+        (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)))
+      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) := by
+    rw [(IsLocalRing.eq_maximalIdeal
+        (AdicCompletion.isMaximal_map_of_le _ _ le_rfl (tensorAdicIdeal_fg R S))).symm]
+    exact AdicCompletion.isAdicComplete_self _ (tensorAdicIdeal_fg R S)
+  exact IsCompleteLocalRing.mk
 
 /-- Scalar tower for the algebra map from the uncompleted tensor into its adic completion. -/
 instance instTensorAdicCompletionIsScalarTower (R S : CompleteLocalAlgCat Λ k) :
     IsScalarTower Λ (R.carrier ⊗[Λ] S.carrier)
-      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) := sorry
+      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) := by
+  infer_instance
 
 /-- The maximal ideal of the completed tensor is the extension of `tensorAdicIdeal`. -/
 theorem tensorAdicCompletion_maximalIdeal_eq (R S : CompleteLocalAlgCat Λ k) :
     IsLocalRing.maximalIdeal (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) =
       (tensorAdicIdeal R S).map
         (algebraMap (R.carrier ⊗[Λ] S.carrier)
-          (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier))) := sorry
+          (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier))) := by
+  letI : IsLocalRing
+      (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier)) :=
+    instTensorAdicCompletionIsLocalRing R S
+  exact (IsLocalRing.eq_maximalIdeal
+    (AdicCompletion.isMaximal_map_of_le _ _ le_rfl (tensorAdicIdeal_fg R S))).symm
 
 /-- Residue identification of the completed tensor with `k`. -/
 def tensorAdicCompletionResidueFieldIso (R S : CompleteLocalAlgCat Λ k) :
@@ -117,12 +156,14 @@ def tensorAdicCompletion (R S : CompleteLocalAlgCat Λ k) : CompleteLocalAlgCat 
 /-- The carrier of the completed tensor is the indicated adic completion. -/
 theorem tensorAdicCompletion_carrier (R S : CompleteLocalAlgCat Λ k) :
     (tensorAdicCompletion R S).carrier =
-      AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier) := sorry
+      AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier) := by
+  rfl
 
 /-- The bundled residue identification of the completed tensor is the constructed equivalence. -/
 theorem tensorAdicCompletion_residueFieldIso (R S : CompleteLocalAlgCat Λ k) :
     (tensorAdicCompletion R S).residueFieldIso =
-      tensorAdicCompletionResidueFieldIso R S := sorry
+      tensorAdicCompletionResidueFieldIso R S := by
+  rfl
 
 /-- The left tensor inclusion followed by the canonical adic completion map. -/
 def tensorAdicCompletionInlHom (R S : CompleteLocalAlgCat Λ k) :
@@ -173,25 +214,79 @@ theorem tensorAdicCompletionInl_hom (R S : CompleteLocalAlgCat Λ k) :
     (tensorAdicCompletionInl R S).hom =
       (IsScalarTower.toAlgHom Λ (R.carrier ⊗[Λ] S.carrier)
             (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier))).comp
-        (includeLeft : R.carrier →ₐ[Λ] R.carrier ⊗[Λ] S.carrier) := sorry
+        (includeLeft : R.carrier →ₐ[Λ] R.carrier ⊗[Λ] S.carrier) := by
+  rfl
 
 /-- The underlying algebra map of the right inclusion is `includeRight` then the completion map. -/
 theorem tensorAdicCompletionInr_hom (R S : CompleteLocalAlgCat Λ k) :
     (tensorAdicCompletionInr R S).hom =
       (IsScalarTower.toAlgHom Λ (R.carrier ⊗[Λ] S.carrier)
             (AdicCompletion (tensorAdicIdeal R S) (R.carrier ⊗[Λ] S.carrier))).comp
-        (includeRight : S.carrier →ₐ[Λ] R.carrier ⊗[Λ] S.carrier) := sorry
+        (includeRight : S.carrier →ₐ[Λ] R.carrier ⊗[Λ] S.carrier) := by
+  rfl
 
 /-- The uncompleted coproduct map `R.carrier ⊗[Λ] S.carrier →ₐ[Λ] T.carrier`. -/
 def tensorLift {R S T : CompleteLocalAlgCat Λ k} (f : Hom R T) (g : Hom S T) :
     R.carrier ⊗[Λ] S.carrier →ₐ[Λ] T.carrier :=
   productMap f.hom g.hom
 
+private theorem tensorResidueLeft_commutes {R T : CompleteLocalAlgCat Λ k}
+    (f : Hom R T) (x : R.carrier) :
+    residueFieldHom T (f.hom x) = residueFieldHom R x := by
+  change residueIsoHom T (residue T.carrier (f.hom x)) =
+    residueIsoHom R (residue R.carrier x)
+  have h := DFunLike.congr_fun f.residue_compat (residue R.carrier x)
+  change residueIsoHom T (residueMap f.hom f.isLocalHom (residue R.carrier x)) =
+    residueIsoHom R (residue R.carrier x) at h
+  letI : IsLocalHom f.hom := f.isLocalHom
+  simpa only [residueMap, IsLocalRing.ResidueField.mapAlgHom_residue] using h
+
+private theorem tensorResidueRight_commutes {S T : CompleteLocalAlgCat Λ k}
+    (g : Hom S T) (x : S.carrier) :
+    residueFieldHom T (g.hom x) = residueFieldHom S x := by
+  change residueIsoHom T (residue T.carrier (g.hom x)) =
+    residueIsoHom S (residue S.carrier x)
+  have h := DFunLike.congr_fun g.residue_compat (residue S.carrier x)
+  change residueIsoHom T (residueMap g.hom g.isLocalHom (residue S.carrier x)) =
+    residueIsoHom S (residue S.carrier x) at h
+  letI : IsLocalHom g.hom := g.isLocalHom
+  simpa only [residueMap, IsLocalRing.ResidueField.mapAlgHom_residue] using h
+
+private theorem tensorResidue_productMap {R S T : CompleteLocalAlgCat Λ k}
+    (f : Hom R T) (g : Hom S T) :
+    (residueFieldHom T).comp (tensorLift f g) =
+      productMap (residueFieldHom R) (residueFieldHom S) := by
+  apply Algebra.TensorProduct.ext
+  · ext x
+    simp [tensorLift, tensorResidueLeft_commutes]
+  · ext x
+    simp [tensorLift, tensorResidueRight_commutes]
+
 /-- Powers of `tensorAdicIdeal` land in powers of the target maximal ideal. -/
 theorem tensorLift_pow_eq_zero {R S T : CompleteLocalAlgCat Λ k}
     (f : Hom R T) (g : Hom S T) (n : ℕ) :
     ∀ a, a ∈ tensorAdicIdeal R S ^ n →
-      ((Ideal.Quotient.mkₐ Λ (T.maximalIdeal ^ n)).comp (tensorLift f g)) a = 0 := sorry
+      ((Ideal.Quotient.mkₐ Λ (T.maximalIdeal ^ n)).comp (tensorLift f g)) a = 0 := by
+  intro a ha
+  have hbase : tensorAdicIdeal R S ≤
+      (T.maximalIdeal.comap (tensorLift f g).toRingHom) := by
+    have hsurj : Function.Surjective (residueFieldHom T) :=
+      (T.residueFieldIso.surjective.comp (residue_surjective (R := T.carrier)))
+    have hker : RingHom.ker (residueFieldHom T).toRingHom = T.maximalIdeal :=
+      IsLocalRing.ker_eq_maximalIdeal _ hsurj
+    intro x hx
+    rw [← hker]
+    change ((residueFieldHom T).comp (tensorLift f g)) x = 0
+    rw [tensorResidue_productMap]
+    exact hx
+  have hmap : (tensorAdicIdeal R S).map (tensorLift f g).toRingHom ≤ T.maximalIdeal :=
+    (Ideal.map_le_iff_le_comap).2 hbase
+  have hpow : (tensorAdicIdeal R S ^ n).map (tensorLift f g).toRingHom ≤
+      T.maximalIdeal ^ n := by
+    rw [Ideal.map_pow]
+    exact Ideal.pow_right_mono hmap n
+  apply Ideal.Quotient.eq_zero_iff_mem.mpr
+  exact hpow (Ideal.mem_map_of_mem (tensorLift f g).toRingHom ha)
 
 /-- The uncompleted coproduct map on finite adic quotients. -/
 def tensorLiftQuot {R S T : CompleteLocalAlgCat Λ k} (f : Hom R T) (g : Hom S T) (n : ℕ) :
@@ -205,7 +300,8 @@ def tensorLiftQuot {R S T : CompleteLocalAlgCat Λ k} (f : Hom R T) (g : Hom S T
 theorem tensorLiftQuot_mk {R S T : CompleteLocalAlgCat Λ k} (f : Hom R T) (g : Hom S T)
     (n : ℕ) (a : R.carrier ⊗[Λ] S.carrier) :
     tensorLiftQuot f g n (Ideal.Quotient.mk (tensorAdicIdeal R S ^ n) a) =
-      Ideal.Quotient.mk (T.maximalIdeal ^ n) (tensorLift f g a) := sorry
+      Ideal.Quotient.mk (T.maximalIdeal ^ n) (tensorLift f g a) := by
+  rfl
 
 /-- Compatible family of maps from the completed tensor to finite quotients of the target. -/
 def descHomFamily {R S T : CompleteLocalAlgCat Λ k} (f : Hom R T) (g : Hom S T) (n : ℕ) :
@@ -218,7 +314,19 @@ def descHomFamily {R S T : CompleteLocalAlgCat Λ k} (f : Hom R T) (g : Hom S T)
 theorem descHom_compat {R S T : CompleteLocalAlgCat Λ k} (f : Hom R T) (g : Hom S T) :
     ∀ {m n : ℕ} (hle : m ≤ n),
       (Ideal.Quotient.factorₐ Λ (Ideal.pow_le_pow_right hle)).comp (descHomFamily f g n) =
-        descHomFamily f g m := sorry
+        descHomFamily f g m := by
+  intro m n hle
+  ext x
+  apply AdicCompletion.induction_on (tensorAdicIdeal R S) _ x
+  intro q
+  simp [descHomFamily, tensorLiftQuot, AdicCompletion.evalₐ]
+  apply (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr
+  have hq : q.val n - q.val m ∈ tensorAdicIdeal R S ^ m := by
+    have hq' := (SModEq.sub_mem.mp (SModEq.symm (q.property hle)))
+    simpa [smul_eq_mul, Ideal.mul_top] using hq'
+  simpa [map_sub] using
+    (Ideal.Quotient.eq_zero_iff_mem.mp
+      (tensorLift_pow_eq_zero f g m (q.val n - q.val m) hq))
 
 /-- Underlying algebra map of the coproduct mediating morphism. -/
 def descHom {R S T : CompleteLocalAlgCat Λ k} (f : Hom R T) (g : Hom S T) :
@@ -242,7 +350,8 @@ def desc {R S T : CompleteLocalAlgCat Λ k} (f : R ⟶ T) (g : S ⟶ T) :
 
 /-- The underlying algebra map of `desc` is `descHom`. -/
 theorem desc_hom {R S T : CompleteLocalAlgCat Λ k} (f : R ⟶ T) (g : S ⟶ T) :
-    (desc f g).hom = descHom f g := sorry
+    (desc f g).hom = descHom f g := by
+  rfl
 
 /-- The explicit pair cocone on the completed tensor. -/
 def binaryCofan (R S : CompleteLocalAlgCat Λ k) : BinaryCofan R S :=

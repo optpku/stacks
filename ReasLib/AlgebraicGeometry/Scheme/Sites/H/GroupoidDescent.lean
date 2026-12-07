@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.H.AlmostBlowup.Tests
@@ -32,7 +26,8 @@ universe u v
 namespace AlgebraicGeometry.ChosenBigHSite.GroupoidDescent
 
 /-- Groupoid-valued descent for affine-target surjective flat proper
-morphisms of finite presentation, tested using every explicit self-pullback. -/
+  morphisms of finite presentation, expressed by effective descent data for the
+  single covering morphism. -/
 def IsAffineFlatProperSurjective (Schh : ChosenBigHSite.{u, v})
     (S : Schh.carrier)
     (𝒮 : FiberedCategoryOver.Groupoids.{max u v, u, max u v, max u v} (Over S)) : Prop :=
@@ -41,10 +36,9 @@ def IsAffineFlatProperSurjective (Schh : ChosenBigHSite.{u, v})
       [Surjective ((ChosenBigSite.sliceToScheme Schh S).map f)]
       [Flat ((ChosenBigSite.sliceToScheme Schh S).map f)]
       [IsProper ((ChosenBigSite.sliceToScheme Schh S).map f)]
-      [Scheme.Hom.FinitePresentation ((ChosenBigSite.sliceToScheme Schh S).map f)]
-      (h : ChosenPullback f f),
-    (Pseudofunctor.mapCommSqOver (Functor.fiberPseudofunctor 𝒮.p)
-      (h.square.flip.op)).comparison.IsEquivalence
+      [Scheme.Hom.FinitePresentation ((ChosenBigSite.sliceToScheme Schh S).map f)],
+    ((Functor.fiberPseudofunctor 𝒮.p).toDescentData
+      (fun _ : PUnit.{1} ↦ f)).IsEquivalence
 
 /-- Groupoid-valued descent for represented nilpotent principal-center
 almost-blow-up squares, invariant under isomorphism of represented squares. -/

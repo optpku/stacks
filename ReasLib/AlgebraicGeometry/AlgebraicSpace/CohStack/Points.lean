@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.Points
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Algebraic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.FieldValuedPoint
 
@@ -70,7 +65,7 @@ def mk (p : FieldValuedPoint X) : Points X :=
 admit a common field-valued extension. -/
 @[simp]
 theorem mk_eq_mk_iff (p q : FieldValuedPoint X) :
-    mk p = mk q ↔ FieldValuedPoint.Equivalent p q := sorry
+    mk p = mk q ↔ FieldValuedPoint.Equivalent p q := Quotient.eq
 
 /-- The map on points induced by a morphism of algebraic stacks over `S`. -/
 def map {Y : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u + 1} (Over S)}
@@ -119,6 +114,48 @@ def mapSpace {F : AlgebraicSpace S} (p : Classifying.toGroupoids F ⟶ X)
 theorem mapSpace_apply {F : AlgebraicSpace S} (p : Classifying.toGroupoids F ⟶ X)
     (u : AlgebraicSpace.Points F) :
     mapSpace p u = map p (ofAlgebraicSpace u) := rfl
+
+/-- Canonical comparison with the standard point owner for the Hom-universe lift.
+Both directions are induced by explicitly wrapping/unwrapping representative morphisms. -/
+def homULiftEquiv (X : GroupoidsOver S) [AlgebraicGeometry.AlgebraicStack X] :
+    AlgebraicGeometry.AlgebraicStack.Points X ≃
+      Points (FiberedCategoryOver.Groupoids.homULift.{u + 1, u, u + 1, u, u + 1} X) :=
+  Quotient.congr (FieldValuedPoint.homULiftEquiv X)
+    (fun p q ↦ (FieldValuedPoint.lift_equivalent_iff p q).symm)
+
+/-- The comparison sends a representative to the same field-valued morphism with
+lifted total Hom universe. -/
+@[simp]
+theorem homULiftEquiv_mk (X : GroupoidsOver S) [AlgebraicGeometry.AlgebraicStack X]
+    (p : AlgebraicGeometry.AlgebraicStack.FieldValuedPoint X) :
+    homULiftEquiv X (AlgebraicGeometry.AlgebraicStack.Points.mk p) =
+      mk (FieldValuedPoint.lift p) := rfl
+
+/-- The point comparison is natural in the standard groupoid fibration. -/
+@[simp]
+theorem homULiftEquiv_map {X Y : GroupoidsOver S}
+    [AlgebraicGeometry.AlgebraicStack X] [AlgebraicGeometry.AlgebraicStack Y]
+    (f : X ⟶ Y) (x : AlgebraicGeometry.AlgebraicStack.Points X) :
+    homULiftEquiv Y (AlgebraicGeometry.AlgebraicStack.Points.map f x) =
+      map (Classifying.homULiftMap f) (homULiftEquiv X x) := by
+  induction x using Quotient.inductionOn with
+  | h p => rfl
+
+/-- Surjectivity of the point map is independent of the two Hom-universe models. -/
+theorem homULiftMap_surjective_iff {X Y : GroupoidsOver S}
+    [AlgebraicGeometry.AlgebraicStack X] [AlgebraicGeometry.AlgebraicStack Y]
+    (f : X ⟶ Y) :
+    Function.Surjective (map (Classifying.homULiftMap f)) ↔
+      Function.Surjective (AlgebraicGeometry.AlgebraicStack.Points.map f) := by
+  constructor
+  · intro h y
+    obtain ⟨x, hx⟩ := h (homULiftEquiv Y y)
+    refine ⟨(homULiftEquiv X).symm x, (homULiftEquiv Y).injective ?_⟩
+    rw [homULiftEquiv_map, (homULiftEquiv X).apply_symm_apply, hx]
+  · intro h y
+    obtain ⟨x, hx⟩ := h ((homULiftEquiv Y).symm y)
+    refine ⟨homULiftEquiv X x, ?_⟩
+    rw [← homULiftEquiv_map, hx, (homULiftEquiv Y).apply_symm_apply]
 
 end Points
 

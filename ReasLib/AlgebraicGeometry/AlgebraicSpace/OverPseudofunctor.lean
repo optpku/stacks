@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Category.Cat
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback.Over
 
 /-!
 # Algebraic-space slices as a pseudofunctor
@@ -48,12 +42,12 @@ theorem overPullbackIdHom_eq {S : Scheme.{u}} {W : AlgebraicSpace S} (X : Over W
 /-- The underlying inverse map of identity slice pullback, induced by the identity cone. -/
 def overPullbackIdInv {S : Scheme.{u}} {W : AlgebraicSpace S} (X : Over W) :
     X.left ⟶ ((overPullback (𝟙 W)).obj X).left :=
-  ReasLibPullback.pullbackLift X.hom (𝟙 W) (𝟙 X.left) X.hom (overPullbackId_w X)
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift X.hom (𝟙 W) (𝟙 X.left) X.hom (overPullbackId_w X)
 
 /-- `overPullbackIdInv` is the mediating map of the identity cone. -/
 theorem overPullbackIdInv_eq {S : Scheme.{u}} {W : AlgebraicSpace S} (X : Over W) :
     overPullbackIdInv X =
-      ReasLibPullback.pullbackLift X.hom (𝟙 W) (𝟙 X.left) X.hom (overPullbackId_w X) := rfl
+      AlgebraicGeometry.AlgebraicSpace.pullbackLift X.hom (𝟙 W) (𝟙 X.left) X.hom (overPullbackId_w X) := rfl
 
 /-- Slice pullback along an identity morphism is naturally the identity functor. -/
 noncomputable def overPullbackIdIso {S : Scheme.{u}} (W : AlgebraicSpace S) :
@@ -84,32 +78,33 @@ theorem overPullbackIdIso_hom_app {S : Scheme.{u}} {W : AlgebraicSpace S} (X : O
 def overPullbackCompMid {S : Scheme.{u}} {B B' B'' : AlgebraicSpace S}
     (f : B' ⟶ B) (g : B'' ⟶ B') (X : Over B) :
     ((overPullback (g ≫ f)).obj X).left ⟶ ((overPullback f).obj X).left :=
-  ReasLibPullback.pullbackLift X.hom f (overPullbackFst (g ≫ f) X)
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift X.hom f (overPullbackFst (g ≫ f) X)
     (overPullbackSnd (g ≫ f) X ≫ g)
     (by simpa only [Category.assoc] using overPullback_condition (g ≫ f) X)
 
 /-- `overPullbackCompMid` recovers the first projection of the composite pullback. -/
+@[reassoc]
 theorem overPullbackCompMid_fst {S : Scheme.{u}} {B B' B'' : AlgebraicSpace S}
     (f : B' ⟶ B) (g : B'' ⟶ B') (X : Over B) :
     overPullbackCompMid f g X ≫ overPullbackFst f X =
       overPullbackFst (g ≫ f) X :=
-  ReasLibPullback.pullbackLift_fst _ _ _ _ _
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift_fst _ _ _ _ _
 
 /-- The intermediate comparison recovers the projection to the intermediate base. -/
 @[reassoc (attr := simp)]
 theorem overPullbackCompMid_snd {S : Scheme.{u}} {B B' B'' : AlgebraicSpace S}
     (f : B' ⟶ B) (g : B'' ⟶ B') (X : Over B) :
     overPullbackCompMid f g X ≫ overPullbackSnd f X = overPullbackSnd (g ≫ f) X ≫ g :=
-  ReasLibPullback.pullbackLift_snd _ _ _ _ _
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift_snd _ _ _ _ _
 
 /-- Underlying forward map of iterated slice pullback comparison. -/
 def overPullbackCompHom {S : Scheme.{u}} {B B' B'' : AlgebraicSpace S}
     (f : B' ⟶ B) (g : B'' ⟶ B') (X : Over B) :
     ((overPullback (g ≫ f)).obj X).left ⟶
       ((overPullback g).obj ((overPullback f).obj X)).left :=
-  ReasLibPullback.pullbackLift ((overPullback f).obj X).hom g (overPullbackCompMid f g X)
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift ((overPullback f).obj X).hom g (overPullbackCompMid f g X)
     (overPullbackSnd (g ≫ f) X)
-    (ReasLibPullback.pullbackLift_snd _ _ _ _ _)
+    (AlgebraicGeometry.AlgebraicSpace.pullbackLift_snd _ _ _ _ _)
 
 /-- The first projection of the iterated comparison is its intermediate comparison. -/
 @[reassoc (attr := simp)]
@@ -117,21 +112,22 @@ theorem overPullbackCompHom_fst {S : Scheme.{u}} {B B' B'' : AlgebraicSpace S}
     (f : B' ⟶ B) (g : B'' ⟶ B') (X : Over B) :
     overPullbackCompHom f g X ≫ overPullbackFst g ((overPullback f).obj X) =
       overPullbackCompMid f g X :=
-  ReasLibPullback.pullbackLift_fst _ _ _ _ _
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift_fst _ _ _ _ _
 
 /-- `overPullbackCompHom` recovers the second projection of the composite pullback. -/
+@[reassoc]
 theorem overPullbackCompHom_snd {S : Scheme.{u}} {B B' B'' : AlgebraicSpace S}
     (f : B' ⟶ B) (g : B'' ⟶ B') (X : Over B) :
     overPullbackCompHom f g X ≫ overPullbackSnd g ((overPullback f).obj X) =
       overPullbackSnd (g ≫ f) X :=
-  ReasLibPullback.pullbackLift_snd _ _ _ _ _
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift_snd _ _ _ _ _
 
 /-- Underlying inverse map of iterated slice pullback comparison. -/
 def overPullbackCompInv {S : Scheme.{u}} {B B' B'' : AlgebraicSpace S}
     (f : B' ⟶ B) (g : B'' ⟶ B') (X : Over B) :
     ((overPullback g).obj ((overPullback f).obj X)).left ⟶
       ((overPullback (g ≫ f)).obj X).left :=
-  ReasLibPullback.pullbackLift X.hom (g ≫ f)
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift X.hom (g ≫ f)
     (overPullbackFst g ((overPullback f).obj X) ≫ overPullbackFst f X)
     (overPullbackSnd g ((overPullback f).obj X))
     (by
@@ -153,7 +149,7 @@ theorem overPullbackCompInv_fst {S : Scheme.{u}} {B B' B'' : AlgebraicSpace S}
     (f : B' ⟶ B) (g : B'' ⟶ B') (X : Over B) :
     overPullbackCompInv f g X ≫ overPullbackFst (g ≫ f) X =
       overPullbackFst g ((overPullback f).obj X) ≫ overPullbackFst f X :=
-  ReasLibPullback.pullbackLift_fst _ _ _ _ _
+  AlgebraicGeometry.AlgebraicSpace.pullbackLift_fst _ _ _ _ _
 
 /-- Slice pullback along a composite is the composite of slice pullbacks. -/
 noncomputable def overPullbackCompIso {S : Scheme.{u}} {B B' B'' : AlgebraicSpace S}
@@ -190,8 +186,8 @@ private theorem standardPullbackComp_fst {S : Scheme.{u}} {B B' B'' : AlgebraicS
 theorem overPullbackCompIso_hom_app {S : Scheme.{u}} {B B' B'' : AlgebraicSpace S}
     (f : B' ⟶ B) (g : B'' ⟶ B') (X : Over B) :
     ((overPullbackCompIso f g).hom.app X).left = overPullbackCompHom f g X := by
-  apply (ReasLibPullback.isPullback ((overPullback f).obj X).hom g).hom_ext
-  · apply (ReasLibPullback.isPullback X.hom f).hom_ext
+  apply (AlgebraicGeometry.AlgebraicSpace.isPullback ((overPullback f).obj X).hom g).hom_ext
+  · apply (AlgebraicGeometry.AlgebraicSpace.isPullback X.hom f).hom_ext
     · change (((overPullbackCompIso f g).hom.app X).left ≫
           overPullbackFst g ((overPullback f).obj X)) ≫ overPullbackFst f X =
         (overPullbackCompHom f g X ≫ overPullbackFst g ((overPullback f).obj X)) ≫
@@ -223,6 +219,12 @@ theorem overPullbackCompIso_hom_app {S : Scheme.{u}} {B B' B'' : AlgebraicSpace 
     exact (Over.w ((overPullbackCompIso f g).hom.app X)).trans
       (overPullbackCompHom_snd f g X).symm
 
+private theorem overPullback_hom_ext {S : Scheme.{u}} {V W Q : AlgebraicSpace S}
+    (f : V ⟶ W) (T : Over W) {a b : Q ⟶ ((overPullback f).obj T).left}
+    (hfst : a ≫ overPullbackFst f T = b ≫ overPullbackFst f T)
+    (hsnd : a ≫ overPullbackSnd f T = b ≫ overPullbackSnd f T) : a = b :=
+  (AlgebraicGeometry.AlgebraicSpace.isPullback T.hom f).hom_ext hfst hsnd
+
 /-- The associativity coherence for repeated slice pullback of algebraic spaces. -/
 theorem overPseudofunctor_map₂_associator
     {S : Scheme.{u}} {X₀ X₁ X₂ X₃ : (AlgebraicSpace S)ᵒᵖ}
@@ -235,7 +237,53 @@ theorem overPseudofunctor_map₂_associator
       (overPullback f.unop).toCatHom ◁
         (Cat.Hom.isoMk (overPullbackCompIso g.unop h.unop)).inv ≫
       (Cat.Hom.isoMk (overPullbackCompIso f.unop (g ≫ h).unop)).inv =
-        eqToHom rfl := sorry
+        eqToHom rfl := by
+  apply Cat.Hom₂.ext
+  apply NatTrans.ext
+  refine funext (fun (T : Over X₀.unop) ↦ ?_)
+  change ((overPullbackCompIso (g.unop ≫ f.unop) h.unop).app T).hom ≫
+    (overPullback h.unop).map ((overPullbackCompIso f.unop g.unop).hom.app T) ≫
+      𝟙 _ ≫
+      ((overPullbackCompIso g.unop h.unop).app ((overPullback f.unop).obj T)).inv ≫
+      ((overPullbackCompIso f.unop (h.unop ≫ g.unop)).app T).inv = 𝟙 _
+  simp only [Category.id_comp]
+  simp only [← Category.assoc]
+  rw [Iso.comp_inv_eq, Category.id_comp, Iso.comp_inv_eq]
+  apply Over.OverMorphism.ext
+  change ((overPullbackCompIso (g.unop ≫ f.unop) h.unop).hom.app T).left ≫
+    overPullbackMap h.unop ((overPullbackCompIso f.unop g.unop).hom.app T) =
+      ((overPullbackCompIso f.unop (h.unop ≫ g.unop)).hom.app T).left ≫
+        ((overPullbackCompIso g.unop h.unop).hom.app ((overPullback f.unop).obj T)).left
+  rw [overPullbackCompIso_hom_app, overPullbackCompIso_hom_app,
+    overPullbackCompIso_hom_app]
+  apply overPullback_hom_ext h.unop
+    ((overPullback g.unop).obj ((overPullback f.unop).obj T))
+  · apply overPullback_hom_ext g.unop ((overPullback f.unop).obj T)
+    · apply overPullback_hom_ext f.unop T
+      · simp only [Category.assoc]
+        erw [overPullbackMap_fst_assoc h.unop
+          ((overPullbackCompIso f.unop g.unop).hom.app T)]
+        simp only [overPullbackCompIso_hom_app, overPullbackCompHom_fst_assoc,
+          overPullbackCompMid_fst, overPullbackCompMid_fst_assoc]
+        rfl
+      · simp only [Category.assoc]
+        erw [overPullbackMap_fst_assoc h.unop
+          ((overPullbackCompIso f.unop g.unop).hom.app T)]
+        simp only [overPullbackCompIso_hom_app, overPullbackCompHom_fst_assoc,
+          overPullbackCompMid_snd, overPullbackCompMid_snd_assoc,
+          overPullbackCompMid_fst_assoc]
+        rfl
+    · simp only [Category.assoc]
+      erw [overPullbackMap_fst_assoc h.unop
+        ((overPullbackCompIso f.unop g.unop).hom.app T)]
+      simp only [overPullbackCompIso_hom_app, overPullbackCompHom_fst_assoc,
+        overPullbackCompHom_snd, overPullbackCompHom_snd_assoc, overPullbackCompMid_snd]
+      rfl
+  · simp only [Category.assoc]
+    erw [overPullbackMap_snd h.unop
+      ((overPullbackCompIso f.unop g.unop).hom.app T)]
+    simp only [overPullbackCompHom_snd]
+    rfl
 
 /-- The left-unit coherence for slice pullback of algebraic spaces. -/
 theorem overPseudofunctor_map₂_leftUnitor
@@ -243,7 +291,30 @@ theorem overPseudofunctor_map₂_leftUnitor
     (Cat.Hom.isoMk (overPullbackCompIso (𝟙 X).unop f.unop)).hom ≫
         (Cat.Hom.isoMk (overPullbackIdIso X.unop)).hom ▷
           (overPullback f.unop).toCatHom ≫
-      (λ_ (overPullback f.unop).toCatHom).hom = eqToHom rfl := sorry
+      (λ_ (overPullback f.unop).toCatHom).hom = eqToHom rfl := by
+  apply Cat.Hom₂.ext
+  apply NatTrans.ext
+  refine funext (fun (T : Over X.unop) ↦ ?_)
+  apply Over.OverMorphism.ext
+  change ((overPullbackCompIso (𝟙 X).unop f.unop).hom.app T).left ≫
+    overPullbackMap f.unop ((overPullbackIdIso X.unop).hom.app T) ≫ 𝟙 _ = 𝟙 _
+  dsimp only [Functor.comp_obj, Functor.id_obj]
+  rw [Category.comp_id, overPullbackCompIso_hom_app]
+  apply overPullback_hom_ext f.unop T
+  · erw [Category.id_comp, Category.assoc,
+      overPullbackMap_fst f.unop ((overPullbackIdIso X.unop).hom.app T),
+      overPullbackIdIso_hom_app]
+    change overPullbackCompHom (𝟙 X).unop f.unop T ≫
+      overPullbackFst f.unop ((overPullback (𝟙 X).unop).obj T) ≫
+        overPullbackFst (𝟙 X).unop T = overPullbackFst f.unop T
+    rw [← Category.assoc, overPullbackCompHom_fst, overPullbackCompMid_fst]
+    simp only [unop_id]
+    rfl
+  · erw [Category.id_comp, Category.assoc,
+      overPullbackMap_snd f.unop ((overPullbackIdIso X.unop).hom.app T),
+      overPullbackCompHom_snd]
+    simp only [unop_id]
+    rfl
 
 /-- The right-unit coherence for slice pullback of algebraic spaces. -/
 theorem overPseudofunctor_map₂_rightUnitor
@@ -251,7 +322,23 @@ theorem overPseudofunctor_map₂_rightUnitor
     (Cat.Hom.isoMk (overPullbackCompIso f.unop (𝟙 Y).unop)).hom ≫
         (overPullback f.unop).toCatHom ◁
           (Cat.Hom.isoMk (overPullbackIdIso Y.unop)).hom ≫
-      (ρ_ (overPullback f.unop).toCatHom).hom = eqToHom rfl := sorry
+      (ρ_ (overPullback f.unop).toCatHom).hom = eqToHom rfl := by
+  apply Cat.Hom₂.ext
+  apply NatTrans.ext
+  refine funext (fun (T : Over X.unop) ↦ ?_)
+  apply Over.OverMorphism.ext
+  change ((overPullbackCompIso f.unop (𝟙 Y).unop).hom.app T).left ≫
+    ((overPullbackIdIso Y.unop).hom.app ((overPullback f.unop).obj T)).left ≫
+      𝟙 _ = 𝟙 _
+  rw [Category.comp_id, overPullbackCompIso_hom_app, overPullbackIdIso_hom_app]
+  change overPullbackCompHom f.unop (𝟙 Y).unop T ≫
+    overPullbackFst (𝟙 Y).unop ((overPullback f.unop).obj T) = 𝟙 _
+  rw [overPullbackCompHom_fst]
+  apply overPullback_hom_ext f.unop T
+  · simp only [overPullbackCompMid_fst, unop_id, Category.id_comp]
+    rfl
+  · simp only [overPullbackCompMid_snd, unop_id, Category.comp_id, Category.id_comp]
+    rfl
 
 /-- The contravariant pseudofunctor of algebraic-space slices over `S`, with transition
 functors given by `overPullback`. -/

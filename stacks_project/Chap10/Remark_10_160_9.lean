@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 public import Mathlib.RingTheory.LocalRing.Quotient
 public import Mathlib.RingTheory.RegularLocalRing.Defs
-public import ReasLib.RingTheory.Catenary.Universally
+public import ReasLib.RingTheory.Catenary.CompleteLocal
 public import ReasLib.RingTheory.Completion.LocalRing
 public import ReasLib.RingTheory.KrullDimension.MvPowerSeries
 public import stacks_project.Chap10.Remark_10_160_9.RegularSingleton
@@ -69,7 +63,7 @@ theorem exists_regularLocalRing_quotient_of_isCompleteLocalRing (R : Type u) [Co
 @[stacks 032C]
 theorem universallyCatenaryRing_of_isCompleteLocalRing (R : Type u) [CommRing R]
     [IsNoetherianRing R] [IsCompleteLocalRing R] :
-    UniversallyCatenaryRing.{u, u} R := sorry
+    UniversallyCatenaryRing.{u} R := UniversallyCatenaryRing.completeLocal R
 
 #check @mvPowerSeries_fin_isCompleteLocalRing
 #check @mvPowerSeries_fin_isRegularLocalRing

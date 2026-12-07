@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Bounded.SingleFunctor.Localization
@@ -35,7 +29,8 @@ theorem hom_naturality (C : Type u) [Category.{v} C]
     (HomotopyCategory.singleFunctor C n ⋙ DerivedCategory.Qh).map f ≫
         (DerivedCategory.singleFunctor.compQhIso C n).hom.app Y =
       (DerivedCategory.singleFunctor.compQhIso C n).hom.app X ≫
-        (DerivedCategory.singleFunctor C n).map f := sorry
+        (DerivedCategory.singleFunctor C n).map f := by
+  exact (DerivedCategory.singleFunctor.compQhIso C n).hom.naturality f
 
 /-- Naturality of the inverse homotopy-to-derived single-object comparison. -/
 @[reassoc (attr := simp), stacks 015A "derived single-object localization comparison"]
@@ -44,7 +39,8 @@ theorem inv_naturality (C : Type u) [Category.{v} C]
     (DerivedCategory.singleFunctor C n).map f ≫
         (DerivedCategory.singleFunctor.compQhIso C n).inv.app Y =
       (DerivedCategory.singleFunctor.compQhIso C n).inv.app X ≫
-        (HomotopyCategory.singleFunctor C n ⋙ DerivedCategory.Qh).map f := sorry
+        (HomotopyCategory.singleFunctor C n ⋙ DerivedCategory.Qh).map f := by
+  exact (DerivedCategory.singleFunctor.compQhIso C n).inv.naturality f
 
 end DerivedCategory.singleFunctor.compQhIso
 
@@ -59,7 +55,8 @@ theorem hom_naturality (C : Type u) [Category.{v} C]
     (fromHomotopy C n ⋙ DerivedCategory.Plus.ι).map f ≫
         (compInclusionIso C n).hom.app Y =
       (compInclusionIso C n).hom.app X ≫
-        (DerivedCategory.singleFunctor C n).map f := sorry
+        (DerivedCategory.singleFunctor C n).map f := by
+  exact (compInclusionIso C n).hom.naturality f
 
 /-- Naturality of the inverse bounded-below localization comparison. -/
 @[reassoc (attr := simp), stacks 015A "bounded-below single-object localization comparison"]
@@ -67,7 +64,8 @@ theorem inv_naturality (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) {X Y : C} (f : X ⟶ Y) :
     (DerivedCategory.singleFunctor C n).map f ≫ (compInclusionIso C n).inv.app Y =
       (compInclusionIso C n).inv.app X ≫
-        (fromHomotopy C n ⋙ DerivedCategory.Plus.ι).map f := sorry
+        (fromHomotopy C n ⋙ DerivedCategory.Plus.ι).map f := by
+  exact (compInclusionIso C n).inv.naturality f
 
 end compInclusionIso
 
@@ -80,7 +78,8 @@ theorem hom_app_inclusion (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) (X : C) :
     DerivedCategory.Plus.ι.map ((iso C n).hom.app X) =
       (compInclusionIso C n).hom.app X ≫
-        (DerivedCategory.Plus.singleFunctorιIso C n).inv.app X := sorry
+        (DerivedCategory.Plus.singleFunctorιIso C n).inv.app X := by
+  exact (Functor.FullyFaithful.ofFullyFaithful DerivedCategory.Plus.ι).map_preimage _
 
 /-- After inclusion in the ambient derived category, the inverse component of the canonical
 bounded-below single-object comparison is the inverse explicit localization comparison. -/
@@ -89,21 +88,24 @@ theorem inv_app_inclusion (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) (X : C) :
     DerivedCategory.Plus.ι.map ((iso C n).inv.app X) =
       (DerivedCategory.Plus.singleFunctorιIso C n).hom.app X ≫
-        (compInclusionIso C n).inv.app X := sorry
+        (compInclusionIso C n).inv.app X := by
+  exact (Functor.FullyFaithful.ofFullyFaithful DerivedCategory.Plus.ι).map_preimage _
 
 /-- Naturality of the forward bounded-below single-object comparison. -/
 @[reassoc (attr := simp), stacks 015A "bounded-below single-object localization comparison"]
 theorem hom_naturality (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) {X Y : C} (f : X ⟶ Y) :
     (fromHomotopy C n).map f ≫ (iso C n).hom.app Y =
-      (iso C n).hom.app X ≫ (DerivedCategory.Plus.singleFunctor C n).map f := sorry
+      (iso C n).hom.app X ≫ (DerivedCategory.Plus.singleFunctor C n).map f := by
+  exact (iso C n).hom.naturality f
 
 /-- Naturality of the inverse bounded-below single-object comparison. -/
 @[reassoc (attr := simp), stacks 015A "bounded-below single-object localization comparison"]
 theorem inv_naturality (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) {X Y : C} (f : X ⟶ Y) :
     (DerivedCategory.Plus.singleFunctor C n).map f ≫ (iso C n).inv.app Y =
-      (iso C n).inv.app X ≫ (fromHomotopy C n).map f := sorry
+      (iso C n).inv.app X ≫ (fromHomotopy C n).map f := by
+  exact (iso C n).inv.naturality f
 
 end iso
 
@@ -120,7 +122,8 @@ theorem hom_naturality (C : Type u) [Category.{v} C]
     (fromHomotopy C n ⋙ DerivedCategory.Minus.ι).map f ≫
         (compInclusionIso C n).hom.app Y =
       (compInclusionIso C n).hom.app X ≫
-        (DerivedCategory.singleFunctor C n).map f := sorry
+        (DerivedCategory.singleFunctor C n).map f := by
+  exact (compInclusionIso C n).hom.naturality f
 
 /-- Naturality of the inverse bounded-above localization comparison. -/
 @[reassoc (attr := simp), stacks 015A "bounded-above single-object localization comparison"]
@@ -128,7 +131,8 @@ theorem inv_naturality (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) {X Y : C} (f : X ⟶ Y) :
     (DerivedCategory.singleFunctor C n).map f ≫ (compInclusionIso C n).inv.app Y =
       (compInclusionIso C n).inv.app X ≫
-        (fromHomotopy C n ⋙ DerivedCategory.Minus.ι).map f := sorry
+        (fromHomotopy C n ⋙ DerivedCategory.Minus.ι).map f := by
+  exact (compInclusionIso C n).inv.naturality f
 
 end compInclusionIso
 
@@ -141,7 +145,8 @@ theorem hom_app_inclusion (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) (X : C) :
     DerivedCategory.Minus.ι.map ((iso C n).hom.app X) =
       (compInclusionIso C n).hom.app X ≫
-        (DerivedCategory.Minus.singleFunctorιIso C n).inv.app X := sorry
+        (DerivedCategory.Minus.singleFunctorιIso C n).inv.app X := by
+  exact (Functor.FullyFaithful.ofFullyFaithful DerivedCategory.Minus.ι).map_preimage _
 
 /-- After inclusion in the ambient derived category, the inverse component of the canonical
 bounded-above single-object comparison is the inverse explicit localization comparison. -/
@@ -150,21 +155,24 @@ theorem inv_app_inclusion (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) (X : C) :
     DerivedCategory.Minus.ι.map ((iso C n).inv.app X) =
       (DerivedCategory.Minus.singleFunctorιIso C n).hom.app X ≫
-        (compInclusionIso C n).inv.app X := sorry
+        (compInclusionIso C n).inv.app X := by
+  exact (Functor.FullyFaithful.ofFullyFaithful DerivedCategory.Minus.ι).map_preimage _
 
 /-- Naturality of the forward bounded-above single-object comparison. -/
 @[reassoc (attr := simp), stacks 015A "bounded-above single-object localization comparison"]
 theorem hom_naturality (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) {X Y : C} (f : X ⟶ Y) :
     (fromHomotopy C n).map f ≫ (iso C n).hom.app Y =
-      (iso C n).hom.app X ≫ (DerivedCategory.Minus.singleFunctor C n).map f := sorry
+      (iso C n).hom.app X ≫ (DerivedCategory.Minus.singleFunctor C n).map f := by
+  exact (iso C n).hom.naturality f
 
 /-- Naturality of the inverse bounded-above single-object comparison. -/
 @[reassoc (attr := simp), stacks 015A "bounded-above single-object localization comparison"]
 theorem inv_naturality (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) {X Y : C} (f : X ⟶ Y) :
     (DerivedCategory.Minus.singleFunctor C n).map f ≫ (iso C n).inv.app Y =
-      (iso C n).inv.app X ≫ (fromHomotopy C n).map f := sorry
+      (iso C n).inv.app X ≫ (fromHomotopy C n).map f := by
+  exact (iso C n).inv.naturality f
 
 end iso
 
@@ -181,7 +189,8 @@ theorem hom_naturality (C : Type u) [Category.{v} C]
     (fromHomotopy C n ⋙ DerivedCategory.Bounded.ι).map f ≫
         (compInclusionIso C n).hom.app Y =
       (compInclusionIso C n).hom.app X ≫
-        (DerivedCategory.singleFunctor C n).map f := sorry
+        (DerivedCategory.singleFunctor C n).map f := by
+  exact (compInclusionIso C n).hom.naturality f
 
 /-- Naturality of the inverse bounded single-object localization comparison. -/
 @[reassoc (attr := simp), stacks 0FCP "bounded single-object localization comparison"]
@@ -189,7 +198,8 @@ theorem inv_naturality (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) {X Y : C} (f : X ⟶ Y) :
     (DerivedCategory.singleFunctor C n).map f ≫ (compInclusionIso C n).inv.app Y =
       (compInclusionIso C n).inv.app X ≫
-        (fromHomotopy C n ⋙ DerivedCategory.Bounded.ι).map f := sorry
+        (fromHomotopy C n ⋙ DerivedCategory.Bounded.ι).map f := by
+  exact (compInclusionIso C n).inv.naturality f
 
 end compInclusionIso
 
@@ -202,7 +212,8 @@ theorem hom_app_inclusion (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) (X : C) :
     DerivedCategory.Bounded.ι.map ((iso C n).hom.app X) =
       (compInclusionIso C n).hom.app X ≫
-        (DerivedCategory.Bounded.singleFunctorιIso C n).inv.app X := sorry
+        (DerivedCategory.Bounded.singleFunctorιIso C n).inv.app X := by
+  exact (Functor.FullyFaithful.ofFullyFaithful DerivedCategory.Bounded.ι).map_preimage _
 
 /-- After inclusion in the ambient derived category, the inverse component of the canonical
 bounded single-object comparison is the inverse explicit localization comparison. -/
@@ -211,21 +222,24 @@ theorem inv_app_inclusion (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) (X : C) :
     DerivedCategory.Bounded.ι.map ((iso C n).inv.app X) =
       (DerivedCategory.Bounded.singleFunctorιIso C n).hom.app X ≫
-        (compInclusionIso C n).inv.app X := sorry
+        (compInclusionIso C n).inv.app X := by
+  exact (Functor.FullyFaithful.ofFullyFaithful DerivedCategory.Bounded.ι).map_preimage _
 
 /-- Naturality of the forward bounded single-object comparison. -/
 @[reassoc (attr := simp), stacks 0FCP "bounded single-object localization comparison"]
 theorem hom_naturality (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) {X Y : C} (f : X ⟶ Y) :
     (fromHomotopy C n).map f ≫ (iso C n).hom.app Y =
-      (iso C n).hom.app X ≫ (DerivedCategory.Bounded.singleFunctor C n).map f := sorry
+      (iso C n).hom.app X ≫ (DerivedCategory.Bounded.singleFunctor C n).map f := by
+  exact (iso C n).hom.naturality f
 
 /-- Naturality of the inverse bounded single-object comparison. -/
 @[reassoc (attr := simp), stacks 0FCP "bounded single-object localization comparison"]
 theorem inv_naturality (C : Type u) [Category.{v} C]
     [Abelian C] [HasDerivedCategory.{w} C] (n : ℤ) {X Y : C} (f : X ⟶ Y) :
     (DerivedCategory.Bounded.singleFunctor C n).map f ≫ (iso C n).inv.app Y =
-      (iso C n).inv.app X ≫ (fromHomotopy C n).map f := sorry
+      (iso C n).inv.app X ≫ (fromHomotopy C n).map f := by
+  exact (iso C n).inv.naturality f
 
 end iso
 

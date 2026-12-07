@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicCycle.Intersection
@@ -15,6 +9,7 @@ public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Proper
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Regular
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.IntersectionMultiplicity.Principal
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.Product.Proper
+public import ReasLib.AlgebraicGeometry.Scheme.Over.ProductMap
 
 /-!
 # Cycles from fibers over the projective line
@@ -104,7 +99,25 @@ theorem intersection_mem_dimensionSubgroup (X : SchemeOverField k) [Variety X]
           (X.dimension : ℤ) (cycle X a)) hproper ∈
       AlgebraicCycle.dimensionSubgroup
         ((X ⨯ Over.mk (ProjectiveLine.toSpec k)).hom.relativeDimensionFunction (fun _ ↦ 0)) n :=
-  sorry
+  by
+    letI : Scheme.Regular (X ⨯ Over.mk (ProjectiveLine.toSpec k)).left :=
+      @SchemeOverField.regularProdOfRegular k _ _ X
+        (Over.mk (ProjectiveLine.toSpec k)) _ _ _
+        (ProjectiveSpace.regularScheme k 1)
+    have h := AlgebraicCycle.intersection_mem_dimensionSubgroup
+      (X ⨯ Over.mk (ProjectiveLine.toSpec k)) (n + 1) (X.dimension : ℤ)
+      alpha (cycle X a) hproper
+    have hline : SchemeOverField.dimension (Over.mk (ProjectiveLine.toSpec k)) = 1 := by
+      apply WithTop.coe_eq_coe.mp
+      apply WithBot.coe_eq_coe.mp
+      exact (SchemeOverField.topologicalKrullDim_eq_dimension
+        (Over.mk (ProjectiveLine.toSpec k))).symm.trans
+        (by
+          have hp := ProjectiveSpace.topologicalKrullDim_scheme_eq k 1
+          rw [← ProjectiveSpace.schemeOver_left k 1] at hp
+          exact hp)
+    have hprod := SchemeOverField.dimension_prod X (Over.mk (ProjectiveLine.toSpec k))
+    convert h using 1 <;> simp [hprod, hline, sub_eq_add_neg, add_assoc, add_comm, add_left_comm]
 
 /-- The graded intersection of a cycle on `X × ℙ¹` with the fiber over a closed point. -/
 noncomputable def intersectionCycle (X : SchemeOverField k) [Variety X]
@@ -385,16 +398,43 @@ theorem subvarietyIntersections_rationallyEquivalent
 quasi-compact. -/
 instance instQuasiCompactProdMapProjectiveLine (X P : SchemeOverField k)
     (i : X ⟶ P) [IsClosedImmersion i.left] :
-    QuasiCompact (prod.map i (𝟙 (Over.mk (ProjectiveLine.toSpec k)))).left := sorry
+    QuasiCompact (prod.map i (𝟙 (Over.mk (ProjectiveLine.toSpec k)))).left := by
+  let L : SchemeOverField k := Over.mk (ProjectiveLine.toSpec k)
+  have hci : IsClosedImmersion (prod.map (𝟙 L) i).left := by
+    exact MorphismProperty.of_isPullback
+      (Scheme.overProdMapSndIsPullback L i) inferInstance
+  letI : IsClosedImmersion (prod.map (𝟙 L) i).left := hci
+  have hpost : IsClosedImmersion
+      ((prod.map (𝟙 L) i).left ≫ (prod.braiding L P).hom.left) := by
+    infer_instance
+  have hbraid : IsClosedImmersion
+      ((prod.braiding L X).hom ≫ prod.map i (𝟙 L)).left := by
+    rw [← braid_natural]
+    exact hpost
+  letI : IsClosedImmersion (prod.map i (𝟙 L)).left :=
+    (MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion
+      (prod.braiding L X).hom.left (prod.map i (𝟙 L)).left).mp hbraid
+  infer_instance
 
 /-- The product of regular varieties over an algebraically closed field is regular. -/
 instance instRegularProdProjectiveLine (X : SchemeOverField k) [Variety X]
     [Scheme.Regular X.left] :
-    Scheme.Regular (X ⨯ Over.mk (ProjectiveLine.toSpec k)).left := sorry
+    Scheme.Regular (X ⨯ Over.mk (ProjectiveLine.toSpec k)).left := by
+  exact @SchemeOverField.regularProdOfRegular k _ _ X
+    (Over.mk (ProjectiveLine.toSpec k)) _ _ _
+    (ProjectiveSpace.regularScheme k 1)
 
 /-- The first projection from a product with the projective line is quasi-compact. -/
 instance instQuasiCompactProdFstProjectiveLine (X : SchemeOverField k) :
-    QuasiCompact (prod.fst : X ⨯ Over.mk (ProjectiveLine.toSpec k) ⟶ X).left := sorry
+    QuasiCompact (prod.fst : X ⨯ Over.mk (ProjectiveLine.toSpec k) ⟶ X).left := by
+  letI : IsProper
+      (prod.fst : X ⨯ Over.mk (ProjectiveLine.toSpec k) ⟶ X).left :=
+    @SchemeOverField.prodFstIsProper k _ X (Over.mk (ProjectiveLine.toSpec k))
+      (ProjectiveSpace.toSpec_isProper k 1)
+  exact { isCompact_preimage := fun _ _ ↦
+    (@Scheme.Hom.isProperMap _ _ _
+      (@SchemeOverField.prodFstIsProper k _ X (Over.mk (ProjectiveLine.toSpec k))
+        (ProjectiveSpace.toSpec_isProper k 1)).toUniversallyClosed).isCompact_preimage }
 
 /-- A proper intersection with a closed immersion remains proper after taking the
 zero fiber of a dominant family over the projective line. -/

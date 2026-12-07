@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 -- Import decisions:
@@ -18,6 +12,7 @@ module
 --   canonical `(2,1)`-categorical property directly.
 -- * Deferred proof dependencies are intentionally omitted at the statement stage: prose proof
 --   strategies do not contribute declaration dependencies.
+public import Mathlib.CategoryTheory.Category.ULift
 public import Mathlib.CategoryTheory.Bicategory.LocallyGroupoid
 public import ReasLib.CategoryTheory.Bicategory.FullSubbicategory.Lift.Construction
 public import ReasLib.CategoryTheory.Fibered.BasedCategory.InGroupoids
@@ -34,7 +29,7 @@ together with its object constructors and forgetful views.
 
 @[expose] public section
 
-universe u v w vS
+universe u v w vS v'
 
 namespace CategoryTheory
 
@@ -76,6 +71,23 @@ end FiberedCategoryOver
 
 variable {C : Type u} [Category.{v} C]
 
+namespace ULiftHom
+
+/-- A lifted arrow lies over a base arrow exactly when its unwrapped arrow does. -/
+theorem isHomLift_down_iff {D : Type w} [Category.{vS} D] (p : D ⥤ C)
+    {a b : ULiftHom.{v'} D} {R T : C} (f : R ⟶ T) (φ : a ⟶ b) :
+    ((ULiftHom.down : ULiftHom.{v'} D ⥤ D) ⋙ p).IsHomLift f φ ↔
+      p.IsHomLift f φ.down := by
+  constructor
+  · intro h
+    cases h
+    exact .map _
+  · intro h
+    cases h
+    exact .map _
+
+end ULiftHom
+
 namespace FiberedCategoryOver.Groupoids
 
 /-- Build a bundled category fibred in groupoids over `C` from a functor to `C`. -/
@@ -103,7 +115,7 @@ abbrev p (X : FiberedCategoryOver.Groupoids C) :=
 /-- The canonical projection of `ofFunctor p` is the supplied functor `p`. -/
 @[simp]
 theorem ofFunctor.p {S : Type w} [Category.{vS} S] (p : S ⥤ C)
-    [Functor.IsFibered.InGroupoids p] : (ofFunctor p).p = p := sorry
+    [Functor.IsFibered.InGroupoids p] : (ofFunctor p).p = p := rfl
 /- Proof strategy: unfold `ofFunctor`, `FiberedCategoryOver.Groupoids.p`, and
 `BasedCategory.ofFunctor`; the stored projection is definitionally `p`. -/
 
@@ -178,6 +190,29 @@ hom-property witness, and strict-pseudofunctor coherence fields. Its non-Prop
 `obj`/`map`/`map₂` data are inherited from the canonical inclusion and remain the corresponding
 ambient based category, based functor, and based natural transformation; no semantic datum is
 supplied by `sorry`. -/
+
+/-- Raising only the total Hom universe preserves the groupoid-fibration property. -/
+theorem homULift_inGroupoids (X : FiberedCategoryOver.Groupoids.{u, v, w, vS} C) :
+    Functor.IsFibered.InGroupoids
+      ((ULiftHom.down : ULiftHom.{v'} X.total ⥤ X.total) ⋙ X.p) := by
+  let Y : BasedCategory.{max vS v', w} C :=
+    BasedCategory.ofFunctor
+      ((ULiftHom.down : ULiftHom.{v'} X.total ⥤ X.total) ⋙ X.p)
+  let F : Y ⥤ᵇ X.toBasedCategory :=
+    { toFunctor := (ULiftHom.down : ULiftHom.{v'} X.total ⥤ X.total), w := rfl }
+  let G : X.toBasedCategory ⥤ᵇ Y :=
+    { toFunctor := (ULiftHom.up : X.total ⥤ ULiftHom.{v'} X.total), w := rfl }
+  letI : F.IsEquivalence :=
+    ⟨⟨{ inverse := G, unitIso := eqToIso rfl, counitIso := eqToIso rfl }⟩⟩
+  exact (BasedFunctor.IsEquivalence.inGroupoids_iff F).mpr X.property
+
+/-- Canonical change of total Hom universe. Objects and projection objects are unchanged;
+only total morphisms acquire an `ULift` wrapper. No small model is selected. -/
+def homULift (X : FiberedCategoryOver.Groupoids.{u, v, w, vS} C) :
+    FiberedCategoryOver.Groupoids.{u, v, w, max vS v'} C :=
+  by
+  letI := homULift_inGroupoids.{u, v, w, vS, v'} X
+  exact ofFunctor ((ULiftHom.down : ULiftHom.{v'} X.total ⥤ X.total) ⋙ X.p)
 
 end FiberedCategoryOver.Groupoids
 

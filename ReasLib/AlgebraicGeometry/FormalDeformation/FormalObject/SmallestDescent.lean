@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.SubringOver.Pushforward
@@ -66,7 +60,7 @@ theorem testObj_spec [IsFibered.InGroupoids p.op] (ξ : FormalObject p)
         Along.pushforwardObj (ξ.over_obj (nilpotencyIndex A)) (nilpotencyFactor α) ∧
       testPush ξ α =
         Along.pushforwardMap (ξ.over_obj (nilpotencyIndex A)) (nilpotencyFactor α) :=
-  sorry
+  ⟨rfl, rfl⟩
 
 namespace Hom
 
@@ -85,19 +79,19 @@ theorem isOverSubring_iff (f : ξ' ⟶ ξ) :
     IsOverSubring f ↔
       Function.Injective f.base.hom ∧
         ∀ n : ℕ, Function.Injective (p.map (f.app n)).hom :=
-  sorry
+  Iff.rfl
 
 namespace IsOverSubring
 
 /-- The complete local base map of a morphism over a subring inclusion is injective. -/
 theorem injective_base {f : ξ' ⟶ ξ} (hf : IsOverSubring f) :
     Function.Injective f.base.hom :=
-  sorry
+  hf.1
 
 /-- Each truncated stage of a morphism over a subring inclusion is injective. -/
 theorem injective_app {f : ξ' ⟶ ξ} (hf : IsOverSubring f) (n : ℕ) :
     Function.Injective (p.map (f.app n)).hom :=
-  sorry
+  hf.2 n
 
 end IsOverSubring
 
@@ -112,13 +106,13 @@ def stageSubringOver (f : ξ' ⟶ ξ) {n : ℕ}
 theorem stageSubringOver_arrow (f : ξ' ⟶ ξ) {n : ℕ}
     (happ : Function.Injective (p.map (f.app n)).hom) :
     arrow (stageSubringOver f happ) = f.app n :=
-  sorry
+  rfl
 
 /-- The packaged truncated stage lies over an injective algebra map. -/
 theorem stageSubringOver_spec (f : ξ' ⟶ ξ) {n : ℕ}
     (happ : Function.Injective (p.map (f.app n)).hom) :
     Function.Injective (p.map (arrow (stageSubringOver f happ))).hom :=
-  sorry
+  (stageSubringOver f happ).property
 
 /-- The object of `S_x` obtained by pushing the nilpotency-stage of `f` along the
 cofibered arrow `testPush ξ α` of a test map `α : ξ.base ⟶ inclusion.obj A`. -/
@@ -133,7 +127,7 @@ theorem subringOver_spec [IsFibered.InGroupoids p.op] (f : ξ' ⟶ ξ)
     {A : ArtinianLocalAlgCat Λ k} (α : ξ.base ⟶ inclusion.obj A)
     (happ : Function.Injective (p.map (f.app (nilpotencyIndex A))).hom) :
     Function.Injective (p.map (arrow (subringOver f α happ))).hom :=
-  sorry
+  SubringOver.pushforward_obj_spec p (testPush ξ α) (stageSubringOver f happ)
 
 /-- The domain of `subringOver f α happ` lies over the coimage of the composite of
 the truncated stage with `testPush ξ α`. -/
@@ -142,7 +136,7 @@ theorem subringOver_obj_image [IsFibered.InGroupoids p.op] (f : ξ' ⟶ ξ)
     (happ : Function.Injective (p.map (f.app (nilpotencyIndex A))).hom) :
     p.obj (subringOver f α happ).obj.left =
       image (p.map (arrow (stageSubringOver f happ) ≫ testPush ξ α)) :=
-  sorry
+  SubringOver.pushforward_obj_image p (testPush ξ α) (stageSubringOver f happ)
 
 /-- A morphism of formal objects is a smallest descent of a versal object when it
 lies over a subring inclusion, every Artinian test map pushes the corresponding
@@ -164,14 +158,14 @@ theorem isSmallestDescent_iff [IsFibered.InGroupoids p.op] (f : ξ' ⟶ ξ) :
             (happ : Function.Injective (p.map (f.app (nilpotencyIndex A))).hom),
           IsMinimal (subringOver f α happ)) ∧
         ∀ {ξ'' : FormalObject p} (g : ξ'' ⟶ ξ'), Function.Surjective g.base.hom :=
-  sorry
+  Iff.rfl
 
 namespace IsSmallestDescent
 
 /-- A smallest descent morphism lies over a subring inclusion. -/
 theorem isOverSubring [IsFibered.InGroupoids p.op] {f : ξ' ⟶ ξ}
     (hf : IsSmallestDescent f) : IsOverSubring f :=
-  sorry
+  hf.1
 
 /-- Artinian test maps push a smallest descent morphism to a minimal object of
 `S_x`. -/
@@ -180,14 +174,14 @@ theorem pushforward_isMinimal [IsFibered.InGroupoids p.op] {f : ξ' ⟶ ξ}
     (α : ξ.base ⟶ inclusion.obj A)
     (happ : Function.Injective (p.map (f.app (nilpotencyIndex A))).hom) :
     IsMinimal (subringOver f α happ) :=
-  sorry
+  hf.2.1 A α happ
 
 /-- Morphisms of formal objects into the source of a smallest descent morphism are
 surjective on complete local bases. -/
 theorem surjective_incoming [IsFibered.InGroupoids p.op] {f : ξ' ⟶ ξ}
     (hf : IsSmallestDescent f) {ξ'' : FormalObject p} (g : ξ'' ⟶ ξ') :
     Function.Surjective g.base.hom :=
-  sorry
+  hf.2.2 g
 
 end IsSmallestDescent
 

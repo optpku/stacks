@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Reduction.Equivalence
@@ -86,6 +80,8 @@ variable (Gs : G → Sheaf Y.siteTopology (Type w))
 
 /- Lemma 18.7.2 (03CR) (7): prescribed source and target families can simultaneously become
 representable on the replacement sites. -/
+variable [Small.{u} I] [Small.{u} G] [UnivLE.{w, u}] [UnivLE.{w, v}]   -- base-6 repair 2026-11-07 (RL-8067): existsSiteReductionRepresenting now needs Small.{u} I
+
 @[stacks 03CR "(7)"]
 #check (existsSiteReductionRepresenting f Fs Gs :
   ∃ R : SiteReduction f, SiteReduction.Represents (f := f) R Fs Gs)

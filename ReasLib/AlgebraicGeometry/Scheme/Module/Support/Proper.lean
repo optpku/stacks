@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.PullbackContinuous.Quasicoherent
@@ -74,27 +68,32 @@ finite-type quasi-coherent module. -/
 theorem closedSupport_pullback_isProperOver
     {X' X S' S : Scheme.{u}} {g' : X' ⟶ X} {f' : X' ⟶ S'}
     {f : X ⟶ S} {g : S' ⟶ S} (sq : IsPullback g' f' f g)
-    [LocallyOfFiniteType f] (ℱ : X.Modules) [ℱ.IsFiniteType] [ℱ.IsQuasicoherent]
+    [hf : LocallyOfFiniteType f] (ℱ : X.Modules) [ℱ.IsFiniteType] [ℱ.IsQuasicoherent]
     [ClosedSubset.IsProperOver f (closedSupport ℱ)] :
-    ClosedSubset.IsProperOver f' (closedSupport ((Scheme.Modules.pullback g').obj ℱ)) := by
+    IsProper ((Scheme.ClosedSubschemeStructure.reduced
+      (closedSupport ((Scheme.Modules.pullback g').obj ℱ))).ι ≫ f') := by
+  letI : LocallyOfFiniteType f' :=
+    MorphismProperty.of_isPullback (P := @LocallyOfFiniteType) sq hf
   rw [closedSupport_pullback]
   exact ClosedSubset.IsProperOver.preimage sq (closedSupport ℱ)
 
 /-- A module on `X` has proper support over `f : X ⟶ S` when its support is closed and the
-corresponding reduced closed subscheme is proper over `S`. -/
+corresponding reduced closed subscheme is proper over `S`.
+For arbitrary `f` this records the reduced-subscheme property; the source-facing
+`ClosedSubset.IsProperOver` terminology additionally requires local finite type. -/
 class HasProperSupportOver {X S : Scheme.{u}} (f : X ⟶ S) (ℱ : X.Modules) : Prop where
   /-- The support of the module is closed. -/
   isClosed_moduleSupport : IsClosed (moduleSupport ℱ)
   /-- The reduced closed subscheme on the support is proper over the base. -/
   isProper_moduleSupport :
-    ClosedSubset.IsProperOver f
-      (⟨moduleSupport ℱ, isClosed_moduleSupport⟩ : TopologicalSpace.Closeds X)
+    IsProper ((Scheme.ClosedSubschemeStructure.reduced
+      (⟨moduleSupport ℱ, isClosed_moduleSupport⟩ : TopologicalSpace.Closeds X)).ι ≫ f)
 
 /-- A finite-type module has proper support when its canonical closed support is proper. -/
 instance instHasProperSupportOverOfClosedSupportIsProper
     {X S : Scheme.{u}} (f : X ⟶ S) (ℱ : X.Modules)
     [ℱ.IsFiniteType] [ℱ.IsQuasicoherent]
-    [ClosedSubset.IsProperOver f (closedSupport ℱ)] :
+    [IsProper ((Scheme.ClosedSubschemeStructure.reduced (closedSupport ℱ)).ι ≫ f)] :
     HasProperSupportOver f ℱ :=
   ⟨isClosed_moduleSupport ℱ, by
     have h :
@@ -108,8 +107,8 @@ instance instHasProperSupportOverOfClosedSupportIsProper
 /-- Proper support gives properness of the reduced closed subscheme on the module support. -/
 theorem HasProperSupportOver.isProper
     {X S : Scheme.{u}} {f : X ⟶ S} {ℱ : X.Modules} [h : HasProperSupportOver f ℱ] :
-    ClosedSubset.IsProperOver f
-      (⟨moduleSupport ℱ, h.isClosed_moduleSupport⟩ : TopologicalSpace.Closeds X) :=
+    IsProper ((Scheme.ClosedSubschemeStructure.reduced
+      (⟨moduleSupport ℱ, h.isClosed_moduleSupport⟩ : TopologicalSpace.Closeds X)).ι ≫ f) :=
   h.isProper_moduleSupport
 
 /-- Having proper support is equivalent to closedness of the support together with properness of
@@ -118,8 +117,8 @@ theorem hasProperSupportOver_iff
     {X S : Scheme.{u}} {f : X ⟶ S} {ℱ : X.Modules} :
     HasProperSupportOver f ℱ ↔
       ∃ hclosed : IsClosed (moduleSupport ℱ),
-        ClosedSubset.IsProperOver f
-          (⟨moduleSupport ℱ, hclosed⟩ : TopologicalSpace.Closeds X) := by
+        IsProper ((Scheme.ClosedSubschemeStructure.reduced
+          (⟨moduleSupport ℱ, hclosed⟩ : TopologicalSpace.Closeds X)).ι ≫ f) := by
   constructor
   · intro h
     exact ⟨h.isClosed_moduleSupport, h.isProper_moduleSupport⟩
@@ -135,7 +134,13 @@ theorem HasProperSupportOver.of_subset
     (h : moduleSupport ℱ ⊆ moduleSupport 𝒢) :
     HasProperSupportOver f ℱ := by
   refine ⟨Scheme.Modules.isClosed_moduleSupport ℱ, ?_⟩
-  exact ClosedSubset.IsProperOver.mono h (hZ := HasProperSupportOver.isProper)
+  exact ClosedSubset.IsProperOver.mono
+    (Y := ⟨moduleSupport ℱ, Scheme.Modules.isClosed_moduleSupport ℱ⟩)
+    (Z := ⟨moduleSupport 𝒢, HasProperSupportOver.isClosed_moduleSupport f⟩)
+    (show (⟨moduleSupport ℱ, Scheme.Modules.isClosed_moduleSupport ℱ⟩ :
+      TopologicalSpace.Closeds X) ≤
+      ⟨moduleSupport 𝒢, HasProperSupportOver.isClosed_moduleSupport f⟩ from h)
+    (hZ := HasProperSupportOver.isProper)
 
 -- Pin the site and topological sheaf category instances in the exact stalk functor.
 private theorem properSupport_stalk_preservesFiniteLimits (X : Scheme.{u}) (x : X) :

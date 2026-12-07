@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainDGAlgebra.Hom.Restriction.Derived.Sequential
@@ -241,16 +235,63 @@ theorem comparisonLE_refl
       Functor.whiskerLeft (eval A i)
         (CochainDGAlgebra.InverseSystem.Derived.extensionReflIso A i).hom := sorry
 
+private def comparisonLECompChange
+    (A : SequentialInverseSystem (CochainDGAlgebra.{u, x} R))
+    {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
+    eval.{u, x, x} A k ⋙ CochainDGAlgebra.Hom.Derived.extension.{u, x, 0}
+        (A.transitionMap (Nat.le_trans hij hjk)) ⟶
+      eval.{u, x, x} A k ⋙
+        (CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hjk) ⋙
+          CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hij)) :=
+  Functor.whiskerLeft (eval.{u, x, x} A k)
+    (CochainDGAlgebra.InverseSystem.Derived.extensionCompIso.{u, x} A hij hjk).inv
+
+private def comparisonLECompWhisker
+    (A : SequentialInverseSystem (CochainDGAlgebra.{u, x} R))
+    {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
+    (eval.{u, x, x} A k ⋙
+        CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hjk)) ⋙
+        CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hij) ⟶
+      eval.{u, x, x} A j ⋙
+        CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hij) :=
+  Functor.whiskerRight (comparisonLE.{u, x} A hjk)
+    (CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hij))
+
+private def comparisonLECompLast
+    (A : SequentialInverseSystem (CochainDGAlgebra.{u, x} R))
+    {i j : ℕ} (hij : i ≤ j) :
+    eval.{u, x, x} A j ⋙
+        CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hij) ⟶
+      eval.{u, x, x} A i :=
+  comparisonLE.{u, x} A hij
+
+set_option maxHeartbeats 1000000 in
 /-- Extension transitions compose through every intermediate index. -/
 theorem comparisonLE_comp
     (A : SequentialInverseSystem (CochainDGAlgebra.{u, x} R))
     {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
-    comparisonLE A (Nat.le_trans hij hjk) =
-      Functor.whiskerLeft (eval A k)
-          (CochainDGAlgebra.InverseSystem.Derived.extensionCompIso
-            A hij hjk).inv ≫
-        Functor.whiskerRight (comparisonLE A hjk)
-          (CochainDGAlgebra.Hom.Derived.extension (A.transitionMap hij)) ≫
-        comparisonLE A hij := sorry
+    comparisonLE.{u, x} A (Nat.le_trans hij hjk) =
+      (show eval.{u, x, x} A k ⋙
+          CochainDGAlgebra.Hom.Derived.extension.{u, x, 0}
+            (A.transitionMap (Nat.le_trans hij hjk)) ⟶
+        eval.{u, x, x} A k ⋙
+          (CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hjk) ⋙
+            CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hij)) from
+        Functor.whiskerLeft (eval.{u, x, x} A k)
+          (CochainDGAlgebra.InverseSystem.Derived.extensionCompIso.{u, x} A hij hjk).inv) ≫
+      (show (eval.{u, x, x} A k ⋙
+          CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hjk)) ⋙
+            CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hij) ⟶
+        eval.{u, x, x} A j ⋙
+          CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hij) from
+        Functor.whiskerRight (comparisonLE.{u, x} A hjk)
+          (CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hij))) ≫
+      (show eval.{u, x, x} A j ⋙
+          CochainDGAlgebra.Hom.Derived.extension.{u, x, 0} (A.transitionMap hij) ⟶
+        eval.{u, x, x} A i from comparisonLE.{u, x} A hij) := by
+  change comparisonLE.{u, x} A (Nat.le_trans hij hjk) =
+    comparisonLECompChange A hij hjk ≫
+      comparisonLECompWhisker A hij hjk ≫ comparisonLECompLast A hij
+  sorry
 
 end DifferentialGradedModule.InverseSystem.Derived

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.ChernCharacter
@@ -35,8 +29,10 @@ value on a line bundle `L` is `exp(c₁ᴴ(L))`. -/
       (Hdiag : ∀ X, ℕ → Submodule ℤ (H.obj (Opposite.op X)))
       [∀ X, GradedAlgebra (Hdiag X)]
       [∀ X, Algebra ℚ (H.obj (Opposite.op X))]
+      {D : AlgebraicGeometry.ChernClass.Domain
+        (geometry.scheme ⋙ Over.forget (Spec (CommRingCat.of k)))}
       (S : AlgebraicGeometry.ChernClass.CohomologyTheory
-        (geometry.scheme ⋙ Over.forget (Spec (CommRingCat.of k))) H Hdiag),
+        (geometry.scheme ⋙ Over.forget (Spec (CommRingCat.of k))) D H Hdiag),
       ∃ ch : AlgebraicGeometry.ChernClass.ChernCharacter
           (geometry.scheme ⋙ Over.forget (Spec (CommRingCat.of k))) H Hdiag
           S.firstChernClass,

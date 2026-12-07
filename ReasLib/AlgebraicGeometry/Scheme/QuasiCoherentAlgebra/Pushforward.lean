@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.Pushforward
@@ -52,6 +46,6 @@ pushed-forward structure sheaf algebra. -/
 theorem pushforwardStructureSheafQcAlgebra_obj
     (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] :
     (pushforwardStructureSheafQcAlgebra f).obj =
-      Under.mk (RingedSpace.Hom.commRingSheafPushforwardMap f.toShHom) := sorry
+      Under.mk (RingedSpace.Hom.commRingSheafPushforwardMap f.toShHom) := rfl
 
 end AlgebraicGeometry.Scheme

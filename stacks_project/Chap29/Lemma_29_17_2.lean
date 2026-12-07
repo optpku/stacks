@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.UniversallyCatenary.Locality
@@ -24,10 +18,10 @@ rings on an affine open cover. -/
         [ AlgebraicGeometry.UniversallyCatenary S,
           ∃ 𝒰 : S.OpenCover,
             ∀ i : 𝒰.I₀, AlgebraicGeometry.UniversallyCatenary (𝒰.X i),
-          ∀ U : S.affineOpens, UniversallyCatenaryRing.{u, u} (Γ(S, U)),
+          ∀ U : S.affineOpens, UniversallyCatenaryRing.{u} (Γ(S, U)),
           ∃ 𝒰 : S.AffineOpenCover,
             ∀ i : 𝒰.I₀,
-              UniversallyCatenaryRing.{u, u} (Γ(S, (𝒰.f i).opensRange)) ])
+              UniversallyCatenaryRing.{u} (Γ(S, (𝒰.f i).opensRange)) ])
 
 /- Lemma 29.17.2 (moreover): every scheme locally of finite type over a universally catenary
 scheme is universally catenary. -/

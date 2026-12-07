@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Limits
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.OpenSubset
 public import ReasLib.Topology.Category.TopCat.Subset
 
@@ -19,7 +14,7 @@ of this file.
 
 @[expose] public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
 
 noncomputable section
 
@@ -55,6 +50,24 @@ noncomputable abbrev pushforward : Modules 𝒪 Z ⥤ SheafOfModules 𝒪 :=
   SheafOfModules.pushforward (structureSheafHom 𝒪 Z)
 
 /-- Direct image of module sheaves from a subspace is additive. -/
-noncomputable instance pushforward_additive : (pushforward 𝒪 Z).Additive := sorry
+noncomputable instance pushforward_additive : (pushforward 𝒪 Z).Additive where
+  map_add := by
+    intro M N f g
+    ext
+    rfl
+
+/-- Direct image from any subspace preserves finite limits, in every module universe.
+On an ambient open it is evaluation on its trace followed by restriction of scalars. -/
+noncomputable instance pushforward_preservesFiniteLimits :
+    PreservesFiniteLimits (pushforward 𝒪 Z) := by
+  refine ⟨fun J _ _ ↦ ⟨fun {K} ↦ ⟨fun {c} hc ↦ ⟨?_⟩⟩⟩⟩
+  apply isLimitOfReflects (SheafOfModules.forget 𝒪)
+  apply PresheafOfModules.evaluationJointlyReflectsLimits
+  intro U
+  change IsLimit
+    ((SheafOfModules.evaluation (ringSheaf 𝒪 Z)
+        (op ((Opens.map (inclusion Z)).obj U.unop)) ⋙
+      ModuleCat.restrictScalars ((structureSheafHom 𝒪 Z).hom.app U).hom).mapCone c)
+  exact isLimitOfPreserves _ hc
 
 end SheafOfModules.Subset

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
@@ -46,7 +40,7 @@ noncomputable def specialFiberIdeal
 theorem specialFiberIdeal_def
     {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}}
     (f : X ⟶ Spec (CommRingCat.of R)) :
-    f.specialFiberIdeal = (f.fiberι (IsLocalRing.closedPoint R)).ker := sorry
+    f.specialFiberIdeal = (f.fiberι (IsLocalRing.closedPoint R)).ker := rfl
 
 /-- The immersion of the fibre over the closed point of a local ring is closed. -/
 instance instIsClosedImmersionSpecialFiber
@@ -81,7 +75,27 @@ theorem specialFiberIdeal_eq_comap_maximalIdeal
     {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}}
     (f : X ⟶ Spec (CommRingCat.of R)) :
     f.specialFiberIdeal =
-      (Scheme.idealSheafDataOfIdealOnSpec (IsLocalRing.maximalIdeal R)).comap f := sorry
+      (Scheme.idealSheafDataOfIdealOnSpec (IsLocalRing.maximalIdeal R)).comap f := by
+  let p := IsLocalRing.closedPoint R
+  letI : IsClosedImmersion ((Spec (CommRingCat.of R)).fromSpecResidueField p) :=
+    isClosed_singleton_iff_isClosedImmersion.mp
+      (IsLocalRing.isClosed_singleton_closedPoint R)
+  change (pullback.fst f ((Spec (CommRingCat.of R)).fromSpecResidueField p)).ker = _
+  rw [IdealSheafData.ker_fst_of_isClosedImmersion]
+  congr 1
+  rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField,
+    Scheme.Hom.ker_comp_of_isIso, Scheme.ker_of_isAffine]
+  apply congrArg IdealSheafData.ofIdealTop
+  ext x
+  change (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))).appTop.hom x = 0 ↔
+    (Scheme.ΓSpecIso (CommRingCat.of R)).hom.hom x ∈ IsLocalRing.maximalIdeal R
+  rw [← map_eq_zero_iff (Scheme.ΓSpecIso (CommRingCat.of p.asIdeal.ResidueField)).hom.hom
+    (ConcreteCategory.bijective_of_isIso
+      (Scheme.ΓSpecIso (CommRingCat.of p.asIdeal.ResidueField)).hom).injective]
+  change ((Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))).appTop ≫
+    (Scheme.ΓSpecIso (CommRingCat.of p.asIdeal.ResidueField)).hom).hom x = 0 ↔ _
+  rw [Scheme.ΓSpecIso_naturality]
+  exact Ideal.algebraMap_residueField_eq_zero
 
 /-- A reduced irreducible component of the special fibre, regarded as an ideal-sheaf datum on
 the total space. -/
@@ -103,20 +117,40 @@ theorem specialFiberComponent_def
     f.specialFiberComponent i =
       (IdealSheafData.vanishingIdeal
         ((f.fiber (IsLocalRing.closedPoint R)).irreducibleComponentClosed i)).map
-          (f.fiberι (IsLocalRing.closedPoint R)) := sorry
+          (f.fiberι (IsLocalRing.closedPoint R)) := rfl
 
 /-- A finite-type special fibre over a discrete valuation ring is Noetherian. -/
 instance instIsNoetherianSpecialFiber
     {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [FiniteType f] :
-    IsNoetherian (f.fiber (IsLocalRing.closedPoint R)) := sorry
+    IsNoetherian (f.fiber (IsLocalRing.closedPoint R)) := by
+  let g := f.fiberToSpecResidueField (IsLocalRing.closedPoint R)
+  letI : IsClosedImmersion
+      ((Spec (CommRingCat.of R)).fromSpecResidueField (IsLocalRing.closedPoint R)) :=
+    isClosed_singleton_iff_isClosedImmersion.mp
+      (IsLocalRing.isClosed_singleton_closedPoint R)
+  letI : QuasiCompact g := by
+    dsimp [g]
+    infer_instance
+  letI : LocallyOfFiniteType g := by
+    dsimp [g]
+    exact MorphismProperty.pullback_snd _ _ inferInstance
+  letI : IsLocallyNoetherian (f.fiber (IsLocalRing.closedPoint R)) :=
+    LocallyOfFiniteType.isLocallyNoetherian g
+  letI : CompactSpace (f.fiber (IsLocalRing.closedPoint R)) := by
+    unfold Scheme.Hom.fiber
+    exact QuasiCompact.compactSpace_of_compactSpace (Limits.pullback.snd _ _)
+  exact { toIsLocallyNoetherian := inferInstance, toCompactSpace := inferInstance }
 
 /-- The irreducible components of a finite-type special fibre over a discrete valuation ring
 form a finite type. -/
 instance instFiniteSpecialFiberComponents
     {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [FiniteType f] :
-    Finite (irreducibleComponents (f.fiber (IsLocalRing.closedPoint R))) := sorry
+    Finite (irreducibleComponents (f.fiber (IsLocalRing.closedPoint R))) := by
+  letI : Fintype (irreducibleComponents (f.fiber (IsLocalRing.closedPoint R))) :=
+    Set.Finite.fintype (finite_irreducibleComponents_of_isNoetherian)
+  infer_instance
 
 /-- The finitely supported vector of multiplicities of the irreducible components of the
 special fibre. -/
@@ -134,7 +168,8 @@ theorem specialFiberMultiplicities_apply
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [FiniteType f]
     (i : irreducibleComponents (f.fiber (IsLocalRing.closedPoint R))) :
     f.specialFiberMultiplicities i =
-      (f.fiber (IsLocalRing.closedPoint R)).irreducibleComponentMultiplicity i := sorry
+      (f.fiber (IsLocalRing.closedPoint R)).irreducibleComponentMultiplicity i := by
+  rfl
 
 /-- Flatness over a discrete valuation ring makes the special fibre an effective Cartier
 divisor. -/
@@ -143,11 +178,50 @@ instance instIsEffectiveCartierDivisorSpecialFiber
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [Flat f] :
     IsEffectiveCartierDivisor (f.fiberι (IsLocalRing.closedPoint R)) := sorry
 
+/-- Replacing the source of a scheme morphism by an isomorphic scheme preserves its kernel
+ideal subobject in the ambient structure sheaf. -/
+theorem kernelIdealSubobject_comp_iso
+    {Z Z' X : Scheme.{u}} (i : Z ⟶ X) (e : Z' ≅ Z) :
+    (e.hom ≫ i).kernelIdealSubobject = i.kernelIdealSubobject := by
+  let a := SheafOfModules.unitToPushforwardObjUnit i.toRingCatSheafHom
+  let b := SheafOfModules.unitToPushforwardObjUnit (e.hom ≫ i).toRingCatSheafHom
+  change kernelSubobject b = kernelSubobject a
+  apply le_antisymm
+  · apply le_kernelSubobject
+    ext U x
+    have hx := congrArg (fun k => k.val.app U x) (kernelSubobject_arrow_comp b)
+    change (e.hom ≫ i).app U.unop
+      (((kernelSubobject b).arrow).val.app U x) = 0 at hx
+    change i.app U.unop (((kernelSubobject b).arrow).val.app U x) = 0
+    rw [Scheme.Hom.comp_app] at hx
+    exact (map_eq_zero_iff _
+      (ConcreteCategory.bijective_of_isIso
+        (e.hom.app (i ⁻¹ᵁ U.unop))).injective).mp hx
+  · apply le_kernelSubobject
+    ext U x
+    have hx := congrArg (fun k => k.val.app U x) (kernelSubobject_arrow_comp a)
+    change i.app U.unop (((kernelSubobject a).arrow).val.app U x) = 0 at hx
+    change (e.hom ≫ i).app U.unop
+      (((kernelSubobject a).arrow).val.app U x) = 0
+    rw [Scheme.Hom.comp_app]
+    change e.hom.app (i ⁻¹ᵁ U.unop)
+      (i.app U.unop (((kernelSubobject a).arrow).val.app U x)) = 0
+    rw [hx, map_zero]
+
 /-- The ideal-sheaf presentation of a flat special fibre is an effective Cartier divisor. -/
 instance instIsEffectiveCartierDivisorSpecialFiberIdeal
     {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) [Flat f] :
-    IsEffectiveCartierDivisor f.specialFiberIdeal.subschemeι := sorry
+    IsEffectiveCartierDivisor f.specialFiberIdeal.subschemeι := by
+  refine { toIsClosedImmersion := inferInstance, invertibleIdealSheaf := ?_ }
+  have hker : f.specialFiberIdeal.subschemeι.kernelIdealSubobject =
+      (f.fiberι (IsLocalRing.closedPoint R)).kernelIdealSubobject := by
+    rw [← f.specialFiberIso_hom_fiberι]
+    exact kernelIdealSubobject_comp_iso _ _
+  change Scheme.Modules.Invertible
+    (Subobject.underlying.obj f.specialFiberIdeal.subschemeι.kernelIdealSubobject)
+  rw [hker]
+  exact IsEffectiveCartierDivisor.invertibleIdealSheaf
 
 /-- On a regular finite-type flat model, every reduced irreducible component of the special
 fibre is an effective Cartier divisor. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ShortExact
@@ -71,7 +65,7 @@ theorem moduleClosedOpenLower_obj
     (moduleClosedOpenLower i Λ).obj F =
       (etaleExtensionByZero (closedImmersionComplement i).ι (ModuleCat.{v} Λ)).obj
         ((etaleRestrictionSheaf (closedImmersionComplement i).ι
-          (ModuleCat.{v} Λ)).obj F) := sorry
+          (ModuleCat.{v} Λ)).obj F) := rfl
 
 /-- The exact endofunctor `i_* ∘ i⁻¹` on sheaves of `Λ`-modules on `X_étale`. -/
 def moduleClosedOpenClosed :
@@ -90,7 +84,7 @@ theorem moduleClosedOpenClosed_obj
       ((smallEtalePullback i).sheafPushforwardContinuous (ModuleCat.{v} Λ)
           X.smallEtaleTopology Z.smallEtaleTopology).obj
         (((smallEtalePullback i).sheafPullback (ModuleCat.{v} Λ)
-            X.smallEtaleTopology Z.smallEtaleTopology).obj F) := sorry
+            X.smallEtaleTopology Z.smallEtaleTopology).obj F) := rfl
 
 /-- The adjunction counit natural transformation `j_! ∘ j⁻¹ ⟶ 𝟭`. -/
 def moduleClosedOpenCounitNat :
@@ -121,7 +115,29 @@ def moduleClosedOpenUnit (F : Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) :
 /-- The two complementary maps compose to zero. -/
 theorem moduleClosedOpen_comp_zero
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) :
-    moduleClosedOpenCounit i Λ F ≫ moduleClosedOpenUnit i Λ F = 0 := sorry
+    moduleClosedOpenCounit i Λ F ≫ moduleClosedOpenUnit i Λ F = 0 := by
+  let j := (closedImmersionComplement i).ι
+  let G := ((smallEtalePullback i).sheafPullback (ModuleCat.{v} Λ)
+    X.smallEtaleTopology Z.smallEtaleTopology).obj F
+  apply ((etaleExtensionByZero_adjunction j (ModuleCat.{v} Λ)).homEquiv _ _).injective
+  apply Sheaf.hom_ext
+  apply NatTrans.ext
+  funext V
+  let W := (smallEtalePullback i).obj ((etaleRestriction j).obj V.unop)
+  haveI : IsEmpty W.left := by
+    change IsEmpty ↑(pullback (V.unop.hom ≫ j) i)
+    apply Scheme.isEmpty_pullback
+    rw [Set.disjoint_left]
+    rintro x ⟨v, rfl⟩ ⟨z, hz⟩
+    exact (V.unop.hom v).property ⟨z, hz⟩
+  let f : ∀ t : PEmpty.{1}, (nomatch t : Z.Etale) ⟶ W := fun t => nomatch t
+  have hf : Sieve.ofArrows (fun t : PEmpty.{1} => nomatch t) f ∈ Z.smallEtaleTopology W := by
+    rw [Scheme.ofArrows_mem_smallEtaleTopology_iff, Set.eq_univ_iff_forall]
+    intro x
+    exact isEmptyElim x
+  apply G.property.hom_ext_ofArrows f hf
+  intro t
+  exact t.elim
 
 /-- The underived complementary closed/open short complex
 `j_! j⁻¹ F ⟶ F ⟶ i_* i⁻¹ F` of sheaves of `Λ`-modules on `X_étale`. -/
@@ -136,13 +152,13 @@ def moduleClosedOpenShortComplex
 counit. -/
 theorem moduleClosedOpenShortComplex_f
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) :
-    (moduleClosedOpenShortComplex i Λ F).f = moduleClosedOpenCounit i Λ F := sorry
+    (moduleClosedOpenShortComplex i Λ F).f = moduleClosedOpenCounit i Λ F := rfl
 
 /-- The second map of `moduleClosedOpenShortComplex` is the closed-immersion
 direct-image unit. -/
 theorem moduleClosedOpenShortComplex_g
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) :
-    (moduleClosedOpenShortComplex i Λ F).g = moduleClosedOpenUnit i Λ F := sorry
+    (moduleClosedOpenShortComplex i Λ F).g = moduleClosedOpenUnit i Λ F := rfl
 
 /-- The complementary sequence of sheaves of `Λ`-modules is short exact. -/
 theorem moduleClosedOpenShortComplex_shortExact
@@ -190,7 +206,9 @@ def moduleClosedOpenCochainCounit
         (etaleExtensionByZero (closedImmersionComplement i).ι
           (ModuleCat.{v} Λ)).mapHomologicalComplex (up ℤ)).obj K ⟶ K where
   f n := moduleClosedOpenCounit i Λ (K.X n)
-  comm' := sorry
+  comm' := by
+    intro m n _
+    exact ((moduleClosedOpenCounitNat i Λ).naturality (K.d m n)).symm
 
 /-- Degreewise cochain map associated to the closed-immersion unit. -/
 def moduleClosedOpenCochainUnit
@@ -200,13 +218,18 @@ def moduleClosedOpenCochainUnit
         ((smallEtalePullback i).sheafPushforwardContinuous (ModuleCat.{v} Λ)
           X.smallEtaleTopology Z.smallEtaleTopology).mapHomologicalComplex (up ℤ)).obj K where
   f n := moduleClosedOpenUnit i Λ (K.X n)
-  comm' := sorry
+  comm' := by
+    intro m n _
+    exact ((moduleClosedOpenUnitNat i Λ).naturality (K.d m n)).symm
 
 /-- The complementary maps remain zero after applying the functors degreewise
 to a cochain complex. -/
 theorem moduleClosedOpenCochain_comp_zero
     (K : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) ℤ) :
-    moduleClosedOpenCochainCounit i Λ K ≫ moduleClosedOpenCochainUnit i Λ K = 0 := sorry
+    moduleClosedOpenCochainCounit i Λ K ≫ moduleClosedOpenCochainUnit i Λ K = 0 := by
+  apply HomologicalComplex.hom_ext
+  intro n
+  exact moduleClosedOpen_comp_zero i Λ (K.X n)
 
 /-- The cochain-complex lift of the complementary closed/open short complex. -/
 def moduleClosedOpenCochainShortComplex
@@ -229,7 +252,10 @@ def moduleClosedOpenCochainShortComplex
 /-- The cochain-level complementary sequence is short exact. -/
 theorem moduleClosedOpenCochainShortComplex_shortExact
     (K : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ)) ℤ) :
-    (moduleClosedOpenCochainShortComplex i Λ K).ShortExact := sorry
+    (moduleClosedOpenCochainShortComplex i Λ K).ShortExact := by
+  apply HomologicalComplex.shortExact_of_degreewise_shortExact
+  intro n
+  exact moduleClosedOpenShortComplex_shortExact i Λ (K.X n)
 
 variable [HasDerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))]
 variable [HasDerivedCategory (Sheaf Z.smallEtaleTopology (ModuleCat.{v} Λ))]
@@ -265,7 +291,7 @@ theorem etaleDerivedClosedOpenClosed_obj (K : DerivedCategory (Sheaf X.smallEtal
           X.smallEtaleTopology Z.smallEtaleTopology).mapDerivedCategory.obj
         (((smallEtalePullback i).sheafPullback (ModuleCat.{v} Λ)
             X.smallEtaleTopology Z.smallEtaleTopology).mapDerivedCategory.obj K) :=
-  sorry
+  rfl
 
 /-- The derived adjunction unit `𝟭 ⟶ i_* i⁻¹` on `DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))`. -/
 def etaleDerivedClosedOpenUnit :
@@ -311,37 +337,106 @@ def etaleDerivedClosedOpenTriangle (K : DerivedCategory (Sheaf X.smallEtaleTopol
 theorem etaleDerivedClosedOpenTriangle_obj₁ (K : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) :
     (etaleDerivedClosedOpenTriangle i Λ K).obj₁ =
       (etaleDerivedExtensionByZeroRestrict (closedImmersionComplement i).ι Λ).obj K :=
-  sorry
+  rfl
 
 /-- The middle vertex of the complementary triangle is `K`. -/
 theorem etaleDerivedClosedOpenTriangle_obj₂ (K : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) :
-    (etaleDerivedClosedOpenTriangle i Λ K).obj₂ = K := sorry
+    (etaleDerivedClosedOpenTriangle i Λ K).obj₂ = K := rfl
 
 /-- The third vertex of the complementary triangle is `i_* i⁻¹ K`. -/
 theorem etaleDerivedClosedOpenTriangle_obj₃ (K : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) :
     (etaleDerivedClosedOpenTriangle i Λ K).obj₃ =
-      (etaleDerivedClosedOpenClosed i Λ).obj K := sorry
+      (etaleDerivedClosedOpenClosed i Λ).obj K := rfl
 
 /-- The first morphism of the complementary triangle is the derived counit. -/
 theorem etaleDerivedClosedOpenTriangle_mor₁ (K : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) :
     (etaleDerivedClosedOpenTriangle i Λ K).mor₁ =
-      (etaleDerivedClosedOpenCounit i Λ).app K := sorry
+      (etaleDerivedClosedOpenCounit i Λ).app K := rfl
 
 /-- The second morphism of the complementary triangle is the derived unit. -/
 theorem etaleDerivedClosedOpenTriangle_mor₂ (K : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) :
     (etaleDerivedClosedOpenTriangle i Λ K).mor₂ =
-      (etaleDerivedClosedOpenUnit i Λ).app K := sorry
+      (etaleDerivedClosedOpenUnit i Λ).app K := rfl
 
 /-- The third morphism of the complementary triangle is the transported
 connecting map of the cochain-level short exact sequence. -/
 theorem etaleDerivedClosedOpenTriangle_mor₃ (K : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) :
     (etaleDerivedClosedOpenTriangle i Λ K).mor₃ =
-      etaleDerivedClosedOpenδ i Λ K := sorry
+      etaleDerivedClosedOpenδ i Λ K := rfl
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The complementary closed/open triangle is distinguished. -/
 theorem etaleDerivedClosedOpenTriangle_distinguished
     (K : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) :
     etaleDerivedClosedOpenTriangle i Λ K ∈
-      distTriang (DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) := sorry
+      distTriang (DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) := by
+  let j := (closedImmersionComplement i).ι
+  let K' := DerivedCategory.Q.objPreimage K
+  let e := DerivedCategory.Q.objObjPreimageIso K
+  let res := etaleRestrictionSheaf j (ModuleCat.{v} Λ)
+  let ext0 := etaleExtensionByZero j (ModuleCat.{v} Λ)
+  let pull := (smallEtalePullback i).sheafPullback (ModuleCat.{v} Λ)
+    X.smallEtaleTopology Z.smallEtaleTopology
+  let push := (smallEtalePullback i).sheafPushforwardContinuous (ModuleCat.{v} Λ)
+    X.smallEtaleTopology Z.smallEtaleTopology
+  let eU' : (etaleDerivedExtensionByZeroRestrict j Λ).obj (DerivedCategory.Q.obj K') ≅
+      DerivedCategory.Q.obj (moduleClosedOpenCochainShortComplex i Λ K').X₁ :=
+    ext0.mapDerivedCategory.mapIso (res.mapDerivedCategoryFactors.app K') ≪≫
+      ext0.mapDerivedCategoryFactors.app ((res.mapHomologicalComplex (up ℤ)).obj K')
+  let eZ' : (etaleDerivedClosedOpenClosed i Λ).obj (DerivedCategory.Q.obj K') ≅
+      DerivedCategory.Q.obj (moduleClosedOpenCochainShortComplex i Λ K').X₃ :=
+    push.mapDerivedCategory.mapIso (pull.mapDerivedCategoryFactors.app K') ≪≫
+      push.mapDerivedCategoryFactors.app ((pull.mapHomologicalComplex (up ℤ)).obj K')
+  let eU := (etaleDerivedExtensionByZeroRestrict j Λ).mapIso e.symm ≪≫ eU'
+  let eZ := (etaleDerivedClosedOpenClosed i Λ).mapIso e.symm ≪≫ eZ'
+  have hc : (etaleDerivedClosedOpenCounit i Λ).app (DerivedCategory.Q.obj K') =
+      eU'.hom ≫ DerivedCategory.Q.map (moduleClosedOpenCochainCounit i Λ K') := by
+    change ((etaleExtensionByZero_adjunction j (ModuleCat.{v} Λ)).mapDerivedCategory).counit.app
+      (DerivedCategory.Q.obj K') = _
+    rw [Adjunction.mapDerivedCategory, Adjunction.localization_counit_app]
+    simp only [eU', Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Category.assoc]
+    rfl
+  have hu : (etaleDerivedClosedOpenUnit i Λ).app (DerivedCategory.Q.obj K') =
+      DerivedCategory.Q.map (moduleClosedOpenCochainUnit i Λ K') ≫ eZ'.inv := by
+    change (((smallEtalePullback i).sheafAdjunctionContinuous (ModuleCat.{v} Λ)
+      X.smallEtaleTopology Z.smallEtaleTopology).mapDerivedCategory).unit.app
+        (DerivedCategory.Q.obj K') = _
+    rw [Adjunction.mapDerivedCategory, Adjunction.localization_unit_app]
+    rfl
+  refine isomorphic_distinguished _ (DerivedCategory.triangleOfSES_distinguished
+    (moduleClosedOpenCochainShortComplex_shortExact i Λ K')) _ ?_
+  refine Triangle.isoMk _ _ eU e.symm eZ ?_ ?_ ?_
+  · change (etaleDerivedClosedOpenCounit i Λ).app K ≫ e.inv =
+      eU.hom ≫ DerivedCategory.Q.map (moduleClosedOpenCochainCounit i Λ K')
+    calc
+      _ = (etaleDerivedExtensionByZeroRestrict j Λ).map e.inv ≫
+          (etaleDerivedClosedOpenCounit i Λ).app (DerivedCategory.Q.obj K') :=
+        ((etaleDerivedClosedOpenCounit i Λ).naturality e.inv).symm
+      _ = _ := by
+        rw [hc]
+        simp only [eU, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Iso.app_hom, Category.assoc]
+  · change (etaleDerivedClosedOpenUnit i Λ).app K ≫
+      ((etaleDerivedClosedOpenClosed i Λ).map e.inv ≫ eZ'.hom) =
+        e.inv ≫ DerivedCategory.Q.map (moduleClosedOpenCochainUnit i Λ K')
+    rw [← Category.assoc, ← (etaleDerivedClosedOpenUnit i Λ).naturality e.inv]
+    change (e.inv ≫ (etaleDerivedClosedOpenUnit i Λ).app (DerivedCategory.Q.obj K')) ≫
+      eZ'.hom = _
+    rw [hu]
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  · change etaleDerivedClosedOpenδ i Λ K ≫ eU.hom⟦(1 : ℤ)⟧' =
+      eZ.hom ≫ DerivedCategory.triangleOfSESδ
+        (moduleClosedOpenCochainShortComplex_shortExact i Λ K')
+    have hδ : etaleDerivedClosedOpenδ i Λ K =
+        eZ.hom ≫ DerivedCategory.triangleOfSESδ
+          (moduleClosedOpenCochainShortComplex_shortExact i Λ K') ≫ eU.inv⟦(1 : ℤ)⟧' := by
+      simp only [etaleDerivedClosedOpenδ, eU, eZ, eU', eZ', Iso.trans_hom, Iso.trans_inv,
+        Functor.mapIso_hom, Functor.mapIso_inv, Iso.symm_hom, Iso.symm_inv,
+        Iso.app_hom, Iso.app_inv, Functor.map_comp, Category.assoc]
+      rfl
+    have heU : eU.inv⟦(1 : ℤ)⟧' ≫ eU.hom⟦(1 : ℤ)⟧' = 𝟙 _ :=
+      ((shiftFunctor _ (1 : ℤ)).mapIso eU).inv_hom_id
+    rw [hδ]
+    simp only [Category.assoc, heU, Category.comp_id]
 
 end AlgebraicGeometry.Scheme.Etale

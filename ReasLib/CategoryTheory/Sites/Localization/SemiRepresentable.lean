@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
@@ -54,13 +48,18 @@ def sheafifiedMap [HasWeakSheafify J (Type (max w v))]
 /-- Sheafification of the associated presheaf sends identity morphisms of semi-representable
 families to identity morphisms. -/
 theorem sheafifiedMap_id [HasWeakSheafify J (Type (max w v))] (K : FormalCoproduct.{w} C) :
-    sheafifiedMap J (𝟙 K) = 𝟙 (sheafified J K) := sorry
+    sheafifiedMap J (𝟙 K) = 𝟙 (sheafified J K) := by
+  unfold sheafifiedMap sheafified
+  rw [Functor.map_id, Functor.map_id]
 
 /-- Sheafification of the associated presheaf preserves composition of morphisms of
 semi-representable families. -/
 theorem sheafifiedMap_comp [HasWeakSheafify J (Type (max w v))]
     {K L M : FormalCoproduct.{w} C} (φ : K ⟶ L) (ψ : L ⟶ M) :
-    sheafifiedMap J (φ ≫ ψ) = sheafifiedMap J φ ≫ sheafifiedMap J ψ := sorry
+    sheafifiedMap J (φ ≫ ψ) = sheafifiedMap J φ ≫ sheafifiedMap J ψ := by
+  unfold sheafifiedMap
+  rw [toPresheaf.map_comp]
+  exact (presheafToSheaf J (Type (max w v))).map_comp _ _
 
 /-- Relocalization followed by localization at `L` recovers localization at `K`. -/
 def overMap_forget {K L : FormalCoproduct.{w} C} (φ : K ⟶ L) :
@@ -77,7 +76,8 @@ def overMap_forget {K L : FormalCoproduct.{w} C} (φ : K ⟶ L) :
 /-- Relocalization then localization at `L` agrees on objects with localization at `K`. -/
 theorem overMap_forget_obj {K L : FormalCoproduct.{w} C} (φ : K ⟶ L) (X : OverSite K) :
     (SemiRepresentableFamily.forget L).obj ((overMap φ).obj X) =
-      (SemiRepresentableFamily.forget K).obj X := sorry
+      (SemiRepresentableFamily.forget K).obj X := by
+  rfl
 
 variable (K : FormalCoproduct.{w} C)
 variable [HasWeakSheafify J (Type (max w v))]
@@ -102,13 +102,45 @@ def terminalToInverseImageApp (X : (OverSite K)ᵒᵖ) :
     ((sheafificationAdjunction J (Type (max w v))).unit.app (toPresheaf.obj K)).app
       (op ((SemiRepresentableFamily.forget K).obj X.unop)) (inverseImageSummand K X)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The components of `terminalToInverseImage` are natural. -/
 theorem terminalToInverseImageApp_naturality {X Y : (OverSite K)ᵒᵖ} (f : X ⟶ Y) :
     (Sheaf.terminal (overTopology J K) Types.isTerminalPUnit.{max w v}).obj.map f ≫
         terminalToInverseImageApp J K Y =
       terminalToInverseImageApp J K X ≫
         (((SemiRepresentableFamily.forget K).sheafPushforwardContinuous
-            (Type (max w v)) (overTopology J K) J).obj (sheafified J K)).obj.map f := sorry
+            (Type (max w v)) (overTopology J K) J).obj (sheafified J K)).obj.map f := by
+  have hs : (toPresheaf.obj K).map ((SemiRepresentableFamily.forget K).op.map f)
+      (inverseImageSummand K X) = inverseImageSummand K Y := by
+    cases X with
+    | op X =>
+      cases Y with
+      | op Y =>
+        cases f with
+        | op f =>
+          cases f with
+          | @mk i X Y g =>
+            change (toPresheaf.obj K).map g.left.op
+              (toPresheafObjMk K (op Y.left) i Y.hom) =
+                toPresheafObjMk K (op X.left) i X.hom
+            have h := congrArg
+              (fun k : ULift.{w} (Y.left ⟶ K.obj i) ⟶
+                (toPresheaf.obj K).obj (op X.left) ↦ k (ULift.up Y.hom))
+              ((Sigma.ι (fun j : K.I ↦ CategoryTheory.uliftYoneda.{w}.obj (K.obj j)) i).naturality
+                g.left.op)
+            simpa [toPresheaf, toPresheafObjMk, uliftYoneda_obj_map, Over.w g] using h.symm
+  apply ConcreteCategory.hom_ext
+  intro x
+  have h := congrArg (fun k ↦ k (inverseImageSummand K X))
+    (((sheafificationAdjunction J (Type (max w v))).unit.app
+      (toPresheaf.obj K)).naturality ((SemiRepresentableFamily.forget K).op.map f))
+  change ((sheafificationAdjunction J (Type (max w v))).unit.app
+      (toPresheaf.obj K)).app _
+        ((toPresheaf.obj K).map ((SemiRepresentableFamily.forget K).op.map f)
+          (inverseImageSummand K X)) = _ at h
+  rw [hs] at h
+  exact h
 
 /-- The canonical map from the terminal sheaf on `C / K` to `j^{-1} (F(K)^#)`. -/
 def terminalToInverseImage :
@@ -148,7 +180,9 @@ theorem comparisonHom_naturality {G G' : Sheaf (overTopology J K) (Type (max w v
     ((SemiRepresentableFamily.forget K).sheafPullback
           (Type (max w v)) (overTopology J K) J).map f ≫
         comparisonHom J K G' =
-      comparisonHom J K G := sorry
+      comparisonHom J K G := by
+  rw [comparisonHom, comparisonHom, ← Category.assoc, ← Functor.map_comp,
+    (Sheaf.isTerminalTerminal (overTopology J K) Types.isTerminalPUnit).comp_from]
 
 /-- The comparison functor `j_!` as a functor into the slice over `F(K)^#`. -/
 def comparison :
@@ -177,6 +211,8 @@ section InverseImage
 
 variable [HasBinaryProducts (Sheaf J (Type (max w v)))]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The underlying map of the inverse-image comparison respects the maps to `F(K)^#`. -/
 theorem inverseImageComparisonApp_comm (F : Sheaf J (Type (max w v))) :
     prod.lift
@@ -188,7 +224,9 @@ theorem inverseImageComparisonApp_comm (F : Sheaf J (Type (max w v))) :
       ((Over.star (sheafified J K)).obj F).hom =
     ((comparison J K).obj
       (((SemiRepresentableFamily.forget K).sheafPushforwardContinuous
-          (Type (max w v)) (overTopology J K) J).obj F)).hom := sorry
+          (Type (max w v)) (overTopology J K) J).obj F)).hom := by
+  simp [Over.star_obj_hom, comparison]
+  rfl
 
 /-- The component of the comparison from inverse image along `j` to the slice functor
 `Over.star (F(K)^#)`. -/
@@ -206,13 +244,24 @@ def inverseImageComparisonApp (F : Sheaf J (Type (max w v))) :
           (Type (max w v)) (overTopology J K) J).counit.app F))
     (inverseImageComparisonApp_comm J K F)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse-image comparison components are natural in the ambient sheaf. -/
 theorem inverseImageComparisonApp_naturality {F G : Sheaf J (Type (max w v))} (η : F ⟶ G) :
     ((SemiRepresentableFamily.forget K).sheafPushforwardContinuous
             (Type (max w v)) (overTopology J K) J ⋙
           comparison J K).map η ≫
         inverseImageComparisonApp J K G =
-      inverseImageComparisonApp J K F ≫ (Over.star (sheafified J K)).map η := sorry
+      inverseImageComparisonApp J K F ≫ (Over.star (sheafified J K)).map η := by
+  apply Over.OverMorphism.ext
+  apply prod.hom_ext
+  · simpa [inverseImageComparisonApp, comparison, Category.assoc] using
+      comparisonHom_naturality J K
+        (((SemiRepresentableFamily.forget K).sheafPushforwardContinuous
+          (Type (max w v)) (overTopology J K) J).map η)
+  · simpa [inverseImageComparisonApp, comparison, Category.assoc] using
+      (((SemiRepresentableFamily.forget K).sheafAdjunctionContinuous
+        (Type (max w v)) (overTopology J K) J).counit.naturality η)
 
 /-- The natural comparison from localization inverse image followed by the slice comparison
 to the product slice functor `Over.star (F(K)^#)`. -/
@@ -225,8 +274,48 @@ def inverseImageComparison :
     (inverseImageComparisonApp J K)
     (fun {_ _} η ↦ inverseImageComparisonApp_naturality J K η)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse-image comparison to `Over.star (F(K)^#)` is invertible. -/
-instance inverseImageComparison_isIso : IsIso (inverseImageComparison J K) := sorry
+instance inverseImageComparison_isIso : IsIso (inverseImageComparison J K) := by
+  haveI (F : Sheaf J (Type (max w v))) : IsIso ((inverseImageComparison J K).app F) := by
+    let a := (SemiRepresentableFamily.forget K).sheafAdjunctionContinuous
+      (Type (max w v)) (overTopology J K) J
+    let b := Over.forgetAdjStar (sheafified J K)
+    have hb (H : Sheaf (overTopology J K) (Type (max w v))) :
+        Function.Bijective (fun f : (comparison J K).obj H ⟶
+          (comparison J K).obj ((((SemiRepresentableFamily.forget K).sheafPushforwardContinuous
+            (Type (max w v)) (overTopology J K) J).obj F)) ↦ f ≫ inverseImageComparisonApp J K F) := by
+      let e := (Functor.FullyFaithful.ofFullyFaithful (comparison J K)).homEquiv.symm.trans
+        ((a.homEquiv H F).symm.trans (b.homEquiv ((comparison J K).obj H) F))
+      have he (f : (comparison J K).obj H ⟶ (comparison J K).obj ((((SemiRepresentableFamily.forget K).sheafPushforwardContinuous
+            (Type (max w v)) (overTopology J K) J).obj F))) :
+          e f = f ≫ inverseImageComparisonApp J K F := by
+        obtain ⟨g, rfl⟩ := (comparison J K).map_surjective f
+        apply (b.homEquiv _ _).symm.injective
+        simp [e, a, b, Adjunction.homEquiv_counit, inverseImageComparisonApp, comparison]
+        erw [Adjunction.homEquiv_counit]
+        simp
+      have hbij := e.bijective
+      change Function.Bijective (fun f ↦ e f) at hbij
+      simpa only [he] using hbij
+    apply isIso_of_yoneda_map_bijective
+    intro T
+    let H := (comparison J K).objPreimage T
+    let i := (comparison J K).objObjPreimageIso T
+    constructor
+    · intro f g h
+      apply (cancel_epi i.hom).1
+      apply (hb H).1
+      simpa only [inverseImageComparison, Category.assoc] using
+        congrArg (fun k ↦ i.hom ≫ k) h
+    · intro f
+      obtain ⟨g, hg⟩ := (hb H).2 (i.hom ≫ f)
+      refine ⟨i.inv ≫ g, ?_⟩
+      simpa only [inverseImageComparison, Category.assoc,
+        Iso.inv_hom_id_assoc] using
+        congrArg (fun k ↦ i.inv ≫ k) hg
+  exact NatIso.isIso_of_isIso_app _
 
 end InverseImage
 
@@ -275,7 +364,9 @@ theorem relocalizationInverseImageComparisonApp_comm
       ((Over.pullback (sheafifiedMap J φ)).obj ((comparison J L).obj G)).hom =
     ((comparison J K).obj
       (((overMap φ).sheafPushforwardContinuous (Type (max w v))
-          (overTopology J K) (overTopology J L)).obj G)).hom := sorry
+          (overTopology J K) (overTopology J L)).obj G)).hom := by
+  change pullback.lift _ _ _ ≫ pullback.snd _ _ = _
+  exact pullback.lift_snd _ _ _
 
 /-- The component of the comparison from relocalization inverse image to pullback along
 `F(K)^# ⟶ F(L)^#`. -/
@@ -301,6 +392,8 @@ def relocalizationInverseImageComparisonApp
       (relocalizationInverseImageComparisonApp_lift_comm J K L φ G))
     (relocalizationInverseImageComparisonApp_comm J K L φ G)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The relocalization inverse-image comparison components are natural. -/
 theorem relocalizationInverseImageComparisonApp_naturality
     {G G' : Sheaf (overTopology J L) (Type (max w v))} (η : G ⟶ G') :
@@ -309,7 +402,23 @@ theorem relocalizationInverseImageComparisonApp_naturality
           comparison J K).map η ≫
         relocalizationInverseImageComparisonApp J K L φ G' =
       relocalizationInverseImageComparisonApp J K L φ G ≫
-        (comparison J L ⋙ Over.pullback (sheafifiedMap J φ)).map η := sorry
+        (comparison J L ⋙ Over.pullback (sheafifiedMap J φ)).map η := by
+  apply Over.OverMorphism.ext
+  apply pullback.hom_ext
+  · dsimp only [Functor.comp_map, Over.comp_left, relocalizationInverseImageComparisonApp,
+      Over.homMk_left, Over.pullback_map_left, comparison, Functor.toOver_map_left]
+    simp only [Category.assoc, pullback.lift_fst, pullback.lift_fst_assoc]
+    rw [(Functor.sheafPullbackComp' (overTopology J K) (overTopology J L) J
+      (overMap φ) (SemiRepresentableFamily.forget L) (overMap_forget φ)).inv.naturality_assoc]
+    simp only [Functor.comp_map]
+    have h := ((overMap φ).sheafAdjunctionContinuous (Type (max w v))
+      (overTopology J K) (overTopology J L)).counit.naturality η
+    dsimp only [Functor.comp_map, Functor.id_map] at h
+    rw [← Functor.map_comp, h, Functor.map_comp]
+  · simpa [relocalizationInverseImageComparisonApp, comparison, Category.assoc] using
+      comparisonHom_naturality J K
+        (((overMap φ).sheafPushforwardContinuous (Type (max w v))
+          (overTopology J K) (overTopology J L)).map η)
 
 /-- The natural comparison from relocalization inverse image followed by the slice comparison
 to pullback along the induced morphism `F(K)^# ⟶ F(L)^#`. -/

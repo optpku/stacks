@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import Mathlib.RingTheory.Localization.BaseChange
+public import Mathlib.RingTheory.Localization.LocalizationLocalization
 public import Mathlib.Tactic.CrossRefAttribute
 
 @[expose] public section
@@ -36,7 +31,8 @@ noncomputable instance rightAlgebra (p : Ideal R) [p.IsPrime] : Algebra S (p.Fib
 
 /-- The right `S`-algebra structure on a residue-field fiber is compatible with its structural
 `R`-algebra. -/
-instance rightScalarTower (p : Ideal R) [p.IsPrime] : IsScalarTower R S (p.Fiber S) := sorry
+instance rightScalarTower (p : Ideal R) [p.IsPrime] : IsScalarTower R S (p.Fiber S) :=
+  Algebra.TensorProduct.right_isScalarTower
 
 namespace LocalizationAway
 
@@ -86,8 +82,14 @@ noncomputable def ringEquiv :
 theorem ringEquiv_commutes (x : p.ResidueField) :
     ringEquiv p g (algebraMap p.ResidueField (p.Fiber (Localization.Away g)) x) =
       algebraMap p.ResidueField
-        (Localization.Away ((Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) g)) x :=
-  sorry
+        (Localization.Away ((Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) g)) x := by
+  change tensorRight p g (commute p g
+    (baseChange p g (algebraMap p.ResidueField (p.Fiber (Localization.Away g)) x))) = _
+  rw [(baseChange p g).commutes]
+  change tensorRight p g (commute p g
+    (algebraMap (p.Fiber S) _ (algebraMap p.ResidueField (p.Fiber S) x))) = _
+  rw [(commute p g).commutes, (tensorRight p g).commutes]
+  rfl
 
 end LocalizationAway
 
@@ -110,7 +112,7 @@ theorem localizationAwayAlgEquiv_apply (p : Ideal R) [p.IsPrime] (g : S)
     (x : p.Fiber (Localization.Away g)) :
     localizationAwayAlgEquiv p g x =
       LocalizationAway.tensorRight p g
-        (LocalizationAway.commute p g (LocalizationAway.baseChange p g x)) := sorry
+        (LocalizationAway.commute p g (LocalizationAway.baseChange p g x)) := rfl
 
 /-- The inverse fiber-localization equivalence applies the three canonical inverse comparisons in
 reverse order. -/
@@ -121,7 +123,35 @@ theorem localizationAwayAlgEquiv_symm_apply (p : Ideal R) [p.IsPrime] (g : S)
     (localizationAwayAlgEquiv p g).symm x =
       (LocalizationAway.baseChange p g).symm
         ((LocalizationAway.commute p g).symm
-          ((LocalizationAway.tensorRight p g).symm x)) := sorry
+          ((LocalizationAway.tensorRight p g).symm x)) := rfl
+
+/-- The prime of the original fiber obtained by contracting a prime of the
+localized fiber through the canonical fiber localization comparison. -/
+noncomputable def localizationAwayPrime (p : Ideal R) [p.IsPrime] (g : S)
+    (q : PrimeSpectrum (p.Fiber (Localization.Away g))) : PrimeSpectrum (p.Fiber S) :=
+  PrimeSpectrum.comap (algebraMap (p.Fiber S)
+    (Localization.Away ((Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) g)))
+    (PrimeSpectrum.comap (localizationAwayAlgEquiv p g).symm.toRingHom q)
+
+/-- The local rings of a fiber before and after principal localization agree as
+residue-field algebras. The prime on the original fiber is the canonical contraction. -/
+noncomputable def localizationAwayAtPrimeAlgEquiv (p : Ideal R) [p.IsPrime] (g : S)
+    (q : PrimeSpectrum (p.Fiber (Localization.Away g))) :
+    Localization.AtPrime q.asIdeal ≃ₐ[p.ResidueField]
+      Localization.AtPrime (localizationAwayPrime p g q).asIdeal := by
+  let e := localizationAwayAlgEquiv p g
+  let q' := PrimeSpectrum.comap e.symm.toRingHom q
+  letI : q'.asIdeal.IsPrime := q'.isPrime
+  let e' := Localization.localAlgEquiv q.asIdeal q'.asIdeal e (by
+    ext x
+    change x ∈ q.asIdeal ↔ e.symm (e x) ∈ q.asIdeal
+    rw [e.symm_apply_apply])
+  letI : IsScalarTower p.ResidueField (p.Fiber S)
+      (Localization.AtPrime q'.asIdeal) := IsScalarTower.of_algebraMap_eq' rfl
+  exact e'.trans
+    ((IsLocalization.localizationLocalizationAtPrimeIsoLocalization
+      (Submonoid.powers ((Algebra.TensorProduct.includeRight : S →ₐ[R] p.Fiber S) g))
+      q'.asIdeal).restrictScalars p.ResidueField).symm
 
 section InstanceChecks
 

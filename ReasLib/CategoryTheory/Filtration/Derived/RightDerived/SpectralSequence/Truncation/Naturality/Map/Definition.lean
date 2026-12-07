@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Truncation.Naturality.Views
@@ -86,14 +80,14 @@ theorem Map.lift_map_eq {K L : DerivedCategory A} {f : K ⟶ L}
     {S : Realization F K} {T : Realization F L} (m : Map F f S T) :
     (DerivedCategory.Q : CochainComplex A ℤ ⥤ DerivedCategory A).map m.lift.hom =
       (DerivedCategory.Q.objObjPreimageIso K).hom ≫ f ≫
-        (DerivedCategory.Q.objObjPreimageIso L).inv := sorry
+        (DerivedCategory.Q.objObjPreimageIso L).inv := m.lift.comm
 
 /-- The association morphism of a truncation-filtration map has the same component as the
 unrenumbered generic realization map. -/
 @[simp, stacks 0BKM "spectral-sequence component of a truncation association morphism"]
 theorem Map.toAssociationHom_hom {K L : DerivedCategory A} {f : K ⟶ L}
     {S : Realization F K} {T : Realization F L} (m : Map F f S T) :
-    m.toAssociationHom.hom = m.original.sequenceMap := sorry
+    m.toAssociationHom.hom = m.original.sequenceMap := rfl
 
 end Realization
 

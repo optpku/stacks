@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -31,7 +25,7 @@ variable {O : Sheaf J CommRingCat.{w}} [UnivLE.{max u v, z}]
 /- Lemma 52.6.3: the sections whose localization-away homotopy limit vanishes are exactly
 the sections of the ideal sheaf `ideal K`. -/
 @[stacks 0998] #check (RingedSite.Hom.ModuleDerived.LocalizationAway.mem_ideal_iff :
-    ∀ (K : SheafOfModules.LocalizationAway.Derived.{u, v, w, z} O)
+    ∀ (K : RingedSite.Hom.ModuleDerived.{z} (RingedSite.ofCommRingSheaf J O))
     (U : Cᵒᵖ) (f : O.obj.obj U),
     f ∈ IdealSheaf.sections (ideal K) U ↔ IsVanishingAt K U f)
 

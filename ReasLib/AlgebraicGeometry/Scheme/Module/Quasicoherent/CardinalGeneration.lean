@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CardinalGeneration
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.FiniteTypeGeneration
 
 @[expose] public section
 
@@ -20,6 +15,15 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
+
+/-- Finite local generating families give the uniform countable bound. No Noetherian
+hypothesis is needed for this implication. -/
+theorem isKappaGenerated_aleph0_of_isFiniteType (ℱ : X.Modules) [ℱ.IsFiniteType] :
+    ℱ.IsKappaGenerated Cardinal.aleph0 := by
+  obtain ⟨q, hq⟩ := SheafOfModules.IsFiniteType.exists_localGeneratorsData ℱ
+  refine ⟨q, fun i => ?_⟩
+  letI := hq.isFiniteType i
+  exact Cardinal.mk_lt_aleph0.le
 
 /-- The quasi-coherent subobjects of `ℱ` that are `κ`-generated. -/
 def kappaGeneratedQuasiCoherentSubobjects
@@ -42,6 +46,16 @@ theorem exists_cardinal_kappaGeneratedQuasiCoherentSubobjects_isDirectedColimit
       ∀ (ℱ : X.Modules), ℱ.IsQuasicoherent →
         DirectedOn (· ≤ ·) (kappaGeneratedQuasiCoherentSubobjects κ ℱ) ∧
           IsLUB (kappaGeneratedQuasiCoherentSubobjects κ ℱ) (⊤ : Subobject ℱ) := sorry
+
+/-- Finite-type quasi-coherent subobjects are countably generated.
+This records a uniform bound without choosing generators. -/
+theorem finiteTypeQuasiCoherentSubobjects_le_aleph0
+    (ℱ : X.Modules) :
+    finiteTypeQuasiCoherentSubobjects ℱ ⊆
+      kappaGeneratedQuasiCoherentSubobjects Cardinal.aleph0 ℱ := by
+  intro G hG
+  letI := hG.2
+  exact ⟨hG.1, isKappaGenerated_aleph0_of_isFiniteType (G : X.Modules)⟩
 
 end AlgebraicGeometry.Scheme.Modules
 

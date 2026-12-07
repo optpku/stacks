@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -41,7 +35,7 @@ cohomology. -/
 theorem tensorFunctor_mem
     (hK : ∀ n : ℤ,
       SheafOfModules.isQuasicoherent (commRingedSiteLift X).structureSheaf (K.homology n))
-    (M : DifferentialGradedModule.Derived.Category.{0, u + 1} (endDGA.{u + 1, u} K)) :
+    (M : DifferentialGradedModule.Derived.Category.{0, u + 1} (endDGA.{u + 1, u, u + 1} K)) :
     RingedSite.Hom.moduleCohomologyIn.{u + 1} (commRingedSiteLift X)
       (SheafOfModules.isQuasicoherent (commRingedSiteLift X).structureSheaf)
       ((SheafOfModules.RingedSite.TensorWithObject.Derived.tensorFunctor K).obj M) :=
@@ -52,7 +46,7 @@ subcategory of derived modules with quasi-coherent cohomology. -/
 noncomputable def tensorFunctor
     (hK : ∀ n : ℤ,
       SheafOfModules.isQuasicoherent (commRingedSiteLift X).structureSheaf (K.homology n)) :
-    DifferentialGradedModule.Derived.Category.{0, u + 1} (endDGA.{u + 1, u} K) ⥤
+    DifferentialGradedModule.Derived.Category.{0, u + 1} (endDGA.{u + 1, u, u + 1} K) ⥤
       RingedSite.Hom.ModuleCohomologyIn.{u + 1} (commRingedSiteLift X)
         (SheafOfModules.isQuasicoherent (commRingedSiteLift X).structureSheaf) :=
   (RingedSite.Hom.moduleCohomologyIn.{u + 1} (commRingedSiteLift X)
@@ -66,7 +60,7 @@ derived tensor functor recovers the corresponding canonical derived tensor objec
 theorem tensorFunctor_obj
     (hK : ∀ n : ℤ,
       SheafOfModules.isQuasicoherent (commRingedSiteLift X).structureSheaf (K.homology n))
-    (M : DifferentialGradedModule.Derived.Category.{0, u + 1} (endDGA.{u + 1, u} K)) :
+    (M : DifferentialGradedModule.Derived.Category.{0, u + 1} (endDGA.{u + 1, u, u + 1} K)) :
     ((tensorFunctor K hK).obj M).obj =
       (SheafOfModules.RingedSite.TensorWithObject.Derived.tensorFunctor K).obj M :=
   rfl
@@ -77,7 +71,7 @@ derived tensor functor recovers the corresponding canonical derived tensor map. 
 theorem tensorFunctor_map
     (hK : ∀ n : ℤ,
       SheafOfModules.isQuasicoherent (commRingedSiteLift X).structureSheaf (K.homology n))
-    {M N : DifferentialGradedModule.Derived.Category.{0, u + 1} (endDGA.{u + 1, u} K)}
+    {M N : DifferentialGradedModule.Derived.Category.{0, u + 1} (endDGA.{u + 1, u, u + 1} K)}
     (f : M ⟶ N) :
     ((tensorFunctor K hK).map f).hom =
       (SheafOfModules.RingedSite.TensorWithObject.Derived.tensorFunctor K).map f :=

@@ -1,0 +1,674 @@
+[
+  {
+    "index": 1,
+    "label": "Lemma PI-01",
+    "env": "lemma",
+    "number_components": [
+      1
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "1. Clearing denominators",
+      "chapter_number": "PI",
+      "section_number": "1"
+    },
+    "content": "Lemma 1. If α ∈ ℂ is algebraic over ℚ, then there exists a nonzero polynomial P ∈ ℤ[X] such that, after mapping coefficients from ℤ to ℂ, the polynomial P evaluates to 0 at α.",
+    "dependencies": [],
+    "proof": "By the definition of `IsAlgebraic ℚ α`, choose a nonzero polynomial q ∈ ℚ[X] with q(α)=0. Since q has finite support, the set of denominators of its coefficients is finite. Choose a positive integer D divisible by every denominator occurring in q. Define P ∈ ℤ[X] by multiplying every coefficient of q by D and viewing the result as an integer coefficient. The polynomial P is nonzero because q is nonzero and D is nonzero. After mapping coefficients to ℚ, P becomes D·q. After mapping further to ℂ and evaluating at α, its value is D·q(α)=D·0=0. Thus P is the required nonzero integer polynomial.",
+    "item_key": "pi_transcendence_pi_01",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_01.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "1. Clearing denominators",
+        "chapter_number": "PI",
+        "section_number": "1"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: mathlib definition `IsAlgebraic`",
+        "Source: clearing denominators in a finite-support polynomial over ℚ",
+        "Source: compatibility of polynomial map and evaluation"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 2,
+    "label": "Lemma PI-02",
+    "env": "lemma",
+    "number_components": [
+      2
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "2. Complex roots with multiplicity",
+      "chapter_number": "PI",
+      "section_number": "2"
+    },
+    "content": "Lemma 2. Let P ∈ ℤ[X] be nonzero. After mapping P to ℂ[X], its complex roots counted with multiplicity can be enumerated by a finite type Fin n. If P(α)=0, then α appears in this enumeration.",
+    "dependencies": [],
+    "proof": "Map P to a polynomial over ℂ. Because P is nonzero and the coefficient map ℤ → ℂ is injective, the mapped polynomial is nonzero. Its multiset of roots over ℂ, counted with multiplicity, is `Polynomial.aroots ℂ`. Let n be the cardinality of this multiset and choose an enumeration a : Fin n → ℂ of it. If P(α)=0 after coefficient mapping, then α is a root of the mapped polynomial, hence α belongs to the multiset of roots. Therefore some i : Fin n satisfies a i = α.",
+    "item_key": "pi_transcendence_pi_02",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_02.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "2. Complex roots with multiplicity",
+        "chapter_number": "PI",
+        "section_number": "2"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: `Polynomial.aroots ℂ`",
+        "Source: ℂ is algebraically closed",
+        "Source: injectivity of the coefficient map ℤ → ℂ",
+        "Source: root membership is equivalent to polynomial evaluation being zero"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 3,
+    "label": "Lemma PI-03",
+    "env": "lemma",
+    "number_components": [
+      3
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "3. Vanishing product",
+      "chapter_number": "PI",
+      "section_number": "3"
+    },
+    "content": "Lemma 3. Let a : Fin n → ℂ. If there exists i₀ : Fin n such that Complex.exp (a i₀) = -1, then ∏ i, (1 + Complex.exp (a i)) = 0.",
+    "dependencies": [],
+    "proof": "The factor indexed by i₀ is 1 + Complex.exp (a i₀). By the hypothesis, this factor equals 1 + (-1), hence equals 0. A finite product with one zero factor is zero. Therefore the full product is zero.",
+    "item_key": "pi_transcendence_pi_03",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_03.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "3. Vanishing product",
+        "chapter_number": "PI",
+        "section_number": "3"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: finite product is zero if one factor is zero",
+        "Source: ring identity 1 + (-1) = 0"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 4,
+    "label": "Lemma PI-04",
+    "env": "lemma",
+    "number_components": [
+      4
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "4. Expanding the product",
+      "chapter_number": "PI",
+      "section_number": "4"
+    },
+    "content": "Lemma 4. For every finite family a : Fin n → ℂ,\n∏ i : Fin n, (1 + Complex.exp (a i)) = ∑ S in Finset.univ.powerset, Complex.exp (∑ i in S, a i).",
+    "dependencies": [],
+    "proof": "First prove the purely algebraic finite identity ∏ i, (1 + b i) = ∑ S, ∏ i∈S, b i by induction on the finite index set, or by the standard product-over-powerset expansion. Apply it with b i = Complex.exp (a i). For each subset S, use `Complex.exp_sum` to rewrite ∏ i∈S Complex.exp (a i) as Complex.exp (∑ i∈S a i). Substitution gives the desired equality.",
+    "item_key": "pi_transcendence_pi_04",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_04.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "4. Expanding the product",
+        "chapter_number": "PI",
+        "section_number": "4"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: finite distributive identity ∏ᵢ(1+bᵢ)=∑ₛ∏ᵢ∈ₛ bᵢ",
+        "Source: mathlib theorem `Complex.exp_sum`"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 5,
+    "label": "Lemma PI-05",
+    "env": "lemma",
+    "number_components": [
+      5
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "5. Splitting zero subset sums",
+      "chapter_number": "PI",
+      "section_number": "5"
+    },
+    "content": "Lemma 5. Let a : Fin n → ℂ. If ∑ S in Finset.univ.powerset, Complex.exp (∑ i in S, a i) = 0, then there exist C : ℤ, m : ℕ, and β : Fin m → ℂ such that C ≠ 0, every β j is nonzero, every β j is a subset sum ∑ i∈S a i, and (C : ℂ) + ∑ j, Complex.exp (β j) = 0. The integer C is the number of subsets S with ∑ i∈S a i = 0.",
+    "dependencies": [
+      "pi_transcendence_pi_04"
+    ],
+    "proof": "Partition the finite set of all subsets S of Fin n into those with subset sum 0 and those with subset sum nonzero. For a subset in the first part, the summand is Complex.exp 0 = 1. Hence the total contribution of the first part is the cardinality of that part, cast to ℂ. Define C to be this cardinality as an integer. The empty subset lies in the first part, so C ≠ 0. Enumerate the second part by Fin m and define β j to be the corresponding subset sum. By construction every β j is nonzero and is a subset sum of the a i. Rewriting the original sum according to this partition gives (C : ℂ) + ∑ j, Complex.exp (β j) = 0.",
+    "item_key": "pi_transcendence_pi_05",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_05.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "5. Splitting zero subset sums",
+        "chapter_number": "PI",
+        "section_number": "5"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: finite partition of a sum by a decidable predicate",
+        "Source: `Complex.exp_zero`",
+        "Source: the empty subset has subset sum 0"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 6,
+    "label": "Lemma PI-06",
+    "env": "lemma",
+    "number_components": [
+      6
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "6. Symmetric polynomial representation",
+      "chapter_number": "PI",
+      "section_number": "6"
+    },
+    "content": "Lemma 6. Let R be a commutative ring and let A(Y₁,…,Yₙ) be a symmetric multivariate polynomial over R. Then there exists a polynomial B(E₁,…,Eₙ) over R such that A(Y₁,…,Yₙ)=B(e₁(Y),…,eₙ(Y)), where eₖ is the kth elementary symmetric polynomial.",
+    "dependencies": [],
+    "proof": "Regard A as an element of the symmetric subalgebra of the multivariate polynomial ring. Apply the inverse direction of `MvPolynomial.esymmAlgEquiv`, which identifies the polynomial algebra in elementary symmetric variables with the symmetric subalgebra. The resulting polynomial B has the property that applying `MvPolynomial.esymmAlgHom` to B gives A. Unfolding this homomorphism gives exactly the substitution identity A(Y)=B(e₁(Y),…,eₙ(Y)).",
+    "item_key": "pi_transcendence_pi_06",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_06.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "6. Symmetric polynomial representation",
+        "chapter_number": "PI",
+        "section_number": "6"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: mathlib `MvPolynomial.esymmAlgHom`",
+        "Source: mathlib `MvPolynomial.esymmAlgEquiv`",
+        "Source: fundamental theorem of symmetric polynomials"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 7,
+    "label": "Theorem PI-07",
+    "env": "thm",
+    "number_components": [
+      7
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "7. Polynomial for subset sums",
+      "chapter_number": "PI",
+      "section_number": "7"
+    },
+    "content": "Theorem 7. Let P ∈ ℤ[X] be nonzero, and let a : Fin n → ℂ enumerate the complex roots of P counted with multiplicity. Then there exists a nonzero polynomial F ∈ ℤ[X] such that every subset sum ∑ i∈S a i is a complex root of F. In particular, every nonzero subset sum β j produced by Lemma PI-05 is a root of F.",
+    "dependencies": [
+      "pi_transcendence_pi_02",
+      "pi_transcendence_pi_06"
+    ],
+    "proof": "Form the universal polynomial H(X,Y)=∏_{S⊆Fin n} (X - ∑_{i∈S} Y_i) in the variables X and Y_i. As a polynomial in X, each coefficient is symmetric in the variables Y_i, because a permutation of the variables only permutes the indexing subsets S. By Lemma PI-06, each coefficient of H can be expressed as a polynomial with integer coefficients in the elementary symmetric polynomials in the Y_i. Evaluate Y_i at the roots a i. By Vieta's formula for P, the elementary symmetric functions of the a i are rational numbers whose denominators are powers of the leading coefficient of P. Multiplying H by one sufficiently large power of the leading coefficient clears all these denominators and produces a polynomial F ∈ ℤ[X]. The polynomial F is nonzero because it is a nonzero scalar multiple of a product of monic linear factors after embedding into ℂ[X]. For any subset S, substituting X = ∑ i∈S a i makes one factor of H vanish, so the corresponding value of F also vanishes. Therefore every subset sum is a root of F.",
+    "item_key": "pi_transcendence_pi_07",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_07.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "7. Polynomial for subset sums",
+        "chapter_number": "PI",
+        "section_number": "7"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: Vieta formula for a nonzero integer polynomial over an algebraically closed field",
+        "Source: clearing powers of the leading coefficient of P"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 8,
+    "label": "Theorem PI-08",
+    "env": "thm",
+    "number_components": [
+      8
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "8. Denominator control for trace-like sums",
+      "chapter_number": "PI",
+      "section_number": "8"
+    },
+    "content": "Theorem 8. In the setting of Lemma PI-05 and Theorem PI-07, let g ∈ ℤ[X]. Then there exist a nonzero integer D_g and an integer Z_g such that (D_g : ℂ) * ∑ j, Polynomial.aeval (β j) g = (Z_g : ℂ). Moreover, D_g can be chosen as a power of the leading coefficient of the original polynomial P, and the exponent is bounded by K*(g.natDegree+1) for a constant K depending only on P and the root enumeration, not on g.",
+    "dependencies": [
+      "pi_transcendence_pi_05",
+      "pi_transcendence_pi_06",
+      "pi_transcendence_pi_07"
+    ],
+    "proof": "Consider the total expression T_g = ∑_{S⊆Fin n} g(∑_{i∈S} a i). Expanding g as an integer linear combination of powers shows that T_g is the value at the roots a i of a symmetric polynomial with integer coefficients in the variables Y_i. The total degree of this symmetric polynomial is bounded by a constant multiple of g.natDegree, where the constant depends only on n. By Lemma PI-06 this symmetric polynomial is an integer polynomial expression in the elementary symmetric polynomials. By Vieta's formula, each elementary symmetric value of the roots of P has denominator a power of the leading coefficient of P. Therefore a power D_g of the leading coefficient clears all denominators; the required exponent is bounded by K*(g.natDegree+1) for a constant K depending only on P and n. Thus D_g*T_g is an integer after embedding into ℂ. The sum over all subsets is the sum over zero subset sums plus the sum over nonzero subset sums. The zero subset-sum contribution is C*g(0), which is an integer because C ∈ ℤ and g has integer coefficients. Therefore the nonzero contribution ∑ j g(β j)=T_g-C*g(0) has the same denominator control. Hence there exists Z_g ∈ ℤ with (D_g : ℂ) * ∑ j g(β j) = (Z_g : ℂ).",
+    "item_key": "pi_transcendence_pi_08",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_08.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "8. Denominator control for trace-like sums",
+        "chapter_number": "PI",
+        "section_number": "8"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: Vieta formula with denominator control",
+        "Source: finite-support expansion of a univariate polynomial"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 9,
+    "label": "Lemma PI-09",
+    "env": "lemma",
+    "number_components": [
+      9
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "9. Summing analytic estimates",
+      "chapter_number": "PI",
+      "section_number": "9"
+    },
+    "content": "Lemma 9. Let β : Fin m → ℂ, n p : ℤ, g ∈ ℤ[X], and ε ≥ 0. If for every j one has ‖(n : ℂ) * Complex.exp (β j) - (p : ℂ) * Polynomial.aeval (β j) g‖ ≤ ε, then ‖(n : ℂ) * ∑ j, Complex.exp (β j) - (p : ℂ) * ∑ j, Polynomial.aeval (β j) g‖ ≤ m * ε.",
+    "dependencies": [],
+    "proof": "Rewrite the expression inside the norm as ∑ j, ((n : ℂ) * Complex.exp (β j) - (p : ℂ) * Polynomial.aeval (β j) g) using distributivity of multiplication over finite sums. Apply the triangle inequality for finite sums to bound the norm of the sum by the sum of the norms. Each norm is at most ε by hypothesis. Therefore the whole sum is at most ∑ j, ε = m*ε.",
+    "item_key": "pi_transcendence_pi_09",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_09.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "9. Summing analytic estimates",
+        "chapter_number": "PI",
+        "section_number": "9"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: finite-sum distributivity in ℂ",
+        "Source: triangle inequality for finite sums in a normed additive group"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 10,
+    "label": "Lemma PI-10",
+    "env": "lemma",
+    "number_components": [
+      10
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "10. Using the exponential relation",
+      "chapter_number": "PI",
+      "section_number": "10"
+    },
+    "content": "Lemma 10. Suppose C ∈ ℤ and β : Fin m → ℂ satisfy (C : ℂ) + ∑ j, Complex.exp (β j) = 0. If for every j one has ‖(n : ℂ) * Complex.exp (β j) - (p : ℂ) * Polynomial.aeval (β j) g‖ ≤ ε, then ‖(C : ℂ) * (n : ℂ) + (p : ℂ) * ∑ j, Polynomial.aeval (β j) g‖ ≤ m * ε.",
+    "dependencies": [
+      "pi_transcendence_pi_09",
+      "pi_transcendence_pi_05"
+    ],
+    "proof": "By Lemma PI-09, the pointwise hypotheses imply ‖(n : ℂ) * ∑ j, Complex.exp (β j) - (p : ℂ) * ∑ j, Polynomial.aeval (β j) g‖ ≤ m*ε. From (C : ℂ)+∑ j exp(β j)=0, obtain ∑ j exp(β j)=-(C : ℂ). Substituting this equality into the left side gives ‖-(C : ℂ)*(n : ℂ) - (p : ℂ)*∑ j g(β j)‖. This is the norm of the negative of (C : ℂ)*(n : ℂ) + (p : ℂ)*∑ j g(β j). Since norm is invariant under negation, the desired bound follows.",
+    "item_key": "pi_transcendence_pi_10",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_10.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "10. Using the exponential relation",
+        "chapter_number": "PI",
+        "section_number": "10"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: complex norm is invariant under negation",
+        "Source: ring normalization in ℂ"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 11,
+    "label": "Lemma PI-11",
+    "env": "lemma",
+    "number_components": [
+      11
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "11. Integer candidate",
+      "chapter_number": "PI",
+      "section_number": "11"
+    },
+    "content": "Lemma 11. For every polynomial g_p ∈ ℤ[X] produced by the analytic approximation, there exist a nonzero integer D_p and an integer Z_p such that (Z_p : ℂ) = (D_p : ℂ) * ((C : ℂ) * (n_p : ℂ) + (p : ℂ) * ∑ j, Polynomial.aeval (β j) g_p). The integer D_p may be chosen as a power of the leading coefficient of the original polynomial P.",
+    "dependencies": [
+      "pi_transcendence_pi_08"
+    ],
+    "proof": "Apply Theorem PI-08 to g_p. It gives a nonzero integer D_p and an integer Y_p such that (D_p : ℂ) * ∑ j g_p(β j) = (Y_p : ℂ). Define Z_p = D_p*C*n_p + p*Y_p in ℤ. Casting this equality to ℂ and using compatibility of the cast with addition and multiplication gives (Z_p : ℂ) = (D_p : ℂ) * ((C : ℂ)*(n_p : ℂ) + (p : ℂ)*∑ j g_p(β j)). The denominator statement is exactly the denominator statement in Theorem PI-08.",
+    "item_key": "pi_transcendence_pi_11",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_11.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "11. Integer candidate",
+        "chapter_number": "PI",
+        "section_number": "11"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: integer casts commute with addition and multiplication",
+        "Source: ℤ is closed under addition and multiplication"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 12,
+    "label": "Lemma PI-12",
+    "env": "lemma",
+    "number_components": [
+      12
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "12. Nonzero modulo a prime",
+      "chapter_number": "PI",
+      "section_number": "12"
+    },
+    "content": "Lemma 12. Let p be prime. Suppose p ∤ n_p, p ∤ C, and p ∤ D_p. For Z_p defined by Lemma PI-11, one has Z_p ≠ 0.",
+    "dependencies": [
+      "pi_transcendence_pi_11"
+    ],
+    "proof": "From the definition in Lemma PI-11, Z_p = D_p*C*n_p + p*Y_p for some Y_p ∈ ℤ. Reducing modulo p, the term p*Y_p is zero. Thus Z_p is congruent to D_p*C*n_p modulo p. Since p is prime and divides none of D_p, C, and n_p, their residues are all nonzero in the field ZMod p, and their product is nonzero. Hence the residue of Z_p modulo p is nonzero. Therefore Z_p itself cannot be the zero integer.",
+    "item_key": "pi_transcendence_pi_12",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_12.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "12. Nonzero modulo a prime",
+        "chapter_number": "PI",
+        "section_number": "12"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: modular arithmetic in ℤ or `ZMod p`",
+        "Source: a product of nonzero residues modulo a prime is nonzero",
+        "Source: if an integer is zero, its residue modulo p is zero"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 13,
+    "label": "Lemma PI-13",
+    "env": "lemma",
+    "number_components": [
+      13
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "13. Choosing a large prime",
+      "chapter_number": "PI",
+      "section_number": "13"
+    },
+    "content": "Lemma 13. Let A > 0 and B > 0 be real constants, and let N be a natural-number threshold. Let M be a finite set of nonzero integers. Then there exists a prime p > N such that A * B^p / ((p - 1)!) < 1 and p divides none of the integers in M.",
+    "dependencies": [],
+    "proof": "Since B^p/(p-1)! tends to 0 as p tends to infinity, also A*B^p/(p-1)! tends to 0. Choose N₁ such that every q>N₁ satisfies A*B^q/(q-1)!<1. Let N₂ be larger than N, N₁, and the absolute values of all integers in M. By the existence of arbitrarily large primes, choose a prime p>N₂. Then p>N and the factorial inequality holds. For each m∈M, if p divided m, then |m| would be at least p because m≠0; this contradicts p>|m|. Therefore p divides none of the integers in M.",
+    "item_key": "pi_transcendence_pi_13",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_13.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "13. Choosing a large prime",
+        "chapter_number": "PI",
+        "section_number": "13"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: existence of arbitrarily large primes",
+        "Source: factorial dominates exponential, i.e. B^p/(p-1)! tends to 0",
+        "Source: a prime p larger than |m| cannot divide a nonzero integer m"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 14,
+    "label": "Lemma PI-14",
+    "env": "lemma",
+    "number_components": [
+      14
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "14. Integer lower bound",
+      "chapter_number": "PI",
+      "section_number": "14"
+    },
+    "content": "Lemma 14. If Z ∈ ℤ and Z ≠ 0, then ‖(Z : ℂ)‖ ≥ 1.",
+    "dependencies": [],
+    "proof": "If Z is a nonzero integer, then either Z≥1 or Z≤-1. Hence its real absolute value is at least 1. The complex number (Z : ℂ) has real part Z and imaginary part 0, so its complex norm is the real absolute value of Z. Therefore ‖(Z : ℂ)‖ ≥ 1.",
+    "item_key": "pi_transcendence_pi_14",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_14.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "14. Integer lower bound",
+        "chapter_number": "PI",
+        "section_number": "14"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: nonzero integer has absolute value at least 1",
+        "Source: complex norm of an integer cast equals its real absolute value"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 15,
+    "label": "Lemma PI-15",
+    "env": "lemma",
+    "number_components": [
+      15
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "15. Algebraicity of I",
+      "chapter_number": "PI",
+      "section_number": "15"
+    },
+    "content": "Lemma 15. The complex number Complex.I is algebraic over ℚ.",
+    "dependencies": [],
+    "proof": "Consider the polynomial X^2+1 in ℚ[X]. It is nonzero. Evaluating it at Complex.I gives Complex.I^2+1 = -1+1 = 0. Therefore Complex.I is a root of a nonzero rational polynomial. By the definition of algebraicity, Complex.I is algebraic over ℚ.",
+    "item_key": "pi_transcendence_pi_15",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_15.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "15. Algebraicity of I",
+        "chapter_number": "PI",
+        "section_number": "15"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: definition of `IsAlgebraic`",
+        "Source: polynomial X^2 + 1 over ℚ is nonzero",
+        "Source: identity Complex.I^2 = -1"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 16,
+    "label": "Lemma PI-16",
+    "env": "lemma",
+    "number_components": [
+      16
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "16. Algebraicity under real-to-complex embedding",
+      "chapter_number": "PI",
+      "section_number": "16"
+    },
+    "content": "Lemma 16. If x ∈ ℝ is algebraic over ℚ, then its complex image (x : ℂ) is algebraic over ℚ.",
+    "dependencies": [],
+    "proof": "Choose a nonzero polynomial q ∈ ℚ[X] such that q(x)=0. Apply the algebra map ℝ →ₐ[ℚ] ℂ to this equality. Polynomial evaluation commutes with this map, so q((x : ℂ))=0. Since q remains a nonzero polynomial over ℚ, the complex number (x : ℂ) is algebraic over ℚ.",
+    "item_key": "pi_transcendence_pi_16",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_16.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "16. Algebraicity under real-to-complex embedding",
+        "chapter_number": "PI",
+        "section_number": "16"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: definition of `IsAlgebraic`",
+        "Source: algebra map ℝ →ₐ[ℚ] ℂ",
+        "Source: polynomial evaluation commutes with algebra maps"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 17,
+    "label": "Lemma PI-17",
+    "env": "lemma",
+    "number_components": [
+      17
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "17. Nonvanishing of πi",
+      "chapter_number": "PI",
+      "section_number": "17"
+    },
+    "content": "Lemma 17. The complex number (Real.pi : ℂ) * Complex.I is nonzero.",
+    "dependencies": [],
+    "proof": "The theorem `Real.pi_pos` implies Real.pi ≠ 0, and therefore its complex cast is nonzero. Also Complex.I ≠ 0. Since ℂ is a field, hence has no zero divisors, the product of these two nonzero complex numbers is nonzero. Thus (Real.pi : ℂ) * Complex.I ≠ 0.",
+    "item_key": "pi_transcendence_pi_17",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_17.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "17. Nonvanishing of πi",
+        "chapter_number": "PI",
+        "section_number": "17"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: mathlib theorem `Real.pi_pos` or `Real.pi_ne_zero`",
+        "Source: mathlib theorem `Complex.I_ne_zero`",
+        "Source: ℂ has no zero divisors"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 18,
+    "label": "Theorem PI-18",
+    "env": "thm",
+    "number_components": [
+      18
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "18. Weak Lindemann theorem",
+      "chapter_number": "PI",
+      "section_number": "18"
+    },
+    "content": "Theorem 18. If α ∈ ℂ is algebraic over ℚ and α ≠ 0, then Complex.exp α ≠ -1.",
+    "dependencies": [
+      "pi_transcendence_pi_01",
+      "pi_transcendence_pi_02",
+      "pi_transcendence_pi_03",
+      "pi_transcendence_pi_04",
+      "pi_transcendence_pi_05",
+      "pi_transcendence_pi_07",
+      "pi_transcendence_pi_08",
+      "pi_transcendence_pi_09",
+      "pi_transcendence_pi_10",
+      "pi_transcendence_pi_11",
+      "pi_transcendence_pi_12",
+      "pi_transcendence_pi_13",
+      "pi_transcendence_pi_14"
+    ],
+    "proof": "Assume, for contradiction, that Complex.exp α = -1. By Lemma PI-01 choose a nonzero P ∈ ℤ[X] annihilating α. By Lemma PI-02 enumerate the complex roots of P as a : Fin n → ℂ and choose i₀ with a i₀ = α. Lemma PI-03 gives ∏ i, (1 + Complex.exp (a i)) = 0. Lemma PI-04 rewrites this product as the sum over all subsets S of Complex.exp(∑ i∈S a i). Lemma PI-05 then gives an integer C ≠ 0 and nonzero subset sums β : Fin m → ℂ satisfying (C : ℂ)+∑ j Complex.exp(β j)=0. Theorem PI-07 gives a nonzero integer polynomial F whose roots include all β j. Apply `LindemannWeierstrass.exp_polynomial_approx` to F. For every sufficiently large prime p satisfying its threshold, obtain n_p ∈ ℤ and g_p ∈ ℤ[X] such that p ∤ n_p, g_p has degree bounded by a constant multiple of p, and the pointwise approximation holds at every root of F, hence at every β j. Use Lemma PI-09 to sum the pointwise estimates, and Lemma PI-10 to rewrite the result using the relation (C : ℂ)+∑ exp(β j)=0. By Lemma PI-11 clear denominators to obtain an integer Z_p whose complex value is the denominator multiple of the approximated quantity. Theorem PI-08 bounds the denominator D_p by an exponential function of p, because D_p is a power of the fixed leading coefficient of P and the exponent is controlled by the degree of g_p. Choose p by Lemma PI-13 large enough that the full analytic upper bound, including the factor D_p and the number m of β-terms, is less than 1; also choose p larger than the thresholds in the analytic theorem and larger than the absolute values of C and the leading coefficient of P. Then p divides neither C nor the denominator D_p. The analytic estimate gives ‖(Z_p : ℂ)‖ < 1. Lemma PI-12 gives Z_p ≠ 0 because p ∤ n_p, p ∤ C, and p ∤ D_p. Lemma PI-14 then gives ‖(Z_p : ℂ)‖ ≥ 1, a contradiction. Hence Complex.exp α ≠ -1.",
+    "item_key": "pi_transcendence_pi_18",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_18.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "18. Weak Lindemann theorem",
+        "chapter_number": "PI",
+        "section_number": "18"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: mathlib theorem `LindemannWeierstrass.exp_polynomial_approx`"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  },
+  {
+    "index": 19,
+    "label": "Theorem PI-19",
+    "env": "thm",
+    "number_components": [
+      19
+    ],
+    "context": {
+      "chapter": "Lindemann route to pi transcendence",
+      "section": "19. Transcendence of π",
+      "chapter_number": "PI",
+      "section_number": "19"
+    },
+    "content": "Theorem 19. The real number Real.pi is transcendental over ℚ. In Lean notation, the target is `Transcendental ℚ Real.pi`.",
+    "dependencies": [
+      "pi_transcendence_pi_18",
+      "pi_transcendence_pi_15",
+      "pi_transcendence_pi_16",
+      "pi_transcendence_pi_17"
+    ],
+    "proof": "Assume, for contradiction, that Real.pi is algebraic over ℚ. By Lemma PI-16, its complex image (Real.pi : ℂ) is algebraic over ℚ. By Lemma PI-15, Complex.I is algebraic over ℚ. By closure of algebraic elements under multiplication, α = (Real.pi : ℂ)*Complex.I is algebraic over ℚ. By Lemma PI-17, α ≠ 0. Applying Theorem PI-18 to this α gives Complex.exp α ≠ -1. But the existing theorem `Complex.exp_pi_mul_I` states Complex.exp ((Real.pi : ℂ)*Complex.I) = -1. This contradiction shows that Real.pi is not algebraic over ℚ. Since `Transcendental ℚ Real.pi` means `¬ IsAlgebraic ℚ Real.pi`, the theorem follows.",
+    "item_key": "pi_transcendence_pi_19",
+    "target_file": "stacks_project/Chap09/PiTranscendence/PI_19.lean",
+    "metadata": {
+      "source_context": {
+        "chapter": "Lindemann route to pi transcendence",
+        "section": "19. Transcendence of π",
+        "chapter_number": "PI",
+        "section_number": "19"
+      },
+      "source_data_json": "data/pi_transcendence.json",
+      "source_dependencies": [
+        "Source: mathlib theorem `IsAlgebraic.mul`",
+        "Source: mathlib theorem `Complex.exp_pi_mul_I`",
+        "Source: definition `Transcendental ℚ x = ¬ IsAlgebraic ℚ x`"
+      ],
+      "chap09_subdir": "PiTranscendence"
+    }
+  }
+]

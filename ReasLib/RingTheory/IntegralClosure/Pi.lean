@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Algebra.Pi
@@ -184,20 +178,20 @@ noncomputable def totalQuotientToFractionRingPi (R : Type u) [CommRing R] :
     change Ideal.Quotient.mk q.1 x ∈ nonZeroDivisors qQuot
     rw [mem_nonZeroDivisors_iff_ne_zero]
     exact fun hxq ↦ hx_not_mem_q (Ideal.Quotient.eq_zero_iff_mem.mp hxq)
-  let qMapHom : Localization.totalQuotientRing R →+* FractionRing qQuot :=
+  let qMapHom : FractionRing R →+* FractionRing qQuot :=
     IsLocalization.map (FractionRing qQuot) (Ideal.Quotient.mk q.1) hqMap
-  let qMap : Localization.totalQuotientRing R →ₐ[R] FractionRing qQuot :=
+  let qMap : FractionRing R →ₐ[R] FractionRing qQuot :=
     { toRingHom := qMapHom
       commutes' := fun r ↦ by
         exact IsLocalization.map_eq hqMap r }
   exact
     RingHom.codRestrict
       (qMap.toRingHom.comp
-        (integralClosure R (Localization.totalQuotientRing R)).val.toRingHom)
+        (integralClosure R (FractionRing R)).val.toRingHom)
       (integralClosure qQuot (FractionRing qQuot)).toSubring
       (fun x ↦ by
         change IsIntegral qQuot
-          (qMap ((integralClosure R (Localization.totalQuotientRing R)).val x))
+          (qMap ((integralClosure R (FractionRing R)).val x))
         exact IsIntegral.tower_top (IsIntegral.map qMap x.2))
 
 /-- In each coordinate, the integral-closure comparison is the underlying

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Completeness
@@ -33,12 +27,11 @@ universe u
 namespace DerivedCategory.DerivedCompletion
 
 variable {A : Type u} [CommRing A]
-variable [LocallySmall.{0} (ModuleCat A)] [WellPowered.{0} (ModuleCat A)]
 
 /-- The filtered derived-completion spectral sequence attached to `K`. -/
 @[stacks 0BKD "filtered derived-completion spectral sequence"]
 structure FilteredSpectralSequence (I : Ideal A)
-    (K : FilteredCochainComplex (ModuleCat A)) where
+    (K : FilteredComplex (ModuleCat A)) where
   /-- A reflector realizing derived completion with respect to `I`. -/
   completion : Reflector I
   /-- The cohomological spectral sequence associated to the filtered realization. -/
@@ -69,7 +62,7 @@ namespace FilteredSpectralSequence
 /-- The abutment of a filtered completion spectral sequence is canonically isomorphic to
 cohomology of the supplied derived completion of the underlying complex. -/
 noncomputable def canonicalTargetIso {I : Ideal A}
-    {K : FilteredCochainComplex (ModuleCat A)}
+    {K : FilteredComplex (ModuleCat A)}
     (S : FilteredSpectralSequence I K) (R : Reflector I) (n : ℤ) :
     S.filteredComplex.underlying.homology n ≅
       (homologyFunctor (ModuleCat A) n).obj
@@ -80,7 +73,7 @@ noncomputable def canonicalTargetIso {I : Ideal A}
 
 /-- The bundled proof specification of a filtered derived-completion spectral sequence. -/
 @[stacks 0BKD "filtered derived-completion spectral sequence specification"]
-theorem spec {I : Ideal A} {K : FilteredCochainComplex (ModuleCat A)}
+theorem spec {I : Ideal A} {K : FilteredComplex (ModuleCat A)}
     (S : FilteredSpectralSequence I K) :
     FilteredComplex.IsAssociated S.filteredComplex S.spectralSequence ∧
       (∀ (r : ℕ), 1 ≤ r → ∀ p q : ℤ,
@@ -96,7 +89,7 @@ end FilteredSpectralSequence
 derived-completion spectral sequence for every finitely generated ideal. -/
 @[stacks 0BKD]
 theorem existsFilteredSpectralSequence
-    (I : Ideal A) (hI : I.FG) (K : FilteredCochainComplex (ModuleCat A)) :
+    (I : Ideal A) (hI : I.FG) (K : FilteredComplex (ModuleCat A)) :
     Nonempty (FilteredSpectralSequence I K) := sorry
 
 end DerivedCategory.DerivedCompletion

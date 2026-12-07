@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -19,7 +13,7 @@ noncomputable section
 
 universe u
 
-/- Lemma 36.30.4 (1): the derived pushforward of a perfect complex along a flat, proper
+/- Lemma 36.30.4 (1), perfectness clause: the derived pushforward of a perfect complex along a flat, proper
 morphism of finite presentation is perfect. -/
 @[stacks 0B91] #check
   (AlgebraicGeometry.Scheme.ModuleDerived.pushforward_isPerfect_of_isPerfect :
@@ -30,7 +24,7 @@ morphism of finite presentation is perfect. -/
       RingedSpace.ModuleDerived.IsPerfect
         ((RingedSpace.moduleDerivedPushforward f.toShHom).obj E))
 
-/- Lemma 36.30.4 (2): for a perfect complex and any cartesian base-change square, the
+/- Lemma 36.30.4 (1), base-change clause: for a perfect complex and any cartesian base-change square, the
 canonical derived base-change component for its pushforward is invertible. -/
 @[stacks 0B91] #check
   (AlgebraicGeometry.Scheme.ModuleDerived.pushforward_baseChange_isIso_of_isPerfect :
@@ -46,7 +40,7 @@ canonical derived base-change component for its pushforward is invertible. -/
       (_ : RingedSpace.ModuleDerived.IsPerfect E),
       IsIso ((DerivedBaseChange.map sq.toCommSq).app E))
 
-/- Lemma 36.30.4 (3): if `G` is a finitely presented `𝒪_X`-module flat over `S`, its
+/- Lemma 36.30.4 (2), perfectness clause: if `G` is a finitely presented `𝒪_X`-module flat over `S`, its
 degree-zero derived pushforward along a proper morphism of finite presentation is perfect. -/
 @[stacks 0B91] #check
   (AlgebraicGeometry.Scheme.ModuleDerived.pushforward_single_isPerfect_of_finitePresentation :
@@ -58,9 +52,9 @@ degree-zero derived pushforward along a proper morphism of finite presentation i
         ((RingedSpace.moduleDerivedPushforward f.toShHom).obj
           ((DerivedCategory.singleFunctor X.Modules 0).obj G)))
 
-/- Lemma 36.30.4 (4): for a finitely presented `𝒪_X`-module flat over `S` and any
-cartesian base-change square, the canonical base-change component for its degree-zero
-derived pushforward is invertible. -/
+/- Lemma 36.30.4 (2), base-change clause: for a finitely presented `𝒪_X`-module flat over `S` and any
+cartesian base-change square, the canonical base-change component followed by derived
+pushforward of the comparison to ordinary pullback is invertible. -/
 @[stacks 0B91] #check
   (AlgebraicGeometry.Scheme.ModuleDerived.pushforward_single_baseChange_isIso_of_finitePresentation :
     ∀ {X' X S' S : Scheme.{u}}
@@ -73,5 +67,5 @@ derived pushforward is invertible. -/
       (sq : IsPullback g' f' f g)
       (G : X.Modules) [G.IsFinitePresentation]
       [SheafOfModules.IsFlatOver G f.toShHom],
-      IsIso ((DerivedBaseChange.map sq.toCommSq).app
-        ((DerivedCategory.singleFunctor X.Modules 0).obj G)))
+      IsIso (AlgebraicGeometry.Scheme.Hom.DerivedBaseChange.mapToOrdinary
+        sq.toCommSq G))

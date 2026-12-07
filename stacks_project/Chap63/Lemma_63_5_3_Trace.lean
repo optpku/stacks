@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Trace.Weighting.Derived
@@ -40,11 +34,12 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y X' Y' : Scheme.{u}}
-variable {f : X ⟶ Y} [LocallyQuasiFinite f]
+variable {f : X ⟶ Y} [LocallyOfFiniteType f] [LocallyQuasiFinite f]
 variable {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
 
 #check (AlgebraicGeometry.Scheme.Hom.IsWeighting.of_isPullback :
-  ∀ {w : X → ℤ} (hw : f.IsWeighting w) [LocallyQuasiFinite f']
+  ∀ {w : X → ℤ} (hw : f.IsWeighting w) [LocallyOfFiniteType f']
+    [LocallyQuasiFinite f']
     (h_cart : IsPullback g' f' f g), f'.IsWeighting (fun x' ↦ w (g' x')))
 
 end AlgebraicGeometry.Scheme.Hom

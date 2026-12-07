@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Depth.IdealExact
@@ -25,7 +19,7 @@ namespace CategoryTheory.ShortComplex.ShortExact
       {S : ShortComplex (ModuleCat.{v} A)}
       [Module.Finite A S.X₁] [Module.Finite A S.X₂] [Module.Finite A S.X₃]
       (I : Ideal A) (hS : S.ShortExact),
-      I.depth S.X₂ ≥ min (I.depth S.X₁) (I.depth S.X₃))
+      I.regularSequenceDepth S.X₂ ≥ min (I.regularSequenceDepth S.X₁) (I.regularSequenceDepth S.X₃))
 
 /- Lemma 47.11.2 (2) -/
 @[stacks 0BUV] #check
@@ -34,7 +28,7 @@ namespace CategoryTheory.ShortComplex.ShortExact
       {S : ShortComplex (ModuleCat.{v} A)}
       [Module.Finite A S.X₁] [Module.Finite A S.X₂] [Module.Finite A S.X₃]
       (I : Ideal A) (hS : S.ShortExact),
-      I.depth S.X₃ ≥ min (I.depth S.X₂) (I.depth S.X₁ - 1))
+      I.regularSequenceDepth S.X₃ ≥ min (I.regularSequenceDepth S.X₂) (I.regularSequenceDepth S.X₁ - 1))
 
 /- Lemma 47.11.2 (3) -/
 @[stacks 0BUV] #check
@@ -43,6 +37,6 @@ namespace CategoryTheory.ShortComplex.ShortExact
       {S : ShortComplex (ModuleCat.{v} A)}
       [Module.Finite A S.X₁] [Module.Finite A S.X₂] [Module.Finite A S.X₃]
       (I : Ideal A) (hS : S.ShortExact),
-      I.depth S.X₁ ≥ min (I.depth S.X₂) (I.depth S.X₃ + 1))
+      I.regularSequenceDepth S.X₁ ≥ min (I.regularSequenceDepth S.X₂) (I.regularSequenceDepth S.X₃ + 1))
 
 end CategoryTheory.ShortComplex.ShortExact

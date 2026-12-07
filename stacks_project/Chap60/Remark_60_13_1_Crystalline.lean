@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap60.Remark_60_13_1_SquareZero
@@ -263,7 +257,7 @@ def crystallineObject
     (scheme T) (p₀Scheme T ≫ T.obj.1.thickeningToBase)
     (T.obj.1.inclusion ≫ schemeInclusion T) (ideal T)
     (dividedPowers T) (dividedPowers_compatible T)
-    (isDividedPowerThickening T) (inclusion_spec T).1 (inclusion_spec T).2 (source_comm T)
+    (inclusion_spec T).1 (inclusion_spec T).2 (source_comm T)
 
 /-- The explicit square-zero crystalline object is compatible with the divided powers on
 the base scheme.

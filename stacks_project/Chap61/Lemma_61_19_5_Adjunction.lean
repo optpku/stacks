@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.ProEtaleDerived
@@ -26,6 +20,11 @@ variable [∀ F : X.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1},
     (etaleToProEt X).op.HasLeftKanExtension F]
 variable [HasSheafify X.smallEtaleTopology AddCommGrpCat.{u + 1}]
 variable [HasSheafify (ProEt.topology X) AddCommGrpCat.{u + 1}]
+
+-- Use the weak sheafification witness carried by the supplied sheafification
+-- structure; this keeps the corrected API's extra instance explicit locally.
+local instance : HasWeakSheafify (ProEt.topology X) AddCommGrpCat.{u + 1} :=
+  HasSheafify.isRightAdjoint
 
 #check
   (AlgebraicGeometry.Scheme.etaleToProEtSheaf_hasRightDerivedFunctor X :

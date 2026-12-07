@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.RankOneReflexive.Section
@@ -19,11 +13,17 @@ The isomorphism locus and section-power colimit for a rank-one reflexive module.
 
 @[expose] public section
 
+noncomputable section
+
 open CategoryTheory
 open CategoryTheory.Limits
 open CategoryTheory.MonoidalCategory
 open CategoryTheory.MonoidalClosed
 open AlgebraicGeometry
+
+-- The ReasLib section API uses the canonical scheme-module tensor structure.
+local instance (X : Scheme) : MonoidalCategory X.Modules :=
+  AlgebraicGeometry.Scheme.Modules.instMonoidalCategory X
 
 #check @AlgebraicGeometry.Scheme.Modules.rankOneReflexiveSectionIsoLocusSet
 #check @AlgebraicGeometry.Scheme.Modules.rankOneReflexiveSectionPower
@@ -35,8 +35,7 @@ reflexive `𝒪_X`-module, the locus where a section induces an isomorphism on s
 @[stacks 0EBN "open locus"]
 #check
   (AlgebraicGeometry.Scheme.Modules.isOpen_rankOneReflexiveSectionIsoLocusSet :
-    ∀ {X : Scheme} [IsIntegral X] [IsLocallyNoetherian X]
-      [MonoidalCategory X.Modules] [BraidedCategory X.Modules] [MonoidalClosed X.Modules],
+    ∀ {X : Scheme} [IsIntegral X] [IsLocallyNoetherian X],
       X.isNormal →
         ∀ (ℱ : X.Modules) [ℱ.IsCoherent] [Scheme.Modules.IsRankOneReflexive X ℱ]
           (s : 𝟙_ X.Modules ⟶ ℱ),
@@ -48,8 +47,7 @@ reflexive section-power diagram. -/
 @[stacks 0EBN "pushforward colimit"]
 #check
   (AlgebraicGeometry.Scheme.Modules.pushforward_tensorUnit_iso_colimit_rankOneReflexiveSectionPowerDiagram :
-    ∀ {X : Scheme} [IsIntegral X] [IsLocallyNoetherian X]
-      [MonoidalCategory X.Modules] [BraidedCategory X.Modules] [MonoidalClosed X.Modules],
+    ∀ {X : Scheme} [IsIntegral X] [IsLocallyNoetherian X],
       X.isNormal →
         ∀ (ℱ : X.Modules) [ℱ.IsCoherent] [Scheme.Modules.IsRankOneReflexive X ℱ]
           (s : 𝟙_ X.Modules ⟶ ℱ) (U : X.Opens),

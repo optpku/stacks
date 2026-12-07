@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.InSets.Bicategory
@@ -46,7 +40,7 @@ reflexive on objects and morphisms. -/
 private theorem mapOp_comp_leftOp_π
     {F G : Cᵒᵖ ⥤ Type w} (α : F ⟶ G) :
     (CategoryOfElements.map α).op ⋙ (CategoryOfElements.π G).leftOp =
-      (CategoryOfElements.π F).leftOp := sorry
+      (CategoryOfElements.π F).leftOp := rfl
 
 /-- The raw owner morphism induced by a presheaf map. It is used only to assemble
 `ofPresheaf`; its underlying functor is exposed by `ofPresheaf.map.toFunctor`. -/
@@ -65,7 +59,7 @@ morphism formulas. -/
 private theorem ofPresheafMap_id
     (F : Cᵒᵖ ⥤ Type w) :
     ofPresheafMap (𝟙 F) =
-      𝟙 (FiberedCategoryOver.Sets.ofFunctor ((CategoryOfElements.π F).leftOp)) := sorry
+      𝟙 (FiberedCategoryOver.Sets.ofFunctor ((CategoryOfElements.π F).leftOp)) := rfl
 
 /-- The raw category-of-elements map preserves composition of presheaf morphisms.
 
@@ -74,7 +68,7 @@ formulas for `CategoryOfElements.map (α ≫ β)`. -/
 private theorem ofPresheafMap_comp
     {F G H : Cᵒᵖ ⥤ Type w} (α : F ⟶ G) (β : G ⟶ H) :
     ofPresheafMap (α ≫ β) =
-      ofPresheafMap α ≫ ofPresheafMap β := sorry
+      ofPresheafMap α ≫ ofPresheafMap β := rfl
 
 end Implementation
 
@@ -94,8 +88,8 @@ def ofPresheaf :
   map_id F := Implementation.ofPresheafMap_id F
   map_comp α β := Implementation.ofPresheafMap_comp α β
 
-/- Axiom audit: object and map data are the explicit category-of-elements construction. Any
-`sorryAx` dependency is confined to projection equality and functor laws. -/
+/- Object and map data are the explicit category-of-elements construction; the projection and
+functor laws are definitional equalities. -/
 
 end OfPresheafImplementation
 
@@ -104,7 +98,7 @@ category-of-elements projection. -/
 @[simp]
 theorem ofPresheaf.obj.p (F : Cᵒᵖ ⥤ Type w) :
     ((ofPresheaf C).obj F).p =
-      (CategoryOfElements.π F).leftOp := sorry
+      (CategoryOfElements.π F).leftOp := rfl
 /- Proof strategy: unfold the object projection of `ofPresheaf` and apply `ofFunctor.p`. -/
 
 /-- A presheaf morphism acts on discrete Grothendieck constructions by mathlib's canonical
@@ -113,7 +107,7 @@ opposite category-of-elements functor. -/
 theorem ofPresheaf.map.toFunctor
     {F G : Cᵒᵖ ⥤ Type w} (α : F ⟶ G) :
     (toBasedFunctor ((ofPresheaf C).map α)).toFunctor =
-      (CategoryOfElements.map α).op := sorry
+      (CategoryOfElements.map α).op := rfl
 /- Proof strategy: unfold only the map projection of `ofPresheaf`; the private owner morphism is
 built from `BasedFunctor.ofFunctor (CategoryOfElements.map α).op`. -/
 
@@ -122,7 +116,7 @@ elements. This projection theorem lets consumers state object- and morphism-leve
 unfolding the full-subcategory owner. -/
 @[simp]
 theorem ofPresheaf.obj.total (F : Cᵒᵖ ⥤ Type w) :
-    ((ofPresheaf C).obj F).total = F.Elementsᵒᵖ := sorry
+    ((ofPresheaf C).obj F).total = F.Elementsᵒᵖ := rfl
 /- Proof strategy: unfold the object projection of `ofPresheaf`, `ofFunctor`, and
 `BasedCategory.ofFunctor`; the stored total category is definitionally `F.Elementsᵒᵖ`. -/
 
@@ -132,7 +126,7 @@ canonical category-of-elements map. -/
 theorem ofPresheaf.map.toFunctor.obj
     {F G : Cᵒᵖ ⥤ Type w} (α : F ⟶ G) (x : F.Elementsᵒᵖ) :
     (toBasedFunctor ((ofPresheaf C).map α)).toFunctor.obj x =
-      (CategoryOfElements.map α).op.obj x := sorry
+      (CategoryOfElements.map α).op.obj x := rfl
 /- Proof strategy: evaluate `ofPresheaf.map.toFunctor α` on `x`. -/
 
 /-- A presheaf morphism acts on a morphism of the discrete Grothendieck construction by the
@@ -142,7 +136,7 @@ theorem ofPresheaf.map.toFunctor.map_apply
     {F G : Cᵒᵖ ⥤ Type w} (α : F ⟶ G)
     {x y : F.Elementsᵒᵖ} (φ : x ⟶ y) :
     (toBasedFunctor ((ofPresheaf C).map α)).toFunctor.map φ =
-      (CategoryOfElements.map α).op.map φ := sorry
+      (CategoryOfElements.map α).op.map φ := rfl
 /- Proof strategy: evaluate the congruence of `ofPresheaf.map.toFunctor α` on `φ`. -/
 
 /-- Evaluate an object of the standard fiber of the discrete Grothendieck construction as an
@@ -164,13 +158,22 @@ def ofPresheaf.valueToFiber (F : Cᵒᵖ ⥤ Type w) (U : C) :
 
 /-- Converting a Grothendieck fiber object to a presheaf value and back recovers the fiber object. -/
 theorem ofPresheaf.valueToFiber.leftInverse (F : Cᵒᵖ ⥤ Type w) (U : C) :
-    Function.LeftInverse (ofPresheaf.valueToFiber F U) (ofPresheaf.fiberToValue F U) := sorry
+    Function.LeftInverse (ofPresheaf.valueToFiber F U) (ofPresheaf.fiberToValue F U) := by
+  rintro ⟨⟨⟨⟨V⟩, x⟩⟩, h⟩
+  change V = U at h
+  subst U
+  apply Subtype.ext
+  change op (⟨op V, F.map (𝟙 (op V)) x⟩ : F.Elements) = op ⟨op V, x⟩
+  simp
 /- Proof strategy: destruct the fiber object, eliminate its equality to `U`, and apply
 `Functor.Elements.ext`; the transported element then reduces by the identity-map law of `F`. -/
 
 /-- Converting a presheaf value to a Grothendieck fiber object and back recovers the value. -/
 theorem ofPresheaf.valueToFiber.rightInverse (F : Cᵒᵖ ⥤ Type w) (U : C) :
-    Function.RightInverse (ofPresheaf.valueToFiber F U) (ofPresheaf.fiberToValue F U) := sorry
+    Function.RightInverse (ofPresheaf.valueToFiber F U) (ofPresheaf.fiberToValue F U) := by
+  intro x
+  change F.map (𝟙 (op U)) x = x
+  simp
 /- Proof strategy: unfold the two conversion functions; all stored equalities are reflexive and
 the claim reduces to `F.map_id`. -/
 
@@ -178,7 +181,7 @@ the claim reduces to `F.map_id`. -/
 and the corresponding value of the original presheaf.
 
 Its two functions are the explicit owners `ofPresheaf.fiberToValue` and
-`ofPresheaf.valueToFiber`; only the inverse-law proof fields are deferred. -/
+`ofPresheaf.valueToFiber`; their inverse laws follow from equality elimination and `F.map_id`. -/
 @[stacks 02Y2 "Grothendieck fiber-value equivalence",
   stacks 04SI "Grothendieck fiber-value equivalence"]
 def ofPresheaf.fiberEquiv (F : Cᵒᵖ ⥤ Type w) (U : C) :
@@ -188,16 +191,15 @@ def ofPresheaf.fiberEquiv (F : Cᵒᵖ ⥤ Type w) (U : C) :
   left_inv := ofPresheaf.valueToFiber.leftInverse F U
   right_inv := ofPresheaf.valueToFiber.rightInverse F U
 
-/- Axiom audit: the forward and inverse functions of `ofPresheaf.fiberEquiv` are explicit and use
-neither choice nor `sorryAx`. Its `sorryAx` dependency is confined to the two `Prop`-valued inverse
-laws. -/
+/- The forward and inverse functions of `ofPresheaf.fiberEquiv` are explicit; the inverse laws
+use only identity functoriality and the equality carried by a fiber object. -/
 
 /-- The forward function of `ofPresheaf.fiberEquiv` is the canonical evaluation of a fiber
 object. -/
 @[simp]
 theorem ofPresheaf.fiberEquiv.apply
     (F : Cᵒᵖ ⥤ Type w) (U : C) (x : ((CategoryOfElements.π F).leftOp).Fiber U) :
-    ofPresheaf.fiberEquiv F U x = ofPresheaf.fiberToValue F U x := sorry
+    ofPresheaf.fiberEquiv F U x = ofPresheaf.fiberToValue F U x := rfl
 /- Proof strategy: unfold only the `toFun` projection of `ofPresheaf.fiberEquiv`. -/
 
 /-- The inverse function of `ofPresheaf.fiberEquiv` sends a value to its tautological
@@ -205,7 +207,7 @@ category-of-elements fiber object. -/
 @[simp]
 theorem ofPresheaf.fiberEquiv.symm_apply
     (F : Cᵒᵖ ⥤ Type w) (U : C) (x : F.obj (op U)) :
-    (ofPresheaf.fiberEquiv F U).symm x = ofPresheaf.valueToFiber F U x := sorry
+    (ofPresheaf.fiberEquiv F U).symm x = ofPresheaf.valueToFiber F U x := rfl
 /- Proof strategy: unfold only the `invFun` projection of `ofPresheaf.fiberEquiv`. -/
 
 end FiberedCategoryOver.Sets

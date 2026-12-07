@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Perfect
@@ -40,10 +34,10 @@ open scoped _root_.DerivedExt
 namespace CategoryTheory.DerivedCategory.Perfect.Duality
 
 variable {A : Type u} [CommRing A]
-variable [MonoidalCategory (DerivedCategory (ModuleCat A))]
-variable [BraidedCategory (DerivedCategory (ModuleCat A))]
-variable [RHom.Has (A := A)]
-variable [DerivedTensor.Right.Has (C := ModuleCat A)]
+variable [monoidal : MonoidalCategory (DerivedCategory (ModuleCat A))]
+variable [braided : BraidedCategory (DerivedCategory (ModuleCat A))]
+variable [rhomHas : RHom.Has (A := A)]
+variable [tensorHas : DerivedTensor.Right.Has (C := ModuleCat A)]
 
 local notation "DMod" => DerivedCategory (ModuleCat A)
 
@@ -118,12 +112,17 @@ theorem IsPerfect.isRightDualizable
     {K : DMod} (hK : K.IsPerfect) :
     IsRightDualizable K := sorry
 
+section CanonicalDual
+
+omit monoidal braided tensorHas
+
 /-- The dual of a perfect derived module is perfect. -/
 @[stacks 07VI "perfectness of the derived dual"]
 theorem IsPerfect.dual_isPerfect
-    (M : RHom.ClosedComparison (A := A))
     {K : DMod} (hK : K.IsPerfect) :
     (dual (A := A) K).IsPerfect := sorry
+
+end CanonicalDual
 
 /-- A perfect source has a perfect selected closed-owner dual. -/
 @[stacks 07VI "perfectness of the selected derived dual"]
@@ -241,9 +240,14 @@ theorem tensorExtZeroComparison_bijective
     (M : RHom.ClosedComparison (A := A))
     (s : RHom.Unit.single (A := A) ≅ 𝟙_ DMod)
     {K : DMod} (hK : K.IsPerfect) (L : DMod) :
-    Function.Bijective (tensorExtZeroComparison M s K L) := sorry
+    Function.Bijective (tensorExtZeroComparison M s K L) :=
+  ((((DerivedCategory.homologyFunctor (ModuleCat A) 0).mapIso
+    ((tensorIso M s hK).app L)).toLinearEquiv).trans
+      (RHom.Cohomology.linearEquiv K L 0)).bijective
 
-/-- The concrete degree-zero linear equivalence from the tensor dual to `Ext⁰`. -/
+/-- The degree-zero linear equivalence obtained by applying cohomology to `tensorIso`
+and then using the canonical cohomology/Ext equivalence. Both directions are supplied by
+these equivalences; no inverse is selected from `tensorExtZeroComparison_bijective`. -/
 @[stacks 07VI "concrete degree-zero tensor dual Ext equivalence"]
 noncomputable def tensorExtZeroEquiv
     (M : RHom.ClosedComparison (A := A))
@@ -252,8 +256,29 @@ noncomputable def tensorExtZeroEquiv
     ((DerivedCategory.homologyFunctor (ModuleCat A) 0).obj
       ((DerivedTensor.Right.functor (dual (A := A) K)).obj L)) ≃ₗ[A]
       Ext⁽(0 : ℤ)⁾(K, L) :=
-  LinearEquiv.ofBijective (tensorExtZeroComparison M s K L)
-    (tensorExtZeroComparison_bijective M s hK L)
+  (((DerivedCategory.homologyFunctor (ModuleCat A) 0).mapIso
+    ((tensorIso M s hK).app L)).toLinearEquiv).trans
+      (RHom.Cohomology.linearEquiv K L 0)
+
+/-- The displayed linear equivalence has the original canonical comparison as its forward map. -/
+@[simp]
+theorem tensorExtZeroEquiv_toLinearMap
+    (M : RHom.ClosedComparison (A := A))
+    (s : RHom.Unit.single (A := A) ≅ 𝟙_ DMod)
+    {K : DMod} (hK : K.IsPerfect) (L : DMod) :
+    (tensorExtZeroEquiv M s hK L).toLinearMap = tensorExtZeroComparison M s K L := rfl
+
+/-- The inverse first returns from `Ext⁰` to `H⁰(RHom)` and then applies the inverse
+of the tensor/Hom comparison on cohomology. -/
+@[simp]
+theorem tensorExtZeroEquiv_symm_apply
+    (M : RHom.ClosedComparison (A := A))
+    (s : RHom.Unit.single (A := A) ≅ 𝟙_ DMod)
+    {K : DMod} (hK : K.IsPerfect) (L : DMod) (x : Ext⁽(0 : ℤ)⁾(K, L)) :
+    (tensorExtZeroEquiv M s hK L).symm x =
+      ((DerivedCategory.homologyFunctor (ModuleCat A) 0).map
+        ((tensorIso M s hK).inv.app L)).hom
+          ((RHom.Cohomology.linearEquiv K L 0).symm x) := rfl
 
 end CategoryTheory.DerivedCategory.Perfect.Duality
 

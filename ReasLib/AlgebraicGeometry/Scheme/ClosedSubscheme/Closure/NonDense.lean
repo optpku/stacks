@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Basic
@@ -69,9 +63,10 @@ theorem open_coe_eq_compl_zeroLocus :
     («open» k : Set (scheme k)) =
       (PrimeSpectrum.zeroLocus (openIdeal k : Set (coordinateRing k)))ᶜ := rfl
 
-/-- The scheme-theoretic closure of the specified open is the whole affine scheme. -/
+/-- The canonical immersion of the scheme-theoretic closure of the specified open into
+the affine scheme is an isomorphism. -/
 theorem schemeTheoreticClosure_open :
-    AlgebraicGeometry.schemeTheoreticClosure («open» k) = scheme k := sorry
+    CategoryTheory.IsIso (AlgebraicGeometry.schemeTheoreticClosureι («open» k)) := sorry
 
 /-- The specified open is not dense in the underlying topological space of the affine scheme. -/
 theorem not_dense_open :

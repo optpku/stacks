@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.BasicOpen
@@ -64,7 +58,8 @@ homogeneous fractions to associated-sheaf sections. -/
 /- On a positive-degree standard open, associated-sheaf sections are identified by the
 canonical fraction-to-section map. -/
 #check
-  (AlgebraicGeometry.Proj.AssociatedModule.awaySectionLinearMap_bijective 𝒜 ℳ f hd :
+  (AlgebraicGeometry.Proj.AssociatedModule.awaySectionLinearMap_bijective 𝒜 ℳ f hd
+      (DirectSum.Decomposition.isInternal ℳ).submodule_iSupIndep :
     Function.Bijective
       (AlgebraicGeometry.Proj.AssociatedModule.awaySectionLinearMap 𝒜 ℳ f hd))
 

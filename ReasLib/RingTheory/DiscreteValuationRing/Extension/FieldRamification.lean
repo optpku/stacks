@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DiscreteValuationRing.Extension.Basic
@@ -41,17 +35,17 @@ namespace PrimeToChar
 
 /-- The unit integer is prime to every field characteristic. -/
 @[stacks 09E9 "one is prime to every field characteristic"]
-theorem one (κ : Type u) [Field κ] : PrimeToChar κ 1 := sorry
--- Proof strategy: unfold `PrimeToChar`, introduce the characteristic prime, and use
--- `Nat.coprime_one_left`.
+theorem one (κ : Type u) [Field κ] : PrimeToChar κ 1 := by
+  intro p _ _
+  exact Nat.coprime_one_left p
 
 /-- Products of integers prime to a field characteristic remain prime to it. -/
 @[stacks 09E9 "products prime to every field characteristic"]
 theorem mul {κ : Type u} [Field κ] {m n : ℕ}
     (hm : PrimeToChar κ m) (hn : PrimeToChar κ n) :
-    PrimeToChar κ (m * n) := sorry
--- Proof strategy: unfold `PrimeToChar`, specialize `hm` and `hn` at the same characteristic
--- prime, and combine them with the multiplicative closure lemmas for `Nat.Coprime`.
+    PrimeToChar κ (m * n) := by
+  intro p _ _
+  exact (hm p).mul_left (hn p)
 
 end PrimeToChar
 
@@ -66,26 +60,30 @@ namespace PrimeToResidueChar
 /-- The unit integer is prime to every residue characteristic. -/
 @[stacks 09E9 "one is prime to the residue characteristic"]
 theorem one (A : Type u) [CommRing A] [IsLocalRing A] :
-    PrimeToResidueChar A 1 := sorry
--- Proof strategy: unfold `PrimeToResidueChar` and apply `PrimeToChar.one` to `ResidueField A`.
+    PrimeToResidueChar A 1 :=
+  PrimeToChar.one (ResidueField A)
 
 /-- The product of two integers prime to the residue characteristic is again prime to it. -/
 @[stacks 09E9 "products prime to the residue characteristic"]
 theorem mul {A : Type u} [CommRing A] [IsLocalRing A] {m n : ℕ}
     (hm : PrimeToResidueChar A m) (hn : PrimeToResidueChar A n) :
-    PrimeToResidueChar A (m * n) := sorry
--- Proof strategy: unfold `PrimeToResidueChar` and apply `PrimeToChar.mul hm hn`.
+    PrimeToResidueChar A (m * n) :=
+  PrimeToChar.mul hm hn
 
 end PrimeToResidueChar
 
-/-- A field extension is unramified over a DVR when every maximal normalization branch has
-separable residue field and ramification index one. -/
+/-- A finite separable field extension is unramified over a DVR when every maximal normalization
+branch has separable residue field and ramification index one. -/
 @[stacks 09E9 "unramified field extension over a DVR"]
 class IsUnramified
     (A : Type u) (K : Type v) (L : Type w)
     [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
     [Field K] [Algebra A K] [IsFractionRing A K]
     [Field L] [Algebra A L] [Algebra K L] [IsScalarTower A K L] : Prop where
+  /-- The ambient field extension is finite. -/
+  finiteDimensional : FiniteDimensional K L
+  /-- The ambient field extension is algebraically separable. -/
+  isSeparable : Algebra.IsSeparable K L
   /-- Residue fields on maximal branches are separable. -/
   residueField_separable (P : Ideal (integralClosure A L)) [P.IsMaximal]
       [P.LiesOver (maximalIdeal A)] :
@@ -96,14 +94,18 @@ class IsUnramified
       [P.LiesOver (maximalIdeal A)] :
       P.ramificationIdx A = 1
 
-/-- A field extension is tamely ramified over a DVR when each maximal normalization branch has
-separable residue field and ramification index prime to the residue characteristic. -/
+/-- A finite separable field extension is tamely ramified over a DVR when each maximal normalization
+branch has separable residue field and ramification index prime to the residue characteristic. -/
 @[stacks 09E9 "tamely ramified field extension over a DVR"]
 class IsTamelyRamified
     (A : Type u) (K : Type v) (L : Type w)
     [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
     [Field K] [Algebra A K] [IsFractionRing A K]
     [Field L] [Algebra A L] [Algebra K L] [IsScalarTower A K L] : Prop where
+  /-- The ambient field extension is finite. -/
+  finiteDimensional : FiniteDimensional K L
+  /-- The ambient field extension is algebraically separable. -/
+  isSeparable : Algebra.IsSeparable K L
   /-- Residue fields on maximal branches are separable. -/
   residueField_separable (P : Ideal (integralClosure A L)) [P.IsMaximal]
       [P.LiesOver (maximalIdeal A)] :
@@ -129,16 +131,16 @@ theorem residueField_separable_of (h : IsUnramified A K L)
     (P : Ideal (integralClosure A L)) [P.IsMaximal]
     [P.LiesOver (maximalIdeal A)] :
     @Algebra.IsSeparable (Ideal.ResidueField (maximalIdeal A)) (Ideal.ResidueField P)
-      _ _ (Ideal.ResidueField.algebraOfLiesOver (maximalIdeal A) P) := sorry
--- Proof strategy: project `IsUnramified.residueField_separable` from `h` at the selected branch.
+      _ _ (Ideal.ResidueField.algebraOfLiesOver (maximalIdeal A) P) :=
+  h.residueField_separable P
 
 /-- The ramification-index clause of unramifiedness. -/
 @[stacks 09E9 "unramified ramification-index clause"]
 theorem ramificationIdx_eq_one_of (h : IsUnramified A K L)
     (P : Ideal (integralClosure A L)) [P.IsMaximal]
     [P.LiesOver (maximalIdeal A)] :
-    P.ramificationIdx A = 1 := sorry
--- Proof strategy: project `IsUnramified.ramificationIdx_eq_one` from `h` at `P`.
+    P.ramificationIdx A = 1 :=
+  h.ramificationIdx_eq_one P
 
 /-- The two branch conditions bundled by `DVR.Field.IsUnramified`. -/
 @[stacks 09E9 "unramified branch specification"]
@@ -148,23 +150,26 @@ theorem spec (h : IsUnramified A K L) :
       @Algebra.IsSeparable (Ideal.ResidueField (maximalIdeal A)) (Ideal.ResidueField P)
         _ _ (Ideal.ResidueField.algebraOfLiesOver (maximalIdeal A) P)) ∧
       (∀ (P : Ideal (integralClosure A L)) [P.IsMaximal]
-        [P.LiesOver (maximalIdeal A)], P.ramificationIdx A = 1) := sorry
--- Proof strategy: pair `h.residueField_separable_of` and `h.ramificationIdx_eq_one_of`, keeping
--- the branch and its class instances explicit in each component.
+        [P.LiesOver (maximalIdeal A)], P.ramificationIdx A = 1) :=
+  ⟨h.residueField_separable_of, h.ramificationIdx_eq_one_of⟩
 
-/-- Unramifiedness is equivalent to the residue-separability and index-one conditions on every
-maximal branch. -/
+/-- For a finite separable extension, unramifiedness is equivalent to the residue-separability and
+index-one conditions on every maximal branch. -/
 @[stacks 09E9 "unramified branch characterization"]
-theorem iff_forall :
+theorem iff_forall [FiniteDimensional K L] [Algebra.IsSeparable K L] :
     IsUnramified A K L ↔
       (∀ (P : Ideal (integralClosure A L)) [P.IsMaximal]
           [P.LiesOver (maximalIdeal A)],
         @Algebra.IsSeparable (Ideal.ResidueField (maximalIdeal A)) (Ideal.ResidueField P)
           _ _ (Ideal.ResidueField.algebraOfLiesOver (maximalIdeal A) P)) ∧
         (∀ (P : Ideal (integralClosure A L)) [P.IsMaximal]
-          [P.LiesOver (maximalIdeal A)], P.ramificationIdx A = 1) := sorry
--- Proof strategy: use `IsUnramified.spec` forward; backward, construct `IsUnramified` by assigning
--- the two universally quantified hypotheses to its two class fields.
+          [P.LiesOver (maximalIdeal A)], P.ramificationIdx A = 1) := by
+  refine ⟨IsUnramified.spec, fun h => ?_⟩
+  exact
+    { finiteDimensional := inferInstance
+      isSeparable := inferInstance
+      residueField_separable := h.1
+      ramificationIdx_eq_one := h.2 }
 
 end IsUnramified
 
@@ -174,30 +179,48 @@ variable {A : Type u} {K : Type v} {L : Type w}
 variable [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
 variable [Field K] [Algebra A K] [IsFractionRing A K]
 variable [Field L] [Algebra A L] [Algebra K L] [IsScalarTower A K L]
-variable [FiniteDimensional K L] [Algebra.IsSeparable K L]
 
 /-- The field-model unramified predicate supplies Mathlib's canonical local unramified owner at
-each maximal normalization branch.  The finite/separable hypotheses are the bridge assumptions
-that make the integral-closure branch comparison an `Algebra.IsUnramifiedAt` statement. -/
+each maximal normalization branch.  The finite/separable hypotheses are carried by the
+unramified predicate itself. -/
 @[stacks 09E9 "unramified field model to canonical local owner"]
 theorem IsUnramified.isUnramifiedAt (h : IsUnramified A K L)
     (P : Ideal (integralClosure A L)) [P.IsMaximal]
     [P.LiesOver (maximalIdeal A)] :
-    Algebra.IsUnramifiedAt A P := sorry
--- Proof strategy: apply `Algebra.isUnramifiedAt_iff_map_eq`; obtain residue separability from
--- `h.residueField_separable_of P`, and turn `h.ramificationIdx_eq_one_of P` into the localized
--- maximal-ideal equality using the ramification-index-one criterion for a Dedekind branch.
+    Algebra.IsUnramifiedAt A P := by
+  letI := h.finiteDimensional
+  letI := h.isSeparable
+  letI := IsIntegralClosure.finite A K L (integralClosure A L)
+  letI := Localization.AtPrime.algebraOfLiesOver (maximalIdeal A) P
+  apply (Algebra.isUnramifiedAt_iff_map_eq A (maximalIdeal A) P).mpr
+  refine ⟨h.residueField_separable_of P, ?_⟩
+  have hi := h.ramificationIdx_eq_one_of P
+  rw [Ideal.ramificationIdx_eq (maximalIdeal A) P, ENat.toNat_eq_iff_eq_coe,
+    Nat.cast_one, Module.length_eq_one_iff, isSimpleModule_iff_isCoatom,
+    ← Ideal.isMaximal_def, IsLocalRing.isMaximal_iff] at hi
+  exact hi
 
 /-- Under finite separable field-extension hypotheses, unramifiedness is equivalent to the
 canonical `Algebra.IsUnramifiedAt` owner at every maximal branch. -/
 @[stacks 09E9 "unramified field model canonical characterization"]
-theorem IsUnramified.iff_forall_isUnramifiedAt :
+theorem IsUnramified.iff_forall_isUnramifiedAt
+    [FiniteDimensional K L] [Algebra.IsSeparable K L] :
     IsUnramified A K L ↔
       ∀ (P : Ideal (integralClosure A L)) [P.IsMaximal]
-        [P.LiesOver (maximalIdeal A)], Algebra.IsUnramifiedAt A P := sorry
--- Proof strategy: use `IsUnramified.isUnramifiedAt` forward; backward, apply
--- `Algebra.isUnramifiedAt_iff_map_eq` at every branch and reconstruct the separability and
--- ramification-index-one fields through the residue-map and ideal-power comparison theorems.
+        [P.LiesOver (maximalIdeal A)], Algebra.IsUnramifiedAt A P := by
+  refine ⟨IsUnramified.isUnramifiedAt, fun h => ?_⟩
+  letI := IsIntegralClosure.finite A K L (integralClosure A L)
+  refine
+    { finiteDimensional := inferInstance
+      isSeparable := inferInstance
+      residueField_separable := ?_
+      ramificationIdx_eq_one := ?_ }
+  · intro P _ _
+    letI := Localization.AtPrime.algebraOfLiesOver (maximalIdeal A) P
+    exact ((Algebra.isUnramifiedAt_iff_map_eq A (maximalIdeal A) P).mp (h P)).1
+  · intro P _ _
+    letI := h P
+    exact Ideal.ramificationIdx_eq_one P A
 
 end CanonicalBridge
 
@@ -214,8 +237,8 @@ theorem residueField_separable_of (h : IsTamelyRamified A K L)
     (P : Ideal (integralClosure A L)) [P.IsMaximal]
     [P.LiesOver (maximalIdeal A)] :
     @Algebra.IsSeparable (Ideal.ResidueField (maximalIdeal A)) (Ideal.ResidueField P)
-      _ _ (Ideal.ResidueField.algebraOfLiesOver (maximalIdeal A) P) := sorry
--- Proof strategy: project `IsTamelyRamified.residueField_separable` from `h` at `P`.
+      _ _ (Ideal.ResidueField.algebraOfLiesOver (maximalIdeal A) P) :=
+  h.residueField_separable P
 
 /-- The prime-to-residue-characteristic clause of tame ramification. -/
 @[stacks 09E9 "tame ramification-index clause"]
@@ -223,9 +246,8 @@ theorem ramificationIdx_coprime_of (h : IsTamelyRamified A K L)
     (q : ℕ) [Fact q.Prime] [CharP (Ideal.ResidueField (maximalIdeal A)) q]
     (P : Ideal (integralClosure A L)) [P.IsMaximal]
     [P.LiesOver (maximalIdeal A)] :
-    Nat.Coprime (P.ramificationIdx A) q := sorry
--- Proof strategy: project `IsTamelyRamified.ramificationIdx_coprime` from `h`, specializing its
--- characteristic-prime parameters and branch to `q` and `P`.
+    Nat.Coprime (P.ramificationIdx A) q :=
+  h.ramificationIdx_coprime q P
 
 /- The bundled predicate is the reusable form of the branchwise prime-to-characteristic clause. -/
 /-- The ramification index of a maximal branch is prime to every characteristic of the base
@@ -234,9 +256,9 @@ residue field. -/
 theorem index_primeToChar (h : IsTamelyRamified A K L)
     (P : Ideal (integralClosure A L)) [P.IsMaximal]
     [P.LiesOver (maximalIdeal A)] :
-    PrimeToChar (Ideal.ResidueField (maximalIdeal A)) (P.ramificationIdx A) := sorry
--- Proof strategy: unfold `PrimeToChar`, introduce an arbitrary characteristic prime, and apply
--- `h.ramificationIdx_coprime_of` at that prime and `P`.
+    PrimeToChar (Ideal.ResidueField (maximalIdeal A)) (P.ramificationIdx A) := by
+  intro q _ _
+  exact h.ramificationIdx_coprime_of q P
 
 /-- The ramification index of a maximal branch is prime to the residue characteristic of the
 base DVR, expressed through the reusable local-ring predicate. -/
@@ -244,9 +266,12 @@ base DVR, expressed through the reusable local-ring predicate. -/
 theorem index_primeToResidueChar (h : IsTamelyRamified A K L)
     (P : Ideal (integralClosure A L)) [P.IsMaximal]
     [P.LiesOver (maximalIdeal A)] :
-    PrimeToResidueChar A (P.ramificationIdx A) := sorry
--- Proof strategy: unfold `PrimeToResidueChar`; the result is exactly `h.index_primeToChar P` after
--- identifying the local residue field with `Ideal.ResidueField (maximalIdeal A)`.
+    PrimeToResidueChar A (P.ramificationIdx A) := by
+  intro q _ _
+  letI : CharP (Ideal.ResidueField (maximalIdeal A)) q :=
+    charP_of_injective_algebraMap
+      (algebraMap (ResidueField A) (Ideal.ResidueField (maximalIdeal A))).injective q
+  exact h.ramificationIdx_coprime_of q P
 
 /-- The two branch conditions bundled by `DVR.Field.IsTamelyRamified`. -/
 @[stacks 09E9 "tame branch specification"]
@@ -257,14 +282,13 @@ theorem spec (h : IsTamelyRamified A K L) :
         _ _ (Ideal.ResidueField.algebraOfLiesOver (maximalIdeal A) P)) ∧
       (∀ (P : Ideal (integralClosure A L)) [P.IsMaximal]
         [P.LiesOver (maximalIdeal A)],
-        PrimeToChar (Ideal.ResidueField (maximalIdeal A)) (P.ramificationIdx A)) := sorry
--- Proof strategy: pair `h.residueField_separable_of` with `h.index_primeToChar` at every maximal
--- branch above the base maximal ideal.
+        PrimeToChar (Ideal.ResidueField (maximalIdeal A)) (P.ramificationIdx A)) :=
+  ⟨h.residueField_separable_of, h.index_primeToChar⟩
 
-/-- Tame ramification is equivalent to residue separability and prime-to-characteristic
-ramification indices on all maximal branches. -/
+/-- For a finite separable extension, tame ramification is equivalent to residue separability and
+prime-to-characteristic ramification indices on all maximal branches. -/
 @[stacks 09E9 "tame branch characterization"]
-theorem iff_forall :
+theorem iff_forall [FiniteDimensional K L] [Algebra.IsSeparable K L] :
     IsTamelyRamified A K L ↔
       (∀ (P : Ideal (integralClosure A L)) [P.IsMaximal]
           [P.LiesOver (maximalIdeal A)],
@@ -272,10 +296,13 @@ theorem iff_forall :
           _ _ (Ideal.ResidueField.algebraOfLiesOver (maximalIdeal A) P)) ∧
         (∀ (P : Ideal (integralClosure A L)) [P.IsMaximal]
           [P.LiesOver (maximalIdeal A)],
-          PrimeToChar (Ideal.ResidueField (maximalIdeal A)) (P.ramificationIdx A)) := sorry
--- Proof strategy: use `IsTamelyRamified.spec` forward; backward, construct the class from the
--- residue-separability family and specialize the `PrimeToChar` family to each characteristic
--- prime for `ramificationIdx_coprime`.
+          PrimeToChar (Ideal.ResidueField (maximalIdeal A)) (P.ramificationIdx A)) := by
+  refine ⟨IsTamelyRamified.spec, fun h => ?_⟩
+  exact
+    { finiteDimensional := inferInstance
+      isSeparable := inferInstance
+      residueField_separable := h.1
+      ramificationIdx_coprime := fun q _ _ P _ _ => h.2 P q }
 
 end IsTamelyRamified
 
@@ -289,9 +316,13 @@ variable [Field L] [Algebra A L] [Algebra K L] [IsScalarTower A K L]
 /-- Every unramified DVR field extension is tamely ramified. -/
 @[stacks 09E9 "unramified extensions are tame"]
 instance IsUnramified.toIsTamelyRamified [IsUnramified A K L] :
-    IsTamelyRamified A K L := sorry
--- Proof strategy: construct `IsTamelyRamified`; reuse the unramified residue-field projection,
--- rewrite every branch index to `1`, and discharge coprimality with `Nat.coprime_one_left`.
+    IsTamelyRamified A K L where
+  finiteDimensional := IsUnramified.finiteDimensional (A := A)
+  isSeparable := IsUnramified.isSeparable (A := A)
+  residueField_separable := IsUnramified.residueField_separable (K := K)
+  ramificationIdx_coprime q _ _ P _ _ := by
+    rw [IsUnramified.ramificationIdx_eq_one (K := K) P]
+    exact Nat.coprime_one_left q
 
 end
 
@@ -299,9 +330,14 @@ end
 @[stacks 09E9 "unramified identity fraction-field extension"]
 instance IsUnramified.of_fractionRing (A : Type u) [CommRing A] [IsDomain A]
     [IsDiscreteValuationRing A] :
-    IsUnramified A (FractionRing A) (FractionRing A) := sorry
--- Proof strategy: identify `integralClosure A (FractionRing A)` with `A` using integrally closedness
--- of a DVR; each branch is the base maximal ideal, so the residue map is the identity and its
--- ramification index is `1`.
+    IsUnramified A (FractionRing A) (FractionRing A) := by
+  letI : IsIntegralClosure A A (FractionRing A) :=
+    (isIntegrallyClosed_iff_isIntegralClosure (FractionRing A)).mp inferInstance
+  let e := IsIntegralClosure.equiv A A (FractionRing A) (integralClosure A (FractionRing A))
+  letI : Algebra.FormallyUnramified A (integralClosure A (FractionRing A)) :=
+    Algebra.FormallyUnramified.of_equiv e
+  apply IsUnramified.iff_forall_isUnramifiedAt.mpr
+  intro P _ _
+  infer_instance
 
 end DVR.Field

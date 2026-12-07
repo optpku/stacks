@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.PreRelation.Comparison
@@ -70,20 +64,20 @@ universe u
 
 #check (AlgebraicGeometry.AlgebraicSpace.PreRelation.induced :
     ∀ {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
-    (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariant φ),
+    (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariantHom φ),
       P.left ⟶ pullback φ φ)
 
 #check (AlgebraicGeometry.AlgebraicSpace.PreRelation.induced_fst :
     ∀ {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
-    (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariant φ),
+    (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariantHom φ),
       P.induced hφ ≫ pullback.fst φ φ = P.t)
 
 #check (AlgebraicGeometry.AlgebraicSpace.PreRelation.induced_snd :
     ∀ {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
-    (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariant φ),
+    (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariantHom φ),
       P.induced hφ ≫ pullback.snd φ φ = P.s)
 
 #check (AlgebraicGeometry.AlgebraicSpace.PreRelation.induced_comp :
     ∀ {S : Scheme.{u}} {B : AlgebraicSpace S} {U X : Over B}
-    (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariant φ),
+    (P : PreRelation U) {φ : U ⟶ X} (hφ : P.IsInvariantHom φ),
       P.induced hφ ≫ comparison φ = P.hom)

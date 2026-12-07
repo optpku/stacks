@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Compactification.UpperShriek.ProjectionFormula
@@ -24,14 +18,38 @@ open scoped AlgebraicGeometry
 
 universe u
 
+namespace AlgebraicGeometry.RingedSpace
+
+open scoped ZeroObject
+
+/-- Exterior powers in integer degree, with negative degree interpreted as the
+zero module, as in Stacks, Tag 0E9Y. -/
+noncomputable def exteriorPowerInt {X : RingedSpace.{u}} (n : ℤ) (M : X.Modules) :
+    X.Modules :=
+  if 0 ≤ n then Λ[n.toNat] M else 0
+
+/-- In natural degree this is the usual exterior power. -/
+@[simp]
+theorem exteriorPowerInt_nat {X : RingedSpace.{u}} (n : ℕ) (M : X.Modules) :
+    exteriorPowerInt (n : ℤ) M = Λ[n] M := by
+  simp [exteriorPowerInt]
+
+/-- Negative exterior degrees are zero. -/
+@[simp]
+theorem exteriorPowerInt_of_neg {X : RingedSpace.{u}} {n : ℤ} (h : n < 0)
+    (M : X.Modules) : exteriorPowerInt n M = 0 := by
+  simp [exteriorPowerInt, not_le.mpr h]
+
+end AlgebraicGeometry.RingedSpace
+
 namespace AlgebraicGeometry.Scheme.Compactification.Of.UpperShriek
 
 open RingedSpace.ModuleDerived
 
-/-- For a local complete-intersection morphism with an immersion/proper-smooth
-factorization, the relative differentials admit a fundamental-class map to a
-locally shifted-single upper-shriek dualizing module, with the stalkwise
-isomorphism criterion given by smoothness. -/
+/-- Stacks, Tag 0E9Z: an lci morphism has a dualizing line module in a
+locally constant integer shift and a fundamental-class map. Negative exterior
+degrees are zero. The single-shift representation is a conclusion, and the map
+is an isomorphism on a stalk exactly at the smooth points. -/
 theorem existsFundamentalClass
     {S : Scheme.{u}} [IsNoetherian S]
     {X Y : FiniteTypeSeparatedOver S} (f : X ⟶ Y)
@@ -41,20 +59,22 @@ theorem existsFundamentalClass
     [IsImmersion i] [IsProper g] [Smooth g]
     (Q : Compactification.Of Y.obj.left (Over.mk f.hom.left))
     (A : DerivedQCoh.PlusRightAdjoint (Compactification.Of.ambientMorphism Q))
-    (r : LocallyConstant X.obj.left ℕ)
-    (ω : RingedSpace.Modules (LocallyRingedSpace.toRingedSpace
-      (Scheme.toLocallyRingedSpace X.obj.left)))
-    (hω : IsLocallyShiftedSingle (dualizingObject f Q A).obj ω r) :
-    ∃ φ : ∀ n : ℕ,
-        (Λ[n] ((RingedSpace.moduleRestrictionToOpen (LocallyRingedSpace.toRingedSpace
-          (Scheme.toLocallyRingedSpace X.obj.left))
-          (r.fiberClopen n).toOpens).obj
-            Ω[LocallyRingedSpace.Hom.toShHom (Scheme.Hom.toLRSHom f.hom.left)])) ⟶
-            (RingedSpace.moduleRestrictionToOpen (LocallyRingedSpace.toRingedSpace
-              (Scheme.toLocallyRingedSpace X.obj.left))
-              (r.fiberClopen n).toOpens).obj ω,
-      ∀ (n : ℕ) (x : (r.fiberClopen n).toOpens),
-        IsIso (RingedSpace.moduleStalkHom x (φ n)) ↔
+    : ∃ (r : LocallyConstant X.obj.left ℤ)
+        (ω : RingedSpace.Modules (LocallyRingedSpace.toRingedSpace
+          (Scheme.toLocallyRingedSpace X.obj.left))),
+      SheafOfModules.IsFiniteLocallyFreeOfRank 1 ω ∧
+      IsLocallyShiftedSingleInt (dualizingObject f Q A).obj ω r ∧
+      ∃ φ : ∀ n : ℤ,
+        (RingedSpace.exteriorPowerInt n
+          ((RingedSpace.moduleRestrictionToOpen (LocallyRingedSpace.toRingedSpace
+            (Scheme.toLocallyRingedSpace X.obj.left))
+            (integerShiftLocus r n).toOpens).obj
+              Ω[LocallyRingedSpace.Hom.toShHom (Scheme.Hom.toLRSHom f.hom.left)])) ⟶
+          (RingedSpace.moduleRestrictionToOpen (LocallyRingedSpace.toRingedSpace
+            (Scheme.toLocallyRingedSpace X.obj.left))
+            (integerShiftLocus r n).toOpens).obj ω,
+        ∀ (n : ℤ) (x : (integerShiftLocus r n).toOpens),
+          IsIso (RingedSpace.moduleStalkHom x (φ n)) ↔
             AlgebraicGeometry.Scheme.Hom.SmoothAt f.hom.left x.1 := sorry
 
 /-- Under a Cohen–Macaulay target and low-dimensional Koszul hypotheses, a

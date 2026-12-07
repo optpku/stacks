@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.SheafifiedRepresentable.Hom
@@ -66,7 +60,7 @@ theorem sitePointFiber_jointlySurjective
         (sitePointFiber (J := J) p).map f y = x := sorry
 
 /-- The site point canonically associated to a point of the topos `Sh(C, J)`. -/
-@[stacks 00YA "(1)"]
+@[stacks 00YA "(2)"]
 noncomputable def toSitePoint
     [HasWeakSheafify J (Type (max u v))]
     (p : MorphismOfTopoiIn J typesGrothendieckTopology.{max u v}) :

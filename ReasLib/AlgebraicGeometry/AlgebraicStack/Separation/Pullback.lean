@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Separation
@@ -44,7 +38,10 @@ leg is a DM morphism of algebraic stacks. -/
 instance twoFibreProduct_fst {S : Scheme.{u}} {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
     (f : X ⟶ Y) (g : Z ⟶ Y) [DM g] :
-    DM (TwoFibreProduct.fst.{u + 1, u, u + 1, u} f g) := sorry
+    DM (TwoFibreProduct.fst.{u + 1, u, u + 1, u} f g) :=
+  @DM.of_isBilimit S Z Y X _ _ _ g f _
+    (TwoFibreProduct.cone f g).swap (instTwoFibreProduct (f := f) (g := g))
+    (PseudoPullbackCone.swap.isBilimitOf _ (TwoFibreProduct.cone.isBilimit f g))
 
 /-- The base change of a DM morphism of algebraic stacks along any
 morphism of algebraic stacks is DM. -/
@@ -53,7 +50,9 @@ instance twoFibreProduct_snd {S : Scheme.{u}} {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
     (f : X ⟶ Y) (g : Z ⟶ Y) [DM f] :
     DM (TwoFibreProduct.snd.{u + 1, u, u + 1, u} f g) :=
-  sorry
+  @DM.of_isBilimit S X Y Z _ _ _ f g _
+    (TwoFibreProduct.cone f g) (instTwoFibreProduct (f := f) (g := g))
+    (TwoFibreProduct.cone.isBilimit f g)
 
 end AlgebraicGeometry.AlgebraicStack.DM
 
@@ -72,7 +71,10 @@ second leg is a quasi-DM morphism of algebraic stacks. -/
 instance twoFibreProduct_fst {S : Scheme.{u}} {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
     (f : X ⟶ Y) (g : Z ⟶ Y) [QuasiDM g] :
-    QuasiDM (TwoFibreProduct.fst.{u + 1, u, u + 1, u} f g) := sorry
+    QuasiDM (TwoFibreProduct.fst.{u + 1, u, u + 1, u} f g) :=
+  @QuasiDM.of_isBilimit S Z Y X _ _ _ g f _
+    (TwoFibreProduct.cone f g).swap (instTwoFibreProduct (f := f) (g := g))
+    (PseudoPullbackCone.swap.isBilimitOf _ (TwoFibreProduct.cone.isBilimit f g))
 
 /-- The base change of a quasi-DM morphism of algebraic stacks along any
 morphism of algebraic stacks is quasi-DM. -/
@@ -81,7 +83,9 @@ instance twoFibreProduct_snd {S : Scheme.{u}} {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
     (f : X ⟶ Y) (g : Z ⟶ Y) [QuasiDM f] :
     QuasiDM (TwoFibreProduct.snd.{u + 1, u, u + 1, u} f g) :=
-  sorry
+  @QuasiDM.of_isBilimit S X Y Z _ _ _ f g _
+    (TwoFibreProduct.cone f g) (instTwoFibreProduct (f := f) (g := g))
+    (TwoFibreProduct.cone.isBilimit f g)
 
 end AlgebraicGeometry.AlgebraicStack.QuasiDM
 
@@ -100,7 +104,10 @@ second leg is a separated morphism of algebraic stacks. -/
 instance twoFibreProduct_fst {S : Scheme.{u}} {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
     (f : X ⟶ Y) (g : Z ⟶ Y) [Separated g] :
-    Separated (TwoFibreProduct.fst.{u + 1, u, u + 1, u} f g) := sorry
+    Separated (TwoFibreProduct.fst.{u + 1, u, u + 1, u} f g) :=
+  @Separated.of_isBilimit S Z Y X _ _ _ g f _
+    (TwoFibreProduct.cone f g).swap (instTwoFibreProduct (f := f) (g := g))
+    (PseudoPullbackCone.swap.isBilimitOf _ (TwoFibreProduct.cone.isBilimit f g))
 
 /-- The base change of a separated morphism of algebraic stacks along any
 morphism of algebraic stacks is separated. -/
@@ -109,7 +116,9 @@ instance twoFibreProduct_snd {S : Scheme.{u}} {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
     (f : X ⟶ Y) (g : Z ⟶ Y) [Separated f] :
     Separated (TwoFibreProduct.snd.{u + 1, u, u + 1, u} f g) :=
-  sorry
+  @Separated.of_isBilimit S X Y Z _ _ _ f g _
+    (TwoFibreProduct.cone f g) (instTwoFibreProduct (f := f) (g := g))
+    (TwoFibreProduct.cone.isBilimit f g)
 
 end AlgebraicGeometry.AlgebraicStack.Separated
 
@@ -128,7 +137,10 @@ the second leg is a quasi-separated morphism of algebraic stacks. -/
 instance twoFibreProduct_fst {S : Scheme.{u}} {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
     (f : X ⟶ Y) (g : Z ⟶ Y) [QuasiSeparated g] :
-    QuasiSeparated (TwoFibreProduct.fst.{u + 1, u, u + 1, u} f g) := sorry
+    QuasiSeparated (TwoFibreProduct.fst.{u + 1, u, u + 1, u} f g) :=
+  @QuasiSeparated.of_isBilimit S Z Y X _ _ _ g f _
+    (TwoFibreProduct.cone f g).swap (instTwoFibreProduct (f := f) (g := g))
+    (PseudoPullbackCone.swap.isBilimitOf _ (TwoFibreProduct.cone.isBilimit f g))
 
 /-- The base change of a quasi-separated morphism of algebraic stacks along any
 morphism of algebraic stacks is quasi-separated. -/
@@ -137,6 +149,8 @@ instance twoFibreProduct_snd {S : Scheme.{u}} {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
     (f : X ⟶ Y) (g : Z ⟶ Y) [QuasiSeparated f] :
     QuasiSeparated (TwoFibreProduct.snd.{u + 1, u, u + 1, u} f g) :=
-  sorry
+  @QuasiSeparated.of_isBilimit S X Y Z _ _ _ f g _
+    (TwoFibreProduct.cone f g) (instTwoFibreProduct (f := f) (g := g))
+    (TwoFibreProduct.cone.isBilimit f g)
 
 end AlgebraicGeometry.AlgebraicStack.QuasiSeparated

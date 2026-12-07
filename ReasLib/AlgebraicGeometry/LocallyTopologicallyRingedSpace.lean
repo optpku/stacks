@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Colimits
@@ -196,6 +190,94 @@ noncomputable def Hom.stalkMap {X Y : LocallyTopologicallyRingedSpaceCat.{u}} (f
       X.underlyingRingPresheaf.stalk x :=
   ((forget₂ TopCommRingCat CommRingCat).mapPresheaf.map f.toSheafedHom.hom).stalkMap x
 
+/-- Local morphisms are determined by the underlying sheaf morphism. -/
+@[ext] theorem Hom.ext {X Y : LocallyTopologicallyRingedSpaceCat.{u}} (f g : Hom X Y)
+    (h : f.toSheafedHom = g.toSheafedHom) : f = g := Subtype.ext h
+
+/-- The underlying morphism of the identity is the identity sheaf morphism. -/
+@[simp] theorem id_toSheafedHom (X : LocallyTopologicallyRingedSpaceCat.{u}) :
+    (id X).toSheafedHom = 𝟙 X.toSheafedSpace := rfl
+
+/-- Composition retains the composite of the supplied sheaf morphisms. -/
+@[simp] theorem comp_toSheafedHom {X Y Z : LocallyTopologicallyRingedSpaceCat.{u}}
+    (f : Hom X Y) (g : Hom Y Z) :
+    (comp f g).toSheafedHom = f.toSheafedHom ≫ g.toSheafedHom := rfl
+
 end LocallyTopologicallyRingedSpaceCat
+
+/-- Compatibility spelling for the ring-valued presheaf; no new presheaf is constructed. -/
+abbrev SheafedSpace.underlyingRingPresheaf (X : SheafedSpace TopCommRingCat.{u}) :=
+  LocallyTopologicallyRingedSpaceCat.ringPresheaf X
+
+/-- Compatibility spelling for the underlying stalk homomorphism. -/
+noncomputable abbrev SheafedSpace.underlyingStalkRingHom
+    {X Y : SheafedSpace TopCommRingCat.{u}} (f : X ⟶ Y) (x : X.carrier) :=
+  LocallyTopologicallyRingedSpaceCat.stalkRingHom f x
+
+/-- The former chapter name is an alias for the unique locally topologically ringed space owner. -/
+abbrev LocallyTopologicallyRingedSpace := LocallyTopologicallyRingedSpaceCat.{u}
+
+namespace LocallyTopologicallyRingedSpace
+
+/-- Compatibility constructor retaining the given sheaf and locality proof. -/
+abbrev ofSheafedSpace := @LocallyTopologicallyRingedSpaceCat.ofSheafedSpace
+
+/-- Compatibility projection to the underlying sheafed space. -/
+abbrev toSheafedSpace (X : LocallyTopologicallyRingedSpace.{u}) :=
+  LocallyTopologicallyRingedSpaceCat.toSheafedSpace X
+
+/-- Compatibility projection to the underlying presheafed space. -/
+abbrev toPresheafedSpace (X : LocallyTopologicallyRingedSpace.{u}) :=
+  X.toSheafedSpace.toPresheafedSpace
+
+/-- Compatibility projection to the underlying space. -/
+abbrev carrier (X : LocallyTopologicallyRingedSpace.{u}) :=
+  LocallyTopologicallyRingedSpaceCat.carrier X
+
+/-- Compatibility projection to the supplied presheaf of topological rings. -/
+abbrev presheaf (X : LocallyTopologicallyRingedSpace.{u}) := X.toSheafedSpace.presheaf
+
+/-- The supplied presheaf satisfies the sheaf condition. -/
+theorem IsSheaf (X : LocallyTopologicallyRingedSpace.{u}) : X.presheaf.IsSheaf :=
+  X.toSheafedSpace.IsSheaf
+
+/-- Compatibility projection to the underlying ring-valued presheaf. -/
+abbrev underlyingRingPresheaf (X : LocallyTopologicallyRingedSpace.{u}) :=
+  LocallyTopologicallyRingedSpaceCat.underlyingRingPresheaf X
+
+/-- Locality of the underlying ring stalks. -/
+theorem isLocalRing (X : LocallyTopologicallyRingedSpace.{u}) (x : X.carrier) :
+    IsLocalRing (X.underlyingRingPresheaf.stalk x) := X.property x
+
+/-- Compatibility spelling for the canonical local morphisms. -/
+abbrev Hom (X Y : LocallyTopologicallyRingedSpace.{u}) :=
+  LocallyTopologicallyRingedSpaceCat.Hom X Y
+
+/-- Compatibility projection to the supplied sheaf morphism. -/
+abbrev Hom.toSheafedHom {X Y : LocallyTopologicallyRingedSpace.{u}} (f : Hom X Y) :=
+  LocallyTopologicallyRingedSpaceCat.Hom.toSheafedHom f
+
+/-- Locality of a morphism on the underlying ring stalks. -/
+theorem Hom.isLocalHom {X Y : LocallyTopologicallyRingedSpace.{u}} (f : Hom X Y)
+    (x : X.carrier) : IsLocalHom (SheafedSpace.underlyingStalkRingHom f.toSheafedHom x) :=
+  f.property x
+
+/-- Compatibility spelling for the canonical identity morphism. -/
+abbrev id := LocallyTopologicallyRingedSpaceCat.id
+
+/-- Compatibility spelling for canonical composition. -/
+abbrev comp := @LocallyTopologicallyRingedSpaceCat.comp
+
+/-- Compatibility spelling for the induced stalk map. -/
+noncomputable abbrev Hom.stalkMap {X Y : LocallyTopologicallyRingedSpace.{u}} (f : Hom X Y)
+    (x : X.carrier) := LocallyTopologicallyRingedSpaceCat.Hom.stalkMap f x
+
+/-- Compatibility spelling for the canonical forgetful functor. -/
+abbrev forgetToSheafedSpace := LocallyTopologicallyRingedSpaceCat.forgetToSheafedSpace.{u}
+
+/-- Compatibility spelling for open restriction of the supplied sheaf. -/
+abbrev restrict := @LocallyTopologicallyRingedSpaceCat.restrict
+
+end LocallyTopologicallyRingedSpace
 
 end AlgebraicGeometry

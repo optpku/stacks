@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
@@ -85,23 +79,12 @@ instance instHasLimit {I : C} {admissibleEpi : MorphismProperty C} {piecePropert
     (F : SequentialInverseFiltration I admissibleEpi pieceProperty) : HasLimit F.tower :=
   HasLimit.mk ⟨F.cone, F.isLimit⟩
 
-/-- The chosen limit data supplied by a sequential inverse filtration. -/
-abbrev hasLimit {I : C} {admissibleEpi : MorphismProperty C} {pieceProperty : C → Prop}
-    (F : SequentialInverseFiltration I admissibleEpi pieceProperty) : HasLimit F.tower :=
-  F.instHasLimit
-
 /-- The canonical comparison from an object presented by a sequential inverse filtration to the
 categorical limit of its quotient tower. -/
 noncomputable def limitComparison {I : C} {admissibleEpi : MorphismProperty C}
     {pieceProperty : C → Prop} (F : SequentialInverseFiltration I admissibleEpi pieceProperty) :
     I ≅ limit F.tower :=
   F.isLimit.conePointUniqueUpToIso (limit.isLimit F.tower)
-
-/-- The limit isomorphism supplied by a sequential inverse filtration. -/
-noncomputable abbrev limitIso {I : C} {admissibleEpi : MorphismProperty C}
-    {pieceProperty : C → Prop} (F : SequentialInverseFiltration I admissibleEpi pieceProperty) :
-    I ≅ limit F.tower :=
-  F.limitComparison
 
 /-- Construct a sequential inverse filtration from an ordinary limit presentation and the
 successive short-exact transition data. -/

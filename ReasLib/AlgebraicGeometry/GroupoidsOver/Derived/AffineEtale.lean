@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.CommRing
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Adjunction
-public import ReasLib.AlgebraicGeometry.Scheme.Sites.Standard.Affine
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.AffineTopology
 public import ReasLib.CategoryTheory.Adjunction.Restriction.InverseImage
 public import ReasLib.CategoryTheory.DerivedCategory.ModulesOnCategory.QuasiCoherent.Closure
 public import ReasLib.CategoryTheory.Fibered.InheritedTopology
@@ -43,8 +37,7 @@ variable {S : Scheme.{u}} (X : GroupoidsOver S)
 
 /-- The Grothendieck topology on `𝒳_affine` inherited from `(Aff/S)_étale`. -/
 abbrev affineSiteEtaleTopology : GrothendieckTopology (affineSite X) :=
-  (affineSiteToAffineOver X).inheritedTopology
-    (StandardTopology.Affine.topology StandardTopology.etale S)
+  X.associatedAffineTopology StandardTopology.etale
 
 /-- `affineSiteEtaleTopology X` is the topology inherited along
 `affineSiteToAffineOver X` from `(Aff/S)_étale`. -/
@@ -53,6 +46,10 @@ theorem affineSiteEtaleTopology_eq :
       (affineSiteToAffineOver X).inheritedTopology
         (StandardTopology.Affine.topology StandardTopology.etale S) :=
   rfl
+
+/-- The legacy affine-site topology is the shared associated affine topology. -/
+theorem affineSiteEtaleTopology_eq_associated :
+    affineSiteEtaleTopology X = X.associatedAffineTopology StandardTopology.etale := rfl
 
 /-- The chaotic topology is coarser than the inherited affine étale topology. -/
 theorem chaotic_le_affineSiteEtale :
@@ -69,7 +66,7 @@ theorem ofArrows_mem_affineSiteEtaleTopology_iff {x : affineSite X} {ι : Type w
             (fun i ↦ (affineSiteToAffineOver X).map (f i))) ∈
         StandardTopology.Affine.topology StandardTopology.etale S
           ((affineSiteToAffineOver X).obj x) :=
-  sorry
+  ofArrows_mem_associatedAffineTopology_iff X StandardTopology.etale Y f
 
 /-- The identity functor is continuous from the chaotic topology to the
 inherited affine étale topology. -/

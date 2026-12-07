@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Adjunction.Derived.Pointwise
@@ -32,8 +26,9 @@ variable {D : Type u₁} {D' : Type u₂}
   {F : D ⥤ D'} {G : D' ⥤ D}
 
 /-- The canonical Hom-equivalence between the total pointwise left- and right-derived functors
-of an adjoint pair. Arbitrary localized objects are reduced to selected source objects, and the
-middle equivalence is `Pointwise.homEquiv`. -/
+of an adjoint pair. The explicit object bijections of the canonical localizations recover the
+source objects without choosing essential-image witnesses. The middle equivalence is
+`Pointwise.homEquiv`. -/
 @[stacks 09T5]
 noncomputable def homEquiv
     (adj : G ⊣ F) (S : MorphismProperty D) (S' : MorphismProperty D')
@@ -43,12 +38,18 @@ noncomputable def homEquiv
     (K : S.Localization) (M : S'.Localization) :
     (((G ⋙ S.Q).totalLeftDerived S'.Q S').obj M ⟶ K) ≃
       (M ⟶ ((F ⋙ S'.Q).totalRightDerived S.Q S).obj K) :=
-  ((Functor.LeftDerived.Value.totalIso.objPreimage (G ⋙ S.Q) S' M).homCongr
-      (S.Q.objObjPreimageIso K).symm).trans
-    ((Pointwise.homEquiv adj S S'
-      (S.Q.objPreimage K) (S'.Q.objPreimage M)).symm.trans
-        ((S'.Q.objObjPreimageIso M).homCongr
-          (Functor.RightDerived.Value.totalIso.objPreimage (F ⋙ S'.Q) S K).symm))
+  let K₀ := (Localization.Construction.objEquiv S).symm K
+  let M₀ := (Localization.Construction.objEquiv S').symm M
+  let eK : S.Q.obj K₀ ≅ K :=
+    eqToIso ((Localization.Construction.objEquiv S).apply_symm_apply K)
+  let eM : S'.Q.obj M₀ ≅ M :=
+    eqToIso ((Localization.Construction.objEquiv S').apply_symm_apply M)
+  let eL := ((G ⋙ S.Q).totalLeftDerived S'.Q S').mapIso eM.symm ≪≫
+    Functor.LeftDerived.Value.totalIso (G ⋙ S.Q) S' M₀
+  let eR := ((F ⋙ S'.Q).totalRightDerived S.Q S).mapIso eK.symm ≪≫
+    Functor.RightDerived.Value.totalIso (F ⋙ S'.Q) S K₀
+  (eL.homCongr eK.symm).trans
+    ((Pointwise.homEquiv adj S S' K₀ M₀).symm.trans (eM.homCongr eR.symm))
 
 /-- The `CoreHomEquiv` data underlying the total pointwise-derived adjunction.
 

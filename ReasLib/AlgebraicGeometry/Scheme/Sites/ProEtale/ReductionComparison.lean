@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.ProEtale.Reduction
@@ -45,6 +39,22 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
+/- The current sheafification API exposes the weak sheafification and monoidal
+  structures as separate typeclass inputs.  These canonical adapters keep the
+  source-facing pro-étale declarations usable from a `HasSheafify` hypothesis. -/
+noncomputable instance proEtModuleHasWeakSheafify
+    {X : Scheme.{u}} {R : Type (u + 1)} [CommRing R]
+    [HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} R)] :
+    HasWeakSheafify (ProEt.topology X) (ModuleCat.{u + 1} R) :=
+  HasSheafify.isRightAdjoint
+
+noncomputable instance proEtModuleSheafMonoidalCategory
+    {X : Scheme.{u}} {R : Type (u + 1)} [CommRing R]
+    [HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} R)]
+    [((ProEt.topology X).W (A := ModuleCat.{u + 1} R)).IsMonoidal] :
+    MonoidalCategory (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} R)) := by
+  exact Sheaf.monoidalCategory _ _
+
 variable {X : Scheme.{u}} {Λ : Type (u + 1)} [CommRing Λ] [IsNoetherianRing Λ]
 variable (I : Ideal Λ)
 variable [HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} Λ)]
@@ -60,9 +70,9 @@ variable [∀ (K L : CochainComplex (Sheaf (ProEt.topology X) (ModuleCat.{u + 1}
 variable [h_derivedTensor :
   @DerivedTensor.Right.Has (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I)))
     _ _ _ _ _ _]
-variable [(proEtModuleExtendScalars (Ideal.Quotient.mk I) X).Additive]
+variable [(proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk I) X).Additive]
 variable [(Functor.Homotopy.toDerived
-    (proEtModuleExtendScalars (Ideal.Quotient.mk I) X)).HasLeftDerivedFunctor
+    (proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk I) X)).HasLeftDerivedFunctor
   (HomotopyCategory.quasiIso
     (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ)) (up ℤ))]
 
@@ -81,9 +91,9 @@ theorem proEtReduction_mem_essImage
     (K : DerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ))) (a : ℤ)
     (h_ess :
       (etaleToProEtPullback X (ModuleCat.{u + 1} (Λ ⧸ I))).mapDerivedCategory.essImage
-        ((proEtDerivedExtendScalars (Ideal.Quotient.mk I) X).obj K))
+        ((proEtDerivedExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk I) X).obj K))
     (h_tor : DerivedTensor.HasTorAmplitudeGE
-      ((proEtDerivedExtendScalars (Ideal.Quotient.mk I) X).obj K) a) (n : ℕ+)
+      ((proEtDerivedExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk I) X).obj K) a) (n : ℕ+)
     [HasSheafify X.smallEtaleTopology (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ)))]
     [HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ)))]
     [HasDerivedCategory
@@ -99,14 +109,14 @@ theorem proEtReduction_mem_essImage
       (etaleToProEtPullback X (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ))))]
     [PreservesFiniteColimits
       (etaleToProEtPullback X (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ))))]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ (n : ℕ))) X).Additive]
+    [(proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk (I ^ (n : ℕ))) X).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ (n : ℕ))) X)).HasLeftDerivedFunctor
+        (proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk (I ^ (n : ℕ))) X)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ)) (up ℤ))] :
     (etaleToProEtPullback X
         (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ)))).mapDerivedCategory.essImage
-      (proEtReduction I n K) :=
+      (proEtReduction.{u, u + 1, 0} I n K) :=
   sorry
 
 /-- A lower Tor-amplitude bound for a derived pro-étale module is preserved by
@@ -115,14 +125,14 @@ reduction modulo every positive power of an ideal. -/
 theorem proEtReduction_hasTorAmplitudeGE
     (K : DerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ))) (a : ℤ)
     (h_tor : DerivedTensor.HasTorAmplitudeGE
-      ((proEtDerivedExtendScalars (Ideal.Quotient.mk I) X).obj K) a) (n : ℕ+)
+      ((proEtDerivedExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk I) X).obj K) a) (n : ℕ+)
     [HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ)))]
     [HasDerivedCategory
       (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ))))]
     [((ProEt.topology X).W (A := ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ)))).IsMonoidal]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ (n : ℕ))) X).Additive]
+    [(proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk (I ^ (n : ℕ))) X).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ (n : ℕ))) X)).HasLeftDerivedFunctor
+        (proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk (I ^ (n : ℕ))) X)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ)) (up ℤ))]
     [MonoidalPreadditive
@@ -137,7 +147,7 @@ theorem proEtReduction_hasTorAmplitudeGE
       @DerivedTensor.Right.Has
         (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ (n : ℕ))))
         _ _ _ _ _ _] :
-    DerivedTensor.HasTorAmplitudeGE (proEtReduction I n K) a :=
+    DerivedTensor.HasTorAmplitudeGE (proEtReduction.{u, u + 1, 0} I n K) a :=
   sorry
 
 end AlgebraicGeometry.Scheme

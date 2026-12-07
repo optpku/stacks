@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham.LogPole
 public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham.Map
 public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham.Wedge
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.GeneratedSubobject
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.GeneratedSubobject.Presentation
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Sections
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.EffectiveCartier.AssociatedSheaf
 public import Mathlib.Algebra.Homology.Embedding.Extend
@@ -321,23 +316,27 @@ theorem generatorSection_mem {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (p : ℕ) (g : Generator f i p) :
     generatorSection f i p g ∈
       SheafOfModules.Subobject.sections (term f i p)
-        (Opposite.op (generatorOpen f i p g)) := sorry
+        (Opposite.op (generatorOpen f i p g)) := by
+  rw [← SheafOfModules.Subobject.generatedBySections.generator_arrow
+    (poleForm f i p) (generatorOpen f i p) (generatorSection f i p) g]
+  exact SheafOfModules.Subobject.inclusionApp_mem_sections _ _ _
 
 /-- The canonical lift of a generating section to the generated logarithmic subobject. -/
 noncomputable def generatorLift {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (p : ℕ) (g : Generator f i p) :
     (term f i p : Modules f.toLRSHom.toShHom).val.obj
       (Opposite.op (generatorOpen f i p g)) :=
-  Classical.choose ((SheafOfModules.Subobject.mem_sections
-    (term f i p) (Opposite.op (generatorOpen f i p g))
-      (generatorSection f i p g)).mp (generatorSection_mem f i p g))
+  SheafOfModules.Subobject.generatedBySections.generator
+    (poleForm f i p) (generatorOpen f i p) (generatorSection f i p) g
 
 /-- The lift of a generator maps to the original pole-form section. -/
 theorem generatorLift_arrow {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (p : ℕ) (g : Generator f i p) :
     SheafOfModules.Subobject.inclusionApp (term f i p)
         (Opposite.op (generatorOpen f i p g)) (generatorLift f i p g) =
-      generatorSection f i p g := sorry
+      generatorSection f i p g :=
+  SheafOfModules.Subobject.generatedBySections.generator_arrow
+    (poleForm f i p) (generatorOpen f i p) (generatorSection f i p) g
 
 /-- The differential of an ordinary local form. -/
 noncomputable def ordinaryDifferentialSection {S X : Scheme.{u}} (f : X ⟶ S)
@@ -370,29 +369,75 @@ def IsDifferential {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     HEq ((d.val.app (Opposite.op (generatorOpen f i p g))).hom (generatorLift f i p g))
       (generatorLift f i (p + 1) (generatorDifferential f i p g))
 
-/-- Definability gives a unique differential on the generated logarithmic terms. -/
-theorem existsUnique_differential {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
-    [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ) :
-    ∃! d : (term f i p : Modules f.toLRSHom.toShHom) ⟶ term f i (p + 1),
-      IsDifferential f i p d := sorry
+/-- The generator differential, viewed over the original supporting open. This is a
+degree-by-degree definition, so no choice or unproved equality of supporting opens is used. -/
+noncomputable def generatorDifferentialSection {S X Y : Scheme.{u}} (f : X ⟶ S)
+    (i : Y ⟶ X) [IsEffectiveCartierDivisor i] :
+    ∀ (p : ℕ) (g : Generator f i p),
+      (term f i (p + 1) : Modules f.toLRSHom.toShHom).val.obj
+        (Opposite.op (generatorOpen f i p g))
+  | 0, g => generatorLift f i 1 (generatorDifferential f i 0 g)
+  | p + 1, Sum.inl g =>
+      generatorLift f i (p + 1 + 1) (generatorDifferential f i (p + 1) (Sum.inl g))
+  | p + 1, Sum.inr g =>
+      generatorLift f i (p + 1 + 1) (generatorDifferential f i (p + 1) (Sum.inr g))
 
-/-- The canonical logarithmic differential induced on the generated subobjects. -/
+/-- Reindexing the support does not alter the prescribed generator value. -/
+theorem generatorDifferentialSection_heq {S X Y : Scheme.{u}} (f : X ⟶ S)
+    (i : Y ⟶ X) [IsEffectiveCartierDivisor i] (p : ℕ) (g : Generator f i p) :
+    HEq (generatorDifferentialSection f i p g)
+      (generatorLift f i (p + 1) (generatorDifferential f i p g)) := by
+  cases p with
+  | zero => rfl
+  | succ p => cases g <;> rfl
+
+/-- The local logarithmic differential formula kills the relations of the free local-section
+presentation. This is the local well-definedness calculation using the split differential and
+torsion-free form hypotheses; it is an equation, rather than an existence assertion for data. -/
+theorem generatorDifferential_relations {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
+    [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ) :
+    kernel.ι (SheafOfModules.Subobject.generatedBySections.presentation
+      (poleForm f i p) (generatorOpen f i p) (generatorSection f i p)) ≫
+        SheafOfModules.Subobject.generatedBySections.fromGenerators
+          (generatorOpen f i p) (generatorDifferentialSection f i p) = 0 := sorry
+
+/-- The canonical logarithmic differential, obtained by cokernel descent of its explicit
+ordinary and dlog generator formulas. -/
 noncomputable def differential {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ) :
     (term f i p : Modules f.toLRSHom.toShHom) ⟶ term f i (p + 1) :=
-  Classical.choose (existsUnique_differential f i h_defined p)
+  SheafOfModules.Subobject.generatedBySections.desc
+    (poleForm f i p) (generatorOpen f i p) (generatorSection f i p)
+    (generatorDifferentialSection f i p) (generatorDifferential_relations f i h_defined p)
 
 /-- The canonical differential has the ordinary and dlog generator formulas. -/
 theorem differential_spec {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ) :
-    IsDifferential f i p (differential f i h_defined p) := sorry
+    IsDifferential f i p (differential f i h_defined p) := by
+  intro g
+  exact (heq_of_eq (SheafOfModules.Subobject.generatedBySections.desc_generator
+    (poleForm f i p) (generatorOpen f i p) (generatorSection f i p)
+    (generatorDifferentialSection f i p) (generatorDifferential_relations f i h_defined p) g)).trans
+      (generatorDifferentialSection_heq f i p g)
 
 /-- Any map with the prescribed ordinary and logarithmic generator formulas is the canonical
 logarithmic differential. -/
 theorem differential_unique {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ)
     (d : (term f i p : Modules f.toLRSHom.toShHom) ⟶ term f i (p + 1))
-    (hd : IsDifferential f i p d) : d = differential f i h_defined p := sorry
+    (hd : IsDifferential f i p d) : d = differential f i h_defined p := by
+  apply SheafOfModules.Subobject.generatedBySections.hom_ext
+    (poleForm f i p) (generatorOpen f i p) (generatorSection f i p)
+  intro g
+  exact eq_of_heq ((hd g).trans ((differential_spec f i h_defined p g).symm))
+
+/-- Definability gives a unique differential on the generated logarithmic terms. -/
+theorem existsUnique_differential {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
+    [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ) :
+    ∃! d : (term f i p : Modules f.toLRSHom.toShHom) ⟶ term f i (p + 1),
+      IsDifferential f i p d :=
+  ⟨differential f i h_defined p, differential_spec f i h_defined p,
+    fun d hd => differential_unique f i h_defined p d hd⟩
 
 /-- Consecutive canonical logarithmic differentials compose to zero. -/
 theorem differential_sq {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
@@ -417,23 +462,47 @@ theorem complex_spec {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) :
     complex f i h_defined = (natComplex f i h_defined).extend embeddingUpNat := sorry
 
+/-- The ordinary generator gives a specified lift into the logarithmic term. -/
+noncomputable def ordinaryInclusionLift {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
+    [IsEffectiveCartierDivisor i] (p : ℕ) :
+    RingedSpace.DeRham.term f.toLRSHom.toShHom p ⟶ term f i p := by
+  refine SheafOfModules.Subobject.homOfSectionLifts (term f i p)
+    (ordinaryToPoleForm f i p) ?_ ?_
+  · intro U x
+    cases p with
+    | zero => exact generatorLift f i 0 ⟨U.unop, x⟩
+    | succ n => exact generatorLift f i (n + 1) (Sum.inl ⟨U.unop, x⟩)
+  · intro U x
+    cases p with
+    | zero => exact generatorLift_arrow f i 0 ⟨U.unop, x⟩
+    | succ n => exact generatorLift_arrow f i (n + 1) (Sum.inl ⟨U.unop, x⟩)
+
+/-- The explicit ordinary inclusion has the prescribed ambient composite. -/
+@[reassoc (attr := simp)]
+theorem ordinaryInclusionLift_arrow {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
+    [IsEffectiveCartierDivisor i] (p : ℕ) :
+    ordinaryInclusionLift f i p ≫ (term f i p).arrow = ordinaryToPoleForm f i p :=
+  SheafOfModules.Subobject.homOfSectionLifts_arrow _ _ _ _
+
 /-- The ordinary degree-p map factors through the generated logarithmic term. -/
 theorem ordinaryToPoleForm_factors {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (p : ℕ) :
-    (term f i p).Factors (ordinaryToPoleForm f i p) := sorry
+    (term f i p).Factors (ordinaryToPoleForm f i p) :=
+  (Subobject.factors_iff _ _).mpr
+    ⟨ordinaryInclusionLift f i p, ordinaryInclusionLift_arrow f i p⟩
 
 /-- The degreewise ordinary-form inclusion into the generated logarithmic term. -/
 noncomputable def ordinaryInclusionComponent {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (p : ℕ) :
     RingedSpace.DeRham.term f.toLRSHom.toShHom p ⟶ term f i p :=
-  (term f i p).factorThru (ordinaryToPoleForm f i p)
-    (ordinaryToPoleForm_factors f i p)
+  ordinaryInclusionLift f i p
 
 /-- The degreewise inclusion followed by the logarithmic-term inclusion is the canonical
 ordinary-to-pole-form map. -/
 theorem ordinaryInclusionComponent_arrow {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (p : ℕ) :
-    ordinaryInclusionComponent f i p ≫ (term f i p).arrow = ordinaryToPoleForm f i p := sorry
+    ordinaryInclusionComponent f i p ≫ (term f i p).arrow = ordinaryToPoleForm f i p :=
+  ordinaryInclusionLift_arrow f i p
 
 /-- The canonical degreewise inclusion of ordinary forms in logarithmic forms. -/
 noncomputable def ordinaryInclusionNat {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
@@ -455,10 +524,10 @@ noncomputable abbrev divisorUnshiftedComplex {S X Y : Scheme.{u}} (f : X ⟶ S) 
     (RingedSpace.DeRham.complex (i ≫ f).toLRSHom.toShHom)).extend embeddingUpNat
 
 /-- The degree arithmetic identifying degree p with shifted degree p + 1. -/
-theorem degree_shift (p : ℕ) : (p : ℤ) = ((p + 1 : ℕ) : ℤ) + (-1 : ℤ) := sorry
+theorem degree_shift (p : ℕ) : (p : ℤ) = ((p + 1 : ℕ) : ℤ) + (-1 : ℤ) := by omega
 
 /-- The natural-degree embedding sends p to its integer coercion. -/
-theorem embeddingUpNat_eq (p : ℕ) : embeddingUpNat.f p = (p : ℤ) := sorry
+theorem embeddingUpNat_eq (p : ℕ) : embeddingUpNat.f p = (p : ℤ) := rfl
 
 /-- The actual restriction of ordinary p-forms to Y, placed in degree p + 1 of the
 shifted divisor complex. -/
@@ -497,32 +566,72 @@ def IsResidueComponent {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
         (generatorLift f i (p + 1) (Sum.inr g))) =
       (((divisorRestriction f i p).val.app (Opposite.op g.1)).hom g.2.2.2.val)
 
-/-- Definability gives a unique residue component with the restriction and ordinary-generator
-formulas. -/
-theorem existsUnique_residueComponent {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
-    [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ) :
-    ∃! r : (term f i (p + 1) : Modules f.toLRSHom.toShHom) ⟶
-        (divisorComplex f i).X ((p + 1 : ℕ) : ℤ),
-      IsResidueComponent f i p r := sorry
+/-- The residue formula on generators: zero on ordinary forms and restriction on the
+ordinary factor of a logarithmic form. -/
+noncomputable def generatorResidueSection {S X Y : Scheme.{u}} (f : X ⟶ S)
+    (i : Y ⟶ X) [IsEffectiveCartierDivisor i] (p : ℕ)
+    (g : Generator f i (p + 1)) :
+    ((divisorComplex f i).X ((p + 1 : ℕ) : ℤ)).val.obj
+      (Opposite.op (generatorOpen f i (p + 1) g)) :=
+  match g with
+  | Sum.inl _ => 0
+  | Sum.inr g => ((divisorRestriction f i p).val.app (Opposite.op g.1)).hom g.2.2.2.val
 
-/-- The canonical degree-p + 1 residue component. -/
+/-- The local residue formula kills the relations of the generated logarithmic term.
+This is the well-definedness calculation using the split differential and torsion-free forms. -/
+theorem generatorResidue_relations {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
+    [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ) :
+    kernel.ι (SheafOfModules.Subobject.generatedBySections.presentation
+      (poleForm f i (p + 1)) (generatorOpen f i (p + 1)) (generatorSection f i (p + 1))) ≫
+        SheafOfModules.Subobject.generatedBySections.fromGenerators
+          (generatorOpen f i (p + 1)) (generatorResidueSection f i p) = 0 := sorry
+
+/-- The canonical degree-p + 1 residue component, obtained by cokernel descent of its
+explicit local formula. -/
 noncomputable def residueComponent {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ) :
     (term f i (p + 1) : Modules f.toLRSHom.toShHom) ⟶
       (divisorComplex f i).X ((p + 1 : ℕ) : ℤ) :=
-  Classical.choose (existsUnique_residueComponent f i h_defined p)
+  SheafOfModules.Subobject.generatedBySections.desc
+    (poleForm f i (p + 1)) (generatorOpen f i (p + 1)) (generatorSection f i (p + 1))
+    (generatorResidueSection f i p) (generatorResidue_relations f i h_defined p)
 
 /-- The residue component kills ordinary generators and is restriction on logarithmic generators. -/
 theorem residueComponent_spec {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ) :
-    IsResidueComponent f i p (residueComponent f i h_defined p) := sorry
+    IsResidueComponent f i p (residueComponent f i h_defined p) := by
+  constructor
+  · intro g
+    exact SheafOfModules.Subobject.generatedBySections.desc_generator
+      (poleForm f i (p + 1)) (generatorOpen f i (p + 1)) (generatorSection f i (p + 1))
+      (generatorResidueSection f i p) (generatorResidue_relations f i h_defined p) (Sum.inl g)
+  · intro g
+    exact SheafOfModules.Subobject.generatedBySections.desc_generator
+      (poleForm f i (p + 1)) (generatorOpen f i (p + 1)) (generatorSection f i (p + 1))
+      (generatorResidueSection f i p) (generatorResidue_relations f i h_defined p) (Sum.inr g)
 
 /-- A residue component satisfying the actual restriction formula is the canonical one. -/
 theorem residueComponent_unique {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
     [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ)
     (r : (term f i (p + 1) : Modules f.toLRSHom.toShHom) ⟶
       (divisorComplex f i).X ((p + 1 : ℕ) : ℤ))
-    (hr : IsResidueComponent f i p r) : r = residueComponent f i h_defined p := sorry
+    (hr : IsResidueComponent f i p r) : r = residueComponent f i h_defined p := by
+  apply SheafOfModules.Subobject.generatedBySections.hom_ext
+    (poleForm f i (p + 1)) (generatorOpen f i (p + 1)) (generatorSection f i (p + 1))
+  intro g
+  cases g with
+  | inl g => exact (hr.1 g).trans ((residueComponent_spec f i h_defined p).1 g).symm
+  | inr g => exact (hr.2 g).trans ((residueComponent_spec f i h_defined p).2 g).symm
+
+/-- Definability gives a unique residue component with the restriction and ordinary-generator
+formulas. -/
+theorem existsUnique_residueComponent {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
+    [IsEffectiveCartierDivisor i] (h_defined : IsDefined f i) (p : ℕ) :
+    ∃! r : (term f i (p + 1) : Modules f.toLRSHom.toShHom) ⟶
+        (divisorComplex f i).X ((p + 1 : ℕ) : ℤ),
+      IsResidueComponent f i p r :=
+  ⟨residueComponent f i h_defined p, residueComponent_spec f i h_defined p,
+    fun r hr => residueComponent_unique f i h_defined p r hr⟩
 
 /-- In every positive degree, the kernel of the canonical residue is exactly the image of
 ordinary relative forms. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.VectorBundle.Equivalence
@@ -57,7 +51,7 @@ namespace AlgebraicGeometry
           HEq (E.pushforwardGrading.mul U n 0 a (E.pushforwardGrading.one U)) a) ∧
         (∃ degreeZeroIso : E.pushforwardGrading.degreePiece 0 ≅
             SheafOfModules.unit S.ringCatSheaf,
-          degreeZeroIso = E.pushforwardGrading.degreeZeroIso) ∧
+          degreeZeroIso = E.cone.degreeZero.iso) ∧
         (∀ n : ℕ,
           E.pushforwardGrading.degreePieceToUnderlying n ≫
               E.pushforwardGrading.underlyingToDegreePiece n =
@@ -65,17 +59,17 @@ namespace AlgebraicGeometry
         (∀ {n m : ℕ}, n ≠ m →
           E.pushforwardGrading.degreePieceToUnderlying n ≫
             E.pushforwardGrading.underlyingToDegreePiece m = 0) ∧
-        (∀ (U : (TopologicalSpace.Opens S)ᵒᵖ)
-          (a : (AlgebraicGeometry.Scheme.QcAlgebraUnder.underlyingModule S
-            E.pushforwardGrading.algebra).val.obj U),
-          ∃ s : Finset ℕ,
-            a = Finset.sum s fun n ↦
-              (((E.pushforwardGrading.degreePieceToUnderlying n).val.app U).hom)
-                ((((E.pushforwardGrading.underlyingToDegreePiece n).val.app U).hom) a)) ∧
+        (AlgebraicGeometry.Scheme.LocallyFiniteComponentSupport
+          S
+          (AlgebraicGeometry.Scheme.QcAlgebraUnder.underlyingModule S
+            E.pushforwardGrading.algebra)
+          E.pushforwardGrading.degreePiece
+          E.pushforwardGrading.degreePieceToUnderlying
+          E.pushforwardGrading.underlyingToDegreePiece) ∧
         AlgebraicGeometry.Scheme.GradedQcAlgebra.algebraRespectsGradingProp S
           E.pushforwardGrading ∧
         AlgebraicGeometry.Scheme.GradedQcAlgebra.degreeZeroUnitCompatibleProp S
-          E.pushforwardGrading ∧
+          E.pushforwardGrading E.cone.degreeZero.iso ∧
         AlgebraicGeometry.Scheme.GradedQcAlgebra.IsSymmetricPowerComparison
           E.pushforwardGrading E.symmetricPowerToDegree ∧
         (∀ n : ℕ, IsIso (E.symmetricPowerToDegree n)) ∧
@@ -358,5 +352,18 @@ of quasicoherent `𝒪_S`-modules. -/
     ∀ S : AlgebraicGeometry.Scheme.{u},
       (AlgebraicGeometry.Scheme.vectorBundleCat S)ᵒᵖ ≌
         AlgebraicGeometry.Scheme.QCoh S)
+
+/- The inverse and the comparison data in 062N are the explicit symmetric-algebra
+relative spectrum and the degree-one identification. -/
+#check @AlgebraicGeometry.Scheme.ConeOver.ofRelativeSpectrum
+#check @AlgebraicGeometry.Scheme.VectorBundleOver.ofQuasiCoherent
+#check @AlgebraicGeometry.Scheme.vectorBundleOfHom
+#check @AlgebraicGeometry.Scheme.vectorBundleDegreeOneMap_comp
+#check @AlgebraicGeometry.Scheme.vectorBundleOfHom_degreeOne
+#check @AlgebraicGeometry.Scheme.qcToVectorBundle
+#check @AlgebraicGeometry.Scheme.vectorBundleUnitNatIso
+#check @AlgebraicGeometry.Scheme.vectorBundleCounitNatIso
+#check @AlgebraicGeometry.Scheme.vectorBundleOverOpEquivQCoh_inverse
+#check @AlgebraicGeometry.Scheme.vectorBundleOverOpToQCoh_isEquivalence
 
 end AlgebraicGeometry

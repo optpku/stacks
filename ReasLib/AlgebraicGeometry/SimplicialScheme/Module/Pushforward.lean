@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.SimplicialScheme.Module.Pullback
@@ -34,8 +28,8 @@ namespace AlgebraicGeometry.SimplicialObject
 /-- Pushforward along a cartesian morphism of simplicial schemes with quasi-compact
 and quasi-separated components preserves quasi-coherent modules if all face maps
 of the target are flat. -/
-instance modulePushforward_isQuasicoherent {V U : SimplicialObject Scheme.{u}}
-    (f : V ⟶ U) [CategoryTheory.SimplicialObject.IsCartesian f]
+theorem modulePushforward_isQuasicoherent {V U : SimplicialObject Scheme.{u}}
+    (f : V ⟶ U) (hf : CategoryTheory.SimplicialObject.IsCartesian f)
     [∀ (n : ℕ) (j : Fin (n + 2)), Flat (U.δ j)]
     [∀ (n : ℕ), QuasiCompact (f.app (op ⦋n⦌))]
     [∀ (n : ℕ), QuasiSeparated (f.app (op ⦋n⦌))]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Gluing.OpenFamily.Finite
@@ -13,7 +7,8 @@ import Mathlib.Tactic.CrossRefAttribute
 # BBD gluing on an overlap-generating open cover
 
 The source theorem applies to arbitrary covering families that generate their pairwise
-intersections. The basis version is a specialization.
+intersections.  The declarations in `Basis` expose those source hypotheses directly, and
+the `_of_isBasis` declarations below retain the topological-basis convenience form.
 -/
 
 @[expose] public section
@@ -75,8 +70,7 @@ private theorem sourceHypotheses (h𝓑 : Opens.IsBasis 𝓑) :
   · intro U V _ _
     exact le_antisymm (hgen (U ⊓ V)) (sSup_le fun _ h => h.2)
 
-/-- BBD gluing for coherent local derived modules on a basis, with negative
-self-Ext vanishing, admit a realization unique up to a unique compatible isomorphism. -/
+/-- BBD gluing for a topological basis, obtained from the source cover and overlap hypotheses. -/
 @[stacks 0D6C "BBD gluing lemma for derived modules"]
 theorem existsUnique (G : Gluing.OpenFamily X 𝓑) (h𝓑 : Opens.IsBasis 𝓑)
     (hneg : G.NegativeSelfExtVanishing) :
@@ -85,19 +79,42 @@ theorem existsUnique (G : Gluing.OpenFamily X 𝓑) (h𝓑 : Opens.IsBasis 𝓑)
         ∃! e : K ≅ L, OpenFamily.IsCompatibleIso R S e := by
   exact OpenFamily.existsUnique G (sourceHypotheses h𝓑).1 (sourceHypotheses h𝓑).2 hneg
 
-/-- Existence component of the BBD gluing lemma. -/
+/-- Existence component for a topological basis. -/
 @[stacks 0D6C "existence in the BBD gluing lemma"]
 theorem existsRealization (G : Gluing.OpenFamily X 𝓑) (h𝓑 : Opens.IsBasis 𝓑)
     (hneg : G.NegativeSelfExtVanishing) : G.HasRealization := by
   exact OpenFamily.existsRealization G (sourceHypotheses h𝓑).1 (sourceHypotheses h𝓑).2 hneg
 
-/-- Uniqueness component of the BBD gluing lemma for two bundled realizations. -/
+/-- Uniqueness component for a topological basis. -/
 @[stacks 0D6C "uniqueness in the BBD gluing lemma"]
 theorem existsUniqueIso (G : Gluing.OpenFamily X 𝓑) (h𝓑 : Opens.IsBasis 𝓑)
     (hneg : G.NegativeSelfExtVanishing)
     {K L : ModuleDerived X} (R : G.Realization K) (S : G.Realization L) :
     ∃! e : K ≅ L, OpenFamily.IsCompatibleIso R S e := by
   exact OpenFamily.existsUniqueIso G (sourceHypotheses h𝓑).1 (sourceHypotheses h𝓑).2 hneg R S
+
+/-- BBD gluing specialized to a topological basis. -/
+@[stacks 0D6C "basiswise BBD gluing lemma for derived modules"]
+theorem existsUnique_of_isBasis (G : Gluing.OpenFamily X 𝓑) (h𝓑 : Opens.IsBasis 𝓑)
+    (hneg : G.NegativeSelfExtVanishing) :
+    G.HasRealization ∧
+      ∀ {K L : ModuleDerived X} (R : G.Realization K) (S : G.Realization L),
+        ∃! e : K ≅ L, OpenFamily.IsCompatibleIso R S e := by
+  exact existsUnique G h𝓑 hneg
+
+/-- Existence specialized to a topological basis. -/
+@[stacks 0D6C "basiswise BBD gluing realization"]
+theorem existsRealization_of_isBasis (G : Gluing.OpenFamily X 𝓑) (h𝓑 : Opens.IsBasis 𝓑)
+    (hneg : G.NegativeSelfExtVanishing) : G.HasRealization := by
+  exact existsRealization G h𝓑 hneg
+
+/-- Unique compatible isomorphism specialized to a topological basis. -/
+@[stacks 0D6C "basiswise BBD gluing unique isomorphism"]
+theorem existsUniqueIso_of_isBasis (G : Gluing.OpenFamily X 𝓑) (h𝓑 : Opens.IsBasis 𝓑)
+    (hneg : G.NegativeSelfExtVanishing)
+    {K L : ModuleDerived X} (R : G.Realization K) (S : G.Realization L) :
+    ∃! e : K ≅ L, OpenFamily.IsCompatibleIso R S e := by
+  exact existsUniqueIso G h𝓑 hneg R S
 
 end Basis
 

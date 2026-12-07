@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Standard.Affine
@@ -41,7 +35,7 @@ theorem associatedAffineTopology_eq (X : GroupoidsOver S) (τ : StandardTopology
     X.associatedAffineTopology τ =
       (affineProjection X).inheritedTopology
         (StandardTopology.Affine.topology τ S) :=
-  sorry
+  rfl
 
 /-- The associated affine Zariski site of a category fibred in groupoids over
 `(Sch/S)_fppf`. -/
@@ -53,7 +47,7 @@ abbrev affineZariskiTopology (X : GroupoidsOver S) :
 `StandardTopology.zariski`. -/
 theorem affineZariskiTopology_eq (X : GroupoidsOver S) :
     X.affineZariskiTopology = X.associatedAffineTopology StandardTopology.zariski :=
-  sorry
+  rfl
 
 /-- The associated affine étale site of a category fibred in groupoids over
 `(Sch/S)_fppf`. -/
@@ -65,7 +59,7 @@ abbrev affineEtaleTopology (X : GroupoidsOver S) :
 `StandardTopology.etale`. -/
 theorem affineEtaleTopology_eq (X : GroupoidsOver S) :
     X.affineEtaleTopology = X.associatedAffineTopology StandardTopology.etale :=
-  sorry
+  rfl
 
 /-- The associated affine smooth site of a category fibred in groupoids over
 `(Sch/S)_fppf`. -/
@@ -77,7 +71,7 @@ abbrev affineSmoothTopology (X : GroupoidsOver S) :
 `StandardTopology.smooth`. -/
 theorem affineSmoothTopology_eq (X : GroupoidsOver S) :
     X.affineSmoothTopology = X.associatedAffineTopology StandardTopology.smooth :=
-  sorry
+  rfl
 
 /-- The associated affine syntomic site of a category fibred in groupoids over
 `(Sch/S)_fppf`. -/
@@ -90,7 +84,7 @@ abbrev affineSyntomicTopology (X : GroupoidsOver S) :
 theorem affineSyntomicTopology_eq (X : GroupoidsOver S) :
     X.affineSyntomicTopology =
       X.associatedAffineTopology StandardTopology.syntomic :=
-  sorry
+  rfl
 
 /-- The associated affine fppf site of a category fibred in groupoids over
 `(Sch/S)_fppf`. -/
@@ -102,7 +96,7 @@ abbrev affineFppfTopology (X : GroupoidsOver S) :
 `StandardTopology.fppf`. -/
 theorem affineFppfTopology_eq (X : GroupoidsOver S) :
     X.affineFppfTopology = X.associatedAffineTopology StandardTopology.fppf :=
-  sorry
+  rfl
 
 /-- For a category fibred in groupoids, a represented family covers in the
 associated affine `τ`-topology if and only if its image under `affineProjection`

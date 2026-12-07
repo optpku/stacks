@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
@@ -11,6 +5,7 @@ public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FunctorOfPoints
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Group
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points
 public import ReasLib.AlgebraicGeometry.GeneralLinear.GroupScheme
 
 /-!
@@ -375,22 +370,18 @@ theorem homOverMulEquiv_apply {S : Scheme.{u}} {B : AlgebraicSpace S} (n : ℕ) 
     homOverMulEquiv n t f = toMatrix n t f := sorry
 
 /-- The slice morphism induced by precomposition with a morphism of schemes over `S`. -/
-def overMap {S : Scheme.{u}} {T T' : Over S} (g : T' ⟶ T) :
-    ofOver T' ⟶ ofOver T := yoneda.map g
-
-/-- The slice morphism induced by precomposition with a morphism of schemes over `S`. -/
 def sliceMap {S : Scheme.{u}} {B : AlgebraicSpace S} {T T' : Over S}
     (g : T' ⟶ T) (t : ofOver T ⟶ B) :
-    (Over.mk (overMap g ≫ t) : Over B) ⟶
+    (Over.mk (ofOverMap g ≫ t) : Over B) ⟶
       (Over.mk t : Over B) :=
-  Over.homMk (overMap g) rfl
+  Over.homMk (ofOverMap g) rfl
 
 /-- Naturality of the matrix-valued points equivalence under precomposition by a scheme morphism
 over `B`. -/
 theorem homOverMulEquiv_naturality {S : Scheme.{u}} {B : AlgebraicSpace S} (n : ℕ) [NeZero n]
     {T T' : Over S} (g : T' ⟶ T) (t : ofOver T ⟶ B)
     (h : Over.mk t ⟶ asOver B n) :
-    homOverMulEquiv n (overMap g ≫ t) (sliceMap g t ≫ h) =
+    homOverMulEquiv n (ofOverMap g ≫ t) (sliceMap g t ≫ h) =
       Matrix.GeneralLinearGroup.map (Scheme.Γ.map g.left.op).hom (homOverMulEquiv n t h) := sorry
 
 end AlgebraicGeometry.AlgebraicSpace.GeneralLinear

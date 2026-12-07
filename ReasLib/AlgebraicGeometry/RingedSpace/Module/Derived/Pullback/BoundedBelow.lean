@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.FlatMorphism
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Basic
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Grothendieck
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Bounded.RightDerived
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Pullback.BoundedBelow
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpensRingedSite
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -47,6 +43,21 @@ abbrev moduleDerivedPullbackPlus
   ExactFunctor.Derived.Plus.functor (RingedSpace.Hom.IsFlat.exactPullback f)
 
 namespace moduleDerivedPullbackPlus
+
+/-- The opens-site presentation of a flat morphism has the same exact module pullback. -/
+instance opensRingedSiteHom_isFlat
+    {X Y : RingedSpace.{u}} (f : X ⟶ Y) [RingedSpace.Hom.IsFlat f] :
+    RingedSite.Hom.IsFlat.{u} (opensRingedSiteHom f) := by
+  constructor
+  · infer_instance
+  · exact RingedSpace.Hom.IsFlat.pullback_exact f
+
+/-- Flat pullback on a ringed space agrees with flat pullback on its opens ringed site.
+The module categories and the underlying pullback functors are definitionally the same. -/
+theorem eq_opensRingedSite
+    {X Y : RingedSpace.{u}} (f : X ⟶ Y) [RingedSpace.Hom.IsFlat f] :
+    moduleDerivedPullbackPlus f =
+      RingedSite.Hom.modulePullbackDerivedPlus (opensRingedSiteHom f) := rfl
 
 /-- The localization factorization identifying flat pullback with its direct bounded-below
 derived action. -/

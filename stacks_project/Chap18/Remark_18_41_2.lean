@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.LowerShriek
@@ -34,6 +28,8 @@ variable (R : Sheaf K RingCat.{w})
 
 section Comparison
 
+variable [UnivLE.{max u₁ v₁ u₂ v₂ w, z}]
+
 variable [HasWeakSheafify K AddCommGrpCat.{z}]
 variable [∀ P : Cᵒᵖ ⥤ AddCommGrpCat.{z}, f.op.HasLeftKanExtension P]
 
@@ -41,16 +37,18 @@ variable [∀ P : Cᵒᵖ ⥤ AddCommGrpCat.{z}, f.op.HasLeftKanExtension P]
 canonical comparison from additive lower shriek after forgetting to the underlying sheaf of
 module lower shriek. -/
 @[stacks 0798 "forgetful comparison"]
-#check (moduleLowerShriek.underlyingComparison (J := J) (K := K) f R :
+#check (moduleLowerShriek.underlyingComparison.{w, z} (J := J) (K := K) f R :
   SheafOfModules.toSheaf
       (inverseImageRingSheaf (J := J) (K := K) f R) ⋙
       f.sheafPullback AddCommGrpCat.{z} J K ⟶
-    moduleLowerShriek (J := J) (K := K) f R ⋙
+    moduleLowerShriek.{w, z} (J := J) (K := K) f R ⋙
       SheafOfModules.toSheaf R)
 
 end Comparison
 
 section Criterion
+
+variable [UnivLE.{max u₁ v₁ u₂ v₂ w, w}]
 
 variable [HasWeakSheafify K AddCommGrpCat.{w}]
 variable [∀ P : Cᵒᵖ ⥤ AddCommGrpCat.{w}, f.op.HasLeftKanExtension P]
@@ -63,7 +61,7 @@ structure-sheaf comparison from Equation 18.41.2.1 is invertible. -/
 @[stacks 0798 "localization criterion"]
 #check (moduleLowerShriek.underlyingComparison_isIso_iff
   (J := J) (K := K) f R :
-    IsIso (moduleLowerShriek.underlyingComparison (J := J) (K := K) f R) ↔
+    IsIso (moduleLowerShriek.underlyingComparison.{w, w} (J := J) (K := K) f R) ↔
       ∀ U : C, IsIso (Localization.structureSheafComparison
         (J := J) (K := K) f R U))
 
@@ -71,15 +69,15 @@ end Criterion
 
 /- Remark 18.41.2 (0798): this comparison is not uniformly invertible. -/
 @[stacks 0798 "nonautomatic"]
-#check (moduleLowerShriek.not_all_underlyingComparison_isIso :
-  ¬ ∀ {C : Type u₁} [Category.{v₁} C]
+#check (@moduleLowerShriek.not_all_underlyingComparison_isIso.{w, z, u₁, u₂, v₁, v₂} :
+  ∀ [UnivLE.{max u₁ v₁ u₂ v₂ w, z}], ¬ ∀ {C : Type u₁} [Category.{v₁} C]
       {D : Type u₂} [Category.{v₂} D]
       {J : GrothendieckTopology C} {K : GrothendieckTopology D}
       (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
       (R : Sheaf K RingCat.{w})
       [HasWeakSheafify K AddCommGrpCat.{z}]
       [∀ P : Cᵒᵖ ⥤ AddCommGrpCat.{z}, f.op.HasLeftKanExtension P],
-    IsIso (moduleLowerShriek.underlyingComparison
+    IsIso (moduleLowerShriek.underlyingComparison.{w, z}
       (J := J) (K := K) f R))
 
 end RingedSite.Cocontinuous

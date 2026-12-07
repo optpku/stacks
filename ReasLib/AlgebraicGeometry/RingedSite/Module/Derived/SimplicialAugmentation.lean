@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.SimplicialLowerShriek
@@ -33,6 +27,7 @@ universe u v w
 namespace CategoryTheory.SimplicialSite.Derived
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [HasSheafify J AddCommGrpCat.{w}]
 variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
@@ -44,6 +39,11 @@ variable [GrothendieckTopology.HasSheafCompose (SimplicialSite.topology J)
 variable [Functor.IsRightAdjoint
   (siteAbelianInverseImageDerived (SimplicialSite.topology J) J
     SimplicialSite.projection)]
+
+-- The projection lower-shriek is instantiated with the same merged universe
+-- bound as its derived presentation.  Keep the pointwise-derived witness
+-- explicit at this facade so elaboration does not select a different universe
+-- presentation of the projection functor.
 
 /-- The constant simplicial commutative-ring sheaf associated to `𝒪`. -/
 @[stacks 09D3 "constant simplicial structure sheaf"]
@@ -64,7 +64,7 @@ def constantProjectionIso (𝒪 : Sheaf J CommRingCat.{w}) :
 @[stacks 09D3 "constant-coefficient module lower shriek"]
 noncomputable abbrev constantLowerShriek (𝒪 : Sheaf J CommRingCat.{w})
     [Functor.HasLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
@@ -76,7 +76,7 @@ noncomputable abbrev constantLowerShriek (𝒪 : Sheaf J CommRingCat.{w})
           (SimplicialSite.ringSheaf (constantStructureSheaf 𝒪))) ⥤
       RingedSite.Hom.ModuleDerived.{w}
         (RingedSite.ofCommRingSheaf J 𝒪) :=
-  RingedSite.Cocontinuous.moduleLowerShriek.derived
+  RingedSite.Cocontinuous.moduleLowerShriek.derived.{w, u, v, u, v, w}
     (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
     (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)
 
@@ -94,19 +94,19 @@ constant-coefficient module lower shriek followed by forgetting. -/
 noncomputable abbrev constantLowerShriek.underlyingComparison
     (𝒪 : Sheaf J CommRingCat.{w})
     [Functor.HasLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
         (RingedSite.Cocontinuous.moduleInverseImage.source
           (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
           (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)))]
-    [RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+    [RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair.{w, u, v, u, v, w}
       (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
       (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)] :
     lowerShriek (constantStructureSheaf 𝒪) ⟶
       constantLowerShriek 𝒪 ⋙ constantForget 𝒪 :=
-  RingedSite.Cocontinuous.moduleLowerShriek.derived.underlyingComparison
+  RingedSite.Cocontinuous.moduleLowerShriek.derived.underlyingComparison.{w, u, v, u, v, w}
     (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
     (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)
 
@@ -114,14 +114,14 @@ section ConstantComparison
 
 variable (𝒪 : Sheaf J CommRingCat.{w})
     [Functor.HasLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
         (RingedSite.Cocontinuous.moduleInverseImage.source
           (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
           (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)))]
-    [RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair
+    [RingedSite.Cocontinuous.moduleLowerShriek.derived.HasPair.{w, u, v, u, v, w}
       (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
       (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)]
 
@@ -159,8 +159,43 @@ theorem underlyingComparison_inverse_laws :
     (∀ K, (underlyingComparison 𝒪).app K ≫
       underlyingComparisonInvApp 𝒪 K = 𝟙 _) ∧
     (∀ K, underlyingComparisonInvApp 𝒪 K ≫
-      (underlyingComparison 𝒪).app K = 𝟙 _) :=
-  sorry
+      (underlyingComparison 𝒪).app K = 𝟙 _) := by
+  let e K := Localization.formalIsoOfArrowRepresentative
+    (HomotopyCategory.quasiIso (Sheaf J AddCommGrpCat.{w}) (ComplexShape.up ℤ))
+    DerivedCategory.Qh ((underlyingComparison 𝒪).app K)
+    (underlyingComparison_quasiIso 𝒪 K)
+  have he K : (e K).hom = (underlyingComparison 𝒪).app K :=
+    Localization.formalIsoOfArrowRepresentative_hom _ _ _ _
+  have h₁ K : (underlyingComparison 𝒪).app K ≫
+      underlyingComparisonInvApp 𝒪 K = 𝟙 _ := by
+    change (underlyingComparison 𝒪).app K ≫ (e K).inv = 𝟙 _
+    rw [← he K]
+    exact (e K).hom_inv_id
+  have h₂ K : underlyingComparisonInvApp 𝒪 K ≫
+      (underlyingComparison 𝒪).app K = 𝟙 _ := by
+    change (e K).inv ≫ (underlyingComparison 𝒪).app K = 𝟙 _
+    rw [← he K]
+    exact (e K).inv_hom_id
+  refine ⟨?_, h₁, h₂⟩
+  intro K K' f
+  calc
+    (constantLowerShriek 𝒪 ⋙ constantForget 𝒪).map f ≫
+        underlyingComparisonInvApp 𝒪 K' =
+      (underlyingComparisonInvApp 𝒪 K ≫ (underlyingComparison 𝒪).app K) ≫
+        (constantLowerShriek 𝒪 ⋙ constantForget 𝒪).map f ≫
+          underlyingComparisonInvApp 𝒪 K' := by rw [h₂, Category.id_comp]
+    _ = underlyingComparisonInvApp 𝒪 K ≫
+        ((underlyingComparison 𝒪).app K ≫
+          (constantLowerShriek 𝒪 ⋙ constantForget 𝒪).map f) ≫
+            underlyingComparisonInvApp 𝒪 K' := by simp only [Category.assoc]
+    _ = underlyingComparisonInvApp 𝒪 K ≫
+        ((lowerShriek (constantStructureSheaf 𝒪)).map f ≫
+          (underlyingComparison 𝒪).app K') ≫
+            underlyingComparisonInvApp 𝒪 K' := by
+      rw [← (underlyingComparison 𝒪).naturality f]
+    _ = underlyingComparisonInvApp 𝒪 K ≫
+        (lowerShriek (constantStructureSheaf 𝒪)).map f := by
+      simp only [Category.assoc, h₁, Category.comp_id]
 
 /-- The reverse constant-coefficient comparison has the specified formal inverse components. -/
 def underlyingComparisonInv :
@@ -201,7 +236,7 @@ end ConstantComparison
 theorem constantLowerShriek.forget_isomorphic
     (𝒪 : Sheaf J CommRingCat.{w})
     [Functor.HasLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
@@ -217,7 +252,7 @@ from the site-generic derived lower shriek. -/
 noncomputable def constantLowerShriek.commShift
     (𝒪 : Sheaf J CommRingCat.{w})
     [Functor.HasPointwiseLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
@@ -225,7 +260,7 @@ noncomputable def constantLowerShriek.commShift
           (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
           (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)))] :
     (constantLowerShriek 𝒪).CommShift ℤ :=
-  RingedSite.Cocontinuous.moduleLowerShriek.derived.commShift
+  RingedSite.Cocontinuous.moduleLowerShriek.derived.commShift.{u, v, u, v, w}
     (f := SimplicialSite.projection)
     (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)
 
@@ -234,7 +269,7 @@ noncomputable def constantLowerShriek.commShift
 theorem constantLowerShriek.isTriangulated
     (𝒪 : Sheaf J CommRingCat.{w})
     [Functor.HasPointwiseLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
@@ -244,7 +279,7 @@ theorem constantLowerShriek.isTriangulated
     @Functor.IsTriangulated _ _ _ _ _ _ (constantLowerShriek 𝒪)
       (constantLowerShriek.commShift 𝒪) _ _ _ _ _ _ _ _ := sorry
 
-omit [UnivLE.{max u v, w}] in
+omit [UnivLE.{max u v w, w}] in
 /-- Forgetting rings and multiplication gives the additive sheaf used by the augmentation
 complex. -/
 @[stacks 09D3 "underlying additive sheaf"]
@@ -254,7 +289,7 @@ abbrev additiveSheaf :
     (forget₂ CommRingCat.{w} RingCat.{w} ⋙
       forget₂ RingCat.{w} AddCommGrpCat.{w})
 
-omit [UnivLE.{max u v, w}] in
+omit [UnivLE.{max u v w, w}] in
 /-- A ring-valued augmentation regarded as an augmentation of additive sheaves. -/
 @[stacks 09D3 "underlying additive augmentation"]
 abbrev additiveAugmentation
@@ -282,7 +317,7 @@ noncomputable abbrev augmentationLowerShriek
     {𝒪 : Sheaf J CommRingCat.{w}}
     (ε : A ⟶ constantStructureSheaf 𝒪)
     [Functor.HasLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
@@ -313,7 +348,7 @@ theorem augmentationLowerShriek.forget_isomorphic_of_unit
     {𝒪 : Sheaf J CommRingCat.{w}}
     (ε : A ⟶ constantStructureSheaf 𝒪)
     [Functor.HasLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
@@ -321,7 +356,7 @@ theorem augmentationLowerShriek.forget_isomorphic_of_unit
           (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
           (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)))]
     [IsIso (unitComparison ε)] :
-    IsIsomorphic (lowerShriek A) (augmentationLowerShriek ε ⋙ constantForget 𝒪) := sorry
+    IsIsomorphic (lowerShriek (C := C) (J := J) A) (augmentationLowerShriek (C := C) (J := J) ε ⋙ constantForget (C := C) (J := J) 𝒪) := sorry
 
 /-- The objectwise form of the comparison from an invertible unit comparison. -/
 @[stacks 09D3 "objectwise augmentation comparison from unit isomorphism"]
@@ -330,7 +365,7 @@ theorem augmentationLowerShriek.forget_obj_isomorphic_of_unit
     {𝒪 : Sheaf J CommRingCat.{w}}
     (ε : A ⟶ constantStructureSheaf 𝒪)
     [Functor.HasLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
@@ -341,8 +376,8 @@ theorem augmentationLowerShriek.forget_obj_isomorphic_of_unit
     (K : RingedSite.Hom.ModuleDerived.{w}
       (RingedSite.ofCommRingSheaf (SimplicialSite.topology J)
         (SimplicialSite.ringSheaf A))) :
-    IsIsomorphic ((lowerShriek A).obj K)
-      ((augmentationLowerShriek ε ⋙ constantForget 𝒪).obj K) := sorry
+    IsIsomorphic ((lowerShriek (C := C) (J := J) A).obj K)
+      ((augmentationLowerShriek (C := C) (J := J) ε ⋙ constantForget (C := C) (J := J) 𝒪).obj K) := sorry
 
 /-- After forgetting the target module structure, augmentation lower shriek agrees with the
 additive projection lower shriek. -/
@@ -352,7 +387,7 @@ theorem augmentationLowerShriek.forget_isomorphic
     {𝒪 : Sheaf J CommRingCat.{w}}
     (ε : A ⟶ constantStructureSheaf 𝒪)
     [Functor.HasLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
@@ -360,7 +395,7 @@ theorem augmentationLowerShriek.forget_isomorphic
           (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
           (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)))]
     [QuasiIso (augmentationComplexMap ε)] :
-    IsIsomorphic (lowerShriek A) (augmentationLowerShriek ε ⋙ constantForget 𝒪) := sorry
+    IsIsomorphic (lowerShriek (C := C) (J := J) A) (augmentationLowerShriek (C := C) (J := J) ε ⋙ constantForget (C := C) (J := J) 𝒪) := sorry
 
 /-- The forgetful comparison evaluated at one derived module. -/
 @[stacks 09D3 "objectwise augmentation lower-shriek comparison"]
@@ -369,7 +404,7 @@ theorem augmentationLowerShriek.forget_obj_isomorphic
     {𝒪 : Sheaf J CommRingCat.{w}}
     (ε : A ⟶ constantStructureSheaf 𝒪)
     [Functor.HasLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
@@ -380,8 +415,8 @@ theorem augmentationLowerShriek.forget_obj_isomorphic
     (K : RingedSite.Hom.ModuleDerived.{w}
       (RingedSite.ofCommRingSheaf (SimplicialSite.topology J)
         (SimplicialSite.ringSheaf A))) :
-    IsIsomorphic ((lowerShriek A).obj K)
-      ((augmentationLowerShriek ε ⋙ constantForget 𝒪).obj K) := sorry
+    IsIsomorphic ((lowerShriek (C := C) (J := J) A).obj K)
+      ((augmentationLowerShriek (C := C) (J := J) ε ⋙ constantForget (C := C) (J := J) 𝒪).obj K) := sorry
 
 /-- The augmentation lower shriek inherits the canonical shift comparison from derived change of
 rings and constant-coefficient lower shriek. -/
@@ -391,14 +426,14 @@ noncomputable def augmentationLowerShriek.commShift
     {𝒪 : Sheaf J CommRingCat.{w}}
     (ε : A ⟶ constantStructureSheaf 𝒪)
     [Functor.HasPointwiseLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
         (RingedSite.Cocontinuous.moduleInverseImage.source
           (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
           (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)))] :
-    (augmentationLowerShriek ε).CommShift ℤ :=
+    (augmentationLowerShriek (C := C) (J := J) ε).CommShift ℤ :=
   @Functor.CommShift.comp _ _ _ _ _ _ (tensor ε) (constantLowerShriek 𝒪)
     ℤ _ _ _ _ (tensor.commShift ε) (constantLowerShriek.commShift 𝒪)
 
@@ -409,14 +444,14 @@ theorem augmentationLowerShriek.isTriangulated
     {𝒪 : Sheaf J CommRingCat.{w}}
     (ε : A ⟶ constantStructureSheaf 𝒪)
     [Functor.HasPointwiseLeftDerivedFunctor
-      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived
+      (RingedSite.Cocontinuous.moduleLowerShriek.toDerived.{w, u, v, u, v, w}
         (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
         (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪))
       (RingedSite.Hom.ModuleQis.{w}
         (RingedSite.Cocontinuous.moduleInverseImage.source
           (J := SimplicialSite.topology J) (K := J) SimplicialSite.projection
           (_root_.SheafOfModules.RingedSite.ringSheaf J 𝒪)))] :
-    @Functor.IsTriangulated _ _ _ _ _ _ (augmentationLowerShriek ε)
-      (augmentationLowerShriek.commShift ε) _ _ _ _ _ _ _ _ := sorry
+    @Functor.IsTriangulated _ _ _ _ _ _ (augmentationLowerShriek (C := C) (J := J) ε)
+      (augmentationLowerShriek.commShift (C := C) (J := J) ε) _ _ _ _ _ _ _ _ := sorry
 
 end CategoryTheory.SimplicialSite.Derived

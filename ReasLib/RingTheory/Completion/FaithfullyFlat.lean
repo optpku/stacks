@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Completion.Flat
@@ -39,10 +33,12 @@ theorem algebraMap_faithfullyFlat
 
 /-- The maximal-ideal adic completion of a Noetherian local ring is faithfully
 flat over the original ring. -/
-@[stacks 00MC, stacks 0FIZ "local-ring specialization"]
+@[stacks 00MC "local-ring specialization"]
 theorem maximalIdeal_algebraMap_faithfullyFlat
     (R : Type u) [CommRing R] [IsNoetherianRing R] [IsLocalRing R] :
-    RingHom.FaithfullyFlat (algebraMap R (AdicCompletion (maximalIdeal R) R)) := sorry
+    RingHom.FaithfullyFlat (algebraMap R (AdicCompletion (maximalIdeal R) R)) := by
+  apply algebraMap_faithfullyFlat
+  rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
 
 end AdicCompletion
 
@@ -51,10 +47,12 @@ ideal contained in the Jacobson radical is faithfully flat. -/
 theorem adicCompletion_algebraMap_faithfullyFlat_of_le_jacobson
     {R : Type u} [CommRing R] (I : Ideal R) [IsNoetherianRing R]
     (hI : I ≤ Ring.jacobson R) :
-    RingHom.FaithfullyFlat (algebraMap R (AdicCompletion I R)) := sorry
+    RingHom.FaithfullyFlat (algebraMap R (AdicCompletion I R)) :=
+  AdicCompletion.algebraMap_faithfullyFlat I hI
 
 /-- The canonical map from a Noetherian local ring to its maximal-ideal adic
 completion is faithfully flat. -/
 theorem maximalIdeal_adicCompletion_algebraMap_faithfullyFlat
     (R : Type u) [CommRing R] [IsNoetherianRing R] [IsLocalRing R] :
-    RingHom.FaithfullyFlat (algebraMap R (AdicCompletion (maximalIdeal R) R)) := sorry
+    RingHom.FaithfullyFlat (algebraMap R (AdicCompletion (maximalIdeal R) R)) :=
+  AdicCompletion.maximalIdeal_algebraMap_faithfullyFlat R

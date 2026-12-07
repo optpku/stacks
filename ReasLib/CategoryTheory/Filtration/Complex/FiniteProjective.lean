@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.FiniteProjective
@@ -23,7 +17,7 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Limits
 open ComplexShape
-open scoped FilteredObject.Finite ZeroObject
+open scoped DecreasingFilteredObject.Finite ZeroObject
 
 universe u
 
@@ -40,7 +34,7 @@ class IsBoundedFilteredFiniteProjective
   bounded : ∃ a b : ℤ, P.IsStrictlyGE a ∧ P.IsStrictlyLE b
   /-- Each term is a filtered finite projective object. -/
   filteredFiniteProjective (n : ℤ) :
-    FilteredObject.IsFilteredFiniteProjective (P.X n).obj
+    DecreasingFilteredObject.IsFilteredFiniteProjective (P.X n).obj
 
 /-- A cochain complex is bounded filtered finite projective exactly when it is bounded
 and every term is filtered finite projective. -/
@@ -48,7 +42,7 @@ theorem isBoundedFilteredFiniteProjective_iff
     (P : CochainComplex (Filᶠ(ModuleCat.{u} Λ)) ℤ) :
     IsBoundedFilteredFiniteProjective P ↔
       (∃ a b : ℤ, P.IsStrictlyGE a ∧ P.IsStrictlyLE b) ∧
-        ∀ n : ℤ, FilteredObject.IsFilteredFiniteProjective (P.X n).obj :=
+        ∀ n : ℤ, DecreasingFilteredObject.IsFilteredFiniteProjective (P.X n).obj :=
   sorry
 
 /-- The zero complex of finite filtered modules is bounded filtered finite projective. -/
@@ -61,12 +55,12 @@ yields a bounded finite-projective cochain complex. -/
 instance instIsBoundedFiniteProjective_forget
     (P : CochainComplex (Filᶠ(ModuleCat.{u} Λ)) ℤ)
     [IsBoundedFilteredFiniteProjective P] :
-    ((FilteredObject.Finite.Forget.cochain (ModuleCat.{u} Λ)).obj P).IsBoundedFiniteProjective :=
+    ((DecreasingFilteredObject.Finite.Forget.cochain (ModuleCat.{u} Λ)).obj P).IsBoundedFiniteProjective :=
   sorry
 
 end CochainComplex
 
-namespace CategoryTheory.FilteredObject.Finite.GradedPiece
+namespace CategoryTheory.DecreasingFilteredObject.Finite.GradedPiece
 
 variable {Λ : Type u} [Ring Λ]
 
@@ -76,7 +70,7 @@ noncomputable abbrev cochain (p : ℤ) :
   AssociatedGraded.cochain (ModuleCat.{u} Λ) ⋙
     (GradedObject.eval p).mapHomologicalComplex (up ℤ)
 
-end CategoryTheory.FilteredObject.Finite.GradedPiece
+end CategoryTheory.DecreasingFilteredObject.Finite.GradedPiece
 
 namespace CochainComplex
 
@@ -87,7 +81,7 @@ bounded finite-projective cochain complex. -/
 instance instIsBoundedFiniteProjective_gradedPiece
     (P : CochainComplex (Filᶠ(ModuleCat.{u} Λ)) ℤ)
     [IsBoundedFilteredFiniteProjective P] (p : ℤ) :
-    ((FilteredObject.Finite.GradedPiece.cochain p).obj P).IsBoundedFiniteProjective :=
+    ((DecreasingFilteredObject.Finite.GradedPiece.cochain p).obj P).IsBoundedFiniteProjective :=
   sorry
 
 end CochainComplex

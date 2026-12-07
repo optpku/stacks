@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective
@@ -33,7 +27,7 @@ universe v u
 
 namespace CategoryTheory
 
-namespace FilteredObject
+namespace DecreasingFilteredObject
 
 namespace FiniteDerived
 
@@ -42,19 +36,19 @@ variable (C : Type u) [CategoryTheory.Category.{v} C] [Abelian C]
 namespace Homotopy
 
 /-- The canonical homotopy category of finite filtered cochain complexes. Its additive structure
-is the one induced by `FilteredObject.Finite.preadditive`, so it is stable across downstream
+is the one induced by `DecreasingFilteredObject.Finite.preadditive`, so it is stable across downstream
 abelian assumptions. -/
 @[stacks 05TX "finite filtered homotopy category"]
 abbrev Category : Type (max u v) :=
-  HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)
+  HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)
 
 /-- The quotient functor from finite filtered cochain complexes to their canonical homotopy
 category.  This pins the canonical finite-filtered preadditive structure once, rather than making
 downstream declarations expose an explicit `@HomotopyCategory.quotient` term. -/
 @[stacks 05TX "finite filtered homotopy category"]
 abbrev quotient :
-    CochainComplex (FilteredObject.Finite.category C) ℤ ⥤ Category C :=
-  HomotopyCategory.quotient (FilteredObject.Finite.category C) (ComplexShape.up ℤ)
+    CochainComplex (DecreasingFilteredObject.Finite.category C) ℤ ⥤ Category C :=
+  HomotopyCategory.quotient (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)
 
 end Homotopy
 
@@ -81,14 +75,14 @@ acyclic complexes in the canonical finite filtered homotopy category. -/
 @[stacks 05TX "finite filtered injective orthogonality"]
 theorem rightOrthogonal
     (I : CochainComplex.FilteredInjectivePlus C) :
-    (FilteredObject.Finite.Homotopy.acyclic C).rightOrthogonal (homotopyObj I) := sorry
+    (DecreasingFilteredObject.Finite.Homotopy.acyclic C).rightOrthogonal (homotopyObj I) := sorry
 
 /-- The normalized filtered-injective homotopy object is local for finite filtered
 quasi-isomorphisms. -/
 @[stacks 05TY "finite filtered injective locality"]
 theorem isLocal
     (I : CochainComplex.FilteredInjectivePlus C) :
-    (FilteredObject.Finite.Homotopy.quasiIso C).isLocal (homotopyObj I) := sorry
+    (DecreasingFilteredObject.Finite.Homotopy.quasiIso C).isLocal (homotopyObj I) := sorry
 
 end FilteredInjective
 
@@ -101,7 +95,7 @@ normalized bounded-below filtered-injective homotopy object. -/
 @[stacks 05TY "finite filtered injective locality"]
 theorem precompBijective
     {K L : Homotopy.Category C} (I : CochainComplex.FilteredInjectivePlus C)
-    (f : K ⟶ L) (hf : FilteredObject.Finite.Homotopy.quasiIso C f) :
+    (f : K ⟶ L) (hf : DecreasingFilteredObject.Finite.Homotopy.quasiIso C f) :
     Function.Bijective
       (fun g : L ⟶ FilteredInjective.homotopyObj I => f ≫ g) := sorry
 
@@ -119,6 +113,6 @@ end Locality
 
 end FiniteDerived
 
-end FilteredObject
+end DecreasingFilteredObject
 
 end CategoryTheory

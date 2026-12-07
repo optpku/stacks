@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Pullback
+public import ReasLib.CategoryTheory.Limits.Over.FiniteConnected
 public import ReasLib.CategoryTheory.Sites.Pullback.FiniteConnectedLimits
 public import ReasLib.CategoryTheory.Sites.Topos.Cocontinuous
 public import ReasLib.CategoryTheory.Sites.Topos.ContinuousRightAdjoint.Computations
@@ -67,19 +62,30 @@ instance relocalizationFunctor_isContinuous (f : T ⟶ S) :
 topologies. -/
 instance relocalizationFunctor_isCocontinuous (f : T ⟶ S) :
     Functor.IsCocontinuous (relocalizationFunctor f) T.smallEtaleTopology
-      (S.overGrothendieckTopology @Etale) := sorry
+      (S.overGrothendieckTopology @Etale) := by
+  letI : (MorphismProperty.Over.forget @Etale ⊤ T).IsCocontinuous
+      T.smallEtaleTopology (T.overGrothendieckTopology @Etale) := by
+    dsimp [Scheme.smallEtaleTopology]
+    infer_instance
+  exact isCocontinuous_comp
+    (MorphismProperty.Over.forget @Etale ⊤ T) (Over.map f)
+    T.smallEtaleTopology (T.overGrothendieckTopology @Etale)
 
 /-- The small étale site has all finite connected limits. -/
 instance hasFiniteConnectedLimits (T : Scheme.{u}) :
-    HasFiniteConnectedLimits T.Etale := sorry
+    HasFiniteConnectedLimits T.Etale := by
+  infer_instance
 
 /-- Étale relocalization preserves all finite connected limits. -/
 instance Relocalization.preservesFiniteConnectedLimits (f : T ⟶ S) :
-    PreservesFiniteConnectedLimits (relocalizationFunctor f) := sorry
+    PreservesFiniteConnectedLimits (relocalizationFunctor f) := by
+  letI : PreservesFiniteLimits (MorphismProperty.Over.forget @Etale ⊤ T) := inferInstance
+  exact PreservesFiniteConnectedLimits.comp
+    (MorphismProperty.Over.forget @Etale ⊤ T) (Over.map f)
 
 /-- In a universe containing the objects of the site, the opposite
 relocalization functor has the left Kan extensions needed for lower shriek. -/
-instance relocalizationFunctor_op_hasLeftKanExtension
+instance (priority := 1100) relocalizationFunctor_op_hasLeftKanExtension
     [UnivLE.{u + 1, w}] (f : T ⟶ S) (P : T.Etaleᵒᵖ ⥤ Type w) :
     (relocalizationFunctor f).op.HasLeftKanExtension P := by
   letI : (relocalizationFunctor f).op.HasPointwiseLeftKanExtension P :=
@@ -88,27 +94,12 @@ instance relocalizationFunctor_op_hasLeftKanExtension
     ((relocalizationFunctor f).op.pointwiseLeftKanExtension P)
     ((relocalizationFunctor f).op.pointwiseLeftKanExtensionUnit P)
 
-/-- In a universe containing the objects of the site, relocalization has left Kan
-extensions by the usual pointwise colimit construction. This instance supplies
-the existence certificate used for `Type (u + 1)` sheaf pullback. -/
-instance (priority := 1100) relocalizationFunctor_op_hasLeftKanExtension_ofUnivLE
-    [UnivLE.{u + 1, w}] (f : T ⟶ S) (P : T.Etaleᵒᵖ ⥤ Type w) :
-    (relocalizationFunctor f).op.HasLeftKanExtension P :=
-  relocalizationFunctor_op_hasLeftKanExtension f P
-
 /-- In a universe containing the objects of the site, the opposite relocalization
 functor has pointwise right Kan extensions for the cocontinuous direct image. -/
-instance relocalizationFunctor_op_hasPointwiseRightKanExtension
+instance (priority := 1100) relocalizationFunctor_op_hasPointwiseRightKanExtension
     [UnivLE.{u + 1, w}] (f : T ⟶ S) (P : T.Etaleᵒᵖ ⥤ Type w) :
     (relocalizationFunctor f).op.HasPointwiseRightKanExtension P :=
   fun Y => Types.hasLimit (StructuredArrow.proj Y (relocalizationFunctor f).op ⋙ P)
-
-/-- Pointwise right Kan extensions in a universe containing the objects of the
-site are computed by the standard limits over structured-arrow categories. -/
-instance (priority := 1100) relocalizationFunctor_op_hasPointwiseRightKanExtension_ofUnivLE
-    [UnivLE.{u + 1, w}] (f : T ⟶ S) (P : T.Etaleᵒᵖ ⥤ Type w) :
-    (relocalizationFunctor f).op.HasPointwiseRightKanExtension P :=
-  relocalizationFunctor_op_hasPointwiseRightKanExtension f P
 
 /-- The inverse-image functor on sheaves induced by étale relocalization. -/
 abbrev inverseImage (f : T ⟶ S) :
@@ -170,12 +161,13 @@ theorem lowerShriekAdjunction_def (f : T ⟶ S) [UnivLE.{u + 1, w}]
     [HasWeakSheafify (S.overGrothendieckTopology @Etale) (Type w)] :
     lowerShriekAdjunction f =
       (relocalizationFunctor f).sheafAdjunctionContinuous (Type w)
-        T.smallEtaleTopology (S.overGrothendieckTopology @Etale) := sorry
+        T.smallEtaleTopology (S.overGrothendieckTopology @Etale) := rfl
 
 /-- The inverse image is a right adjoint whenever lower shriek is available. -/
 theorem inverseImage_isRightAdjoint (f : T ⟶ S) [UnivLE.{u + 1, w}]
     [HasWeakSheafify (S.overGrothendieckTopology @Etale) (Type w)] :
-    (inverseImage f).IsRightAdjoint := sorry
+    (inverseImage.{u, w} f).IsRightAdjoint :=
+  (lowerShriekAdjunction f).isRightAdjoint
 
 /-- The direct-image functor presented by the cocontinuous relocalization
 functor. -/

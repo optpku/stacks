@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.FilteredColimit
@@ -28,7 +22,9 @@ certificate; it is not used to weaken the source statement.
 
 The chapter file contains no ring/tensor constructors, local instances, or model proofs.  A caller
 instantiates `RelativeDiagram` with the tensor-stage system above and supplies its two colimit
-cocones and explicit relative algebra maps.
+cocones and explicit relative algebra maps. The raw diagram interface uses the generalized
+conjunction `IsPseudoCoherentWithFiniteTorDimensionOver`; on flat finitely presented algebras,
+`isPerfectOver_iff_isPseudoCoherentWithFiniteTorDimensionOver` recovers the source predicate.
 -/
 
 @[expose] public section
@@ -50,11 +46,11 @@ universe u v w
     (hfp : @Algebra.FinitePresentation (D.base.obj S.origin) (D.algebra.obj S.origin)
       inferInstance inferInstance (D.relativeAlg S.origin))
     {K : RelativeDiagram.Rooted.DMod D.algebraCocone.pt}
-    (hK : @DerivedCategory.IsPerfectOver D.baseCocone.pt inferInstance
+    (hK : @DerivedCategory.IsPseudoCoherentWithFiniteTorDimensionOver D.baseCocone.pt inferInstance
       D.algebraCocone.pt inferInstance D.targetAlg K) =>
   (S.exists_stage_of_isPerfectOver hbase halgebra hflat hfp hK :
     ∃ (i : I) (Ki : RelativeDiagram.Rooted.DMod (D.algebra.obj i)),
-      @DerivedCategory.IsPerfectOver (D.base.obj i) inferInstance
+      @DerivedCategory.IsPseudoCoherentWithFiniteTorDimensionOver (D.base.obj i) inferInstance
           (D.algebra.obj i) inferInstance (D.relativeAlg i) Ki ∧
         IsIsomorphic K ((D.extend i).obj Ki))
 

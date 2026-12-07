@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Abelian
+public import ReasLib.CategoryTheory.Sites.AbelianSheaf.ULift
+public import Mathlib.Algebra.Category.Grp.Ulift
 public import ReasLib.CategoryTheory.Adjunction.Derived.Unbounded
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Composition
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Homology
@@ -24,6 +20,27 @@ universe u
 namespace AlgebraicGeometry.Scheme.Etale.Derived
 
 variable {A B C : Scheme.{u}}
+
+/-- The canonical coefficient-universe lift on small étale abelian sheaves.
+
+This is composition with `AddCommGrpCat.uliftFunctor`; it changes only the
+carrier universe and leaves the étale site and all restriction maps fixed. -/
+noncomputable def universeLift (T : Scheme.{u}) :
+    Sheaf T.smallEtaleTopology AddCommGrpCat.{u} ⥤
+      Sheaf T.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+  sheafCompose T.smallEtaleTopology AddCommGrpCat.uliftFunctor.{u + 1, u}
+
+/-- On morphisms, the coefficient-universe lift is the action of the
+canonical sheaf composition functor. -/
+theorem universeLift_map_eq (T : Scheme.{u})
+    {F G : Sheaf T.smallEtaleTopology AddCommGrpCat.{u}} (α : F ⟶ G) :
+    (universeLift T).map α =
+      (sheafCompose T.smallEtaleTopology AddCommGrpCat.uliftFunctor.{u + 1, u}).map α := rfl
+
+noncomputable instance universeLift_reflectsIsomorphisms (T : Scheme.{u}) :
+    (universeLift T).ReflectsIsomorphisms := by
+  dsimp [universeLift]
+  infer_instance
 
 /-- The unbounded derived inverse image on abelian sheaves on small étale sites. -/
 noncomputable abbrev inverseImage (a : A ⟶ B) :

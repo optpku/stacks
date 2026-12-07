@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -37,6 +31,10 @@ for every `p ≥ 0`. -/
 @[stacks 03Q5] #check
   (AlgebraicGeometry.Scheme.Etale.etaleCohomology_colimit (F := F) (p := p) :
     IsIso (AlgebraicGeometry.Scheme.Etale.sheafCohomologyComparison F p))
+
+/- Fixed module coefficients: the ordinary right-derived global comparison. -/
+#check @AlgebraicGeometry.Scheme.Etale.moduleEtaleCohomology_colimit
+#check @AlgebraicGeometry.Scheme.Etale.moduleCohomologyComparison_ι
 
 end AlgebraicGeometry.Scheme.Etale
 

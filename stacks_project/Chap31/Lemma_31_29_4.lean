@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.RankOneReflexive.Section.Codimension
@@ -30,9 +24,7 @@ isomorphism locus has codimension one. -/
 @[stacks 0EBP] #check
   (AlgebraicGeometry.Scheme.Modules.RankOneReflexiveSection.component_coheight_eq_one :
     ∀ {X : AlgebraicGeometry.Scheme.{u}} [AlgebraicGeometry.IsIntegral X]
-      [AlgebraicGeometry.IsLocallyNoetherian X]
-      [CategoryTheory.MonoidalCategory X.Modules] [CategoryTheory.BraidedCategory X.Modules]
-      [CategoryTheory.MonoidalClosed X.Modules],
+      [AlgebraicGeometry.IsLocallyNoetherian X],
       X.isNormal → ∀ (ℱ : X.Modules) [ℱ.IsCoherent]
         [AlgebraicGeometry.Scheme.Modules.IsRankOneReflexive X ℱ]
         (s : 𝟙_ X.Modules ⟶ ℱ),

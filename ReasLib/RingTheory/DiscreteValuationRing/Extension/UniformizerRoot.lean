@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
@@ -12,6 +6,7 @@ public import ReasLib.RingTheory.DiscreteValuationRing.Extension.FieldRamificati
 public import ReasLib.RingTheory.DiscreteValuationRing.Extension.Ramification
 public import ReasLib.RingTheory.DiscreteValuationRing.Extension.TotalRamification
 import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
+import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -79,7 +74,13 @@ instance baseAlgebra {π : A} {n : ℕ} : Algebra A (RootExtension π n) :=
 /-- The distinguished root satisfies its defining power equation. -/
 @[stacks 09EV "distinguished uniformizer-root equation"]
 theorem root_pow {π : A} {n : ℕ} :
-    root π n ^ n = algebraMap A (RootExtension π n) π := sorry
+    root π n ^ n = algebraMap A (RootExtension π n) π := by
+  have h := AdjoinRoot.isRoot_root (fractionPolynomial π n)
+  rw [IsRoot, Polynomial.eval_map] at h
+  have h' : root π n ^ n - algebraMap A (RootExtension π n) π = 0 := by
+    simpa [root, fractionPolynomial, polynomial, baseAlgebra,
+      AdjoinRoot.algebraMap_eq, Algebra.compHom_algebraMap_apply] using h
+  exact sub_eq_zero.mp h'
 -- Proof strategy: specialize `AdjoinRoot.isRoot_root` to `fractionPolynomial π n`, then unfold
 -- `root`, `fractionPolynomial`, and `polynomial`; evaluation of `X ^ n - C π` gives exactly the
 -- displayed power equation after simplifying the two algebra maps.
@@ -87,9 +88,9 @@ theorem root_pow {π : A} {n : ℕ} :
 /-- The canonical scalar tower through the fraction field. -/
 @[stacks 09EV "uniformizer-root scalar tower"]
 instance scalarTower {π : A} {n : ℕ} :
-    IsScalarTower A (FractionRing A) (RootExtension π n) := sorry
--- Proof strategy: use `IsScalarTower.of_algebraMap_eq'`; `baseAlgebra` was defined by
--- `Algebra.compHom`, so the required equality of algebra maps is definitional after extensionality.
+    IsScalarTower A (FractionRing A) (RootExtension π n) := by
+  infer_instance
+-- The quotient inherits the scalar tower from the fraction-field polynomial ring.
 
 /-- The explicit root ring acts on the fraction-field root extension. -/
 @[stacks 09EV "root-ring algebra on the root extension"]
@@ -101,7 +102,13 @@ instance rootRingAlgebra {π : A} {n : ℕ} :
 /-- The canonical scalar tower through the explicit root ring. -/
 @[stacks 09EV "root-ring scalar tower"]
 instance rootRingScalarTower {π : A} {n : ℕ} :
-    IsScalarTower A (RootRing π n) (RootExtension π n) := sorry
+    IsScalarTower A (RootRing π n) (RootExtension π n) := by
+  -- Match the quotient's inherited scalar action in the instance type.
+  letI : Algebra A (RootExtension π n) := AdjoinRoot.instAlgebra _
+  apply IsScalarTower.of_algebraMap_eq' (R := A) (S := RootRing π n)
+  ext a
+  exact (AdjoinRoot.map_of (algebraMap A (FractionRing A))
+    (polynomial π n) (fractionPolynomial π n) dvd_rfl a).symm
 -- Proof strategy: apply `IsScalarTower.of_algebraMap_eq'` and use the commutation formula for
 -- `AdjoinRoot.map`; on coefficients the composite is `algebraMap A (FractionRing A)` and on the
 -- distinguished root both sides are `AdjoinRoot.root (fractionPolynomial π n)`.
@@ -131,7 +138,26 @@ variable {A : Type u} [CommRing A]
 theorem fractionPolynomial_irreducible [IsDomain A] [IsDiscreteValuationRing A]
     {π : A} {n : ℕ}
     (hπ : Irreducible π) (hn : n ≠ 0) :
-    Irreducible (fractionPolynomial π n) := sorry
+    Irreducible (fractionPolynomial π n) := by
+  have hm : (polynomial π n).Monic := monic_X_pow_sub_C π hn
+  have hmax := (IsDiscreteValuationRing.irreducible_iff_uniformizer π).mp hπ
+  have hnot : ¬ π ^ 2 ∣ π := by
+    intro h
+    apply hπ.not_dvd_one
+    exact (mul_dvd_mul_iff_left hπ.ne_zero).mp (by simpa [pow_two] using h)
+  have he : (polynomial π n).IsEisensteinAt (maximalIdeal A) := by
+    apply hm.isEisensteinAt_of_mem_of_notMem (maximalIdeal.isMaximal A).ne_top
+    · intro i hi
+      have hin : i ≠ n := Nat.ne_of_lt (by simpa [polynomial] using hi)
+      rw [hmax]
+      by_cases hi0 : i = 0
+      · simp [polynomial, hi0, Ne.symm hn]
+      · simp [polynomial, coeff_X_pow, coeff_C, hin, hi0]
+    · simpa [polynomial, Ne.symm hn, hmax, Ideal.span_singleton_pow,
+        Ideal.mem_span_singleton] using hnot
+  exact hm.irreducible_iff_irreducible_map_fraction_map.mp
+    (he.irreducible (maximalIdeal.isMaximal A).isPrime hm.isPrimitive
+      (by simpa [polynomial] using Nat.pos_of_ne_zero hn))
 -- Proof strategy: show `polynomial π n = X ^ n - C π` is Eisenstein at `maximalIdeal A`.
 -- Irreducibility of `π` in a DVR identifies its principal ideal with the maximal ideal, so the
 -- constant coefficient lies in the maximal ideal but not its square; all other lower coefficients
@@ -143,7 +169,8 @@ theorem fractionPolynomial_irreducible [IsDomain A] [IsDiscreteValuationRing A]
 instance fractionPolynomialIrreducible [IsDomain A] [IsDiscreteValuationRing A]
     {π : A} {n : ℕ}
     [Fact (Irreducible π)] [NeZero n] :
-    Fact (Irreducible (fractionPolynomial π n)) := sorry
+    Fact (Irreducible (fractionPolynomial π n)) := by
+  exact ⟨fractionPolynomial_irreducible Fact.out (NeZero.ne n)⟩
 -- Proof strategy: construct the `Fact` with `fractionPolynomial_irreducible Fact.out
 -- (NeZero.ne n)`.
 
@@ -151,7 +178,11 @@ instance fractionPolynomialIrreducible [IsDomain A] [IsDiscreteValuationRing A]
 @[stacks 09EV "(1) degree of the uniformizer-root extension"]
 theorem finrank_eq [IsDomain A] [IsDiscreteValuationRing A] {π : A} {n : ℕ}
     (hπ : Irreducible π) (hn : 2 ≤ n) :
-    Module.finrank (FractionRing A) (RootExtension π n) = n := sorry
+    Module.finrank (FractionRing A) (RootExtension π n) = n := by
+  change Module.finrank (FractionRing A)
+      ((FractionRing A)[X] ⧸ Ideal.span {fractionPolynomial π n}) = n
+  rw [finrank_quotient_span_eq_natDegree]
+  simp [fractionPolynomial, polynomial]
 -- Proof strategy: install the irreducibility fact from `hπ` and `hn.ne'`, use the canonical
 -- `AdjoinRoot.powerBasis`, and rewrite its dimension as the natDegree of
 -- `fractionPolynomial π n`.  Monicity and `2 ≤ n` reduce that natDegree to `n`.
@@ -160,7 +191,12 @@ theorem finrank_eq [IsDomain A] [IsDiscreteValuationRing A] {π : A} {n : ℕ}
 @[stacks 09EV "uniformizer-root finite-dimensionality"]
 instance finiteDimensional [IsDomain A] [IsDiscreteValuationRing A]
     {π : A} {n : ℕ} [NeZero n] :
-    FiniteDimensional (FractionRing A) (RootExtension π n) := sorry
+    FiniteDimensional (FractionRing A) (RootExtension π n) := by
+  let hmonic : (fractionPolynomial π n).Monic := by
+    simpa [fractionPolynomial, polynomial] using
+      (monic_X_pow_sub_C (algebraMap A (FractionRing A) π) (NeZero.ne n))
+  letI : Module.Finite (FractionRing A) (RootExtension π n) := hmonic.finite_adjoinRoot
+  infer_instance
 -- Proof strategy: use the finite spanning family `1, root, ..., root^(n-1)` supplied by the monic
 -- `AdjoinRoot` power basis; `NeZero n` guarantees the defining polynomial has positive degree.
 
@@ -168,11 +204,14 @@ instance finiteDimensional [IsDomain A] [IsDiscreteValuationRing A]
 @[stacks 09EV "uniformizer-root ring domain"]
 instance rootRingIsDomain [IsDomain A] [IsDiscreteValuationRing A]
     {π : A} {n : ℕ}
-    [Fact (Irreducible π)] [NeZero n] : IsDomain (RootRing π n) := sorry
--- Proof strategy: map `RootRing π n` to `RootExtension π n` with `AdjoinRoot.map`.  The mapped
--- defining polynomial is irreducible, hence its quotient is a field; injectivity of the coefficient
--- map and the quotient normal forms make the induced map injective.  Pull the no-zero-divisors and
--- nontrivial structures back along this embedding.
+    [Fact (Irreducible π)] [NeZero n] : IsDomain (RootRing π n) := by
+  have hm : (polynomial π n).Monic := monic_X_pow_sub_C π (NeZero.ne n)
+  have hi : Irreducible (polynomial π n) :=
+    hm.irreducible_iff_irreducible_map_fraction_map.mpr
+      (fractionPolynomial_irreducible Fact.out (NeZero.ne n))
+  exact AdjoinRoot.isDomain_of_prime (irreducible_iff_prime.mp hi)
+-- Gauss's lemma descends irreducibility to the DVR polynomial ring, a UFD, where it implies
+-- primality of the defining polynomial and hence that the quotient is a domain.
 
 /-- The explicit root ring is the integral closure in the root extension. -/
 @[stacks 09EV "(2) uniformizer-root integral closure"]
@@ -191,19 +230,60 @@ theorem rootRing_isFractionRing [IsDomain A] [IsDiscreteValuationRing A]
     {π : A} {n : ℕ}
     [Fact (Irreducible π)] [NeZero n]
     (hπ : Irreducible π) (hn : 0 < n) :
-    IsFractionRing (RootRing π n) (RootExtension π n) := sorry
--- Proof strategy: use the explicit `AdjoinRoot.map` as the algebra map.  Its injectivity follows
--- from the two irreducibility facts.  Write an element of the fraction-field AdjoinRoot in its
--- power-basis normal form and clear the finitely many denominators of its `FractionRing A`
--- coefficients; the common denominator comes from a non-zero-divisor of `RootRing`, proving the
--- localization surjectivity condition.
+    IsFractionRing (RootRing π n) (RootExtension π n) := by
+  -- Use the inherited action so that the quotient scalar towers apply.
+  letI : Algebra A (RootExtension π n) := AdjoinRoot.instAlgebra _
+  have hm : (polynomial π n).Monic := monic_X_pow_sub_C π (NeZero.ne n)
+  have hmap (p : A[X]) :
+      algebraMap (RootRing π n) (RootExtension π n) (AdjoinRoot.mk (polynomial π n) p) =
+        AdjoinRoot.mk (fractionPolynomial π n) (p.map (algebraMap A (FractionRing A))) := by
+    have h : (AdjoinRoot.map (algebraMap A (FractionRing A))
+          (polynomial π n) (fractionPolynomial π n) dvd_rfl).comp
+          (AdjoinRoot.mk (polynomial π n)) =
+        (AdjoinRoot.mk (fractionPolynomial π n)).comp
+          (Polynomial.mapRingHom (algebraMap A (FractionRing A))) := by
+      ext <;> simp
+    exact congrArg (fun f : A[X] →+* RootExtension π n => f p) h
+  have hinj : Function.Injective (algebraMap (RootRing π n) (RootExtension π n)) := by
+    apply (injective_iff_map_eq_zero _).mpr
+    intro x hx
+    induction x using AdjoinRoot.induction_on with
+    | ih p =>
+      apply AdjoinRoot.mk_eq_zero.mpr
+      apply hm.isPrimitive.dvd_of_fraction_map_dvd_fraction_map (K := FractionRing A)
+      exact AdjoinRoot.mk_eq_zero.mp ((hmap p).symm.trans hx)
+  letI : FaithfulSMul (RootRing π n) (RootExtension π n) :=
+    (faithfulSMul_iff_algebraMap_injective _ _).mpr hinj
+  apply IsFractionRing.of_field
+  intro z
+  induction z using AdjoinRoot.induction_on with
+  | ih p =>
+    obtain ⟨b, hb, heq⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors A) p
+    refine ⟨AdjoinRoot.mk (polynomial π n)
+      (IsLocalization.integerNormalization (nonZeroDivisors A) p),
+      algebraMap A (RootRing π n) b, ?_⟩
+    have hb' : algebraMap A (RootExtension π n) b ≠ 0 := by
+      simpa only [map_zero, ← IsScalarTower.algebraMap_apply A (FractionRing A)
+        (RootExtension π n)] using
+        (algebraMap (FractionRing A) (RootExtension π n)).injective.ne
+        ((IsFractionRing.injective A (FractionRing A)).ne
+          (mem_nonZeroDivisors_iff_ne_zero.mp hb))
+    rw [← IsScalarTower.algebraMap_apply A (RootRing π n) (RootExtension π n)]
+    apply (eq_div_iff hb').mpr
+    rw [hmap, heq, ← AdjoinRoot.smul_mk]
+    simpa only [Algebra.smul_def] using
+      (mul_comm (AdjoinRoot.mk (fractionPolynomial π n) p)
+        (algebraMap A (RootExtension π n) b))
+-- Gauss's divisibility lemma proves injectivity of the explicit quotient map.  Clearing the
+-- denominators of a polynomial representative supplies the localization surjectivity condition.
 
 /-- The canonical fraction-field instance for the explicit root ring. -/
 @[stacks 09EV "uniformizer-root fraction-field instance"]
 instance rootRingIsFractionRing [IsDomain A] [IsDiscreteValuationRing A]
     {π : A} {n : ℕ}
     [Fact (Irreducible π)] [NeZero n] :
-    IsFractionRing (RootRing π n) (RootExtension π n) := sorry
+    IsFractionRing (RootRing π n) (RootExtension π n) := by
+  exact rootRing_isFractionRing (π := π) (n := n) Fact.out (NeZero.pos n)
 -- Proof strategy: apply `rootRing_isFractionRing` with `Fact.out` and `NeZero.pos n`.
 
 /-- The canonical DVR instance on the explicit root ring. -/
@@ -222,7 +302,8 @@ instance rootRingIsDVR [IsDomain A] [IsDiscreteValuationRing A]
 theorem rootRing_isDVR [IsDomain A] [IsDiscreteValuationRing A]
     {π : A} {n : ℕ} [Fact (Irreducible π)] [NeZero n]
     (hπ : Irreducible π) (hn : 2 ≤ n) :
-    IsDiscreteValuationRing (RootRing π n) := sorry
+    IsDiscreteValuationRing (RootRing π n) := by
+  infer_instance
 -- Proof strategy: invoke the canonical `rootRingIsDVR` instance; `hπ` and `hn` provide the same
 -- irreducibility and nonzero-exponent facts explicitly for the source-facing theorem.
 
@@ -231,11 +312,19 @@ theorem rootRing_isDVR [IsDomain A] [IsDiscreteValuationRing A]
 instance rootRingIsExtension [IsDomain A] [IsDiscreteValuationRing A]
     {π : A} {n : ℕ}
     [Fact (Irreducible π)] [NeZero n] :
-    IsExtensionOfDiscreteValuationRings A (RootRing π n) := sorry
--- Proof strategy: injectivity is the coefficient-map part of `rootRingIsDomain`.  Identify the
--- target maximal ideal with the span of the distinguished root and use `root_pow` plus the source
--- maximal ideal generated by `π` to show that the algebra map is local.  Package these as the two
--- fields of `IsExtensionOfDiscreteValuationRings`.
+    IsExtensionOfDiscreteValuationRings A (RootRing π n) := by
+  have hm : (polynomial π n).Monic := monic_X_pow_sub_C π (NeZero.ne n)
+  letI : Module.Finite A (RootRing π n) := hm.finite_adjoinRoot
+  have hinj : Function.Injective (algebraMap A (RootRing π n)) := by
+    apply AdjoinRoot.of.injective_of_degree_ne_zero
+    exact ne_of_gt (natDegree_pos_iff_degree_pos.mp
+      (by simpa [polynomial] using NeZero.pos n))
+  exact
+    { toIsLocalHom := (algebraMap_isIntegral_iff.mpr
+        (inferInstance : Algebra.IsIntegral A (RootRing π n))).isLocalHom hinj
+      algebraMap_injective := hinj }
+-- The positive-degree monic quotient has an injective coefficient map and is finite over `A`.
+-- The resulting integral embedding reflects units, hence is a local homomorphism.
 
 /-- The root-ring extension has ramification index `n`. -/
 @[stacks 09EV "(4) uniformizer-root ramification index"]

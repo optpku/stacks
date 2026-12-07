@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Pushforward.Pseudofunctor.Construction
@@ -104,6 +98,31 @@ theorem pseudofunctor.mapFunctor.map
     ((pseudofunctor u h).mapFunctor X Y).map eta =
       _root_.CategoryTheory.FiberedCategoryOver.Pushforward.map₂ u
         (h.obj X) (h.obj Y) (h.inverts F) (h.inverts G) eta := sorry
+
+/-- The canonical pseudofunctor uses the canonical bundled projection. -/
+@[simp]
+theorem canonicalPseudofunctor.obj (X : FiberedCategoryOver.{uC, vC, w₀, w₁} C) :
+    (canonicalPseudofunctor u).obj X =
+      FiberedCategoryOver.pushforward u X (ProjectionChoice.canonical u X) := rfl
+
+/-- The canonical pseudofunctor uses the proved source-map inversion certificate. -/
+@[simp]
+theorem canonicalPseudofunctor.map {X Y : FiberedCategoryOver.{uC, vC, w₀, w₁} C}
+    (F : X ⟶ Y) :
+    (canonicalPseudofunctor u).map F =
+      map u F (ProjectionChoice.canonical u X) (ProjectionChoice.canonical u Y)
+        (canonicalInverts u F) := rfl
+
+/-- The canonical identity comparison is the explicit localization comparison. -/
+@[simp]
+theorem canonicalPseudofunctor.mapId (X : FiberedCategoryOver.{uC, vC, w₀, w₁} C) :
+    (canonicalPseudofunctor u).mapId X = canonicalMapId u X := rfl
+
+/-- The canonical composition comparison is the explicit localization comparison. -/
+@[simp]
+theorem canonicalPseudofunctor.mapComp {X Y Z : FiberedCategoryOver.{uC, vC, w₀, w₁} C}
+    (F : X ⟶ Y) (G : Y ⟶ Z) :
+    (canonicalPseudofunctor u).mapComp F G = canonicalMapComp u F G := rfl
 
 end FiberedCategoryOver.Pushforward
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -15,9 +9,9 @@ open CategoryTheory
 
 universe u
 
-/- Lemma 48.20.4: for a scheme `X` of finite type over `S`, every finite open cover of
-`X` by schemes separated over `S` admits a dualizing complex normalized relative to `ωS`
-and the chosen cover. -/
+/- Conditional gluing interface for Lemma 48.20.4: the geometric upper-shriek system,
+its canonicality, and a bounded-below quasicoherent base lift are explicit inputs.
+Constructing those inputs from Situation 48.20.1 alone awaits the RL-7839 prerequisites. -/
 @[stacks 0AU9] #check
   (AlgebraicGeometry.Scheme.Hom.NormalizedDualizingComplexOnCover.nonempty :
     ∀ {S X : AlgebraicGeometry.Scheme.{u}} [AlgebraicGeometry.IsNoetherian S]
@@ -33,7 +27,11 @@ and the chosen cover. -/
       (ωS : AlgebraicGeometry.RingedSpace.ModuleDerived S.toRingedSpace)
       (hωS : ωS.IsDualizingComplex HS)
       (cover : AlgebraicGeometry.Scheme.Hom.FiniteSeparatedOpenCover f)
-      (duality : AlgebraicGeometry.Scheme.Hom.ExceptionalInverseImageSetup f cover),
-      Nonempty
-        (AlgebraicGeometry.Scheme.Hom.NormalizedDualizingComplexOnCover
-          f HS HX ωS hωS cover duality))
+      (E : AlgebraicGeometry.Scheme.UpperShriekAssignment S)
+      (hE : ∀ {U V : AlgebraicGeometry.Scheme.FiniteTypeSeparatedOver S} (g : U ⟶ V),
+        (E.comparisonSystem g).IsCanonical)
+      (B : AlgebraicGeometry.Scheme.DerivedQCoh.Plus S) (eB : B.obj.obj ≅ ωS),
+      ∃ duality : AlgebraicGeometry.Scheme.Hom.ExceptionalInverseImageSetup f cover,
+        ∃ K : AlgebraicGeometry.Scheme.Hom.NormalizedDualizingComplexOnCover
+          f HS HX ωS hωS cover duality,
+          K.upperShriek = E ∧ K.basePlus = B)

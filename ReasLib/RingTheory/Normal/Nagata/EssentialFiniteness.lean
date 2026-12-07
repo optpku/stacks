@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.EssentialFiniteness
@@ -28,8 +22,8 @@ universally Japanese. -/
 @[stacks 032S]
 theorem of_essFiniteType {R : Type u} {S : Type v}
     [CommRing R] [CommRing S] [Algebra R S]
-    [UniversallyJapaneseRing.{u, v} R] [Algebra.EssFiniteType R S] :
-    UniversallyJapaneseRing.{v, v} S := sorry
+    [UniversallyJapaneseRing R] [Algebra.EssFiniteType R S] :
+    UniversallyJapaneseRing S := sorry
 
 end UniversallyJapaneseRing
 

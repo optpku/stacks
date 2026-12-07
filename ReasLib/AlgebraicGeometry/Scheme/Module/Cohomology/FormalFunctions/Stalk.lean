@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -86,14 +80,22 @@ restricted along its quotient-spectrum structure morphism. -/
 abbrev homCohomology (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
     ModuleCat (quotientRing y n) :=
   (ModuleCat.restrictScalars (globalSectionsMap (toSpec f y n))).obj
-    (RingedSpace.moduleCohomologyWithScalars (sheaf f F y n) p)
+    (RingedSpace.moduleCohomologyWithScalars
+      (X := (scheme f y n).toRingedSpace) (sheaf f F y n) p)
 
 /-- Evaluation at exponent `n+1` factors as evaluation at `n+2` followed by `quotientStep`. -/
 theorem evalₐ_comp_quotientStep (y : Y) (n : ℕ) :
     (AdicCompletion.evalₐ (maximalIdeal (Y.presheaf.stalk y)) (n + 1)).toRingHom =
       (quotientStep y n).comp
-        (AdicCompletion.evalₐ (maximalIdeal (Y.presheaf.stalk y)) (n + 2)).toRingHom :=
-  sorry
+        (AdicCompletion.evalₐ (maximalIdeal (Y.presheaf.stalk y)) (n + 2)).toRingHom := by
+  ext x
+  induction x using AdicCompletion.induction_on with
+  | _ x =>
+    change AdicCompletion.evalₐ _ (n + 1) (AdicCompletion.mk _ _ x) =
+      quotientStep y n (AdicCompletion.evalₐ _ (n + 2) (AdicCompletion.mk _ _ x))
+    simpa [AdicCompletion.evalₐ_mk, quotientStep] using
+      (AdicCompletion.Ideal.mk_eq_mk
+        (maximalIdeal (Y.presheaf.stalk y)) (Nat.le_succ (n + 1)) x).symm
 
 /-- Degree-`p` cohomology of an infinitesimal neighbourhood, as an `𝒪_{Y,y}^∧`-module. -/
 abbrev cohomology (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
@@ -109,14 +111,24 @@ theorem cohomology_eq (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
       (ModuleCat.restrictScalars
           (AdicCompletion.evalₐ (maximalIdeal (Y.presheaf.stalk y)) (n + 1)).toRingHom).obj
         (homCohomology f F y p n) :=
-  sorry
+  rfl
 
 /-- Global-sections maps of successive structure morphisms commute with `quotientStep`. -/
 theorem globalSectionsMap_comp_quotientStep (f : X ⟶ Y) (y : Y) (n : ℕ) :
     (globalSectionsMap (toSpec f y n)).comp (quotientStep y n) =
       (sectionsMapAlong (schemeTransition f y n) ⊤ ⊤ le_top).comp
-        (globalSectionsMap (toSpec f y (n + 1))) :=
-  sorry
+        (globalSectionsMap (toSpec f y (n + 1))) := by
+  have htop : sectionsMapAlong (schemeTransition f y n) ⊤ ⊤ le_top =
+      (schemeTransition f y n).appTop.hom := by
+    simp [sectionsMapAlong, Scheme.Hom.appLE]
+  rw [htop]
+  simp only [globalSectionsMap_eq_appTop]
+  change (CommRingCat.ofHom (quotientStep y n) ≫
+      (Scheme.ΓSpecIso _).inv ≫ (toSpec f y n).appTop).hom =
+    ((Scheme.ΓSpecIso _).inv ≫ (toSpec f y (n + 1)).appTop ≫
+      (schemeTransition f y n).appTop).hom
+  rw [← Category.assoc, Scheme.ΓSpecIso_inv_naturality, Category.assoc,
+    ← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, ← schemeTransition_toSpec]
 
 /-- The underlying additive sheaf of a module pushforward is the topological
 pushforward of the underlying additive sheaf. -/
@@ -128,35 +140,40 @@ private def modulePushforwardToSheafIso {X Y : Scheme.{u}} (g : X ⟶ Y) (F : X.
   hom :=
     InducedCategory.homMk
       { app := fun U ↦ 𝟙 _
-        naturality := fun _ _ _ ↦ sorry }
+        naturality := by intros; rfl }
   inv :=
     InducedCategory.homMk
       { app := fun U ↦ 𝟙 _
-        naturality := fun _ _ _ ↦ sorry }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+        naturality := by intros; rfl }
+  hom_inv_id := by ext U; rfl
+  inv_hom_id := by ext U; rfl
 
 /-- Forgetting module pushforward to additive sheaves commutes naturally with pushforward. -/
 private def modulePushforwardToSheafNatIso {X Y : Scheme.{u}} (g : X ⟶ Y) :
     Scheme.Modules.pushforward g ⋙ SheafOfModules.toSheaf Y.ringCatSheaf ≅
       SheafOfModules.toSheaf X.ringCatSheaf ⋙
         TopCat.Sheaf.pushforward AddCommGrpCat.{u} g.base :=
-  NatIso.ofComponents (fun F ↦ modulePushforwardToSheafIso g F) fun _ ↦ sorry
+  NatIso.ofComponents (fun F ↦ modulePushforwardToSheafIso g F) (by intros; rfl)
 
 /-- Direct-image cohomology over `⊤` recovers neighbourhood cohomology after
 `Opens.map_top`. -/
 theorem pushforwardCohomologyMap_top_eq (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
     ((SheafOfModules.toSheaf (scheme f y n).ringCatSheaf).obj (sheaf f F y n)).H' p
         ((Opens.map (schemeTransition f y n).base).obj ⊤) =
-      RingedSpace.moduleCohomology (sheaf f F y n) p :=
-  sorry
+      RingedSpace.moduleCohomology
+        (X := (scheme f y n).toRingedSpace) (sheaf f F y n) p :=
+  rfl
 
 /-- Additive successor restriction `H^p(X_{n+2}, ℱ_{n+2}) ⟶ H^p(X_{n+1}, ℱ_{n+1})`. -/
 def sheafCohomologyStep (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
-    RingedSpace.moduleCohomology (sheaf f F y (n + 1)) p ⟶
-      RingedSpace.moduleCohomology (sheaf f F y n) p := by
+    RingedSpace.moduleCohomology
+      (X := (scheme f y (n + 1)).toRingedSpace) (sheaf f F y (n + 1)) p ⟶
+      RingedSpace.moduleCohomology
+        (X := (scheme f y n).toRingedSpace) (sheaf f F y n) p := by
   exact
-    RingedSpace.moduleCohomologyMap (sheafTransitionUnit f F y n) p ≫
+    RingedSpace.moduleCohomologyMap
+      (X := (scheme f y (n + 1)).toRingedSpace)
+      (sheafTransitionUnit f F y n) p ≫
       CategoryTheory.Sheaf.cohomologyMap
         (modulePushforwardToSheafIso (schemeTransition f y n) (sheaf f F y n)).hom p ⊤ ≫
       CategoryTheory.Sheaf.pushforwardCohomologyMap
@@ -175,7 +192,9 @@ def homCohomologyStepSemilinear (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ
     homCohomology f F y p (n + 1) →ₛₗ[quotientStep y n]
       (homCohomology f F y p n) where
   toFun := homCohomologyStepFun f F y p n
-  map_add' := sorry
+  map_add' := by
+    intro x z
+    exact map_add (sheafCohomologyStep f F y p n).hom x z
   map_smul' := sorry
 
 /-- Successor restriction of neighbourhood cohomology as modules over
@@ -207,12 +226,13 @@ def tower (f : X ⟶ Y) (F : X.Modules) (y : Y) (p : ℕ) :
 /-- The cohomology tower evaluates to the named neighbourhood cohomology stage. -/
 theorem tower_obj (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
     (tower f F y p).obj (op n) = cohomology f F y p n :=
-  sorry
+  rfl
 
 /-- Successor transitions of the cohomology tower are `cohomologyStep`. -/
 theorem tower_stepMap (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
     (tower f F y p).stepMap n = cohomologyStep f F y p n :=
-  sorry
+  by
+    exact Functor.ofOpSequence_map_homOfLE_succ (cohomologyStep f F y p) n
 
 end
 
@@ -234,7 +254,7 @@ theorem completedStalk_eq (f : X ⟶ Y) (F : X.Modules) (y : Y) (p : ℕ) :
       AdicCompletion (maximalIdeal (Y.presheaf.stalk y))
         (RingedSpace.stalkModuleCat
           (RingedSpace.Hom.higherDirectImageModule f.toShHom F p) y) :=
-  sorry
+  rfl
 
 /-- The adjunction unit `ℱ ⟶ i_{n+1,*} i_{n+1}^* ℱ`. -/
 private def unitToPushed (f : X ⟶ Y) (F : X.Modules) (y : Y) (n : ℕ) :
@@ -255,7 +275,7 @@ private theorem higherDirectImageStalk_eq (f : X ⟶ Y) (F : X.Modules) (y : Y) 
           (RingedSpace.Hom.higherDirectImageModule f.toShHom F p) y) =
       TopCat.Presheaf.stalk
         (RingedSpace.Hom.higherDirectImageModule f.toShHom F p).val.presheaf y :=
-  sorry
+  rfl
 
 -- Unfold the scheme module-category aliases to reuse the canonical sheaf-functor instances.
 set_option backward.isDefEq.respectTransparency false in
@@ -296,13 +316,15 @@ private def neighbourhoodCoefficientMap (f : X ⟶ Y) (F : X.Modules) (y : Y) (n
     ((SheafOfModules.toSheaf X.ringCatSheaf).map (unitToPushed f F y n) ≫
       (modulePushforwardToSheafIso (ι f y n) (sheaf f F y n)).hom)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Pullback of cohomology from open neighbourhoods of the base point forms a cocone
 with vertex the additive cohomology of an infinitesimal fibre neighbourhood. -/
 private def neighbourhoodCohomologyCocone
     (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
     Cocone (TopCat.Sheaf.Cohomology.SpecializingPreimage.diagram f.base y
       ((SheafOfModules.toSheaf X.ringCatSheaf).obj F) p) where
-  pt := RingedSpace.moduleCohomology (sheaf f F y n) p
+  pt := RingedSpace.moduleCohomology
+    (X := (scheme f y n).toRingedSpace) (sheaf f F y n) p
   ι :=
     { app := fun U ↦
         CategoryTheory.Sheaf.pullbackCohomologyMap (ι f y n).base
@@ -314,7 +336,48 @@ private def neighbourhoodCohomologyCocone
             (fun V ↦ ((SheafOfModules.toSheaf (scheme f y n).ringCatSheaf).obj
               (sheaf f F y n)).H' p V)
             (preimage_neighbourhood_eq_top f y n U.unop))
-      naturality := fun _ _ _ ↦ sorry }
+      naturality := by
+        intro U V i
+        let G := (SheafOfModules.toSheaf (scheme f y n).ringCatSheaf).obj
+          (sheaf f F y n)
+        let α := CategoryTheory.Sheaf.pullbackCohomology (ι f y n).base
+            ((SheafOfModules.toSheaf X.ringCatSheaf).obj F) p ≫
+          Functor.whiskerLeft (Opens.map (ι f y n).base).op
+            ((CategoryTheory.Sheaf.cohomologyPresheafFunctor
+              (Opens.grothendieckTopology (scheme f y n).carrier) p).map
+                (neighbourhoodCoefficientMap f F y n))
+        let j := ((Opens.map f.base).map ((OpenNhds.inclusion y).map i.unop)).op
+        have h := α.naturality j
+        have hj : ((Opens.map (ι f y n).base).op).map j =
+            eqToHom (congrArg op
+              ((preimage_neighbourhood_eq_top f y n U.unop).trans
+                (preimage_neighbourhood_eq_top f y n V.unop).symm)) :=
+          Subsingleton.elim _ _
+        have ht : (G.cohomologyPresheaf p).map
+              (((Opens.map (ι f y n).base).op).map j) ≫
+            eqToHom (congrArg (fun W ↦ G.H' p W)
+              (preimage_neighbourhood_eq_top f y n V.unop)) =
+            eqToHom (congrArg (fun W ↦ G.H' p W)
+              (preimage_neighbourhood_eq_top f y n U.unop)) := by
+          rw [hj, eqToHom_map, eqToHom_trans]
+        have hh := congrArg (fun k ↦ k ≫ eqToHom (congrArg (fun W ↦ G.H' p W)
+          (preimage_neighbourhood_eq_top f y n V.unop))) h
+        simp only [Category.assoc] at hh
+        change _ = (α.app _) ≫ (G.cohomologyPresheaf p).map
+          (((Opens.map (ι f y n).base).op).map j) ≫ _ at hh
+        rw [ht] at hh
+        change _ = (_ ≫ _ ≫ _) ≫ 𝟙 _
+        rw [Category.comp_id]
+        dsimp only [α, j, G, NatTrans.comp_app, Functor.whiskerLeft_app,
+          Functor.op_obj] at hh
+        simp [α, j, G, NatTrans.comp_app, Functor.whiskerLeft_app,
+          CategoryTheory.Sheaf.pullbackCohomology_app, Category.assoc,
+          TopCat.Sheaf.Cohomology.SpecializingPreimage.diagram,
+          TopCat.Presheaf.pushforward, Functor.whiskeringLeft,
+          Functor.comp_map, Functor.comp_obj,
+          Functor.op_map, Functor.op_obj, CategoryTheory.Sheaf.cohomologyMap,
+          OpenNhds.inclusion] at hh ⊢
+        convert hh using 1 <;> with_unfolding_all rfl }
 
 /-- The stalk comparison obtained from the additive higher-direct-image comparison
 and pullback from each open neighbourhood to the infinitesimal fibre neighbourhood. -/
@@ -339,7 +402,18 @@ def toHomCohomologySemilinear (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) 
           Ideal.Quotient.mk (maximalIdeal (Y.presheaf.stalk y) ^ (n + 1))]
       (homCohomology f F y p n) where
   toFun := toHomCohomologyFun f F y p n
-  map_add' := sorry
+  map_add' := by
+    intro x z
+    change
+      ((eqToHom (higherDirectImageStalk_eq f F y p) ≫
+          (TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} y).map
+            ((TopCat.Sheaf.forget AddCommGrpCat.{u} Y.carrier).map
+              (higherDirectImageUnderlyingMap f F p)) ≫
+          (TopCat.Sheaf.HigherDirectImage.Stalk.cohomologyIso f.base y
+            ((SheafOfModules.toSheaf X.ringCatSheaf).obj F) p).inv ≫
+          colimit.desc _ (neighbourhoodCohomologyCocone f F y p n)).hom) (x + z) =
+        _
+    exact map_add _ x z
   map_smul' := sorry
 
 /-- The canonical map from the higher-direct-image stalk to neighbourhood cohomology as an
@@ -363,8 +437,14 @@ theorem pow_smul_le_ker_toHomCohomology (f : X ⟶ Y) (F : X.Modules) (y : Y) (p
         (⊤ : Submodule (Y.presheaf.stalk y)
           (RingedSpace.stalkModuleCat
             (RingedSpace.Hom.higherDirectImageModule f.toShHom F p) y)) ≤
-      LinearMap.ker (toHomCohomology f F y p n).hom :=
-  sorry
+      LinearMap.ker (toHomCohomology f F y p n).hom := by
+  refine Submodule.smul_le.mpr ?_
+  intro r hr x _
+  change (toHomCohomology f F y p n).hom (r • x) = 0
+  rw [map_smul]
+  change Ideal.Quotient.mk (maximalIdeal (Y.presheaf.stalk y) ^ (n + 1)) r •
+    (toHomCohomology f F y p n).hom x = 0
+  rw [Ideal.Quotient.eq_zero_iff_mem.mpr hr, zero_smul]
 
 /-- The descended comparison
 `(R^p f_* ℱ)_y ⧸ m_y^{n+1} • ⊤ ⟶ H^p(X_{n+1}, ℱ_{n+1})`. -/
@@ -399,7 +479,25 @@ def toStageFun (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
 /-- The underlying function of `toStage` is linear over `𝒪_{Y,y}^∧`. -/
 theorem isLinearMap_toStageFun (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
     IsLinearMap (completedRing y) (toStageFun f F y p n) :=
-  sorry
+  by
+    constructor
+    · intro x z
+      exact map_add (toHomCohomologyModPow f F y p n).hom
+        (x.val (n + 1)) (z.val (n + 1))
+    · intro r x
+      let I := maximalIdeal (Y.presheaf.stalk y)
+      obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ I (n + 1) r)
+      have hr : r.val (n + 1) = Ideal.Quotient.mk (I ^ (n + 1) • ⊤ : Ideal _) a := by
+        rw [← AdicCompletion.eval_apply,
+          ← AdicCompletion.factor_evalₐ_eq_eval I r (by simp), ← ha]
+        rfl
+      change (toHomCohomologyModPow f F y p n).hom ((r • x).val (n + 1)) =
+        AdicCompletion.evalₐ I (n + 1) r •
+          (toHomCohomologyModPow f F y p n).hom (x.val (n + 1))
+      rw [AdicCompletion.smul_eval, hr, ← ha]
+      change (toHomCohomologyModPow f F y p n).hom (a • x.val (n + 1)) =
+        a • (toHomCohomologyModPow f F y p n).hom (x.val (n + 1))
+      exact map_smul _ a _
 
 /-- The stage map from the completed stalk to neighbourhood cohomology, as
 `𝒪_{Y,y}^∧`-modules. -/
@@ -413,6 +511,7 @@ theorem toStage_natural (f : X ⟶ Y) (F : X.Modules) (y : Y) (p : ℕ) (n : ℕ
     toStage f F y p (n + 1) ≫ cohomologyStep f F y p n = toStage f F y p n :=
   sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The induced map from the completed higher-direct-image stalk to the inverse
 limit of neighbourhood cohomology. -/
 def limitComparison (f : X ⟶ Y) (F : X.Modules) (y : Y) (p : ℕ) :
@@ -421,12 +520,23 @@ def limitComparison (f : X ⟶ Y) (F : X.Modules) (y : Y) (p : ℕ) :
     { pt := ModuleCat.of (completedRing y) (completedStalk f F y p)
       π :=
         { app := fun n ↦ toStage f F y p n.unop
-          naturality := fun _ _ _ ↦ sorry } }
+          naturality := fun _ _ i ↦
+            (NatTrans.ofOpSequence
+              (F := (Functor.const ℕᵒᵖ).obj
+                (ModuleCat.of (completedRing y) (completedStalk f F y p)))
+              (G := tower f F y p) (fun n ↦ toStage f F y p n)
+              (fun n ↦ by
+                change 𝟙 (ModuleCat.of (completedRing y) (completedStalk f F y p)) ≫
+                    toStage f F y p n =
+                  toStage f F y p (n + 1) ≫ (tower f F y p).stepMap n
+                rw [Category.id_comp, tower_stepMap]
+                exact (toStage_natural f F y p n).symm)).naturality i } }
 
 /-- Projecting `limitComparison` to stage `n` recovers `toStage`. -/
 theorem limitComparison_comp_π (f : X ⟶ Y) (F : X.Modules) (y : Y) (p n : ℕ) :
     limitComparison f F y p ≫ limit.π (tower f F y p) (op n) = toStage f F y p n :=
-  sorry
+  by
+    apply limit.lift_π
 
 end ComparisonData
 

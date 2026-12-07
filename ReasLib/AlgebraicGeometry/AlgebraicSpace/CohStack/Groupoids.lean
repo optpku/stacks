@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Category
@@ -43,12 +37,12 @@ def toGroupoids (f : X ⟶ B) [FinitePresentation f] :
 
 /-- The projection of `toGroupoids f` is `p f`, sending `(T, g, F)` to `T`. -/
 theorem toGroupoids_p (f : X ⟶ B) [FinitePresentation f] :
-    (toGroupoids f).p = p f := sorry
+    (toGroupoids f).p = p f := rfl
 
 /-- The total category of `toGroupoids f` is the category `Obj f` of finitely
 presented modules on scheme-valued fibers, flat over the test scheme with proper
 support. -/
 theorem toGroupoids_total (f : X ⟶ B) [FinitePresentation f] :
-    (toGroupoids f).total = Obj f := sorry
+    (toGroupoids f).total = Obj f := rfl
 
 end AlgebraicGeometry.AlgebraicSpace.CohStack

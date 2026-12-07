@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -77,6 +71,7 @@ variable [(SheafOfModules.restrictScalars.{w}
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     ((stageMorphism C J O n).comp
       (IsAugmentation.ringedHom C J K u0 O O_D aSharp)).structureMap).IsRightAdjoint]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 include h_morphism
 include h_aug
@@ -172,6 +167,7 @@ variable [(SheafOfModules.restrictScalars.{w}
 variable [∀ n, (SheafOfModules.restrictScalars.{w}
     ((fiberStageMorphism F J O n).comp
       (IsAugmentation.ringedHom F J K u0 O O_D aSharp)).structureMap).IsRightAdjoint]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 
 #check (CategoryTheory.Grothendieck.exists_fiberModuleAugmentationSpectralSequence F J K u0 O O_D aSharp :

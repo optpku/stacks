@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.CoefficientLift
@@ -13,6 +7,9 @@ public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Adjunction
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pullback.KFlat
 public import Mathlib.CategoryTheory.Localization.Opposite
 public import ReasLib.CategoryTheory.Functor.Derived.Deformation
+public import ReasLib.CategoryTheory.Functor.Derived.ComputesAt.Subset.Left
+public import ReasLib.CategoryTheory.Functor.Derived.ComputesAt.Subset.Right
+public import ReasLib.Algebra.Homology.HomotopyCategory.QuasiIso
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.KInjectiveModel.Homotopy
 
 /-! # Derived module functors with lifted coefficients -/
@@ -30,21 +27,34 @@ universe u
 
 namespace RingedSite.Hom.DerivedExistence
 
+/-- Pin the actual coefficient lift to `ULift.{u + 1}`, including its section maps.
+The displayed presheaf fixes the lift universe before the sheaf law is elaborated. -/
+private def coefficientSheaf (X : RingedSite.{u + 1, u + 1, u}) :
+    Sheaf X.siteTopology RingCat.{u + 1} :=
+  ⟨X.structureSheaf.obj ⋙ SheafOfModules.UniverseLift.ringFunctor.{u},
+    (SheafOfModules.CoefficientLift.ring X.structureSheaf).property⟩
+
+/-- The coefficient equivalence at the specified successor universe.  Its target pins the
+actual lifted rings, rather than asking universe inference to solve only a `max` constraint. -/
+private def coefficientEquivalence (X : RingedSite.{u + 1, u + 1, u}) :
+    ModuleCat.{u + 1} X ≌ SheafOfModules.{u + 1} (coefficientSheaf X) :=
+  SheafOfModules.CoefficientLift.equivalence X.structureSheaf
+
 /-- Lifting coefficients without changing module sections is additive. -/
 private instance coefficientForwardAdditive (X : RingedSite.{u + 1, u + 1, u}) :
-    (SheafOfModules.CoefficientLift.equivalence X.structureSheaf).functor.Additive where
+    (coefficientEquivalence X).functor.Additive where
   map_add := by intros; ext V m; rfl
 
 /-- Lowering coefficients without changing module sections is additive. -/
 private instance coefficientInverseAdditive (X : RingedSite.{u + 1, u + 1, u}) :
-    (SheafOfModules.CoefficientLift.equivalence X.structureSheaf).inverse.Additive where
+    (coefficientEquivalence X).inverse.Additive where
   map_add := by intros; ext V m; rfl
 
 /-- The original site equipped with its lifted coefficient rings. -/
 private def liftedSite (X : RingedSite.{u + 1, u + 1, u}) :
     RingedSite.{u + 1, u + 1, u + 1} :=
   RingedSite.ofRingSheaf X.siteTopology
-    (SheafOfModules.CoefficientLift.ring X.structureSheaf)
+    (coefficientSheaf X)
 
 /-- The same underlying site map with its ring maps lifted coefficientwise. -/
 private def liftedHom {X Y : RingedSite.{u + 1, u + 1, u}} (f : Hom X Y) :
@@ -57,15 +67,15 @@ private def liftedHom {X Y : RingedSite.{u + 1, u + 1, u}} (f : Hom X Y) :
 /-- Coefficient lifting commutes with the actual module direct image through identity functions. -/
 private def pushforwardCoefficientIso {X Y : RingedSite.{u + 1, u + 1, u}}
     (f : Hom X Y) :
-    (SheafOfModules.CoefficientLift.equivalence X.structureSheaf).functor ⋙
+    (coefficientEquivalence X).functor ⋙
         (liftedHom f).modulePushforward.{u + 1} ≅
       f.modulePushforward.{u + 1} ⋙
-        (SheafOfModules.CoefficientLift.equivalence Y.structureSheaf).functor :=
+        (coefficientEquivalence Y).functor :=
   NatIso.ofComponents (fun M ↦
-    let P := ((SheafOfModules.CoefficientLift.equivalence X.structureSheaf).functor ⋙
+    let P := ((coefficientEquivalence X).functor ⋙
       (liftedHom f).modulePushforward.{u + 1}).obj M
     let Q := (f.modulePushforward.{u + 1} ⋙
-      (SheafOfModules.CoefficientLift.equivalence Y.structureSheaf).functor).obj M
+      (coefficientEquivalence Y).functor).obj M
     (SheafOfModules.fullyFaithfulForget _).preimageIso
       (PresheafOfModules.isoMk (fun V ↦
         { hom := ModuleCat.ofHom (X := P.val.obj V) (Y := Q.val.obj V)
@@ -88,18 +98,39 @@ private theorem liftedRightAdjoint {X Y : RingedSite.{u + 1, u + 1, u}}
   dsimp [modulePushforward]
   infer_instance
 
+/- The coefficient-lifted site has a concrete site-sized right-adjoint witness.  Transporting
+   that witness back along the actual coefficient equivalences gives the ordinary pushforward
+   certificate at the original coefficients; callers of the source-facing derived API therefore
+   do not have to provide an unrelated `IsRightAdjoint` instance by hand. -/
+noncomputable instance modulePushforwardIsRightAdjoint
+    {X Y : RingedSite.{u + 1, u + 1, u}} (f : Hom X Y)
+    [HasWeakSheafify X.siteTopology AddCommGrpCat.{u + 1}]
+    [X.siteTopology.WEqualsLocallyBijective AddCommGrpCat.{u + 1}] :
+    (f.modulePushforward.{u + 1}).IsRightAdjoint := by
+  letI : ((liftedHom f).modulePushforward.{u + 1}).IsRightAdjoint :=
+    liftedRightAdjoint f
+  letI : ((coefficientEquivalence X).functor ⋙
+      (liftedHom f).modulePushforward.{u + 1}).IsRightAdjoint :=
+    ((modulePullbackPushforwardAdjunction.{u + 1} (liftedHom f)).comp
+      (coefficientEquivalence X).symm.toAdjunction).isRightAdjoint
+  letI : (f.modulePushforward.{u + 1} ⋙
+      (coefficientEquivalence Y).functor).IsRightAdjoint := by
+    exact Functor.isRightAdjoint_of_iso (pushforwardCoefficientIso f)
+  exact (Functor.isRightAdjoint_comp_iff_left _
+    (coefficientEquivalence Y).functor).mp inferInstance
+
 /-- Lowering coefficients commutes with module direct image by identity section maps. -/
 private def pushforwardInverseIso {X Y : RingedSite.{u + 1, u + 1, u}}
     (f : Hom X Y) :
-    (SheafOfModules.CoefficientLift.equivalence X.structureSheaf).inverse ⋙
+    (coefficientEquivalence X).inverse ⋙
         f.modulePushforward.{u + 1} ≅
       (liftedHom f).modulePushforward.{u + 1} ⋙
-        (SheafOfModules.CoefficientLift.equivalence Y.structureSheaf).inverse :=
+        (coefficientEquivalence Y).inverse :=
   NatIso.ofComponents (fun M ↦
-    let P := ((SheafOfModules.CoefficientLift.equivalence X.structureSheaf).inverse ⋙
+    let P := ((coefficientEquivalence X).inverse ⋙
       f.modulePushforward.{u + 1}).obj M
     let Q := ((liftedHom f).modulePushforward.{u + 1} ⋙
-      (SheafOfModules.CoefficientLift.equivalence Y.structureSheaf).inverse).obj M
+      (coefficientEquivalence Y).inverse).obj M
     (SheafOfModules.fullyFaithfulForget _).preimageIso
       (PresheafOfModules.isoMk (fun V ↦
         { hom := ModuleCat.ofHom (X := P.val.obj V) (Y := Q.val.obj V)
@@ -120,20 +151,20 @@ private def pullbackCoefficientIso {X Y : RingedSite.{u + 1, u + 1, u}}
     [HasWeakSheafify X.siteTopology AddCommGrpCat.{u + 1}]
     [X.siteTopology.WEqualsLocallyBijective AddCommGrpCat.{u + 1}] :
     f.modulePullback.{u + 1} ⋙
-        (SheafOfModules.CoefficientLift.equivalence X.structureSheaf).functor ≅
-      (SheafOfModules.CoefficientLift.equivalence Y.structureSheaf).functor ⋙
+        (coefficientEquivalence X).functor ≅
+      (coefficientEquivalence Y).functor ⋙
         (@modulePullback.{u + 1} _ _ (liftedHom f) (liftedRightAdjoint f)) :=
   Adjunction.leftAdjointUniq
     (((modulePullbackPushforwardAdjunction.{u + 1} f).comp
-      (SheafOfModules.CoefficientLift.equivalence X.structureSheaf).toAdjunction).ofNatIsoRight
+      (coefficientEquivalence X).toAdjunction).ofNatIsoRight
         (pushforwardInverseIso f))
-    ((SheafOfModules.CoefficientLift.equivalence Y.structureSheaf).toAdjunction.comp
+    ((coefficientEquivalence Y).toAdjunction.comp
       (@modulePullbackPushforwardAdjunction.{u + 1} _ _ (liftedHom f)
         (liftedRightAdjoint f)))
 
 /-- Coefficient transport applied degreewise is an equivalence of the original cochain categories. -/
 private def coefficientComplex (X : RingedSite.{u + 1, u + 1, u}) :=
-  (SheafOfModules.CoefficientLift.equivalence X.structureSheaf).mapHomologicalComplex
+  (coefficientEquivalence X).mapHomologicalComplex
     (ComplexShape.up ℤ)
 
 /-- The displayed equal-universe cell model transported back to the original coefficients. -/
@@ -167,10 +198,10 @@ private theorem augmentation_quasiIso (X : RingedSite.{u + 1, u + 1, u})
   letI hm : QuasiIso ((coefficientComplex X).inverse.map
       (SheafOfModules.CellReplacement.augmentation
         ((coefficientComplex X).functor.obj K))) := by
-    change QuasiIso (((SheafOfModules.CoefficientLift.equivalence X.structureSheaf).inverse.mapHomologicalComplex
+    change QuasiIso (((coefficientEquivalence X).inverse.mapHomologicalComplex
       (ComplexShape.up ℤ)).map _)
     exact HomologicalComplex.quasiIso_map_of_preservesHomology _
-      (SheafOfModules.CoefficientLift.equivalence X.structureSheaf).inverse
+      (coefficientEquivalence X).inverse
   change QuasiIso (((coefficientComplex X).inverse.map
     (SheafOfModules.CellReplacement.augmentation ((coefficientComplex X).functor.obj K))) ≫
       (coefficientComplex X).unitIso.inv.app K)
@@ -181,10 +212,10 @@ private def liftedCommSheaf (X : RingedSite.{u + 1, u + 1, u})
     (hX : ∀ V (x y : X.structureSheaf.obj.obj V), x * y = y * x) :
     Sheaf X.siteTopology CommRingCat.{u + 1} :=
   ⟨SheafOfModules.TensorScalarExtension.commView
-    (SheafOfModules.CoefficientLift.ring X.structureSheaf).obj
+    (coefficientSheaf X).obj
     (fun V x y ↦ congrArg ULift.up (hX V x.down y.down)), by
       apply Presheaf.isSheaf_of_isSheaf_comp _ _ (forget₂ CommRingCat RingCat)
-      exact (SheafOfModules.CoefficientLift.ring X.structureSheaf).property⟩
+      exact (coefficientSheaf X).property⟩
 
 /-- The coefficient-lifted complex viewed over the commutative coefficient sheaf. -/
 private abbrev commComplex (X : RingedSite.{u + 1, u + 1, u})
@@ -236,7 +267,7 @@ private theorem map_good_quasiIso {X Y : RingedSite.{u + 1, u + 1, u}}
       -- Local instance justification (proof-local temporary data): the supplied input quasi-isomorphism is transported through this coefficient equivalence alone.
       letI := hα
       exact HomologicalComplex.quasiIso_map_of_preservesHomology α
-        (SheafOfModules.CoefficientLift.equivalence Y.structureSheaf).functor
+        (coefficientEquivalence Y).functor
   -- Local instance justification (proof-local temporary data): the explicitly lifted map needs its completed adjoint certificate for the K-flat pullback comparison.
   letI : (fl.modulePushforward.{u + 1}).IsRightAdjoint := liftedRightAdjoint f
   have high : QuasiIso ((modulePullbackComplex.{u + 1} fl).map
@@ -248,7 +279,7 @@ private theorem map_good_quasiIso {X Y : RingedSite.{u + 1, u + 1, u}}
     (quasiIso_iff_of_arrow_mk_iso _ _
       (Arrow.isoMk (e.app K) (e.app L) (e.hom.naturality α).symm)).mpr high
   exact (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _
-    (SheafOfModules.CoefficientLift.equivalence X.structureSheaf).functor).mp low
+    (coefficientEquivalence X).functor).mp low
 
 /-- Naturality of the actual augmentation carries quasi-isomorphisms to replacement maps. -/
 private theorem replacement_map_quasiIso (Y : RingedSite.{u + 1, u + 1, u})
@@ -351,14 +382,42 @@ private theorem pullbackCounit_cochains :
   simp [pullbackModel, Functor.LeftDerived.Deformation.modelOnLocalizedSource,
     Localization.liftNatTrans_app]
 
-/-- Unbounded derived inverse image exists, with universal maps supplied by the displayed
-cell replacement and its unchanged-carrier coefficient transport. -/
+/-- For the displayed commutative cell model, unbounded derived inverse image exists, with
+universal maps supplied by the cell replacement and its unchanged-carrier coefficient transport.
+This theorem retains the commutativity assumptions of that model; it is not the general 07A6
+adjunction theorem. The ordinary right-adjoint parameter is inferred by the transport above. -/
 theorem hasPullback :
     (modulePullbackToDerived.{u + 1} f).HasLeftDerivedFunctor (ModuleQis.{u + 1} Y) := by
   let M := pullbackModel f hX hY
   -- Local instance justification (proof-local temporary data): this existence certificate records the already constructed model's actual terminal-extension witness.
   letI := M.isLeftDerived
   exact Functor.HasLeftDerivedFunctor.mk' (LF := M.functor) (α := M.counit)
+
+/-- The same transported cell replacements give source-defined left-derived values, retaining
+essential constancy of the denominator diagrams. This is stronger than the Kan existence
+certificate `hasPullback`, under exactly the same commutative-model assumptions. -/
+theorem hasPullbackEverywhereDefined :
+    Functor.LeftDerived.EverywhereDefined (modulePullbackToDerived.{u + 1} f)
+      (ModuleQis.{u + 1} Y) := by
+  let q := HomotopyCategory.quotient (ModuleCat.{u + 1} Y) (ComplexShape.up ℤ)
+  apply Functor.LeftDerived.EverywhereDefined.of_subset
+    (modulePullbackToDerived.{u + 1} f) (ModuleQis.{u + 1} Y)
+    (fun K ↦ good Y hY K.as)
+  · intro K
+    refine ⟨q.obj ((replacement Y).obj K.as), q.map ((augmentation Y).app K.as),
+      replacement_good Y hY K.as, ?_⟩
+    exact (HomotopyCategory.quotient_map_mem_quasiIso_iff _).mpr
+      (augmentation_quasiIso Y K.as)
+  · intro K L α hK hL hα
+    have hα' : QuasiIso α.out := by
+      apply (HomotopyCategory.quotient_map_mem_quasiIso_iff _).mp
+      simpa only [HomotopyCategory.quotient_map_out] using hα
+    have hp := map_good_quasiIso f hX hY hK hL α.out hα'
+    have hi : IsIso ((q ⋙ modulePullbackToDerived.{u + 1} f).map α.out) := by
+      apply (NatIso.isIso_map_iff
+        (Functor.Homotopy.cochainIso (f.modulePullback.{u + 1})) α.out).mpr
+      exact (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr hp
+    simpa only [Functor.comp_map, q, HomotopyCategory.quotient_map_out] using hi
 
 universe h vH
 
@@ -457,152 +516,6 @@ private theorem pullback_postcompose {H : Type h} [Category.{vH} H]
 
 end PullbackModel
 
-section DualWitness
-
-universe c₁ c₂ c₃ v₁ v₂ v₃
-
-/-- Opposite universal extension maps give the dual universal maps with their original components. -/
-private def dualWitness {C : Type c₁} {D : Type c₂} {H : Type c₃}
-    [Category.{v₁} C] [Category.{v₂} D] [Category.{v₃} H]
-    (L : C ⥤ D) (F : C ⥤ H) (T : D ⥤ H) (c : (L ⋙ T).op ⟶ F.op)
-    (w : (Functor.RightExtension.mk (L := L.op) (F := F.op) T.op c).IsUniversal) :
-    (Functor.LeftExtension.mk T c.removeOp).IsUniversal := by
-  let lift (E : Functor.LeftExtension L F) : T ⟶ E.right :=
-    (w.lift (Functor.RightExtension.mk E.right.op (NatTrans.op E.hom))).removeOp
-  have fac (E : Functor.LeftExtension L F) :
-      c.removeOp ≫ Functor.whiskerLeft L (lift E) = E.hom := by
-    ext A
-    exact congrArg (fun t ↦ (t.app (Opposite.op A)).unop)
-      (w.fac (Functor.RightExtension.mk E.right.op (NatTrans.op E.hom)))
-  refine IsInitial.ofUniqueHom (fun E ↦ StructuredArrow.homMk (lift E) (fac E)) ?_
-  intro E m
-  apply StructuredArrow.hom_ext
-  have hm : Functor.whiskerLeft L.op (NatTrans.op m.right) ≫ c = (NatTrans.op E.hom) := by
-    ext A
-    exact congrArg (fun t ↦ (t.app A.unop).op) (StructuredArrow.w m)
-  have h := w.hom_ext (hm.trans (w.fac
-    (Functor.RightExtension.mk E.right.op (NatTrans.op E.hom))).symm)
-  ext A
-  exact congrArg (fun t ↦ (t.app (Opposite.op A)).unop) h
-
-end DualWitness
-
-section RightModel
-
-universe w uC vC uD vD wC wD h vH
-
-variable {C : Type uC} [Category.{vC} C] [Abelian C]
-  [IsGrothendieckAbelian.{w} C] [HasDerivedCategory.{wC} C]
-  {D : Type uD} [Category.{vD} D] [Abelian D] [HasDerivedCategory.{wD} D]
-  (F : C ⥤ D) [F.Additive]
-
-/-- The K-injective deformation supplies actual initial extension maps after postcomposition. -/
-private theorem rightModel_postcompose {H : Type h} [Category.{vH} H]
-    (G : DerivedCategory D ⥤ H) :
-    (Functor.KInjectiveModel.derived F ⋙ G).IsRightDerivedFunctor
-      (Functor.whiskerRight (Functor.KInjectiveModel.Homotopy.unit F) G ≫
-        (Functor.associator DerivedCategory.Qh (Functor.KInjectiveModel.derived F) G).hom)
-      (HomotopyCategory.quasiIso C (ComplexShape.up ℤ)) := by
-  let q := HomotopyCategory.quotient C (ComplexShape.up ℤ)
-  let L := DerivedCategory.Qh (C := C)
-  let U := HomologicalComplex.quasiIso C (ComplexShape.up ℤ)
-  let R := CochainComplex.KInjectiveResolution.Construction.replacement.{w} C
-  let η := CochainComplex.KInjectiveResolution.Construction.augmentation.{w} C
-  let T := Functor.KInjectiveModel.derived F
-  let FH := Functor.Homotopy.toDerived F
-  let α := Functor.whiskerRight (Functor.KInjectiveModel.Homotopy.unit F) G ≫
-    (Functor.associator L T G).hom
-  let e₀ : (q ⋙ L) ⋙ T ≅ R ⋙ (q ⋙ FH) :=
-    Functor.isoWhiskerRight (DerivedCategory.quotientCompQhIso C) T ≪≫
-      Functor.KInjectiveModel.fac F ≪≫
-      Functor.isoWhiskerLeft R (Functor.Homotopy.cochainIso F).symm
-  let e : (q ⋙ L) ⋙ (T ⋙ G) ≅ R ⋙ ((q ⋙ FH) ⋙ G) :=
-    (Functor.associator (q ⋙ L) T G).symm ≪≫
-      Functor.isoWhiskerRight e₀ G ≪≫ Functor.associator R (q ⋙ FH) G
-  -- Local instance justification (defeq pin): opposite deformation uses precisely the original standard composite localization on cochain complexes.
-  letI : (q ⋙ L).IsLocalization U :=
-    Functor.IsLocalization.of_iso _ (DerivedCategory.quotientCompQhIso C).symm
-  have hη (A : (CochainComplex C ℤ)ᵒᵖ) : U.op ((NatTrans.op η).app A) :=
-    CochainComplex.KInjectiveResolution.Construction.augmentation_quasiIso C A.unop
-  have hAug (A : (CochainComplex C ℤ)ᵒᵖ) :
-      IsIso ((((q ⋙ FH) ⋙ G).op).map ((NatTrans.op η).app (R.op.obj A))) := by
-    -- Local instance justification (proof-local temporary data): both endpoints of this augmentation are the specified K-injective replacements.
-    letI : (R.obj A.unop).IsKInjective :=
-      CochainComplex.KInjectiveResolution.Construction.replacement_isKInjective C A.unop
-    -- Local instance justification (proof-local temporary data): the second endpoint is the replacement of the first specified K-injective model.
-    letI : (R.obj (R.obj A.unop)).IsKInjective :=
-      CochainComplex.KInjectiveResolution.Construction.replacement_isKInjective C
-        (R.obj A.unop)
-    let φ : R.obj A.unop ⟶ R.obj (R.obj A.unop) := η.app (R.obj A.unop)
-    have ht := (CochainComplex.IsKInjective.quasiIso_iff φ).mp
-        (CochainComplex.KInjectiveResolution.Construction.augmentation_quasiIso C
-          (R.obj A.unop))
-    have hi := HomotopyCategory.quotient_inverts_homotopyEquivalences
-      C (ComplexShape.up ℤ) _ ht
-    -- Local instance justification (proof-local temporary data): map this actual homotopy equivalence through the displayed functors and then take its opposite.
-    letI := hi
-    change IsIso ((G.map (FH.map (q.map (η.app (R.obj A.unop))))).op)
-    infer_instance
-  have hα : (Functor.associator q.op L.op (T ⋙ G).op).hom ≫
-      Functor.whiskerLeft q.op (NatTrans.op α) =
-      Functor.LeftDerived.Deformation.counit (q ⋙ L).op R.op (NatTrans.op η)
-        ((q ⋙ FH) ⋙ G).op (T ⋙ G).op (NatIso.op e.symm) := by
-    ext A
-    apply Quiver.Hom.unop_inj
-    change (G.map ((Functor.KInjectiveModel.Homotopy.unit F).app (q.obj A.unop)) ≫
-        𝟙 _) ≫ 𝟙 _ =
-      (𝟙 _ ≫ G.map ((q ⋙ FH).map (η.app A.unop))) ≫ e.inv.app A.unop
-    simp only [e, Iso.trans_inv, Iso.symm_inv, Functor.isoWhiskerRight_inv,
-      NatTrans.comp_app, Functor.whiskerRight_app, Functor.associator_inv_app,
-      Functor.associator_hom_app, Category.id_comp, Category.comp_id]
-    rw [← G.map_comp]
-    apply congrArg (fun a ↦ G.map a)
-    change (Functor.KInjectiveModel.Homotopy.unitOnCochains F).app A.unop = _
-    change (Functor.Homotopy.cochainIso F).hom.app A.unop ≫
-        (𝟙 _ ≫ (Functor.KInjectiveModel.ordinaryCochain F).map (η.app A.unop) ≫
-          (Functor.KInjectiveModel.fac F).inv.app A.unop) ≫
-        T.map ((DerivedCategory.quotientCompQhIso C).inv.app A.unop) ≫ 𝟙 _ =
-      (q ⋙ FH).map (η.app A.unop) ≫
-        ((Functor.Homotopy.cochainIso F).hom.app (R.obj A.unop) ≫
-          (Functor.KInjectiveModel.fac F).inv.app A.unop) ≫
-        T.map ((DerivedCategory.quotientCompQhIso C).inv.app A.unop)
-    simp only [Category.id_comp, Category.comp_id, Category.assoc]
-    exact ((Functor.Homotopy.cochainIso F).hom.naturality_assoc
-      (η.app A.unop) ((Functor.KInjectiveModel.fac F).inv.app A.unop ≫
-        T.map ((DerivedCategory.quotientCompQhIso C).inv.app A.unop))).symm
-  let w := Functor.LeftDerived.Deformation.terminalWitness (q ⋙ L).op U.op
-    R.op (NatTrans.op η) hη ((q ⋙ FH) ⋙ G).op (T ⋙ G).op (NatIso.op e.symm) hAug
-  let w' := Functor.LeftDerived.Deformation.terminalWitnessOfPrecomp q.op
-    (HomologicalComplex.homotopyEquivalences C (ComplexShape.up ℤ)).op
-    L.op (FH ⋙ G).op (T ⋙ G).op (NatTrans.op α) (hα.symm ▸ w)
-  exact ⟨⟨⟨dualWitness L (FH ⋙ G) (T ⋙ G) (NatTrans.op α) w'⟩⟩⟩
-
-/-- Any specified right-derived model inherits the actual postcomposed K-injective witness. -/
-private theorem right_postcompose {H : Type h} [Category.{vH} H]
-    (RF : DerivedCategory C ⥤ DerivedCategory D)
-    (β : Functor.Homotopy.toDerived F ⟶ DerivedCategory.Qh ⋙ RF)
-    [RF.IsRightDerivedFunctor β (HomotopyCategory.quasiIso C (ComplexShape.up ℤ))]
-    (G : DerivedCategory D ⥤ H) :
-    (RF ⋙ G).IsRightDerivedFunctor (Functor.whiskerRight β G ≫
-      (Functor.associator DerivedCategory.Qh RF G).hom)
-      (HomotopyCategory.quasiIso C (ComplexShape.up ℤ)) := by
-  let T := Functor.KInjectiveModel.derived F
-  let α := Functor.KInjectiveModel.Homotopy.unit F
-  let W := HomotopyCategory.quasiIso C (ComplexShape.up ℤ)
-  let e := Functor.rightDerivedUnique (RF := T) (RF' := RF) (α := α) (α'₂ := β) (W := W)
-  apply (Functor.isRightDerivedFunctor_iff_of_iso (RF := T ⋙ G) (RF' := RF ⋙ G)
-    (α := Functor.whiskerRight α G ≫ (Functor.associator _ T G).hom)
-    (α' := Functor.whiskerRight β G ≫ (Functor.associator _ RF G).hom)
-    (W := W) (e := Functor.isoWhiskerRight e G) ?_).mp (rightModel_postcompose F G)
-  ext K
-  have h := NatTrans.congr_app (Functor.rightDerivedNatTrans_fac T RF α β W (𝟙 _)) K
-  change (G.map (α.app K) ≫ 𝟙 _) ≫ G.map (e.hom.app (DerivedCategory.Qh.obj K)) =
-    G.map (β.app K) ≫ 𝟙 _
-  rw [Category.comp_id, Category.comp_id, ← G.map_comp]
-  exact congrArg (fun a ↦ G.map a) (h.trans (Category.id_comp _))
-
-end RightModel
-
 /-- The canonical total derived module functors form an absolute-derived pair, using the
 displayed coefficient-transported cell model and the actual K-injective replacement. -/
 theorem hasPair {X Y : RingedSite.{u + 1, u + 1, u}} (f : Hom X Y)
@@ -618,9 +531,184 @@ theorem hasPair {X Y : RingedSite.{u + 1, u + 1, u}} (f : Hom X Y)
     [Functor.HasRightDerivedFunctor (modulePushforwardToDerived.{u + 1} f) (ModuleQis.{u + 1} X)] :
     DerivedAdjunction.HasPair.{u + 1} f where
   toIsLeftDerivedFunctor := pullback_postcompose f hX hY (modulePushforwardDerived.{u + 1} f)
-  toIsRightDerivedFunctor := right_postcompose (f.modulePushforward.{u + 1})
+  toIsRightDerivedFunctor := Functor.KInjectiveModel.Homotopy.postcompose (f.modulePushforward.{u + 1})
     (modulePushforwardDerived.{u + 1} f)
     ((modulePushforwardToDerived.{u + 1} f).totalRightDerivedUnit
       (moduleLocalization.{u + 1} X) (ModuleQis.{u + 1} X)) (modulePullbackDerived.{u + 1} f)
 
+/-- K-injective replacements make module direct image source-defined everywhere. Unlike the
+cell-model pullback theorem, this statement needs no commutativity of the coefficient rings. -/
+theorem hasPushforwardEverywhereDefined
+    {X Y : RingedSite.{u + 1, u + 1, u}} (f : Hom X Y)
+    [IsGrothendieckAbelian.{u + 1} (ModuleCat.{u + 1} X)] :
+    Functor.RightDerived.EverywhereDefined (modulePushforwardToDerived.{u + 1} f)
+      (ModuleQis.{u + 1} X) := by
+  let q := HomotopyCategory.quotient (ModuleCat.{u + 1} X) (ComplexShape.up ℤ)
+  let R := CochainComplex.KInjectiveResolution.Construction.replacement.{u + 1}
+    (ModuleCat.{u + 1} X)
+  let η := CochainComplex.KInjectiveResolution.Construction.augmentation.{u + 1}
+    (ModuleCat.{u + 1} X)
+  apply Functor.RightDerived.EverywhereDefined.of_subset
+    (modulePushforwardToDerived.{u + 1} f) (ModuleQis.{u + 1} X)
+    (fun K : ModuleHomotopy.{u + 1} X ↦ CochainComplex.IsKInjective K.as)
+  · intro K
+    refine ⟨q.obj (R.obj K.as), q.map (η.app K.as),
+      CochainComplex.KInjectiveResolution.Construction.replacement_isKInjective _ K.as, ?_⟩
+    exact (HomotopyCategory.quotient_map_mem_quasiIso_iff _).mpr
+      (CochainComplex.KInjectiveResolution.Construction.augmentation_quasiIso _ K.as)
+  · intro K L α hK hL hα
+    letI := hK
+    letI := hL
+    have hα' : QuasiIso α.out := by
+      apply (HomotopyCategory.quotient_map_mem_quasiIso_iff _).mp
+      simpa only [HomotopyCategory.quotient_map_out] using hα
+    obtain ⟨e, he⟩ := (CochainComplex.IsKInjective.quasiIso_iff α.out).mp hα'
+    have hi : IsIso (q.map α.out) := by
+      rw [← he]
+      exact (HomotopyCategory.isoOfHomotopyEquiv e).isIso_hom
+    haveI : IsIso α := by
+      simpa only [q, HomotopyCategory.quotient_map_out] using hi
+    exact Functor.map_isIso (modulePushforwardToDerived.{u + 1} f) α
+
 end RingedSite.Hom.DerivedExistence
+
+/-! ## General-ring coefficient-lift model
+
+This variant has an independent section universe and no commutativity hypotheses.
+The old successor-universe interfaces above retain their original signatures.
+-/
+
+universe uX vX uY vY w z
+
+namespace RingedSite.Hom.DerivedExistence.GeneralCoefficient
+
+variable {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
+variable [UnivLE.{max uX vX, max w z}] [UnivLE.{max uY vY, max w z}]
+variable [HasSheafify X.siteTopology AddCommGrpCat.{max w z}]
+variable [X.siteTopology.WEqualsLocallyBijective AddCommGrpCat.{max w z}]
+variable [HasSheafify Y.siteTopology AddCommGrpCat.{max w z}]
+variable [Y.siteTopology.WEqualsLocallyBijective AddCommGrpCat.{max w z}]
+variable (f : Hom X Y) [(f.modulePushforward.{max w z}).IsRightAdjoint]
+
+/-- Pullback on the fixed general-ring replacement inverts input quasi-isomorphisms. -/
+theorem replacementPullback_inverts :
+    (HomologicalComplex.quasiIso (ModuleCat.{max w z} Y) (ComplexShape.up ℤ)).IsInvertedBy
+      (GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y ⋙ HomotopyCategory.quotient _ (ComplexShape.up ℤ) ⋙
+        modulePullbackToDerived.{max w z} f) := by
+  intro K L a ha
+  apply (NatIso.isIso_map_iff
+    (Functor.isoWhiskerLeft (GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y)
+      (Functor.Homotopy.cochainIso (f.modulePullback.{max w z}))) a).mpr
+  have hp := modulePullbackComplex.map_relativeGood_quasiIso f
+    (GeneralCoefficientResolution.replacement_good.{uY, vY, w, z} Y K) (GeneralCoefficientResolution.replacement_good.{uY, vY, w, z} Y L)
+    ((GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y).map a) (GeneralCoefficientResolution.map_quasiIso.{uY, vY, w, z} Y a ha)
+  exact (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr hp
+
+/-- This is the image of the fixed augmentation on a replacement, not a chosen denominator. -/
+theorem pullback_augmentation_isIso (K : CochainComplex (ModuleCat.{max w z} Y) ℤ) :
+    IsIso ((HomotopyCategory.quotient _ (ComplexShape.up ℤ) ⋙
+      modulePullbackToDerived.{max w z} f).map
+        ((GeneralCoefficientResolution.augmentation.{uY, vY, w, z} Y).app ((GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y).obj K))) := by
+  apply (NatIso.isIso_map_iff
+    (Functor.Homotopy.cochainIso (f.modulePullback.{max w z})) _).mpr
+  exact (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).mpr
+    (modulePullbackComplex.map_relativeGood_quasiIso f
+      (GeneralCoefficientResolution.replacement_good.{uY, vY, w, z} Y ((GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y).obj K)) (GeneralCoefficientResolution.replacement_good.{uY, vY, w, z} Y K)
+      _ (GeneralCoefficientResolution.augmentation_quasiIso.{uY, vY, w, z} Y ((GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y).obj K)))
+
+/-- Localization of the actual replacement followed by actual module pullback. -/
+def pullbackFunctor : ModuleDerived.{max w z} Y ⥤ ModuleDerived.{max w z} X :=
+  Localization.lift (GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y ⋙ HomotopyCategory.quotient _ (ComplexShape.up ℤ) ⋙
+    modulePullbackToDerived.{max w z} f) (replacementPullback_inverts.{uX, vX, uY, vY, w, z} f)
+      (DerivedCategory.Q (C := ModuleCat.{max w z} Y))
+
+/-- Native localization comparison with the specified replaced pullback. -/
+def pullbackComputation :
+    (HomotopyCategory.quotient _ (ComplexShape.up ℤ) ⋙ moduleLocalization.{max w z} Y) ⋙
+        pullbackFunctor.{uX, vX, uY, vY, w, z} f ≅
+      GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y ⋙ (HomotopyCategory.quotient _ (ComplexShape.up ℤ) ⋙
+        modulePullbackToDerived.{max w z} f) :=
+  Functor.isoWhiskerRight (DerivedCategory.quotientCompQhIso _) (pullbackFunctor.{uX, vX, uY, vY, w, z} f) ≪≫
+    Localization.fac _ (replacementPullback_inverts.{uX, vX, uY, vY, w, z} f) _
+
+/-- A model with objects, maps and counit fixed by the coefficient-lift augmentation.
+No `HasLeftDerivedFunctor` witness is used to obtain these data. The universal lift
+only reverses the specified localized augmentation (the D1 unique-inverse debt). -/
+def pullbackModel :
+    Functor.LeftDerived.Model (modulePullbackToDerived.{max w z} f)
+      (moduleLocalization.{max w z} Y) (ModuleQis.{max w z} Y) := by
+  let q := HomotopyCategory.quotient (ModuleCat.{max w z} Y) (ComplexShape.up ℤ)
+  let L := moduleLocalization.{max w z} Y
+  let U := HomologicalComplex.quasiIso (ModuleCat.{max w z} Y) (ComplexShape.up ℤ)
+  letI : (q ⋙ L).IsLocalization U :=
+    Functor.IsLocalization.of_iso _ (DerivedCategory.quotientCompQhIso _).symm
+  exact Functor.LeftDerived.Deformation.modelOnLocalizedSource q
+    (HomologicalComplex.homotopyEquivalences _ _) L _ U
+    (GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y) (GeneralCoefficientResolution.augmentation.{uY, vY, w, z} Y) (GeneralCoefficientResolution.augmentation_quasiIso.{uY, vY, w, z} Y)
+    (modulePullbackToDerived.{max w z} f) (pullbackFunctor.{uX, vX, uY, vY, w, z} f) (pullbackComputation.{uX, vX, uY, vY, w, z} f)
+    (pullback_augmentation_isIso.{uX, vX, uY, vY, w, z} f)
+
+/-- The model's data projection is exactly the specified localization lift. -/
+@[simp]
+theorem pullbackModel_functor : (pullbackModel.{uX, vX, uY, vY, w, z} f).functor = pullbackFunctor.{uX, vX, uY, vY, w, z} f := rfl
+
+/-- Precomposition of the descended counit is the fixed augmentation formula. -/
+theorem pullbackCounit_cochains :
+    (Functor.associator (HomotopyCategory.quotient _ (ComplexShape.up ℤ))
+      (moduleLocalization.{max w z} Y) (pullbackFunctor.{uX, vX, uY, vY, w, z} f)).hom ≫
+        Functor.whiskerLeft (HomotopyCategory.quotient _ (ComplexShape.up ℤ))
+          (pullbackModel.{uX, vX, uY, vY, w, z} f).counit =
+      Functor.LeftDerived.Deformation.counit
+        (HomotopyCategory.quotient _ (ComplexShape.up ℤ) ⋙ moduleLocalization.{max w z} Y)
+        (GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y) (GeneralCoefficientResolution.augmentation.{uY, vY, w, z} Y)
+        (HomotopyCategory.quotient _ (ComplexShape.up ℤ) ⋙ modulePullbackToDerived.{max w z} f)
+        (pullbackFunctor.{uX, vX, uY, vY, w, z} f) (pullbackComputation.{uX, vX, uY, vY, w, z} f) := by
+  ext K
+  simp [pullbackModel, Functor.LeftDerived.Deformation.modelOnLocalizedSource,
+    Localization.liftNatTrans_app]
+
+/-- Existence records the displayed model, rather than selecting its functor from existence. -/
+theorem hasPullback :
+    (modulePullbackToDerived.{max w z} f).HasLeftDerivedFunctor (ModuleQis.{max w z} Y) := by
+  let M := pullbackModel.{uX, vX, uY, vY, w, z} f
+  letI := M.isLeftDerived
+  exact Functor.HasLeftDerivedFunctor.mk' (LF := M.functor) (α := M.counit)
+
+/-- Good models compute the source-defined left-derived value. -/
+theorem computesAt {K : ModuleHomotopy.{max w z} Y} (hK : relativeGood Y K.as) :
+    Functor.LeftDerived.ComputesAt (modulePullbackToDerived.{max w z} f)
+      (ModuleQis.{max w z} Y) K := by
+  apply Functor.LeftDerived.ComputesAt.of_mem_subset
+    (modulePullbackToDerived.{max w z} f) (ModuleQis.{max w z} Y)
+    (fun K ↦ relativeGood Y K.as)
+  · intro K
+    let q := HomotopyCategory.quotient (ModuleCat.{max w z} Y) (ComplexShape.up ℤ)
+    refine ⟨q.obj ((GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y).obj K.as), q.map ((GeneralCoefficientResolution.augmentation.{uY, vY, w, z} Y).app K.as),
+      GeneralCoefficientResolution.replacement_good.{uY, vY, w, z} Y K.as, ?_⟩
+    exact (HomotopyCategory.quotient_map_mem_quasiIso_iff _).mpr
+      (GeneralCoefficientResolution.augmentation_quasiIso.{uY, vY, w, z} Y K.as)
+  · intro K L a hK hL ha
+    exact Localization.inverts (moduleLocalization.{max w z} X) (ModuleQis.{max w z} X)
+      ((modulePullbackHomotopy.{max w z} f).map a)
+      (modulePullbackHomotopy.map_relativeGood_quasiIso f hK hL a ha)
+  · exact hK
+
+/-- Relative good models reach every homotopy object by the fixed augmentation. -/
+theorem hasPullbackEverywhereDefined :
+    Functor.LeftDerived.EverywhereDefined (modulePullbackToDerived.{max w z} f)
+      (ModuleQis.{max w z} Y) := by
+  apply Functor.LeftDerived.EverywhereDefined.of_subset
+    (modulePullbackToDerived.{max w z} f) (ModuleQis.{max w z} Y)
+    (fun K ↦ relativeGood Y K.as)
+  · intro K
+    let q := HomotopyCategory.quotient (ModuleCat.{max w z} Y) (ComplexShape.up ℤ)
+    refine ⟨q.obj ((GeneralCoefficientResolution.replacement.{uY, vY, w, z} Y).obj K.as), q.map ((GeneralCoefficientResolution.augmentation.{uY, vY, w, z} Y).app K.as),
+      GeneralCoefficientResolution.replacement_good.{uY, vY, w, z} Y K.as, ?_⟩
+    exact (HomotopyCategory.quotient_map_mem_quasiIso_iff _).mpr
+      (GeneralCoefficientResolution.augmentation_quasiIso.{uY, vY, w, z} Y K.as)
+  · intro K L a hK hL ha
+    exact Localization.inverts (moduleLocalization.{max w z} X) (ModuleQis.{max w z} X)
+      ((modulePullbackHomotopy.{max w z} f).map a)
+      (modulePullbackHomotopy.map_relativeGood_quasiIso f hK hL a ha)
+
+end RingedSite.Hom.DerivedExistence.GeneralCoefficient

@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.ProperDualizingComplex.Duality
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.ProperDualizingComplex.Properties
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.DualizingModule
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Tensor
 public import ReasLib.AlgebraicGeometry.Scheme.CohenMacaulay
 public import ReasLib.AlgebraicGeometry.Scheme.Module.CohenMacaulay
 public import ReasLib.Topology.KrullDimension.Equidimensional
@@ -25,6 +20,16 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.Scheme.DerivedQCoh.ProperDualizingComplex
+
+/- The monoidal category in the dualizing-module predicate is the canonical
+  K-flat derived tensor.  Keeping this owner fixed prevents transported tensor
+  data from changing the meaning of the closed dual. -/
+local instance cohenMacaulayCanonicalMonoidal {X : Scheme.{u}}
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] :
+    MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace) :=
+  RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace
 
 /-- The dimension index of the proper dualizing module agrees with the specified
 equidimensional dimension. -/
@@ -109,8 +114,11 @@ theorem isDualizingModule
     {k : Type u} [Field k] {X : Scheme.{u}}
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     [Scheme.CohenMacaulay X] [TopologicalSpace.EquidimensionalSpace X]
-    [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
-    (H : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    (H : @MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace) _
+      (@RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂))
     (d : ℕ) (h_dimension : topologicalKrullDim X = d) :
     RingedSpace.ModuleDerived.IsDualizingModule (properDualizingComplex f).obj H (-(d : ℤ))
       (dualizingModule f) := sorry

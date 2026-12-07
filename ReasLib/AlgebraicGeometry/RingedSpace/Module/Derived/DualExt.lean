@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Cohomology.Stalk
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.InternalHom.Functor
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Support
 public import ReasLib.CategoryTheory.Monoidal.Closed.Functoriality
 
@@ -24,11 +19,13 @@ variable {X : RingedSpace.{u}}
 variable [MonoidalCategory (ModuleDerived X)]
 
 /-- The degree-`i` dual Ext sheaf of `F` against `K`, defined by degree `-i`
-cohomology of their derived internal Hom. -/
-noncomputable def sheaf (H : MonoidalClosed (ModuleDerived X))
+cohomology of the actual sheaf-valued derived internal Hom.  The explicit
+closed owner `H` is retained for API compatibility; this RHom construction is
+independent of that owner. -/
+noncomputable def sheaf (_H : MonoidalClosed (ModuleDerived X))
     (F : X.Modules) (K : ModuleDerived X) (i : ℤ) : X.Modules :=
   ModuleDerived.cohomologySheaf
-    ((MonoidalClosed.ihomOf H
+    ((ModuleDerived.InternalHom.targetFunctor X
       ((DerivedCategory.singleFunctor X.Modules 0).obj F)).obj K) (-i)
 
 /-- The dual Ext sheaf is the degree-reversed cohomology sheaf of derived internal Hom. -/
@@ -36,7 +33,7 @@ theorem sheaf_def (H : MonoidalClosed (ModuleDerived X))
     (F : X.Modules) (K : ModuleDerived X) (i : ℤ) :
     sheaf H F K i =
       ModuleDerived.cohomologySheaf
-        ((MonoidalClosed.ihomOf H
+        ((ModuleDerived.InternalHom.targetFunctor X
           ((DerivedCategory.singleFunctor X.Modules 0).obj F)).obj K) (-i) := sorry
 
 /-- The stalk of a dual Ext sheaf is the corresponding cohomology stalk of the
@@ -45,7 +42,7 @@ theorem stalk (H : MonoidalClosed (ModuleDerived X))
     (F : X.Modules) (K : ModuleDerived X) (i : ℤ) (x : X) :
     RingedSpace.stalkModuleCat (sheaf H F K i) x =
       ModuleDerived.cohomologyStalk
-        ((MonoidalClosed.ihomOf H
+        ((ModuleDerived.InternalHom.targetFunctor X
           ((DerivedCategory.singleFunctor X.Modules 0).obj F)).obj K) (-i) x := sorry
 
 /-- The cumulative support of the dual Ext sheaves in degrees at most `i`. -/

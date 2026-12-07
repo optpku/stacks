@@ -1,12 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.RingTheory.Localization.TotalQuotient.MinimalPrimeLocalizations
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.Algebra.Group.Pi.Units
+public import Mathlib.RingTheory.KrullDimension.Zero
 public import ReasLib.RingTheory.Spectrum.Prime.Localization.Homeomorph
 import StacksCheckRecall
 
@@ -34,6 +31,17 @@ local instance (p : minimalPrimes R) : p.1.IsPrime :=
 
 variable [Finite (minimalPrimes R)]
 
+/-- The product has the localization universal property: separating elements let us combine
+the coordinate fractions and the coordinate equality witnesses into a common regular denominator. -/
+theorem fractionRing_isLocalization_pi_minimalPrimeLocalizations
+    (hzdiv :
+      (⋃ p : minimalPrimes R, (p.1 : Set R)) =
+        {x : R | x ∉ nonZeroDivisors R}) :
+    IsLocalization (nonZeroDivisors R)
+      (∀ p : minimalPrimes R, Localization.AtPrime p.1) := by
+  exact Localization.MinimalPrimeLocalizations.fractionRing_isLocalization_pi_minimalPrimeLocalizations
+    R hzdiv
+
 /-- Lemma 10.25.4: if the finitely many minimal primes of `R` cover exactly the zero divisors,
 then the total quotient ring is canonically equivalent to the product of the corresponding local
 rings. -/
@@ -42,7 +50,9 @@ noncomputable def fractionRing_equiv_pi_minimalPrimeLocalizations
     (hzdiv :
       (⋃ p : minimalPrimes R, (p.1 : Set R)) =
         {x : R | x ∉ nonZeroDivisors R}) :
-    FractionRing R ≃ₐ[R] ∀ p : minimalPrimes R, Localization.AtPrime p.1 := sorry
+    FractionRing R ≃ₐ[R] ∀ p : minimalPrimes R, Localization.AtPrime p.1 := by
+  letI := fractionRing_isLocalization_pi_minimalPrimeLocalizations R hzdiv
+  exact IsLocalization.algEquiv (nonZeroDivisors R) (FractionRing R) _
 
 /-- The total-quotient-ring equivalence commutes with the canonical map from `R`. -/
 @[simp]
@@ -53,7 +63,8 @@ theorem fractionRing_equiv_pi_minimalPrimeLocalizations_apply_algebraMap
     (r : R) :
     fractionRing_equiv_pi_minimalPrimeLocalizations R hzdiv
         (algebraMap R (FractionRing R) r) =
-      algebraMap R (∀ p : minimalPrimes R, Localization.AtPrime p.1) r := sorry
+      algebraMap R (∀ p : minimalPrimes R, Localization.AtPrime p.1) r :=
+  (fractionRing_equiv_pi_minimalPrimeLocalizations R hzdiv).commutes r
 
 @[stacks 00E3 "spectrum of a localization"]
 #check @PrimeSpectrum.localizationHomeomorph

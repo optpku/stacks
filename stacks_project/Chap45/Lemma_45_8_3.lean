@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -35,14 +29,14 @@ invertible in `k`. -/
           (pullback X.hom (specMap k K)) (Spec (CommRingCat.of K))
           (pullback.snd X.hom (specMap k K)) inferInstance
           (@AlgebraicGeometry.instUniversallyCatenarySpec K _
-            (@instUniversallyCatenaryRingOfField.{u, u} K _)).toIsLocallyNoetherian)
+            (@instUniversallyCatenaryRingOfField.{u} K _)).toIsLocallyNoetherian)
         ((pullback.snd X.hom (specMap k K)).relativeDimensionFunction
           (fun _ : Spec (CommRingCat.of K) ↦ (0 : ℤ)))
         (@AlgebraicGeometry.Scheme.Hom.instIsDimensionFunctionRelativeDimensionFunction
           (pullback X.hom (specMap k K)) (Spec (CommRingCat.of K))
           (pullback.snd X.hom (specMap k K))
           (@AlgebraicGeometry.instUniversallyCatenarySpec K _
-            (@instUniversallyCatenaryRingOfField.{u, u} K _))
+            (@instUniversallyCatenaryRingOfField.{u} K _))
           inferInstance (fun _ : Spec (CommRingCat.of K) ↦ (0 : ℤ))
           (@instIsDimensionFunctionZero (Spec (CommRingCat.of K)) inferInstance inferInstance)) 0),
       AlgebraicGeometry.ChowGroup.FieldExtension.algebraicExtensionPullback k K X 0

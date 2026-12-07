@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.SmallToBig.Proper
@@ -27,6 +21,15 @@ namespace AlgebraicGeometry.Scheme.Etale
 namespace SmallToBig
 
 variable {S T : Scheme.{u}} (f : T ⟶ S)
+
+/- The same-universe form of (2) used by the fppf comparison applies to every
+`u + 1` coefficient complex, with no coefficient-lifting restriction. -/
+@[stacks 0DDJ]
+#check (AlgebraicGeometry.Scheme.Etale.SmallToBig.proper_smallBigDerivedPushforward_plus_isIso_large f :
+    ∀ [IsProper f]
+    (K : DerivedCategory.Plus (Sheaf T.smallEtaleTopology AddCommGrpCat.{u + 1}))
+    (hK : DerivedCategory.Plus.cohomologyIn (Sheaf.torsion T.smallEtaleTopology) K),
+    IsIso ((plusSmallBigPushforwardHom_large f).app K))
 
 section Sets
 

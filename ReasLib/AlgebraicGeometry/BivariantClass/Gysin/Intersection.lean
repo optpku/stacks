@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.Intersection.Regular
@@ -48,7 +42,7 @@ noncomputable def gysinMapIntegral {S : Scheme.{u}} [UniversallyCatenary S]
     (DirectSum.of (fun d ↦ RelativeChow δ X d) (k - ((r : ℤ) + (-(t : ℤ))))).comp
       ((hfac ▸ BivariantClass.comp δ ι σ
           (overHom_eq_over ι ▸
-            globalClassOfRank δ X.hom P.hom ι.left (Over.w ι)
+            globalClassOfRankWithDeformation δ X.hom P.hom ι.left (Over.w ι)
               (ofNormalSheaf ι.left r e) D r)
           (flatPullback δ σ t)).cap (𝟙 X) f (𝟙 Y)
         (IsPullback.id_horiz f.left) k)
@@ -88,7 +82,7 @@ theorem gysinMap_apply {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ)
       DirectSum.of (fun d ↦ RelativeChow δ X d) (k - ((r : ℤ) + (-(t : ℤ))))
           ((hfac ▸ BivariantClass.comp δ ι σ
               (overHom_eq_over ι ▸
-                globalClassOfRank δ X.hom P.hom ι.left (Over.w ι)
+                globalClassOfRankWithDeformation δ X.hom P.hom ι.left (Over.w ι)
                   (ofNormalSheaf ι.left r e) D r)
               (flatPullback δ σ t)).cap (𝟙 X) f (𝟙 Y)
             (IsPullback.id_horiz f.left) k α) ⊗ₜ[ℤ] q :=

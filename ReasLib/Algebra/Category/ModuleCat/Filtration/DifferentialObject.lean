@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Images
@@ -37,7 +31,7 @@ variable {M : Type uM} [AddCommGroup M] [Module R M]
 /-- Package an antitone family of submodules as a filtered object of `ModuleCat R`. -/
 @[stacks 012B "filtered ModuleCat object from submodules"]
 noncomputable def object (F : ℤ → Submodule R M) (hF : Antitone F) :
-    CategoryTheory.FilteredObject (ModuleCat.{uM} R) where
+    CategoryTheory.DecreasingFilteredObject (ModuleCat.{uM} R) where
   obj := ModuleCat.of R M
   filtration :=
     { toFun := fun p ↦ (ModuleCat.subobjectModule (ModuleCat.of R M)).symm
@@ -98,7 +92,7 @@ one-object filtered homological complex. -/
 noncomputable def ofLinearMap (d : M →ₗ[R] M) (F : ℤ → Submodule R M)
     (hF : Antitone F) (hdF : ∀ p : ℤ, Submodule.map d (F p) ≤ F p)
     (hd : d.comp d = 0) :
-    HomologicalComplex (CategoryTheory.FilteredObject (ModuleCat.{uM} R))
+    HomologicalComplex (CategoryTheory.DecreasingFilteredObject (ModuleCat.{uM} R))
       (ComplexShape.refl PUnit.{1}) where
   X := fun _ ↦ ModuleCat.SubmoduleFiltration.object F hF
   d := fun _ _ ↦ endomorphism d F hF hdF

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Filtration.ArtinRees.LinearMap
+import ReasLib.RingTheory.Filtration.ArtinRees.Perturbation
 public import ReasLib.RingTheory.Ideal.AssociatedGraded.Module
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -125,6 +120,13 @@ def internalPieceEquiv (I : Ideal A) (g : M →ₗ[A] N) (n : ℕ) :
   (Submodule.quotEquivOfEq _ _ (pieceMap_ker I g n).symm).trans
     ((pieceMap I g n).quotKerEquivOfSurjective (pieceMap_surjective I g n))
 
+/-- The ambient quotient presentation sends the class of a stage representative
+back to its canonical class in the cokernel piece. -/
+@[simp] theorem internalPieceEquiv_mk (I : Ideal A) (g : M →ₗ[A] N)
+    (n : ℕ) (z : stage I N n) :
+    internalPieceEquiv I g n (Submodule.Quotient.mk z) = pieceMap I g n z := by
+  simp [internalPieceEquiv]
+
 /-- A perturbation of an exact complex that remains a complex gives the same
 ambient denominator in every associated graded degree, under the stated
 Artin--Rees bounds. -/
@@ -136,7 +138,45 @@ theorem denominator_eq_of_congr_mod_pow_and_artinRees
     (hgg' : LinearMap.range (g' - g) ≤ I ^ (c + 1) • (⊤ : Submodule A N))
     (hcomplex' : g'.comp f' = 0)
     (n : ℕ) :
-    denominator I g n = denominator I g' n := sorry
+    denominator I g n = denominator I g' n := by
+  have hle (g g' : M →ₗ[A] N) (hg : g.IsArtinReesBound I c)
+      (hgg' : LinearMap.range (g' - g) ≤ stage I N (c + 1)) :
+      stage I N (n + 1) ⊔ LinearMap.range g ⊓ stage I N n ≤
+        stage I N (n + 1) ⊔ LinearMap.range g' ⊓ stage I N n := by
+    refine sup_le le_sup_left ?_
+    intro y hy
+    have hlift : y ∈ (stage I M (n - c)).map g := by
+      by_cases hcn : c ≤ n
+      · exact hg n hcn hy
+      · simpa [stage, Ideal.PowerSubmodule.stage,
+          Nat.sub_eq_zero_of_le (by omega : n ≤ c)] using hy.1
+    obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hlift
+    have hshift : (stage I M (n - c)).map (g' - g) ≤ stage I N (n + 1) := by
+      calc
+        (stage I M (n - c)).map (g' - g) =
+            I ^ (n - c) • LinearMap.range (g' - g) := by
+          rw [stage, Ideal.PowerSubmodule.stage, Submodule.map_smul'', Submodule.map_top]
+        _ ≤ I ^ (n - c) • (I ^ (c + 1) • (⊤ : Submodule A N)) :=
+          smul_mono_right _ hgg'
+        _ = stage I N ((n - c) + (c + 1)) := by
+          rw [← Submodule.mul_smul, ← pow_add]
+        _ ≤ stage I N (n + 1) := Ideal.PowerSubmodule.stage_antitone I (by omega)
+    have hdiff : g' x - g x ∈ stage I N (n + 1) :=
+      hshift (Submodule.mem_map_of_mem hx)
+    have hg'x : g' x ∈ stage I N n := by
+      have hd := Ideal.PowerSubmodule.stage_antitone I (Nat.le_succ n) hdiff
+      simpa only [sub_add_cancel] using (stage I N n).add_mem hd hy.2
+    exact Submodule.mem_sup.mpr
+      ⟨g x - g' x, by simpa only [neg_sub] using (stage I N (n + 1)).neg_mem hdiff,
+        g' x, ⟨LinearMap.mem_range_self g' x, hg'x⟩, sub_add_cancel _ _⟩
+  have hg' := hf.of_exact_of_congr_mod_pow hg hexact hff' hgg' hcomplex'
+  have hreverse : LinearMap.range (g - g') ≤ stage I N (c + 1) := by
+    intro y hy
+    obtain ⟨x, rfl⟩ := hy
+    simpa only [LinearMap.sub_apply, neg_sub] using
+      (stage I N (c + 1)).neg_mem (hgg' (LinearMap.mem_range_self (g' - g) x))
+  exact congrArg (Submodule.comap (stage I N n).subtype)
+    (le_antisymm (hle g g' hg hgg') (hle g' g hg' hreverse))
 
 /-- Lemma 15.4.2, degree `n`: an Artin--Rees perturbation induces a
 canonical equivalence of the degree-`n` associated graded cokernel pieces. -/
@@ -156,6 +196,42 @@ def pieceEquiv
       (denominator_eq_of_congr_mod_pow_and_artinRees
         I hf hg hexact hff' hgg' hcomplex' n)).trans <|
       internalPieceEquiv I g' n
+
+/-- The degreewise comparison preserves the class of every ambient representative. -/
+@[simp] theorem pieceEquiv_pieceMap
+    (I : Ideal A) {c : ℕ} {f f' : L →ₗ[A] M} {g g' : M →ₗ[A] N}
+    (hf : f.IsArtinReesBound I c) (hg : g.IsArtinReesBound I c)
+    (hexact : Function.Exact f g)
+    (hff' : LinearMap.range (f' - f) ≤ I ^ (c + 1) • (⊤ : Submodule A M))
+    (hgg' : LinearMap.range (g' - g) ≤ I ^ (c + 1) • (⊤ : Submodule A N))
+    (hcomplex' : g'.comp f' = 0) (n : ℕ) (z : stage I N n) :
+    pieceEquiv I hf hg hexact hff' hgg' hcomplex' n (pieceMap I g n z) =
+      pieceMap I g' n z := by
+  change internalPieceEquiv I g' n
+    (Submodule.quotEquivOfEq _ _ _ ((internalPieceEquiv I g n).symm
+      (pieceMap I g n z))) = _
+  rw [← internalPieceEquiv_mk I g n z, LinearEquiv.symm_apply_apply,
+    Submodule.quotEquivOfEq_mk, internalPieceEquiv_mk]
+
+/-- Homogeneous scalars act on a direct-sum generator by the homogeneous action. -/
+theorem grade_smul_lof (I : Ideal A) (P : Type*) [AddCommGroup P] [Module A P]
+    (d n : ℕ) (a : grade I d) (z : piece I P n) :
+    (a : ring I) • DirectSum.lof A ℕ (piece I P) n z =
+      DirectSum.lof A ℕ (piece I P) (d + n) (gradeSMul I d n a z) := by
+  change (DirectSum.decompose (grade I) (a : ring I)) •
+    (DirectSum.of (piece I P) n z) = DirectSum.of (piece I P) (d + n) _
+  rw [DirectSum.decompose_coe]
+  exact DirectSum.Gmodule.of_smul_of (fun n ↦ ↥(grade I n)) (piece I P) a z
+
+/-- The canonical ambient-piece map commutes with homogeneous multiplication. -/
+theorem pieceMap_gradeSMul (I : Ideal A) (g : M →ₗ[A] N)
+    (d n : ℕ) (x : stage I A d) (y : stage I N n) :
+    gradeSMul I d n (stageClassLinear I d x) (pieceMap I g n y) =
+      pieceMap I g (d + n) ⟨(x : A) • (y : N), smul_mem_stage I x y⟩ := by
+  change gradeSMul I d n (stageClassLinear I d x)
+    (Submodule.Quotient.mk (stageMap I g n y)) = _
+  rw [gradeSMul_stageClass]
+  rfl
 
 /-- The direct-sum map assembled from the degreewise cokernel equivalences. -/
 @[stacks 07VF "direct-sum associated-graded comparison map"]
@@ -192,7 +268,11 @@ theorem linearInvMap_comp_linearMap
     (hgg' : LinearMap.range (g' - g) ≤ I ^ (c + 1) • (⊤ : Submodule A N))
     (hcomplex' : g'.comp f' = 0) :
     (linearInvMap I hf hg hexact hff' hgg' hcomplex').comp
-      (linearMap I hf hg hexact hff' hgg' hcomplex') = LinearMap.id := sorry
+      (linearMap I hf hg hexact hff' hgg' hcomplex') = LinearMap.id := by
+  apply DirectSum.linearMap_ext
+  intro n
+  ext z
+  simp [linearMap, linearInvMap]
 
 /-- The inverse direct-sum map is a right inverse to the forward map. -/
 theorem linearMap_comp_linearInvMap
@@ -203,7 +283,11 @@ theorem linearMap_comp_linearInvMap
     (hgg' : LinearMap.range (g' - g) ≤ I ^ (c + 1) • (⊤ : Submodule A N))
     (hcomplex' : g'.comp f' = 0) :
     (linearMap I hf hg hexact hff' hgg' hcomplex').comp
-      (linearInvMap I hf hg hexact hff' hgg' hcomplex') = LinearMap.id := sorry
+      (linearInvMap I hf hg hexact hff' hgg' hcomplex') = LinearMap.id := by
+  apply DirectSum.linearMap_ext
+  intro n
+  ext z
+  simp [linearMap, linearInvMap]
 
 /-- The underlying `A`-linear equivalence of the associated graded
 cokernels, assembled degreewise. -/
@@ -237,7 +321,9 @@ theorem linearEquiv_lof
     linearEquiv I hf hg hexact hff' hgg' hcomplex'
         (DirectSum.lof A ℕ (piece I (N ⧸ LinearMap.range g)) n z) =
       DirectSum.lof A ℕ (piece I (N ⧸ LinearMap.range g')) n
-        (pieceEquiv I hf hg hexact hff' hgg' hcomplex' n z) := sorry
+        (pieceEquiv I hf hg hexact hff' hgg' hcomplex' n z) := by
+  change linearMap I hf hg hexact hff' hgg' hcomplex' _ = _
+  exact DirectSum.lmap_lof _ n z
 
 /-- The direct-sum comparison commutes with the canonical action of
 `Ideal.AssociatedGraded.ring I`. -/
@@ -250,7 +336,32 @@ theorem linearMap_map_smul
     (hcomplex' : g'.comp f' = 0)
     (a : ring I) (z : gradedModule I (N ⧸ LinearMap.range g)) :
     linearMap I hf hg hexact hff' hgg' hcomplex' (a • z) =
-      a • linearMap I hf hg hexact hff' hgg' hcomplex' z := sorry
+      a • linearMap I hf hg hexact hff' hgg' hcomplex' z := by
+  classical
+  have hhom (d n : ℕ) (a : grade I d)
+      (z : piece I (N ⧸ LinearMap.range g) n) :
+      pieceEquiv I hf hg hexact hff' hgg' hcomplex' (d + n)
+          (gradeSMul I d n a z) =
+        gradeSMul I d n a (pieceEquiv I hf hg hexact hff' hgg' hcomplex' n z) := by
+    obtain ⟨x, rfl⟩ := stageClassLinear_surjective I d a
+    obtain ⟨y, rfl⟩ := pieceMap_surjective I g n z
+    rw [pieceMap_gradeSMul, pieceEquiv_pieceMap, pieceEquiv_pieceMap,
+      pieceMap_gradeSMul]
+  induction a using DirectSum.Decomposition.inductionOn (grade I) with
+  | zero => simp
+  | @homogeneous d a =>
+    induction z using DirectSum.induction_on with
+    | zero => simp
+    | @of n z =>
+      change linearMap I hf hg hexact hff' hgg' hcomplex'
+        ((a : ring I) • DirectSum.lof A ℕ _ n z) = _
+      rw [grade_smul_lof]
+      simp only [linearMap, DirectSum.lmap_lof, DirectSum.lmap_of, LinearEquiv.coe_coe]
+      rw [hhom]
+      exact (grade_smul_lof I (N ⧸ LinearMap.range g') d n a
+        (pieceEquiv I hf hg hexact hff' hgg' hcomplex' n z)).symm
+    | add z z' hz hz' => simp only [smul_add, map_add, hz, hz']
+  | add a b ha hb => simp only [add_smul, map_add, ha, hb]
 
 /-- The inverse direct-sum comparison commutes with the canonical action of
 `Ideal.AssociatedGraded.ring I`. -/
@@ -263,7 +374,16 @@ theorem linearInvMap_map_smul
     (hcomplex' : g'.comp f' = 0)
     (a : ring I) (z : gradedModule I (N ⧸ LinearMap.range g')) :
     linearInvMap I hf hg hexact hff' hgg' hcomplex' (a • z) =
-      a • linearInvMap I hf hg hexact hff' hgg' hcomplex' z := sorry
+      a • linearInvMap I hf hg hexact hff' hgg' hcomplex' z := by
+  apply (linearEquiv I hf hg hexact hff' hgg' hcomplex').injective
+  change linearMap I hf hg hexact hff' hgg' hcomplex' _ =
+    linearMap I hf hg hexact hff' hgg' hcomplex' _
+  have hright (x : gradedModule I (N ⧸ LinearMap.range g')) :
+      linearMap I hf hg hexact hff' hgg' hcomplex'
+        (linearInvMap I hf hg hexact hff' hgg' hcomplex' x) = x :=
+    LinearMap.congr_fun
+      (linearMap_comp_linearInvMap I hf hg hexact hff' hgg' hcomplex') x
+  rw [linearMap_map_smul, hright, hright]
 
 /-- The associated graded cokernel comparison as a linear map over
 `Ideal.AssociatedGraded.ring I`. -/
@@ -306,7 +426,11 @@ theorem map_comp_invMap
     (hgg' : LinearMap.range (g' - g) ≤ I ^ (c + 1) • (⊤ : Submodule A N))
     (hcomplex' : g'.comp f' = 0) :
     (map I hf hg hexact hff' hgg' hcomplex').comp
-      (invMap I hf hg hexact hff' hgg' hcomplex') = LinearMap.id := sorry
+      (invMap I hf hg hexact hff' hgg' hcomplex') = LinearMap.id := by
+  apply LinearMap.ext
+  intro z
+  exact LinearMap.congr_fun
+    (linearMap_comp_linearInvMap I hf hg hexact hff' hgg' hcomplex') z
 
 /-- The inverse `Gr_I(A)`-linear map followed by the forward map is the identity. -/
 theorem invMap_comp_map
@@ -317,7 +441,11 @@ theorem invMap_comp_map
     (hgg' : LinearMap.range (g' - g) ≤ I ^ (c + 1) • (⊤ : Submodule A N))
     (hcomplex' : g'.comp f' = 0) :
     (invMap I hf hg hexact hff' hgg' hcomplex').comp
-      (map I hf hg hexact hff' hgg' hcomplex') = LinearMap.id := sorry
+      (map I hf hg hexact hff' hgg' hcomplex') = LinearMap.id := by
+  apply LinearMap.ext
+  intro z
+  exact LinearMap.congr_fun
+    (linearInvMap_comp_linearMap I hf hg hexact hff' hgg' hcomplex') z
 
 /-- Lemma 15.4.2: an Artin--Rees perturbation induces a degree-preserving
 `Gr_I(A)`-linear equivalence between the associated graded cokernels. -/
@@ -351,6 +479,7 @@ theorem equiv_lof
     equiv I hf hg hexact hff' hgg' hcomplex'
         (DirectSum.lof A ℕ (piece I (N ⧸ LinearMap.range g)) n z) =
       DirectSum.lof A ℕ (piece I (N ⧸ LinearMap.range g')) n
-        (pieceEquiv I hf hg hexact hff' hgg' hcomplex' n z) := sorry
+        (pieceEquiv I hf hg hexact hff' hgg' hcomplex' n z) := by
+  exact linearEquiv_lof I hf hg hexact hff' hgg' hcomplex' n z
 
 end Ideal.AssociatedGraded.Cokernel

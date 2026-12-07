@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.KFlat.Relative
@@ -37,11 +31,11 @@ namespace IsKFlatFor
 /-- Relative K-flatness transports from the source to the target of an isomorphism of cochain
 complexes. -/
 theorem of_iso {K L : CochainComplex C₂ ℤ} (hK : K.IsKFlatFor F) (e : K ≅ L) :
-    L.IsKFlatFor F := sorry
+    L.IsKFlatFor F := HomologicalComplex.IsKFlatFor.of_iso hK e
 
 /-- Isomorphic cochain complexes are simultaneously K-flat for a fixed bifunctor. -/
 theorem iff_of_iso {K L : CochainComplex C₂ ℤ} (e : K ≅ L) :
-    K.IsKFlatFor F ↔ L.IsKFlatFor F := sorry
+    K.IsKFlatFor F ↔ L.IsKFlatFor F := HomologicalComplex.IsKFlatFor.iff_of_iso e
 
 end IsKFlatFor
 

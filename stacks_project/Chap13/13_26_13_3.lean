@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.IntervalSplit.Injective
@@ -19,7 +13,7 @@ The interval-presentation predicate is the formal owner of the decomposition
 the canonical stage isomorphism are exposed separately for downstream computations.
 -/
 
-namespace CategoryTheory.FilteredObject.IntervalSplit
+namespace CategoryTheory.DecreasingFilteredObject.IntervalSplit
 
 /- Equation 13.26.13.3 (`015T`): a finite filtered-injective object admits an injective interval
 presentation. -/
@@ -38,4 +32,4 @@ isomorphism occurring in the equation. -/
 /- The tail subobject is canonically the biproduct of the summands indexed by `q ≥ p`. -/
 #check @Stage.iso
 
-end CategoryTheory.FilteredObject.IntervalSplit
+end CategoryTheory.DecreasingFilteredObject.IntervalSplit

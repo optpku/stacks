@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.IndexedProduct.ConstHom
@@ -26,6 +20,8 @@ open CategoryTheory CategoryTheory.Limits Opposite
 noncomputable section
 
 universe i w d v u
+
+set_option backward.isDefEq.respectTransparency false
 
 namespace CategoryTheory.Coyoneda
 
@@ -89,14 +85,25 @@ noncomputable def component.inv
 theorem component.hom_inv_id
     (X : C) [HasIndexedProd (coyoneda.obj (Opposite.op d)) ((Functor.const Eᵒᵖ).obj X)] (Δ : Eᵒᵖ) :
     component.hom d X Δ ≫ component.inv d X Δ =
-      𝟙 ((indexedProd (coyoneda.obj (Opposite.op d)) ((Functor.const Eᵒᵖ).obj X)).obj Δ) := sorry
+      𝟙 ((indexedProd (coyoneda.obj (Opposite.op d)) ((Functor.const Eᵒᵖ).obj X)).obj Δ) := by
+  apply Pi.hom_ext
+  intro g
+  change (Pi.lift _ ≫ Pi.lift _) ≫ Pi.π (fun _ ↦ X) g = 𝟙 _ ≫ Pi.π (fun _ ↦ X) g
+  simp only [Category.assoc, Pi.lift_π, Equiv.apply_symm_apply,
+    Category.id_comp]
 
 /-- The inverse coyoneda component followed by the forward component is the identity. -/
 @[stacks 017M "coyoneda indexed-product inverse component law"]
 theorem component.inv_hom_id
     (X : C) [HasIndexedProd (coyoneda.obj (Opposite.op d)) ((Functor.const Eᵒᵖ).obj X)] (Δ : Eᵒᵖ) :
     component.inv d X Δ ≫ component.hom d X Δ =
-      𝟙 (((evaluationRightAdjoint C (Opposite.op d)).obj X).obj Δ) := sorry
+      𝟙 (((evaluationRightAdjoint C (Opposite.op d)).obj X).obj Δ) := by
+  apply Pi.hom_ext
+  intro g
+  change (Pi.lift _ ≫ Pi.lift _) ≫ Pi.π (fun _ ↦ X) g = 𝟙 _ ≫ Pi.π (fun _ ↦ X) g
+  rw [Category.assoc, Category.id_comp]
+  erw [Pi.lift_π, Pi.lift_π]
+  rfl
 
 /-- The componentwise comparison from the indexed product over the covariant representable at
 `d` to the evaluation right adjoint at `Opposite.op d`.  Its maps explicitly reindex factors through
@@ -119,7 +126,8 @@ theorem component.hom_π
     (Δ : Eᵒᵖ) (g : Δ ⟶ Opposite.op d) :
     (component d X Δ).hom ≫
         Pi.π (fun _ : Δ ⟶ Opposite.op d ↦ X) g =
-      Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj (unop Δ) ↦ X) ((opEquiv Δ (Opposite.op d)) g) := sorry
+      Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj (unop Δ) ↦ X) ((opEquiv Δ (Opposite.op d)) g) := by
+  exact Pi.lift_π _ g
 
 /-- The inverse component of `component` sends the factor indexed
 by a covariant-yoneda element to the corresponding arrow into `Opposite.op d`. -/
@@ -129,7 +137,8 @@ theorem component.inv_π
     (Δ : Eᵒᵖ) (g : (coyoneda.obj (Opposite.op d)).obj (unop Δ)) :
     (component d X Δ).inv ≫
         Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj (unop Δ) ↦ X) g =
-      Pi.π (fun _ : Δ ⟶ Opposite.op d ↦ X) ((opEquiv Δ (Opposite.op d)).symm g) := sorry
+      Pi.π (fun _ : Δ ⟶ Opposite.op d ↦ X) ((opEquiv Δ (Opposite.op d)).symm g) := by
+  exact Pi.lift_π _ g
 
 /-- The forward coyoneda component is natural in the presheaf degree. -/
 @[stacks 017M "coyoneda indexed-product component naturality"]
@@ -138,7 +147,14 @@ theorem component.naturality
     {Δ Δ' : Eᵒᵖ} (f : Δ ⟶ Δ') :
     (indexedProd (coyoneda.obj (Opposite.op d)) ((Functor.const Eᵒᵖ).obj X)).map f ≫
         (component d X Δ').hom =
-      (component d X Δ).hom ≫ ((evaluationRightAdjoint C (Opposite.op d)).obj X).map f := sorry
+      (component d X Δ).hom ≫ ((evaluationRightAdjoint C (Opposite.op d)).obj X).map f := by
+  apply Pi.hom_ext
+  intro g
+  change (_ ≫ Pi.lift _) ≫ Pi.π _ g = (Pi.lift _ ≫ Pi.lift _) ≫ Pi.π _ g
+  rw [Category.assoc, Pi.lift_π, Category.assoc, Pi.lift_π]
+  erw [(indexedProd.map.π (coyoneda.obj (op d)) ((Functor.const Eᵒᵖ).obj X) f g.unop).w]
+  erw [Category.comp_id, Pi.lift_π]
+  rfl
 
 /-- The indexed product over the covariant representable at `d` is canonically the evaluation
 right adjoint at `Opposite.op d`.  The components retain the explicit reindexing data supplied by
@@ -158,7 +174,8 @@ theorem iso.hom_app_π
     (Δ : Eᵒᵖ) (g : Δ ⟶ Opposite.op d) :
     (iso d X).hom.app Δ ≫
         Pi.π (fun _ : Δ ⟶ Opposite.op d ↦ X) g =
-      Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj (unop Δ) ↦ X) ((opEquiv Δ (Opposite.op d)) g) := sorry
+      Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj (unop Δ) ↦ X) ((opEquiv Δ (Opposite.op d)) g) := by
+  exact component.hom_π d X Δ g
 
 /-- At `Δ`, the inverse map of `iso` has the complementary projection formula. -/
 @[stacks 017M "coyoneda comparison inverse projection formula"]
@@ -168,7 +185,8 @@ theorem iso.inv_app_π
     (iso d X).inv.app Δ ≫
         Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj (unop Δ) ↦ X) g =
       Pi.π (fun _ : Δ ⟶ Opposite.op d ↦ X)
-        ((opEquiv Δ (Opposite.op d)).symm g) := sorry
+        ((opEquiv Δ (Opposite.op d)).symm g) := by
+  exact component.inv_π d X Δ g
 
 end EvaluationComparison
 
@@ -188,7 +206,7 @@ def eval {X : C} {V : Eᵒᵖ ⥤ C}
 theorem eval.apply {X : C} {V : Eᵒᵖ ⥤ C}
     (F : indexedProd.HomFamily.Compatible
       (coyoneda.obj (Opposite.op d)) V ((Functor.const Eᵒᵖ).obj X)) :
-    eval d F = F.1 (Opposite.op d) (𝟙 d) := sorry
+    eval d F = F.1 (Opposite.op d) (𝟙 d) := by rfl
 
 /-- A map out of `V.obj (Opposite.op d)` induces the coyoneda-indexed family obtained by
 precomposing with the structure maps of `V`. -/
@@ -202,13 +220,18 @@ def ofMap (V : Eᵒᵖ ⥤ C) {X : C} (f : V.obj (Opposite.op d) ⟶ X) :
 @[simp, stacks 017M "induced coyoneda Hom-family component"]
 theorem ofMap.apply (V : Eᵒᵖ ⥤ C) {X : C} (f : V.obj (Opposite.op d) ⟶ X)
     (Delta : Eᵒᵖ) (g : (coyoneda.obj (Opposite.op d)).obj (unop Delta)) :
-    ofMap d V f Delta g = V.map (Opposite.op g) ≫ f := sorry
+    ofMap d V f Delta g = V.map (Opposite.op g) ≫ f := by rfl
 
 /-- The family induced by a map at the representing object is compatible. -/
 @[stacks 017M "compatibility of an induced coyoneda Hom family"]
 theorem ofMap.isCompatible (V : Eᵒᵖ ⥤ C) {X : C}
     (f : V.obj (Opposite.op d) ⟶ X) :
-    (ofMap d V f).IsCompatible := sorry
+    (ofMap d V f).IsCompatible := by
+  intro Delta Delta' a g
+  change V.map a ≫ (V.map g.op ≫ f) =
+    (V.map (g ≫ a.unop).op ≫ f) ≫ 𝟙 X
+  rw [Category.comp_id, ← Category.assoc, ← V.map_comp]
+  rfl
 
 /-- Package the family induced by a representing-object map with its compatibility. -/
 @[stacks 017M "compatible family induced at the representing object"]
@@ -223,7 +246,7 @@ def ofMap.compatible (V : Eᵒᵖ ⥤ C) {X : C}
 theorem ofMap.compatible.apply (V : Eᵒᵖ ⥤ C) {X : C}
     (f : V.obj (Opposite.op d) ⟶ X) (Delta : Eᵒᵖ)
     (g : (coyoneda.obj (Opposite.op d)).obj (unop Delta)) :
-    (ofMap.compatible d V f).1 Delta g = V.map (Opposite.op g) ≫ f := sorry
+    (ofMap.compatible d V f).1 Delta g = V.map (Opposite.op g) ≫ f := by rfl
 
 /-- Reconstructing a compatible coyoneda-indexed family from its identity value returns the
 original family. -/
@@ -231,13 +254,23 @@ original family. -/
 theorem ofMap.compatible_eval {X : C} (V : Eᵒᵖ ⥤ C)
     (F : indexedProd.HomFamily.Compatible
       (coyoneda.obj (Opposite.op d)) V ((Functor.const Eᵒᵖ).obj X)) :
-    ofMap.compatible d V (eval d F) = F := sorry
+    ofMap.compatible d V (eval d F) = F := by
+  apply Subtype.ext
+  funext Delta g
+  change V.map g.op ≫ F.1 (op d) (𝟙 d) = F.1 Delta g
+  have h := F.property g.op (𝟙 d)
+  change V.map g.op ≫ F.1 (op d) (𝟙 d) = F.1 Delta ((𝟙 d) ≫ g) ≫ 𝟙 X at h
+  have h' : V.map g.op ≫ F.1 (op d) (𝟙 d) = F.1 Delta g ≫ 𝟙 X := by
+    simpa only [Category.id_comp] using h
+  exact h'.trans (Category.comp_id _)
 
 /-- Evaluating the family induced by a representing-object map returns that map. -/
 @[stacks 017M "coyoneda Hom-family evaluation law"]
 theorem eval_ofMap {X : C} (V : Eᵒᵖ ⥤ C)
     (f : V.obj (Opposite.op d) ⟶ X) :
-    eval d (ofMap.compatible d V f) = f := sorry
+    eval d (ofMap.compatible d V f) = f := by
+  change V.map (𝟙 d).op ≫ f = f
+  simp
 
 /-- Compatible families indexed by `coyoneda.obj (Opposite.op d)` are canonically maps out of
 the value at `Opposite.op d`. -/
@@ -256,13 +289,13 @@ def evalEquiv (V : Eᵒᵖ ⥤ C) (X : C) :
 theorem evalEquiv.apply {X : C} {V : Eᵒᵖ ⥤ C}
     (F : indexedProd.HomFamily.Compatible
       (coyoneda.obj (Opposite.op d)) V ((Functor.const Eᵒᵖ).obj X)) :
-    evalEquiv d V X F = eval d F := sorry
+    evalEquiv d V X F = eval d F := by rfl
 
 /-- The inverse of `evalEquiv` is the family induced by the chosen map. -/
 @[simp, stacks 017M "coyoneda Hom-family equivalence inverse formula"]
 theorem evalEquiv.symm_apply {X : C} (V : Eᵒᵖ ⥤ C)
     (f : V.obj (Opposite.op d) ⟶ X) :
-    (evalEquiv d V X).symm f = ofMap.compatible d V f := sorry
+    (evalEquiv d V X).symm f = ofMap.compatible d V f := by rfl
 
 end HomFamily
 
@@ -306,7 +339,7 @@ theorem homEquiv.ofIso.apply {U : E ⥤ Type d}
     homEquiv.ofIso d a X V f =
       f.app (Opposite.op d) ≫
         Pi.π (fun _ : U.obj d ↦ X)
-          (a.inv.app d (𝟙 d)) := sorry
+          (a.inv.app d (𝟙 d)) := by rfl
 
 /-- The inverse index-isomorphism coyoneda equivalence is assembled degreewise by transporting
 each index through the forward component of the index isomorphism. -/
@@ -317,7 +350,7 @@ theorem homEquiv.ofIso.symm_apply {U : E ⥤ Type d}
     (f : V.obj (Opposite.op d) ⟶ X) (Delta : Eᵒᵖ) :
     ((homEquiv.ofIso d a X V).symm f).app Delta =
       Pi.lift (fun u : U.obj (unop Delta) ↦
-        V.map (Opposite.op (a.hom.app (unop Delta) u)) ≫ f) := sorry
+        V.map (Opposite.op (a.hom.app (unop Delta) u)) ≫ f) := by rfl
 
 /-- Projecting the inverse index-isomorphism coyoneda equivalence to one factor gives the
 corresponding structure map of `V`, followed by the selected map at `d`. -/
@@ -329,7 +362,9 @@ theorem homEquiv.ofIso.symm_apply_π {U : E ⥤ Type d}
     (u : U.obj (unop Delta)) :
     ((homEquiv.ofIso d a X V).symm f).app Delta ≫
         Pi.π (fun _ : U.obj (unop Delta) ↦ X) u =
-      V.map (Opposite.op (a.hom.app (unop Delta) u)) ≫ f := sorry
+      V.map (Opposite.op (a.hom.app (unop Delta) u)) ≫ f := by
+  rw [homEquiv.ofIso.symm_apply]
+  exact Pi.lift_π _ u
 
 /-- The index-isomorphism coyoneda equivalence is natural under source precomposition. -/
 @[stacks 017M "coyoneda index-isomorphism source naturality"]
@@ -339,7 +374,8 @@ theorem homEquiv.ofIso.precomp {U : E ⥤ Type d}
     {V W : Eᵒᵖ ⥤ C} (g : W ⟶ V)
     (f : V ⟶ indexedProd U ((Functor.const Eᵒᵖ).obj X)) :
     homEquiv.ofIso d a X W (g ≫ f) =
-      g.app (Opposite.op d) ≫ homEquiv.ofIso d a X V f := sorry
+      g.app (Opposite.op d) ≫ homEquiv.ofIso d a X V f := by
+  simp only [homEquiv.ofIso.apply, NatTrans.comp_app, Category.assoc]
 
 /-- The index-isomorphism coyoneda equivalence is natural under postcomposition in the constant
 factor. -/
@@ -353,7 +389,10 @@ theorem homEquiv.ofIso.postcomp {U : E ⥤ Type d}
     (g : V ⟶ indexedProd U ((Functor.const Eᵒᵖ).obj X)) :
     homEquiv.ofIso d a Y V
         (g ≫ indexedProd.hom U ((Functor.const Eᵒᵖ).map f)) =
-      homEquiv.ofIso d a X V g ≫ f := sorry
+      homEquiv.ofIso d a X V g ≫ f := by
+  simp only [homEquiv.ofIso.apply, NatTrans.comp_app, Category.assoc]
+  erw [indexedProd.hom.π U ((Functor.const Eᵒᵖ).map f) (op d) (a.inv.app d (𝟙 d))]
+  rfl
 
 /-- The coyoneda-indexed product Hom equivalence evaluates at the representing object and then
 projects to the factor indexed by its identity morphism. -/
@@ -363,7 +402,7 @@ theorem homEquiv.apply {X : C} {V : Eᵒᵖ ⥤ C}
     (γ : V ⟶ indexedProd (coyoneda.obj (Opposite.op d)) ((Functor.const Eᵒᵖ).obj X)) :
     homEquiv d X V γ =
       γ.app (Opposite.op d) ≫
-        Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj d ↦ X) (𝟙 d) := sorry
+        Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj d ↦ X) (𝟙 d) := by rfl
 
 /-- The inverse coyoneda-indexed product equivalence is assembled degreewise from the maps
 `V.map (Opposite.op g) ≫ f`. -/
@@ -373,7 +412,7 @@ theorem homEquiv.symm_apply {X : C} (V : Eᵒᵖ ⥤ C)
     (f : V.obj (Opposite.op d) ⟶ X) (Δ : Eᵒᵖ) :
     ((homEquiv d X V).symm f).app Δ =
       Pi.lift (fun g : (coyoneda.obj (Opposite.op d)).obj (unop Δ) ↦
-        V.map (Opposite.op g) ≫ f) := sorry
+        V.map (Opposite.op g) ≫ f) := by rfl
 
 /-- Projecting the inverse coyoneda-indexed product equivalence to the factor indexed by `g`
 recovers the corresponding structure map of `V`, followed by `f`. -/
@@ -384,7 +423,9 @@ theorem homEquiv.symm_apply_π {X : C} (V : Eᵒᵖ ⥤ C)
     (g : (coyoneda.obj (Opposite.op d)).obj (unop Δ)) :
     ((homEquiv d X V).symm f).app Δ ≫
         Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj (unop Δ) ↦ X) g =
-      V.map (Opposite.op g) ≫ f := sorry
+      V.map (Opposite.op g) ≫ f := by
+  rw [homEquiv.symm_apply]
+  exact Pi.lift_π _ g
 
 /-- The coyoneda-indexed product Hom equivalence is natural by precomposition in its source
 presheaf. -/
@@ -393,7 +434,8 @@ theorem homEquiv.precomp {X : C} {V W : Eᵒᵖ ⥤ C}
     [HasIndexedProd (coyoneda.obj (Opposite.op d)) ((Functor.const Eᵒᵖ).obj X)]
     (a : W ⟶ V)
     (γ : V ⟶ indexedProd (coyoneda.obj (Opposite.op d)) ((Functor.const Eᵒᵖ).obj X)) :
-    homEquiv d X W (a ≫ γ) = a.app (Opposite.op d) ≫ homEquiv d X V γ := sorry
+    homEquiv d X W (a ≫ γ) = a.app (Opposite.op d) ≫ homEquiv d X V γ := by
+  simp only [homEquiv.apply, NatTrans.comp_app, Category.assoc]
 
 /-- The coyoneda-indexed product Hom equivalence is natural by postcomposition in the target
 object. -/
@@ -406,7 +448,10 @@ theorem homEquiv.postcomp {X Y : C} {V : Eᵒᵖ ⥤ C}
     homEquiv d Y V
         (γ ≫ CategoryTheory.Functor.indexedProd.hom
           (coyoneda.obj (Opposite.op d)) ((Functor.const Eᵒᵖ).map f)) =
-      homEquiv d X V γ ≫ f := sorry
+      homEquiv d X V γ ≫ f := by
+  simp only [homEquiv.apply, NatTrans.comp_app, Category.assoc]
+  erw [indexedProd.hom.π (coyoneda.obj (op d)) ((Functor.const Eᵒᵖ).map f) (op d) (𝟙 d)]
+  rfl
 
 /-- The lifted coyoneda Hom equivalence is natural by precomposition in the source presheaf.
 This is the coherence field used by the canonical representation below. -/
@@ -419,7 +464,10 @@ theorem homEquiv.ulift_comp {X : C}
     ((homEquiv d X V).trans Equiv.ulift.symm) (a ≫ γ) =
       (((((evaluation Eᵒᵖ C).obj (Opposite.op d)).op ⋙ yoneda.obj X) ⋙
           CategoryTheory.uliftFunctor.{i, v}).map a.op)
-        (((homEquiv d X W).trans Equiv.ulift.symm) γ) := sorry
+        (((homEquiv d X W).trans Equiv.ulift.symm) γ) := by
+  apply ULift.ext
+  change homEquiv d X V (a ≫ γ) = a.app (op d) ≫ homEquiv d X W γ
+  simp only [homEquiv.apply, NatTrans.comp_app, Category.assoc]
 
 /-- The coyoneda-indexed product represents the universe-lifted presheaf of maps from evaluation
 at `d` to `X`.  Unlike the global evaluation adjunction, this fixed-target owner only requires
@@ -442,7 +490,8 @@ theorem representableBy.homEquiv.apply {X : C}
     (γ : V ⟶ indexedProd (coyoneda.obj (Opposite.op d)) ((Functor.const Eᵒᵖ).obj X)) :
     ((representableBy d X).homEquiv γ).down =
       γ.app (Opposite.op d) ≫
-        Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj d ↦ X) (𝟙 d) := sorry
+        Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj d ↦ X) (𝟙 d) := by
+  exact CategoryTheory.Functor.indexedProd.coyoneda.homEquiv.apply d γ
 
 /-- Projecting the inverse represented Hom equivalence recovers the structure map of the source
 presheaf followed by the specified map at `d`. -/
@@ -453,7 +502,8 @@ theorem representableBy.homEquiv.symm_apply_π {X : C}
     (g : (coyoneda.obj (Opposite.op d)).obj (unop Delta)) :
     ((representableBy d X).homEquiv.symm (ULift.up f)).app Delta ≫
         Pi.π (fun _ : (coyoneda.obj (Opposite.op d)).obj (unop Delta) ↦ X) g =
-      V.map (Opposite.op g) ≫ f := sorry
+      V.map (Opposite.op g) ≫ f := by
+  exact CategoryTheory.Functor.indexedProd.coyoneda.homEquiv.symm_apply_π d V f Delta g
 
 end coyoneda
 

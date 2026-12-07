@@ -1,13 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.HigherDirectImage.Complex
 public import ReasLib.CategoryTheory.Category.PreorderWithAdjoinedIdentities
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived
+public import ReasLib.CategoryTheory.Functor.Derived.Total.Triangulated
+public import ReasLib.Algebra.Homology.HomotopyCategory.QuasiIso
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.FilteredColimit
+public import ReasLib.Algebra.Homology.CochainComplex.InjectiveResolution.Definition
 
 @[expose] public section
 
@@ -183,6 +182,150 @@ theorem isIso_comparison
     IsIso (comparison DX DS g hg cX cS gX hgX F p) := sorry
 
 end ComplexSystem
+
+
+namespace ModuleComplexColimit
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y) (Λ : Type u) [CommRing Λ]
+variable [HasSheafify X.smallEtaleTopology (ModuleCat.{u} Λ)]
+variable [HasSheafify Y.smallEtaleTopology (ModuleCat.{u} Λ)]
+variable [HasDerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))]
+variable [HasDerivedCategory (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ))]
+variable [((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+  Y.smallEtaleTopology X.smallEtaleTopology).Additive]
+variable [Functor.HasRightDerivedFunctor
+  (RightDerived.Cochain.toDerived
+    ((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+      Y.smallEtaleTopology X.smallEtaleTopology))
+  (HomologicalComplex.quasiIso
+    (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) (up ℤ))]
+set_option backward.isDefEq.respectTransparency false in
+/-- The actual total derived module pushforward preserves every lower cohomological
+bound. Resolve a strictly bounded-below representative by injectives with the same
+bound, then use uniqueness of the total derived model. This needs no qcqs assumption. -/
+theorem preservesDerivedLowerBounds :
+    RightDerived.Cochain.PreservesDerivedLowerBounds
+      ((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+        Y.smallEtaleTopology X.smallEtaleTopology) := by
+  let push := (smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+    Y.smallEtaleTopology X.smallEtaleTopology
+  letI : IsGrothendieckAbelian.{u} (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) :=
+    AlgebraicGeometry.Scheme.isGrothendieckAbelian_sheaf_smallEtaleTopology X (ModuleCat.{u} Λ)
+  intro M a hM
+  letI := hM
+  obtain ⟨K, hK, ⟨eK⟩⟩ := M.exists_iso_Q_obj_of_isGE a
+  obtain ⟨I, hI, _⟩ :=
+    CochainComplex.InjectiveResolution.exists_strictlyGE_with_termwise_mono a hK
+  letI := hI
+  let T := Functor.KInjectiveModel.derived.{u} push
+  let α := Functor.KInjectiveModel.unit.{u} push
+  let e := Functor.rightDerivedUnique (RF := T) (RF' := RightDerived.Cochain.functor push)
+    (α := α) (α'₂ := RightDerived.Cochain.unit push)
+    (W := HomologicalComplex.quasiIso _ (up ℤ))
+  letI : IsIso (α.app I.complex) := RightDerived.Homotopy.modelUnit_isIso push I.complex
+  have he : α.app I.complex ≫ e.hom.app (DerivedCategory.Q.obj I.complex) =
+      (RightDerived.Cochain.unit push).app I.complex := by
+    simpa only [e, Functor.rightDerivedUnique, Functor.rightDerivedNatIso_hom,
+      Iso.refl_hom, NatTrans.comp_app, Functor.whiskerLeft_app, NatTrans.id_app,
+      Category.id_comp] using NatTrans.congr_app
+        (Functor.rightDerivedNatTrans_fac T (RightDerived.Cochain.functor push) α
+          (RightDerived.Cochain.unit push) (HomologicalComplex.quasiIso _ (up ℤ))
+          (𝟙 _)) I.complex
+  letI : IsIso ((RightDerived.Cochain.unit push).app I.complex) := by
+    rw [← he]
+    infer_instance
+  let eValue := (RightDerived.Cochain.functor push).mapIso eK ≪≫
+    (RightDerived.Cochain.functor push).mapIso (asIso (DerivedCategory.Q.map I.ι)) ≪≫
+      (asIso ((RightDerived.Cochain.unit push).app I.complex)).symm
+  letI : ((RightDerived.Cochain.toDerived push).obj I.complex).IsGE a := by
+    change (DerivedCategory.Q.obj
+      ((push.mapHomologicalComplex (up ℤ)).obj I.complex)).IsGE a
+    infer_instance
+  exact DerivedCategory.TStructure.t.isGE_of_iso eValue.symm a
+
+variable {J : Type u} [Category.{u} J]
+variable (K : J ⥤ CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ)
+variable [HasColimit K] (p : ℤ)
+
+/-- The map induced by a stage injection for a fixed scheme morphism and general
+module coefficients. The construction applies in particular to filtered diagrams. -/
+abbrev stageMap (j : J) :=
+  RightDerived.Cochain.colimitStageMap
+    ((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+      Y.smallEtaleTopology X.smallEtaleTopology) K p j
+
+variable [HasColimit (K ⋙ Complex.moduleHomology f Λ p)]
+
+/-- Canonical comparison for a diagram of module-sheaf complexes on a fixed
+scheme. Its construction requires neither boundedness nor geometric hypotheses;
+those hypotheses are needed for the separate invertibility assertion. -/
+abbrev comparison :=
+  RightDerived.Cochain.colimitComparison
+    ((smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+      Y.smallEtaleTopology X.smallEtaleTopology) K p
+
+/-- The comparison restricts to the actual stage map on every colimit injection. -/
+@[reassoc]
+theorem comparison_ι (j : J) :
+    colimit.ι (K ⋙ Complex.moduleHomology f Λ p) j ≫ comparison f Λ K p =
+      stageMap f Λ K p j :=
+  RightDerived.Cochain.ι_colimitComparison _ K p j
+
+set_option backward.isDefEq.respectTransparency false in
+/-- For a qcqs morphism and arbitrary module coefficients, a common termwise
+lower bound gives invertibility of the existing total-derived comparison in every
+integer degree. The ordinary comparisons used here are the specified
+`ModuleFilteredColimit.comparison`, not separately supplied isomorphisms. -/
+theorem isIso_comparison [QuasiCompact f] [QuasiSeparated f] [IsFiltered J]
+    (a : ℤ) (hK : ∀ j, (K.obj j).IsStrictlyGE a) :
+    IsIso (comparison f Λ K p) := by
+  let A := Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)
+  let push := (smallEtalePullback f).sheafPushforwardContinuous (ModuleCat.{u} Λ)
+    Y.smallEtaleTopology X.smallEtaleTopology
+  letI : IsGrothendieckAbelian.{u} A :=
+    AlgebraicGeometry.Scheme.isGrothendieckAbelian_sheaf_smallEtaleTopology X (ModuleCat.{u} Λ)
+  letI : HasColimitsOfSize.{u, u} A := IsGrothendieckAbelian.hasColimits A
+  letI : HasColimitsOfShape J A := HasColimitsOfSize.has_colimits_of_shape J
+  letI (D : J ⥤ A) : HasColimit D := HasColimitsOfShape.has_colimit D
+  letI : HasExactColimitsOfShape J A := AB5OfSize.ofShape J
+  letI : HasColimitsOfSize.{u, u} (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) :=
+    IsGrothendieckAbelian.hasColimits _
+  letI : HasColimitsOfShape J (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) :=
+    HasColimitsOfSize.has_colimits_of_shape J
+  letI (D : J ⥤ Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) : HasColimit D :=
+    HasColimitsOfShape.has_colimit D
+  letI : HasExactColimitsOfShape J (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) :=
+    AB5OfSize.ofShape J
+  letI : RightDerived.EverywhereDefined (Functor.Homotopy.toDerived push)
+      (HomotopyCategory.quasiIso A (up ℤ)) :=
+    Functor.KInjective.RightDerived.EverywhereDefined.of_kInjective_resolutions _ (fun L =>
+      ⟨CochainComplex.KInjectiveResolution.mk
+        ((CochainComplex.KInjectiveResolution.Construction.replacement.{u} A).obj L)
+        (CochainComplex.KInjectiveResolution.Construction.replacement_isKInjective A L)
+        ((CochainComplex.KInjectiveResolution.Construction.augmentation.{u} A).app L)
+        (CochainComplex.KInjectiveResolution.Construction.augmentation_quasiIso A L)⟩)
+  letI : (RightDerived.KInjective.functor push).IsRightDerivedFunctor
+      (RightDerived.KInjective.unit push) (HomologicalComplex.quasiIso A (up ℤ)) :=
+    RightDerived.KInjective.isRightDerived push
+  let e := Functor.rightDerivedUnique
+    (RF := RightDerived.KInjective.functor push) (RF' := RightDerived.Cochain.functor push)
+    (α := RightDerived.KInjective.unit push) (α'₂ := RightDerived.Cochain.unit push)
+    (W := HomologicalComplex.quasiIso A (up ℤ))
+  letI : (RightDerived.Cochain.functor push).CommShift ℤ := Functor.CommShift.ofIso e ℤ
+  letI : NatTrans.CommShift e.hom ℤ := Functor.CommShift.ofIso_compatibility e ℤ
+  letI : (RightDerived.Cochain.functor push).IsTriangulated := Functor.isTriangulated_of_iso e
+  let e := RightDerived.Cochain.commonLowerBoundColimitIso push K a p hK
+    (preservesDerivedLowerBounds f Λ)
+    (fun q D => ModuleFilteredColimit.comparison_isIso f Λ D q)
+  have he : e.hom = comparison f Λ K p :=
+    RightDerived.Cochain.colimitComparison_unique push K p e.hom
+      (fun j => RightDerived.Cochain.ι_commonLowerBoundColimitIso push K a p hK
+        (preservesDerivedLowerBounds f Λ)
+        (fun q D => ModuleFilteredColimit.comparison_isIso f Λ D q) j)
+  rw [← he]
+  infer_instance
+
+end ModuleComplexColimit
 
 end HigherDirectImage
 

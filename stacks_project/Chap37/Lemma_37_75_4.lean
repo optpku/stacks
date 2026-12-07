@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Weighting
@@ -21,7 +15,8 @@ namespace AlgebraicGeometry.Scheme.Hom
 open subscheme of its source again gives a weighting. -/
 @[stacks 0GK8] #check
   (AlgebraicGeometry.Scheme.Hom.IsWeighting.restrict :
-    ∀ {X Y : Scheme.{u}} {f : X ⟶ Y} [LocallyQuasiFinite f] {w : X → ℤ},
+    ∀ {X Y : Scheme.{u}} {f : X ⟶ Y} [LocallyOfFiniteType f]
+      [LocallyQuasiFinite f] {w : X → ℤ},
       f.IsWeighting w → ∀ U : X.Opens, (U.ι ≫ f).IsWeighting (fun x : U ↦ w x))
 
 end AlgebraicGeometry.Scheme.Hom

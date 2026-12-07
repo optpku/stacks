@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Connection
@@ -54,7 +48,7 @@ private theorem quotientForm_epi (n : ℕ) : Epi (quotientForm T S f n) := by
     change Epi (cokernel.π (relationInclusion T S f))
     infer_instance
   cases n with
-  | zero => dsimp [quotientForm]; infer_instance
+  | zero => exact CategoryTheory.epi_comp' inferInstance inferInstance
   | succ n =>
     cases n with
     | zero =>

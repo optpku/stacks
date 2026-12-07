@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Ring.ULift
 public import Mathlib.AlgebraicGeometry.AffineSpace
@@ -50,14 +46,6 @@ open AlgebraicGeometry.Scheme
 def uliftIntRingHom (k : Type u) [CommRing k] : ULift.{u} ℤ →+* k :=
   (algebraMap ℤ k).comp ULift.ringEquiv.toRingHom
 
-/-- The canonical algebra structure obtained by restricting integral scalars. -/
-instance uliftIntAlgebra (k : Type u) [CommRing k] : Algebra (ULift.{u} ℤ) k :=
-  (uliftIntRingHom k).toAlgebra
-
-/-- Laurent polynomials over lifted integers carry their coefficient algebra structure. -/
-instance laurentOverULiftInt : Algebra (ULift.{u} ℤ) (LaurentPolynomial (ULift.{u} ℤ)) :=
-  RingHom.toAlgebra LaurentPolynomial.C
-
 /-- The multiplicative group scheme over a field, as the defining fibre product. -/
 abbrev Gm (k : Type u) [Field k] : Scheme.{u} :=
   pullback overInt.hom (specULiftZIsTerminal.from (Spec (CommRingCat.of k)))
@@ -72,7 +60,7 @@ abbrev puncturedAffineLine (k : Type u) [Field k] : Scheme.{u} :=
 
 /-- The open `D₊(X) ∩ D₊(Y)` on `ℙ¹_k`, i.e. the complement of `{0, ∞}`. -/
 abbrev puncturedProjectiveLine (k : Type u) [Field k] : Scheme.{u} :=
-  (chartX k ⊓ chartY k).toScheme
+  AlgebraicGeometry.MultiplicativeGroup.PuncturedLine.space k
 
 /-- The small étale Kummer coefficient sheaf `μₙ` on a scheme. -/
 abbrev rootsSheaf (S : Scheme.{u}) (n : ℕ) :
@@ -136,17 +124,14 @@ theorem powerMap_isTorsor (n : ℕ) [NeZero n] :
     IsTorsorFor (μₙ n over GmInt).toGrp (powerMapTorsor n)
       StandardTopology.fppf.precoverage := sorry
 
-/-- The invertible generator `T` of `LaurentPolynomial R`. -/
-def laurentTUnit (R : Type u) [CommRing R] : (LaurentPolynomial R)ˣ where
-  val := LaurentPolynomial.T 1
-  inv := LaurentPolynomial.T (-1)
-  val_inv := sorry
-  inv_val := sorry
+/-- Compatibility name for the canonical Laurent generator. -/
+abbrev laurentTUnit (R : Type u) [CommRing R] : (LaurentPolynomial R)ˣ :=
+  AlgebraicGeometry.MultiplicativeGroup.laurentTUnit R
 
 /-- Ring hom `LaurentPolynomial (ULift ℤ) → LaurentPolynomial k` sending `T` to `T`. -/
-def laurentMapScalars (k : Type u) [CommRing k] [Algebra (ULift.{u} ℤ) k] :
+def laurentMapScalars (k : Type u) [CommRing k] :
     LaurentPolynomial (ULift.{u} ℤ) →+* LaurentPolynomial k :=
-  LaurentPolynomial.eval₂ (LaurentPolynomial.C.comp (algebraMap (ULift.{u} ℤ) k))
+  LaurentPolynomial.eval₂ (LaurentPolynomial.C.comp (uliftIntRingHom k))
     (laurentTUnit k)
 
 /-- Global sections of `overInt.left` identify with Laurent polynomials after `overInt_left`. -/
@@ -178,7 +163,8 @@ theorem puncturedAffineLine_lift_w (k : Type u) [Field k] :
         eqToHom AlgebraicGeometry.MultiplicativeGroup.overInt_left.symm ≫
         overInt.hom =
       Spec.map (CommRingCat.ofHom (LaurentPolynomial.C : k →+* LaurentPolynomial k)) ≫
-        specULiftZIsTerminal.from (Spec (CommRingCat.of k)) := sorry
+        specULiftZIsTerminal.from (Spec (CommRingCat.of k)) := by
+  exact specULiftZIsTerminal.hom_ext _ _
 
 /-- `𝔾ₘ,k` is identified with the Laurent model of the punctured affine line. -/
 def multiplicativeGroup_eq_puncturedAffineLine (k : Type u) [Field k] :
@@ -193,6 +179,37 @@ def multiplicativeGroup_eq_puncturedAffineLine (k : Type u) [Field k] :
       (puncturedAffineLine_lift_w k)
   hom_inv_id := sorry
   inv_hom_id := sorry
+
+/-- Pulling back Laurent functions along the affine comparison is the specified evaluation. -/
+theorem multiplicativeGroup_eq_puncturedAffineLine_hom_appTop (k : Type u) [Field k] :
+    (Scheme.ΓSpecIso (.of (LaurentPolynomial k))).inv ≫
+      (multiplicativeGroup_eq_puncturedAffineLine k).hom.appTop =
+        CommRingCat.ofHom (tautologicalLaurentEval k) :=
+  ΓSpecIso_inv_ΓSpec_adjunction_homEquiv (CommRingCat.ofHom (tautologicalLaurentEval k))
+
+/-- The affine comparison pulls `T` back to the tautological coordinate. -/
+theorem multiplicativeGroup_eq_puncturedAffineLine_hom_T (k : Type u) [Field k] :
+    (multiplicativeGroup_eq_puncturedAffineLine k).hom.appTop.hom
+      ((Scheme.ΓSpecIso (.of (LaurentPolynomial k))).inv.hom (LaurentPolynomial.T 1)) =
+        (tautologicalCoordinateUnit k).val := by
+  have h := congrArg (fun f => f.hom (LaurentPolynomial.T 1))
+    (multiplicativeGroup_eq_puncturedAffineLine_hom_appTop k)
+  simpa [tautologicalLaurentEval, LaurentPolynomial.eval₂_T] using h
+
+/-- The affine comparison respects the projection to the field. -/
+theorem multiplicativeGroup_eq_puncturedAffineLine_hom_over (k : Type u) [Field k] :
+    (multiplicativeGroup_eq_puncturedAffineLine k).hom ≫
+      Spec.map (CommRingCat.ofHom (LaurentPolynomial.C : k →+* LaurentPolynomial k)) =
+    pullback.snd overInt.hom (specULiftZIsTerminal.from (Spec (.of k))) := by
+  apply ext_to_Spec
+  change (Scheme.ΓSpecIso (.of k)).inv ≫
+      ((multiplicativeGroup_eq_puncturedAffineLine k).hom ≫
+        Spec.map (CommRingCat.ofHom LaurentPolynomial.C)).appTop = _
+  rw [Scheme.Hom.comp_appTop, ← Scheme.ΓSpecIso_inv_naturality_assoc,
+    multiplicativeGroup_eq_puncturedAffineLine_hom_appTop]
+  apply CommRingCat.hom_ext
+  ext a
+  simp [tautologicalLaurentEval, LaurentPolynomial.eval₂_C]
 
 /-- The projection `𝔾ₘ,k ⟶ 𝔾ₘ,ℤ` of the defining fibre product. -/
 def gmToInt (k : Type u) [Field k] : Gm k ⟶ GmInt :=
@@ -227,22 +244,37 @@ def multiplicativeGroup_to_projectiveLine (k : Type u) [Field k] :
     (fun _ ↦ (tautologicalCoordinateUnit k).val) ≫
       (chartXIso k).inv ≫ (chartX k).ι
 
+/-- The shared Laurent map has the same homogeneous coordinates `[1:T]` as the
+tautological projective map. -/
+theorem multiplicativeGroup_eq_puncturedAffineLine_hom_laurentToProjective
+    (k : Type u) [Field k] :
+    (multiplicativeGroup_eq_puncturedAffineLine k).hom ≫
+      PuncturedLine.laurentToProjective k = multiplicativeGroup_to_projectiveLine k := by
+  unfold PuncturedLine.laurentToProjective multiplicativeGroup_to_projectiveLine
+  simp only [← Category.assoc]
+  congr 1
+  congr 1
+  rw [AffineSpace.comp_homOfVector, multiplicativeGroup_eq_puncturedAffineLine_hom_over]
+  congr 1
+  funext i
+  exact multiplicativeGroup_eq_puncturedAffineLine_hom_T k
+
 /-- The tautological coordinate map lands in the intersection of the projective charts. -/
 theorem multiplicativeGroup_to_projectiveLine_mem (k : Type u) [Field k] :
     Set.range (multiplicativeGroup_to_projectiveLine k).base ≤
-      Set.range (chartX k ⊓ chartY k).ι.base := sorry
+      Set.range (chartX k ⊓ chartY k).ι.base := by
+  rintro _ ⟨x, rfl⟩
+  refine ⟨((multiplicativeGroup_eq_puncturedAffineLine k).hom ≫
+    (PuncturedLine.laurentIso k).hom).base x, ?_⟩
+  change (((multiplicativeGroup_eq_puncturedAffineLine k).hom ≫
+    (PuncturedLine.laurentIso k).hom) ≫ (PuncturedLine.puncture k).ι).base x = _
+  rw [Category.assoc, PuncturedLine.laurentIso_hom_ι,
+    multiplicativeGroup_eq_puncturedAffineLine_hom_laurentToProjective]
 
-/-- The coordinates `Y/X` and `X/Y` on the punctured projective line are reciprocal units. -/
-def puncturedProjectiveLineCoordinateUnit (k : Type u) [Field k] :
-    Γ(puncturedProjectiveLine k, ⊤)ˣ where
-  val := ((scheme k).homOfLE (U := chartX k ⊓ chartY k) inf_le_left ≫
-    (chartXIso k).hom).appTop.hom
-      (AffineSpace.coord (Spec (CommRingCat.of k)) (ULift.up (0 : Fin 1)))
-  inv := ((scheme k).homOfLE (U := chartX k ⊓ chartY k) inf_le_right ≫
-    (chartYIso k).hom).appTop.hom
-      (AffineSpace.coord (Spec (CommRingCat.of k)) (ULift.up (0 : Fin 1)))
-  val_inv := sorry
-  inv_val := sorry
+/-- The shared reciprocal chart coordinates on the punctured projective line. -/
+abbrev puncturedProjectiveLineCoordinateUnit (k : Type u) [Field k] :
+    Γ(puncturedProjectiveLine k, ⊤)ˣ :=
+  AlgebraicGeometry.MultiplicativeGroup.PuncturedLine.coordinateUnit k
 
 /-- The invertible chart coordinate represents a morphism to the integral multiplicative group. -/
 def puncturedProjectiveLineToIntegral (k : Type u) [Field k] :
@@ -254,18 +286,38 @@ def puncturedProjectiveLineToIntegral (k : Type u) [Field k] :
 theorem puncturedProjectiveLine_lift_w (k : Type u) [Field k] :
     puncturedProjectiveLineToIntegral k ≫ eqToHom gmInt_eq_overInt_left ≫ overInt.hom =
       (chartX k ⊓ chartY k).ι ≫ toSpec k ≫
-        specULiftZIsTerminal.from (Spec (CommRingCat.of k)) := sorry
+        specULiftZIsTerminal.from (Spec (CommRingCat.of k)) := by
+  exact specULiftZIsTerminal.hom_ext _ _
 
-/-- The multiplicative group is isomorphic to the projective line minus zero and infinity. -/
+/-- The multiplicative group is isomorphic to the projective line minus zero and infinity,
+using the shared Laurent comparison. -/
 def multiplicativeGroup_eq_puncturedProjectiveLine (k : Type u) [Field k] :
-    Gm k ≅ puncturedProjectiveLine k where
-  hom := IsOpenImmersion.lift (chartX k ⊓ chartY k).ι
-    (multiplicativeGroup_to_projectiveLine k) (multiplicativeGroup_to_projectiveLine_mem k)
-  inv := pullback.lift
-    (puncturedProjectiveLineToIntegral k ≫ eqToHom gmInt_eq_overInt_left)
-    ((chartX k ⊓ chartY k).ι ≫ toSpec k) (puncturedProjectiveLine_lift_w k)
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+    Gm k ≅ puncturedProjectiveLine k :=
+  multiplicativeGroup_eq_puncturedAffineLine k ≪≫ PuncturedLine.laurentIso k
+
+/-- Both projective-line interfaces use the same Laurent comparison. -/
+theorem multiplicativeGroup_eq_puncturedProjectiveLine_eq (k : Type u) [Field k] :
+    multiplicativeGroup_eq_puncturedProjectiveLine k =
+      multiplicativeGroup_eq_puncturedAffineLine k ≪≫ PuncturedLine.laurentIso k := rfl
+
+/-- The shared comparison retains the original open factorization of the tautological map. -/
+theorem multiplicativeGroup_eq_puncturedProjectiveLine_hom (k : Type u) [Field k] :
+    (multiplicativeGroup_eq_puncturedProjectiveLine k).hom =
+      IsOpenImmersion.lift (chartX k ⊓ chartY k).ι
+        (multiplicativeGroup_to_projectiveLine k)
+        (multiplicativeGroup_to_projectiveLine_mem k) := by
+  apply (cancel_mono (PuncturedLine.puncture k).ι).mp
+  change ((multiplicativeGroup_eq_puncturedAffineLine k).hom ≫
+    (PuncturedLine.laurentIso k).hom) ≫ _ = IsOpenImmersion.lift _ _ _ ≫ _
+  rw [Category.assoc, PuncturedLine.laurentIso_hom_ι,
+    multiplicativeGroup_eq_puncturedAffineLine_hom_laurentToProjective,
+    IsOpenImmersion.lift_fac]
+
+/-- The inverse evaluates the shared chart coordinate and then uses the affine comparison. -/
+theorem multiplicativeGroup_eq_puncturedProjectiveLine_inv (k : Type u) [Field k] :
+    (multiplicativeGroup_eq_puncturedProjectiveLine k).inv =
+      PuncturedLine.openToLaurent k ≫
+        (multiplicativeGroup_eq_puncturedAffineLine k).inv := rfl
 
 /-- Sheaf pullback of `μₙ` along a scheme morphism. -/
 abbrev pulledRootsSheaf {T S : Scheme.{u}} (f : T ⟶ S) (n : ℕ)
@@ -563,10 +615,33 @@ theorem existsUnique_zmod_smul_canonicalClass (h_pos : 0 < n) (h_n : IsUnit (n :
     (x : h1Roots k n) :
     ∃! z : ZMod n, rootsH1FromZMod n h_pos h_n z = x := sorry
 
-/-- The unique coefficient of a cohomology class relative to the canonical Kummer generator. -/
+/-- Extract the Kummer coefficient by a finite fibre sum: enumerate all residues and
+sum those whose multiple of the canonical class is the input. This is defined independently
+of the classification theorem; that theorem is used only to prove the inverse laws. -/
 def rootsH1ComparisonFunction (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
-    h1Roots k n → ZMod n :=
-  fun x ↦ Classical.choose (existsUnique_zmod_smul_canonicalClass n h_pos h_n x)
+    h1Roots k n → ZMod n := by
+  classical
+  letI : DecidableEq (h1Roots k n) := Classical.decEq _
+  letI : NeZero n := ⟨Nat.ne_zero_of_lt h_pos⟩
+  exact fun x ↦ ∑ z : ZMod n, if rootsH1FromZMod n h_pos h_n z = x then z else 0
+
+omit [IsAlgClosed k] in
+/-- The finite fibre sum returns the coefficient whenever its fibre is a singleton.
+This calculation needs no algebraic-closure or cohomology-classification theorem. -/
+theorem rootsH1ComparisonFunction_eq_of_unique (h_pos : 0 < n) (h_n : IsUnit (n : k))
+    (x : h1Roots k n) (z : ZMod n) (hz : rootsH1FromZMod n h_pos h_n z = x)
+    (h_unique : ∀ w, rootsH1FromZMod n h_pos h_n w = x → w = z) :
+    rootsH1ComparisonFunction n h_pos h_n x = z := by
+  classical
+  letI : DecidableEq (h1Roots k n) := Classical.decEq _
+  letI : NeZero n := ⟨Nat.ne_zero_of_lt h_pos⟩
+  change (∑ w : ZMod n, if rootsH1FromZMod n h_pos h_n w = x then w else 0) = z
+  rw [Finset.sum_eq_single z]
+  · simp [hz]
+  · intro w _ hw
+    have h : rootsH1FromZMod n h_pos h_n w ≠ x := fun h ↦ hw (h_unique w h)
+    simp [h]
+  · simp
 
 /-- The comparison function preserves addition. -/
 theorem rootsH1ComparisonFunction_add (h_pos : 0 < n) (h_n : IsUnit (n : k))
@@ -579,13 +654,21 @@ theorem rootsH1ComparisonFunction_add (h_pos : 0 < n) (h_n : IsUnit (n : k))
 theorem rootsH1ComparisonFunction_leftInverse (h_pos : 0 < n) (h_n : IsUnit (n : k))
     (x : h1Roots k n) :
     rootsH1FromZMod n h_pos h_n
-        (rootsH1ComparisonFunction n h_pos h_n x) = x := sorry
+        (rootsH1ComparisonFunction n h_pos h_n x) = x := by
+  obtain ⟨z, hz, h_unique⟩ := existsUnique_zmod_smul_canonicalClass n h_pos h_n x
+  rw [rootsH1ComparisonFunction_eq_of_unique n h_pos h_n x z hz h_unique]
+  exact hz
 
 /-- Right inverse law for the Kummer comparison on `𝔾ₘ`. -/
 theorem rootsH1ComparisonFunction_rightInverse (h_pos : 0 < n) (h_n : IsUnit (n : k))
     (x : ZMod n) :
     rootsH1ComparisonFunction n h_pos h_n
-        (rootsH1FromZMod n h_pos h_n x) = x := sorry
+        (rootsH1FromZMod n h_pos h_n x) = x := by
+  obtain ⟨z, _, h_unique⟩ := existsUnique_zmod_smul_canonicalClass n h_pos h_n
+    (rootsH1FromZMod n h_pos h_n x)
+  apply rootsH1ComparisonFunction_eq_of_unique n h_pos h_n _ x rfl
+  intro w hw
+  exact (h_unique w hw).trans (h_unique x rfl).symm
 
 /-- Canonical isomorphism `H¹_étale(𝔾ₘ,k, μₙ) ≃+ ZMod n`. -/
 def etaleCohomology_Gm_rootsOfUnity_h1 (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
@@ -618,11 +701,16 @@ def chosenPrimitiveRoot (h_pos : 0 < n) (h_n : IsUnit (n : k)) : kˣ :=
   let roots := @IsSepClosed.hasEnoughRootsOfUnity k inferInstance n
     ⟨h_n.ne_zero⟩ inferInstance
   let ζ := (@HasEnoughRootsOfUnity.exists_primitiveRoot k inferInstance n roots).choose
-  Units.mk0 ζ sorry
+  Units.mk0 ζ
+    ((@HasEnoughRootsOfUnity.exists_primitiveRoot k inferInstance n roots).choose_spec.ne_zero
+      (Nat.ne_zero_of_lt h_pos))
 
 /-- The chosen unit is a primitive `n`th root of unity. -/
 theorem chosenPrimitiveRoot_spec (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
-    IsPrimitiveRoot (chosenPrimitiveRoot (k := k) n h_pos h_n) n := sorry
+    IsPrimitiveRoot (chosenPrimitiveRoot (k := k) n h_pos h_n) n := by
+  apply IsPrimitiveRoot.coe_units_iff.mp
+  exact (@HasEnoughRootsOfUnity.exists_primitiveRoot k inferInstance n
+    (@IsSepClosed.hasEnoughRootsOfUnity k inferInstance n ⟨h_n.ne_zero⟩ inferInstance)).choose_spec
 
 /-- An additive identification `μₙ(k) ≃+ ZMod n`. -/
 def rootsOfUnityAddEquivZMod (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
@@ -703,20 +791,131 @@ def constantRootsToRoots (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
   kernel.lift (CategoryTheory.Sheaf.unitsNsmul (smallCommStructureSheaf .etale (Gm k)) n)
     (constantRootsToUnits n h_pos h_n) sorry
 
-/-- The Kummer sheaf map to the constant sheaf of `μₙ(k)` is the inverse of
-`constantRootsToRoots`. -/
-instance constantRootsToRoots_isIso (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
+/-- Over an algebraically closed field, the constant roots of unity give the Kummer sheaf.
+The algebraic-closure hypothesis must be explicit: the comparison need not be an isomorphism
+when `k` does not contain all `n`th roots of unity. -/
+instance constantRootsToRoots_isIso (n : ℕ) {k : Type u} [Field k] [IsAlgClosed k]
+    (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
     IsIso (constantRootsToRoots (k := k) n h_pos h_n) := sorry
 
-/-- The inverse constant-roots comparison identifies Kummer sections with constant roots. -/
+section ExplicitRootsInverse
+
+omit [HasSheafify (Gm k).smallEtaleTopology AddCommGrpCat.{u + 1}]
+  [HasExt.{u + 1} (Sheaf (Gm k).smallEtaleTopology AddCommGrpCat.{u + 1})]
+
+section AdditiveFibreSums
+
+variable {A B : Type*} [AddCommMonoid A]
+
+/-- Sum the elements of a fibre, with zero as the value for an infinite support.
+The definition uses no existence, injectivity, or surjectivity proof. For a bijection
+its fibres are singletons, so it computes the inverse without selecting a witness. -/
+def additiveFibreSum (f : A → B) (y : B) : A := by
+  classical
+  letI : DecidableEq B := Classical.decEq _
+  exact ∑ᶠ x, if f x = y then x else 0
+
+/-- Summing a singleton fibre returns its unique element. -/
+theorem additiveFibreSum_apply (f : A → B) (hf : Function.Injective f) (x : A) :
+    additiveFibreSum f (f x) = x := by
+  classical
+  unfold additiveFibreSum
+  rw [finsum_eq_single _ x]
+  · simp
+  · intro z hz
+    have h : f z ≠ f x := fun h ↦ hz (hf h)
+    simp [h]
+
+/-- A bijection composed with its fibre sum is the identity. Surjectivity is used
+only in this proof, never in the definition of the fibre sum. -/
+theorem additiveFibreSum_rightInverse (f : A → B) (hf : Function.Bijective f) (y : B) :
+    f (additiveFibreSum f y) = y := by
+  obtain ⟨x, rfl⟩ := hf.surjective y
+  rw [additiveFibreSum_apply f hf.injective]
+
+/-- Fibre sums of bijective additive maps preserve zero. -/
+theorem additiveFibreSum_zero [AddCommMonoid B] (f : A →+ B)
+    (hf : Function.Bijective f) : additiveFibreSum f 0 = 0 := by
+  apply hf.injective
+  rw [additiveFibreSum_rightInverse f hf, map_zero]
+
+/-- Fibre sums of bijective additive maps preserve addition. -/
+theorem additiveFibreSum_add [AddCommMonoid B] (f : A →+ B)
+    (hf : Function.Bijective f) (x y : B) :
+    additiveFibreSum f (x + y) = additiveFibreSum f x + additiveFibreSum f y := by
+  apply hf.injective
+  rw [additiveFibreSum_rightInverse f hf, map_add,
+    additiveFibreSum_rightInverse f hf, additiveFibreSum_rightInverse f hf]
+
+/-- Fibre sums commute with a square of bijections. In particular, objectwise
+fibre sums of a natural transformation commute with restriction maps. -/
+theorem additiveFibreSum_naturality {A' B' : Type*} [AddCommMonoid A']
+    (f : A → B) (f' : A' → B') (a : A → A') (b : B → B')
+    (hf : Function.Bijective f) (hf' : Function.Bijective f')
+    (h : ∀ x, f' (a x) = b (f x)) (y : B) :
+    a (additiveFibreSum f y) = additiveFibreSum f' (b y) := by
+  apply hf'.injective
+  rw [h, additiveFibreSum_rightInverse f hf, additiveFibreSum_rightInverse f' hf']
+
+end AdditiveFibreSums
+
+/-- The constant-roots comparison is bijective on sections. This is a property
+of the forward map; no inverse section is extracted from it in our data definitions. -/
+theorem constantRootsToRoots_app_bijective (h_pos : 0 < n) (h_n : IsUnit (n : k))
+    (U : (Gm k).Etaleᵒᵖ) :
+    Function.Bijective ((constantRootsToRoots (k := k) n h_pos h_n).hom.app U) := by
+  exact ConcreteCategory.bijective_of_isIso
+    (((sheafToPresheaf (Gm k).smallEtaleTopology AddCommGrpCat.{u + 1}).map
+      (constantRootsToRoots (k := k) n h_pos h_n)).app U)
+
+/-- The inverse constant-roots comparison is the fibre sum on each section group.
+Only the additive and naturality proofs use the invertibility property above;
+the section function itself is defined without that property. -/
 def rootsToConstantRoots (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
     rootsSheaf (Gm k) n ⟶ constantRootsSheaf (k := k) (n := n) :=
-  (asIso (constantRootsToRoots (k := k) n h_pos h_n)).inv
+  ObjectProperty.homMk
+    { app := fun U ↦ AddCommGrpCat.ofHom
+        { toFun := additiveFibreSum ((constantRootsToRoots (k := k) n h_pos h_n).hom.app U)
+          map_zero' := additiveFibreSum_zero _ (constantRootsToRoots_app_bijective n h_pos h_n U)
+          map_add' := additiveFibreSum_add _ (constantRootsToRoots_app_bijective n h_pos h_n U) }
+      naturality := fun {U V} g ↦ by
+        ext x
+        exact (additiveFibreSum_naturality
+          ((constantRootsToRoots (k := k) n h_pos h_n).hom.app U)
+          ((constantRootsToRoots (k := k) n h_pos h_n).hom.app V)
+          ((constantRootsSheaf (k := k) (n := n)).1.map g)
+          ((rootsSheaf (Gm k) n).1.map g)
+          (constantRootsToRoots_app_bijective n h_pos h_n U)
+          (constantRootsToRoots_app_bijective n h_pos h_n V)
+          (fun z ↦ ConcreteCategory.congr_hom
+            ((constantRootsToRoots (k := k) n h_pos h_n).hom.naturality g) z) x).symm }
 
-/-- The Kummer coefficient sheaf is canonically isomorphic to constant roots of unity. -/
+/-- The constructed section sums followed by the scalar-root map recover the input. -/
+theorem rootsToConstantRoots_comp_constantRootsToRoots
+    (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
+    rootsToConstantRoots (k := k) n h_pos h_n ≫ constantRootsToRoots n h_pos h_n =
+      𝟙 (rootsSheaf (Gm k) n) := by
+  ext U x
+  exact additiveFibreSum_rightInverse _ (constantRootsToRoots_app_bijective n h_pos h_n U) x
+
+/-- Scalar roots followed by the constructed section sums recover the input. -/
+theorem constantRootsToRoots_comp_rootsToConstantRoots
+    (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
+    constantRootsToRoots (k := k) n h_pos h_n ≫ rootsToConstantRoots n h_pos h_n =
+      𝟙 (constantRootsSheaf (k := k) (n := n)) := by
+  ext U x
+  exact additiveFibreSum_apply _ (constantRootsToRoots_app_bijective n h_pos h_n U).injective x
+
+/-- The Kummer coefficient sheaf is canonically isomorphic to constant roots of unity.
+Both directions are specified explicitly, independently of the `IsIso` inverse selector. -/
 def rootsSheafIsoConstantRoots (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
-    rootsSheaf (Gm k) n ≅ constantRootsSheaf (k := k) (n := n) :=
-  (asIso (constantRootsToRoots (k := k) n h_pos h_n)).symm
+    rootsSheaf (Gm k) n ≅ constantRootsSheaf (k := k) (n := n) where
+  hom := rootsToConstantRoots n h_pos h_n
+  inv := constantRootsToRoots n h_pos h_n
+  hom_inv_id := rootsToConstantRoots_comp_constantRootsToRoots n h_pos h_n
+  inv_hom_id := constantRootsToRoots_comp_rootsToConstantRoots n h_pos h_n
+
+end ExplicitRootsInverse
 
 /-- Twist isomorphism `μₙ ≅` the constant sheaf `ZMod n` on `𝔾ₘ,k`. -/
 def rootsSheafIsoConstantZMod (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
@@ -738,8 +937,10 @@ def constantH1ComparisonFunction (h_pos : 0 < n) (h_n : IsUnit (n : k)) :
     h1Constant k n → (Additive (rootsOfUnity n k) →+ ZMod n) :=
   fun x ↦
     (AddMonoidHom.mulLeft
-        (etaleCohomology_Gm_rootsOfUnity_h1 n h_pos h_n
-          (CategoryTheory.Sheaf.H.map (rootsSheafIsoConstantZMod n h_pos h_n).inv 1 x))).comp
+        (rootsH1ComparisonFunction n h_pos h_n
+          (CategoryTheory.Sheaf.H.map
+            ((constantRootsIsoConstantZMod n h_pos h_n).inv ≫
+              constantRootsToRoots n h_pos h_n) 1 x))).comp
       (rootsOfUnityAddEquivZMod n h_pos h_n).toAddMonoidHom
 
 /-- Additivity of the twisted comparison. -/

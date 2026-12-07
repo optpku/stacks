@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.BivariantClass.Restriction
+public import ReasLib.AlgebraicGeometry.BivariantClass.Additive
+public import ReasLib.AlgebraicGeometry.BivariantClass.Composition
 public import ReasLib.AlgebraicGeometry.ChowGroup.Relative.Reindex
 public import Mathlib.Algebra.DirectSum.Ring
 
@@ -38,83 +33,8 @@ theorem degree_def (n : ℤ) :
     degree delta p n =
       BivariantClass delta (𝟙 (Over.mk p)) n := sorry
 
-/-- The pointwise-zero cap family on the identity of `Over.mk p`. -/
-def zeroCap (n : ℤ) : BivariantClass.CapFamily delta (𝟙 (Over.mk p)) n :=
-  fun {_ _} _ _ _ _ _ _ _ _ ↦ 0
-
-/-- Evaluation of the zero cap family is the zero additive map. -/
-theorem zeroCap_apply (n : ℤ) {X' Y' : Over S}
-    [LocallyOfFiniteType X'.hom] [LocallyOfFiniteType Y'.hom]
-    (i : X' ⟶ Over.mk p) (f' : X' ⟶ Y') (g : Y' ⟶ Over.mk p)
-    [LocallyOfFiniteType g.left]
-    (square : IsPullback i.left f'.left (𝟙 X) g.left) (k : ℤ) :
-    zeroCap delta p n i f' g square k = 0 := sorry
-
-/-- The zero cap family satisfies proper-pushforward compatibility. -/
-theorem zeroMapProper (n : ℤ) :
-    BivariantClass.CompatibleWithProperPushforward delta (zeroCap delta p n) := sorry
-
-/-- The zero cap family satisfies flat-pullback compatibility. -/
-theorem zeroPullbackFlat (n : ℤ) :
-    BivariantClass.CompatibleWithFlatPullback delta (zeroCap delta p n) := sorry
-
-/-- The zero cap family satisfies effective-Cartier Gysin compatibility. -/
-theorem zeroGysinCartier (n : ℤ) :
-    BivariantClass.CompatibleWithCartierGysin delta
-      (zeroCap delta p n) := sorry
-
-/-- The zero bivariant class, with pointwise zero cap action. -/
-def zeroClass (n : ℤ) : degree delta p n where
-  cap := zeroCap delta p n
-  map_proper := zeroMapProper delta p n
-  pullback_flat := zeroPullbackFlat delta p n
-  gysin_cartier := zeroGysinCartier delta p n
-
-/-- The zero class acts by the zero additive map. -/
-theorem zeroClass_apply (n : ℤ) {X' Y' : Over S}
-    [LocallyOfFiniteType X'.hom] [LocallyOfFiniteType Y'.hom]
-    (i : X' ⟶ Over.mk p) (f' : X' ⟶ Y') (g : Y' ⟶ Over.mk p)
-    [LocallyOfFiniteType g.left]
-    (square : IsPullback i.left f'.left (𝟙 X) g.left) (k : ℤ) :
-    (zeroClass delta p n).cap i f' g square k = 0 := sorry
-
-/-- Pointwise addition of two cap families on the identity of `Over.mk p`. -/
-def addCap {n : ℤ} (a b : degree delta p n) :
-    BivariantClass.CapFamily delta (𝟙 (Over.mk p)) n :=
-  fun {_ _} _ _ i f' g _ square k ↦
-    a.cap i f' g square k + b.cap i f' g square k
-
-/-- Evaluation of pointwise cap-family addition is addition of the evaluated maps. -/
-theorem addCap_apply {n : ℤ} (a b : degree delta p n)
-    {X' Y' : Over S} [LocallyOfFiniteType X'.hom] [LocallyOfFiniteType Y'.hom]
-    (i : X' ⟶ Over.mk p) (f' : X' ⟶ Y') (g : Y' ⟶ Over.mk p)
-    [LocallyOfFiniteType g.left]
-    (square : IsPullback i.left f'.left (𝟙 X) g.left) (k : ℤ) :
-    addCap delta p a b i f' g square k =
-      a.cap i f' g square k + b.cap i f' g square k := sorry
-
-/-- The sum of two cap families satisfies proper-pushforward compatibility. -/
-theorem addMapProper {n : ℤ} (a b : degree delta p n) :
-    BivariantClass.CompatibleWithProperPushforward delta
-      (addCap delta p a b) := sorry
-
-/-- The sum of two cap families satisfies flat-pullback compatibility. -/
-theorem addPullbackFlat {n : ℤ} (a b : degree delta p n) :
-    BivariantClass.CompatibleWithFlatPullback delta
-      (addCap delta p a b) := sorry
-
-/-- The sum of two cap families satisfies effective-Cartier Gysin compatibility. -/
-theorem addGysinCartier {n : ℤ} (a b : degree delta p n) :
-    BivariantClass.CompatibleWithCartierGysin delta
-      (addCap delta p a b) := sorry
-
-/-- Addition of bivariant classes, defined pointwise on cap actions. -/
-def addClass {n : ℤ} (a b : degree delta p n) :
-    degree delta p n where
-  cap := addCap delta p a b
-  map_proper := addMapProper delta p a b
-  pullback_flat := addPullbackFlat delta p a b
-  gysin_cartier := addGysinCartier delta p a b
+/-- Compatibility alias for the pointwise sum of identity bivariant classes. -/
+abbrev addClass {n : ℤ} (a b : degree delta p n) : degree delta p n := a + b
 
 /-- The sum class acts by the pointwise sum of the two cap maps. -/
 theorem addClass_apply {n : ℤ} (a b : degree delta p n) {X' Y' : Over S}
@@ -123,147 +43,11 @@ theorem addClass_apply {n : ℤ} (a b : degree delta p n) {X' Y' : Over S}
     [LocallyOfFiniteType g.left]
     (square : IsPullback i.left f'.left (𝟙 X) g.left) (k : ℤ) :
     (addClass delta p a b).cap i f' g square k =
-      a.cap i f' g square k + b.cap i f' g square k := sorry
-
-/-- Pointwise negation of a cap family on the identity of `Over.mk p`. -/
-def negCap {n : ℤ} (a : degree delta p n) :
-    BivariantClass.CapFamily delta (𝟙 (Over.mk p)) n :=
-  fun {_ _} _ _ i f' g _ square k ↦ -a.cap i f' g square k
-
-/-- Evaluation of pointwise cap-family negation is negation of the evaluated map. -/
-theorem negCap_apply {n : ℤ} (a : degree delta p n)
-    {X' Y' : Over S} [LocallyOfFiniteType X'.hom] [LocallyOfFiniteType Y'.hom]
-    (i : X' ⟶ Over.mk p) (f' : X' ⟶ Y') (g : Y' ⟶ Over.mk p)
-    [LocallyOfFiniteType g.left]
-    (square : IsPullback i.left f'.left (𝟙 X) g.left) (k : ℤ) :
-    negCap delta p a i f' g square k = -a.cap i f' g square k := sorry
-
-/-- The negative of a cap family satisfies proper-pushforward compatibility. -/
-theorem negMapProper {n : ℤ} (a : degree delta p n) :
-    BivariantClass.CompatibleWithProperPushforward delta
-      (negCap delta p a) := sorry
-
-/-- The negative of a cap family satisfies flat-pullback compatibility. -/
-theorem negPullbackFlat {n : ℤ} (a : degree delta p n) :
-    BivariantClass.CompatibleWithFlatPullback delta
-      (negCap delta p a) := sorry
-
-/-- The negative of a cap family satisfies effective-Cartier Gysin compatibility. -/
-theorem negGysinCartier {n : ℤ} (a : degree delta p n) :
-    BivariantClass.CompatibleWithCartierGysin delta
-      (negCap delta p a) := sorry
-
-/-- Negation of a bivariant class, defined pointwise on cap actions. -/
-def negClass {n : ℤ} (a : degree delta p n) :
-    degree delta p n where
-  cap := negCap delta p a
-  map_proper := negMapProper delta p a
-  pullback_flat := negPullbackFlat delta p a
-  gysin_cartier := negGysinCartier delta p a
-
-/-- The negative class acts by the pointwise negative cap map. -/
-theorem negClass_apply {n : ℤ} (a : degree delta p n) {X' Y' : Over S}
-    [LocallyOfFiniteType X'.hom] [LocallyOfFiniteType Y'.hom]
-    (i : X' ⟶ Over.mk p) (f' : X' ⟶ Y') (g : Y' ⟶ Over.mk p)
-    [LocallyOfFiniteType g.left]
-    (square : IsPullback i.left f'.left (𝟙 X) g.left) (k : ℤ) :
-    (negClass delta p a).cap i f' g square k = -a.cap i f' g square k := sorry
-
-/-- Repeated addition of a concrete bivariant class. -/
-def nsmulClass {n : ℤ} (a : degree delta p n) : ℕ → degree delta p n
-  | 0 => zeroClass delta p n
-  | m + 1 => addClass delta p (nsmulClass a m) a
-
-/-- Repeated addition starts with the pointwise-zero class. -/
-theorem nsmulClass_zero {n : ℤ} (a : degree delta p n) :
-    nsmulClass delta p a 0 = zeroClass delta p n := sorry
-
-/-- Repeated addition at a successor adds one further copy. -/
-theorem nsmulClass_succ {n : ℤ} (a : degree delta p n) (m : ℕ) :
-    nsmulClass delta p a (m + 1) = addClass delta p (nsmulClass delta p a m) a := sorry
-
-/-- Signed repeated addition of a concrete bivariant class. -/
-def zsmulClass {n : ℤ} (a : degree delta p n) : ℤ → degree delta p n
-  | .ofNat m => nsmulClass delta p a m
-  | .negSucc m => negClass delta p (nsmulClass delta p a (m + 1))
-
-/-- Signed repeated addition agrees with natural repeated addition on nonnegative integers. -/
-theorem zsmulClass_ofNat {n : ℤ} (a : degree delta p n) (m : ℕ) :
-    zsmulClass delta p a m = nsmulClass delta p a m := sorry
-
-/-- Zero is a left identity for pointwise addition of bivariant classes. -/
-theorem zero_add_degree {n : ℤ} (a : degree delta p n) :
-    addClass delta p (zeroClass delta p n) a = a := sorry
-
-/-- Zero is a right identity for pointwise addition of bivariant classes. -/
-theorem add_zero_degree {n : ℤ} (a : degree delta p n) :
-    addClass delta p a (zeroClass delta p n) = a := sorry
-
-/-- Pointwise addition of bivariant classes is associative. -/
-theorem add_assoc_degree {n : ℤ} (a b c : degree delta p n) :
-    addClass delta p (addClass delta p a b) c =
-      addClass delta p a (addClass delta p b c) := sorry
-
-/-- Pointwise addition of bivariant classes is commutative. -/
-theorem add_comm_degree {n : ℤ} (a b : degree delta p n) :
-    addClass delta p a b = addClass delta p b a := sorry
-
-/-- Pointwise negation is a left additive inverse. -/
-theorem neg_add_cancel_degree {n : ℤ} (a : degree delta p n) :
-    addClass delta p (negClass delta p a) a = zeroClass delta p n := sorry
-
-/-- Subtraction is pointwise addition of the negative class. -/
-theorem sub_eq_add_neg_degree {n : ℤ} (a b : degree delta p n) :
-    addClass delta p a (negClass delta p b) =
-      addClass delta p a (negClass delta p b) := sorry
-
-/-- Natural scalar multiplication by zero gives the zero bivariant class. -/
-theorem nsmul_zero_degree {n : ℤ} (a : degree delta p n) :
-    nsmulClass delta p a 0 = zeroClass delta p n := sorry
-
-/-- Natural scalar multiplication at a successor adds one further copy. -/
-theorem nsmul_succ_degree {n : ℤ} (m : ℕ) (a : degree delta p n) :
-    nsmulClass delta p a (m + 1) =
-      addClass delta p (nsmulClass delta p a m) a := sorry
-
-/-- Integer scalar multiplication by zero gives the zero bivariant class. -/
-theorem zsmul_zero_degree {n : ℤ} (a : degree delta p n) :
-    zsmulClass delta p a 0 = zeroClass delta p n := sorry
-
-/-- Integer scalar multiplication at a positive successor adds one further copy. -/
-theorem zsmul_succ_degree {n : ℤ} (m : ℕ) (a : degree delta p n) :
-    zsmulClass delta p a (.ofNat (m + 1)) =
-      addClass delta p (zsmulClass delta p a (.ofNat m)) a := sorry
-
-/-- Integer scalar multiplication at a negative successor is the corresponding negative. -/
-theorem zsmul_neg_degree {n : ℤ} (m : ℕ) (a : degree delta p n) :
-    zsmulClass delta p a (.negSucc m) =
-      negClass delta p (zsmulClass delta p a (.ofNat (m + 1))) := sorry
-
-/-- Every concrete bivariant degree is an additive commutative group under pointwise
-operations. -/
-instance instAddCommGroupDegree (n : ℤ) : AddCommGroup (degree delta p n) where
-  zero := zeroClass delta p n
-  add := addClass delta p
-  neg := negClass delta p
-  sub := fun a b ↦ addClass delta p a (negClass delta p b)
-  zero_add := zero_add_degree delta p
-  add_zero := add_zero_degree delta p
-  add_assoc := add_assoc_degree delta p
-  add_comm := add_comm_degree delta p
-  neg_add_cancel := neg_add_cancel_degree delta p
-  nsmul := fun m a ↦ nsmulClass delta p a m
-  nsmul_zero := nsmul_zero_degree delta p
-  nsmul_succ := nsmul_succ_degree delta p
-  zsmul := fun m a ↦ zsmulClass delta p a m
-  zsmul_zero' := zsmul_zero_degree delta p
-  zsmul_succ' := zsmul_succ_degree delta p
-  zsmul_neg' := zsmul_neg_degree delta p
-  sub_eq_add_neg := sub_eq_add_neg_degree delta p
+      a.cap i f' g square k + b.cap i f' g square k := rfl
 
 /-- The degree calculation for composing classes of degrees `i` and `j`. -/
 theorem compositionDegree (k i j : ℤ) :
-    (k - j) - i = k - (i + j) := sorry
+    (k - j) - i = k - (i + j) := BivariantClass.compDegree k i j
 
 /-- The cap family obtained by composing two identity-morphism bivariant classes. -/
 def mulCap {i j : ℤ} (a : degree delta p i)
@@ -274,31 +58,90 @@ def mulCap {i j : ℤ} (a : degree delta p i)
       ((a.cap l f' g square (k - j)).comp
         (b.cap g (𝟙 Y') g IsPullback.of_id_snd k))
 
-/-- Composed cap families satisfy proper-pushforward compatibility. -/
-theorem mulMapProper {i j : ℤ} (a : degree delta p i)
-    (b : degree delta p j) :
-    BivariantClass.CompatibleWithProperPushforward delta
-      (mulCap delta p a b) := sorry
+/-- Identity proper pushforward on relative Chow groups is the identity map. -/
+theorem map_identity (Y : Over S) [LocallyOfFiniteType Y.hom] (k : ℤ)
+    (alpha : RelativeChow delta Y k) :
+    ChowGroup.map delta Y Y (𝟙 Y) k alpha = alpha := by
+  refine QuotientAddGroup.induction_on alpha ?_
+  intro c
+  simp only [ChowGroup.map, QuotientAddGroup.map_mk, Over.id_left,
+    CycleGroup.mapHom_id, AddMonoidHom.id_apply]
 
-/-- Composed cap families satisfy flat-pullback compatibility. -/
-theorem mulPullbackFlat {i j : ℤ} (a : degree delta p i)
-    (b : degree delta p j) :
-    BivariantClass.CompatibleWithFlatPullback delta
-      (mulCap delta p a b) := sorry
+/-- For identity classes, canonical-pullback composition agrees with the cap formula
+using the given test scheme as intermediate object. The comparison projection is an
+isomorphism, so proper compatibility applies to both classes. -/
+theorem comp_cap_identity {i j : ℤ} (a : degree delta p i) (b : degree delta p j)
+    {X' Y' : Over S} [LocallyOfFiniteType X'.hom] [LocallyOfFiniteType Y'.hom]
+    (l : X' ⟶ Over.mk p) (f' : X' ⟶ Y') (g : Y' ⟶ Over.mk p)
+    [LocallyOfFiniteType g.left]
+    (square : IsPullback l.left f'.left ((𝟙 (Over.mk p)) ≫ 𝟙 (Over.mk p)).left g.left)
+    (k : ℤ) :
+    (BivariantClass.comp delta (𝟙 (Over.mk p)) (𝟙 (Over.mk p)) a b).cap
+        l f' g square k =
+      mulCap delta p a b l f' g (by simpa only [Category.id_comp] using square) k := by
+  let P := BivariantClass.ComponentRestriction.baseChange (𝟙 (Over.mk p)) g
+  letI : LocallyOfFiniteType P.hom :=
+    BivariantClass.ComponentRestriction.locallyOfFiniteTypeBaseChange (𝟙 (Over.mk p)) g
+  let s : P ⟶ Over.mk p :=
+    BivariantClass.ComponentRestriction.baseChangeToSource (𝟙 (Over.mk p)) g
+  letI : LocallyOfFiniteType s.left :=
+    BivariantClass.locallyOfFiniteTypeBaseChangeToSource (𝟙 (Over.mk p)) g
+  let t : P ⟶ Y' :=
+    BivariantClass.ComponentRestriction.baseChangeToTarget (𝟙 (Over.mk p)) g
+  have pb := BivariantClass.ComponentRestriction.baseChange_isPullback (𝟙 (Over.mk p)) g
+  letI : IsIso t.left := pb.isIso_snd_of_isIso
+  letI : IsProper t.left := MorphismProperty.of_isIso @IsProper _
+  let L : X' ⟶ P :=
+    BivariantClass.compLift (𝟙 (Over.mk p)) (𝟙 (Over.mk p)) l f' g square
+  have ht : t ≫ g = s := by
+    apply Over.OverMorphism.ext
+    simpa only [Over.comp_left, Over.id_left, Category.comp_id] using pb.w.symm
+  have hLt : L.left ≫ t.left = f'.left := by
+    exact pullback.lift_fst _ _ _
+  have innerA : IsPullback (𝟙 X' : X' ⟶ X').left L.left f'.left t.left :=
+    IsPullback.of_horiz_isIso ⟨by simpa only [Over.id_left, Category.id_comp] using hLt.symm⟩
+  have innerB : IsPullback t.left t.left (𝟙 Y' : Y' ⟶ Y').left (𝟙 Y' : Y' ⟶ Y').left :=
+    IsPullback.of_horiz_isIso ⟨by simp⟩
+  have hb (alpha : RelativeChow delta Y' k) :
+      b.cap g (𝟙 Y') g IsPullback.of_id_snd k alpha =
+        ChowGroup.map delta P Y' t (k - j) (b.cap s t g pb k alpha) := by
+    simpa only [map_identity, Category.id_comp, ht] using
+      b.map_proper g (𝟙 Y') g IsPullback.of_id_snd t t (𝟙 Y') innerB k alpha
+  have ha (beta : RelativeChow delta P (k - j)) :
+      a.cap l f' g (by simpa only [Category.id_comp] using square) (k - j)
+          (ChowGroup.map delta P Y' t (k - j) beta) =
+        a.cap l L s
+          (BivariantClass.compLift_isPullback (𝟙 (Over.mk p)) (𝟙 (Over.mk p))
+            l f' g square) (k - j) beta := by
+    simpa only [map_identity, Category.id_comp, ht] using
+      a.map_proper l f' g (by simpa only [Category.id_comp] using square)
+        (𝟙 X') L t innerA (k - j) beta
+  ext alpha
+  change RelativeChow.castDegree delta (BivariantClass.compDegree k i j)
+      (a.cap l L s _ (k - j) (b.cap s t g pb k alpha)) =
+    RelativeChow.castDegree delta (compositionDegree k i j)
+      (a.cap l f' g _ (k - j) (b.cap g (𝟙 Y') g IsPullback.of_id_snd k alpha))
+  rw [hb, ha]
 
-/-- Composed cap families satisfy effective-Cartier Gysin compatibility. -/
-theorem mulGysinCartier {i j : ℤ} (a : degree delta p i)
-    (b : degree delta p j) :
-    BivariantClass.CompatibleWithCartierGysin delta
-      (mulCap delta p a b) := sorry
-
-/-- Homogeneous multiplication is composition of concrete bivariant classes. -/
+/-- Homogeneous multiplication is bivariant composition, transported along the
+identity-composition equality. Its internal Chow degree cast is `compDegree`. -/
 def mul {i j : ℤ} (a : degree delta p i)
-    (b : degree delta p j) : degree delta p (i + j) where
-  cap := mulCap delta p a b
-  map_proper := mulMapProper delta p a b
-  pullback_flat := mulPullbackFlat delta p a b
-  gysin_cartier := mulGysinCartier delta p a b
+    (b : degree delta p j) : degree delta p (i + j) := by
+  change BivariantClass delta (𝟙 (Over.mk p)) (i + j)
+  exact (Category.id_comp (𝟙 (Over.mk p))) ▸
+    BivariantClass.comp delta (𝟙 (Over.mk p)) (𝟙 (Over.mk p)) a b
+
+/-- Transport of the morphism index transports the square argument of a cap map. -/
+theorem cap_transport {Y Z : Over S}
+    [LocallyOfFiniteType Y.hom] [LocallyOfFiniteType Z.hom]
+    {f h : Y ⟶ Z} (e : f = h) {n : ℤ} (c : BivariantClass delta f n)
+    {Y' Z' : Over S} [LocallyOfFiniteType Y'.hom] [LocallyOfFiniteType Z'.hom]
+    (l : Y' ⟶ Y) (f' : Y' ⟶ Z') (g : Z' ⟶ Z) [LocallyOfFiniteType g.left]
+    (square : IsPullback l.left f'.left h.left g.left) (k : ℤ) :
+    (e ▸ c).cap l f' g square k =
+      c.cap l f' g (e.symm ▸ square) k := by
+  subst h
+  rfl
 
 /-- Homogeneous multiplication is computed pointwise by composition of cap operations. -/
 theorem mul_cap {i j : ℤ} (a : degree delta p i) (b : degree delta p j)
@@ -306,7 +149,10 @@ theorem mul_cap {i j : ℤ} (a : degree delta p i) (b : degree delta p j)
     (l : X' ⟶ Over.mk p) (f' : X' ⟶ Y') (g : Y' ⟶ Over.mk p)
     [LocallyOfFiniteType g.left]
     (square : IsPullback l.left f'.left (𝟙 X) g.left) (k : ℤ) :
-    (mul delta p a b).cap l f' g square k = mulCap delta p a b l f' g square k := sorry
+    (mul delta p a b).cap l f' g square k = mulCap delta p a b l f' g square k := by
+  exact (cap_transport delta (Category.id_comp (𝟙 (Over.mk p)))
+    (BivariantClass.comp delta (𝟙 (Over.mk p)) (𝟙 (Over.mk p)) a b)
+    l f' g square k).trans (comp_cap_identity delta p a b l f' g _ k)
 
 /-- The inverse underlying map of an isomorphism in `Over S` defines a morphism in the
 opposite direction. -/

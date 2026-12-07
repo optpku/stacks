@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.ChosenPullback
@@ -73,8 +67,8 @@ morphism whose components are the first pullback projections. -/
 noncomputable def baseChangeTo (K : Over.{w} U) (f : V ⟶ U)
     [∀ i : K.index, HasPullback (K.obj i).hom f] :
     map (CategoryTheory.Over.map f) (K.baseChange f) ⟶ K where
-  α := id
-  f := fun i ↦ CategoryTheory.Over.homMk
+  f := id
+  φ := fun i ↦ CategoryTheory.Over.homMk
     (pullback.fst (K.obj i).hom f) (K.baseChange_fst_hom f i)
 
 /-- Componentwise base change of a fixed-target family generates the pullback-arrow presieve.

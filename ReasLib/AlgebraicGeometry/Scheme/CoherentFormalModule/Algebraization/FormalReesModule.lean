@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.LocalCohomology.PolynomialModuleLift
@@ -38,7 +32,14 @@ noncomputable abbrev polynomial {X : Scheme.{u}} (r : ℕ) (M : X.Modules) :
 /-- The monomial in `I ^ n` determined by a symmetric word in the chosen generators. -/
 theorem monomialCoefficient_mem {A : Type u} [CommRing A] {r n : ℕ}
     (I : Ideal A) (a : Fin r → I) (d : Sym (Fin r) n) :
-    ∏ j, (a j : A) ^ ((Sym.equivNatSum (Fin r) n d : Fin r →₀ ℕ) j) ∈ I ^ n := sorry
+    ∏ j, (a j : A) ^ ((Sym.equivNatSum (Fin r) n d : Fin r →₀ ℕ) j) ∈ I ^ n := by
+  let e : Fin r → ℕ := fun j ↦ (Sym.equivNatSum (Fin r) n d : Fin r →₀ ℕ) j
+  have h := Ideal.prod_mem_prod (s := Finset.univ)
+    (I := fun j : Fin r ↦ I ^ e j)
+    (x := fun j : Fin r ↦ (a j : A) ^ e j) (by
+      intro j hj
+      exact Ideal.pow_mem_pow (a j).property _)
+  simpa [e, Finset.prod_pow_eq_pow_sum, (Sym.equivNatSum (Fin r) n d).property] using h
 
 /-- The coefficient in `I ^ n` represented by a symmetric monomial in the chosen generators. -/
 noncomputable def monomialCoefficient {A : Type u} [CommRing A] {r n : ℕ}
@@ -50,14 +51,55 @@ noncomputable def monomialCoefficient {A : Type u} [CommRing A] {r n : ℕ}
 theorem monomialCoefficient_coe {A : Type u} [CommRing A] {r n : ℕ}
     (I : Ideal A) (a : Fin r → I) (d : Sym (Fin r) n) :
     (monomialCoefficient I a d : A) =
-      ∏ j, (a j : A) ^ ((Sym.equivNatSum (Fin r) n d : Fin r →₀ ℕ) j) := sorry
+      ∏ j, (a j : A) ^ ((Sym.equivNatSum (Fin r) n d : Fin r →₀ ℕ) j) := rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The zeroth power of an ideal sheaf represents the full structure module. -/
+theorem zerothIdealSubobject_eq_top {X : Scheme.{u}} (J : X.IdealSheafData) :
+    (J ^ 0).toSubobject = ⊤ := by
+  apply (Subobject.isIso_arrow_iff_eq_top _).mp
+  letI : (SheafOfModules.toSheaf X.ringCatSheaf).ReflectsIsomorphisms :=
+    reflectsIsomorphisms_of_reflectsMonomorphisms_of_reflectsEpimorphisms _
+  rw [← isIso_iff_of_reflects_iso _ (SheafOfModules.toSheaf X.ringCatSheaf)]
+  apply TopCat.Sheaf.isIso_iff_isIso_basis (AffineSheaf.affineBasis X)
+  intro U
+  apply (ConcreteCategory.isIso_iff_bijective _).mpr
+  refine ⟨SheafOfModules.Subobject.inclusionApp_injective _ _, ?_⟩
+  intro x
+  have hx : x ∈ SheafOfModules.RingedSite.IdealSheaf.sections
+      (J ^ 0).toSubobject (Opposite.op U.1) := by
+    rw [Scheme.IdealSheafData.toSubobject_sections]
+    simp
+  exact hx
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The zeroth ideal-power product is the full ambient module, without a quasi-coherence
+assumption. -/
+theorem zerothProduct_eq_top {X : Scheme.{u}} (J : X.IdealSheafData)
+    (M : X.Modules) : idealPowerProductSubobject J M 0 = ⊤ := by
+  haveI : IsIso (J ^ 0).toSubobject.arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).mpr (zerothIdealSubobject_eq_top J)
+  haveI : IsIso (SheafOfModules.RingedSite.IdealSheaf.action
+      (J ^ 0).toSubobject ((⊤ : Subobject M) : X.Modules)) := by
+    unfold SheafOfModules.RingedSite.IdealSheaf.action
+    infer_instance
+  unfold idealPowerProductSubobject idealPowerSmulSubobject
+  rw [imageSubobject_mono]
+  exact Subobject.mk_eq_top_of_isIso _
 
 /-- Multiplication by a coefficient in `I ^ m` factors through `J ^ m M`. -/
 theorem coefficientAction_factors {A : Type u} [CommRing A] (I : Ideal A)
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of A)) (M : X.Modules)
     {m : ℕ} (g : (I ^ m : Ideal A)) :
     (idealPowerProductSubobject ((Scheme.idealSheafDataOfIdealOnSpec I).comap f) M m).Factors
-      (RingedSpace.globalSectionMul ((Scheme.Hom.globalSectionsMap f) g.1) M) := sorry
+      (RingedSpace.globalSectionMul ((Scheme.Hom.globalSectionsMap f) g.1) M) := by
+  let J := (Scheme.idealSheafDataOfIdealOnSpec I).comap f
+  haveI : IsIso (idealPowerProductSubobject J M 0).arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).mpr (zerothProduct_eq_top J M)
+  have h := IdealPowerProduct.homogeneousAction_factors (n := 0) I f M g
+  have hpre := Subobject.factors_of_factors_right
+    (inv (idealPowerProductSubobject J M 0).arrow) h
+  simpa only [J, Nat.add_zero, ← Category.assoc, IsIso.inv_hom_id, Category.id_comp] using hpre
 
 /-- Multiplication by `g ∈ I ^ m`, factored through the sheaf submodule `J ^ m M`. -/
 noncomputable def coefficientAction {A : Type u} [CommRing A] (I : Ideal A)
@@ -78,7 +120,8 @@ theorem coefficientAction_arrow {A : Type u} [CommRing A] (I : Ideal A)
     coefficientAction I f M g ≫
         (idealPowerProductSubobject
           ((Scheme.idealSheafDataOfIdealOnSpec I).comap f) M m).arrow =
-      RingedSpace.globalSectionMul ((Scheme.Hom.globalSectionsMap f) g.1) M := sorry
+      RingedSpace.globalSectionMul ((Scheme.Hom.globalSectionsMap f) g.1) M :=
+  Subobject.factorThru_arrow _ _ _
 
 /-- Multiplication by a homogeneous polynomial, placed in the matching symmetric-monomial
 summands of the polynomial-module sheaf. -/
@@ -105,7 +148,7 @@ theorem homogeneousAction_monomial {A : Type u} [CommRing A] {r n : ℕ}
               ((Scheme.Hom.globalSectionsMap f) (MvPolynomial.coeff d p.1)) M ≫
             Sigma.ι (fun _ : Sym (Fin r) n ↦ M)
               ((Sym.equivNatSum (Fin r) n).symm ⟨d, h⟩)
-        else 0 := sorry
+        else 0 := rfl
 
 /-- Evaluation `T_j ↦ a_j` from the polynomial-module sheaf to the ordinary Rees-module
 sheaf. -/
@@ -140,7 +183,11 @@ ordinary ideal-product filtration. -/
 theorem powered_le {X : Scheme.{u}} (J : X.IdealSheafData) (M : X.Modules)
     {c : ℕ} (hc : 1 ≤ c) (n : ℕ) :
     idealPowerProductSubobject J M (n * c) ≤
-      idealPowerProductSubobject J M (n * 1) := sorry
+      idealPowerProductSubobject J M (n * 1) := by
+  let hanti : Antitone (fun k : ℕ ↦ idealPowerProductSubobject J M k) :=
+    antitone_nat_of_succ_le (fun k ↦ IdealPowerProduct.antitone J M k)
+  apply hanti
+  simpa using Nat.mul_le_mul_left n hc
 
 /-- The canonical degreewise inclusion from the `c`-powered Rees-module sheaf to the ordinary
 Rees-module sheaf. -/
@@ -153,7 +200,8 @@ source ideal-power inclusion. -/
 theorem powerInclusion_app_arrow {X : Scheme.{u}} (J : X.IdealSheafData)
     (M : X.Modules) {c : ℕ} (hc : 1 ≤ c) (n : ℕ) :
     powerInclusion J M hc n ≫ (idealPowerProductSubobject J M (n * 1)).arrow =
-      (idealPowerProductSubobject J M (n * c)).arrow := sorry
+      (idealPowerProductSubobject J M (n * c)).arrow := by
+  exact Subobject.ofLE_arrow (powered_le J M hc n)
 
 /-- The value of a graded algebra map on a degree-`n` powered coefficient is homogeneous of
 degree `n`. -/
@@ -164,7 +212,9 @@ theorem polynomialLift_mem_grade {A : Type u} [CommRing A] [IsNoetherianRing A]
     (g : (I ^ (n * c) : Ideal A)) :
     Φ (ReesAlgebra.Grading.linear (I ^ c) n
       (Ideal.ReesModule.powerCoefficient I g)) ∈
-        MvPolynomial.standardGrading (Fin r) A n := sorry
+        MvPolynomial.standardGrading (Fin r) A n := by
+  apply Φ.map_mem
+  exact ⟨Ideal.ReesModule.powerCoefficient I g, rfl⟩
 
 /-- A graded sheaf map has the coefficientwise formula induced by the graded algebra map `Φ`. -/
 def IsPolynomialLift {A : Type u} [CommRing A] [IsNoetherianRing A]
@@ -195,7 +245,7 @@ theorem isPolynomialLift_iff {A : Type u} [CommRing A] [IsNoetherianRing A]
           homogeneousAction f M
             ⟨Φ (ReesAlgebra.Grading.linear (I ^ c) n
                 (Ideal.ReesModule.powerCoefficient I g)),
-              polynomialLift_mem_grade I Φ g⟩ := sorry
+              polynomialLift_mem_grade I Φ g⟩ := Iff.rfl
 
 end AlgebraicGeometry.Scheme.Modules.FormalReesModule
 

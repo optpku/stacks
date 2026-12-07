@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -20,8 +14,9 @@ universe u
 namespace AlgebraicGeometry.ProjectiveLineFamily
 
 /- Lemma 42.21.3: for a coherent module on `X ×ₛ ℙ¹ₛ` satisfying the support
-dimension bounds and the stated condition on embedded associated points, the degree-`k`
+dimension bounds and the stated condition on all associated points, the degree-`k`
 associated cycles of its zero and infinity restrictions are rationally equivalent on `X`. -/
+-- The printed statement is false: over Spec K, k = 0 and F = O_{ {0} } give [pt] ≁ 0.
 @[stacks 02S6] #check
   (AlgebraicGeometry.ProjectiveLineFamily.fiberCycles_rationallyEquivalent :
     {S : Scheme.{u}} → [UniversallyCatenary S] → (delta : S → ℤ) →
@@ -37,7 +32,7 @@ associated cycles of its zero and infinity restrictions are rationally equivalen
     (h_infinity_dimension :
       X.hom.closedSubschemeDeltaDimension delta
         (Scheme.Modules.schemeTheoreticSupport (infinityRestriction X F)) ≤ (k : EInt)) →
-    (h_embedded : ∀ ξ : space X, ξ ∈ F.embeddedAssociatedPoints →
+    (h_associated : ∀ ξ : space X, ξ ∈ F.associatedPoints →
       ξ ∉ (pullback.snd X.hom (ProjectiveSpace.toBase 1 S)).base ⁻¹'
             (ProjectiveLine.Relative.zeroDivisor S).support ∪
           (pullback.snd X.hom (ProjectiveSpace.toBase 1 S)).base ⁻¹'

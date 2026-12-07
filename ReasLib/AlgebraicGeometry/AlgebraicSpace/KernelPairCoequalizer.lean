@@ -1,23 +1,24 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Limits
 public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Equalizers
+public import Mathlib.CategoryTheory.Sites.Limits
+public import Mathlib.Topology.Homeomorph.Lemmas
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Noetherian
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Proper.BaseChange
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Proper.Composition
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Proper.Cancellation
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Finite.Proper
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Algebra.Pushforward
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeSpectrum.Factorization
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RelativeSpectrum.Map
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Finite
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective.BaseChange
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.UniversallyInjective
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.UniversallyInjective.Characterization
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.UniversalHomeomorphism
 
 /-!
@@ -142,8 +143,10 @@ private theorem equalizerPresheaf_map_condition (g : Y ⟶ X) [Proper g]
         (algebraMapFst g).hom.app V =
       (equalizer.ι ((algebraMapFst g).hom.app U) ((algebraMapSnd g).hom.app U) ≫
         (pushforwardStructureQcAlgebra g).obj.right.obj.map i) ≫
-        (algebraMapSnd g).hom.app V :=
-  sorry
+        (algebraMapSnd g).hom.app V := by
+  rw [Category.assoc, (algebraMapFst g).hom.naturality i,
+    ← Category.assoc, equalizer.condition, Category.assoc,
+    ← (algebraMapSnd g).hom.naturality i, ← Category.assoc]
 
 private def equalizerPresheafMap (g : Y ⟶ X) [Proper g]
     {U V : (smallEtaleSite X)ᵒᵖ} (i : U ⟶ V) :
@@ -155,13 +158,15 @@ private def equalizerPresheafMap (g : Y ⟶ X) [Proper g]
     (equalizerPresheaf_map_condition g i)
 
 private theorem equalizerPresheaf_map_id (g : Y ⟶ X) [Proper g]
-    (U : (smallEtaleSite X)ᵒᵖ) : equalizerPresheafMap g (𝟙 U) = 𝟙 _ :=
-  sorry
+    (U : (smallEtaleSite X)ᵒᵖ) : equalizerPresheafMap g (𝟙 U) = 𝟙 _ := by
+  apply equalizer.hom_ext
+  simp [equalizerPresheafMap, equalizer.lift_ι]
 
 private theorem equalizerPresheaf_map_comp (g : Y ⟶ X) [Proper g]
     {U V W : (smallEtaleSite X)ᵒᵖ} (i : U ⟶ V) (j : V ⟶ W) :
-    equalizerPresheafMap g (i ≫ j) = equalizerPresheafMap g i ≫ equalizerPresheafMap g j :=
-  sorry
+    equalizerPresheafMap g (i ≫ j) = equalizerPresheafMap g i ≫ equalizerPresheafMap g j := by
+  apply equalizer.hom_ext
+  simp [equalizerPresheafMap, Functor.map_comp, Category.assoc, equalizer.lift_ι, equalizer.lift_ι_assoc]
 
 /-- The pointwise equalizer of the two kernel-pair algebra maps, as a
 commutative-ring presheaf on the small étale site of `X`. -/
@@ -188,8 +193,26 @@ theorem equalizerPresheaf_obj (g : Y ⟶ X) [Proper g] (U : (smallEtaleSite X)�
   rfl
 
 private theorem equalizerSheaf_isSheaf (g : Y ⟶ X) [Proper g] :
-    Presheaf.IsSheaf (smallEtaleTopology X) (equalizerPresheaf g) :=
-  sorry
+    Presheaf.IsSheaf (smallEtaleTopology X) (equalizerPresheaf g) := by
+  let ι : equalizerPresheaf g ⟶ (pushforwardStructureQcAlgebra g).obj.right.obj :=
+    { app := fun U ↦
+        equalizer.ι ((algebraMapFst g).hom.app U) ((algebraMapSnd g).hom.app U)
+      naturality := fun {U V} i ↦ equalizer.lift_ι _ _ }
+  have hι : ι ≫ (algebraMapFst g).hom = ι ≫ (algebraMapSnd g).hom := by
+    apply NatTrans.ext
+    funext U
+    exact equalizer.condition _ _
+  let c : Fork (algebraMapFst g).hom (algebraMapSnd g).hom := Fork.ofι ι hι
+  have hc : IsLimit c := by
+    apply evaluationJointlyReflectsLimits
+    intro U
+    exact (isLimitMapConeForkEquiv ((evaluation _ CommRingCat.{u}).obj U) hι).symm
+      (equalizerIsEqualizer ((algebraMapFst g).hom.app U) ((algebraMapSnd g).hom.app U))
+  apply ObjectProperty.prop_of_isLimit (Presheaf.IsSheaf (smallEtaleTopology X)) hc
+  intro j
+  cases j
+  · exact (pushforwardStructureQcAlgebra g).obj.right.property
+  · exact (pushforwardStructureQcAlgebra (toAmbient g)).obj.right.property
 
 /-- The equalizer of the kernel-pair algebra maps, as a sheaf of commutative
 rings on the small étale site of `X`. -/
@@ -218,8 +241,11 @@ private def equalizerStructureMapApp (g : Y ⟶ X) [Proper g]
 private theorem equalizerStructureMap_naturality (g : Y ⟶ X) [Proper g]
     {U V : (smallEtaleSite X)ᵒᵖ} (i : U ⟶ V) :
     (commStructureSheaf X).obj.map i ≫ equalizerStructureMapApp g V =
-      equalizerStructureMapApp g U ≫ (equalizerSheaf g).obj.map i :=
-  sorry
+      equalizerStructureMapApp g U ≫ (equalizerSheaf g).obj.map i := by
+  apply equalizer.hom_ext
+  dsimp only [equalizerStructureMapApp, equalizerSheaf, equalizerPresheaf]
+  simp only [Category.assoc, equalizer.lift_ι, equalizer.lift_ι_assoc]
+  exact ((pushforwardStructureQcAlgebra g).obj.hom).hom.naturality i
 
 /-- The structure map from `𝒪_X` to the kernel-pair equalizer sheaf. -/
 def equalizerStructureMap (g : Y ⟶ X) [Proper g] :
@@ -264,8 +290,8 @@ private theorem inclusion_naturality (g : Y ⟶ X) [IsLocallyNoetherian X] [Prop
     (equalizerSheaf g).obj.map i ≫
         equalizer.ι ((algebraMapFst g).hom.app V) ((algebraMapSnd g).hom.app V) =
       equalizer.ι ((algebraMapFst g).hom.app U) ((algebraMapSnd g).hom.app U) ≫
-        (pushforwardStructureQcAlgebra g).obj.right.obj.map i :=
-  sorry
+        (pushforwardStructureQcAlgebra g).obj.right.obj.map i := by
+  exact equalizer.lift_ι _ _
 
 private theorem inclusion_commutes (g : Y ⟶ X) [IsLocallyNoetherian X] [Proper g] :
     equalizerStructureMap g ≫ InducedCategory.homMk
@@ -274,8 +300,11 @@ private theorem inclusion_commutes (g : Y ⟶ X) [IsLocallyNoetherian X] [Proper
         naturality := by
           intro U V i
           exact inclusion_naturality g i } =
-      (pushforwardStructureQcAlgebra g).obj.hom :=
-  sorry
+      (pushforwardStructureQcAlgebra g).obj.hom := by
+  apply Sheaf.hom_ext
+  apply NatTrans.ext
+  funext U
+  exact equalizer.lift_ι _ _
 
 /-- The inclusion of the kernel-pair equalizer algebra into `g_* 𝒪_Y`. -/
 def inclusion (g : Y ⟶ X) [IsLocallyNoetherian X] [Proper g] :
@@ -333,8 +362,11 @@ theorem fromSource_eq (g : Y ⟶ X) [IsLocallyNoetherian X] [Proper g] :
 
 /-- The factorization identity `fromSource g ≫ toTarget g = g`. -/
 theorem fromSource_comp_toTarget (g : Y ⟶ X) [IsLocallyNoetherian X]
-    [Proper g] : fromSource g ≫ toTarget g = g :=
-  sorry
+    [Proper g] : fromSource g ≫ toTarget g = g := by
+  exact (Category.assoc _ _ _).trans
+    ((congrArg (fun k ↦ Hom.toPushforwardRelativeSpec g ≫ k)
+      (relativeSpecMap_comp_π (inclusion g))).trans
+        (Hom.toPushforwardRelativeSpec_comp_relativeSpecπ g))
 
 /-- The kernel-pair projections equalize `fromSource g`. -/
 theorem equalizes (g : Y ⟶ X) [IsLocallyNoetherian X] [Proper g] :
@@ -369,8 +401,11 @@ instance instIsFinite_toTarget (g : Y ⟶ X) [IsLocallyNoetherian X] [Proper g] 
 /-- The canonical morphism to the kernel-pair coequalizer is proper. -/
 @[stacks 0AGG, instance]
 instance instProper_fromSource (g : Y ⟶ X) [IsLocallyNoetherian X] [Proper g] :
-    Proper (fromSource g) :=
-  sorry
+    Proper (fromSource g) := by
+  haveI : Proper (fromSource g ≫ toTarget g) := by
+    rw [fromSource_comp_toTarget]
+    infer_instance
+  exact Proper.of_comp (fromSource g) (toTarget g)
 
 /-- The canonical morphism to the kernel-pair coequalizer is surjective. -/
 @[stacks 0AGG, instance]
@@ -381,14 +416,51 @@ instance instSurjective_fromSource (g : Y ⟶ X) [IsLocallyNoetherian X]
 /-- The structure morphism of the kernel-pair coequalizer is universally injective. -/
 @[stacks 0AGG, instance]
 instance instUniversallyInjective_toTarget (g : Y ⟶ X) [IsLocallyNoetherian X]
-    [Proper g] : UniversallyInjective (toTarget g) :=
-  sorry
+    [Proper g] : UniversallyInjective (toTarget g) := by
+  let q := fromSource g
+  let f := toTarget g
+  have hq : g = q ≫ f := (fromSource_comp_toTarget g).symm
+  let m : relation g ⟶ pullback (C := AlgebraicSpace S) f f :=
+    pullback.map (C := AlgebraicSpace S) g g f f q q (𝟙 X)
+      ((Category.comp_id g).trans hq) ((Category.comp_id g).trans hq)
+  have hm : Surjective m :=
+    MorphismProperty.pullbackMap (P := @Surjective S)
+      (instSurjective_fromSource g) (instSurjective_fromSource g) hq hq
+  have hfac : (fst g ≫ q) ≫ pullback.diagonal (C := AlgebraicSpace S) f = m := by
+    apply pullback.hom_ext
+    · dsimp only [m, pullback.map]
+      rw [Category.assoc, pullback.diagonal_fst, Category.comp_id]
+      exact (pullback.lift_fst _ _ _).symm
+    · dsimp only [m, pullback.map]
+      rw [Category.assoc, pullback.diagonal_snd, Category.comp_id]
+      exact (equalizes g).trans (pullback.lift_snd _ _ _).symm
+  apply (UniversallyInjective.iff_diagonal f).mpr
+  constructor
+  intro z
+  obtain ⟨r, hr⟩ := hm.map_surjective z
+  refine ⟨Points.map (fst g ≫ q) r, ?_⟩
+  rw [← Points.map_comp, hfac, hr]
 
 /-- For a surjective proper morphism with locally Noetherian target, the structure
 morphism of its kernel-pair coequalizer is a universal homeomorphism. -/
 @[stacks 0AGG, instance]
 instance instUniversalHomeomorphism_toTarget (g : Y ⟶ X) [IsLocallyNoetherian X]
-    [Proper g] [Surjective g] : UniversalHomeomorphism (toTarget g) :=
-  sorry
+    [Proper g] [Surjective g] : UniversalHomeomorphism (toTarget g) := by
+  have hf : Surjective (toTarget g) := by
+    constructor
+    intro x
+    obtain ⟨y, hy⟩ := Surjective.map_surjective (f := g) x
+    refine ⟨Points.map (fromSource g) y, ?_⟩
+    rw [← Points.map_comp, fromSource_comp_toTarget, hy]
+  constructor
+  intro P Z pX k pZ sq
+  have hi : Function.Injective (Points.map pZ) :=
+    UniversallyInjective.universally_injective (f := toTarget g) pX k pZ sq
+  have hs : Function.Surjective (Points.map pZ) :=
+    (Surjective.of_isPullback sq.flip hf).map_surjective
+  have hc : IsClosedMap (Points.map pZ) :=
+    UniversallyClosed.universally_isClosedMap (f := toTarget g) pX k pZ sq
+  exact isHomeomorph_iff_continuous_isClosedMap_bijective.mpr
+    ⟨Points.continuous_map pZ, hc, hi, hs⟩
 
 end AlgebraicGeometry.AlgebraicSpace.KernelPairCoequalizer

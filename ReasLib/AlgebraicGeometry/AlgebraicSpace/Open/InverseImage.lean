@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.RepresentableProperties
@@ -28,14 +22,14 @@ theorem inverseImage_isSheaf (f : X ⟶ Y) (ι : V ⟶ Y)
     (h_open : Representable.IsOpenImmersion ι) :
     Presheaf.IsSheaf (Scheme.fppfTopology.over S)
       (pullback (C := (Over S)ᵒᵖ ⥤ Type u) f ι) :=
-  ReasLibPullback.pullbackOver_isSheaf (F := X) (G := V) f ι Y.isSheaf
+  AlgebraicGeometry.AlgebraicSpace.pullbackOver_isSheaf (F := X) (G := V) f ι Y.isSheaf
 
 /-- The inverse-image presheaf of an open subspace has representable diagonal. -/
 theorem inverseImage_representableDiagonal (f : X ⟶ Y) (ι : V ⟶ Y)
     (h_open : Representable.IsOpenImmersion ι) :
     yoneda.relativelyRepresentable
       (Limits.diag (pullback (C := (Over S)ᵒᵖ ⥤ Type u) f ι)) :=
-  ReasLibPullback.pullbackOver_representableDiagonal (F := X) (G := V) f ι
+  AlgebraicGeometry.AlgebraicSpace.pullbackOver_representableDiagonal (F := X) (G := V) f ι
     Y.representableDiagonal
 
 /-- The inverse-image presheaf of an open subspace admits a representable étale,
@@ -46,7 +40,7 @@ theorem inverseImage_atlas (f : X ⟶ Y) (ι : V ⟶ Y)
       pullback (C := (Over S)ᵒᵖ ⥤ Type u) f ι),
       Representable.Etale chart ∧
         Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) chart :=
-  ReasLibPullback.pullbackOver_hasAtlas (F := X) (G := V) f ι Y.representableDiagonal
+  AlgebraicGeometry.AlgebraicSpace.pullbackOver_hasAtlas (F := X) (G := V) f ι Y.representableDiagonal
 
 /-- The inverse image of an open subspace is the algebraic space whose functor of points is
 the presheaf fiber product. -/
@@ -148,7 +142,7 @@ theorem openInverseImage_condition {S : Scheme.{u}} {X Y U : AlgebraicSpace S}
 theorem openInverseImage_isPullback {S : Scheme.{u}} {X Y U : AlgebraicSpace S}
     (φ : Y ⟶ X) (ι : U ⟶ X) [IsOpenImmersion ι] :
     IsPullback (openInverseImageι φ ι) (openInverseImageTo φ ι) φ ι :=
-  ReasLibPullback.isPullback φ ι
+  AlgebraicGeometry.AlgebraicSpace.isPullback φ ι
 
 /-- A morphism over a common target induces a comparison between the inverse
 images of an open subspace of that target. -/

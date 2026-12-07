@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
@@ -118,7 +112,9 @@ noncomputable def toCommArrow {X : AlgebraicSpace S} (I : IdealSubobject X) :
 /-- The recast ideal inclusion is a monomorphism. -/
 instance toCommArrow_mono {X : AlgebraicSpace S} (I : IdealSubobject X) :
     Mono (toCommArrow I) :=
-  sorry
+  by
+    change Mono I.arrow
+    infer_instance
 
 /-- An ideal subobject of `𝒪_X`, recast as a subobject of the commutative structure module. -/
 noncomputable def toCommSubobject {X : AlgebraicSpace S} (I : IdealSubobject X) :
@@ -144,7 +140,7 @@ noncomputable def idealAction {X : AlgebraicSpace S} (I : IdealSubobject X)
 theorem idealAction_eq {X : AlgebraicSpace S} (I : IdealSubobject X) (F : X.Modules) :
     idealAction I F =
       ofCommMap (IdealSheaf.action (toCommSubobject I) (toComm F)) :=
-  sorry
+  rfl
 
 /-- The quotient module `F / I F`, as the cokernel of the ideal-sheaf action. -/
 noncomputable def quotientByIdeal {X : AlgebraicSpace S} (I : IdealSubobject X)
@@ -160,7 +156,7 @@ noncomputable def quotientByIdeal.π {X : AlgebraicSpace S} (I : IdealSubobject 
 theorem quotientByIdeal.π_eq {X : AlgebraicSpace S} (I : IdealSubobject X)
     (F : X.Modules) :
     quotientByIdeal.π I F = cokernel.π (idealAction I F) :=
-  sorry
+  rfl
 
 /-- The ideal-sheaf action followed by the adjunction unit `F ⟶ i_* i^* F` is zero. -/
 theorem idealAction_comp_unit {Z X : AlgebraicSpace S} (i : Z ⟶ X) (F : X.Modules) :
@@ -183,13 +179,13 @@ theorem quotientByIdealComparison_eq {Z X : AlgebraicSpace S} (i : Z ⟶ X)
     quotientByIdealComparison i F =
       cokernel.desc (idealAction (Hom.idealSheafSubobject i) F)
         ((pullbackPushforwardAdjunction i).unit.app F) (idealAction_comp_unit i F) :=
-  sorry
+  rfl
 
 /-- The quotient projection followed by the comparison morphism is the adjunction unit. -/
 theorem π_comp_comparison {Z X : AlgebraicSpace S} (i : Z ⟶ X) (F : X.Modules) :
     quotientByIdeal.π (Hom.idealSheafSubobject i) F ≫ quotientByIdealComparison i F =
       (pullbackPushforwardAdjunction i).unit.app F :=
-  sorry
+  cokernel.π_desc _ _ _
 
 /-- The comparison morphism is the unique factorization of the adjunction unit through
 `F / I F`. -/

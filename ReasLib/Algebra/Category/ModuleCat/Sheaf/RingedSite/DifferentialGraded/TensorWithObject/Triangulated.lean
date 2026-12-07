@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
@@ -32,7 +26,7 @@ and shifted-Hom APIs reuse the same data.
 
 noncomputable section
 
-universe u v
+universe u v w
 
 open CategoryTheory
 open CochainComplex.HomComplex
@@ -41,15 +35,17 @@ open scoped DifferentialGradedCategory DifferentialGradedModule
 
 namespace SheafOfModules.RingedSite.TensorWithObject
 
+attribute [local instance] additiveSheafification
+
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-variable [J.HasSheafCompose (forget₂ CommRingCat.{max u v} RingCat.{max u v})]
-variable {O : Sheaf J CommRingCat.{max u v}}
+variable [J.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable {O : Sheaf J CommRingCat.{w}}
 
 /-- The standard homotopy category of complexes of modules on the fixed ringed site. -/
 @[stacks 09LW "standard homotopy category of module complexes"]
 abbrev TargetHomotopy :=
-  HomotopyCategory.{max u v}
-    (ringedSiteModuleCategory.{u, v, max u v, max u v} J O)
+  HomotopyCategory.{max u v w}
+    (ringedSiteModuleCategory.{u, v, max u v w, w} J O)
     (ComplexShape.up ℤ)
 
 /-- A closed homogeneous DG-module map remains a cocycle after tensoring with `K`. -/
@@ -100,7 +96,7 @@ def homotopyFunctor (K : Complex (J := J) (O := O)) :
       TargetHomotopy (J := J) (O := O) :=
   (tensorFunctor K).mapK ⋙
     (CategoryTheory.CochainComplex.Enriched.toMathlib
-      (A := ringedSiteModuleCategory.{u, v, max u v, max u v} J O))
+      (A := ringedSiteModuleCategory.{u, v, max u v w, w} J O))
 
 /-- The pointwise shift comparison for the concrete tensor functor on standard homotopy
 categories. -/
@@ -112,10 +108,10 @@ def homotopyShiftIsoApp (K : Complex (J := J) (O := O))
       ((homotopyFunctor K ⋙
         shiftFunctor (TargetHomotopy (J := J) (O := O)) k).obj M) :=
   (HomotopyCategory.quotient
-      (ringedSiteModuleCategory.{u, v, max u v, max u v} J O)
+      (ringedSiteModuleCategory.{u, v, max u v w, w} J O)
       (ComplexShape.up ℤ)).mapIso (shiftIso K M.obj k).symm ≪≫
     ((HomotopyCategory.quotient
-      (ringedSiteModuleCategory.{u, v, max u v, max u v} J O)
+      (ringedSiteModuleCategory.{u, v, max u v w, w} J O)
       (ComplexShape.up ℤ)).commShiftIso k).app (obj K M.obj)
 
 /-- The pointwise tensor-shift comparisons are natural in a DG-module homotopy class. -/

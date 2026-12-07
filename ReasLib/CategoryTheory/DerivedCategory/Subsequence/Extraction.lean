@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Order.Monotone.Basic
+public import Mathlib.Order.WellFounded
 public import Mathlib.Tactic.Linarith
 
 @[expose] public section
@@ -29,7 +24,6 @@ subsequences are homotopy colimits of the original sequence).
 
 ## Main results
 
-* `Subsequence.le_strictMono_self` — a strictly increasing function dominates the identity.
 * `Subsequence.le_nextSelectedStage` — the selected stage lies above the input.
 * `Subsequence.nextSelectedIndex_minimal` — minimality of `nextSelectedIndex`.
 * `Subsequence.nextSelectedIndex_of_stage` — at stage `s i`, the next selected index is `i`.
@@ -39,18 +33,10 @@ subsequences are homotopy colimits of the original sequence).
 
 namespace Subsequence
 
-/-- A strictly increasing sequence on `ℕ` dominates the identity: `n ≤ s n` for all `n`. -/
-theorem le_strictMono_self {s : ℕ → ℕ} (hs : StrictMono s) (n : ℕ) :
-    n ≤ s n := by
-  induction n with
-  | zero => exact Nat.zero_le _
-  | succ n ih =>
-    exact le_trans (Nat.succ_le_succ ih) (Nat.succ_le_of_lt (hs (Nat.lt_succ_self n)))
-
 /-- Every natural number lies below some selected subsequence stage. -/
 theorem exists_selected_ge {s : ℕ → ℕ} (hs : StrictMono s) (n : ℕ) :
     ∃ i, n ≤ s i :=
-  ⟨n, le_strictMono_self hs n⟩
+  ⟨n, hs.le_apply⟩
 
 /-- The least subsequence index whose stage is at least `n`. -/
 def nextSelectedIndex (s : ℕ → ℕ) (hs : StrictMono s) (n : ℕ) : ℕ :=

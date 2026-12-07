@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.ModuleComparison
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Module.Injective
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Injective
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Relocalization
@@ -17,6 +12,7 @@ open CategoryTheory
 open AlgebraicGeometry
 open AlgebraicGeometry.AlgebraicSpace
 open AlgebraicGeometry.AlgebraicSpace.Etale.SmallToBig
+open AlgebraicGeometry.AlgebraicSpace.Etale
 open AlgebraicGeometry.Scheme.Etale.SmallToBig.Module
 open ComplexShape
 
@@ -72,6 +68,12 @@ K-injective cochain complexes of abelian sheaves. -/
         (((inverseImage (𝟙 X)).mapHomologicalComplex (up ℤ)).obj I))
 
 /- Lemma 84.5.2 (5): the corresponding statements for modules do not hold. -/
+@[stacks 0DG8] #check
+  (AlgebraicGeometry.AlgebraicSpace.Etale.specInteger_relocalizationModuleFunctor_not_preservesInjective :
+    ¬ (relocalizationModuleFunctor
+      (𝟙 (ofOver (Over.mk (𝟙 (Spec (CommRingCat.of ℤ))))))).PreservesInjectiveObjects)
+
+/- The scheme-site counterexample recalled in the source proof. -/
 @[stacks 0DG8] #check
   (AlgebraicGeometry.Scheme.Etale.SmallToBig.Module.specIntegerModulePullback_not_preservesInjective :
     ¬ specIntegerModulePullback.PreservesInjectiveObjects)

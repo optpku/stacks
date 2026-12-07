@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.FlatBaseChange
@@ -13,6 +7,7 @@ public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.LocallyQuasiCoherent
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Single
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.UniverseLift
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Grothendieck
+public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Restriction.Equivalence
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact
 
 @[expose] public section
@@ -73,7 +68,11 @@ def fppfAbelianSheaf {X : GroupoidsOver S} (F : etaleModules X)
 
 /-- Restriction of fppf modules to the étale topology is a right adjoint. -/
 instance epsilonPushforward_isRightAdjoint (X : GroupoidsOver S) :
-    (etaleFppfHom X).modulePushforward.{u + 1}.IsRightAdjoint := sorry
+    (etaleFppfHom X).modulePushforward.{u + 1}.IsRightAdjoint :=
+  (@SheafOfModules.PullbackConstruction.adjunction.{u + 1}
+    _ _ _ _ _ _ _ _ _ _ (etaleToFppfStructureSheafMap X)
+    (PresheafOfModules.Restriction.pushforwardOverIdIsRightAdjointOfIsIso
+      (fppfToEtaleStructurePresheafIso X).inv) inferInstance inferInstance).isRightAdjoint
 
 /-- The total right derived restriction of fppf modules to the étale topology. -/
 def epsilonPushforwardDerived (X : GroupoidsOver S) :
@@ -116,13 +115,13 @@ def epsilonPullbackDerived (X : GroupoidsOver S) :
 theorem etaleInverseImage_exact {X Y : GroupoidsOver S} (g : X ⟶ Y) :
     exactFunctor (RingedSite.ModuleCat.{u + 1} (etaleRingedSite Y))
       (RingedSite.ModuleCat.{u + 1} (etaleRingedSite X))
-      (etaleSiteHom g).modulePushforward.{u + 1} := sorry
+      (SheafOfModules.pushforward.{u + 1} (etaleSiteHom_structureSheafMap g)) := sorry
 
 /-- The exact étale module inverse image along a morphism of categories fibred in groupoids. -/
 def etaleInverseImageExact {X Y : GroupoidsOver S} (g : X ⟶ Y) :
     RingedSite.ModuleCat.{u + 1} (etaleRingedSite Y) ⥤ₑ
       RingedSite.ModuleCat.{u + 1} (etaleRingedSite X) :=
-  ⟨(etaleSiteHom g).modulePushforward.{u + 1}, etaleInverseImage_exact g⟩
+  ⟨SheafOfModules.pushforward.{u + 1} (etaleSiteHom_structureSheafMap g), etaleInverseImage_exact g⟩
 
 /-- Derived étale inverse image along a morphism of categories fibred in groupoids. -/
 def etaleInverseImageDerived {X Y : GroupoidsOver S} (g : X ⟶ Y) :

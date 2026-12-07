@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import ReasLib.CategoryTheory.Fibered.InSetoids.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.StructureSheaf.BaseChange
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Dual
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Picard.Pullback
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Picard.WithSection
 
 /-!
@@ -37,18 +33,36 @@ variable {S : Scheme.{u}} {X B : AlgebraicSpace S}
 abbrev KernelClasses (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B) (T : Over S) :=
   Σ h : ofOver T ⟶ B, (sectionPicard f σ hσ (CostructuredArrow.mk h)).ker
 
-/-- The Picard class of the actual invertible module stored in a Picard object. -/
-private def picardClassOfObj {f : X ⟶ B} (x : Picard.Obj f) :
+/-- The tensor-unit law for the explicit dual used in a Picard class. -/
+theorem picardClassOfObj_val_inv {f : X ⟶ B} (x : Picard.Obj f)
+    (hinv : isInvertibleObject x.line) :
+    toSkeleton x.line *
+        toSkeleton (Modules.dual x.line) = 1 := sorry
+
+/-- The reverse tensor-unit law for the explicit dual used in a Picard class. -/
+theorem picardClassOfObj_inv_val {f : X ⟶ B} (x : Picard.Obj f)
+    (hinv : isInvertibleObject x.line) :
+    toSkeleton (Modules.dual x.line) * toSkeleton x.line = 1 := sorry
+
+/-- The Picard class of the actual invertible module stored in a Picard object.
+
+The inverse entry is the explicit compatible-family dual.  Its two tensor-unit laws are
+separate named propositions so that this data definition does not obtain an inverse object
+from the invertibility proposition by choice. -/
+def picardClassOfObj {f : X ⟶ B} (x : Picard.Obj f) :
     (CohStack.fiber f x.σ).PicardGroup :=
-  @MonoidalCategory.PicardGroup.mk (CohStack.fiber f x.σ).Modules _ _ x.line x.invertible
+  Additive.ofMul <|
+    Units.mk (toSkeleton x.line) (toSkeleton (Modules.dual x.line))
+      (picardClassOfObj_val_inv x x.invertible)
+      (picardClassOfObj_inv_val x x.invertible)
 
 /-- A trivialization along the section makes the underlying Picard class lie in the kernel. -/
-private theorem isoClassOfFiber_mem_ker {f : X ⟶ B} {σ : B ⟶ X}
+theorem isoClassOfFiber_mem_ker {f : X ⟶ B} {σ : B ⟶ X}
     {hσ : σ ≫ f = 𝟙 B} {T : Over S} (x : (p f σ hσ).Fiber T) :
     sectionPicard f σ hσ x.1.toPicard.σ (picardClassOfObj x.1.toPicard) = 0 := sorry
 
 /-- The kernel class of a rigidified object, transported to its fixed test scheme. -/
-@[no_expose] def isoClassOfFiber {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B} {T : Over S}
+def isoClassOfFiber {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B} {T : Over S}
     (x : (p f σ hσ).Fiber T) : KernelClasses f σ hσ T :=
   x.property ▸
     (⟨x.1.toPicard.σ.hom, ⟨picardClassOfObj x.1.toPicard,
@@ -70,18 +84,27 @@ theorem kernelRepresentative_class {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f 
     {T : Over S} (c : KernelClasses f σ hσ T) :
     Modules.picardClass
       ((Modules.pullback (sectionFiber f σ hσ (CostructuredArrow.mk c.1))).obj
-        (PicardGroup.repr c.2.1)) = 0 := sorry
+        (PicardGroup.repr c.2.1)) = 0 := by
+  rw [← picardPullback_apply_class]
+  have hc : Modules.picardClass (PicardGroup.repr c.2.val) = c.2.val := by
+    apply Additive.ext
+    exact Units.ext (toSkeleton_fromSkeleton_obj (Additive.toMul c.2.val).val)
+  exact (congrArg (picardPullback
+    (sectionFiber f σ hσ (CostructuredArrow.mk c.1))) hc).trans c.2.property
 
 /-- A trivialization of the actual pulled-back Picard representative of a kernel element. -/
-private def kernelTrivialization {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
+def kernelTrivialization {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
     {T : Over S} (c : KernelClasses f σ hσ T) :
     𝟙_ (ofOver T).Modules ≅
       (Modules.pullback (sectionFiber f σ hσ (CostructuredArrow.mk c.1))).obj
         (PicardGroup.repr c.2.1) :=
-  (Classical.choice
-    ((MonoidalCategory.PicardGroup.mk_eq_zero_iff
-      ((Modules.pullback (sectionFiber f σ hσ (CostructuredArrow.mk c.1))).obj
-        (PicardGroup.repr c.2.1))).mp c.2.property)).symm
+  let L :=
+    (Modules.pullback (sectionFiber f σ hσ (CostructuredArrow.mk c.1))).obj
+      (PicardGroup.repr c.2.1)
+  let hL := kernelRepresentative_class c
+  (MonoidalCategory.PicardGroup.reprZeroIso (C := (ofOver T).Modules)).symm ≪≫
+    eqToIso (congrArg MonoidalCategory.PicardGroup.repr hL.symm) ≪≫
+    MonoidalCategory.PicardGroup.reprMkIso L
 
 /-- A rigidified fibre object reconstructed from the representative of a kernel class. -/
 @[no_expose] def fiberOfIsoClass {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B} {T : Over S}
@@ -130,12 +153,85 @@ def isoClassEquiv (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B)
 theorem isoClassEquiv_apply (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B)
     [IsIsoBaseChangeStructurePushforward f] {T : Over S}
     (x : (p f σ hσ).Fiber T) :
-    isoClassEquiv f σ hσ T (Quotient.mk _ x) = isoClassOfFiber x := sorry
+    isoClassEquiv f σ hσ T (Quotient.mk _ x) = isoClassOfFiber x := rfl
 
 /-- The inverse equivalence is the class of the specified reconstructed representative. -/
 theorem isoClassEquiv_symm_apply (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B)
     [IsIsoBaseChangeStructurePushforward f] {T : Over S}
     (c : KernelClasses f σ hσ T) :
-    (isoClassEquiv f σ hσ T).symm c = Quotient.mk _ (fiberOfIsoClass c) := sorry
+    (isoClassEquiv f σ hσ T).symm c = Quotient.mk _ (fiberOfIsoClass c) := rfl
+
+/-- The kernel class in the fixed `Sch/B` fibre. The line and its explicit dual
+are exactly those used by the pointwise classification over `Sch/S`. -/
+def fiberKernelClass {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
+    {τ : CohStack.SchemesOver B} (x : (toSchemesOver f σ hσ).Fiber τ) :
+    (sectionPicard f σ hσ τ).ker :=
+  x.property ▸
+    (⟨picardClassOfObj x.val.toPicard,
+      isoClassOfFiber_mem_ker (⟨x.val, rfl⟩ : (p f σ hσ).Fiber x.val.toPicard.σ.left)⟩ :
+      (sectionPicard f σ hσ x.val.toPicard.σ).ker)
+
+/-- A `Sch/B` fibre object also lies in the fibre over its underlying scheme. -/
+def fiberToOverFiber {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
+    {τ : CohStack.SchemesOver B} (x : (toSchemesOver f σ hσ).Fiber τ) :
+    (p f σ hσ).Fiber τ.left :=
+  ⟨x.val, congrArg (fun t : CohStack.SchemesOver B ↦ t.left) x.property⟩
+
+/-- The fixed-base class map is the corresponding component of the original
+pointwise map, including its original map to `B`. -/
+theorem fiberKernelClass_pointwise {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
+    {τ : CohStack.SchemesOver B} (x : (toSchemesOver f σ hσ).Fiber τ) :
+    isoClassOfFiber (fiberToOverFiber x) = ⟨τ.hom, fiberKernelClass x⟩ := by
+  rcases x with ⟨x, rfl⟩
+  rfl
+
+/-- The actual class map descends through fibre isomorphisms. -/
+theorem fiberKernelClass_eq_of_isIsomorphic {f : X ⟶ B} {σ : B ⟶ X}
+    {hσ : σ ≫ f = 𝟙 B} {τ : CohStack.SchemesOver B}
+    {x y : (toSchemesOver f σ hσ).Fiber τ} (h : IsIsomorphic x y) :
+    fiberKernelClass x = fiberKernelClass y := sorry
+
+/-- Quotient descent of the actual line-class map on the fixed `Sch/B` fibre. -/
+def fiberKernelClassMap (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B)
+    (τ : CohStack.SchemesOver B) :
+    isomorphismClasses.obj (Cat.of ((toSchemesOver f σ hσ).Fiber τ)) →
+      (sectionPicard f σ hσ τ).ker :=
+  Quotient.lift fiberKernelClass fun _ _ h ↦ fiberKernelClass_eq_of_isIsomorphic h
+
+/-- Reconstruct a fixed-base fibre object from the existing Picard representative
+and the existing kernel trivialization; no natural choice of representatives is asserted. -/
+def fiberOfKernelClass {f : X ⟶ B} {σ : B ⟶ X} {hσ : σ ≫ f = 𝟙 B}
+    {τ : CohStack.SchemesOver B} (c : (sectionPicard f σ hσ τ).ker) :
+    (toSchemesOver f σ hσ).Fiber τ :=
+  ⟨ofLine τ (PicardGroup.repr c.val) (kernelTrivialization ⟨τ.hom, c⟩), rfl⟩
+
+/-- Reconstruction recovers the kernel class without any structure-pushforward hypothesis. -/
+theorem fiberKernelClassMap_rightInv (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B)
+    (τ : CohStack.SchemesOver B) :
+    Function.RightInverse (fun c ↦ Quotient.mk _ (fiberOfKernelClass c))
+      (fiberKernelClassMap f σ hσ τ) := by
+  intro c
+  apply Subtype.ext
+  apply Additive.ext
+  apply Units.ext
+  change toSkeleton (PicardGroup.repr c.val) = (Additive.toMul c.val).val
+  exact toSkeleton_fromSkeleton_obj (Additive.toMul c.val).val
+
+/-- Reconstruction recovers the rigidified fibre class: two trivializations
+of a fixed line differ by a base unit, whose pullback scales the line. -/
+theorem fiberKernelClassMap_leftInv (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B)
+    (τ : CohStack.SchemesOver B) :
+    Function.LeftInverse (fun c ↦ Quotient.mk _ (fiberOfKernelClass c))
+      (fiberKernelClassMap f σ hσ τ) := sorry
+
+/-- Classification on the fixed `Sch/B` fibre, with both functions specified. -/
+def fiberKernelClassEquiv (f : X ⟶ B) (σ : B ⟶ X) (hσ : σ ≫ f = 𝟙 B)
+    (τ : CohStack.SchemesOver B) :
+    isomorphismClasses.obj (Cat.of ((toSchemesOver f σ hσ).Fiber τ)) ≃
+      (sectionPicard f σ hσ τ).ker where
+  toFun := fiberKernelClassMap f σ hσ τ
+  invFun c := Quotient.mk _ (fiberOfKernelClass c)
+  left_inv := fiberKernelClassMap_leftInv f σ hσ τ
+  right_inv := fiberKernelClassMap_rightInv f σ hσ τ
 
 end AlgebraicGeometry.AlgebraicSpace.Picard.WithSection

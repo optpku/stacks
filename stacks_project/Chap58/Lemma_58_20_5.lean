@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.PuncturedSpectrum.FiniteEtaleDualizing
@@ -30,12 +24,10 @@ of some finite étale `Y₀` over `X₀` already extends to a finite étale `Y` 
 @[stacks 0EK6] #check
   (AlgebraicGeometry.PuncturedSpectrum.finiteEtale_extends_of_henselian_dualizing :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
-    [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
     (f : maximalIdeal A)
-    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     [Fact
       (∃ K : DerivedCategory (ModuleCat.{u} A),
-        K.IsCanonicalDualizingComplex C)]
+        K.IsDualizing)]
     [HenselianRing A (principalIdeal f)]
     [Fact
       ((SerreConditionS (Localization.Away (f : A)) 2 ∧

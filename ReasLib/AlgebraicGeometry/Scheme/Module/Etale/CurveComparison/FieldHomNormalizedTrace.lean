@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.FieldHomCochainComparison
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.LocalHomTargetComparison
@@ -122,5 +116,27 @@ def completedTrace (hB : ∀ i : ℕ, Finite (B.X i).obj.V) :
     ((DerivedCategory.isIso_Q_map_iff_quasiIso _ _).2
       (HomologicalComplex.quasiIso_map_of_preservesHomology (characterMap n h hc B)
         (NoncommPointwiseCompletedAction.functor Rᵐᵒᵖ Gal(AlgebraicClosure k/k))))).inv
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The completed trace transports the specified trace map through the actual
+character augmentation. This equation fixes the orientation of the trace roof. -/
+theorem completedTrace_comp_characterMap (hB : ∀ i : ℕ, Finite (B.X i).obj.V) :
+    completedTrace n h hc X P hn B hB ≫
+      DerivedCategory.Q.map
+        (((NoncommPointwiseCompletedAction.functor Rᵐᵒᵖ Gal(AlgebraicClosure k/k)).mapHomologicalComplex
+          (ComplexShape.up ℤ)).map (characterMap n h hc B)) =
+    DerivedCategory.Q.map
+      (((NoncommPointwiseCompletedAction.functor Rᵐᵒᵖ Gal(AlgebraicClosure k/k)).mapHomologicalComplex
+        (ComplexShape.up ℤ)).map (traceMap n h hc X P hn B)) := by
+  letI := characterMap_quasiIso n h hc B hB
+  letI := HomologicalComplex.quasiIso_map_of_preservesHomology (characterMap n h hc B)
+    (NoncommPointwiseCompletedAction.functor Rᵐᵒᵖ Gal(AlgebraicClosure k/k))
+  letI : IsIso (DerivedCategory.Q.map
+      (((NoncommPointwiseCompletedAction.functor Rᵐᵒᵖ Gal(AlgebraicClosure k/k)).mapHomologicalComplex
+        (ComplexShape.up ℤ)).map (characterMap n h hc B))) :=
+    (DerivedCategory.isIso_Q_map_iff_quasiIso _ _).2 inferInstance
+  simp only [completedTrace, asIso_inv, Category.assoc]
+  erw [IsIso.inv_hom_id]
+  exact Category.comp_id _
 
 end FieldHomNormalizedTrace

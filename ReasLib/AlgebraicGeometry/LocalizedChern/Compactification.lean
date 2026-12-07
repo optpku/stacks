@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.LocalizedChern.DerivedEnvelopeCaps
+public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.Derived.EnvelopeDescent
 public import ReasLib.AlgebraicGeometry.BivariantClass.LocalizedExtension
 public import ReasLib.AlgebraicGeometry.BivariantClass.GysinAtInfinity
 public import ReasLib.AlgebraicGeometry.BivariantClass.Composition
@@ -143,14 +137,14 @@ theorem existsNewtonClassAtZero
     ∃ P' : BivariantClass δ
         (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X) (p : ℤ),
       IsCompactificationLocalization δ i b t (p : ℤ)
-          (EnvelopeCaps.derivedClass δ classes Q perfect defined false p) P' ∧
+          (ChernClass.Derived.newtonClass δ _ classes Q perfect defined p) P' ∧
         BivariantClass.properPushforwardToTarget δ
             (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ Over.mk X.hom) (p : ℤ) P' =
           BivariantClass.restrict δ
             (BivariantClass.GysinAtInfinity.zeroSectionLift X b) (𝟙 X)
             (BivariantClass.GysinAtInfinity.zeroSectionLift X b)
             IsPullback.of_id_snd (p : ℤ)
-            (EnvelopeCaps.derivedClass δ classes Q perfect defined false p) := by
+            (ChernClass.Derived.newtonClass δ _ classes Q perfect defined p) := by
   sorry
 
 /-- A perfect derived module with envelope-defined Chern operations whose restriction to
@@ -182,14 +176,14 @@ theorem existsChernClassAtZero
     ∃ c' : BivariantClass δ
         (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X) (p : ℤ),
       IsCompactificationLocalization δ i b t (p : ℤ)
-          (EnvelopeCaps.derivedClass δ classes Q perfect defined true p) c' ∧
+          (ChernClass.Derived.chernClass δ _ classes Q perfect defined p) c' ∧
         BivariantClass.properPushforwardToTarget δ
             (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ Over.mk X.hom) (p : ℤ) c' =
           BivariantClass.restrict δ
             (BivariantClass.GysinAtInfinity.zeroSectionLift X b) (𝟙 X)
             (BivariantClass.GysinAtInfinity.zeroSectionLift X b)
             IsPullback.of_id_snd (p : ℤ)
-            (EnvelopeCaps.derivedClass δ classes Q perfect defined true p) := by
+            (ChernClass.Derived.chernClass δ _ classes Q perfect defined p) := by
   sorry
 
 end AlgebraicGeometry.LocalizedChern

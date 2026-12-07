@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -75,19 +69,48 @@ def compEquiv (X Y : CochainComplex C ℤ) : ClosedHom R X Y ≃+ (X ⟶ Y) :=
 cochain homotopy after applying `toHom`. -/
 @[stacks 09JN "enriched and ordinary cochain homotopy equivalence"]
 theorem homotopic_iff {X Y : CochainComplex C ℤ} {f g : ClosedHom R X Y} :
-    Homotopic f g ↔ Nonempty (_root_.Homotopy (toHom f) (toHom g)) := sorry
+    Homotopic f g ↔ Nonempty (_root_.Homotopy (toHom f) (toHom g)) := by
+  constructor
+  · rintro ⟨h, hh⟩
+    refine ⟨(Cochain.equivHomotopy (toHom f) (toHom g)).symm ⟨h, ?_⟩⟩
+    change (f : Cochain X Y 0) - (g : Cochain X Y 0) = δ (-1) 0 h at hh
+    simpa only [toHom, Cocycle.cochain_ofHom_homOf_eq_coe] using
+      (eq_add_of_sub_eq hh)
+  · rintro ⟨h⟩
+    refine ⟨Cochain.ofHomotopy h, ?_⟩
+    change (f : Cochain X Y 0) - (g : Cochain X Y 0) = δ (-1) 0 (Cochain.ofHomotopy h)
+    simpa only [toHom, Cocycle.cochain_ofHom_homOf_eq_coe] using
+      (δ_ofHomotopy h).symm
 
 /-- Enriched homotopy of closed cochains becomes ordinary cochain homotopy. -/
 @[stacks 09JN "closed cochain homotopy comparison"]
 theorem toHom_homotopy {X Y : CochainComplex C ℤ} {f g : ClosedHom R X Y}
-    (h : Homotopic f g) : Nonempty (_root_.Homotopy (toHom f) (toHom g)) := sorry
+    (h : Homotopic f g) : Nonempty (_root_.Homotopy (toHom f) (toHom g)) :=
+  homotopic_iff.mp h
 
 /-- Enriched-homotopic closed cochains have equal images in Mathlib's homotopy category. -/
 @[stacks 09JQ "homotopy quotient comparison"]
 theorem quotient_map_sound {X Y : CochainComplex C ℤ} {f g : ClosedHom R X Y}
     (h : Homotopic f g) :
     (HomotopyCategory.quotient C (ComplexShape.up ℤ)).map (toHom f) =
-      (HomotopyCategory.quotient C (ComplexShape.up ℤ)).map (toHom g) := sorry
+      (HomotopyCategory.quotient C (ComplexShape.up ℤ)).map (toHom g) := by
+  obtain ⟨H⟩ := toHom_homotopy h
+  exact HomotopyCategory.eq_of_homotopy _ _ H
+
+private theorem toHom_compHom_id (X : CochainComplex C ℤ) :
+    toHom (R := R)
+      (@CompHom.id R _ _ (CochainComplex.differentialGradedCategory C R) X) = 𝟙 X :=
+  Cocycle.homOf_ofHom_eq_self _
+
+private theorem toHom_compHom_comp {X Y Z : CochainComplex C ℤ}
+    (f : ClosedHom R X Y) (g : ClosedHom R Y Z) :
+    toHom (R := R)
+      (@CompHom.comp R _ _ (CochainComplex.differentialGradedCategory C R) X Y Z f g) =
+      toHom f ≫ toHom g := by
+  apply Cochain.ofHom_injective
+  rw [Cochain.ofHom_comp]
+  simp only [toHom, Cocycle.cochain_ofHom_homOf_eq_coe]
+  rfl
 
 /-- Compare the homotopy category of the explicit `R`-linear cochain enrichment with
 Mathlib's ordinary cochain homotopy category. -/
@@ -101,14 +124,28 @@ def toMathlib :
       (fun g : ClosedHom R X.obj Y.obj ↦
         (HomotopyCategory.quotient C (ComplexShape.up ℤ)).map (toHom g))
       (fun _ _ h ↦ quotient_map_sound h) f
-  map_id := sorry
-  map_comp := sorry
+  map_id X := by
+    letI := CochainComplex.differentialGradedCategory C R
+    change (HomotopyCategory.quotient C (ComplexShape.up ℤ)).map
+      (toHom (R := R) (CompHom.id X.obj)) = _
+    rw [toHom_compHom_id, Functor.map_id]
+  map_comp {X Y Z} f g := by
+    letI := CochainComplex.differentialGradedCategory C R
+    induction f using Quotient.inductionOn with
+    | _ f =>
+      induction g using Quotient.inductionOn with
+      | _ g =>
+        change (HomotopyCategory.quotient C (ComplexShape.up ℤ)).map
+          (toHom (CompHom.comp f g)) = _
+        rw [toHom_compHom_comp, Functor.map_comp]
+        rfl
 
 /-- The enriched-to-ordinary homotopy comparison preserves the ambient `R`-linear structure. -/
 @[stacks 09JQ "linearity of the enriched cochain homotopy comparison"]
 noncomputable instance toMathlib_linear :
     (toMathlib (R := R) (C := C)).Linear R := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Compare Mathlib's ordinary cochain homotopy category with the homotopy category of the
 explicit `R`-linear cochain enrichment. -/
 @[stacks 09JQ "ordinary to enriched cochain homotopy comparison"]
@@ -120,20 +157,51 @@ def fromMathlib :
     @DifferentialGradedCategory.CompHom.toHomotopyClass R _ _
       (CochainComplex.differentialGradedCategory C R) _ _
       (ofHom (R := R) (C := C) f.out)
-  map_id := sorry
-  map_comp := sorry
+  map_id X := by
+    letI := CochainComplex.differentialGradedCategory C R
+    apply _root_.Quotient.sound
+    apply homotopic_iff.mpr
+    refine ⟨HomotopyCategory.homotopyOfEq _ _ ?_⟩
+    rw [toHom_compHom_id]
+    simp [ofHom, toHom] <;> rfl
+  map_comp {X Y Z} f g := by
+    letI := CochainComplex.differentialGradedCategory C R
+    apply _root_.Quotient.sound
+    apply homotopic_iff.mpr
+    refine ⟨HomotopyCategory.homotopyOfEq _ _ ?_⟩
+    rw [toHom_compHom_comp]
+    simp only [ofHom, toHom, Cocycle.homOf_ofHom_eq_self, Functor.map_comp,
+      HomotopyCategory.quotient_map_out]
 
 /-- The ordinary-to-enriched homotopy comparison preserves the ambient `R`-linear structure. -/
 @[stacks 09JQ "linearity of the ordinary cochain homotopy comparison"]
 noncomputable instance fromMathlib_linear :
     (fromMathlib (R := R) (C := C)).Linear R := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Explicit quasi-inverse data for the `R`-linear enriched-to-ordinary homotopy comparison. -/
 @[stacks 09JQ "cochain homotopy comparison quasi-inverse"]
 def comparisonQuasiInverse : Functor.QuasiInverse (toMathlib (R := R) (C := C)) where
   inverse := fromMathlib
-  unitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) (fun _ ↦ sorry)
-  counitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) (fun _ ↦ sorry)
+  unitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) (fun {X Y} f ↦ by
+    letI := CochainComplex.differentialGradedCategory C R
+    change f ≫ 𝟙 Y = 𝟙 X ≫ fromMathlib.map (toMathlib.map f)
+    rw [Category.comp_id, Category.id_comp]
+    induction f using Quotient.inductionOn with
+    | _ f =>
+      apply _root_.Quotient.sound
+      apply homotopic_iff.mpr
+      refine ⟨HomotopyCategory.homotopyOfEq _ _ ?_⟩
+      change (HomotopyCategory.quotient C (ComplexShape.up ℤ)).map (toHom f) =
+        (HomotopyCategory.quotient C (ComplexShape.up ℤ)).map
+          (toHom (ofHom (R := R)
+            ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).map (toHom f)).out))
+      simp [toHom, ofHom])
+  counitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) (fun {X Y} f ↦ by
+    change (HomotopyCategory.quotient C (ComplexShape.up ℤ)).map
+      (toHom (ofHom (R := R) f.out)) ≫ 𝟙 Y = 𝟙 X ≫ f
+    simpa only [toHom, ofHom, Cocycle.homOf_ofHom_eq_self,
+      HomotopyCategory.quotient_map_out, Category.id_comp] using (Category.comp_id f))
 
 /-- The homotopy category of the explicit `R`-linear cochain enrichment is canonically
 equivalent to Mathlib's ordinary cochain homotopy category. -/
@@ -146,11 +214,11 @@ def equivalence :
 /-- The comparison equivalence uses `toMathlib` in the forward direction. -/
 @[simp, stacks 09JQ "cochain homotopy comparison forward functor"]
 theorem equivalence_functor :
-    (equivalence (R := R) (C := C)).functor = toMathlib := sorry
+    (equivalence (R := R) (C := C)).functor = toMathlib := rfl
 
 /-- The comparison equivalence uses `fromMathlib` in the inverse direction. -/
 @[simp, stacks 09JQ "cochain homotopy comparison inverse functor"]
 theorem equivalence_inverse :
-    (equivalence (R := R) (C := C)).inverse = fromMathlib := sorry
+    (equivalence (R := R) (C := C)).inverse = fromMathlib := rfl
 
 end CategoryTheory.CochainComplex.Enriched.Over

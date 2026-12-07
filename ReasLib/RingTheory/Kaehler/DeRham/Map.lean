@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Kaehler.DeRham
@@ -38,27 +32,26 @@ variable {A A' B B' : Type u}
 variable [CommRing A] [CommRing A'] [CommRing B] [CommRing B']
 variable [Algebra A B] [Algebra A' B']
 
-/-- The image of an index for a basic form under a ring homomorphism. -/
+/-- The canonical basic-index map, re-exported from `SquareNaturality`. -/
 def generatorMap (b : B →+* B') (p : ℕ) : Generator B p → Generator B' p :=
-  fun x ↦ (b x.1, fun i ↦ b (x.2 i))
+  SquareNaturality.basicIndex b p
 
-/-- The semilinear map on free basic-form modules induced by a map of total rings. -/
+/-- The canonical free basic-form map, re-exported from `SquareNaturality`. -/
 def freeMap (b : B →+* B') (p : ℕ) : Free B p →ₛₗ[b] Free B' p :=
-  (Finsupp.lmapDomain B' B' (generatorMap b p)).comp
-    (Finsupp.mapRange.linearMap b.toSemilinearMap)
+  SquareNaturality.basicSymbols b p
 
 /-- The free basic-form map applies the total-ring map to coefficients and entries. -/
 theorem freeMap_single (b : B →+* B') (p : ℕ) (x : Generator B p) (c : B) :
     freeMap b p (Finsupp.single x c) =
       Finsupp.single (generatorMap b p x) (b c) := by
-  simp [freeMap]
+  exact SquareNaturality.basicSymbols_single b p x c
 
 private theorem freeMap_id (p : ℕ) (x : Free B p) :
     freeMap (RingHom.id B) p x = x := by
   induction x using Finsupp.induction_linear with
   | zero => simp
   | add x y hx hy => simp [map_add, hx, hy]
-  | single x c => simp [freeMap_single, generatorMap]
+  | single x c => simp [freeMap_single, generatorMap, SquareNaturality.basicIndex]
 
 private theorem freeMap_comp {C : Type u} [CommRing C]
     (b : B →+* B') (b' : B' →+* C) (p : ℕ) (x : Free B p) :
@@ -66,82 +59,22 @@ private theorem freeMap_comp {C : Type u} [CommRing C]
   induction x using Finsupp.induction_linear with
   | zero => simp
   | add x y hx hy => simp [map_add, hx, hy]
-  | single x c => simp [freeMap_single, generatorMap]
+  | single x c => simp [freeMap_single, generatorMap, SquareNaturality.basicIndex]
 
 /-- A commuting ring square makes the free basic-form map preserve evaluation relations. -/
 theorem relations_map (a : A →+* A') (b : B →+* B')
     (h : (algebraMap A' B').comp a = b.comp (algebraMap A B)) (p : ℕ) :
     relations A B p ≤ (relations A' B' p).comap (freeMap b p) := by
-  letI := a.toAlgebra
-  letI := b.toAlgebra
-  letI := ((algebraMap A' B').comp a).toAlgebra
-  letI : IsScalarTower A A' B' := IsScalarTower.of_algebraMap_eq' rfl
-  letI : IsScalarTower A B B' := IsScalarTower.of_algebraMap_eq' h
-  letI : SMulCommClass A' B B' := SMulCommClass.of_commMonoid A' B B'
-  let κ := KaehlerDifferential.map A A' B B'
-  obtain ⟨F, hF⟩ : ∃ F : exteriorPower.form B Ω[B⁄A] p →ₛₗ[b]
-      exteriorPower.form B' Ω[B'⁄A'] p,
-      ∀ x : Generator B p,
-        F (DifferentialOperator.DeRham.basicForm (D A B) p x.1 x.2) =
-          DifferentialOperator.DeRham.basicForm (D A' B') p (b x.1) (fun i ↦ b (x.2 i)) := by
-    rcases p with _ | _ | p
-    · change ∃ F : B →ₛₗ[b] B', ∀ x : Generator B 0, F (x.1 * 1) = b x.1 * 1
-      refine ⟨b.toSemilinearMap, ?_⟩
-      intro x
-      simp
-    · change ∃ F : Ω[B⁄A] →ₛₗ[b] Ω[B'⁄A'], ∀ x : Generator B 1,
-        F (x.1 • D A B (x.2 0)) = b x.1 • D A' B' (b (x.2 0))
-      refine ⟨{ toFun := κ, map_add' := κ.map_add, map_smul' := ?_ }, ?_⟩
-      · intro c x
-        rw [κ.map_smul, ← IsScalarTower.algebraMap_smul B' c (κ x)]
-        rfl
-      · intro x
-        change κ (x.1 • D A B (x.2 0)) = b x.1 • D A' B' (b (x.2 0))
-        rw [κ.map_smul, ← IsScalarTower.algebraMap_smul B' x.1]
-        exact congrArg (fun ω : Ω[B'⁄A'] ↦ b x.1 • ω)
-          (KaehlerDifferential.map_D A A' B B' (x.2 0))
-    · let F₀ := exteriorPower.restrictScalarsMap (R := B) (S := B') (p + 2) κ
-      refine ⟨{ toFun := F₀, map_add' := F₀.map_add, map_smul' := F₀.map_smul }, ?_⟩
-      intro x
-      change F₀ (x.1 • exteriorPower.ιMulti B (p + 2) (fun i ↦ D A B (x.2 i))) =
-        b x.1 • exteriorPower.ιMulti B' (p + 2) (fun i ↦ D A' B' (b (x.2 i)))
-      rw [F₀.map_smul]
-      change b x.1 • (show ⋀[B']^(p + 2) Ω[B'⁄A'] from
-        F₀ (exteriorPower.ιMulti B (p + 2) (fun i ↦ D A B (x.2 i)))) = _
-      congr 1
-      have hι : F₀ (exteriorPower.ιMulti B (p + 2) (fun i ↦ D A B (x.2 i))) =
-          (exteriorPower.ιMulti B' (p + 2) (fun i ↦ κ (D A B (x.2 i))) :
-            RestrictScalars B B' (⋀[B']^(p + 2) Ω[B'⁄A'])) :=
-        @exteriorPower.alternatingMapLinearEquiv_apply_ιMulti B _ (p + 2) Ω[B⁄A]
-          (RestrictScalars B B' (⋀[B']^(p + 2) Ω[B'⁄A'])) _ _ _
-          (RestrictScalars.module B B' (⋀[B']^(p + 2) Ω[B'⁄A'])) _ _
-      have hκ : (fun i : Fin (p + 2) ↦ κ (D A B (x.2 i))) =
-          (fun i ↦ D A' B' (b (x.2 i))) := by
-        funext i
-        exact KaehlerDifferential.map_D A A' B B' (x.2 i)
-      exact hι.trans (congrArg (fun m ↦ (exteriorPower.ιMulti B' (p + 2) m :
-        RestrictScalars B B' (⋀[B']^(p + 2) Ω[B'⁄A']))) hκ)
-  let E := Finsupp.linearCombination B fun x : Generator B p ↦
-    DifferentialOperator.DeRham.basicForm (D A B) p x.1 x.2
-  let E' := Finsupp.linearCombination B' fun x : Generator B' p ↦
-    DifferentialOperator.DeRham.basicForm (D A' B') p x.1 x.2
-  have heval (y : Free B p) : E' (freeMap b p y) = F (E y) := by
-    induction y using Finsupp.induction_linear with
-    | zero => simp
-    | add y z hy hz => simp [map_add, hy, hz]
-    | single x c => simp [E, E', freeMap_single, generatorMap, hF]
-  intro y hy
-  change E y = 0 at hy
-  change E' (freeMap b p y) = 0
-  rw [heval, hy, map_zero]
+  exact SquareNaturality.basicSymbols_relations a b h p
 
 
-/-- The map on relative differential forms, semilinear along the total-ring map. -/
+/-- The canonical square map on presented forms, semilinear along the total-ring map.
+This uses the same map as both exterior-comparison naturality theorems. -/
 @[stacks 0FKF]
 def formMap (a : A →+* A') (b : B →+* B')
     (h : (algebraMap A' B').comp a = b.comp (algebraMap A B)) (p : ℕ) :
     Form A B p →ₛₗ[b] Form A' B' p :=
-  (relations A B p).mapQ (relations A' B' p) (freeMap b p) (relations_map a b h p)
+  SquareNaturality.presentedMap a b h p
 
 /-- The form map is semilinear along the upper map after restricting scalars. -/
 theorem formMap_smul (a : A →+* A') (b : B →+* B')

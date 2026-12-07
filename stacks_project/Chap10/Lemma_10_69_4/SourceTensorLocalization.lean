@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap10.Lemma_10_69_4.QuotientPolynomialLocalization
@@ -101,8 +95,7 @@ noncomputable def tensorProductBaseChangeMap
     [AddCommMonoid X] [AddCommMonoid Y] [Module R X] [Module R Y]
     [Module A X] [Module A Y] [IsScalarTower R A X] [IsScalarTower R A Y] :
     X ⊗[R] Y →ₗ[R] X ⊗[A] Y :=
-  TensorProduct.lift
-    (tensorProductBaseChangeBilinear (R := R) (A := A) (X := X) (Y := Y))
+  TensorProduct.mapOfCompatibleSMul A R R X Y
 
 omit [IsNoetherianRing R] [Module.Finite R M] in
 /-- Helper for Chap10 Lemma 10 69 4: the base-change map sends a pure tensor over `R` to the
@@ -113,7 +106,8 @@ same pure tensor over `A`. -/
     [Module A X] [Module A Y] [IsScalarTower R A X] [IsScalarTower R A Y]
     (x : X) (y : Y) :
     tensorProductBaseChangeMap (R := R) (A := A) (X := X) (Y := Y) (x ⊗ₜ[R] y) =
-      x ⊗ₜ[A] y := sorry
+      x ⊗ₜ[A] y :=
+  TensorProduct.mapOfCompatibleSMul_tmul A R R X Y x y
 
 omit [IsNoetherianRing R] [Module.Finite R M] in
 /-- Helper for Chap10 Lemma 10 69 4: when `A` is a localization of `R`, the explicit

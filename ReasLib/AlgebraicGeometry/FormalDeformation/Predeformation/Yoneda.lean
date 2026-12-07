@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiniteType.Point
@@ -26,7 +20,7 @@ open FiberedCategoryOver.Groupoids.YonedaSlice
 
 noncomputable section
 
-universe u
+universe u v
 
 namespace AlgebraicGeometry.GroupoidsOver.Predeformation
 
@@ -60,7 +54,7 @@ variable (h_factor :
     Spec.map (CommRingCat.ofHom (algebraMap Λ (residueType U u0))) ≫ openImmersion =
       kToS)
 variable (h_kToS : kToS = residuePointToS U u0)
-variable (X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, u} (Over S))
+variable (X : FiberedCategoryOver.Groupoids.{u + 1, u, u + 1, v} (Over S))
 variable (x : X.p.Fiber U)
 
 /-- The object `u0` of `(Sch/U)_fppf` over the canonical residue-field point. -/
@@ -79,13 +73,13 @@ theorem residueFiber_spec [LocallyOfFiniteType U.hom] [IsFiniteTypePoint u0] :
 /-- The pullback `x0` of `x` along the canonical residue-field point of `u0`. -/
 def residueObject [LocallyOfFiniteType U.hom] [IsFiniteTypePoint u0] :
     X.p.Fiber (Over.mk kToS) :=
-  residueImage (representative x) (residueFiber U u0 kToS h_kToS)
+  residueImageBased (representativeBasedFunctor x) (residueFiber U u0 kToS h_kToS)
 
 /-- `residueObject` is the image of `residueFiber` under the fibre functor of the
 2-Yoneda representative of `x`. -/
 theorem residueObject_spec [LocallyOfFiniteType U.hom] [IsFiniteTypePoint u0] :
     residueObject U u0 kToS h_kToS X x =
-      (fiberFunctor (representative x) (Over.mk kToS)).obj
+      ((representativeBasedFunctor x).fiberFunctor (Over.mk kToS)).obj
         (residueFiber U u0 kToS h_kToS) := rfl
 
 /-- The based functor induced by the 2-Yoneda representative of `x`. -/
@@ -94,7 +88,7 @@ def hat [LocallyOfFiniteType U.hom] [IsFiniteTypePoint u0] :
       (residueFiber U u0 kToS h_kToS) ⥤ᵇ
       predeformation openImmersion h_factor X
         (residueObject U u0 kToS h_kToS X x) :=
-  map openImmersion h_factor (representative x) (residueFiber U u0 kToS h_kToS)
+  mapBased openImmersion h_factor (representativeBasedFunctor x) (residueFiber U u0 kToS h_kToS)
 
 /-- Applying `hat` preserves the Artinian base and sends the target and residue morphism
 along the 2-Yoneda representative of `x`. -/
@@ -103,9 +97,9 @@ theorem hat_obj [LocallyOfFiniteType U.hom] [IsFiniteTypePoint u0]
       (residueFiber U u0 kToS h_kToS)) :
     ((hat openImmersion U u0 kToS h_factor h_kToS X x).obj ξ).base = ξ.base ∧
       ((hat openImmersion U u0 kToS h_factor h_kToS X x).obj ξ).target =
-        (fiberFunctor (representative x) (specOver openImmersion ξ.base)).obj ξ.target ∧
+        ((representativeBasedFunctor x).fiberFunctor (specOver openImmersion ξ.base)).obj ξ.target ∧
       ((hat openImmersion U u0 kToS h_factor h_kToS X x).obj ξ).fromResidue =
-        (toFunctor (representative x)).map ξ.fromResidue := ⟨rfl, rfl, rfl⟩
+        (representativeBasedFunctor x).map ξ.fromResidue := ⟨rfl, rfl, rfl⟩
 
 /-- Applying `hat` preserves the Artinian base homomorphism and sends the reversed
 total-category arrow along the 2-Yoneda representative of `x`. -/
@@ -115,7 +109,7 @@ theorem hat_map [LocallyOfFiniteType U.hom] [IsFiniteTypePoint u0]
     (f : Hom ξ η) :
     ((hat openImmersion U u0 kToS h_factor h_kToS X x).map f).baseHom = f.baseHom ∧
       ((hat openImmersion U u0 kToS h_factor h_kToS X x).map f).hom =
-        (toFunctor (representative x)).map f.hom := ⟨rfl, rfl⟩
+        (representativeBasedFunctor x).map f.hom := ⟨rfl, rfl⟩
 
 /-- `hat` strictly commutes with the projections to Artinian local algebras. -/
 theorem hat_w [LocallyOfFiniteType U.hom] [IsFiniteTypePoint u0] :
@@ -127,7 +121,7 @@ theorem hat_w [LocallyOfFiniteType U.hom] [IsFiniteTypePoint u0] :
 /-- `hat` is the predeformation functor induced by the 2-Yoneda representative of `x`. -/
 theorem hat_spec [LocallyOfFiniteType U.hom] [IsFiniteTypePoint u0] :
     hat openImmersion U u0 kToS h_factor h_kToS X x =
-      map openImmersion h_factor (representative x)
+      mapBased openImmersion h_factor (representativeBasedFunctor x)
         (residueFiber U u0 kToS h_kToS) := rfl
 
 end AlgebraicGeometry.GroupoidsOver.Predeformation

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective.Resolution.Total
@@ -27,7 +21,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Realization
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Realization
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B]
@@ -37,11 +31,11 @@ variable {A : Type u₁} {B : Type u₂}
 along the identity base functor. -/
 theorem resolutionDisplayedFunctor_map_id
     (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (S : Realization T K) :
     DisplayedCategory.Hom.cast
         (Resolution.displayedCategory A)
-        ((𝟭 (CochainComplex.Plus (FilteredObject.Finite.category A))).map_id K)
+        ((𝟭 (CochainComplex.Plus (DecreasingFilteredObject.Finite.category A))).map_id K)
         ((Map.id S).resolutionMap) =
       (Resolution.displayedCategory A).id S.resolution := rfl
 
@@ -49,13 +43,13 @@ theorem resolutionDisplayedFunctor_map_id
 along the identity base functor. -/
 theorem resolutionDisplayedFunctor_map_comp
     (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M}
     {S : Realization T K} {R : Realization T L} {U : Realization T M}
     (m : Map f S R) (n : Map g R U) :
     DisplayedCategory.Hom.cast
         (Resolution.displayedCategory A)
-        ((𝟭 (CochainComplex.Plus (FilteredObject.Finite.category A))).map_comp f g)
+        ((𝟭 (CochainComplex.Plus (DecreasingFilteredObject.Finite.category A))).map_comp f g)
         ((Map.comp m n).resolutionMap) =
       (Resolution.displayedCategory A).comp m.resolutionMap n.resolutionMap := rfl
 
@@ -65,7 +59,7 @@ filtered-injective resolution. -/
 noncomputable def resolutionDisplayedFunctor
     (T : A ⥤ₗ B) [EnoughInjectives A] :
     DisplayedFunctor (displayedCategory T) (Resolution.displayedCategory A)
-      (𝟭 (CochainComplex.Plus (FilteredObject.Finite.category A))) where
+      (𝟭 (CochainComplex.Plus (DecreasingFilteredObject.Finite.category A))) where
   obj S := S.resolution
   map m := m.resolutionMap
   map_id := resolutionDisplayedFunctor_map_id T
@@ -90,7 +84,7 @@ theorem resolutionFunctor_forgetBase
 @[simp, stacks 015W "forgetful displayed functor from finite realizations to resolutions"]
 theorem resolutionDisplayedFunctor_obj
     (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (S : Realization T K) :
     (resolutionDisplayedFunctor T).obj S = S.resolution := rfl
 
@@ -98,7 +92,7 @@ theorem resolutionDisplayedFunctor_obj
 @[simp, stacks 015W "forgetful displayed functor from finite realizations to resolutions"]
 theorem resolutionDisplayedFunctor_map
     (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) :
     (resolutionDisplayedFunctor T).map m = m.resolutionMap := rfl
 
@@ -129,4 +123,4 @@ theorem resolutionFunctor_map_displayed
     {S R : Total T} (m : S ⟶ R) :
     ((resolutionFunctor T).map m).displayed = m.displayed.resolutionMap := rfl
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Realization
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Realization

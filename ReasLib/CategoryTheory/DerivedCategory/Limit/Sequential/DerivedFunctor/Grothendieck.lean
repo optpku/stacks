@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
@@ -44,7 +38,9 @@ instance ofGrothendieck
     [HasDerivedCategory.{wA} A]
     [(lim : SequentialInverseSystem A ⥤ A).Additive]
     [IsGrothendieckAbelian.{w} (SequentialInverseSystem A)] :
-    HasDerivedFunctor A := sorry
+    HasDerivedFunctor A :=
+  Functor.RightDerived.KInjective.hasDerived
+    (lim : SequentialInverseSystem A ⥤ A)
 
 end HasDerivedFunctor
 

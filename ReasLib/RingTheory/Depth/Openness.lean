@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Depth
@@ -27,12 +21,12 @@ theorem exists_open_depth_ge
     {M : Type v} [AddCommGroup M] [Module A M] [Module.Finite A M]
     (p : PrimeSpectrum A) (hp : p ∈ PrimeSpectrum.zeroLocus (I : Set A))
     (e : ℕ)
-    (hdepth : Ideal.depth (I.localizationAtPrime p)
+    (hdepth : Ideal.regularSequenceDepth (I.localizationAtPrime p)
       (LocalizedModule.AtPrime p.asIdeal M) = (e : ℕ∞)) :
     ∃ U : Set (PrimeSpectrum A), IsOpen U ∧
       (U ∩ PrimeSpectrum.zeroLocus p.asIdeal).Nonempty ∧
       ∀ q ∈ U ∩ PrimeSpectrum.zeroLocus p.asIdeal,
-          (e : ℕ∞) ≤ Ideal.depth (I.localizationAtPrime q)
+          (e : ℕ∞) ≤ Ideal.regularSequenceDepth (I.localizationAtPrime q)
           (LocalizedModule.AtPrime q.asIdeal M) := sorry
 
 end Ideal

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Transport.PseudoCone.Functoriality.Composition
@@ -42,14 +36,18 @@ namespace Implementation
 /-- Mapping pseudocone `2`-morphisms preserves identities. -/
 private theorem mapPseudoCone.pseudofunctor.map₂.id {E : Pseudofunctor J B}
     (K : Pseudofunctor B D) {S T : Bicategory.PseudoCone E} (u : S ⟶ T) :
-    mapPseudoCone.map₂ K (𝟙 u) = 𝟙 (mapPseudoCone.map K u) := sorry
+    mapPseudoCone.map₂ K (𝟙 u) = 𝟙 (mapPseudoCone.map K u) := by
+  apply ColaxCostructuredArrow.hom₂_ext
+  exact K.map₂_id _
 
 /-- Mapping pseudocone `2`-morphisms preserves vertical composition. -/
 private theorem mapPseudoCone.pseudofunctor.map₂.comp {E : Pseudofunctor J B}
     (K : Pseudofunctor B D) {S T : Bicategory.PseudoCone E}
     {u v w : S ⟶ T} (η : u ⟶ v) (θ : v ⟶ w) :
     mapPseudoCone.map₂ K (η ≫ θ) =
-      mapPseudoCone.map₂ K η ≫ mapPseudoCone.map₂ K θ := sorry
+      mapPseudoCone.map₂ K η ≫ mapPseudoCone.map₂ K θ := by
+  apply ColaxCostructuredArrow.hom₂_ext
+  exact K.map₂_comp _ _
 
 /-- The explicit prelax core for transport of conical pseudocones. -/
 private def mapPseudoCone.pseudofunctor.prelax (K : Pseudofunctor B D)
@@ -72,7 +70,10 @@ private theorem mapPseudoCone.pseudofunctor.map₂.whiskerLeft {E : Pseudofuncto
         (mapPseudoCone.mapComp K u v).hom ≫
           (mapPseudoCone.pseudofunctor.prelax K E).map u ◁
             (mapPseudoCone.pseudofunctor.prelax K E).map₂ η ≫
-          (mapPseudoCone.mapComp K u w).inv := sorry
+          (mapPseudoCone.mapComp K u w).inv := by
+  intro S T U u v w η
+  apply ColaxCostructuredArrow.hom₂_ext
+  exact K.map₂_whisker_left _ _
 
 /-- Transport of pseudocones preserves right whiskering up to its explicit composition
 comparisons. -/
@@ -84,7 +85,10 @@ private theorem mapPseudoCone.pseudofunctor.map₂.whiskerRight {E : Pseudofunct
         (mapPseudoCone.mapComp K u w).hom ≫
           (mapPseudoCone.pseudofunctor.prelax K E).map₂ η ▷
             (mapPseudoCone.pseudofunctor.prelax K E).map w ≫
-          (mapPseudoCone.mapComp K v w).inv := sorry
+          (mapPseudoCone.mapComp K v w).inv := by
+  intro S T U u v η w
+  apply ColaxCostructuredArrow.hom₂_ext
+  exact K.map₂_whisker_right _ _
 
 /-- Transport of pseudocones preserves associators. -/
 private theorem mapPseudoCone.pseudofunctor.map₂.associator {E : Pseudofunctor J B}
@@ -100,7 +104,10 @@ private theorem mapPseudoCone.pseudofunctor.map₂.associator {E : Pseudofunctor
             ((mapPseudoCone.pseudofunctor.prelax K E).map w)).hom ≫
           (mapPseudoCone.pseudofunctor.prelax K E).map u ◁
             (mapPseudoCone.mapComp K v w).inv ≫
-          (mapPseudoCone.mapComp K u (v ≫ w)).inv := sorry
+          (mapPseudoCone.mapComp K u (v ≫ w)).inv := by
+  intro R S T U u v w
+  apply ColaxCostructuredArrow.hom₂_ext
+  exact K.map₂_associator _ _ _
 
 /-- Transport of pseudocones preserves left unitors. -/
 private theorem mapPseudoCone.pseudofunctor.map₂.leftUnitor {E : Pseudofunctor J B}
@@ -110,7 +117,10 @@ private theorem mapPseudoCone.pseudofunctor.map₂.leftUnitor {E : Pseudofunctor
         (mapPseudoCone.mapComp K (𝟙 S) u).hom ≫
           (mapPseudoCone.mapId K S).hom ▷
             (mapPseudoCone.pseudofunctor.prelax K E).map u ≫
-          (λ_ ((mapPseudoCone.pseudofunctor.prelax K E).map u)).hom := sorry
+          (λ_ ((mapPseudoCone.pseudofunctor.prelax K E).map u)).hom := by
+  intro S T u
+  apply ColaxCostructuredArrow.hom₂_ext
+  exact K.map₂_left_unitor _
 
 /-- Transport of pseudocones preserves right unitors. -/
 private theorem mapPseudoCone.pseudofunctor.map₂.rightUnitor {E : Pseudofunctor J B}
@@ -120,7 +130,10 @@ private theorem mapPseudoCone.pseudofunctor.map₂.rightUnitor {E : Pseudofuncto
         (mapPseudoCone.mapComp K u (𝟙 T)).hom ≫
           (mapPseudoCone.pseudofunctor.prelax K E).map u ◁
             (mapPseudoCone.mapId K T).hom ≫
-          (ρ_ ((mapPseudoCone.pseudofunctor.prelax K E).map u)).hom := sorry
+          (ρ_ ((mapPseudoCone.pseudofunctor.prelax K E).map u)).hom := by
+  intro S T u
+  apply ColaxCostructuredArrow.hom₂_ext
+  exact K.map₂_right_unitor _
 
 end Implementation
 
@@ -146,13 +159,15 @@ def mapPseudoCone.pseudofunctor (K : Pseudofunctor B D)
 @[simp]
 theorem mapPseudoCone.pseudofunctor.obj {E : Pseudofunctor J B}
     (K : Pseudofunctor B D) (S : Bicategory.PseudoCone E) :
-    (mapPseudoCone.pseudofunctor K E).obj S = mapPseudoCone K S := sorry
+    (mapPseudoCone.pseudofunctor K E).obj S = mapPseudoCone K S := by
+  rfl
 
 /-- The `1`-morphism action of pseudocone transport is `mapPseudoCone.map`. -/
 @[simp]
 theorem mapPseudoCone.pseudofunctor.map {E : Pseudofunctor J B}
     (K : Pseudofunctor B D) {S T : Bicategory.PseudoCone E} (u : S ⟶ T) :
-    (mapPseudoCone.pseudofunctor K E).map u = mapPseudoCone.map K u := sorry
+    (mapPseudoCone.pseudofunctor K E).map u = mapPseudoCone.map K u := by
+  rfl
 
 /-- The `2`-morphism action of pseudocone transport is `mapPseudoCone.map₂`. -/
 @[simp]
@@ -160,14 +175,16 @@ theorem mapPseudoCone.pseudofunctor.map₂ {E : Pseudofunctor J B}
     (K : Pseudofunctor B D) {S T : Bicategory.PseudoCone E}
     {u v : S ⟶ T} (η : u ⟶ v) :
     (mapPseudoCone.pseudofunctor K E).map₂ η =
-      mapPseudoCone.map₂ K η := sorry
+      mapPseudoCone.map₂ K η := by
+  rfl
 
 /-- The unit comparison of pseudocone transport is `mapPseudoCone.mapId`. -/
 @[simp]
 theorem mapPseudoCone.pseudofunctor.mapId {E : Pseudofunctor J B}
     (K : Pseudofunctor B D) (S : Bicategory.PseudoCone E) :
     (mapPseudoCone.pseudofunctor K E).mapId S =
-      mapPseudoCone.mapId K S := sorry
+      mapPseudoCone.mapId K S := by
+  rfl
 
 /-- The composition comparison of pseudocone transport is `mapPseudoCone.mapComp`. -/
 @[simp]
@@ -175,7 +192,8 @@ theorem mapPseudoCone.pseudofunctor.mapComp {E : Pseudofunctor J B}
     (K : Pseudofunctor B D) {S T U : Bicategory.PseudoCone E}
     (u : S ⟶ T) (v : T ⟶ U) :
     (mapPseudoCone.pseudofunctor K E).mapComp u v =
-      mapPseudoCone.mapComp K u v := sorry
+      mapPseudoCone.mapComp K u v := by
+  rfl
 
 -- Data audit: the object, `1`-morphism, and `2`-morphism actions and both comparison isomorphisms
 -- are the explicit constructions imported above. The `sorryAx` dependency is confined to their

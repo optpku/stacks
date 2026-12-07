@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Bounded
@@ -40,13 +34,17 @@ into the bounded-above cochain object property. -/
 theorem mapsTo (F : C ⥤ D) [F.PreservesZeroMorphisms] :
     CochainComplex.minus C ≤
       (CochainComplex.minus D).inverseImage
-        (F.mapHomologicalComplex (up ℤ)) := sorry
+        (F.mapHomologicalComplex (up ℤ)) := by
+  rintro K ⟨n, hn⟩
+  letI := hn
+  exact ⟨n, by infer_instance⟩
 
 /-- A zero-morphism-preserving functor sends bounded-above cochain complexes to
 bounded-above cochain complexes. -/
 theorem obj_mem (F : C ⥤ D) [F.PreservesZeroMorphisms]
     (K : CochainComplex.Minus C) :
-    CochainComplex.minus D ((F.mapHomologicalComplex (up ℤ)).obj K.obj) := sorry
+    CochainComplex.minus D ((F.mapHomologicalComplex (up ℤ)).obj K.obj) :=
+  mapsTo F K.obj K.property
 
 /-- The functor on bounded-above cochain complexes induced by a
 zero-morphism-preserving functor. -/
@@ -68,13 +66,13 @@ def compInclusionIso (F : C ⥤ D) [F.PreservesZeroMorphisms] :
 @[simp]
 theorem obj_obj (F : C ⥤ D) [F.PreservesZeroMorphisms]
     (K : CochainComplex.Minus C) :
-    ((map F).obj K).obj = (F.mapHomologicalComplex (up ℤ)).obj K.obj := sorry
+    ((map F).obj K).obj = (F.mapHomologicalComplex (up ℤ)).obj K.obj := rfl
 
 /-- Morphismwise computation for the bounded-above cochain functor. -/
 @[simp]
 theorem map_hom (F : C ⥤ D) [F.PreservesZeroMorphisms]
     {K L : CochainComplex.Minus C} (f : K ⟶ L) :
-    ((map F).map f).hom = (F.mapHomologicalComplex (up ℤ)).map f.hom := sorry
+    ((map F).map f).hom = (F.mapHomologicalComplex (up ℤ)).map f.hom := rfl
 
 /-- The forward inclusion comparison for the bounded-above cochain functor is
 componentwise the identity. -/
@@ -82,7 +80,7 @@ componentwise the identity. -/
 theorem compInclusionIso_hom_app (F : C ⥤ D) [F.PreservesZeroMorphisms]
     (K : CochainComplex.Minus C) :
     (compInclusionIso F).hom.app K =
-      𝟙 ((F.mapHomologicalComplex (up ℤ)).obj K.obj) := sorry
+      𝟙 ((F.mapHomologicalComplex (up ℤ)).obj K.obj) := rfl
 
 /-- The inverse inclusion comparison for the bounded-above cochain functor is
 componentwise the identity. -/
@@ -90,7 +88,7 @@ componentwise the identity. -/
 theorem compInclusionIso_inv_app (F : C ⥤ D) [F.PreservesZeroMorphisms]
     (K : CochainComplex.Minus C) :
     (compInclusionIso F).inv.app K =
-      𝟙 ((F.mapHomologicalComplex (up ℤ)).obj K.obj) := sorry
+      𝟙 ((F.mapHomologicalComplex (up ℤ)).obj K.obj) := rfl
 
 end Minus
 
@@ -102,13 +100,17 @@ the bounded cochain object property. -/
 theorem mapsTo (F : C ⥤ D) [F.PreservesZeroMorphisms] :
     CochainComplex.bounded C ≤
       (CochainComplex.bounded D).inverseImage
-        (F.mapHomologicalComplex (up ℤ)) := sorry
+        (F.mapHomologicalComplex (up ℤ)) := by
+  rintro K ⟨⟨n, hn⟩, hK⟩
+  letI := hn
+  exact ⟨⟨n, by infer_instance⟩, Minus.mapsTo F K hK⟩
 
 /-- A zero-morphism-preserving functor sends bounded cochain complexes to bounded cochain
 complexes. -/
 theorem obj_mem (F : C ⥤ D) [F.PreservesZeroMorphisms]
     (K : CochainComplex.Bounded C) :
-    CochainComplex.bounded D ((F.mapHomologicalComplex (up ℤ)).obj K.obj) := sorry
+    CochainComplex.bounded D ((F.mapHomologicalComplex (up ℤ)).obj K.obj) :=
+  mapsTo F K.obj K.property
 
 /-- The functor on bounded cochain complexes induced by a zero-morphism-preserving functor. -/
 @[stacks 014X "bounded cochain functor"]
@@ -129,13 +131,13 @@ def compInclusionIso (F : C ⥤ D) [F.PreservesZeroMorphisms] :
 @[simp]
 theorem obj_obj (F : C ⥤ D) [F.PreservesZeroMorphisms]
     (K : CochainComplex.Bounded C) :
-    ((map F).obj K).obj = (F.mapHomologicalComplex (up ℤ)).obj K.obj := sorry
+    ((map F).obj K).obj = (F.mapHomologicalComplex (up ℤ)).obj K.obj := rfl
 
 /-- Morphismwise computation for the bounded cochain functor. -/
 @[simp]
 theorem map_hom (F : C ⥤ D) [F.PreservesZeroMorphisms]
     {K L : CochainComplex.Bounded C} (f : K ⟶ L) :
-    ((map F).map f).hom = (F.mapHomologicalComplex (up ℤ)).map f.hom := sorry
+    ((map F).map f).hom = (F.mapHomologicalComplex (up ℤ)).map f.hom := rfl
 
 /-- The forward inclusion comparison for the bounded cochain functor is componentwise the
 identity. -/
@@ -143,7 +145,7 @@ identity. -/
 theorem compInclusionIso_hom_app (F : C ⥤ D) [F.PreservesZeroMorphisms]
     (K : CochainComplex.Bounded C) :
     (compInclusionIso F).hom.app K =
-      𝟙 ((F.mapHomologicalComplex (up ℤ)).obj K.obj) := sorry
+      𝟙 ((F.mapHomologicalComplex (up ℤ)).obj K.obj) := rfl
 
 /-- The inverse inclusion comparison for the bounded cochain functor is componentwise the
 identity. -/
@@ -151,7 +153,7 @@ identity. -/
 theorem compInclusionIso_inv_app (F : C ⥤ D) [F.PreservesZeroMorphisms]
     (K : CochainComplex.Bounded C) :
     (compInclusionIso F).inv.app K =
-      𝟙 ((F.mapHomologicalComplex (up ℤ)).obj K.obj) := sorry
+      𝟙 ((F.mapHomologicalComplex (up ℤ)).obj K.obj) := rfl
 
 end Bounded
 

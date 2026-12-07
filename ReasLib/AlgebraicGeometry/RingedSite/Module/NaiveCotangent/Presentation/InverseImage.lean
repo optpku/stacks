@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.InverseImage
@@ -89,7 +83,8 @@ construction. -/
 theorem adjoint_generator (f : O₁ ⟶ O₂) :
     FreeAlgebra.Presentation.generator O₁ (Under.mk f) ≫
         (sheafForget J).map (adjoint (J := J) (K := K) F f) =
-      generatorAdjoint (J := J) (K := K) F f := sorry
+      generatorAdjoint (J := J) (K := K) F f := by
+  exact FreeAlgebra.evaluation_generator _ _ _
 
 /-- The adjoint-side presentation map is compatible with the coefficient morphisms. -/
 theorem adjoint_base (f : O₁ ⟶ O₂) :
@@ -99,7 +94,8 @@ theorem adjoint_base (f : O₁ ⟶ O₂) :
         (F.sheafPushforwardContinuous CommRingCat.{u} J K).map
           (FreeAlgebra.Presentation.base
             ((ringPullback (J := J) (K := K) F).obj O₁)
-            (inverseImageUnder (J := J) (K := K) F f)) := sorry
+          (inverseImageUnder (J := J) (K := K) F f)) := by
+  exact FreeAlgebra.evaluation_base _ _ _
 
 /-- The adjoint-side presentation map commutes with evaluation to the presented ring sheaf. -/
 theorem adjoint_target (f : O₁ ⟶ O₂) :

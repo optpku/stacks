@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.FinitePresentation
@@ -11,6 +5,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Abelian
 public import Mathlib.CategoryTheory.Abelian.Transfer
 public import Mathlib.CategoryTheory.Abelian.Injective.Ext
 public import ReasLib.Algebra.Category.CommRingCat.Under.ModuleValuedFunctor.Category
+public import ReasLib.Algebra.Category.CommRingCat.Under.ModuleValuedFunctor.Injectives.Coinduction
 
 @[expose] public section
 
@@ -131,5 +126,12 @@ noncomputable def bundledAbelian (A : CommRingCat.{u}) : Abelian (bundled.{u, v}
 module-valued-functor category. -/
 @[reducible] noncomputable def bundledHasExt (A : CommRingCat.{u}) :=
   @HasExt.standard (bundled.{u, v} A) (bundled.{u, v} A).str (bundledAbelian A)
+
+/-- The explicit coinduced presentations give enough injectives when the value universe
+contains the universe of all `A`-algebras. This does not shrink those presentations to
+`bundled.{u, u} A`. -/
+theorem bundledEnoughInjectives (A : CommRingCat.{u}) :
+    EnoughInjectives (bundled.{u, max (u + 1) v} A) :=
+  Coinduction.enoughInjectives A
 
 end ModuleValuedFunctor

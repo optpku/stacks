@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.MvPolynomial.TensorPower
@@ -268,11 +262,179 @@ theorem baseToTensor_unique (f : EP.D ⟶ En.D)
 /-- The tensor-envelope comparison sends the base-envelope map to coefficient inclusion. -/
 theorem toPolynomial_comp_baseToTensor :
     (toPolynomial EP π hJP n hJn En hEn).comp (baseToTensor EP π hJP n hJn En hEP) =
-      algebraMap EP.D (DPPolynomial EP.D (ι × Fin n)) := sorry
+      algebraMap EP.D (DPPolynomial EP.D (ι × Fin n)) := by
+  let b := DPPolynomial.algebraMapDP (ι := ι × Fin n) EP.D.dividedPowers
+  let g := (toPolynomialDP EP π hJP n hJn En hEn).comp
+    (baseToTensorDP EP π hJP n hJn En hEP)
+  have hg : g.toRingHom.comp EP.toD = b.toRingHom.comp EP.toD := by
+    change (toPolynomial EP π hJP n hJn En hEn).comp
+      ((baseToTensor EP π hJP n hJn En hEP).comp EP.toD) = coefficientMap EP n
+    rw [baseToTensor_spec, ← RingHom.comp_assoc, toPolynomial_comp_toD]
+    exact tensorMap_coprojection EP n
+  have hbase : DividedPowers.IsDPMorphism γ
+      (DPPolynomial.dividedPowers EP.D.dividedPowers)
+      ((b.toRingHom.comp EP.toD).comp (algebraMap A (MvPolynomial ι A))) := by
+    rw [RingHom.comp_assoc, ← EP.base_toD]
+    exact (b.comp EP.base).isDPMorphism
+  have hideal : Ideal.map (b.toRingHom.comp EP.toD) JP ≤
+      DPPolynomial.ideal EP.D (ι × Fin n) EP.D.ideal := by
+    rw [← Ideal.map_map]
+    exact (Ideal.map_mono EP.ideal_map).trans b.ideal_comp
+  have huniq := @hEP (DividedPowerRing.of (DPPolynomial EP.D (ι × Fin n))
+    (DPPolynomial.ideal EP.D (ι × Fin n) EP.D.ideal)
+    (DPPolynomial.dividedPowers EP.D.dividedPowers)) (b.toRingHom.comp EP.toD) hbase hideal
+  have heq : g = b := huniq.unique hg rfl
+  exact congrArg DividedPowers.DPMorphism.toRingHom heq
+
+include π hJn in
+/-- A coordinate difference lies in the tensor envelope's divided-power ideal. -/
+theorem difference_mem_ideal (i : ι) (j : Fin n) :
+    En.toD (MvPolynomial.TensorPower.difference A ι i j) ∈ En.D.ideal := by
+  apply En.ideal_map
+  apply Ideal.mem_map_of_mem
+  rw [hJn, RingHom.mem_ker]
+  simp [MvPolynomial.TensorPower.difference, MvPolynomial.TensorPower.diagonal_slot]
+
+/-- Evaluate coefficients through the zeroth-slot envelope map and each divided-power
+variable at the corresponding zeroth-minus-positive coordinate difference. -/
+def fromPolynomial : DPPolynomial EP.D (ι × Fin n) →+* En.D :=
+  DPPolynomial.lift (baseToTensorDP EP π hJP n hJn En hEP)
+    (fun ij ↦ ⟨En.toD (MvPolynomial.TensorPower.difference A ι ij.1 ij.2),
+      difference_mem_ideal π n hJn En ij.1 ij.2⟩)
+
+/-- The explicit coordinate evaluation reverses tensor-envelope evaluation. -/
+theorem fromPolynomial_toPolynomial (x : En.D) :
+    fromPolynomial EP π hJP n hJn En hEP (toPolynomial EP π hJP n hJn En hEn x) = x := by
+  classical
+  letI : Algebra A (DPPolynomial EP.D (ι × Fin n)) := (polynomialAlgebra EP n).algebra
+  let xs : (ι × Fin n) → En.D.ideal := fun ij ↦
+    ⟨En.toD (MvPolynomial.TensorPower.difference A ι ij.1 ij.2),
+      difference_mem_ideal π n hJn En ij.1 ij.2⟩
+  let ψ := DPPolynomial.dpLift (baseToTensorDP EP π hJP n hJn En hEP) xs
+  have hc (f : MvPolynomial ι A) :
+      fromPolynomial EP π hJP n hJn En hEP (coefficientMap EP n f) =
+        En.toD (MvPolynomial.TensorPower.slot A ι n 0 f) := by
+    have h := RingHom.congr_fun
+      (DPPolynomial.lift_comp_algebraMap (baseToTensorDP EP π hJP n hJn En hEP) xs)
+      (EP.toD f)
+    exact h.trans (RingHom.congr_fun (baseToTensor_spec EP π hJP n hJn En hEP) f)
+  have hslots (j : Fin (n + 1)) :
+      ((fromPolynomial EP π hJP n hJn En hEP).comp (tensorMap EP n)).comp
+          (MvPolynomial.TensorPower.slot A ι n j).toRingHom =
+        En.toD.comp (MvPolynomial.TensorPower.slot A ι n j).toRingHom := by
+    apply MvPolynomial.ringHom_ext
+    · intro a
+      change fromPolynomial EP π hJP n hJn En hEP
+        (MvPolynomial.TensorPower.liftSlots A ι n (slotMap EP n)
+          (MvPolynomial.TensorPower.slot A ι n j (MvPolynomial.C a))) = _
+      rw [MvPolynomial.TensorPower.liftSlots_slot]
+      have hj : slotMap EP n j (MvPolynomial.C a) = coefficientMap EP n (MvPolynomial.C a) :=
+        (slotMap EP n j).commutes a
+      rw [hj, hc]
+      exact congrArg En.toD (((MvPolynomial.TensorPower.slot A ι n 0).commutes a).trans
+        ((MvPolynomial.TensorPower.slot A ι n j).commutes a).symm)
+    · intro i
+      change fromPolynomial EP π hJP n hJn En hEP
+        (MvPolynomial.TensorPower.liftSlots A ι n (slotMap EP n)
+          (MvPolynomial.TensorPower.slot A ι n j (MvPolynomial.X i))) = _
+      rw [MvPolynomial.TensorPower.liftSlots_slot]
+      refine Fin.cases ?_ (fun k ↦ ?_) j
+      · exact hc (MvPolynomial.X i)
+      · change fromPolynomial EP π hJP n hJn En hEP
+          (MvPolynomial.aeval (fun i ↦ coefficientMap EP n (MvPolynomial.X i) -
+            DPPolynomial.X EP.D (i, k)) (MvPolynomial.X i)) = _
+        rw [MvPolynomial.aeval_X, map_sub, hc]
+        change En.toD (MvPolynomial.TensorPower.slot A ι n 0 (MvPolynomial.X i)) -
+          DPPolynomial.lift (baseToTensorDP EP π hJP n hJn En hEP) xs
+            (DPPolynomial.X EP.D (i, k)) = _
+        rw [DPPolynomial.lift_X]
+        change En.toD (MvPolynomial.TensorPower.slot A ι n 0 (MvPolynomial.X i)) -
+          En.toD (MvPolynomial.TensorPower.slot A ι n 0 (MvPolynomial.X i) -
+            MvPolynomial.TensorPower.slot A ι n k.succ (MvPolynomial.X i)) = _
+        rw [map_sub, sub_sub_cancel]
+        rfl
+  have hfactor : (fromPolynomial EP π hJP n hJn En hEP).comp (tensorMap EP n) = En.toD := by
+    let f := (fromPolynomial EP π hJP n hJn En hEP).comp (tensorMap EP n)
+    have hpure : f.toMonoidHom.comp (PiTensorProduct.tprodMonoidHom A) =
+        En.toD.toMonoidHom.comp (PiTensorProduct.tprodMonoidHom A) := by
+      apply MonoidHom.pi_ext
+      intro j p
+      exact RingHom.congr_fun (hslots j) p
+    have hscalar (a : A) : f (algebraMap A _ a) = En.toD (algebraMap A _ a) := by
+      have h := RingHom.congr_fun (hslots 0) (algebraMap A (MvPolynomial ι A) a)
+      change f (MvPolynomial.TensorPower.slot A ι n 0 (algebraMap A (MvPolynomial ι A) a)) =
+        En.toD (MvPolynomial.TensorPower.slot A ι n 0 (algebraMap A (MvPolynomial ι A) a)) at h
+      rw [AlgHom.commutes] at h
+      exact h
+    apply RingHom.ext
+    intro y
+    induction y using PiTensorProduct.induction_on with
+    | smul_tprod a p =>
+        change f (a • PiTensorProduct.tprod A p) = En.toD (a • PiTensorProduct.tprod A p)
+        rw [Algebra.smul_def, map_mul, map_mul, hscalar]
+        exact congrArg (fun z ↦ En.toD (algebraMap A _ a) * z) (DFunLike.congr_fun hpure p)
+    | add y z hy hz =>
+        change f (y + z) = En.toD (y + z)
+        rw [map_add, map_add, hy, hz]
+  have hcomp : (ψ.comp (toPolynomialDP EP π hJP n hJn En hEn)).toRingHom.comp En.toD =
+      (DividedPowers.DPMorphism.id En.D.dividedPowers).toRingHom.comp En.toD := by
+    change (fromPolynomial EP π hJP n hJn En hEP).comp
+      ((toPolynomial EP π hJP n hJn En hEn).comp En.toD) = En.toD
+    rw [toPolynomial_comp_toD]
+    exact hfactor
+  have hbase : DividedPowers.IsDPMorphism γ En.D.dividedPowers
+      (En.toD.comp (algebraMap A (MvPolynomial.TensorPower.carrier A ι n))) := by
+    rw [← En.base_toD]
+    exact En.base.isDPMorphism
+  have huniq := @hEn En.D En.toD hbase En.ideal_map
+  have heq : ψ.comp (toPolynomialDP EP π hJP n hJn En hEn) =
+      DividedPowers.DPMorphism.id En.D.dividedPowers := huniq.unique hcomp rfl
+  exact DFunLike.congr_fun heq x
+
+/-- Tensor-envelope evaluation reverses the explicit coordinate evaluation. -/
+theorem toPolynomial_fromPolynomial (x : DPPolynomial EP.D (ι × Fin n)) :
+    toPolynomial EP π hJP n hJn En hEn (fromPolynomial EP π hJP n hJn En hEP x) = x := by
+  let xs : (ι × Fin n) → En.D.ideal := fun ij ↦
+    ⟨En.toD (MvPolynomial.TensorPower.difference A ι ij.1 ij.2),
+      difference_mem_ideal π n hJn En ij.1 ij.2⟩
+  let ψ := DPPolynomial.dpLift (baseToTensorDP EP π hJP n hJn En hEP) xs
+  let b := DPPolynomial.algebraMapDP (ι := ι × Fin n) EP.D.dividedPowers
+  let ys : (ι × Fin n) → DPPolynomial.ideal EP.D (ι × Fin n) EP.D.ideal :=
+    fun ij ↦ ⟨DPPolynomial.X EP.D ij, DPPolynomial.X_mem_ideal _ _ _ ij⟩
+  have hcomp : (toPolynomialDP EP π hJP n hJn En hEn).comp ψ =
+      DPPolynomial.dpLift b ys := by
+    apply DPPolynomial.dpLift_unique
+    · change (toPolynomial EP π hJP n hJn En hEn).comp
+        ((fromPolynomial EP π hJP n hJn En hEP).comp
+          (algebraMap EP.D (DPPolynomial EP.D (ι × Fin n)))) = _
+      rw [show (fromPolynomial EP π hJP n hJn En hEP).comp
+          (algebraMap EP.D (DPPolynomial EP.D (ι × Fin n))) =
+          (baseToTensorDP EP π hJP n hJn En hEP).toRingHom from
+        DPPolynomial.lift_comp_algebraMap _ _]
+      exact toPolynomial_comp_baseToTensor EP π hJP n hJn En hEn hEP
+    · intro ij
+      change toPolynomial EP π hJP n hJn En hEn
+        (DPPolynomial.lift (baseToTensorDP EP π hJP n hJn En hEP) xs (DPPolynomial.X EP.D ij)) = _
+      rw [DPPolynomial.lift_X]
+      have ht := RingHom.congr_fun (toPolynomial_comp_toD EP π hJP n hJn En hEn)
+        (MvPolynomial.TensorPower.difference A ι ij.1 ij.2)
+      change toPolynomial EP π hJP n hJn En hEn
+        (En.toD (MvPolynomial.TensorPower.difference A ι ij.1 ij.2)) = _ at ht
+      exact ht.trans (tensorMap_difference EP n ij.1 ij.2)
+  have hid : DividedPowers.DPMorphism.id
+      (DPPolynomial.dividedPowers (ι := ι × Fin n) EP.D.dividedPowers) =
+      DPPolynomial.dpLift b ys := by
+    apply DPPolynomial.dpLift_unique
+    · rfl
+    · intro ij
+      rfl
+  exact DFunLike.congr_fun (hcomp.trans hid.symm) x
 
 include hEP in
 /-- Universal tensor envelopes are identified by the concrete divided-power polynomial map. -/
 theorem toPolynomial_bijective :
-    Function.Bijective (toPolynomial EP π hJP n hJn En hEn) := sorry
+    Function.Bijective (toPolynomial EP π hJP n hJn En hEn) :=
+  ⟨Function.LeftInverse.injective (fromPolynomial_toPolynomial EP π hJP n hJn En hEn hEP),
+    Function.RightInverse.surjective (toPolynomial_fromPolynomial EP π hJP n hJn En hEn hEP)⟩
 
 end DividedPowerEnvelope.TensorPower

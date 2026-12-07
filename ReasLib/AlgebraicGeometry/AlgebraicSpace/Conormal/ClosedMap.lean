@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import Mathlib.CategoryTheory.CommSq
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
@@ -84,7 +78,50 @@ theorem idealQuotientMap_eq {Z X Z' X' : AlgebraicSpace S}
           (pulledIdealToIdeal sq ≫
             Modules.quotientByIdeal.π (idealSheafSubobject i) (idealSheaf i))
           (pulledIdealAction_comp_π sq) :=
-  sorry
+  rfl
+
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The fixed comparison sends the pulled-back quotient generators to the
+classes of the pulled-back kernel sections. -/
+@[reassoc (attr := simp)]
+theorem π_comp_idealQuotientMap {Z X Z' X' : AlgebraicSpace S}
+    {f : Z ⟶ Z'} {i : Z ⟶ X} {i' : Z' ⟶ X'} {g : X ⟶ X'}
+    [IsClosedImmersion i] [IsClosedImmersion i'] (sq : CommSq f i i' g) :
+    (Modules.pullback g).map
+        (Modules.quotientByIdeal.π (idealSheafSubobject i') (idealSheaf i')) ≫
+        idealQuotientMap sq =
+      pulledIdealToIdeal sq ≫
+        Modules.quotientByIdeal.π (idealSheafSubobject i) (idealSheaf i) := by
+  unfold idealQuotientMap Modules.quotientByIdeal.π
+  rw [← Category.assoc, PreservesCokernel.π_iso_hom, cokernel.π_desc]
+
+/-- Elementwise form of the quotient-generator computation on an actual chart. -/
+theorem idealQuotientMap_generator {Z X Z' X' : AlgebraicSpace S}
+    {f : Z ⟶ Z'} {i : Z ⟶ X} {i' : Z' ⟶ X'} {g : X ⟶ X'}
+    [IsClosedImmersion i] [IsClosedImmersion i'] (sq : CommSq f i i' g)
+    (U : (smallEtaleSite X)ᵒᵖ)
+    (s : ((Modules.pullback g).obj (idealSheaf i')).val.obj U) :
+    (idealQuotientMap sq).val.app U
+        (((Modules.pullback g).map
+          (Modules.quotientByIdeal.π (idealSheafSubobject i') (idealSheaf i'))).val.app U s) =
+      (Modules.quotientByIdeal.π (idealSheafSubobject i) (idealSheaf i)).val.app U
+        ((pulledIdealToIdeal sq).val.app U s) :=
+  congrArg (fun φ ↦ φ.val.app U s) (π_comp_idealQuotientMap sq)
+
+/-- The generator rule is natural under restriction on the actual small étale site. -/
+theorem idealQuotientMap_restrict {Z X Z' X' : AlgebraicSpace S}
+    {f : Z ⟶ Z'} {i : Z ⟶ X} {i' : Z' ⟶ X'} {g : X ⟶ X'}
+    [IsClosedImmersion i] [IsClosedImmersion i'] (sq : CommSq f i i' g)
+    {U V : (smallEtaleSite X)ᵒᵖ} (k : U ⟶ V)
+    (s : ((Modules.pullback g).obj
+      (Modules.quotientByIdeal (idealSheafSubobject i') (idealSheaf i'))).val.obj U) :
+    (Modules.quotientByIdeal (idealSheafSubobject i) (idealSheaf i)).val.map k
+        ((idealQuotientMap sq).val.app U s) =
+      (idealQuotientMap sq).val.app V
+        (((Modules.pullback g).obj
+          (Modules.quotientByIdeal (idealSheafSubobject i') (idealSheaf i'))).val.map k s) := by
+  exact (congrArg (fun φ ↦ φ s) ((idealQuotientMap sq).val.naturality k)).symm
 
 
 end Hom.Conormal

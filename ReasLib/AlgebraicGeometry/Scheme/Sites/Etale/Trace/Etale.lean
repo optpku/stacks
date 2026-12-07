@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Trace.FiberWeight
@@ -23,6 +17,9 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.Scheme.Etale
+
+-- Use the canonical sheafification witness for the sheaf inclusion.
+attribute [local instance 3000] HasSheafify.isRightAdjoint
 
 variable {U X : Scheme.{u}} (j : U ⟶ X) [Etale j]
 variable [∀ F : U.Etaleᵒᵖ ⥤ AddCommGrpCat.{u},

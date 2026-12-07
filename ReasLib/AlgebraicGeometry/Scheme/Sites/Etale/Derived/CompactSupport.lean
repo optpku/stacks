@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
@@ -78,7 +72,7 @@ theorem etaleDerivedLowerShriek_obj (K : DerivedCategory (Sheaf X.left.smallEtal
     (etaleDerivedLowerShriek X P).obj K =
       (etaleDerivedPushforward P.obj.right.hom).obj
         ((etaleExtensionByZero (Compactification.Of.ι P)
-            (ModuleCat.{u} Λ)).mapDerivedCategory.obj K) := sorry
+            (ModuleCat.{u} Λ)).mapDerivedCategory.obj K) := rfl
 
 end LowerShriek
 
@@ -150,7 +144,7 @@ def etaleDerivedGammaCompactSupport :
 theorem etaleDerivedGammaCompactSupport_obj (K : DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))) :
     (etaleDerivedGammaCompactSupport P).obj K =
       (etaleDerivedGamma (Spec (CommRingCat.of k)) Λ).obj
-        ((etaleDerivedLowerShriek X P).obj K) := sorry
+        ((etaleDerivedLowerShriek X P).obj K) := rfl
 
 /-- Degree-`i` homology of the compactification model for derived sections
 with compact support, defined on the entire derived category. -/
@@ -164,7 +158,7 @@ theorem etaleDerivedCohomologyCompactSupport_eq
     (i : ℤ) (K : DerivedCategory (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))) :
     etaleDerivedCohomologyCompactSupport P i K =
       (DerivedCategory.homologyFunctor (ModuleCat.{u} Λ) i).obj
-        ((etaleDerivedGammaCompactSupport P).obj K) := sorry
+        ((etaleDerivedGammaCompactSupport P).obj K) := rfl
 
 namespace Derived
 
@@ -185,7 +179,7 @@ theorem compactSupport_obj
     (K : (compactSupportAdmissible X.left Λ).FullSubcategory) :
     (compactSupport P).obj K =
       (etaleDerivedGamma (Spec (CommRingCat.of k)) Λ).obj
-        ((etaleDerivedLowerShriek X P).obj K.obj) := sorry
+        ((etaleDerivedLowerShriek X P).obj K.obj) := rfl
 
 /-- Integer-degree compactly supported cohomology is homology of derived
 sections with compact support on the admissible full subcategory. -/
@@ -199,7 +193,7 @@ theorem cohomologyCompactSupport_eq (i : ℤ)
     (K : (compactSupportAdmissible X.left Λ).FullSubcategory) :
     cohomologyCompactSupport P i K =
       (DerivedCategory.homologyFunctor (ModuleCat.{u} Λ) i).obj
-        ((compactSupport P).obj K) := sorry
+        ((compactSupport P).obj K) := rfl
 
 end Derived
 

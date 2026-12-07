@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -55,27 +49,32 @@ namespace IsFiniteProjectiveIn
 /-- A complex finite projective in `[a, b]` vanishes below `a`. -/
 theorem isStrictlyGE {L : CochainComplex (ModuleCat R) ℤ} {a b : ℤ}
     (hL : L.IsFiniteProjectiveIn a b) :
-    L.IsStrictlyGE a := sorry
+    L.IsStrictlyGE a :=
+  hL.1
 
 /-- A complex finite projective in `[a, b]` vanishes above `b`. -/
 theorem isStrictlyLE {L : CochainComplex (ModuleCat R) ℤ} {a b : ℤ}
     (hL : L.IsFiniteProjectiveIn a b) :
-    L.IsStrictlyLE b := sorry
+    L.IsStrictlyLE b :=
+  hL.2.1
 
 /-- Every term of a complex finite projective in a fixed interval is finite. -/
 theorem finite {L : CochainComplex (ModuleCat R) ℤ} {a b : ℤ}
     (hL : L.IsFiniteProjectiveIn a b) (n : ℤ) :
-    Module.Finite R (L.X n) := sorry
+    Module.Finite R (L.X n) :=
+  (hL.2.2 n).1
 
 /-- Every term of a complex finite projective in a fixed interval is projective. -/
 theorem projective {L : CochainComplex (ModuleCat R) ℤ} {a b : ℤ}
     (hL : L.IsFiniteProjectiveIn a b) (n : ℤ) :
-    Module.Projective R (L.X n) := sorry
+    Module.Projective R (L.X n) :=
+  (hL.2.2 n).2
 
 /-- A complex finite projective in a fixed interval is bounded finite projective. -/
 theorem isBoundedFiniteProjective {L : CochainComplex (ModuleCat R) ℤ} {a b : ℤ}
     (hL : L.IsFiniteProjectiveIn a b) :
-    L.IsBoundedFiniteProjective := sorry
+    L.IsBoundedFiniteProjective :=
+  ⟨⟨a, b, hL.1, hL.2.1⟩, fun n ↦ (hL.2.2 n).1, fun n ↦ (hL.2.2 n).2⟩
 
 end IsFiniteProjectiveIn
 
@@ -85,7 +84,12 @@ theorem isBoundedFiniteProjective_iff (L : CochainComplex (ModuleCat R) ℤ) :
     IsBoundedFiniteProjective L ↔
       (∃ a b : ℤ, L.IsStrictlyGE a ∧ L.IsStrictlyLE b) ∧
         (∀ n : ℤ, Module.Finite R (L.X n)) ∧
-          ∀ n : ℤ, Module.Projective R (L.X n) := sorry
+          ∀ n : ℤ, Module.Projective R (L.X n) := by
+  constructor
+  · intro h
+    exact ⟨h.bounded, h.finite, h.projective⟩
+  · rintro ⟨hb, hf, hp⟩
+    exact ⟨hb, hf, hp⟩
 
 /-- Terms of a bounded finite-projective complex are finite modules. -/
 instance (L : CochainComplex (ModuleCat R) ℤ) [h : IsBoundedFiniteProjective L] (n : ℤ) :

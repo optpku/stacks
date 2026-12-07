@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.EtaleCohomology.MultiplicativeGroup
@@ -92,5 +86,13 @@ universe u
         (constantH1Pullback (gmMap k k') n x)).comp
           (restrictRootsOfUnity (algebraMap k k') n).toAdditive =
         etaleCohomology_Gm_constantZMod_h1 (k := k) n h_pos h_n x)
+
+/- Remark 59.69.5: Over the algebraically closed ground field, the roots-of-unity
+sheaf is constant. The algebraic-closure assumption is part of the instance signature. -/
+@[stacks 0A44] #check
+  (AlgebraicGeometry.EtaleCohomology.MultiplicativeGroup.constantRootsToRoots_isIso :
+    ∀ (n : ℕ) {k : Type u} [Field k] [IsAlgClosed k]
+      (h_pos : 0 < n) (h_n : IsUnit (n : k)),
+      IsIso (constantRootsToRoots (k := k) n h_pos h_n))
 
 end

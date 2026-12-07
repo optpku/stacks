@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
@@ -36,7 +30,7 @@ variable {S : Scheme.{u}}
 /-- The fibre product of two morphisms of algebraic spaces, as an algebraic space, formed as
 the pullback of their functors of points. -/
 def domainInf {U V X : AlgebraicSpace S} (ι : U ⟶ X) (j : V ⟶ X) : AlgebraicSpace S :=
-  ReasLibPullback.pullbackOver ι j X.isSheaf X.representableDiagonal
+  AlgebraicGeometry.AlgebraicSpace.pullbackOver ι j X.isSheaf X.representableDiagonal
 
 /-- The functor of points of `domainInf ι j` is the functor-category pullback of `ι` and `j`. -/
 theorem domainInf_functorOfPoints {U V X : AlgebraicSpace S} (ι : U ⟶ X) (j : V ⟶ X) :
@@ -47,12 +41,12 @@ theorem domainInf_functorOfPoints {U V X : AlgebraicSpace S} (ι : U ⟶ X) (j :
 /-- The first projection `U ×_X V ⟶ U`. -/
 def domainInfFst {U V X : AlgebraicSpace S} (ι : U ⟶ X) (j : V ⟶ X) :
     domainInf ι j ⟶ U :=
-  ReasLibPullback.pullbackOverFst ι j X.isSheaf X.representableDiagonal
+  AlgebraicGeometry.AlgebraicSpace.pullbackOverFst ι j X.isSheaf X.representableDiagonal
 
 /-- The second projection `U ×_X V ⟶ V`. -/
 def domainInfSnd {U V X : AlgebraicSpace S} (ι : U ⟶ X) (j : V ⟶ X) :
     domainInf ι j ⟶ V :=
-  ReasLibPullback.pullbackOverSnd ι j X.isSheaf X.representableDiagonal
+  AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd ι j X.isSheaf X.representableDiagonal
 
 /-- The structure morphism `U ×_X V ⟶ X`. -/
 def domainInfHom {U V X : AlgebraicSpace S} (ι : U ⟶ X) (j : V ⟶ X) :
@@ -62,7 +56,7 @@ def domainInfHom {U V X : AlgebraicSpace S} (ι : U ⟶ X) (j : V ⟶ X) :
 /-- The two projections of `domainInf` agree after composing to `X`. -/
 theorem domainInf_condition {U V X : AlgebraicSpace S} (ι : U ⟶ X) (j : V ⟶ X) :
     domainInfFst ι j ≫ ι = domainInfSnd ι j ≫ j :=
-  (ReasLibPullback.isPullback ι j).w
+  (AlgebraicGeometry.AlgebraicSpace.isPullback ι j).w
 
 /-- The fibre product of two open immersions into `X` remains an open immersion into `X`. -/
 instance instIsOpenImmersionDomainInfHom {U V X : AlgebraicSpace S} (ι : U ⟶ X) (j : V ⟶ X)
@@ -77,7 +71,7 @@ instance instIsOpenImmersionDomainInfHom {U V X : AlgebraicSpace S} (ι : U ⟶ 
     (domainInfFst ι j) ι
     ((MorphismProperty.relative_isStableUnderBaseChange
       (MorphismProperty.over (@AlgebraicGeometry.IsOpenImmersion))).of_isPullback
-      (ReasLibPullback.pullbackOver_isPullback ι j X.isSheaf X.representableDiagonal).flip
+      (AlgebraicGeometry.AlgebraicSpace.pullbackOver_isPullback ι j X.isSheaf X.representableDiagonal).flip
       (IsOpenImmersion.presheaf (f := j)))
     (IsOpenImmersion.presheaf (f := ι))⟩
 
@@ -90,7 +84,7 @@ def IsDense {U X : AlgebraicSpace S} (ι : U ⟶ X) : Prop :=
 /-- The identity morphism of an algebraic space is a dense open immersion. -/
 theorem isDense_id (X : AlgebraicSpace S) : IsDense (𝟙 X) :=
   fun V hV ↦ hV.map (Points.map
-    (ReasLibPullback.pullbackLift (𝟙 X) V.hom V.hom (𝟙 V.left) (by simp)))
+    (AlgebraicGeometry.AlgebraicSpace.pullbackLift (𝟙 X) V.hom V.hom (𝟙 V.left) (by simp)))
 
 set_option backward.isDefEq.respectTransparency false in
 /-- The fibre product of two dense open immersions is again dense in the target. -/
@@ -103,12 +97,12 @@ theorem isDense_domainInfHom {U V X : AlgebraicSpace S} {ι : U ⟶ X} {j : V �
       MorphismProperty.Over.mk ⊤ (domainInfHom j W.hom) inferInstance
     have hT : Nonempty (Points T.left) := hj W hW
     let a : domainInf ι T.hom ⟶ domainInf ι j :=
-      ReasLibPullback.pullbackLift ι j (domainInfFst ι T.hom)
+      AlgebraicGeometry.AlgebraicSpace.pullbackLift ι j (domainInfFst ι T.hom)
         (domainInfSnd ι T.hom ≫ domainInfFst j W.hom)
         (by simpa only [T, MorphismProperty.Over.mk_hom, domainInfHom, Category.assoc]
           using domainInf_condition ι T.hom)
     have ha : a ≫ domainInfFst ι j = domainInfFst ι T.hom :=
-      ReasLibPullback.pullbackLift_fst _ _ _ _ _
+      AlgebraicGeometry.AlgebraicSpace.pullbackLift_fst _ _ _ _ _
     have hw : a ≫ domainInfHom ι j =
         (domainInfSnd ι T.hom ≫ domainInfSnd j W.hom) ≫ W.hom := by
       calc
@@ -120,7 +114,7 @@ theorem isDense_domainInfHom {U V X : AlgebraicSpace S} {ι : U ⟶ X} {j : V �
           exact (congrArg (fun k ↦ domainInfSnd ι T.hom ≫ k)
             (domainInf_condition j W.hom)).trans (Category.assoc _ _ _).symm
     exact (hι T hT).map (Points.map
-      (ReasLibPullback.pullbackLift (domainInfHom ι j) W.hom a
+      (AlgebraicGeometry.AlgebraicSpace.pullbackLift (domainInfHom ι j) W.hom a
         (domainInfSnd ι T.hom ≫ domainInfSnd j W.hom) hw))
 
 /-- The whole space, as an object of the small Zariski site. -/

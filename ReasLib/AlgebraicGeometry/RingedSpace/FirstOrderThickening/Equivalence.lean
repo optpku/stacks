@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.FirstOrderThickening.OfModule
@@ -144,7 +138,7 @@ theorem ofModule_kernelToPushforward_apply {X : RingedSpace.{u}} (M : X.Modules)
     (ofModule_kernelToPushforward M).val.app U x =
       TrivSqZeroExt.snd
         (SheafOfModules.RingedSite.KernelIdeal.ιApp
-          (RingedSpace.Hom.commRingSheafPushforwardMap (inclusion M)) U x) := sorry
+          (RingedSpace.Hom.commRingSheafPushforwardMap (inclusion M)) U x) := rfl
 
 /-- `ofModule_pushforwardToKernel` acts by the square-zero inclusion. -/
 theorem ofModule_pushforwardToKernel_apply {X : RingedSpace.{u}} (M : X.Modules)
@@ -153,7 +147,7 @@ theorem ofModule_pushforwardToKernel_apply {X : RingedSpace.{u}} (M : X.Modules)
     (ofModule_pushforwardToKernel M).val.app U m =
       (SheafOfModules.RingedSite.KernelIdeal.sectionsIso
           (RingedSpace.Hom.commRingSheafPushforwardMap (inclusion M)) U).inv
-        ⟨TrivSqZeroExt.inr m, TrivSqZeroExt.fst_inr _ m⟩ := sorry
+        ⟨TrivSqZeroExt.inr m, TrivSqZeroExt.fst_inr _ m⟩ := rfl
 
 /-- The kernel module of the square-zero thickening by `M` is canonically `M`. -/
 def ofModule_idealIso {X : RingedSpace.{u}} (M : X.Modules) :
@@ -162,9 +156,16 @@ def ofModule_idealIso {X : RingedSpace.{u}} (M : X.Modules) :
     ((inclusion M) ^*).map (ofModule_kernelToPushforward M) ≫
       (RingedSpace.Hom.pullbackPushforwardAdjunction (inclusion M)).counit.app M
   inv :=
-    (asIso
-        ((RingedSpace.Hom.pullbackPushforwardAdjunction (inclusion M)).counit.app M)).inv ≫
-      ((inclusion M) ^*).map (ofModule_pushforwardToKernel M)
+    -- The base map is literally the identity: do not obtain its inverse from the
+    -- admitted first-order-thickening instance for `inclusion`.
+    letI : IsIso (inclusion M).hom.base := by
+      change IsIso (𝟙 X.carrier)
+      infer_instance
+    (thickeningPushforwardFullyFaithful (inclusion M)
+      (IsThickening.c_locallySurjective (i := inclusion M))).preimage
+        ((RingedSpace.Hom.pullbackPushforwardAdjunction (inclusion M)).unit.app
+          (((inclusion M) _*).obj M)) ≫
+        ((inclusion M) ^*).map (ofModule_pushforwardToKernel M)
   hom_inv_id := sorry
   inv_hom_id := sorry
 

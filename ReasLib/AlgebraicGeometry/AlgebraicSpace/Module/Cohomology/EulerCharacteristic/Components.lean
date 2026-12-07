@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Length
@@ -86,6 +80,7 @@ theorem eulerCharacteristicMultiTwistSubTopDimComponentSum_def
 geometric-generic-stalk-length-weighted Euler characteristics on all top-dimensional support
 components from the multi-twist Euler characteristic yields a numerical polynomial of total
 degree strictly below the support dimension. -/
+@[stacks 0EDE]
 theorem EulerCharacteristic.Components.hasLowerDegree
     {k : Type u} [Field k] {X : AlgebraicSpace (Spec (CommRingCat.of k))}
     [Proper (SchemeRealization.toBase X)] [IsLocallyNoetherian X] [IsDecent X]

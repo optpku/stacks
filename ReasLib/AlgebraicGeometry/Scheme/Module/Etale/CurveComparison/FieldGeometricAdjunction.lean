@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.FieldModuleDescent
@@ -35,18 +29,56 @@ def pullback := FieldModuleDescent.inverse k R ⋙ NoncommGeometricSource.module
 /-- The actual etale object over X obtained from a field-etale neighborhood. -/
 abbrev pulledObject (U : (Spec (.of k)).Etale) := (smallEtalePullback X.hom).obj U
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The pointing over kbar gives a specified map from Xbar to that etale object. -/
 def pointedLift (U : (Spec (.of k)).Etale) (x : (FieldModuleDescent.point k).fiber.obj U) :
     geometricBaseChange X ⟶ (pulledObject X U).left :=
   pullback.lift (FieldExtension.toBase k (AlgebraicClosure k) X.hom ≫ x.left)
-    (geometricToArithmeticHom X) (by sorry)
+    (geometricToArithmeticHom X) (by
+      have hx : x.left ≫ U.hom = FieldModuleDescent.pointHom k := Over.w x
+      rw [Category.assoc, hx]
+      exact pullback.condition.symm)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The same pointing as a section of the geometrically pulled-back etale object. -/
 def pointedSection (U : (Spec (.of k)).Etale) (x : (FieldModuleDescent.point k).fiber.obj U) :
     AlgebraicGeometry.Scheme.Etale.globalEtale (geometricBaseChange X) ⟶
       (smallEtalePullback (geometricToArithmeticHom X)).obj (pulledObject X U) :=
   MorphismProperty.Over.homMk
-    (pullback.lift (pointedLift X U x) (𝟙 (geometricBaseChange X)) (by sorry)) (by sorry)
+    (pullback.lift (pointedLift X U x) (𝟙 (geometricBaseChange X)) (by
+      change pointedLift X U x ≫ pullback.snd U.hom X.hom =
+        𝟙 (geometricBaseChange X) ≫ geometricToArithmeticHom X
+      simpa only [pointedLift, pullback.lift_snd, Category.id_comp]))
+    (by exact pullback.lift_snd _ _ _)
+
+omit [CompactSpace X.left] [QuasiSeparatedSpace X.left] in
+set_option backward.isDefEq.respectTransparency false in
+/-- Refining a pointed field neighbourhood refines the same geometric lift. -/
+theorem pointedLift_naturality {U V : (Spec (.of k)).Etale} (f : U ⟶ V)
+    (x : (FieldModuleDescent.point k).fiber.obj U) :
+    pointedLift X U x ≫ ((smallEtalePullback X.hom).map f).left =
+      pointedLift X V ((FieldModuleDescent.point k).fiber.map f x) := by
+  apply pullback.hom_ext
+  · simp [pointedLift, Category.assoc]
+    rfl
+  · simp [pointedLift]
+
+omit [CompactSpace X.left] [QuasiSeparatedSpace X.left] in
+set_option backward.isDefEq.respectTransparency false in
+/-- The geometric section is compatible with refinement of pointed neighbourhoods. -/
+theorem pointedSection_naturality {U V : (Spec (.of k)).Etale} (f : U ⟶ V)
+    (x : (FieldModuleDescent.point k).fiber.obj U) :
+    pointedSection X U x ≫
+        (smallEtalePullback (geometricToArithmeticHom X)).map
+          ((smallEtalePullback X.hom).map f) =
+      pointedSection X V ((FieldModuleDescent.point k).fiber.map f x) := by
+  apply MorphismProperty.Over.Hom.ext
+  change (pointedSection X U x).left ≫
+      ((smallEtalePullback (geometricToArithmeticHom X)).map
+        ((smallEtalePullback X.hom).map f)).left = _
+  apply pullback.hom_ext <;>
+    simp [pointedSection, Category.assoc]
+  exact pointedLift_naturality X f x
 
 /-- Pull a section through the actual inverse-image unit and then restrict
 along the specified geometric section. -/
@@ -59,11 +91,86 @@ def sectionMap (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} R))
     ((NoncommGeometricSource.modulePullback R (geometricToArithmeticHom X)).obj F).obj.map
       (pointedSection X U x).op
 
+omit [CompactSpace X.left] [QuasiSeparatedSpace X.left] in
+set_option backward.isDefEq.respectTransparency false in
+/-- Pullback of sections is compatible with the actual pointed-neighbourhood maps. -/
+theorem sectionMap_naturality
+    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} R))
+    {U V : (Spec (.of k)).Etale} (f : U ⟶ V)
+    (x : (FieldModuleDescent.point k).fiber.obj U) :
+    ((directImage R X).obj F).obj.map f.op ≫ sectionMap R X F U x =
+      sectionMap R X F V ((FieldModuleDescent.point k).fiber.map f x) := by
+  let G := (NoncommGeometricSource.modulePullback R (geometricToArithmeticHom X)).obj F
+  let η : F.obj ⟶ (smallEtalePullback (geometricToArithmeticHom X)).op ⋙ G.obj :=
+    ((smallEtalePullback_sheafAdjunction (geometricToArithmeticHom X)
+      (ModuleCat.{u + 1} R)).unit.app F).hom
+  have h := η.naturality (((smallEtalePullback X.hom).map f).op)
+  change F.obj.map ((smallEtalePullback X.hom).map f).op ≫
+      (η.app (op (pulledObject X U)) ≫ G.obj.map (pointedSection X U x).op) =
+    η.app (op (pulledObject X V)) ≫
+      G.obj.map (pointedSection X V ((FieldModuleDescent.point k).fiber.map f x)).op
+  rw [← Category.assoc, h, Category.assoc]
+  change η.app (op (pulledObject X V)) ≫
+      (G.obj.map ((smallEtalePullback (geometricToArithmeticHom X)).map
+        ((smallEtalePullback X.hom).map f)).op ≫
+          G.obj.map (pointedSection X U x).op) = _
+  rw [← Functor.map_comp]
+  exact congrArg (fun s ↦ η.app (op (pulledObject X V)) ≫ G.obj.map s.op)
+    (pointedSection_naturality X f x)
+
 /-- Actual filtered-stalk map from the arithmetic direct image to geometric sections. -/
 def stalkMap (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} R)) :
     ((FieldModuleDescent.forward k R).obj ((directImage R X).obj F)).obj.V ⟶
       ((NoncommGeometricSource.sectionAction R X).obj F).V :=
-  (FieldModuleDescent.point k).presheafFiberDesc (sectionMap R X F) (by sorry)
+  (FieldModuleDescent.point k).presheafFiberDesc (sectionMap R X F)
+    (by intro U V f x; exact sectionMap_naturality R X F f x)
+
+omit [CompactSpace X.left] [QuasiSeparatedSpace X.left] in
+/-- On every specified neighbourhood germ, the comparison is the original
+inverse-image unit followed by restriction along its geometric section. -/
+@[reassoc (attr := simp)]
+theorem toPresheafFiber_stalkMap
+    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} R))
+    (U : (Spec (.of k)).Etale) (x : (FieldModuleDescent.point k).fiber.obj U) :
+    (FieldModuleDescent.point k).toPresheafFiber U x ((directImage R X).obj F).obj ≫
+        stalkMap R X F = sectionMap R X F U x := by
+  exact (FieldModuleDescent.point k).toPresheafFiber_presheafFiberDesc
+    (sectionMap R X F) (by intro U V f x; exact sectionMap_naturality R X F f x) U x
+
+omit [CompactSpace X.left] [QuasiSeparatedSpace X.left] in
+/-- The algebraic-closure action has no extra automorphisms over the purely
+inseparable part. Thus it factors through restriction to the separable
+closure, even when `k` is imperfect. -/
+theorem sectionAction_purelyInseparable_invariant
+    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} R))
+    {σ τ : Gal(AlgebraicClosure k/k)}
+    (hστ : (AlgEquiv.restrictNormalHom (F := k)
+      (K₁ := AlgebraicClosure k) (separableClosure k (AlgebraicClosure k))) σ =
+      (AlgEquiv.restrictNormalHom (F := k)
+        (K₁ := AlgebraicClosure k) (separableClosure k (AlgebraicClosure k))) τ) :
+    ((NoncommGeometricSource.sectionAction R X).obj F).ρ σ =
+      ((NoncommGeometricSource.sectionAction R X).obj F).ρ τ := by
+  have hστ' : σ = τ := by
+    apply AlgEquiv.coe_toAlgHom_injective
+    apply IsPurelyInseparable.injective_restrictDomain
+      (separableClosure k (AlgebraicClosure k)) (AlgebraicClosure k) k (AlgebraicClosure k)
+    ext x
+    exact (AlgEquiv.restrictNormal_commutes σ _ x).symm.trans
+      ((congrArg (fun f ↦ ((f x : separableClosure k (AlgebraicClosure k)) : AlgebraicClosure k))
+        hστ).trans (AlgEquiv.restrictNormal_commutes τ _ x))
+  subst τ
+  rfl
+
+/-- Named prove-only obligation for RL-8414. The qcqs finite-separable
+extension continuity theorem must identify the canonical germ map
+`toPresheafFiber_stalkMap` with the filtered-colimit comparison and prove
+that this specified `stalkMap` is invertible. The separate
+`sectionAction_purelyInseparable_invariant` theorem records the
+purely-inseparable step, so this obligation cannot assume a perfect base
+field. -/
+theorem stalkMap_isIso_of_qcqs_finite_extension_continuity
+    (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} R)) :
+    IsIso (stalkMap R X F) := by sorry
 
 /-- Galois compatibility follows by moving the same pointing on both sides. -/
 theorem stalkMap_equivariant (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} R))
@@ -77,8 +184,21 @@ def comparison : directImage R X ⋙ FieldModuleDescent.forward k R ⟶
   app F := ObjectProperty.homMk { hom := stalkMap R X F, comm := stalkMap_equivariant R X F }
   naturality := by sorry
 
-/-- Qcqs continuity makes this specified degree-zero base-change map invertible. -/
-instance comparison_isIso : IsIso (comparison R X) := by sorry
+/-- Prove-only obligation (RL-8414): invertibility of this specified degree-zero
+base-change map. The remaining proof must identify `toPresheafFiber_stalkMap`
+with qcqs finite separable-extension continuity, then use invariance under the
+purely inseparable extension from the separable closure to the algebraic closure.
+No perfectness assumption on `k` is imposed. -/
+instance comparison_isIso : IsIso (comparison R X) := by
+  letI : ∀ F, IsIso ((comparison R X).app F) := fun F => by
+    letI : IsIso (stalkMap R X F) :=
+      stalkMap_isIso_of_qcqs_finite_extension_continuity R X F
+    apply (ObjectProperty.isIso_hom_iff ((comparison R X).app F)).mp
+    letI : IsIso (((comparison R X).app F).hom.hom) := by
+      change IsIso (stalkMap R X F)
+      infer_instance
+    infer_instance
+  exact NatIso.isIso_of_isIso_app (comparison R X)
 
 /-- The geometric-sections adjunction is the field germ/evaluation adjunction
 composed with actual etale pullback, then the specified base-change comparison. -/

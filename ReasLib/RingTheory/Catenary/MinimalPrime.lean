@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -36,7 +30,7 @@ theorem isCatenaryRing_iff_forall_quotient_by_minimalPrime [IsNoetherianRing R] 
 minimal-prime quotients are universally catenary. -/
 @[stacks 0AUP]
 theorem universallyCatenaryRing_iff_forall_quotient_by_minimalPrime [IsNoetherianRing R] :
-    UniversallyCatenaryRing.{u, v} R ↔
-      ∀ p ∈ minimalPrimes R, UniversallyCatenaryRing.{u, v} (R ⧸ p) := sorry
+    UniversallyCatenaryRing R ↔
+      ∀ p ∈ minimalPrimes R, UniversallyCatenaryRing (R ⧸ p) := sorry
 
 end

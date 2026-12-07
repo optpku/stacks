@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.HodgeCup
@@ -14,6 +8,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Limits
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Underlying
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Additive
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Derived
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Derived.UnderlyingComparison
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Cohomology
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Flasque.Injective
 public import ReasLib.CategoryTheory.Sites.GlobalSections.Additive
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Acyclic.Injective
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.RightDerived.Degree.InjectiveResolution
@@ -94,10 +91,18 @@ theorem moduleSectionsAdditive (X : RingedSpace.{u}) :
   RingedSite.Hom.moduleSectionsEvaluation_additive
     (RingedSpace.opensRingedSite X) (⊤ : TopologicalSpace.Opens X.carrier)
 
-/-- Forgetting a module sheaf to its underlying additive sheaf preserves injective objects. -/
-theorem moduleUnderlyingPreservesInjectives (X : RingedSpace.{u}) :
-    (RingedSite.Hom.underlyingAbelianSheafFunctor
-      (RingedSpace.opensRingedSite X)).PreservesInjectiveObjects := sorry
+/-- An injective module sheaf has a flasque underlying additive sheaf. -/
+theorem moduleUnderlyingIsFlasqueOfInjective (X : RingedSpace.{u})
+    (I : X.Modules) [Injective I] :
+    TopCat.Sheaf.IsFlasque ((AlgebraicGeometry.RingedSpace.moduleUnderlyingSheaf X).obj I) :=
+  AlgebraicGeometry.RingedSpace.Modules.underlying_isFlasque_of_injective I inferInstance
+
+/-! Compatibility name retained for clients of the former statement.  Its type now exposes
+the actual injective-to-flasque consequence rather than the false preservation claim. -/
+theorem moduleUnderlyingPreservesInjectives (X : RingedSpace.{u})
+    (I : X.Modules) [Injective I] :
+    TopCat.Sheaf.IsFlasque ((AlgebraicGeometry.RingedSpace.moduleUnderlyingSheaf X).obj I) :=
+  moduleUnderlyingIsFlasqueOfInjective X I
 
 /-- Forgetting modules over a ring preserves finite limits. -/
 theorem moduleForgetPreservesFiniteLimits
@@ -190,51 +195,7 @@ noncomputable def moduleCohomologyUnderlyingIso
       AddCommGrpCat.of (Sheaf.H.{u}
         ((RingedSite.Hom.underlyingAbelianSheafFunctor
           (RingedSpace.opensRingedSite X)).obj F) q) :=
-  ((forget₂ (ModuleCat (RingedSpace.globalSectionsRing X)) AddCommGrpCat).mapIso
-    (@Functor.RightDerived.Bounded.degree.degreeIsoRightDerived _ _ _ _ _ _ _ _ _
-      (RingedSpace.moduleSectionsEvaluationFunctor X ⊤) (moduleSectionsAdditive X)
-      (@Functor.RightDerived.Bounded.hasDerived _ _ _ _ _ _ _ _
-        (RingedSpace.moduleSectionsEvaluationFunctor X ⊤) (moduleSectionsAdditive X)
-        inferInstance)
-      q F).symm) ≪≫
-  ((@Functor.RightDerived.Composition.BoundedBelow.ExactSecond.degreeIso
-      _ _ _ _ _ _ _ _ _ _ _ _
-      (RingedSpace.moduleSectionsEvaluationFunctor X ⊤) (moduleSectionsAdditive X)
-      (moduleForgetExact (RingedSpace.globalSectionsRing X))
-      inferInstance inferInstance (q : ℤ)).app F) ≪≫
-  (@Functor.RightDerived.Bounded.degree.degreeIsoRightDerived _ _ _ _ _ _ _ _ _
-    (RingedSpace.moduleSectionsAsAbelianFunctor X ⊤)
-    (RingedSpace.moduleSectionsAsAbelianFunctor_additive X ⊤)
-    (@Functor.RightDerived.Bounded.hasDerived _ _ _ _ _ _ _ _
-      (RingedSpace.moduleSectionsAsAbelianFunctor X ⊤)
-      (RingedSpace.moduleSectionsAsAbelianFunctor_additive X ⊤)
-      inferInstance)
-    q F) ≪≫
-  ((@NatIso.rightDerived _ _ _ _ _ _ _
-      (RingedSpace.moduleSectionsAsAbelianFunctor X ⊤)
-      (RingedSpace.moduleSectionsEvaluationFunctor X ⊤ ⋙
-        forget₂ (ModuleCat (RingedSpace.globalSectionsRing X)) AddCommGrpCat)
-      (RingedSpace.moduleSectionsAsAbelianFunctor_additive X ⊤)
-      { map_add :=
-          ((congrArg (forget₂ (ModuleCat (RingedSpace.globalSectionsRing X))
-              AddCommGrpCat).map
-            ((moduleSectionsAdditive X).map_add)).trans
-            ((ExactFunctor.additive
-              (moduleForgetExact (RingedSpace.globalSectionsRing X))).map_add)) }
-      (RingedSite.Hom.ModuleSections.Underlying.sectionsForgetIso
-        (RingedSpace.opensRingedSite X) ⊤) q).symm.app F) ≪≫
-  ((@Functor.RightDerived.precompIso _ _ _ _ _ _ _ _ _
-      (RingedSite.Hom.underlyingAbelianSheafFunctor (RingedSpace.opensRingedSite X))
-      (siteAbelianSectionsFunctor (Opens.grothendieckTopology X.carrier) ⊤)
-      (ExactFunctor.additive
-        (RingedSite.Hom.underlyingAbelianSheafExactFunctor (RingedSpace.opensRingedSite X)))
-      (siteAbelianSectionsFunctor_additive (Opens.grothendieckTopology X.carrier) ⊤)
-      (moduleUnderlyingPreservesInjectives X) inferInstance inferInstance inferInstance
-      q).app F) ≪≫
-  ((SiteAbelianSectionsDerived.HPrime.rightDerivedSectionsIso
-    (Opens.grothendieckTopology X.carrier) ⊤ q).symm.app
-      ((RingedSite.Hom.underlyingAbelianSheafFunctor
-        (RingedSpace.opensRingedSite X)).obj F)) ≪≫
+  ((RingedSpace.moduleCohomologyAtOpenForgetIso (X := X) ⊤ q).app F) ≪≫
   ((SiteAbelianSectionsDerived.HPrime.terminalIso
     (Opens.grothendieckTopology X.carrier) ⊤ isTerminalTop q).app
       ((RingedSite.Hom.underlyingAbelianSheafFunctor
@@ -376,12 +337,6 @@ theorem hodgeCoefficientSectionsAdditive (f : X ⟶ S) :
     (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom)
     (⊤ : TopologicalSpace.Opens X)
 
-/-- Forgetting a coefficient-module sheaf to its underlying additive sheaf preserves
-injective objects. -/
-theorem hodgeUnderlyingPreservesInjectives (f : X ⟶ S) :
-    (RingedSite.Hom.underlyingAbelianSheafFunctor
-      (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom)).PreservesInjectiveObjects := sorry
-
 /-- The underlying additive group of coefficient-module global sections is canonically the
 global sections of the underlying additive sheaf. -/
 noncomputable def hodgeGlobalSectionsForgetAppIso (f : X ⟶ S)
@@ -477,35 +432,12 @@ noncomputable def hodgeCohomologyUnderlyingIso (f : X ⟶ S) (p q : ℕ) :
       (coefficientGlobalSections_compForget_additive f)
       inferInstance)
     q (hodgeCoefficientForm f p)) ≪≫
-  ((@NatIso.rightDerived _ _ _ _ _ _ _
-      (coefficientGlobalSections f ⋙ forget₂ (coefficientModules f) AddCommGrpCat)
-      (RingedSite.Hom.underlyingAbelianSheafFunctor
-          (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom) ⋙
-        Sheaf.Γ (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom).siteTopology
-          AddCommGrpCat)
-      (coefficientGlobalSections_compForget₂_additive f)
-      { map_add :=
-          ((congrArg
-              (Sheaf.Γ (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom).siteTopology
-                AddCommGrpCat).map
-              ((ExactFunctor.additive
-                (RingedSite.Hom.underlyingAbelianSheafExactFunctor
-                  (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom))).map_add)).trans
-            ((Sheaf.globalSections_additive
-              (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom).siteTopology).map_add)) }
-      (hodgeGlobalSectionsForgetIso f) q).app
+  ((Functor.RightDerived.postcompIso (coefficientGlobalSections f)
+      (forget₂ (coefficientModules f) AddCommGrpCat) q).app
     (hodgeCoefficientForm f p)) ≪≫
-  ((@Functor.RightDerived.precompIso _ _ _ _ _ _ _ _ _
-      (RingedSite.Hom.underlyingAbelianSheafFunctor
-        (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom))
-      (Sheaf.Γ (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom).siteTopology
-        AddCommGrpCat)
-      (ExactFunctor.additive
-        (RingedSite.Hom.underlyingAbelianSheafExactFunctor
-          (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom)))
-      inferInstance
-      (hodgeUnderlyingPreservesInjectives f) inferInstance inferInstance inferInstance
-      q).app (hodgeCoefficientForm f p)) ≪≫
+  ((RingedSite.Hom.ModuleSections.globalUnderlyingModuleCohomologyIso
+      (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom)
+      (hodgeCoefficientForm f p) q).symm) ≪≫
   ((hodgeGlobalCohomologyIso f q).app
     ((RingedSite.Hom.underlyingAbelianSheafFunctor
       (RingedSpace.DeRham.coefficientSite f.toLRSHom.toShHom)).obj
@@ -560,7 +492,8 @@ theorem hodgeModelIso_hom (f : X ⟶ S) (p q : ℕ) :
       (derivedModelCohomologyIso X
         ((Scheme.QCoh.inclusion X).obj (relativeFormQCoh f p)) q).hom ≫
       (hodgeFormCohomologyIso f p q).inv ≫
-      (hodgeCohomologyUnderlyingIso f p q).inv := sorry
+      (hodgeCohomologyUnderlyingIso f p q).inv := by
+  rfl
 
 /-- Cohomology on the terminal open is canonically global sheaf cohomology. -/
 noncomputable def moduleCohomologyTerminalIso
@@ -702,7 +635,8 @@ theorem hodgeRestriction_spec
     hodgeRestriction i f c p q =
       (hodgeOrdinaryCohomologyIso f p q).hom ≫
         restriction i f p q ≫
-        (hodgeRestrictionSourceIso i f p q c).inv := sorry
+        (hodgeRestrictionSourceIso i f p q c).inv := by
+  rfl
 
 /-- The ordinary Hodge Gysin map after canonical restriction to the closed subscheme. -/
 noncomputable def hodgeGysinAfterRestriction
@@ -717,6 +651,7 @@ noncomputable def hodgeGysinAfterRestriction
       AddCommGrpCat).map (hodgeCohomologyMapOfSmoothOfKoszulRegular i f p q c) ≫
     (hodgeModelIso f (p + c) (q + c)).hom) α
 
+set_option maxRecDepth 10000 in
 /-- The map `hodgeGysinAfterRestriction` is restriction, followed by the ordinary Hodge Gysin
 map and the canonical comparison back to the Hodge model. -/
 theorem hodgeGysinAfterRestriction_spec
@@ -729,18 +664,22 @@ theorem hodgeGysinAfterRestriction_spec
       (hodgeRestriction i f c p q ≫
         (forget₂ (ModuleCat (RingedSpace.globalSectionsRing X.toRingedSpace))
           AddCommGrpCat).map (hodgeCohomologyMapOfSmoothOfKoszulRegular i f p q c) ≫
-        (hodgeModelIso f (p + c) (q + c)).hom) α := sorry
+        (hodgeModelIso f (p + c) (q + c)).hom) α := by
+  rfl
 
 /-- The canonical unit in degree-zero Hodge cohomology. -/
 noncomputable def hodgeOne (f : X ⟶ S) : hodgeCohomologyObject f 0 0 :=
   (hodgeOrdinaryCohomologyIso f 0 0).inv
     (relativeFormZeroOneCohomology f)
 
+set_option maxRecDepth 10000 in
 /-- The Hodge unit is the ordinary constant-one class transported through the canonical model
 comparison. -/
 theorem hodgeOne_spec (f : X ⟶ S) :
     (hodgeOrdinaryCohomologyIso f 0 0).hom (hodgeOne f) =
-      relativeFormZeroOneCohomology f := sorry
+      relativeFormZeroOneCohomology f  := by
+  exact CategoryTheory.congr_fun (hodgeOrdinaryCohomologyIso f 0 0).inv_hom_id
+    (relativeFormZeroOneCohomology f)
 
 /-- The ordinary Hodge fundamental class `γ^{0,0}(1)`. -/
 noncomputable def hodgeFundamentalClassOne
@@ -762,40 +701,56 @@ theorem hodgeFundamentalClassOne_spec
     hodgeFundamentalClassOne i f c =
       (eqToHom (congrArg (fun n : ℕ ↦ hodgeCohomologyObject f n (n : ℤ))
         (Nat.zero_add c))).hom
-          (hodgeGysinAfterRestriction i f c 0 0 (hodgeOne f)) := sorry
+          (hodgeGysinAfterRestriction i f c 0 0 (hodgeOne f)) := by
+  rfl
 
-/-- Point-free compatibility of the ordinary Hodge Gysin map after restriction with cup
-product by the fundamental class. -/
+/-- The canonical projection formula, with the geometric assumptions of Stacks 0G8C. -/
+theorem hodgeGysinAfterRestriction_eq_canonicalHodgeCup
+    {Z X : Scheme.{u}}
+    (i : Z ⟶ X) [IsClosedImmersion i] [Scheme.Hom.FinitePresentation i]
+    (f : X ⟶ S) [Smooth f] [IsKoszulRegularImmersion i] (c p q : ℕ)
+    [SheafOfModules.IsFiniteLocallyFreeOfRank c (Scheme.Hom.conormalSheaf i)] :
+    (fun α ↦ hodgeGysinAfterRestriction i f c p q α) =
+      fun α ↦ Scheme.DeRham.canonicalHodgeCup f α
+        (hodgeFundamentalClassOne i f c) := sorry
+
+/-- Point-free compatibility of the ordinary Hodge Gysin map after restriction with the
+canonical coefficient-sections cup product.  The canonical product owns the tensor and
+global-sections comparisons, so no monoidal structure, lax structure, tensor model, or
+compatibility certificate is an input to this consumer theorem. -/
 theorem hodgeGysinAfterRestriction_eq_hodgeCup
     {Z X : Scheme.{u}}
     (i : Z ⟶ X) [IsClosedImmersion i] [Scheme.Hom.FinitePresentation i]
     (f : X ⟶ S) [Smooth f] [IsKoszulRegularImmersion i] (c p q : ℕ)
-    [SheafOfModules.IsFiniteLocallyFreeOfRank c (Scheme.Hom.conormalSheaf i)]
-    [derivedMonoidal : CategoryTheory.MonoidalCategory (coefficientDerived f)]
-    [qhMonoidal : _root_.AlgebraicGeometry.Scheme.DeRham.CoefficientQhMonoidal f]
-    [globalLaxMonoidal : (globalDerivedFunctor f).LaxMonoidal]
-    (T : CoefficientTensorModel f) :
+    [SheafOfModules.IsFiniteLocallyFreeOfRank c (Scheme.Hom.conormalSheaf i)] :
     (fun α ↦ hodgeGysinAfterRestriction i f c p q α) =
-      fun α ↦
-        Scheme.DeRham.hodgeCup f T α
-          (hodgeFundamentalClassOne i f c) := sorry
-
+      fun α ↦ Scheme.DeRham.canonicalHodgeCup f α
+        (hodgeFundamentalClassOne i f c) :=
+  hodgeGysinAfterRestriction_eq_canonicalHodgeCup i f c p q
 
 /-- After restriction to a Koszul-regular closed immersion, the ordinary Hodge Gysin image of a
-class equals the Hodge cup product of that class with the Gysin image of the unit. -/
+class equals the canonical Hodge cup product with the Gysin image of the unit. -/
+theorem hodgeCohomologyMap_restrictionWith
+    {Z X : Scheme.{u}}
+    (i : Z ⟶ X) [IsClosedImmersion i] [Scheme.Hom.FinitePresentation i]
+    (f : X ⟶ S) [Smooth f] [IsKoszulRegularImmersion i] (c p q : ℕ)
+    [SheafOfModules.IsFiniteLocallyFreeOfRank c (Scheme.Hom.conormalSheaf i)]
+    (α : hodgeCohomologyObject f p (q : ℤ)) :
+    hodgeGysinAfterRestriction i f c p q α =
+      Scheme.DeRham.canonicalHodgeCup f α
+        (hodgeFundamentalClassOne i f c) :=
+  congrFun (hodgeGysinAfterRestriction_eq_hodgeCup i f c p q) α
+
+/-- Stacks 0G8C for the canonical Hodge cup product. -/
 theorem hodgeCohomologyMap_restriction
     {Z X : Scheme.{u}}
     (i : Z ⟶ X) [IsClosedImmersion i] [Scheme.Hom.FinitePresentation i]
     (f : X ⟶ S) [Smooth f] [IsKoszulRegularImmersion i] (c p q : ℕ)
     [SheafOfModules.IsFiniteLocallyFreeOfRank c (Scheme.Hom.conormalSheaf i)]
-    [derivedMonoidal : CategoryTheory.MonoidalCategory (coefficientDerived f)]
-    [qhMonoidal : _root_.AlgebraicGeometry.Scheme.DeRham.CoefficientQhMonoidal f]
-    [globalLaxMonoidal : (globalDerivedFunctor f).LaxMonoidal]
-    (T : CoefficientTensorModel f)
     (α : hodgeCohomologyObject f p (q : ℤ)) :
     hodgeGysinAfterRestriction i f c p q α =
-      Scheme.DeRham.hodgeCup f T α
-        (hodgeFundamentalClassOne i f c) := sorry
+      Scheme.DeRham.canonicalHodgeCup f α (hodgeFundamentalClassOne i f c) :=
+  congrFun (hodgeGysinAfterRestriction_eq_canonicalHodgeCup i f c p q) α
 
 end Gysin
 

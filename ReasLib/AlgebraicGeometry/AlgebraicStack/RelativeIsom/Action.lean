@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
@@ -11,6 +5,9 @@ public import ReasLib.CategoryTheory.Fibered.BasedCategory.NaturalIso
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Iso
 public import ReasLib.CategoryTheory.Monoidal.Cartesian.PseudoTorsor
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.RelativeIsom.Comparison
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.PullbackComparison
+public import ReasLib.AlgebraicGeometry.AlgebraicStack.LocallyOfFiniteType.BaseChange
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Representable.Morphisms
 
 /-!
 # Postcomposition action of relative automorphisms on relative isomorphisms
@@ -41,16 +38,26 @@ namespace AlgebraicGeometry.AlgebraicStack.RelativeIsom
 instance instAlgebraicStack_relativeIsom {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) {Z : AlgebraicSpace S}
     {x1 x2 : Z.toGroupoids ⟶ X} (α : x1 ≫ f ≅ x2 ≫ f) :
-    AlgebraicStack (relativeIsom f α) :=
-  sorry
+    AlgebraicStack (relativeIsom f α) := by
+  unfold relativeIsom
+  infer_instance
 
 /-- The structure morphism `Isom^α_{X/Y}(x1, x2) ⟶ Z` is locally of finite type. -/
 instance instLocallyOfFiniteType_relativeIsom_snd {S : Scheme.{u}}
     {X Y : GroupoidsOver S} [AlgebraicStack X] [AlgebraicStack Y]
     (f : X ⟶ Y) {Z : AlgebraicSpace S} {x1 x2 : Z.toGroupoids ⟶ X}
     (α : x1 ≫ f ≅ x2 ≫ f) :
-    Groupoids.Hom.LocallyOfFiniteType (relativeIsom.snd f α) :=
-  sorry
+    Groupoids.Hom.LocallyOfFiniteType (relativeIsom.snd f α) := by
+  haveI : Groupoids.Hom.LocallyOfFiniteType (pairComparison f x1 x2) :=
+    inferInstanceAs (Groupoids.Hom.LocallyOfFiniteType
+      (TwoFibreProduct.mapPostcompose.{u + 1, u, u + 1, u} x1 x2 f))
+  have h : AlgebraicStack.LocallyOfFiniteType (relativeIsom.snd f α) :=
+    AlgebraicStack.LocallyOfFiniteType.twoFibreProduct_snd
+      (pairComparison f x1 x2) (diagonalAlpha α)
+  exact (AlgebraicStack.LocallyOfFiniteType.iff_groupoidsHom _
+    (relativelyRepresentableByAlgebraicSpaces.of_isRepresentableByAlgebraicSpace _
+      (isRepresentableByAlgebraicSpace_relativeIsom f α)
+      (IsRepresentableByAlgebraicSpace.of_toGroupoids Z))).mp h
 
 /-- The relative isomorphism sheaf, as an object of `SpacesOver` of
 `Z.toGroupoids`. -/
@@ -122,14 +129,23 @@ private theorem Implementation.tautologicalAut_naturality {S : Scheme.{u}} {X Y 
     {ξ ζ : (relativeInertia.{u + 1, u, u, u + 1} f).total} (g : ξ ⟶ ζ) :
     (toFunctor (forget.{u + 1, u, u, u + 1} f)).map g ≫ ζ.aut.hom =
       ξ.aut.hom ≫ (toFunctor (forget.{u + 1, u, u, u + 1} f)).map g :=
-  sorry
+  by
+  exact (CategoryTheory.RelativeInertia.hom.naturality (toFunctor f) g).symm
 
 /-- The universal relative automorphism lies over the identity of its base. -/
 private theorem Implementation.tautologicalAut_isHomLift {S : Scheme.{u}} {X Y : GroupoidsOver S} (f : X ⟶ Y)
     (ξ : (relativeInertia.{u + 1, u, u, u + 1} f).total) :
     X.p.IsHomLift (𝟙 ((relativeInertia.{u + 1, u, u, u + 1} f).p.obj ξ))
       ξ.aut.hom :=
-  sorry
+  by
+  change X.p.IsHomLift (𝟙 (X.p.obj ξ.obj)) ξ.aut.hom
+  have h : (toFunctor f ⋙ Y.p).map ξ.aut.hom = 𝟙 _ := by
+    change Y.p.map ((toFunctor f).map ξ.aut.hom) = _
+    rw [CategoryTheory.RelativeInertia.mapAut_hom]
+    exact Y.p.map_id _
+  rw [comm f] at h
+  rw [← h]
+  infer_instance
 
 /-- The tautological fibre automorphism of the universal object of relative
 inertia. -/
@@ -272,7 +288,9 @@ private theorem Implementation.smulIsoFstObj_hom_inv_id {S : Scheme.{u}} {X Y : 
     {x1 x2 : Z.toGroupoids ⟶ X} (α : x1 ≫ f ≅ x2 ≫ f)
     (p : (smulApex f α).total) :
     ((toNatTrans (Implementation.smulIsoLegsFst f α).hom).app p) ≫ ((toNatTrans (Implementation.smulIsoLegsFst f α).inv).app p) = 𝟙 _ :=
-  sorry
+  by
+  exact congrArg (fun cell ↦ (toNatTrans cell).app p)
+    (Implementation.smulIsoLegsFst f α).hom_inv_id
 
 /-- The inverse and forward component comparisons compose to the identity. -/
 private theorem Implementation.smulIsoFstObj_inv_hom_id {S : Scheme.{u}} {X Y : GroupoidsOver S}
@@ -280,7 +298,9 @@ private theorem Implementation.smulIsoFstObj_inv_hom_id {S : Scheme.{u}} {X Y : 
     {x1 x2 : Z.toGroupoids ⟶ X} (α : x1 ≫ f ≅ x2 ≫ f)
     (p : (smulApex f α).total) :
     ((toNatTrans (Implementation.smulIsoLegsFst f α).inv).app p) ≫ ((toNatTrans (Implementation.smulIsoLegsFst f α).hom).app p) = 𝟙 _ :=
-  sorry
+  by
+  exact congrArg (fun cell ↦ (toNatTrans cell).app p)
+    (Implementation.smulIsoLegsFst f α).inv_hom_id
 
 /-- Objectwise first-leg comparison of postcomposition against the diagonal of
 `α` in `Isom_Y(f ∘ x1, f ∘ x2)`. -/
@@ -302,7 +322,9 @@ private theorem Implementation.smulIsoSndObj_hom_inv_id {S : Scheme.{u}} {X Y : 
     {x1 x2 : Z.toGroupoids ⟶ X} (α : x1 ≫ f ≅ x2 ≫ f)
     (p : (smulApex f α).total) :
     ((toNatTrans (Implementation.smulIsoLegsSnd f α).hom).app p) ≫ ((toNatTrans (Implementation.smulIsoLegsSnd f α).inv).app p) = 𝟙 _ :=
-  sorry
+  by
+  exact congrArg (fun cell ↦ (toNatTrans cell).app p)
+    (Implementation.smulIsoLegsSnd f α).hom_inv_id
 
 /-- The inverse and forward component comparisons compose to the identity. -/
 private theorem Implementation.smulIsoSndObj_inv_hom_id {S : Scheme.{u}} {X Y : GroupoidsOver S}
@@ -310,7 +332,9 @@ private theorem Implementation.smulIsoSndObj_inv_hom_id {S : Scheme.{u}} {X Y : 
     {x1 x2 : Z.toGroupoids ⟶ X} (α : x1 ≫ f ≅ x2 ≫ f)
     (p : (smulApex f α).total) :
     ((toNatTrans (Implementation.smulIsoLegsSnd f α).inv).app p) ≫ ((toNatTrans (Implementation.smulIsoLegsSnd f α).hom).app p) = 𝟙 _ :=
-  sorry
+  by
+  exact congrArg (fun cell ↦ (toNatTrans cell).app p)
+    (Implementation.smulIsoLegsSnd f α).inv_hom_id
 
 /-- Objectwise second-leg comparison of postcomposition against the diagonal of
 `α` in `Isom_Y(f ∘ x1, f ∘ x2)`. -/
@@ -336,8 +360,13 @@ private theorem Implementation.smulIsoApp_fst_isHomLift {S : Scheme.{u}} {X Y : 
       (Z.toGroupoids.p.mapIso (Implementation.smulIsoFstObj f α p)) ≪≫
         BasedCategory.PseudoPullback.fstBaseIso
           ((toFunctor (smulStructure f α ≫ diagonalAlpha α)).obj p)).hom
-      (Implementation.smulIsoFstObj f α p).hom :=
-  sorry
+      (Implementation.smulIsoFstObj f α p).hom := by
+  apply CategoryTheory.IsHomLift.of_fac _ _ _
+    (BasedCategory.PseudoPullback.fiberObj
+      ((toFunctor (Implementation.smulToPair f α ≫ pairComparison f x1 x2)).obj p)).fst.2
+    (BasedCategory.PseudoPullback.fiberObj
+      ((toFunctor (smulStructure f α ≫ diagonalAlpha α)).obj p)).fst.2
+  rfl
 
 /-- The component comparison lifts the common base isomorphism. -/
 private theorem Implementation.smulIsoApp_snd_isHomLift {S : Scheme.{u}} {X Y : GroupoidsOver S}
@@ -349,8 +378,24 @@ private theorem Implementation.smulIsoApp_snd_isHomLift {S : Scheme.{u}} {X Y : 
       (Z.toGroupoids.p.mapIso (Implementation.smulIsoFstObj f α p)) ≪≫
         BasedCategory.PseudoPullback.fstBaseIso
           ((toFunctor (smulStructure f α ≫ diagonalAlpha α)).obj p)).hom
+      (Implementation.smulIsoSndObj f α p).hom := by
+  haveI : Z.toGroupoids.p.IsHomLift (𝟙 ((smulApex f α).p.obj p))
+      (Implementation.smulIsoFstObj f α p).hom :=
+    (toBasedNatTrans (Implementation.smulIsoLegsFst f α).hom).isHomLift' p
+  haveI : Z.toGroupoids.p.IsHomLift (𝟙 ((smulApex f α).p.obj p))
       (Implementation.smulIsoSndObj f α p).hom :=
-  sorry
+    (toBasedNatTrans (Implementation.smulIsoLegsSnd f α).hom).isHomLift' p
+  apply CategoryTheory.IsHomLift.of_fac _ _ _
+    (BasedCategory.PseudoPullback.fiberObj
+      ((toFunctor (Implementation.smulToPair f α ≫ pairComparison f x1 x2)).obj p)).snd.2
+    (BasedCategory.PseudoPullback.fiberObj
+      ((toFunctor (smulStructure f α ≫ diagonalAlpha α)).obj p)).snd.2
+  simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
+  rw [CategoryTheory.IsHomLift.fac' Z.toGroupoids.p (𝟙 ((smulApex f α).p.obj p))
+      (Implementation.smulIsoFstObj f α p).hom,
+    CategoryTheory.IsHomLift.fac' Z.toGroupoids.p (𝟙 ((smulApex f α).p.obj p))
+      (Implementation.smulIsoSndObj f α p).hom]
+  simp [BasedCategory.PseudoPullback.fstBaseIso]
 
 /-- Postcomposition by a relative automorphism preserves the prescribed image isomorphism. -/
 private theorem Implementation.smulIsoApp_comm {S : Scheme.{u}} {X Y : GroupoidsOver S}
@@ -390,7 +435,10 @@ private theorem Implementation.smulIso_naturality {S : Scheme.{u}} {X Y : Groupo
         (Implementation.smulIsoApp f α q).hom =
       (Implementation.smulIsoApp f α p).hom ≫
         (toFunctor (smulStructure f α ≫ diagonalAlpha α)).map g :=
-  sorry
+  by
+  apply BasedCategory.PseudoPullback.hom_ext
+  · exact (toNatTrans (Implementation.smulIsoLegsFst f α).hom).naturality g
+  · exact (toNatTrans (Implementation.smulIsoLegsSnd f α).hom).naturality g
 
 /-- The comparison of postcomposition with the prescribed fibre is vertical. -/
 private theorem Implementation.smulIso_isHomLift {S : Scheme.{u}} {X Y : GroupoidsOver S}
@@ -399,8 +447,16 @@ private theorem Implementation.smulIso_isHomLift {S : Scheme.{u}} {X Y : Groupoi
     (p : (smulApex f α).total) :
     (FiberedCategoryOver.Groupoids.p
       (TwoFibreProduct.apex.{u + 1, u, u + 1, u} (x1 ≫ f) (x2 ≫ f))).IsHomLift
-      (𝟙 ((smulApex f α).p.obj p)) (Implementation.smulIsoApp f α p).hom :=
-  sorry
+      (𝟙 ((smulApex f α).p.obj p)) (Implementation.smulIsoApp f α p).hom := by
+  haveI : Z.toGroupoids.p.IsHomLift (𝟙 ((smulApex f α).p.obj p))
+      ((toBasedFunctor
+        (TwoFibreProduct.fst.{u + 1, u, u + 1, u} (x1 ≫ f) (x2 ≫ f))).map
+        (Implementation.smulIsoApp f α p).hom) := by
+    change Z.toGroupoids.p.IsHomLift (𝟙 ((smulApex f α).p.obj p))
+      (Implementation.smulIsoFstObj f α p).hom
+    exact (toBasedNatTrans (Implementation.smulIsoLegsFst f α).hom).isHomLift' p
+  exact BasedFunctor.isHomLift_map
+    (toBasedFunctor (TwoFibreProduct.fst.{u + 1, u, u + 1, u} (x1 ≫ f) (x2 ≫ f))) _ _
 
 /-- The 2-isomorphism witnessing that postcomposition equalizes `pairComparison`
 against `diagonalAlpha`, using that the automorphism factor maps to the identity

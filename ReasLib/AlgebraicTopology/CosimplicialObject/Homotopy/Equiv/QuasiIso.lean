@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.Homotopy.AlternatingCoface
@@ -117,9 +111,9 @@ section Canonical
 variable [Abelian A]
 namespace homotopyEquivalences.degenerate.normalized
 
-/-- Lemma 14.28.7: the canonical normalized image functor sends product-free cosimplicial
+/-- Lemma 14.28.7: the source normalized functor sends product-free cosimplicial
 homotopy equivalences to quasi-isomorphisms. -/
-@[stacks 0FKK "canonical normalized image homotopy-equivalence quasi-isomorphism"]
+@[stacks 0FKK "source normalized homotopy-equivalence quasi-isomorphism"]
 theorem le_quasiIso :
     homotopyEquivalences A ≤
       (HomologicalComplex.quasiIso A (ComplexShape.up ℕ)).inverseImage
@@ -133,8 +127,8 @@ end homotopyEquivalences.degenerate.normalized
 namespace HomotopyEquiv.degenerate.normalized
 
 /-- A structured product-free cosimplicial homotopy equivalence induces a quasi-isomorphism on
-the canonical normalized image quotient. -/
-@[stacks 0FKK "structured canonical normalized image quasi-isomorphism"]
+the source normalized quotient. -/
+@[stacks 0FKK "structured source normalized quasi-isomorphism"]
 instance quasiIso (e : HomotopyEquiv U V) :
     QuasiIso ((DoldKan.degenerate.normalized.functor (A := A)).map e.hom) :=
   homotopyEquivalences.degenerate.normalized.le_quasiIso e.hom e.mem_equivalences
@@ -144,8 +138,8 @@ end HomotopyEquiv.degenerate.normalized
 namespace IsHomotopyEquivalence.degenerate.normalized
 
 /-- A product-free cosimplicial homotopy-equivalence morphism induces a quasi-isomorphism on the
-canonical normalized image quotient. -/
-@[stacks 0FKK "canonical normalized image homotopy-equivalence quasi-isomorphism"]
+source normalized quotient. -/
+@[stacks 0FKK "source normalized homotopy-equivalence quasi-isomorphism"]
 theorem quasiIso (hf : IsHomotopyEquivalence f) :
     QuasiIso ((DoldKan.degenerate.normalized.functor (A := A)).map f) :=
   homotopyEquivalences.degenerate.normalized.le_quasiIso f hf

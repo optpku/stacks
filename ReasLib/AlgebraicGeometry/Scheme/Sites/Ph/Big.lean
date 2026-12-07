@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Ph.Basic
+public import ReasLib.CategoryTheory.Limits.Over.FiniteConnected
+public import ReasLib.CategoryTheory.Sites.Pullback.FiniteConnectedLimits
 public import ReasLib.CategoryTheory.Sites.Topos.ContinuousRightAdjoint.Computations
 
 /-!
@@ -58,7 +54,8 @@ abbrev mapPullbackAdjunction (f : T ⟶ S) :
 
 /-- Pullback is continuous for the big ph slice topologies. -/
 instance pullback_isContinuous (f : T ⟶ S) :
-    Functor.IsContinuous (pullback f) (Scheme.bigPhSite S) (Scheme.bigPhSite T) := sorry
+    Functor.IsContinuous (pullback f) (Scheme.bigPhSite S) (Scheme.bigPhSite T) := by
+  exact (mapPullbackAdjunction f).isContinuous_of_isCocontinuous _ _
 
 /-- The inverse-image functor on big ph sheaves. -/
 abbrev inverseImage (f : T ⟶ S) :
@@ -71,7 +68,8 @@ abbrev inverseImage (f : T ⟶ S) :
 theorem inverseImage_obj_obj
     (f : T ⟶ S) (G : Sheaf (Scheme.bigPhSite S) (Type (u + 1))) (U : Over T) :
     (((inverseImage f).obj G).obj.obj (op U)) =
-      G.obj.obj (op ((map f).obj U)) := sorry
+      G.obj.obj (op ((map f).obj U)) := by
+  rfl
 
 /-- The inverse-image computation as a canonical objectwise isomorphism. -/
 noncomputable def inverseImage_objObjIso
@@ -127,12 +125,14 @@ noncomputable def morphismOfTopoi (f : T ⟶ S) :
 /-- The inverse-image projection of the bundled big ph morphism. -/
 @[simp]
 theorem morphismOfTopoi_inverseImage (f : T ⟶ S) :
-    (morphismOfTopoi f)⁻¹ = inverseImage f := sorry
+    (morphismOfTopoi f)⁻¹ = inverseImage f := by
+  rfl
 
 /-- The direct-image projection of the bundled big ph morphism. -/
 @[simp]
 theorem morphismOfTopoi_pushforward (f : T ⟶ S) :
-    (morphismOfTopoi f).pushforward = directImage f := sorry
+    (morphismOfTopoi f).pushforward = directImage f := by
+  rfl
 
 /-- Big ph morphisms of topoi compose along composition of scheme morphisms. -/
 theorem morphismOfTopoi_comp
@@ -155,11 +155,13 @@ noncomputable def lowerShriekAdjunction (f : T ⟶ S) :
 
 /-- Lower shriek on big ph sheaves preserves pullbacks. -/
 theorem lowerShriek_preservesPullbacks (f : T ⟶ S) :
-    PreservesLimitsOfShape WalkingCospan (lowerShriek f) := sorry
+    PreservesLimitsOfShape WalkingCospan (lowerShriek f) := by
+  exact Functor.SheafPullback.Pullbacks.preservesPullbacks.{u + 1} (map f)
 
 /-- Lower shriek on big ph sheaves preserves equalizers. -/
 theorem lowerShriek_preservesEqualizers (f : T ⟶ S) :
-    PreservesLimitsOfShape WalkingParallelPair (lowerShriek f) := sorry
+    PreservesLimitsOfShape WalkingParallelPair (lowerShriek f) := by
+  exact Functor.SheafPullback.Pullbacks.preservesEqualizers.{u + 1} (map f)
 
 end Big
 end Ph

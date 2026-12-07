@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
@@ -83,13 +77,12 @@ theorem homMk_sheaf {S : Scheme.{u}} {x y : Obj S} (base : x.base ⟶ y.base)
 /-- The identity morphism uses the unit comparison of `QCoh.pseudofunctor`. -/
 def Hom.id {S : Scheme.{u}} (x : Obj S) : Hom x x where
   fst := 𝟙 x.base
-  snd := (Scheme.QCoh.pseudofunctor.mapId ⟨op x.base.left⟩).hom.toNatTrans.app x.sheaf
+  snd := (Scheme.QCoh.pullbackIdIso x.base.left).hom.app x.sheaf
 
-/-- The sheaf component of a composite morphism, using `mapComp` then whiskering. -/
+/-- The sheaf component of a composite morphism, using the composition comparison then whiskering. -/
 def Hom.compSheaf {S : Scheme.{u}} {x y z : Obj S} (α : Hom x y) (β : Hom y z) :
     (Scheme.QCoh.pullback (α.base ≫ β.base).left).obj z.sheaf ⟶ x.sheaf :=
-  (Scheme.QCoh.pseudofunctor.mapComp β.base.left.op.toLoc
-      α.base.left.op.toLoc).hom.toNatTrans.app z.sheaf ≫
+  (Scheme.QCoh.pullbackCompIso α.base.left β.base.left).hom.app z.sheaf ≫
     (Scheme.QCoh.pullback α.base.left).map β.sheaf ≫ α.sheaf
 
 /-- Composition of morphisms is composition of `S`-maps and of pullback maps of sheaves. -/

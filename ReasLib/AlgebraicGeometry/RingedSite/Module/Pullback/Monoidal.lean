@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Pullback.Monoidal
@@ -46,7 +40,10 @@ theorem ringMap_commRingStructureSheafMap
     (f : RingedSite.Hom (RingedSite.ofCommRingSheaf JX OX)
       (RingedSite.ofCommRingSheaf JY OY)) :
     SheafOfModules.Pullback.ringMap f.base (commRingStructureSheafMap f) =
-      f.structureSheafMap := sorry
+      f.structureSheafMap := by
+  exact Functor.map_preimage
+    (sheafCompose JY (forget₂ CommRingCat.{w} RingCat.{w}))
+    (underlyingStructureSheafMap f)
 
 variable [HasWeakSheafify JX AddCommGrpCat.{w}]
 variable [JX.WEqualsLocallyBijective AddCommGrpCat.{w}]
@@ -76,17 +73,20 @@ theorem commRingModulePullback_eq
     SheafOfModules.pullback.{w}
         (SheafOfModules.Pullback.ringMap f.base
           (commRingStructureSheafMap f)) =
-      f.modulePullback.{w} := sorry
+      f.modulePullback.{w} := by
+  unfold modulePullback
+  congr 1
+  exact ringMap_commRingStructureSheafMap f
 
-/-- Pullback on a commutative ringed-site presentation is canonically strong monoidal whenever
-the base functor is representably flat. -/
+/-- Pullback on a commutative ringed-site presentation is canonically strong monoidal,
+using exactness of the inverse image of the underlying morphism of sites. -/
 @[stacks 03EL "bundled commutative ringed-site pullback", implicit_reducible]
 noncomputable instance commRingModulePullbackMonoidal
     (f : RingedSite.Hom (RingedSite.ofCommRingSheaf JX OX)
       (RingedSite.ofCommRingSheaf JY OY))
-    [RepresentablyFlat f.base]
     [(PresheafOfModules.pushforward.{w} f.structureSheafMap.hom).IsRightAdjoint] :
     f.modulePullback.{w}.Monoidal :=
+  letI : IsMorphismOfSites JY JX f.base := f.isMorphismOfSites
   commRingModulePullback_eq f ▸
     SheafOfModules.Pullback.monoidal f.base (commRingStructureSheafMap f)
 
@@ -124,8 +124,10 @@ noncomputable abbrev pullbackTensorComparison
       (f.modulePullback.{z}.obj F ⊗ f.modulePullback.{z}.obj G) :=
   (pullbackTensorIso f F G).hom
 
-/- The `sorryAx` reported for the specialized declarations is inherited through proof-law fields
-of the ambient category/monoidal instances. Their data is the explicit `μNatIso` projection from
-the supplied `Functor.Monoidal f.modulePullback`; the generic owner itself is clean below. -/
+/- The generic tensor API projects the data of the supplied `Functor.Monoidal` structure.
+For `commRingModulePullbackMonoidal`, that structure currently selects inverse maps using
+`Construction.sheafUnitComparison_isIso` and `Construction.sheafTensorComparison_isIso` in
+`SheafOfModules.Pullback`. Those two admitted invertibility statements are data dependencies,
+not merely proof-law dependencies; the proved identification bridges above do not remove them. -/
 
 end RingedSite.Hom

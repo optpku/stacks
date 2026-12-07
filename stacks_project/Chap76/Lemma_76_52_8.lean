@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Limit.BaseChange.DerivedHom.Colimit
@@ -23,12 +17,12 @@ base-changed cofinal tail is a filtered colimit when `K₀` is pseudo-coherent a
 quasi-coherent cohomology and locally finite Tor dimension as an object of
 `D((X₀ ⟶ Y₀)⁻¹ 𝒪_{Y₀})`. -/
 @[stacks 0DKV] #check
-  (AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit.homDiagram_isColimit_exists :
+  (AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit.homDiagram_isColimit_exists :
     ∀ {I : Type u} [Preorder I] [Nonempty I] [IsDirected I (· ≤ ·)]
       {S : Scheme.{u}} {D : OrderDual I ⥤ AlgebraicSpace S}
       [∀ i, IsQuasiCompact (D.obj i)] [∀ i, IsAbsolutelyQuasiSeparated (D.obj i)]
       [∀ {i i' : I} (h : i ≤ i'), Affine (D.map (homOfLE h))]
-      (s : AlgebraicSpace.Limit.QcqsAffineLimit D) (X₀ : AlgebraicSpace S)
+      (s : AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit D) (X₀ : AlgebraicSpace S)
       (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
       [Flat x₀] [FinitePresentation x₀]
       (K₀ L₀ : ModuleDerived X₀),

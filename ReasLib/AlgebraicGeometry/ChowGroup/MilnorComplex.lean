@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.Pointwise
@@ -41,18 +35,28 @@ def IsDegreeTwoLocallyFinite {d : X → ℤ} {k : ℤ} (n : degreeTwoCoefficient
 
 /-- The zero degree-two coefficient family is locally finite. -/
 private theorem zero_isDegreeTwoLocallyFinite (d : X → ℤ) (k : ℤ) :
-    IsDegreeTwoLocallyFinite (0 : degreeTwoCoefficients d k) := sorry
+    IsDegreeTwoLocallyFinite (0 : degreeTwoCoefficients d k) := by
+  intro U _
+  simp
 
 /-- Addition preserves local finiteness of degree-two coefficient families. -/
 private theorem add_isDegreeTwoLocallyFinite {d : X → ℤ} {k : ℤ}
     {a b : degreeTwoCoefficients d k}
     (ha : IsDegreeTwoLocallyFinite a) (hb : IsDegreeTwoLocallyFinite b) :
-    IsDegreeTwoLocallyFinite (a + b) := sorry
+    IsDegreeTwoLocallyFinite (a + b) := by
+  intro U hU
+  refine ((ha U hU).union (hb U hU)).subset ?_
+  intro x hx
+  by_cases hax : a x = 0
+  · exact Or.inr ⟨hx.1, by simpa [Pi.add_apply, hax] using hx.2⟩
+  · exact Or.inl ⟨hx.1, hax⟩
 
 /-- Negation preserves local finiteness of degree-two coefficient families. -/
 private theorem neg_isDegreeTwoLocallyFinite {d : X → ℤ} {k : ℤ}
     {a : degreeTwoCoefficients d k} (ha : IsDegreeTwoLocallyFinite a) :
-    IsDegreeTwoLocallyFinite (-a) := sorry
+    IsDegreeTwoLocallyFinite (-a) := by
+  intro U hU
+  simpa only [Pi.neg_apply, neg_ne_zero] using ha U hU
 
 /-- The primed sum is the subgroup of locally finite families in the unrestricted
 product of `K₂ᴹ(κ(x))`. -/
@@ -75,7 +79,18 @@ open Classical in
 private theorem firstBoundary_finiteSupport (n : degreeTwoLocallyFinite d (k + 2))
     (y : {y : X // d y = k + 1}) :
     (Function.support (fun x : {x : X // d x = k + 2} ↦
-      if h : IsImmediateSpecialization x.1 y.1 then degreeOneResidue h (n.1 x) else 0)).Finite := sorry
+      if h : IsImmediateSpecialization x.1 y.1 then degreeOneResidue h (n.1 x) else 0)).Finite := by
+  obtain ⟨U, hU, hyU, _⟩ :=
+    exists_isAffineOpen_mem_and_subset (U := ⊤) (x := y.1) (by simp)
+  refine (n.2 U hU.isCompact).subset ?_
+  intro x hx
+  change (if h : IsImmediateSpecialization x.1 y.1 then
+    degreeOneResidue h (n.1 x) else 0) ≠ 0 at hx
+  by_cases h : IsImmediateSpecialization x.1 y.1
+  · refine ⟨h.specializes.mem_open U.isOpen hyU, ?_⟩
+    intro hn
+    simp [h, hn] at hx
+  · simp [h] at hx
 
 open Classical in
 /-- The coefficientwise sum of tame residues of a locally finite family is locally finite. -/
@@ -94,12 +109,37 @@ open Classical in
 
 /-- The coefficientwise tame-residue sum sends zero to zero. -/
 private theorem firstBoundary_map_zero :
-    firstBoundary_toFun d k 0 = 0 := sorry
+    firstBoundary_toFun d k 0 = 0 := by
+  classical
+  apply Subtype.ext
+  funext y
+  change (∑ᶠ x : {x : X // d x = k + 2},
+    if h : IsImmediateSpecialization x.1 y.1 then degreeOneResidue h 0 else 0) = 0
+  simp
 
 /-- The coefficientwise tame-residue sum preserves addition. -/
 private theorem firstBoundary_map_add (a b : degreeTwoLocallyFinite d (k + 2)) :
     firstBoundary_toFun d k (a + b) =
-      firstBoundary_toFun d k a + firstBoundary_toFun d k b := sorry
+      firstBoundary_toFun d k a + firstBoundary_toFun d k b := by
+  classical
+  apply Subtype.ext
+  funext y
+  change (∑ᶠ x : {x : X // d x = k + 2},
+    if h : IsImmediateSpecialization x.1 y.1 then
+      degreeOneResidue h (a.1 x + b.1 x) else 0) = _
+  calc
+    _ = ∑ᶠ x : {x : X // d x = k + 2},
+        ((if h : IsImmediateSpecialization x.1 y.1 then
+          degreeOneResidue h (a.1 x) else 0) +
+        (if h : IsImmediateSpecialization x.1 y.1 then
+          degreeOneResidue h (b.1 x) else 0)) := by
+      apply finsum_congr
+      intro x
+      by_cases h : IsImmediateSpecialization x.1 y.1
+      · simp only [dif_pos h, map_add]
+      · simp only [dif_neg h, add_zero]
+    _ = _ := finsum_add_distrib (firstBoundary_finiteSupport d k a y)
+      (firstBoundary_finiteSupport d k b y)
 
 /-- The first differential of the primed Milnor complex, sending a locally finite family of
 degree-two residue-field classes at dimension `k + 2` to the locally finite family of tame
@@ -128,7 +168,16 @@ theorem firstBoundary_of (x : X) (hx : d x = k + 2) (n : degreeTwoLocallyFinite 
       if h : IsImmediateSpecialization x y.1 then
         degreeOneResidue h (n.1 ⟨x, hx⟩)
       else
-        0 := sorry
+        0 := by
+  rw [firstBoundary_apply]
+  refine finsum_eq_single (fun z : {z : X // d z = k + 2} ↦
+    if h : IsImmediateSpecialization z.1 y.1 then
+      degreeOneResidue h (n.1 z) else 0) ⟨x, hx⟩ ?_
+  intro z hz
+  have hn : n.1 z = 0 := by
+    by_contra hn
+    exact hz (hsupp z hn)
+  simp [hn]
 
 /-- The second differential of the primed Milnor complex is the principal-divisor boundary,
 landed in the primed `K₀ᴹ` product via the canonical identification of `Z_k(X)`. -/

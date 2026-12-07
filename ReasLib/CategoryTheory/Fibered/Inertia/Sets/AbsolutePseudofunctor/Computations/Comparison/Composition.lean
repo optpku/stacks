@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Inertia.Sets.AbsolutePseudofunctor.Computations.Action
@@ -30,7 +24,7 @@ namespace strictPseudofunctor
 /-- The strict composition comparison is the direct typed inertia comparison. -/
 @[simp] theorem mapComp {Z : FiberedCategoryOver.Sets.{u, v, w, vS} C}
     (F : X ⟶ Y) (G : Y ⟶ Z) :
-    (strictPseudofunctor C).mapComp F G = Inertia.mapCompIso F G := sorry
+    (strictPseudofunctor C).mapComp F G = Inertia.mapCompIso F G := by rfl
 
 /-- The forward strict composition-comparison cell forgets to the neutral based comparison. -/
 @[simp] theorem mapComp.hom.toBasedNatTrans
@@ -40,7 +34,7 @@ namespace strictPseudofunctor
         ((strictPseudofunctor C).mapComp F G).hom =
       (BasedCategory.Inertia.mapCompIso
         (FiberedCategoryOver.Sets.toBasedFunctor F)
-        (FiberedCategoryOver.Sets.toBasedFunctor G)).hom := sorry
+        (FiberedCategoryOver.Sets.toBasedFunctor G)).hom := by rfl
 
 /-- The inverse strict composition-comparison cell forgets to the neutral based comparison. -/
 @[simp] theorem mapComp.inv.toBasedNatTrans
@@ -50,7 +44,7 @@ namespace strictPseudofunctor
         ((strictPseudofunctor C).mapComp F G).inv =
       (BasedCategory.Inertia.mapCompIso
         (FiberedCategoryOver.Sets.toBasedFunctor F)
-        (FiberedCategoryOver.Sets.toBasedFunctor G)).inv := sorry
+        (FiberedCategoryOver.Sets.toBasedFunctor G)).inv := by rfl
 
 /-- The forward strict composition-comparison component is the neutral component. -/
 @[simp] theorem mapComp.hom.app
@@ -60,7 +54,7 @@ namespace strictPseudofunctor
         ((strictPseudofunctor C).mapComp F G).hom).app A =
       (BasedCategory.Inertia.mapCompIso.app
         (FiberedCategoryOver.Sets.toBasedFunctor F)
-        (FiberedCategoryOver.Sets.toBasedFunctor G) A).hom := sorry
+        (FiberedCategoryOver.Sets.toBasedFunctor G) A).hom := by rfl
 
 /-- The inverse strict composition-comparison component is the neutral component. -/
 @[simp] theorem mapComp.inv.app
@@ -70,7 +64,7 @@ namespace strictPseudofunctor
         ((strictPseudofunctor C).mapComp F G).inv).app A =
       (BasedCategory.Inertia.mapCompIso.app
         (FiberedCategoryOver.Sets.toBasedFunctor F)
-        (FiberedCategoryOver.Sets.toBasedFunctor G) A).inv := sorry
+        (FiberedCategoryOver.Sets.toBasedFunctor G) A).inv := by rfl
 
 /-- The underlying arrow of a forward strict composition component is an identity. -/
 @[simp] theorem mapComp.hom.app.underlying
@@ -82,7 +76,7 @@ namespace strictPseudofunctor
       𝟙 (((BasedCategory.Inertia.map
         (FiberedCategoryOver.Sets.toBasedFunctor F)).comp
           (BasedCategory.Inertia.map
-            (FiberedCategoryOver.Sets.toBasedFunctor G))).obj A).obj := sorry
+            (FiberedCategoryOver.Sets.toBasedFunctor G))).obj A).obj := by rfl
 
 /-- The underlying arrow of an inverse strict composition component is an identity. -/
 @[simp] theorem mapComp.inv.app.underlying
@@ -94,7 +88,7 @@ namespace strictPseudofunctor
       𝟙 (((BasedCategory.Inertia.map
         (FiberedCategoryOver.Sets.toBasedFunctor F)).comp
           (BasedCategory.Inertia.map
-            (FiberedCategoryOver.Sets.toBasedFunctor G))).obj A).obj := sorry
+            (FiberedCategoryOver.Sets.toBasedFunctor G))).obj A).obj := by rfl
 
 end strictPseudofunctor
 
@@ -103,7 +97,7 @@ namespace pseudofunctor
 /-- The ordinary composition comparison is the direct typed inertia comparison. -/
 @[simp] theorem mapComp {Z : FiberedCategoryOver.Sets.{u, v, w, vS} C}
     (F : X ⟶ Y) (G : Y ⟶ Z) :
-    (pseudofunctor C).mapComp F G = Inertia.mapCompIso F G := sorry
+    (pseudofunctor C).mapComp F G = Inertia.mapCompIso F G := by rfl
 
 /-- The forward ordinary composition-comparison cell forgets to the neutral based comparison. -/
 @[simp] theorem mapComp.hom.toBasedNatTrans
@@ -112,7 +106,7 @@ namespace pseudofunctor
     FiberedCategoryOver.Sets.toBasedNatTrans ((pseudofunctor C).mapComp F G).hom =
       (BasedCategory.Inertia.mapCompIso
         (FiberedCategoryOver.Sets.toBasedFunctor F)
-        (FiberedCategoryOver.Sets.toBasedFunctor G)).hom := sorry
+        (FiberedCategoryOver.Sets.toBasedFunctor G)).hom := by rfl
 
 /-- The inverse ordinary composition-comparison cell forgets to the neutral based comparison. -/
 @[simp] theorem mapComp.inv.toBasedNatTrans
@@ -121,7 +115,7 @@ namespace pseudofunctor
     FiberedCategoryOver.Sets.toBasedNatTrans ((pseudofunctor C).mapComp F G).inv =
       (BasedCategory.Inertia.mapCompIso
         (FiberedCategoryOver.Sets.toBasedFunctor F)
-        (FiberedCategoryOver.Sets.toBasedFunctor G)).inv := sorry
+        (FiberedCategoryOver.Sets.toBasedFunctor G)).inv := by rfl
 
 /-- The forward ordinary composition-comparison component is the neutral component. -/
 @[simp] theorem mapComp.hom.app
@@ -131,7 +125,7 @@ namespace pseudofunctor
         ((pseudofunctor C).mapComp F G).hom).app A =
       (BasedCategory.Inertia.mapCompIso.app
         (FiberedCategoryOver.Sets.toBasedFunctor F)
-        (FiberedCategoryOver.Sets.toBasedFunctor G) A).hom := sorry
+        (FiberedCategoryOver.Sets.toBasedFunctor G) A).hom := by rfl
 
 /-- The inverse ordinary composition-comparison component is the neutral component. -/
 @[simp] theorem mapComp.inv.app
@@ -141,7 +135,7 @@ namespace pseudofunctor
         ((pseudofunctor C).mapComp F G).inv).app A =
       (BasedCategory.Inertia.mapCompIso.app
         (FiberedCategoryOver.Sets.toBasedFunctor F)
-        (FiberedCategoryOver.Sets.toBasedFunctor G) A).inv := sorry
+        (FiberedCategoryOver.Sets.toBasedFunctor G) A).inv := by rfl
 
 /-- The underlying arrow of a forward ordinary composition component is an identity. -/
 @[simp] theorem mapComp.hom.app.underlying
@@ -153,7 +147,7 @@ namespace pseudofunctor
       𝟙 (((BasedCategory.Inertia.map
         (FiberedCategoryOver.Sets.toBasedFunctor F)).comp
           (BasedCategory.Inertia.map
-            (FiberedCategoryOver.Sets.toBasedFunctor G))).obj A).obj := sorry
+            (FiberedCategoryOver.Sets.toBasedFunctor G))).obj A).obj := by rfl
 
 /-- The underlying arrow of an inverse ordinary composition component is an identity. -/
 @[simp] theorem mapComp.inv.app.underlying
@@ -165,7 +159,7 @@ namespace pseudofunctor
       𝟙 (((BasedCategory.Inertia.map
         (FiberedCategoryOver.Sets.toBasedFunctor F)).comp
           (BasedCategory.Inertia.map
-            (FiberedCategoryOver.Sets.toBasedFunctor G))).obj A).obj := sorry
+            (FiberedCategoryOver.Sets.toBasedFunctor G))).obj A).obj := by rfl
 
 end pseudofunctor
 

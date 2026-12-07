@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.RingTheory.DividedPowers.Extension.Criteria
 
@@ -23,12 +17,21 @@ def extensionAlong {B : Type v} [CommRing B] (f : A →+* B)
 theorem extensionAlong_spec {B : Type v} [CommRing B] (f : A →+* B)
     (h : γA.extendsAlong f) :
     DividedPowers.IsDPMorphism γA (extensionAlong γA f h).dividedPowers f :=
-  sorry
+  (extensionAlong γA f h).property
 
 /-- Transport divided powers along an equality of ideals. -/
 def dividedPowers_ofIdealEq {R : Type u} [CommSemiring R] {J K : Ideal R}
     (h : J = K) (γ : DividedPowers J) : DividedPowers K :=
   h ▸ γ
+
+/-- Transport of the target ideal preserves a divided-power morphism. -/
+theorem isDPMorphism_ofIdealEq {A : Type u} [CommSemiring A] {IA : Ideal A}
+    (γA : DividedPowers IA) {B : Type v} [CommSemiring B] {J K : Ideal B}
+    {δ : DividedPowers J} {f : A →+* B} (h : J = K)
+    (hf : IsDPMorphism γA δ f) :
+    IsDPMorphism γA (dividedPowers_ofIdealEq h δ) f := by
+  subst K
+  exact hf
 
 
 end DividedPowers

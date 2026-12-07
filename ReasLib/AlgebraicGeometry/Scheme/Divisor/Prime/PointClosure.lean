@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Sections
@@ -129,10 +123,11 @@ theorem generatorOnPointClosure_def {X : Scheme.{u}}
         (Scheme.PointClosure.ι Z.genericPoint).toLRSHom.toShHom ℒ
         (_root_.genericPoint (Scheme.PointClosure.scheme Z.genericPoint))
         ((Scheme.PointClosure.ι_map_genericPoint Z.genericPoint).symm ▸
-          data.generator) := sorry
+          data.generator) := rfl
 
 /-- The meromorphic section on the reduced point closure induced by the chosen generator in a
-local order presentation. -/
+local order presentation. The generator's image in the pullback stalk is extended using the
+inverse equivalence of the canonical generic germ map. -/
 noncomputable def restrictToPointClosure {X : Scheme.{u}}
     [IsLocallyNoetherian X] [IsIntegral X]
     {ℒ : X.Modules} [Modules.Invertible ℒ]
@@ -141,13 +136,9 @@ noncomputable def restrictToPointClosure {X : Scheme.{u}}
     {Z : PrimeDivisor X} (data : RegularMeromorphicSectionOrderPresentation ℒ s hs Z) :
     (Scheme.PointClosure.scheme Z.genericPoint).toLocallyRingedSpace.meromorphicSections
       ((Scheme.Modules.pullback (Scheme.PointClosure.ι Z.genericPoint)).obj ℒ) :=
-  Function.invFun
-    (fun section_ ↦ SheafOfModules.sectionGermOfCommRing section_
-      (_root_.genericPoint (Scheme.PointClosure.scheme Z.genericPoint)))
-    ((Scheme.PointClosure.scheme Z.genericPoint).toLocallyRingedSpace.meromorphicSectionStalkMap
-      ((Scheme.Modules.pullback (Scheme.PointClosure.ι Z.genericPoint)).obj ℒ)
-      (_root_.genericPoint (Scheme.PointClosure.scheme Z.genericPoint))
-      (generatorOnPointClosure data))
+  (Scheme.PointClosure.scheme Z.genericPoint).meromorphicSectionOfGenericStalk
+    ((Scheme.Modules.pullback (Scheme.PointClosure.ι Z.genericPoint)).obj ℒ)
+    (generatorOnPointClosure data)
 
 /-- The generic germ of the restricted generator is its canonical image in the meromorphic
 stalk. -/
@@ -163,12 +154,12 @@ theorem restrictToPointClosure_genericGerm {X : Scheme.{u}}
         ((Scheme.Modules.pullback (Scheme.PointClosure.ι Z.genericPoint)).obj ℒ)
         (_root_.genericPoint (Scheme.PointClosure.scheme Z.genericPoint))
         (generatorOnPointClosure data) :=
-  Function.rightInverse_invFun
-    ((Scheme.PointClosure.scheme Z.genericPoint).meromorphicSectionGenericGerm_bijective
-      ((Scheme.Modules.pullback (Scheme.PointClosure.ι Z.genericPoint)).obj ℒ)).surjective _
+  (Scheme.PointClosure.scheme Z.genericPoint).meromorphicSectionOfGenericStalk_germ
+    ((Scheme.Modules.pullback (Scheme.PointClosure.ι Z.genericPoint)).obj ℒ)
+    (generatorOnPointClosure data)
 
 /-- A meromorphic section with the prescribed generic germ is the restricted section, so the
-construction is independent of the choice made by `Function.invFun`. -/
+inverse of the canonical generic germ map uniquely determines the construction. -/
 theorem restrictToPointClosure_unique {X : Scheme.{u}}
     [IsLocallyNoetherian X] [IsIntegral X]
     {ℒ : X.Modules} [Modules.Invertible ℒ]

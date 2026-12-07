@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Localization.LocalizerMorphism.Resolution.Right.Map
@@ -42,27 +36,33 @@ def toTotalHom (m : Map f R S) : Total.ofResolution R ⟶ Total.ofResolution S :
 /-- The base component of the associated total morphism is the map being resolved. -/
 @[simp]
 theorem toTotalHom_baseHom (m : Map f R S) :
-    Total.baseHom m.toTotalHom = f := sorry
+    Total.baseHom m.toTotalHom = f := by
+  rfl
 
 /-- The model component of the associated total morphism is unchanged. -/
 @[simp]
 theorem toTotalHom_modelHom (m : Map f R S) :
-    Total.modelHom m.toTotalHom = m.modelHom := sorry
+    Total.modelHom m.toTotalHom = m.modelHom := by
+  rfl
 
 /-- The identity dependent map becomes the identity total morphism. -/
 @[simp]
 theorem toTotalHom_id (R : Φ.RightResolution X) :
-    (Map.id R).toTotalHom = 𝟙 (Total.ofResolution R) := sorry
+    (Map.id R).toTotalHom = 𝟙 (Total.ofResolution R) := by
+  apply Total.hom_ext <;> rfl
 
 /-- Composition of dependent maps becomes ordinary composition in the total category. -/
 @[simp]
 theorem toTotalHom_comp (m : Map f R S) (n : Map g S T) :
-    (Map.comp m n).toTotalHom = m.toTotalHom ≫ n.toTotalHom := sorry
+    (Map.comp m n).toTotalHom = m.toTotalHom ≫ n.toTotalHom := by
+  apply Total.hom_ext <;> rfl
 
 /-- Reindexing a dependent map does not change its associated total morphism. -/
 @[simp]
 theorem toTotalHom_reindex {f' : X ⟶ Y} (h : f = f') (m : Map f R S) :
-    (Map.reindex h m).toTotalHom = m.toTotalHom := sorry
+    (Map.reindex h m).toTotalHom = m.toTotalHom := by
+  subst f'
+  apply Total.hom_ext <;> rfl
 
 end Map
 
@@ -78,12 +78,14 @@ def toMap {R S : Total Φ} (f : R ⟶ S) :
 /-- Extracting a dependent map preserves the model component. -/
 @[simp]
 theorem toMap_modelHom {R S : Total Φ} (f : R ⟶ S) :
-    (toMap f).modelHom = modelHom f := sorry
+    (toMap f).modelHom = modelHom f := by
+  rfl
 
 /-- Extracting a dependent map preserves the image of the model component. -/
 @[simp]
 theorem toMap_hom {R S : Total Φ} (f : R ⟶ S) :
-    (toMap f).hom = Φ.functor.map (modelHom f) := sorry
+    (toMap f).hom = Φ.functor.map (modelHom f) := by
+  rfl
 
 /-- Construct a total morphism from a dependent map between the represented fiberwise
 resolutions. -/
@@ -95,37 +97,46 @@ def ofMap {R S : Total Φ} {f : R.base ⟶ S.base}
 /-- The base component of a total morphism constructed from a dependent map. -/
 @[simp]
 theorem ofMap_baseHom {R S : Total Φ} {f : R.base ⟶ S.base}
-    (m : Map f R.toResolution S.toResolution) : baseHom (ofMap m) = f := sorry
+    (m : Map f R.toResolution S.toResolution) : baseHom (ofMap m) = f := by
+  rfl
 
 /-- The model component of a total morphism constructed from a dependent map. -/
 @[simp]
 theorem ofMap_modelHom {R S : Total Φ} {f : R.base ⟶ S.base}
     (m : Map f R.toResolution S.toResolution) :
-    modelHom (ofMap m) = m.modelHom := sorry
+    modelHom (ofMap m) = m.modelHom := by
+  rfl
 
 /-- Converting a total morphism to a dependent map and back recovers it. -/
 @[simp]
-theorem ofMap_toMap {R S : Total Φ} (f : R ⟶ S) : ofMap (toMap f) = f := sorry
+theorem ofMap_toMap {R S : Total Φ} (f : R ⟶ S) : ofMap (toMap f) = f := by
+  apply Total.hom_ext <;> rfl
 
 /-- Converting a dependent map to a total morphism and back recovers it after reindexing along
 the computed base component. -/
 @[simp]
 theorem toMap_ofMap {R S : Total Φ} {f : R.base ⟶ S.base}
     (m : Map f R.toResolution S.toResolution) :
-    Map.reindex (ofMap_baseHom m) (toMap (ofMap m)) = m := sorry
+    Map.reindex (ofMap_baseHom m) (toMap (ofMap m)) = m := by
+  apply Map.ext
+  rfl
 
 /-- The dependent map of an identity total morphism is the identity after canonical
 reindexing. -/
 @[simp]
 theorem toMap_id (R : Total Φ) :
-    Map.reindex (id_baseHom R) (toMap (𝟙 R)) = Map.id R.toResolution := sorry
+    Map.reindex (id_baseHom R) (toMap (𝟙 R)) = Map.id R.toResolution := by
+  apply Map.ext
+  rfl
 
 /-- The dependent map of a composite is the composite of the dependent maps after canonical
 reindexing. -/
 @[simp]
 theorem toMap_comp {R S T : Total Φ} (f : R ⟶ S) (g : S ⟶ T) :
     Map.reindex (comp_baseHom f g) (toMap (f ≫ g)) =
-      Map.comp (toMap f) (toMap g) := sorry
+      Map.comp (toMap f) (toMap g) := by
+  apply Map.ext
+  rfl
 
 end Total
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Curve.StableCurves
@@ -46,10 +40,10 @@ instance instIsOpenDMSubstack_stableOfGenus (g : ℕ) (S : Scheme.{u}) :
 theorem stable_le_dm (S : Scheme.{u}) : stable S ≤ dm S :=
   sorry
 
-/-- For `2 ≤ g`, every genus-`g` stable family lies in the Deligne–Mumford locus. -/
-theorem stableOfGenus_le_dm (g : ℕ) (hg : 2 ≤ g) (S : Scheme.{u}) :
+/-- Every genus-`g` stable family lies in the Deligne–Mumford locus. -/
+theorem stableOfGenus_le_dm (g : ℕ) (S : Scheme.{u}) :
     stableOfGenus g S ≤ dm S :=
-  sorry
+  (stableOfGenus_le_stable g S).trans (stable_le_dm S)
 
 /-- The stack of stable curves admits a scheme atlas that is representable by
 algebraic spaces, étale, and surjective. -/
@@ -79,6 +73,15 @@ instance instDeligneMumfordStack_stableOfGenus
   toAlgebraicStack := inferInstance
   existsEtaleSurjectiveAtlas :=
     exists_etale_surjective_atlas_stableOfGenus g Nat.AtLeastTwo.prop S
+
+/-- The shared small-Hom presentation of the stable genus-`g` stack is
+Deligne–Mumford whenever local smallness of this presentation is supplied. -/
+theorem deligneMumfordStack_smallGroupoids_stableOfGenus
+    (g : ℕ) [Nat.AtLeastTwo g] (S : Scheme.{u})
+    [LocallySmall.{u} (ofObjectProperty (stableOfGenus g S)).total] :
+    AlgebraicGeometry.DeligneMumfordStack
+      (CohStack.smallGroupoids (ofObjectProperty (stableOfGenus g S))) :=
+  (CohStack.DeligneMumfordStack.iff_smallGroupoids _).mp inferInstance
 
 end Curves
 end Spaces

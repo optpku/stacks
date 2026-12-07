@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Stalk
@@ -34,20 +28,21 @@ namespace AlgebraicGeometry.Scheme
 variable {X : Scheme.{u}} [IsLocallyNoetherian X] [IsIntegral X]
 
 /-- Raw fraction data in the generic-point stalk of a prime divisor, together with the dimension
-bound required to evaluate its order. -/
-structure PrimeDivisorOrderPresentation
-    (ℒ : X.Modules) (s : X.toLocallyRingedSpace.meromorphicSections ℒ)
-    (Z : PrimeDivisor X) where
+bound required to evaluate its order. This is deliberately independent of a line bundle and a
+section: an arbitrary fraction is not, by itself, a presentation of a section. -/
+structure PrimeDivisorOrderPresentation (Z : PrimeDivisor X) where
   /-- The generic-point stalk has Krull dimension at most one. -/
   krullDimLE : Ring.KrullDimLE 1 Z.genericPointStalk
-  /-- The quotient of the section by a chosen generator at the generic point. -/
+  /-- The raw fraction in the generic-point stalk. -/
   quotient : FractionRing Z.genericPointStalk
 
 /-- Construct raw prime-divisor order data from a fraction in the generic-point stalk. -/
 noncomputable def PrimeDivisorOrderPresentation.ofPrimeDivisor
+    -- Compatibility binders for callers of the former constructor. They do not occur in the
+    -- resulting data, whose meaning is only a fraction order.
     {ℒ : X.Modules} {s : X.toLocallyRingedSpace.meromorphicSections ℒ}
     (Z : PrimeDivisor X) (quotient : FractionRing Z.genericPointStalk) :
-    PrimeDivisorOrderPresentation ℒ s Z where
+    PrimeDivisorOrderPresentation Z where
   krullDimLE := by
     apply krullDimLE_of_coheight_le
     change Order.coheight ((irreducibleSetEquivPoints (α := X)) Z.support) ≤ 1
@@ -63,9 +58,9 @@ theorem PrimeDivisorOrderPresentation.ofPrimeDivisor_spec
       (ofPrimeDivisor (ℒ := ℒ) (s := s) Z quotient).quotient = quotient := by
   exact ⟨(ofPrimeDivisor (ℒ := ℒ) (s := s) Z quotient).krullDimLE, rfl⟩
 
-/-- The order attached to a quotient in the fraction field of a prime divisor's generic-point
-stalk. -/
-def primeDivisorOrderOfVanishingInGenericPointStalk
+/-- The order attached to raw fraction data in the fraction field of a prime divisor's
+generic-point stalk. It carries no dependence on a meromorphic section. -/
+def primeDivisorFractionOrder
     (Z : PrimeDivisor X) (quotient : FractionRing Z.genericPointStalk)
     (krullDimLE : Ring.KrullDimLE 1 Z.genericPointStalk) : ℤ :=
   -- Local instance justification (defeq pin): `Ring.ordFrac` must use the
@@ -73,40 +68,16 @@ def primeDivisorOrderOfVanishingInGenericPointStalk
   letI := krullDimLE
   WithZero.log (Ring.ordFrac Z.genericPointStalk quotient)
 
-/-- Unfolding form of `primeDivisorOrderOfVanishingInGenericPointStalk`. -/
-theorem primeDivisorOrderOfVanishingInGenericPointStalk_def
+/-- Unfolding form of `primeDivisorFractionOrder`. -/
+theorem primeDivisorFractionOrder_def
     (Z : PrimeDivisor X) (quotient : FractionRing Z.genericPointStalk)
     (krullDimLE : Ring.KrullDimLE 1 Z.genericPointStalk) :
-    primeDivisorOrderOfVanishingInGenericPointStalk Z quotient krullDimLE =
+    primeDivisorFractionOrder Z quotient krullDimLE =
       -- Local instance justification (defeq pin): `Ring.ordFrac` must use the
       -- caller-supplied `krullDimLE` dimension bound.
       letI := krullDimLE
       WithZero.log (Ring.ordFrac Z.genericPointStalk quotient) := by
   rfl
-
-/-- The order attached to raw prime-divisor fraction data. -/
-def primeDivisorOrderOfVanishing
-    {ℒ : X.Modules} (s : X.toLocallyRingedSpace.meromorphicSections ℒ)
-    (Z : PrimeDivisor X) (data : PrimeDivisorOrderPresentation ℒ s Z) : ℤ :=
-  primeDivisorOrderOfVanishingInGenericPointStalk Z data.quotient data.krullDimLE
-
-/-- Unfolding form of `primeDivisorOrderOfVanishing`. -/
-theorem primeDivisorOrderOfVanishing_def
-    {ℒ : X.Modules} {s : X.toLocallyRingedSpace.meromorphicSections ℒ}
-    {Z : PrimeDivisor X}
-    (data : PrimeDivisorOrderPresentation ℒ s Z) :
-    primeDivisorOrderOfVanishing s Z data =
-      primeDivisorOrderOfVanishingInGenericPointStalk Z data.quotient data.krullDimLE := by
-  rfl
-
-/-- A local presentation computes the order of vanishing through its quotient. -/
-theorem PrimeDivisorOrderPresentation.orderOfVanishing_eq
-    {ℒ : X.Modules} {s : X.toLocallyRingedSpace.meromorphicSections ℒ}
-    {Z : PrimeDivisor X}
-    (data : PrimeDivisorOrderPresentation ℒ s Z) :
-    primeDivisorOrderOfVanishing s Z data =
-      primeDivisorOrderOfVanishingInGenericPointStalk Z data.quotient data.krullDimLE :=
-  primeDivisorOrderOfVanishing_def data
 
 /-- An explicit local presentation of a regular meromorphic section along a prime divisor by a
 stalk generator and a nonzero fraction. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.UniversalFiniteFree.LocalModel
@@ -16,13 +10,14 @@ open scoped AlgebraicGeometry
 
 namespace UniversalFiniteFreeAlgebra
 
-/- Lemma 49.11.7: every finite syntomic morphism is, near each target point,
+/- Lemma 49.11.7: every finite syntomic morphism is, near each target point
+with nonempty fibre (a necessary correction to Tag 0FL4),
 a cartesian base change of the universal finite free family restricted to its
 syntomic locus. -/
 @[stacks 0FL4] #check
   (UniversalFiniteFreeAlgebra.exists_localModel :
     ∀ {X Y : Scheme.{0}} (f : Y ⟶ X),
-      [IsFinite f] → [Syntomic f] → (x : X) →
+      [IsFinite f] → [Syntomic f] → (x : X) → x ∈ Set.range f →
         ∃ (d : ℕ+) (U : X.Opens) (hx : x ∈ U)
           (U_d : (UniversalFiniteFreeAlgebra.baseScheme d).Opens)
           (hU_d : ∀ {T : Scheme.{0}}

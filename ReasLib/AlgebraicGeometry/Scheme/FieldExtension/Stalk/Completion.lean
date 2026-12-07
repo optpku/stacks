@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -12,6 +6,7 @@ public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.AlgebraicGeometry.Scheme.FieldExtension.Stalk.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.FieldExtension.Stalk.MaximalIdeal
 public import ReasLib.AlgebraicGeometry.Scheme.LocalRing.Completion
+public import ReasLib.FieldTheory.Separable.Generated.Properties
 
 /-!
 # Completed stalks after field extension
@@ -97,8 +92,41 @@ end Presentation
 
 /-- A separable formal-power-series presentation of a completed source stalk
 transports to the completed stalk at a field-extension base-change point when
-the two local rings have equal Krull dimension. -/
+the two local rings have equal Krull dimension. Separability here allows
+transcendental residue-field extensions, as in `Algebra.IsSeparableOver`. -/
 @[stacks 0C54]
+theorem exists_algEquiv_of_dim_eq_of_isSeparableOver
+    [LocallyOfFiniteType f]
+    (y : FieldExtension.baseChange k K f)
+    (h_dim :
+      ringKrullDim (X.presheaf.stalk (FieldExtension.toSource k K f y)) =
+        ringKrullDim ((FieldExtension.baseChange k K f).presheaf.stalk y))
+    (h_separable :
+      Algebra.IsSeparableOver k (X.residueField (FieldExtension.toSource k K f y)))
+    {n : ℕ}
+    {I : Ideal
+      (MvPowerSeries (Fin n) (X.residueField (FieldExtension.toSource k K f y)))}
+    (e :
+      (MvPowerSeries (Fin n) (X.residueField (FieldExtension.toSource k K f y)) ⧸ I) ≃ₐ[k]
+        Source.completedStalk f y)
+    (h_e :
+      (((Scheme.completedStalkResidueFieldMap X (FieldExtension.toSource k K f y)).comp
+          e.toRingHom).comp
+        (algebraMap
+          (X.residueField (FieldExtension.toSource k K f y))
+          (MvPowerSeries (Fin n) (X.residueField (FieldExtension.toSource k K f y)) ⧸ I))) =
+        RingHom.id (X.residueField (FieldExtension.toSource k K f y))) :
+    ∃ eK : Presentation.quotient f y I ≃ₐ[K] BaseChange.completedStalk f y,
+      (((Scheme.completedStalkResidueFieldMap (FieldExtension.baseChange k K f) y).comp
+          eK.toRingHom).comp
+        (algebraMap
+          ((FieldExtension.baseChange k K f).residueField y)
+          (Presentation.quotient f y I))) =
+        RingHom.id ((FieldExtension.baseChange k K f).residueField y) := sorry
+
+/-- The algebraic-separable specialization of
+`exists_algEquiv_of_dim_eq_of_isSeparableOver`, retained for compatibility. -/
+@[stacks 0C54 "algebraic-separable specialization"]
 theorem exists_algEquiv_of_dim_eq_of_isSeparable
     [LocallyOfFiniteType f]
     (y : FieldExtension.baseChange k K f)
@@ -126,6 +154,9 @@ theorem exists_algEquiv_of_dim_eq_of_isSeparable
         (algebraMap
           ((FieldExtension.baseChange k K f).residueField y)
           (Presentation.quotient f y I))) =
-        RingHom.id ((FieldExtension.baseChange k K f).residueField y) := sorry
+        RingHom.id ((FieldExtension.baseChange k K f).residueField y) := by
+  letI := h_separable
+  exact exists_algEquiv_of_dim_eq_of_isSeparableOver f y h_dim
+    (Algebra.IsSeparableOver.instOfIsSeparable k _) e h_e
 
 end AlgebraicGeometry.FieldExtension.Stalk.Completion

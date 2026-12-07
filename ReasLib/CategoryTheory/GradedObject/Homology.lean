@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Abelian
@@ -35,6 +29,11 @@ pointwise APIs and by homotopy APIs, whose types use the preadditive zero morphi
 @[stacks 05RZ "graded-object homology package"]
 noncomputable instance categoryWithHomology [Abelian C]
     [hzero : HasZeroMorphisms (GradedObject β C)] :
-    @CategoryWithHomology (GradedObject β C) _ hzero := sorry
+    @CategoryWithHomology (GradedObject β C) _ hzero := by
+  have hz : hzero =
+      @Preadditive.preadditiveHasZeroMorphisms (GradedObject β C) _ inferInstance :=
+    Subsingleton.elim _ _
+  cases hz
+  exact categoryWithHomology_of_abelian
 
 end CategoryTheory.GradedObject

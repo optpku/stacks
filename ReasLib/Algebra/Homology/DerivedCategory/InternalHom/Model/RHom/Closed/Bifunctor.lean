@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.Model.RHom.Closed
 public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.Model.RHom.Closed.Bifunctor.At
 public import ReasLib.CategoryTheory.Monoidal.Closed.PullbackComparison.Natural
+public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Bifunctor.Monoidal
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -16,7 +11,8 @@ import Mathlib.Tactic.CrossRefAttribute
 
 Pointwise right-adjoint uniqueness compares `RHom_A(K, -)` with a selected internal-Hom functor
 for each `K`, but does not by itself make those comparisons natural in `K`.  This leaf records the
-exact coherent owner needed by two-variable constructions: a natural isomorphism of bifunctors.
+native parametrized adjunction and transports it to a coherent ambient tensor model. The
+resulting right-adjoint uniqueness comparison is a natural isomorphism of bifunctors.
 It is intentionally separate from `RHom.ClosedComparison`, whose pointwise adjunction family is
 enough for fixed-source calculations.
 @stack 0E1U
@@ -34,6 +30,31 @@ open CategoryTheory.MonoidalClosed
 namespace CategoryTheory.DerivedCategory.InternalHom.RHom
 
 variable {A : Type u} [CommRing A]
+/-- Compatibility of the specified unit with the actual maps in the cell tensor's right
+factor. This is a law of the native bifunctor, not mate-defined replacement functoriality. -/
+theorem TensorConstruction.unit_parameter_naturality [Has (A := A)]
+    {K L : DerivedCategory (ModuleCat.{u} A)} (f : K ⟶ L)
+    (X : DerivedCategory (ModuleCat.{u} A)) :
+    TensorConstruction.unitApp K X ≫
+        (targetFunctor (A := A) K).map ((TensorConstruction.tensor.map f).app X) =
+      TensorConstruction.unitApp L X ≫
+        (RHom.pre (A := A) f).app ((TensorConstruction.tensor.obj L).obj X) := sorry
+
+/-- The canonical parametrized tensor-RHom adjunction on the native cell model. It requires no
+ambient monoidal structure, caller-supplied adjunction, or mate-generated tensor maps. -/
+def canonicalTensorAdjunction₂ [Has (A := A)] :
+    TensorConstruction.tensor (A := A) ⊣₂ RHom.curried (A := A) where
+  adj := TensorConstruction.adjunction
+  unit_whiskerRight_map f := by
+    ext X
+    exact TensorConstruction.unit_parameter_naturality f X
+
+/-- Its fixed-factor adjunction is the displayed unit/counit construction. -/
+@[simp]
+theorem canonicalTensorAdjunction₂_adj [Has (A := A)]
+    (K : DerivedCategory (ModuleCat.{u} A)) :
+    (canonicalTensorAdjunction₂ (A := A)).adj K = TensorConstruction.adjunction K := rfl
+
 variable [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
 
 /-- 0E1U: Same-universe compatibility name for the carrier-polymorphic coherent canonical module
@@ -48,6 +69,56 @@ abbrev BifunctorComparison [RHom.Has (A := A)] :=
 abbrev TensorAdjunction₂ [RHom.Has (A := A)] :=
   MonoidalCategory.tensoringRight (DerivedCategory (ModuleCat.{u} A)) ⊣₂
     RHom.curried (A := A)
+
+/-- The coherence law for the native cell tensor comparison with an ambient tensor model.
+An arbitrary ambient monoidal structure need not model derived tensor. -/
+abbrev TensorModelIsNatural
+    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat.{u} A)) : Prop :=
+  DerivedTensor.Bifunctor.Monoidal.IsNatural
+    (ModuleCat.DerivedTensorConstruction.model A) T
+    (fun K => ModuleCat.DerivedTensorConstruction.right_isLeftDerived A K)
+
+/-- Curry the specified coherent native-to-ambient tensor comparison in right tensor order. -/
+def canonicalTensorIsoTensor
+    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat.{u} A))
+    (hn : TensorModelIsNatural T) :
+    TensorConstruction.tensor (A := A) ≅
+      MonoidalCategory.tensoringRight (DerivedCategory (ModuleCat.{u} A)) :=
+  (flipFunctor _ _ _).mapIso
+    (Functor.curry.mapIso
+      (DerivedTensor.Bifunctor.Monoidal.functorIsoTensorOfModels
+        (ModuleCat.DerivedTensorConstruction.model A) T
+        (fun K => ModuleCat.DerivedTensorConstruction.right_isLeftDerived A K) hn) ≪≫
+      NatIso.ofComponents
+        (fun X => NatIso.ofComponents (fun Y => Iso.refl _) (by
+          intro Y Y' g
+          simp [Functor.curry, Functor.curryObj, MonoidalCategory.tensor,
+            MonoidalCategory.curriedTensor]))
+        (by
+          intro X X' f
+          ext Y
+          simp [Functor.curry, Functor.curryObj, MonoidalCategory.tensor,
+            MonoidalCategory.curriedTensor]))
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Transport the constructed native parametrized adjunction to a coherent ambient tensor
+model. The inputs only identify the ambient tensor; the tensor-RHom adjunction is constructed. -/
+def tensorAdjunction₂ [Has (A := A)]
+    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat.{u} A))
+    (hn : TensorModelIsNatural T) : TensorAdjunction₂ (A := A) := by
+  let e := canonicalTensorIsoTensor T hn
+  refine ParametrizedAdjunction.mk'
+    (fun K => (TensorConstruction.adjunction K).ofNatIsoLeft (e.app K)) ?_
+  intro K L f X Y g
+  have h := NatTrans.congr_app (e.hom.naturality f) X
+  change (TensorConstruction.tensor.map f).app X ≫ (e.app L).hom.app X =
+    (e.app K).hom.app X ≫
+      ((MonoidalCategory.tensoringRight (DerivedCategory (ModuleCat.{u} A))).map f).app X at h
+  rw [Adjunction.homEquiv_ofNatIsoLeft_apply, Adjunction.homEquiv_ofNatIsoLeft_apply]
+  rw [← Category.assoc, ← h, Category.assoc]
+  exact (canonicalTensorAdjunction₂ (A := A)).homEquiv_naturality_one f
+    ((e.app L).hom.app X ≫ g)
 
 /-- `0E1U:` Canonical same-universe module `RHom` as a right internal-Hom owner. -/
 @[stacks 0E1U "same-universe canonical RHom right internal-Hom owner"]
@@ -66,6 +137,12 @@ noncomputable abbrev bifunctorIsoOfAdjunction [RHom.Has (A := A)]
     RHom.functor (A := A) ≅
       Functor.PullbackInternalHom.Bifunctor.internalHomFunctor H :=
   RHom.At.bifunctorIsoOfAdjunction H adj₂
+
+/-- The canonical right internal-Hom owner for a coherent ambient derived tensor model. -/
+def rightInternalHom [Has (A := A)]
+    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat.{u} A))
+    (hn : TensorModelIsNatural T) : RightInternalHom (DerivedCategory (ModuleCat.{u} A)) :=
+  rightInternalHomOf (tensorAdjunction₂ T hn)
 
 namespace BifunctorComparison
 
@@ -90,6 +167,14 @@ noncomputable abbrev ofAdjunction
     (adj₂ : RHom.TensorAdjunction₂ (A := A)) :
     RHom.BifunctorComparison (A := A) :=
   RHom.BifunctorComparison.ofIso H (RHom.bifunctorIsoOfAdjunction H adj₂)
+
+/-- Compare canonical RHom with a selected closed owner using the constructed adjunction.
+Only the coherent ambient tensor model is supplied by the caller. -/
+def canonical [BraidedCategory (DerivedCategory (ModuleCat.{u} A))]
+    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat.{u} A))
+    (hn : TensorModelIsNatural T) : RHom.BifunctorComparison (A := A) :=
+  ofAdjunction H (tensorAdjunction₂ T hn)
 
 /-- The selected closed structure carried by the carrier-polymorphic comparison. -/
 @[stacks 0E1U "same-universe bifunctor comparison closed structure"]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap42.«42_50_2_1_BivariantPushforward»
@@ -78,7 +72,7 @@ open AlgebraicGeometry AlgebraicGeometry.Scheme.Hom
 open AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle
 open scoped DirectSum
 
-#check (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.closedClass :
+#check (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.closedClassWithDeformation :
   ∀ {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     [LocallyOfFiniteType q] [LocallyOfFiniteType p]
@@ -89,7 +83,7 @@ open scoped DirectSum
         (inferInstance : IsImmersion i) V r)
       (fun _ : Unit ↦ ⊤) (fun _ ↦ Unit.unit)
       (fun r ↦ rankOpen_le_preimage_top q p i hi V r))
-#check (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.closedClass_pullback :
+#check (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.closedClassWithDeformation_pullback :
   ∀ {S Z X Z' X' : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     (q' : Z' ⟶ S) (p' : X' ⟶ S)
@@ -105,19 +99,19 @@ open scoped DirectSum
       (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
         (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
         square V)),
-    closedClass delta q' p' i' hi'
+    closedClassWithDeformation delta q' p' i' hi'
       (@VirtualNormalBundle.pullback Z X Z' X' g.left i' i f.left
         (IsImmersion.instOfIsClosedImmersion i') (IsImmersion.instOfIsClosedImmersion i)
         square V) D' =
-      closedClassBaseChange delta q p q' p' i hi i' hi' g f square V D)
-#check (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.closedClass_eq_completeOfRank :
+      closedClassBaseChangeWithDeformation delta q p q' p' i hi i' hi' g f square V D)
+#check (AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle.closedClassWithDeformation_eq_completeOfRank :
   ∀ {S Z X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (q : Z ⟶ S) (p : X ⟶ S)
     [LocallyOfFiniteType q] [LocallyOfFiniteType p]
     (i : Z ⟶ X) (hi : i ≫ p = q) [h_i : IsClosedImmersion i]
     (V : VirtualNormalBundle i) (D : ClosedDeformation q p i hi V) (r : ℕ)
     [Scheme.Modules.IsFiniteLocallyFreeOfRank r V.module],
-    closedClass delta q p i hi V D =
+    closedClassWithDeformation delta q p i hi V D =
       BivariantClass.OpenRestriction.Completion.complete delta
         (overHom q p i hi)
         (fun n : ℕ ↦ @rankOpen Z X i
@@ -128,4 +122,4 @@ open scoped DirectSum
           (fun n : ℕ ↦ BivariantClass delta (overHom q p i hi) (n : ℤ))
           (fun n ↦ (BivariantClass.pointwiseAddCommGroup delta
             (overHom q p i hi) (n : ℤ)).toAddCommMonoid)
-          inferInstance r (globalClassOfRank delta q p i hi V D r)))
+          inferInstance r (globalClassOfRankWithDeformation delta q p i hi V D r)))

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Model.Total
@@ -30,7 +24,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Model
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Model
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B]
@@ -53,7 +47,7 @@ strict filtered-injective resolutions through their source complexes. -/
 noncomputable abbrev target (T : A ⥤ₗ B) [EnoughInjectives A] (p n : ℤ) :
     Resolution.Total A ⥤ B :=
   Resolution.Total.source A ⋙
-    _root_.CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.GradedPiece.functor
+    _root_.CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.GradedPiece.functor
       T p ⋙
     DerivedCategory.Plus.homologyFunctor B n
 
@@ -78,7 +72,7 @@ theorem target_obj (T : A ⥤ₗ B) [EnoughInjectives A] (p n : ℤ)
     (X : Resolution.Total A) :
     (target T p n).obj X =
       (DerivedCategory.Plus.homologyFunctor B n).obj
-        (_root_.CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.gradedPiece
+        (_root_.CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.gradedPiece
           T X.base p) := sorry
 
 /-- Morphism computation for graded-piece homology of the pointwise right-derived target. -/
@@ -87,7 +81,7 @@ theorem target_map (T : A ⥤ₗ B) [EnoughInjectives A] (p n : ℤ)
     {X Y : Resolution.Total A} (f : X ⟶ Y) :
     (target T p n).map f =
       (DerivedCategory.Plus.homologyFunctor B n).map
-        (_root_.CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.gradedPieceMap
+        (_root_.CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.gradedPieceMap
           T f.base p) := sorry
 
 /-- The objectwise canonical graded-piece homology comparisons are natural on the total strict
@@ -168,7 +162,7 @@ filtered-injective resolutions through their source complexes. -/
 noncomputable abbrev target (T : A ⥤ₗ B) [EnoughInjectives A] (n : ℤ) :
     Resolution.Total A ⥤ B :=
   Resolution.Total.source A ⋙
-    _root_.CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Abutment.functor T n
+    _root_.CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Abutment.functor T n
 
 omit [HasDerivedCategory B] in
 /-- Object computation for homology of the underlying mapped total-resolution model. -/
@@ -190,7 +184,7 @@ theorem source_map (T : A ⥤ₗ B) (n : ℤ)
 theorem target_obj (T : A ⥤ₗ B) [EnoughInjectives A] (n : ℤ)
     (X : Resolution.Total A) :
     (target T n).obj X =
-      _root_.CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Abutment.obj
+      _root_.CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Abutment.obj
         T X.base n := sorry
 
 /-- Morphism computation for homology of the pointwise right-derived underlying target. -/
@@ -198,7 +192,7 @@ theorem target_obj (T : A ⥤ₗ B) [EnoughInjectives A] (n : ℤ)
 theorem target_map (T : A ⥤ₗ B) [EnoughInjectives A] (n : ℤ)
     {X Y : Resolution.Total A} (f : X ⟶ Y) :
     (target T n).map f =
-      _root_.CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Abutment.map
+      _root_.CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Abutment.map
         T f.base n := sorry
 
 /-- The objectwise canonical underlying homology comparisons are natural on the total strict
@@ -264,4 +258,4 @@ theorem natIso_target_map (T : A ⥤ₗ B) [EnoughInjectives A] (n : ℤ)
 
 end Underlying.Homology
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence.Model
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence.Model

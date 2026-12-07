@@ -1,15 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Correspondence.Chow
-public import ReasLib.AlgebraicGeometry.Correspondence.Graded
-public import ReasLib.AlgebraicGeometry.Correspondence.Graph
-public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Finite
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory.Linear
 
 @[expose] public section
 
@@ -24,7 +15,7 @@ namespace AlgebraicGeometry.Correspondence
 variable {k : Type u} [Field k]
 
 /-- Smooth-projective correspondence objects equipped with an integral Tate index. -/
-def TateGraded (k : Type u) [Field k] : Type (u + 1) := Graded k × ℤ
+abbrev TateGraded (k : Type u) [Field k] : Type (u + 1) := GradedCategory k
 
 namespace TateGraded
 
@@ -33,24 +24,24 @@ instance point_projective : Projective (SchemeOverField.point k).hom := inferIns
 
 /-- Place a smooth-projective scheme in a specified integral Tate degree. -/
 def ofScheme (X : SchemeOverField k) [Smooth X.hom] [Projective X.hom]
-    (n : ℤ) : TateGraded k := (Graded.of X inferInstance inferInstance, n)
+    (n : ℤ) : TateGraded k := GradedCategory.ofScheme X n
 
 /-- The identity-degree arithmetic for Tate-graded correspondences. -/
-theorem degree_id (n : ℤ) : 0 = n - n := by omega
+theorem degree_id (n : ℤ) : 0 = n - n := GradedCategory.degree_id n
 
 /-- The composition-degree arithmetic for Tate-graded correspondences. -/
-theorem degree_comp (a b c : ℤ) : (b - a) + (c - b) = c - a := by omega
+theorem degree_comp (a b c : ℤ) : (b - a) + (c - b) = c - a :=
+  GradedCategory.degree_comp a b c
 
 /-- The identity correspondence in a specified Tate degree. -/
-def idHom (X : TateGraded k) : Rational X.1.scheme X.1.scheme (X.2 - X.2) :=
-  castDegree (degree_id X.2) (rationalGraph (𝟙 X.1.scheme))
+abbrev idHom (X : TateGraded k) : Rational X.1.scheme X.1.scheme (X.2 - X.2) :=
+  GradedCategory.gradedId X
 
 /-- Composition of homogeneous rational correspondences with degree transport. -/
-def compHom {X Y Z : TateGraded k} (f : Rational X.1.scheme Y.1.scheme (Y.2 - X.2))
+abbrev compHom {X Y Z : TateGraded k} (f : Rational X.1.scheme Y.1.scheme (Y.2 - X.2))
     (g : Rational Y.1.scheme Z.1.scheme (Z.2 - Y.2)) :
     Rational X.1.scheme Z.1.scheme (Z.2 - X.2) :=
-  castDegree (degree_comp X.2 Y.2 Z.2)
-    (composition X.1.scheme Y.1.scheme Z.1.scheme (Y.2 - X.2) (Z.2 - Y.2) f g)
+  GradedCategory.gradedComp f g
 
 private theorem castDegree_eq_transport {X Y : SchemeOverField k}
     [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
@@ -89,7 +80,7 @@ theorem assoc {W X Y Z : TateGraded k}
     (g : Rational X.1.scheme Y.1.scheme (Y.2 - X.2))
     (h : Rational Y.1.scheme Z.1.scheme (Z.2 - Y.2)) :
     compHom (compHom f g) h = compHom f (compHom g h) := by
-  unfold compHom
+  unfold compHom GradedCategory.gradedComp
   have hleft :=
     composition_castDegree (X := W.1.scheme) (Y := Y.1.scheme) (Z := Z.1.scheme)
       (hr := degree_comp W.2 X.2 Y.2) (hs := (rfl : Z.2 - Y.2 = Z.2 - Y.2))
@@ -137,67 +128,56 @@ theorem assoc {W X Y Z : TateGraded k}
 /-- Composition with the identity correspondence on the source is trivial. -/
 theorem id_comp {X Y : TateGraded k}
     (f : Rational X.1.scheme Y.1.scheme (Y.2 - X.2)) :
-    compHom (idHom X) f = f := sorry
+    compHom (idHom X) f = f :=
+  @CategoryTheory.Category.id_comp (TateGraded k)
+    (GradedCategory.instCategory (k := k)) X Y f
 
 /-- Composition with the identity correspondence on the target is trivial. -/
 theorem comp_id {X Y : TateGraded k}
     (f : Rational X.1.scheme Y.1.scheme (Y.2 - X.2)) :
-    compHom f (idHom Y) = f := sorry
+    compHom f (idHom Y) = f :=
+  @CategoryTheory.Category.comp_id (TateGraded k)
+    (GradedCategory.instCategory (k := k)) X Y f
 
 /-- Composition distributes over addition in the first variable. -/
 theorem add_comp (X Y Z : TateGraded k)
     (f g : Rational X.1.scheme Y.1.scheme (Y.2 - X.2))
     (h : Rational Y.1.scheme Z.1.scheme (Z.2 - Y.2)) :
     compHom (f + g) h = compHom f h + compHom g h := by
-  simp [compHom]
+  simp [compHom, GradedCategory.gradedComp]
 
 /-- Composition distributes over addition in the second variable. -/
 theorem comp_add (X Y Z : TateGraded k)
     (f : Rational X.1.scheme Y.1.scheme (Y.2 - X.2))
     (g h : Rational Y.1.scheme Z.1.scheme (Z.2 - Y.2)) :
     compHom f (g + h) = compHom f g + compHom f h := by
-  simp [compHom]
+  simp [compHom, GradedCategory.gradedComp]
 
 /-- Rational scalar multiplication commutes with composition in the first variable. -/
 theorem smul_comp (X Y Z : TateGraded k) (r : ℚ)
     (f : Rational X.1.scheme Y.1.scheme (Y.2 - X.2))
     (g : Rational Y.1.scheme Z.1.scheme (Z.2 - Y.2)) :
     compHom (r • f) g = r • compHom f g := by
-  simp [compHom]
+  simp [compHom, GradedCategory.gradedComp]
 
 /-- Rational scalar multiplication commutes with composition in the second variable. -/
 theorem comp_smul (X Y Z : TateGraded k)
     (f : Rational X.1.scheme Y.1.scheme (Y.2 - X.2)) (r : ℚ)
     (g : Rational Y.1.scheme Z.1.scheme (Z.2 - Y.2)) :
     compHom f (r • g) = r • compHom f g := by
-  simp [compHom]
+  simp [compHom, GradedCategory.gradedComp]
 
-/-- Tate-graded correspondences form a category by composing rational correspondences. -/
-@[reducible]
-def category : Category (TateGraded k) where
-  Hom X Y := Rational X.1.scheme Y.1.scheme (Y.2 - X.2)
-  id := idHom
-  comp := compHom
-  assoc := TateGraded.assoc
-  id_comp := TateGraded.id_comp
-  comp_id := TateGraded.comp_id
+/-- Compatibility name for the canonical Tate-graded category structure. -/
+abbrev category : CategoryTheory.Category (TateGraded k) := GradedCategory.instCategory
 
-/-- The canonical category structure on Tate-graded correspondences. -/
-instance instCategory : Category (TateGraded k) := category
+/-- Compatibility name for the canonical category instance. -/
+abbrev instCategory : CategoryTheory.Category (TateGraded k) := GradedCategory.instCategory
 
-/-- The Tate-graded correspondence category is preadditive. -/
-instance instPreadditive : Preadditive (TateGraded k) where
-  homGroup X Y :=
-    inferInstanceAs (AddCommGroup (Rational X.1.scheme Y.1.scheme (Y.2 - X.2)))
-  add_comp := TateGraded.add_comp
-  comp_add := TateGraded.comp_add
+/-- Compatibility name for the canonical preadditive instance. -/
+abbrev instPreadditive : Preadditive (TateGraded k) := GradedCategory.instPreadditive
 
-/-- The Tate-graded correspondence category is rational-linear. -/
-instance instLinear : Linear ℚ (TateGraded k) where
-  homModule X Y :=
-    inferInstanceAs (Module ℚ (Rational X.1.scheme Y.1.scheme (Y.2 - X.2)))
-  smul_comp := TateGraded.smul_comp
-  comp_smul := TateGraded.comp_smul
+/-- Compatibility name for the canonical rational-linear instance. -/
+abbrev instLinear : Linear ℚ (TateGraded k) := GradedCategory.instLinear
 
 end TateGraded
 

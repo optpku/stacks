@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Over
@@ -126,15 +120,10 @@ abbrev directImage (J : GrothendieckTopology C) (f : T ⟶ S)
     Sheaf (J.over T) (Type w) ⥤ Sheaf (J.over S) (Type w) :=
   (mapFunctor f).sheafPushforwardCocontinuous (Type w) (J.over T) (J.over S)
 
-/-- The direct image is computed by evaluating on the pullback slice object. -/
-theorem DirectImage.obj_eq (J : GrothendieckTopology C) (f : T ⟶ S)
-    [Functor.IsCocontinuous (mapFunctor f) (J.over T) (J.over S)]
-    [∀ P : (Over T)ᵒᵖ ⥤ Type w, (mapFunctor f).op.HasPointwiseRightKanExtension P]
-    [HasPullbacksAlong f] (ℱ : Sheaf (J.over T) (Type w)) (U : Over S) :
-    ((directImage J f).obj ℱ).obj.obj (op U) =
-      ℱ.obj.obj (op ((pullbackFunctor f).obj U)) := sorry
-
-/-- The objectwise direct-image computation as a canonical isomorphism. -/
+/-- The objectwise direct-image computation as a canonical isomorphism.
+The right Kan extension presentation is naturally isomorphic to evaluation on the
+pullback slice object; its value need not be strictly equal to that type. -/
+@[stacks 0EU6]
 noncomputable def DirectImage.objIso (J : GrothendieckTopology C) (f : T ⟶ S)
     [Functor.IsCocontinuous (mapFunctor f) (J.over T) (J.over S)]
     [∀ P : (Over T)ᵒᵖ ⥤ Type w, (mapFunctor f).op.HasPointwiseRightKanExtension P]

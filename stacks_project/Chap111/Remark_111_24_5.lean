@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -24,7 +18,7 @@ image of `D(f)` for `f = a0 + ⋯ + ar x^r` in `A[x]` (exercise-image, tag 0FKE)
 the four maps into `Spec(k[x, y])` (exercise-images, tag 02DZ).
 Image of `Spec(k[x, yx⁻¹]) ⟶ Spec(k[x, y])`. -/
 @[stacks 02E0]
-#check (_root_.yxInvInclusion_comap_range :
+#check (YxInv.yxInvInclusion_comap_range :
   ∀ (k : Type u) [Field k] [IsAlgClosed k],
     Set.range (PrimeSpectrum.comap (YxInv.yxInvInclusion k).toRingHom) =
       (PrimeSpectrum.basicOpen (X 0 : MvPolynomial (Fin 2) k) :

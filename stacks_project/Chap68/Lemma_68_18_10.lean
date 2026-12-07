@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -16,7 +10,8 @@ These six clauses record the implication diagram for a locally finite-type
 morphism of algebraic spaces and a field-valued representative of the target point.
 They compare finite and discrete fibres, the two dimension notions, and
 quasi-finiteness at all points of the set-theoretic fibre. Decency supplies the
-additional implications and equivalences.
+additional implications and equivalences. Each topological dimension criterion
+also includes T0 for the corresponding fibre.
 
 The source writes dimension equal to zero. Here zero-dimensionality means
 dimension at most zero, so that empty fibres are included: their dimensions
@@ -29,14 +24,15 @@ open CategoryTheory AlgebraicGeometry AlgebraicGeometry.AlgebraicSpace
 
 universe u
 
-/- Lemma 68.18.10. Conditions (5), (6), (7), and (8) are equivalent. -/
+/- The printed Stacks statement is false: A¹_ℚ/ℤ has indiscrete, non-T0 points of dimension 0. -/
+/- Lemma 68.18.10 corrected: (6) includes T0; (5), (6), (7), (8) are equivalent. -/
 @[stacks 0ACK] #check (AlgebraicGeometry.AlgebraicSpace.tfae_fieldFiber_discrete_dimension_quasiFiniteAt :
     ∀ {S : Scheme.{u}}
     {X Y : AlgebraicSpace S} (f : X ⟶ Y) [LocallyOfFiniteType f]
     (p : FieldValuedPoint Y),
     List.TFAE
       [ DiscreteTopology (Points (fieldFiber f p))
-      , topologicalKrullDim (Points (fieldFiber f p)) ≤ 0
+      , T0Space (Points (fieldFiber f p)) ∧ topologicalKrullDim (Points (fieldFiber f p)) ≤ 0
       , dimension (fieldFiber f p) ≤ 0
       , ∀ x : Points X, Points.map f x = Points.mk p → QuasiFiniteAt f x ])
 
@@ -54,15 +50,15 @@ universe u
     (p : FieldValuedPoint Y) [Finite (Points (fieldFiber f p))],
     DiscreteTopology (Points (fieldFiber f p)))
 
-/- For a decent target, (2), (3), (5), (6), (7), and (8) are equivalent. -/
+/- For a decent target, (2), (3), (5), (6), (7), (8) are equivalent with T0 added to (3), (6). -/
 #check (AlgebraicGeometry.AlgebraicSpace.tfae_fiberOver_of_isDecent :
     ∀ {S : Scheme.{u}} {X Y : AlgebraicSpace S}
     (f : X ⟶ Y) [LocallyOfFiniteType f] [IsDecent Y] (p : FieldValuedPoint Y),
     List.TFAE
       [ DiscreteTopology (fiberOver f (Points.mk p))
-      , topologicalKrullDim (fiberOver f (Points.mk p)) ≤ 0
+      , T0Space (fiberOver f (Points.mk p)) ∧ topologicalKrullDim (fiberOver f (Points.mk p)) ≤ 0
       , DiscreteTopology (Points (fieldFiber f p))
-      , topologicalKrullDim (Points (fieldFiber f p)) ≤ 0
+      , T0Space (Points (fieldFiber f p)) ∧ topologicalKrullDim (Points (fieldFiber f p)) ≤ 0
       , dimension (fieldFiber f p) ≤ 0
       , ∀ x : Points X, Points.map f x = Points.mk p → QuasiFiniteAt f x ])
 

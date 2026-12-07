@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.TruncationSplit
@@ -18,10 +12,12 @@ universe u
 
 /- Lemma 57.9.5: if a bounded coherent complex on a regular Noetherian scheme has a cohomology
 gap of the dimension, then it splits as the biproduct of its lower and upper truncations. -/
+/- The printed statement is false when the dimension is zero (for a field and K = O_X[-a],
+   it would force K ≅ K ⊞ K); the positive-dimension hypothesis below is required. -/
 @[stacks 0FZ4] #check
   (AlgebraicGeometry.Scheme.ModuleDerived.truncation_split_of_cohomology_vanishing :
     ∀ {X : Scheme.{u}} [IsNoetherian X] [Scheme.Regular X]
-    (d : ℕ) (h_dimension : topologicalKrullDim X = d)
+    (d : ℕ) (h_positive : 0 < d) (h_dimension : topologicalKrullDim X = d)
     (K : Dᵇ[SheafOfModules.isCoherent X.toRingedSpace.ringCatSheaf])
     (a : ℤ)
     (hvanish : ∀ i : ℤ, a < i → i < a + (d : ℤ) →

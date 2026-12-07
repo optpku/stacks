@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.InverseSystem
@@ -99,6 +93,7 @@ def comparison [HasColimit (cohomologyDiagram D F p)]
 /-- The étale cohomology comparison is an isomorphism for affine-transition inverse limits of
 qcqs schemes and compatible abelian sheaf systems. -/
 theorem etaleCohomology_colimit_affineTransition
+    [HasColimit (inverseImageDiagram D c F)]
     [∀ {i j : I} (hij : i ≤ j),
       IsAffineHom (OrderDualInverseSystem.transitionMap D hij)]
     [∀ i : I, CompactSpace (D.obj (OrderDual.toDual i))]

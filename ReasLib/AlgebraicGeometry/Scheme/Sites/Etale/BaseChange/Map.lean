@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.BaseChange.Abelian
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.BaseChange.Set
 public import ReasLib.CategoryTheory.Adjunction.BaseChange
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
@@ -76,6 +71,114 @@ noncomputable def higherMap (f : X ⟶ S) (h : Y ⟶ X) (e : Y ⟶ T) (g : T ⟶
       ((Derived.directImage h).map eta)
   first ≫ second ≫ third
 
+/-- The coefficient-universe comparison datum for the two canonical
+higher-direct-image models.
+
+The witnesses identify the lifted `schemeHigherDirectImage` source and target
+with the `Derived.higherDirectImage` source and target, and the last equation
+identifies the lifted `Hom` base-change map with `higherMap`.  Thus this
+predicate records the comparison of the maps themselves, rather than merely
+asserting isomorphism of their source and target properties. -/
+def HigherDirectImageBaseChangeUniverseComparison
+    {X S T Y : Scheme.{u}} (f : X ⟶ S) (h : Y ⟶ X) (e : Y ⟶ T) (g : T ⟶ S)
+    (h_cart : IsPullback h e f g) (q : ℕ)
+    (F : Sheaf T.smallEtaleTopology AddCommGrpCat.{u}) : Prop :=
+  ∃ (α :
+      (Derived.universeLift X).obj
+          (Hom.abelianPullbackAlong f (Etale.schemeHigherDirectImage g F q)) ≅
+        (Abelian.inverseImage f).obj
+          ((Derived.higherDirectImage g q).obj
+            ((Derived.universeLift T).obj F)))
+    (β :
+      (Derived.universeLift X).obj
+          (Etale.schemeHigherDirectImage h
+            (Hom.abelianPullbackAlong e F) q) ≅
+        (Derived.higherDirectImage h q).obj
+          ((Abelian.inverseImage e).obj ((Derived.universeLift T).obj F))),
+    α.hom ≫ higherMap f h e g h_cart q ((Derived.universeLift T).obj F) =
+      Hom.higherDirectImageBaseChange_universeLift g f h e h_cart.flip F q ≫ β.hom
+
+/-- The ordinary right-derived and total-derived models of higher direct image
+admit a comparison natural in the coefficient sheaf.  The same inverse-image
+and higher-direct-image comparisons work simultaneously for all cartesian
+squares, and carry the canonical base-change mate to the canonical derived
+mate.
+
+This is a comparison statement in `Prop`: no comparison data are selected
+from its existence assertion.  In particular, the comparisons do not require
+smoothness, quasi-compactness, or torsion coefficients. -/
+theorem exists_higherDirectImageBaseChange_universeComparison :
+    ∃ (pullback : ∀ {A B : Scheme.{u}} (a : A ⟶ B),
+        Hom.etaleAbelianSheafPullback a ⋙ Derived.universeLift A ≅
+          Derived.universeLift B ⋙ Abelian.inverseImage a)
+      (higher : ∀ {A B : Scheme.{u}} (a : A ⟶ B) (q : ℕ),
+        (Hom.abelianPushforwardAlong a).rightDerived q ⋙ Derived.universeLift B ≅
+          Derived.universeLift A ⋙ Derived.higherDirectImage a q),
+      ∀ {X S T Y : Scheme.{u}} (f : X ⟶ S) (h : Y ⟶ X)
+        (e : Y ⟶ T) (g : T ⟶ S) (cart : IsPullback h e f g) (q : ℕ)
+        (F : Sheaf T.smallEtaleTopology AddCommGrpCat.{u}),
+        ((pullback f).app (Etale.schemeHigherDirectImage g F q) ≪≫
+            (Abelian.inverseImage f).mapIso ((higher g q).app F)).hom ≫
+            higherMap f h e g cart q ((Derived.universeLift T).obj F) =
+          Hom.higherDirectImageBaseChange_universeLift g f h e cart.flip F q ≫
+            ((higher h q).app (Hom.abelianPullbackAlong e F) ≪≫
+              (Derived.higherDirectImage h q).mapIso ((pullback e).app F)).hom := sorry
+
+/-- The model comparison applies to every cartesian square and every abelian
+coefficient sheaf, before imposing hypotheses that make base change invertible. -/
+theorem higherDirectImageBaseChange_universeComparison
+    {X S T Y : Scheme.{u}} (f : X ⟶ S) (h : Y ⟶ X) (e : Y ⟶ T) (g : T ⟶ S)
+    (h_cart : IsPullback h e f g) (q : ℕ)
+    (F : Sheaf T.smallEtaleTopology AddCommGrpCat.{u}) :
+    HigherDirectImageBaseChangeUniverseComparison f h e g h_cart q F := by
+  obtain ⟨pullback, higher, comm⟩ := exists_higherDirectImageBaseChange_universeComparison
+  exact ⟨(pullback f).app (Etale.schemeHigherDirectImage g F q) ≪≫
+      (Abelian.inverseImage f).mapIso ((higher g q).app F),
+    (higher h q).app (Hom.abelianPullbackAlong e F) ≪≫
+      (Derived.higherDirectImage h q).mapIso ((pullback e).app F),
+    comm f h e g h_cart q F⟩
+
+/-- The universe-lift comparison transports the isomorphism property of the
+canonical `Hom` map to the canonical `higherMap`, and conversely. -/
+theorem higherDirectImageBaseChange_isIso_iff_higherMap_isIso_of_universeLift
+    {X S T Y : Scheme.{u}} (f : X ⟶ S) (h : Y ⟶ X) (e : Y ⟶ T) (g : T ⟶ S)
+    (h_cart : IsPullback h e f g) (q : ℕ)
+    (F : Sheaf T.smallEtaleTopology AddCommGrpCat.{u})
+    (h_comparison : HigherDirectImageBaseChangeUniverseComparison f h e g h_cart q F) :
+    IsIso (Hom.higherDirectImageBaseChange g f h e h_cart.flip F q) ↔
+      IsIso (higherMap f h e g h_cart q ((Derived.universeLift T).obj F)) := by
+  rcases h_comparison with ⟨α, β, hαβ⟩
+  constructor
+  · intro hHom
+    have hLift : IsIso (Hom.higherDirectImageBaseChange_universeLift
+        g f h e h_cart.flip F q) :=
+      (Hom.higherDirectImageBaseChange_universeLift_isIso_iff
+        g f h e h_cart.flip F q).mp hHom
+    letI : IsIso (α.hom) := α.isIso_hom
+    letI : IsIso (β.hom) := β.isIso_hom
+    letI : IsIso (Hom.higherDirectImageBaseChange_universeLift
+        g f h e h_cart.flip F q) := hLift
+    have hcomp : IsIso (α.hom ≫ higherMap f h e g h_cart q
+        ((Derived.universeLift T).obj F)) := by
+      rw [hαβ]
+      infer_instance
+    exact IsIso.of_isIso_comp_left α.hom _
+  · intro hMap
+    letI : IsIso (α.hom) := α.isIso_hom
+    letI : IsIso (β.hom) := β.isIso_hom
+    letI : IsIso (higherMap f h e g h_cart q ((Derived.universeLift T).obj F)) := hMap
+    have hcomp : IsIso (α.hom ≫ higherMap f h e g h_cart q
+        ((Derived.universeLift T).obj F)) := by infer_instance
+    have hcomp' : IsIso (Hom.higherDirectImageBaseChange_universeLift
+        g f h e h_cart.flip F q ≫ β.hom) := by
+      rw [← hαβ]
+      infer_instance
+    have hLift : IsIso (Hom.higherDirectImageBaseChange_universeLift
+        g f h e h_cart.flip F q) :=
+      IsIso.of_isIso_comp_right _ β.hom
+    exact (Hom.higherDirectImageBaseChange_universeLift_isIso_iff
+      g f h e h_cart.flip F q).mpr hLift
+
 /-- The canonical degree-`q` base-change comparison is natural in its coefficient sheaf. -/
 theorem higherMap_naturality (f : X ⟶ S) (h : Y ⟶ X) (e : Y ⟶ T) (g : T ⟶ S)
     (cart : IsPullback h e f g) (q : ℕ)
@@ -83,7 +186,28 @@ theorem higherMap_naturality (f : X ⟶ S) (h : Y ⟶ X) (e : Y ⟶ T) (g : T �
     higherMap f h e g cart q F ≫
         (Abelian.inverseImage e ⋙ Derived.higherDirectImage h q).map ι =
       (Derived.higherDirectImage g q ⋙ Abelian.inverseImage f).map ι ≫
-        higherMap f h e g cart q G := sorry
+        higherMap f h e g cart q G := by
+  let single := DerivedCategory.singleFunctor
+    (Sheaf T.smallEtaleTopology AddCommGrpCat.{u + 1}) 0
+  let homology := DerivedCategory.homologyFunctor
+    (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) (q : ℤ)
+  let first := Functor.whiskerLeft (single ⋙ Derived.directImage g)
+    ((Abelian.inverseImageExact f).homologyFunctorIso (q : ℤ)).inv
+  let second := Functor.whiskerRight
+    (Functor.whiskerLeft single
+      (CategoryTheory.DerivedBaseChange.map (Derived.adjunction g)
+        (Derived.adjunction h) (squareIso f h e g cart))) homology
+  let third := Functor.whiskerRight
+    (Functor.whiskerRight ((Abelian.inverseImageExact e).obj.mapDerivedCategorySingleFunctor 0).hom
+      (Derived.directImage h)) homology
+  exact ((first ≫ second ≫ third).naturality ι).symm
+
+local instance higherMap_hasCokernel {X : Scheme.{u}}
+    {A B : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}} (φ : A ⟶ B) :
+    HasCokernel φ :=
+  letI : HasCokernels (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) :=
+    Abelian.has_cokernels
+  HasCokernels.has_colimit φ
 
 /-- The morphism induced on cokernels by the natural degree-`q` base-change comparison. -/
 noncomputable def higherCokernelMap (f : X ⟶ S) (h : Y ⟶ X) (e : Y ⟶ T) (g : T ⟶ S)

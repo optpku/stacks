@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommAlgCat.Limits
@@ -50,7 +44,6 @@ variable {R : Type r} [CommRing R]
 variable {C : Type v} [Category.{w} C]
 
 /-- The underlying commutative-ring presheaf of a commutative `R`-algebra-valued presheaf. -/
-@[stacks 0CS6 "underlying commutative-ring presheaf of an algebra presheaf"]
 abbrev commRing
     (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) : Cᵒᵖ ⥤ CommRingCat.{u} :=
   𝒪 ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u}
@@ -128,7 +121,6 @@ variable [J.HasSheafCompose (forget₂ CommRingCat.{u} RingCat.{u})]
 /-- The underlying ring sheaf of a commutative `R`-algebra-valued sheaf.  The result deliberately
 forgets the `R`-action; coefficient-linear constructions should retain the original
 `CommAlgCat R`-valued sheaf alongside this presentation. -/
-@[stacks 0CS6 "underlying ring sheaf of an algebra sheaf"]
 abbrev ring
     (𝒪 : Sheaf J (CommAlgCat.{u} R)) : Sheaf J RingCat.{u} :=
   _root_.CategoryTheory.Sheaf.ringSheafOfComm (commRing 𝒪)

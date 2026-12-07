@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.EffectiveCartier
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Conormal.Algebra.Map
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Conormal.NormalCone.Comparison
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Conormal.ClosedImmersion
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Conormal.Transitivity
 public import ReasLib.AlgebraicGeometry.Scheme.QuasiCoherentAlgebra.Pushforward
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeSpectrum.Properties
@@ -55,12 +50,14 @@ noncomputable def over (p : Z ⟶ S) (i : Z ⟶ X) [IsImmersion i]
 projection followed by the given map to that base. -/
 theorem over_hom (p : Z ⟶ S) (i : Z ⟶ X) [IsImmersion i]
     (P : RelativeSpectrumOver (ConormalAlgebra.total i)) [IsRelativeSpectrumOver P] :
-    (over p i P).hom = normalConeπ i P ≫ p := sorry
+    (over p i P).hom = normalConeπ i P ≫ p := rfl
 
 /-- The structural morphism of a chosen normal-cone model is affine. -/
 theorem normalConeπ_isAffine (i : Z ⟶ X) [IsImmersion i]
     (P : RelativeSpectrumOver (ConormalAlgebra.total i)) [IsRelativeSpectrumOver P] :
-    IsAffineHom (normalConeπ i P) := sorry
+    IsAffineHom (normalConeπ i P) := by
+  exact isAffineHom_of_realizesRelativeSpectrum (ConormalAlgebra.total i)
+    (relativeSpecπ_realizesRelativeSpectrum P)
 
 /-- A normal cone of a closed immersion into a locally Noetherian scheme is locally of
 finite type over every locally finite-type further base. -/
@@ -75,11 +72,16 @@ theorem over_isLocallyNoetherian (p : Z ⟶ S) [IsLocallyNoetherian S]
     (i : Z ⟶ X) [IsClosedImmersion i]
     (P : RelativeSpectrumOver (ConormalAlgebra.total i)) [IsRelativeSpectrumOver P]
     [LocallyOfFiniteType (over p i P).hom] :
-    IsLocallyNoetherian (over p i P).left := sorry
+    IsLocallyNoetherian (over p i P).left := by
+  exact LocallyOfFiniteType.isLocallyNoetherian (over p i P).hom
 
 /-- The conormal sheaf of an effective Cartier divisor is invertible. -/
 theorem conormalSheaf_invertible (j : Y ⟶ X) [IsEffectiveCartierDivisor j] :
-    Modules.Invertible (Hom.conormalSheaf j) := sorry
+    Modules.Invertible (Hom.conormalSheaf j) := by
+  apply MonoidalCategory.isInvertibleObject.of_iso
+    (Hom.Conormal.pullbackIdealComparisonIso j)
+  exact MonoidalCategory.isInvertibleObject.map (Modules.pullback j)
+    (RingedSpace.Hom.idealSheaf j.toShHom)
 
 /-- For an effective Cartier divisor, the canonical map from its normal cone to its normal
 bundle is an isomorphism. -/
@@ -91,7 +93,8 @@ theorem normalConeToNormalBundle_isIso (j : Y ⟶ X) [IsEffectiveCartierDivisor 
 
 /-- The commutative square of immersions used for conormal transitivity. -/
 theorem transitivitySquare (i : Z ⟶ Y) (j : Y ⟶ X) :
-    CommSq (𝟙 Z) i (i ≫ j) j := sorry
+    CommSq (𝟙 Z) i (i ≫ j) j := by
+  exact ⟨by simp⟩
 
 /-- The identity-pullback comparison preserves the unit of a graded algebra sheaf. -/
 theorem identityPullbackGradedMap_map_one
@@ -121,7 +124,7 @@ noncomputable def identityPullbackGradedMap
 theorem identityPullbackGradedMap_hom
     (A : GradedAlgebraSheaf.{u, u} Z.sheaf ℕ) (n : ℕ) :
     (identityPullbackGradedMap A).hom n =
-      (Modules.pullbackId Z).inv.app (A.obj n) := sorry
+      (Modules.pullbackId Z).inv.app (A.obj n) := rfl
 
 /-- Pullback along the identity followed by the conormal-algebra transitivity map. -/
 theorem ambientGradedMap_map_one (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -129,7 +132,12 @@ theorem ambientGradedMap_map_one (i : Z ⟶ Y) (j : Y ⟶ X)
     (((((Modules.pullbackId Z).inv.app ((ConormalAlgebra (i ≫ j)).obj 0) ≫
         (ConormalAlgebra.map (transitivitySquare i j)).hom 0).val.app U).hom)
           ((ConormalAlgebra (i ≫ j)).one U)) =
-      (ConormalAlgebra i).one U := sorry
+      (ConormalAlgebra i).one U := by
+  change (((ConormalAlgebra.map (transitivitySquare i j)).hom 0).val.app U).hom
+    ((((Modules.pullbackId Z).inv.app ((ConormalAlgebra (i ≫ j)).obj 0)).val.app U).hom
+      ((ConormalAlgebra (i ≫ j)).one U)) = _
+  rw [identityPullbackGradedMap_map_one]
+  exact (ConormalAlgebra.map (transitivitySquare i j)).map_one U
 
 /-- The graded transitivity map preserves multiplication. -/
 theorem ambientGradedMap_map_mul (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -143,7 +151,12 @@ theorem ambientGradedMap_map_mul (i : Z ⟶ Y) (j : Y ⟶ X)
         (((((Modules.pullbackId Z).inv.app ((ConormalAlgebra (i ≫ j)).obj n) ≫
           (ConormalAlgebra.map (transitivitySquare i j)).hom n).val.app U).hom) a)
         (((((Modules.pullbackId Z).inv.app ((ConormalAlgebra (i ≫ j)).obj m) ≫
-          (ConormalAlgebra.map (transitivitySquare i j)).hom m).val.app U).hom) b) := sorry
+          (ConormalAlgebra.map (transitivitySquare i j)).hom m).val.app U).hom) b) := by
+  change (((ConormalAlgebra.map (transitivitySquare i j)).hom (n + m)).val.app U).hom
+    ((((Modules.pullbackId Z).inv.app ((ConormalAlgebra (i ≫ j)).obj (n + m))).val.app U).hom
+      ((ConormalAlgebra (i ≫ j)).mul U n m a b)) = _
+  rw [identityPullbackGradedMap_map_mul]
+  exact (ConormalAlgebra.map (transitivitySquare i j)).map_mul U n m _ _
 
 /-- Pullback along the identity followed by the conormal-algebra transitivity map. -/
 noncomputable def ambientGradedMap (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -177,7 +190,7 @@ theorem ambientAlgebraMap_obj (i : Z ⟶ Y) (j : Y ⟶ X)
         (RingedSpace.Hom.inverseImageStructureSheafHomComm (i ≫ j).toShHom))
       (KernelIdeal.AssociatedGraded.algebra_isCommutative.{u, u}
         (RingedSpace.Hom.inverseImageStructureSheafHomComm i.toShHom))
-      (ambientGradedMap i j) := sorry
+      (ambientGradedMap i j) := rfl
 
 /-- The canonical morphism from `C_Z Y` to `C_Z X`. -/
 noncomputable def toAmbient (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -204,7 +217,8 @@ theorem toAmbient_spec (i : Z ⟶ Y) (j : Y ⟶ X)
       (⟨normalConeπ i PZY,
         (QcAlgebraUnder.forget Z).map (ambientAlgebraMap i j) ≫
           relativeSpecUniversalFamily PZY⟩ :
-        relativeSpectrumPair (ConormalAlgebra.total (i ≫ j)) (normalCone i PZY)) := sorry
+        relativeSpectrumPair (ConormalAlgebra.total (i ≫ j)) (normalCone i PZY)) :=
+  (IsRelativeSpectrumOver.isRepresentedBy (P := PZX)).representableBy.homEquiv.apply_symm_apply _
 
 /-- The canonical morphism `C_Z Y ⟶ C_Z X` lies over `Z`. -/
 theorem toAmbient_π (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -212,7 +226,8 @@ theorem toAmbient_π (i : Z ⟶ Y) (j : Y ⟶ X)
     (PZY : RelativeSpectrumOver (ConormalAlgebra.total i)) [IsRelativeSpectrumOver PZY]
     (PZX : RelativeSpectrumOver (ConormalAlgebra.total (i ≫ j)))
     [IsRelativeSpectrumOver PZX] :
-    toAmbient i j PZY PZX ≫ normalConeπ (i ≫ j) PZX = normalConeπ i PZY := sorry
+    toAmbient i j PZY PZX ≫ normalConeπ (i ≫ j) PZX = normalConeπ i PZY :=
+  congrArg Sigma.fst (toAmbient_spec i j PZY PZX)
 
 /-- The universal algebra morphism carried by a chosen normal-cone model. -/
 noncomputable def universalAlgebraMap (i : Z ⟶ X) [IsImmersion i]
@@ -232,14 +247,16 @@ theorem universalAlgebraMap_obj (i : Z ⟶ X) [IsImmersion i]
     -- Local instance justification (proof-local temporary data): supplies affineness needed to infer quasi-compactness and quasi-separatedness for the pushed-forward structure algebra.
     letI : IsAffineHom (normalConeπ i P) := normalConeπ_isAffine i P
     (QcAlgebraUnder.forget Z).map (universalAlgebraMap i P) =
-      relativeSpecUniversalFamily P := sorry
+      relativeSpecUniversalFamily P := rfl
 
 /-- The composite from a normal cone to the source of the outer immersion is affine. -/
 theorem toNormalBundleBase_isAffine (i : Z ⟶ Y) [IsClosedImmersion i]
     (j : Y ⟶ X) [IsImmersion (i ≫ j)]
     (PZX : RelativeSpectrumOver (ConormalAlgebra.total (i ≫ j)))
     [IsRelativeSpectrumOver PZX] :
-    IsAffineHom (normalConeπ (i ≫ j) PZX ≫ i) := sorry
+    IsAffineHom (normalConeπ (i ≫ j) PZX ≫ i) := by
+  letI := normalConeπ_isAffine (i ≫ j) PZX
+  infer_instance
 
 /-- The module map whose symmetric-algebra extension defines the canonical morphism
 `C_Z X ⟶ N_Y X`. -/
@@ -305,7 +322,13 @@ theorem toNormalBundleLinear_adjunct (i : Z ⟶ Y) (j : Y ⟶ X)
           (Modules.pullbackPushforwardAdjunction
             (normalConeπ (i ≫ j) PZX)).counit.app
               (unitModule (Opens.grothendieckTopology (normalCone (i ≫ j) PZX))
-                (normalCone (i ≫ j) PZX).sheaf)) := sorry
+                (normalCone (i ≫ j) PZX).sheaf)) := by
+  letI := toNormalBundleBase_isAffine i j PZX
+  letI := normalConeπ_isAffine (i ≫ j) PZX
+  exact (Category.assoc _ _ _).trans
+    ((congrArg (fun k ↦ _ ≫ k)
+      (pushforwardStructureModuleIso (normalConeπ (i ≫ j) PZX ≫ i)).inv_hom_id).trans
+      (Category.comp_id _))
 
 /-- The symmetric-algebra morphism induced by conormal transitivity for nested immersions. -/
 noncomputable def toNormalBundleAlgebraMap (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -335,7 +358,8 @@ theorem toNormalBundleAlgebraMap_ι (i : Z ⟶ Y) (j : Y ⟶ X)
       toNormalBundleBase_isAffine i j PZX
     SymmetricAlgebra.ι (Hom.conormalSheaf j) ≫
         QcAlgebraUnder.underlyingModuleMap Y (toNormalBundleAlgebraMap i j PZX) =
-      toNormalBundleLinear i j PZX := sorry
+      toNormalBundleLinear i j PZX := by
+  exact SymmetricAlgebra.lift_ι _ _ _
 
 /-- The canonical morphism from `C_Z X` to the normal bundle `N_Y X`. -/
 noncomputable def toNormalBundle (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -364,7 +388,8 @@ theorem toNormalBundle_spec (i : Z ⟶ Y) (j : Y ⟶ X)
       (⟨normalConeπ (i ≫ j) PZX ≫ i,
         (QcAlgebraUnder.forget Y).map (toNormalBundleAlgebraMap i j PZX)⟩ :
         relativeSpectrumPair (SymmetricAlgebra.qcAlgebra (Hom.conormalSheaf j))
-          (normalCone (i ≫ j) PZX)) := sorry
+          (normalCone (i ≫ j) PZX)) :=
+  (IsRelativeSpectrumOver.isRepresentedBy (P := PNY)).representableBy.homEquiv.apply_symm_apply _
 
 /-- The canonical morphism `C_Z X ⟶ N_Y X` lies over `Y`. -/
 theorem toNormalBundle_π (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -374,7 +399,8 @@ theorem toNormalBundle_π (i : Z ⟶ Y) (j : Y ⟶ X)
     (PNY : RelativeSpectrumOver (SymmetricAlgebra.qcAlgebra (Hom.conormalSheaf j)))
     [IsRelativeSpectrumOver PNY] :
     toNormalBundle i j PZX PNY ≫ normalBundleπ j PNY =
-      normalConeπ (i ≫ j) PZX ≫ i := sorry
+      normalConeπ (i ≫ j) PZX ≫ i :=
+  congrArg Sigma.fst (toNormalBundle_spec i j PZX PNY)
 
 /-- For nested effective Cartier divisors, the canonical map from the ambient normal cone to
 the outer normal line bundle is locally of finite type. -/
@@ -385,7 +411,19 @@ theorem toNormalBundle_locallyOfFiniteType (i : Z ⟶ Y) (j : Y ⟶ X)
     [IsRelativeSpectrumOver PZX]
     (PNY : RelativeSpectrumOver (SymmetricAlgebra.qcAlgebra (Hom.conormalSheaf j)))
     [IsRelativeSpectrumOver PNY] :
-    LocallyOfFiniteType (toNormalBundle i j PZX PNY) := sorry
+    LocallyOfFiniteType (toNormalBundle i j PZX PNY) := by
+  let PN := canonicalNormalBundleModel (i ≫ j)
+  letI := conormalSheaf_invertible (i ≫ j)
+  letI := normalConeToNormalBundle_isIso (i ≫ j) PZX PN
+  letI : LocallyOfFiniteType (normalBundleπ (i ≫ j) PN) :=
+    associatedVectorBundleπ_locallyOfFiniteType (Hom.conormalSheaf (i ≫ j)) PN
+  haveI : LocallyOfFiniteType (normalConeπ (i ≫ j) PZX) := by
+    rw [← normalConeToNormalBundle_over (i ≫ j) PZX PN]
+    infer_instance
+  haveI : LocallyOfFiniteType (toNormalBundle i j PZX PNY ≫ normalBundleπ j PNY) := by
+    rw [toNormalBundle_π]
+    infer_instance
+  exact locallyOfFiniteType_of_comp (toNormalBundle i j PZX PNY) (normalBundleπ j PNY)
 
 /-- The canonical map from `C_Z Y` to `C_Z X` commutes with their structure maps to a
 further base scheme. -/
@@ -395,7 +433,10 @@ theorem toAmbient_structure (p : X ⟶ S) (i : Z ⟶ Y) (j : Y ⟶ X)
     (PZX : RelativeSpectrumOver (ConormalAlgebra.total (i ≫ j)))
     [IsRelativeSpectrumOver PZX] :
     toAmbient i j PZY PZX ≫ (over (i ≫ j ≫ p) (i ≫ j) PZX).hom =
-      (over (i ≫ j ≫ p) i PZY).hom := sorry
+      (over (i ≫ j ≫ p) i PZY).hom := by
+  change toAmbient i j PZY PZX ≫ (normalConeπ (i ≫ j) PZX ≫ _) = _
+  rw [← Category.assoc, toAmbient_π]
+  rfl
 
 /-- The canonical morphism `C_Z Y ⟶ C_Z X`, regarded over a further base scheme. -/
 noncomputable def toAmbientOver (p : X ⟶ S) (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -413,7 +454,7 @@ theorem toAmbientOver_left (p : X ⟶ S) (i : Z ⟶ Y) (j : Y ⟶ X)
     (PZY : RelativeSpectrumOver (ConormalAlgebra.total i)) [IsRelativeSpectrumOver PZY]
     (PZX : RelativeSpectrumOver (ConormalAlgebra.total (i ≫ j)))
     [IsRelativeSpectrumOver PZX] :
-    (toAmbientOver p i j PZY PZX).left = toAmbient i j PZY PZX := sorry
+    (toAmbientOver p i j PZY PZX).left = toAmbient i j PZY PZX := rfl
 
 /-- The canonical map `C_Z X ⟶ N_Y X` commutes with the structure maps to a further
 base scheme. -/
@@ -427,7 +468,10 @@ theorem toNormalBundle_structure (p : X ⟶ S) (i : Z ⟶ Y) (j : Y ⟶ X)
     toNormalBundle i j PZX PNY ≫
         (@AssociatedVectorBundle.totalOver _ (Over.mk (j ≫ p)) (Hom.conormalSheaf j)
           hL PNY hPNY).hom =
-      (over (i ≫ j ≫ p) (i ≫ j) PZX).hom := sorry
+      (over (i ≫ j ≫ p) (i ≫ j) PZX).hom := by
+  change toNormalBundle i j PZX PNY ≫ (normalBundleπ j PNY ≫ (j ≫ p)) = _
+  rw [← Category.assoc, toNormalBundle_π, Category.assoc]
+  rfl
 
 /-- The canonical morphism `C_Z X ⟶ N_Y X`, regarded over a further base scheme. -/
 noncomputable def toNormalBundleOver (p : X ⟶ S) (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -452,7 +496,8 @@ theorem toNormalBundleOver_locallyOfFiniteType (p : X ⟶ S)
     [IsRelativeSpectrumOver PZX]
     (PNY : RelativeSpectrumOver (SymmetricAlgebra.qcAlgebra (Hom.conormalSheaf j)))
     [hPNY : IsRelativeSpectrumOver PNY] :
-    LocallyOfFiniteType (toNormalBundleOver p i j PZX PNY).left := sorry
+    LocallyOfFiniteType (toNormalBundleOver p i j PZX PNY).left :=
+  toNormalBundle_locallyOfFiniteType i j PZX PNY
 
 /-- The underlying scheme morphism of `toNormalBundleOver` is the canonical map to the
 normal bundle. -/
@@ -463,7 +508,7 @@ theorem toNormalBundleOver_left (p : X ⟶ S) (i : Z ⟶ Y) (j : Y ⟶ X)
     [IsRelativeSpectrumOver PZX]
     (PNY : RelativeSpectrumOver (SymmetricAlgebra.qcAlgebra (Hom.conormalSheaf j)))
     [hPNY : IsRelativeSpectrumOver PNY] :
-    (toNormalBundleOver p i j PZX PNY).left = toNormalBundle i j PZX PNY := sorry
+    (toNormalBundleOver p i j PZX PNY).left = toNormalBundle i j PZX PNY := rfl
 
 /-- The canonical map to the chosen zero-scheme presentation of the zero section. -/
 noncomputable def toZeroSchemeOver (p : X ⟶ S) (i : Z ⟶ Y) (j : Y ⟶ X)
@@ -495,7 +540,7 @@ theorem toZeroSchemeOver_left (p : X ⟶ S) (i : Z ⟶ Y) (j : Y ⟶ X)
     (e : Over.mk (j ≫ p) ≅ @AssociatedVectorBundle.zeroSchemeOver _
       (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY sigma) :
     (toZeroSchemeOver p i j PZY PNY sigma e).left =
-      normalConeπ i PZY ≫ i ≫ e.hom.left := sorry
+      normalConeπ i PZY ≫ i ≫ e.hom.left := rfl
 
 /-- The relative normal-cone comparison commutes with the zero-section immersion and
 the ambient normal-cone map. -/
@@ -515,23 +560,21 @@ theorem zeroSectionSquare_comm (p : X ⟶ S) (i : Z ⟶ Y) (j : Y ⟶ X)
     (h_e : e.hom.left ≫
       @Scheme.zeroSchemeι
         (@AssociatedVectorBundle.totalOver _ (Over.mk (j ≫ p))
-          (Hom.conormalSheaf j) hL PNY hPNY).left _
+          (Hom.conormalSheaf j) hL PNY hPNY).left
         (@AssociatedVectorBundle.inverseLine _ (Over.mk (j ≫ p))
           (Hom.conormalSheaf j) hL PNY hPNY)
-        (Modules.Invertible.tensorRight_isEquivalence
-          (@AssociatedVectorBundle.inverseLine_invertible _
-            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY)) sigma =
+        (@AssociatedVectorBundle.inverseLine_invertible _
+            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY) sigma =
       @AssociatedVectorBundle.zeroSection _ (Over.mk (j ≫ p))
         (Hom.conormalSheaf j) hL PNY hPNY) :
     (toZeroSchemeOver p i j PZY PNY sigma e).left ≫
       (@Scheme.zeroSchemeι
         (@AssociatedVectorBundle.totalOver _ (Over.mk (j ≫ p))
-          (Hom.conormalSheaf j) hL PNY hPNY).left _
+          (Hom.conormalSheaf j) hL PNY hPNY).left
         (@AssociatedVectorBundle.inverseLine _ (Over.mk (j ≫ p))
           (Hom.conormalSheaf j) hL PNY hPNY)
-        (Modules.Invertible.tensorRight_isEquivalence
-          (@AssociatedVectorBundle.inverseLine_invertible _
-            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY)) sigma) =
+        (@AssociatedVectorBundle.inverseLine_invertible _
+            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY) sigma) =
     (toAmbientOver p i j PZY PZX).left ≫
       (toNormalBundleOver p i j PZX PNY).left := sorry
 
@@ -554,12 +597,11 @@ line bundle, regarded over the original base through the ambient cone. -/
 noncomputable def zeroSectionFiber : Over S :=
   Over.mk (pullback.snd (@Scheme.zeroSchemeι
         (@AssociatedVectorBundle.totalOver _ (Over.mk (j ≫ p))
-          (Hom.conormalSheaf j) hL PNY hPNY).left _
+          (Hom.conormalSheaf j) hL PNY hPNY).left
         (@AssociatedVectorBundle.inverseLine _ (Over.mk (j ≫ p))
           (Hom.conormalSheaf j) hL PNY hPNY)
-        (Modules.Invertible.tensorRight_isEquivalence
-          (@AssociatedVectorBundle.inverseLine_invertible _
-            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY)) sigma) (toNormalBundleOver p i j PZX PNY).left ≫
+        (@AssociatedVectorBundle.inverseLine_invertible _
+            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY) sigma) (toNormalBundleOver p i j PZX PNY).left ≫
     (over (i ≫ j ≫ p) (i ≫ j) PZX).hom)
 
 /-- The projection of the zero-section fiber to the chosen zero-scheme presentation. -/
@@ -569,20 +611,18 @@ noncomputable def zeroSectionFiberFst :
         (Hom.conormalSheaf j) hL PNY hPNY sigma :=
   Over.homMk (pullback.fst (@Scheme.zeroSchemeι
         (@AssociatedVectorBundle.totalOver _ (Over.mk (j ≫ p))
-          (Hom.conormalSheaf j) hL PNY hPNY).left _
+          (Hom.conormalSheaf j) hL PNY hPNY).left
         (@AssociatedVectorBundle.inverseLine _ (Over.mk (j ≫ p))
           (Hom.conormalSheaf j) hL PNY hPNY)
-        (Modules.Invertible.tensorRight_isEquivalence
-          (@AssociatedVectorBundle.inverseLine_invertible _
-            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY)) sigma) (toNormalBundleOver p i j PZX PNY).left) (by
+        (@AssociatedVectorBundle.inverseLine_invertible _
+            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY) sigma) (toNormalBundleOver p i j PZX PNY).left) (by
     change _ ≫ ((@Scheme.zeroSchemeι
         (@AssociatedVectorBundle.totalOver _ (Over.mk (j ≫ p))
-          (Hom.conormalSheaf j) hL PNY hPNY).left _
+          (Hom.conormalSheaf j) hL PNY hPNY).left
         (@AssociatedVectorBundle.inverseLine _ (Over.mk (j ≫ p))
           (Hom.conormalSheaf j) hL PNY hPNY)
-        (Modules.Invertible.tensorRight_isEquivalence
-          (@AssociatedVectorBundle.inverseLine_invertible _
-            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY)) sigma) ≫ _) = _ ≫ _
+        (@AssociatedVectorBundle.inverseLine_invertible _
+            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY) sigma) ≫ _) = _ ≫ _
     exact (Category.assoc _ _ _).symm.trans
       ((congrArg (fun k => k ≫
           (@AssociatedVectorBundle.totalOver _ (Over.mk (j ≫ p))
@@ -597,30 +637,37 @@ noncomputable def zeroSectionFiberSnd :
     zeroSectionFiber p i j PZX PNY sigma ⟶ over (i ≫ j ≫ p) (i ≫ j) PZX :=
   Over.homMk (pullback.snd (@Scheme.zeroSchemeι
         (@AssociatedVectorBundle.totalOver _ (Over.mk (j ≫ p))
-          (Hom.conormalSheaf j) hL PNY hPNY).left _
+          (Hom.conormalSheaf j) hL PNY hPNY).left
         (@AssociatedVectorBundle.inverseLine _ (Over.mk (j ≫ p))
           (Hom.conormalSheaf j) hL PNY hPNY)
-        (Modules.Invertible.tensorRight_isEquivalence
-          (@AssociatedVectorBundle.inverseLine_invertible _
-            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY)) sigma) (toNormalBundleOver p i j PZX PNY).left)
+        (@AssociatedVectorBundle.inverseLine_invertible _
+            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY) sigma) (toNormalBundleOver p i j PZX PNY).left)
 
 /-- The zero-section fiber is locally of finite type over the base whenever the ambient
 normal cone is locally of finite type over that base. -/
 theorem zeroSectionFiber_locallyOfFiniteType
     [LocallyOfFiniteType (over (i ≫ j ≫ p) (i ≫ j) PZX).hom] :
-    LocallyOfFiniteType (zeroSectionFiber p i j PZX PNY sigma).hom := sorry
+    LocallyOfFiniteType (zeroSectionFiber p i j PZX PNY sigma).hom := by
+  let L := @AssociatedVectorBundle.inverseLine _ (Over.mk (j ≫ p))
+    (Hom.conormalSheaf j) hL PNY hPNY
+  letI : Modules.Invertible L :=
+    @AssociatedVectorBundle.inverseLine_invertible _ (Over.mk (j ≫ p))
+      (Hom.conormalSheaf j) hL PNY hPNY
+  letI : IsClosedImmersion (zeroSchemeι L sigma) :=
+    inferInstanceAs (IsClosedImmersion (zeroIdealSheaf L sigma).subschemeι)
+  change LocallyOfFiniteType (pullback.snd (zeroSchemeι L sigma) _ ≫ _)
+  infer_instance
 
 variable (e : Over.mk (j ≫ p) ≅ @AssociatedVectorBundle.zeroSchemeOver _
   (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY sigma)
 variable (h_e : e.hom.left ≫
       @Scheme.zeroSchemeι
         (@AssociatedVectorBundle.totalOver _ (Over.mk (j ≫ p))
-          (Hom.conormalSheaf j) hL PNY hPNY).left _
+          (Hom.conormalSheaf j) hL PNY hPNY).left
         (@AssociatedVectorBundle.inverseLine _ (Over.mk (j ≫ p))
           (Hom.conormalSheaf j) hL PNY hPNY)
-        (Modules.Invertible.tensorRight_isEquivalence
-          (@AssociatedVectorBundle.inverseLine_invertible _
-            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY)) sigma =
+        (@AssociatedVectorBundle.inverseLine_invertible _
+            (Over.mk (j ≫ p)) (Hom.conormalSheaf j) hL PNY hPNY) sigma =
       @AssociatedVectorBundle.zeroSection _ (Over.mk (j ≫ p))
         (Hom.conormalSheaf j) hL PNY hPNY)
 

@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.Algebra.Homology.HomotopyCategory.QuasiIso
 import ReasLib.CategoryTheory.Adjunction.Derived.Pointwise
+import ReasLib.CategoryTheory.Functor.Derived.Adjunction.Restriction
 import ReasLib.CategoryTheory.Adjunction.HomotopyCategory
 import StacksCheckRecall
 
@@ -52,5 +47,8 @@ in the variable on which the left-derived functor is defined. -/
 in the variable on which the right-derived functor is defined. -/
 @[stacks 0DVC]
 #check @CategoryTheory.Adjunction.Pointwise.HomEquiv.naturality_right
+
+@[stacks 09T5]
+#check @CategoryTheory.Adjunction.TotalDerived.fromEverywhereDefined
 
 end CategoryTheory.Adjunction

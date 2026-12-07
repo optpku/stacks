@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
@@ -135,14 +129,32 @@ def Hom.of {A B : ArtinianLocalAlgCat Λ k} (hom : algebraHom A B)
     (residue_compat : residueCompat hom isLocalHom = residueIsoHom A) : Hom A B :=
   ⟨hom, isLocalHom, residue_compat⟩
 
+/-- A morphism is determined by its underlying algebra map. -/
+@[ext] theorem Hom.ext {A B : ArtinianLocalAlgCat Λ k} {f g : Hom A B}
+    (h : f.hom = g.hom) : f = g := by
+  cases f with
+  | mk f hf =>
+    cases g with
+    | mk g hg =>
+      cases h
+      cases hf
+      cases hg
+      rfl
+
 /-- The identity algebra map of an Artinian local algebra is local. -/
 theorem Hom.id_isLocalHom (A : ArtinianLocalAlgCat Λ k) :
-    IsLocalHom (@AlgHom.id Λ A.carrier _ _ A.algebra) := sorry
+    IsLocalHom (@AlgHom.id Λ A.carrier _ _ A.algebra) := ⟨fun _ h ↦ h⟩
 
 /-- The identity algebra map preserves the chosen residue identification. -/
 theorem Hom.id_residue_compat (A : ArtinianLocalAlgCat Λ k) :
     residueCompat (@AlgHom.id Λ A.carrier _ _ A.algebra) (Hom.id_isLocalHom A) =
-      residueIsoHom A := sorry
+      residueIsoHom A := by
+  letI := A.algebra
+  letI := A.isLocalRing
+  apply AlgHom.ext
+  intro x
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
+  rfl
 
 /-- Identity morphism of a residue-identified Artinian local algebra. -/
 def Hom.id (A : ArtinianLocalAlgCat Λ k) : Hom A A :=
@@ -152,14 +164,27 @@ def Hom.id (A : ArtinianLocalAlgCat Λ k) : Hom A A :=
 theorem Hom.comp_isLocalHom {A B C : ArtinianLocalAlgCat Λ k} (f : Hom A B) (g : Hom B C) :
     IsLocalHom
       (@AlgHom.comp Λ A.carrier B.carrier C.carrier _ _ _ _ A.algebra B.algebra C.algebra
-        g.hom f.hom) := sorry
+        g.hom f.hom) :=
+  ⟨fun x h ↦ f.isLocalHom.map_nonunit x (g.isLocalHom.map_nonunit (f.hom x) h)⟩
 
 /-- The composite of residue-compatible local algebra maps preserves residue identifications. -/
 theorem Hom.comp_residue_compat {A B C : ArtinianLocalAlgCat Λ k}
     (f : Hom A B) (g : Hom B C) :
     residueCompat
       (@AlgHom.comp Λ A.carrier B.carrier C.carrier _ _ _ _ A.algebra B.algebra C.algebra
-        g.hom f.hom) (Hom.comp_isLocalHom f g) = residueIsoHom A := sorry
+        g.hom f.hom) (Hom.comp_isLocalHom f g) = residueIsoHom A := by
+  letI := A.algebra
+  letI := A.isLocalRing
+  letI := B.algebra
+  letI := B.isLocalRing
+  letI := C.algebra
+  letI := C.isLocalRing
+  apply AlgHom.ext
+  intro x
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
+  exact (congrArg (fun h ↦ h (IsLocalRing.residue B.carrier (f.hom x)))
+    g.residue_compat).trans
+      (congrArg (fun h ↦ h (IsLocalRing.residue A.carrier x)) f.residue_compat)
 
 /-- Composition of residue-compatible local algebra maps. -/
 def Hom.comp {A B C : ArtinianLocalAlgCat Λ k} (f : Hom A B) (g : Hom B C) : Hom A C :=
@@ -181,16 +206,22 @@ theorem hom_spec {A B : ArtinianLocalAlgCat Λ k} (f : Hom A B) :
 
 /-- Composing an Artinian local algebra morphism with the identity of its source leaves it unchanged. -/
 theorem Hom.id_comp {A B : ArtinianLocalAlgCat Λ k} (f : Hom A B) :
-    Hom.comp (Hom.id A) f = f := sorry
+    Hom.comp (Hom.id A) f = f := by
+  apply Hom.ext
+  rfl
 
 /-- Composing an Artinian local algebra morphism with the identity of its target leaves it unchanged. -/
 theorem Hom.comp_id {A B : ArtinianLocalAlgCat Λ k} (f : Hom A B) :
-    Hom.comp f (Hom.id B) = f := sorry
+    Hom.comp f (Hom.id B) = f := by
+  apply Hom.ext
+  rfl
 
 /-- Composition of residue-compatible Artinian local algebra morphisms is associative. -/
 theorem Hom.assoc {A B C D : ArtinianLocalAlgCat Λ k}
     (f : Hom A B) (g : Hom B C) (h : Hom C D) :
-    Hom.comp (Hom.comp f g) h = Hom.comp f (Hom.comp g h) := sorry
+    Hom.comp (Hom.comp f g) h = Hom.comp f (Hom.comp g h) := by
+  apply Hom.ext
+  rfl
 
 /-- Category of Artinian local `Λ`-algebras with residue identification to `k`. -/
 instance category : Category.{u} (ArtinianLocalAlgCat Λ k) where

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Localization.Representable.BaseChange
@@ -97,7 +91,7 @@ variable {JC : GrothendieckTopology C} {JD : GrothendieckTopology D}
 variable (u : D ⥤ C) [IsMorphismOfSites JD JC u]
 variable {V V' : D} {U U' : C}
 variable (c : U ⟶ u.obj V) (b : V' ⟶ V) (a : U' ⟶ U)
-variable (c' : U' ⟶ u.obj V') (hcomm : c' ≫ u.map b = a ≫ c)
+variable (c' : U' ⟶ u.obj V')
 variable [HasWeakSheafify (JC.over (u.obj V)) (Type w)]
 variable [HasWeakSheafify (JC.over (u.obj V')) (Type w)]
 variable [∀ P : (Over V)ᵒᵖ ⥤ Type w, (Over.post u).op.HasLeftKanExtension P]
@@ -113,10 +107,12 @@ variable [∀ P : (Over U')ᵒᵖ ⥤ Type w, (Over.map c').op.HasPointwiseRight
 /-- A commutative square of localization parameters induces the corresponding square of
 localized inverse-image functors for a morphism of sites. -/
 @[stacks 04IN "(3)"]
-theorem inverseImageOverMapPullback_of_morphism :
+theorem inverseImageOverMapPullback_of_morphism
+    (hcomm : c' ≫ u.map b = a ≫ c) :
     IsIsomorphic
       ((u.localizedMorphismOfTopoi c).inverseImage ⋙ JC.overMapPullback (Type w) a)
-      (JD.overMapPullback (Type w) b ⋙ (u.localizedMorphismOfTopoi c').inverseImage) := sorry
+      (JD.overMapPullback (Type w) b ⋙ (u.localizedMorphismOfTopoi c').inverseImage) := by
+  exact inverseImageOverMapPullback u c b a c' hcomm
 
 end Naturality
 

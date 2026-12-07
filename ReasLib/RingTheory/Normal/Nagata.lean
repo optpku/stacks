@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Shrink
@@ -115,7 +109,7 @@ variable (R : Type u) [CommRing R]
 @[stacks 032R]
 class UniversallyJapaneseRing : Prop where
   /-- Every finite type domain over a universally Japanese ring is N-2. -/
-  finiteType_algebra_isN2Ring {S : Type v} [CommRing S] [Algebra R S] [Algebra.FiniteType R S]
+  finiteType_algebra_isN2Ring {S : Type u} [CommRing S] [Algebra R S] [Algebra.FiniteType R S]
     [IsDomain S] : IsN2Ring S
 
 attribute [instance] UniversallyJapaneseRing.finiteType_algebra_isN2Ring

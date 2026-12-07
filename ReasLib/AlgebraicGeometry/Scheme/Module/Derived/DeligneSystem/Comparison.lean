@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.DeligneSystem
@@ -43,7 +37,7 @@ theorem restrictionHom_obj (S : DeligneSystem j) (L : DerivedCategory X.Modules)
     (S.restrictionHom).obj L =
       (((DerivedCategory.Bounded.CohomologyIn.ambient
           (SheafOfModules.isCoherent U.ringCatSheaf)).obj S.value) ⟶
-        (RingedSpace.modulePullbackDerived j.toShHom).obj L) := sorry
+        (RingedSpace.modulePullbackDerived j.toShHom).obj L) := rfl
 
 /-- The map from morphisms out of one Deligne-system stage to morphisms out of its constant
 restricted value. -/
@@ -57,14 +51,28 @@ theorem stageToRestriction_app (S : DeligneSystem j) (i : OrderDual ℕ+)
     (L : DerivedCategory X.Modules) (f : S.tower.obj i ⟶ L) :
     (S.stageToRestriction i).app L f =
       S.restrictionIso.inv.app i ≫
-        (RingedSpace.modulePullbackDerived j.toShHom).map f := sorry
+        (RingedSpace.modulePullbackDerived j.toShHom).map f := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The stagewise restriction maps are compatible with every transition of the Deligne tower. -/
 theorem stageToRestriction_naturality (S : DeligneSystem j)
     {i k : (OrderDual ℕ+)ᵒᵖ} (f : i ⟶ k) :
     ((S.tower.op ⋙ coyoneda).map f) ≫ S.stageToRestriction k.unop =
       S.stageToRestriction i.unop ≫
-        ((Functor.const (OrderDual ℕ+)ᵒᵖ).obj S.restrictionHom).map f := sorry
+        ((Functor.const (OrderDual ℕ+)ᵒᵖ).obj S.restrictionHom).map f := by
+  ext L a
+  change S.restrictionIso.inv.app k.unop ≫
+      (RingedSpace.modulePullbackDerived j.toShHom).map (S.tower.map f.unop ≫ a) =
+    S.restrictionIso.inv.app i.unop ≫
+      (RingedSpace.modulePullbackDerived j.toShHom).map a
+  have e : S.restrictionIso.inv.app i.unop =
+      S.restrictionIso.inv.app k.unop ≫
+        (RingedSpace.modulePullbackDerived j.toShHom).map (S.tower.map f.unop) :=
+    (Category.id_comp _).symm.trans (S.restrictionIso.inv.naturality f.unop)
+  exact (congrArg (fun b ↦ S.restrictionIso.inv.app k.unop ≫ b)
+    ((RingedSpace.modulePullbackDerived j.toShHom).map_comp (S.tower.map f.unop) a)).trans
+      ((Category.assoc _ _ _).symm.trans
+        (congrArg (fun b ↦ b ≫ (RingedSpace.modulePullbackDerived j.toShHom).map a) e.symm))
 
 /-- The canonical comparison from the Hom-colimit of a Deligne system to morphisms out of its
 constant restricted value. -/
@@ -79,7 +87,8 @@ noncomputable def homColimitToRestriction (S : DeligneSystem j) :
 restriction map. -/
 theorem homColimitToRestriction_ι (S : DeligneSystem j) (i : OrderDual ℕ+) :
     colimit.ι (S.tower.op ⋙ coyoneda) (op i) ≫ S.homColimitToRestriction =
-      S.stageToRestriction i := sorry
+      S.stageToRestriction i := by
+  simp [homColimitToRestriction]
 
 /-- Restriction identifies the Hom-colimit of a Deligne system with morphisms from its constant
 restricted value for every bounded coherent target. -/

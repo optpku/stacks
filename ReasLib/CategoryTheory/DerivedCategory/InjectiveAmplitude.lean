@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
@@ -57,7 +51,7 @@ theorem hasInjectiveAmplitudeIn_iff_exists_representative
     (K : DerivedCategory C) (a b : ℤ) :
     HasInjectiveAmplitudeIn K a b ↔
       ∃ I : CochainComplex.InjectiveIn C a b,
-        Nonempty (K ≅ DerivedCategory.Q.obj I.obj) := sorry
+        Nonempty (K ≅ DerivedCategory.Q.obj I.obj) := Iff.rfl
 
 /-- Injective amplitude may be unpacked to an ordinary cochain complex with explicit support and
 injectivity conditions. -/
@@ -66,52 +60,75 @@ theorem hasInjectiveAmplitudeIn_iff_exists_complex
     HasInjectiveAmplitudeIn K a b ↔
       ∃ I : CochainComplex C ℤ,
         I.IsStrictlyGE a ∧ I.IsStrictlyLE b ∧
-          (∀ i : ℤ, Injective (I.X i)) ∧ Nonempty (K ≅ DerivedCategory.Q.obj I) := sorry
+          (∀ i : ℤ, Injective (I.X i)) ∧ Nonempty (K ≅ DerivedCategory.Q.obj I) := by
+  constructor
+  · rintro ⟨I, he⟩
+    exact ⟨I.obj, I.property.1.1, I.property.1.2, I.property.2, he⟩
+  · rintro ⟨I, ha, hb, hinj, he⟩
+    exact ⟨⟨I, ⟨⟨ha, hb⟩, hinj⟩⟩, he⟩
 
 /-- An injective-amplitude interval may be enlarged on either side. -/
 theorem HasInjectiveAmplitudeIn.mono
     {K : DerivedCategory C} {a b a' b' : ℤ} (hK : HasInjectiveAmplitudeIn K a b)
     (ha : a' ≤ a) (hb : b ≤ b') :
-    HasInjectiveAmplitudeIn K a' b' := sorry
+    HasInjectiveAmplitudeIn K a' b' := by
+  rcases hK with ⟨I, he⟩
+  letI : I.obj.IsStrictlyGE a := I.property.1.1
+  letI : I.obj.IsStrictlyLE b := I.property.1.2
+  exact ⟨⟨I.obj, ⟨⟨I.obj.isStrictlyGE_of_ge a' a ha,
+    I.obj.isStrictlyLE_of_le b b' hb⟩, I.property.2⟩⟩, he⟩
 
 /-- Injective amplitude is preserved when the represented derived object is replaced by an
 isomorphic object. -/
 theorem HasInjectiveAmplitudeIn.ofIso
     {K L : DerivedCategory C} {a b : ℤ} (hK : HasInjectiveAmplitudeIn K a b)
-    (e : K ≅ L) : HasInjectiveAmplitudeIn L a b := sorry
+    (e : K ≅ L) : HasInjectiveAmplitudeIn L a b := by
+  rcases hK with ⟨I, ⟨eI⟩⟩
+  exact ⟨I, ⟨e.symm ≪≫ eI⟩⟩
 
 /-- Injective amplitude in `[a, b]` places the object in `D^{≥ a}`. -/
 theorem HasInjectiveAmplitudeIn.isGE
     {K : DerivedCategory C} {a b : ℤ} (hK : HasInjectiveAmplitudeIn K a b) :
-    K.IsGE a := sorry
+    K.IsGE a := by
+  rcases hK with ⟨I, ⟨e⟩⟩
+  exact ⟨⟨I.obj, e, I.property.1.1⟩⟩
 
 /-- Injective amplitude in `[a, b]` places the object in `D^{≤ b}`. -/
 theorem HasInjectiveAmplitudeIn.isLE
     {K : DerivedCategory C} {a b : ℤ} (hK : HasInjectiveAmplitudeIn K a b) :
-    K.IsLE b := sorry
+    K.IsLE b := by
+  rcases hK with ⟨I, ⟨e⟩⟩
+  exact ⟨⟨I.obj, e, I.property.1.2⟩⟩
 
 /-- Fixed injective amplitude is an isomorphism-closed object property. -/
 instance injectiveAmplitudeIn_isClosedUnderIsomorphisms (a b : ℤ) :
-    (injectiveAmplitudeIn (C := C) a b).IsClosedUnderIsomorphisms := sorry
+    (injectiveAmplitudeIn (C := C) a b).IsClosedUnderIsomorphisms where
+  of_iso e hK := HasInjectiveAmplitudeIn.ofIso hK e
 
 /-- Finite injective dimension is equivalent to membership in one finite injective-amplitude
 interval. -/
 theorem hasFiniteInjectiveDimension_iff (K : DerivedCategory C) :
     HasFiniteInjectiveDimension K ↔
-      ∃ a b : ℤ, HasInjectiveAmplitudeIn K a b := sorry
+      ∃ a b : ℤ, HasInjectiveAmplitudeIn K a b := by
+  simp only [HasFiniteInjectiveDimension, finiteInjectiveDimension,
+    ObjectProperty.prop_iSup_iff]
 
 /-- A fixed injective-amplitude interval gives finite injective dimension. -/
 theorem HasInjectiveAmplitudeIn.hasFiniteInjectiveDimension
     {K : DerivedCategory C} {a b : ℤ} (hK : HasInjectiveAmplitudeIn K a b) :
-    HasFiniteInjectiveDimension K := sorry
+    HasFiniteInjectiveDimension K := by
+  exact (hasFiniteInjectiveDimension_iff K).mpr ⟨a, b, hK⟩
 
 /-- Finite injective dimension is preserved by isomorphisms in the derived category. -/
 theorem HasFiniteInjectiveDimension.ofIso
     {K L : DerivedCategory C} (hK : HasFiniteInjectiveDimension K) (e : K ≅ L) :
-    HasFiniteInjectiveDimension L := sorry
+    HasFiniteInjectiveDimension L := by
+  rcases (hasFiniteInjectiveDimension_iff K).mp hK with ⟨a, b, hab⟩
+  exact (hab.ofIso e).hasFiniteInjectiveDimension
 
 /-- Finite injective dimension is an isomorphism-closed object property. -/
 instance finiteInjectiveDimension_isClosedUnderIsomorphisms :
-    (finiteInjectiveDimension (C := C)).IsClosedUnderIsomorphisms := sorry
+    (finiteInjectiveDimension (C := C)).IsClosedUnderIsomorphisms where
+  of_iso e hK := HasFiniteInjectiveDimension.ofIso hK e
 
 end CategoryTheory.DerivedCategory

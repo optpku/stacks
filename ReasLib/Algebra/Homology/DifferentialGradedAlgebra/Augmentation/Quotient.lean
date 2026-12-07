@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.ChainGradedAlgebra.Quotient
@@ -142,7 +136,6 @@ end IdealQuotient
 
 /-- The chain DGA over `R ⧸ I` obtained by quotienting every homogeneous component by the
 multiples of `I`. -/
-@[stacks 00DV "chain DGA modulo a base ideal"]
 def quotientByIdeal (A : ChainDGAlgebra.{u, v} R) (I : Ideal R) :
     ChainDGAlgebra.{u, v} (R ⧸ I) :=
   ChainGradedAlgebra.Predifferential.toChainDGAlgebra
@@ -199,7 +192,6 @@ theorem one_eq_mk (A : ChainDGAlgebra.{u, v} R) (I : Ideal R) :
     (A.quotientByIdeal I).one = mk A I 0 A.one := rfl
 
 /-- Strict commutativity descends canonically to the quotient by a base ideal. -/
-@[stacks 00DV "strictly commutative chain DGA modulo a base ideal"]
 instance isStrictlyCommutative (A : ChainDGAlgebra.{u, v} R) [A.IsStrictlyCommutative]
     (I : Ideal R) : (A.quotientByIdeal I).IsStrictlyCommutative where
   mul_comm {n m} x y := by
@@ -306,7 +298,6 @@ theorem quotientChainMap_map_mul (f : Hom A B) (I : Ideal R) (n m : ℤ)
 
 /-- A chain-DGA homomorphism descends canonically through the degreewise quotient by a base
 ideal. -/
-@[stacks 00DV "chain-DGA homomorphisms modulo a base ideal"]
 def quotientByIdeal (f : Hom A B) (I : Ideal R) :
     Hom (A.quotientByIdeal I) (B.quotientByIdeal I) where
   toChainMap := quotientChainMap f I

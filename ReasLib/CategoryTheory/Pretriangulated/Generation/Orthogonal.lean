@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
@@ -41,7 +35,7 @@ def IsGeneratingFamily {I : Type*} (E : I → D) : Prop :=
 
 /-- An object is a weak generator when every nonzero object receives a nonzero morphism from
 some shift of it. -/
-@[stacks 09SJ]
+@[stacks 09SJ "(3)"]
 def IsWeakGenerator (E : D) : Prop :=
   ∀ ⦃K : D⦄, ¬ IsZero K → ∃ (n : ℤ) (f : E ⟶ K⟦n⟧), f ≠ 0
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
@@ -11,6 +5,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import ReasLib.RingTheory.MvPolynomial.FlatDeformation
 
 /-!
 # The hyperbolic quadric coordinate ring
@@ -29,9 +24,10 @@ universe u
 
 namespace HyperbolicQuadric
 
-/-- The polynomial defining the six-variable hyperbolic quadric. -/
-def equation (k : Type u) [Field k] : MvPolynomial (Fin 6) k :=
-  X 0 * X 1 + X 2 * X 3 + X 4 * X 5
+/-- The polynomial defining the six-variable hyperbolic quadric, using the shared
+`MvPolynomial.hyperbolicForm`. -/
+abbrev equation (k : Type u) [Field k] : MvPolynomial (Fin 6) k :=
+  MvPolynomial.hyperbolicForm k
 
 /-- The defining polynomial has its displayed six-variable expression. -/
 theorem equation_def (k : Type u) [Field k] :

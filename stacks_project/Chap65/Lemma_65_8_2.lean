@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Fppf.CoproductSummands
@@ -38,11 +32,17 @@ an open and closed subscheme of `U`, and these subschemes form a coproduct. -/
         (@IsClosedImmersion : MorphismProperty Scheme.{u}))).presheaf
       ((c.inj i).hom ≫ e.inv))
 
+-- The representing components and projections are the explicit open-domain construction.
+#check @SheafCoprodSummand.projection
+#check @SheafCoprodSummand.projection_comp_inj
+#check @SheafCoprodSummand.isPullback
+#check @SheafCoprodSummand.projection_unique
+#check @SheafCoprodSummand.projection_eq_emptySection
+
 #check
   (AlgebraicGeometry.isColimit_sheafCoprod_summands hc e :
     Nonempty (IsColimit (Cofan.mk U fun i ↦
-      (AlgebraicGeometry.sheafCoprodι_isOpenAndClosedImmersion hc e i).rep.snd
-        (𝟙 (yoneda.obj U)))))
+      SheafCoprodSummand.inclusion e.hom i)))
 
 #check
   (AlgebraicGeometry.sheafCoprodι_relativelyRepresentable hc e i :
@@ -63,7 +63,6 @@ an open and closed subscheme of `U`, and these subschemes form a coproduct. -/
 #check
   (AlgebraicGeometry.isColimit_forget_sheafCoprod_summands hc e :
     Nonempty (IsColimit (Cofan.mk U.left fun i ↦
-      ((AlgebraicGeometry.sheafCoprodι_isOpenAndClosedImmersion hc e i).rep.snd
-        (𝟙 (yoneda.obj U))).left)))
+      (SheafCoprodSummand.inclusion e.hom i).left)))
 
 end AlgebraicGeometry

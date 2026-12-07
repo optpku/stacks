@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.AdequateCategory
@@ -24,11 +18,11 @@ variable {S : Scheme.{u}} {τ : StandardTopology}
 parasitic. -/
 def parasitic
     (underline : (A : CommRingCat.{u}) →
-      ModuleCat.{u} A ⥤ (Under A ⥤ AddCommGrpCat.{u}))
+      ModuleCat.{u} A ⥤ ModuleValuedFunctor.bundled.{u, u} A)
     (affineEvaluation :
       RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S) →
         (A : CommRingCat.{u}) → (Scheme.Spec.obj (op A) ⟶ S) →
-          Under A ⥤ AddCommGrpCat.{u}) :
+          ModuleValuedFunctor.bundled.{u, u} A) :
     ObjectProperty (Adeq underline affineEvaluation) :=
   fun F ↦ SheafOfModules.IsParasiticOne F.obj
 
@@ -36,11 +30,11 @@ def parasitic
 when its underlying module sheaf is parasitic. -/
 theorem parasitic_iff
     (underline : (A : CommRingCat.{u}) →
-      ModuleCat.{u} A ⥤ (Under A ⥤ AddCommGrpCat.{u}))
+      ModuleCat.{u} A ⥤ ModuleValuedFunctor.bundled.{u, u} A)
     (affineEvaluation :
       RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S) →
         (A : CommRingCat.{u}) → (Scheme.Spec.obj (op A) ⟶ S) →
-          Under A ⥤ AddCommGrpCat.{u})
+          ModuleValuedFunctor.bundled.{u, u} A)
     (F : Adeq underline affineEvaluation) :
     parasitic underline affineEvaluation F ↔
       SheafOfModules.IsParasiticOne F.obj := sorry

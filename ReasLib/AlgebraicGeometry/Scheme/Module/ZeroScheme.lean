@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.SchemeTheoreticSupport
@@ -59,23 +53,20 @@ noncomputable def zeroIdealSubobject
 /-- The ideal sheaf whose affine-open ideals cut out the zero scheme of a section of an
 invertible module sheaf. -/
 noncomputable def zeroIdealSheaf
-    [MonoidalCategory X.Modules]
-    (ℒ : X.Modules) [Functor.IsEquivalence (tensorRight ℒ)] (s : ℒ.sections) :
+    (ℒ : X.Modules) [Scheme.Modules.Invertible ℒ] (s : ℒ.sections) :
     X.IdealSheafData :=
   Scheme.Modules.schemeTheoreticSupport (Limits.cokernel (ℒ.unitHomEquiv.symm s))
 
 /-- The zero scheme `Z(s)` of a global section `s` of an invertible module sheaf. -/
 @[stacks 02OQ]
 noncomputable def zeroScheme
-    [MonoidalCategory X.Modules]
-    (ℒ : X.Modules) [Functor.IsEquivalence (tensorRight ℒ)] (s : ℒ.sections) :
+    (ℒ : X.Modules) [Scheme.Modules.Invertible ℒ] (s : ℒ.sections) :
     Scheme :=
   (zeroIdealSheaf ℒ s).subscheme
 
 /-- The canonical closed immersion `Z(s) ⟶ X`. -/
 noncomputable abbrev zeroSchemeι
-    [MonoidalCategory X.Modules]
-    (ℒ : X.Modules) [Functor.IsEquivalence (tensorRight ℒ)] (s : ℒ.sections) :
+    (ℒ : X.Modules) [Scheme.Modules.Invertible ℒ] (s : ℒ.sections) :
     zeroScheme ℒ s ⟶ X :=
   (zeroIdealSheaf ℒ s).subschemeι
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
@@ -60,7 +54,8 @@ theorem cohomologyAtObjectFunctor_obj
     [HasSheafify J AddCommGrpCat.{v}]
     [HasExt.{w'} (Sheaf J AddCommGrpCat.{v})]
     (X : C) (i : ℕ) (F : Sheaf J AddCommGrpCat.{v}) :
-    (cohomologyAtObjectFunctor J X i).obj F = F.H' i X := sorry
+    (cohomologyAtObjectFunctor J X i).obj F = F.H' i X := by
+  rfl
 
 /-- A sheaf morphism acts on `cohomologyAtObjectFunctor` by the corresponding evaluated
 cohomology-presheaf morphism. -/
@@ -71,7 +66,8 @@ theorem cohomologyAtObjectFunctor_map
     [HasExt.{w'} (Sheaf J AddCommGrpCat.{v})]
     (X : C) (i : ℕ) {F G : Sheaf J AddCommGrpCat.{v}} (φ : F ⟶ G) :
     (cohomologyAtObjectFunctor J X i).map φ =
-      ((cohomologyPresheafFunctor.{w', v, u} J i).map φ).app (op X) := sorry
+      ((cohomologyPresheafFunctor.{w', v, u} J i).map φ).app (op X) := by
+  rfl
 
 /-- Objectwise sheaf cohomology with coefficients raised independently of the site universe. -/
 @[stacks 03AY "objectwise cohomology with raised coefficients"]
@@ -90,7 +86,8 @@ theorem cohomologyOverObjectFunctor_obj
     [HasExt.{z} (Sheaf J AddCommGrpCat.{max w v})]
     (X : C) (i : ℕ) (F : Sheaf J AddCommGrpCat.{max w v}) :
     (cohomologyOverObjectFunctor J X i).obj F =
-      (cohomologyOverPresheafFunctor J (uliftYoneda.{w}.obj X) i).obj F := sorry
+      (cohomologyOverPresheafFunctor J (uliftYoneda.{w}.obj X) i).obj F := by
+  rfl
 
 /-- The map of `cohomologyOverObjectFunctor` induced by a sheaf morphism is the corresponding
 component of the cohomology presheaf map. -/
@@ -100,7 +97,27 @@ theorem cohomologyOverObjectFunctor_map
     [HasExt.{z} (Sheaf J AddCommGrpCat.{max w v})]
     (X : C) (i : ℕ) {F G : Sheaf J AddCommGrpCat.{max w v}} (φ : F ⟶ G) :
     (cohomologyOverObjectFunctor J X i).map φ =
-      ((uliftCohomologyPresheafFunctor J i).map φ).app (op X) := sorry
+      ((uliftCohomologyPresheafFunctor J i).map φ).app (op X) := by
+  rfl
+
+/-- The free abelian sheaf on a raised representable corepresents raw sections.
+The coefficient lift is independent of the universe used to realize Ext. -/
+noncomputable def raisedRepresentableHomEquiv
+    [HasSheafify J AddCommGrpCat.{max w v}]
+    (X : C) (F : Sheaf J AddCommGrpCat.{max w v}) :
+    (J.freeAbelianSheaf (uliftYoneda.{w}.obj X) ⟶ F) ≃ F.obj.obj (op X) :=
+  ((sheafificationAdjunction J AddCommGrpCat.{max w v}).homEquiv _ F).trans
+    (((AddCommGrpCat.adj.whiskerRight Cᵒᵖ).homEquiv _ F.obj).trans
+      uliftYonedaEquiv)
+
+/-- The raised representable/sections comparison respects coefficient morphisms. -/
+theorem raisedRepresentableHomEquiv_comp
+    [HasSheafify J AddCommGrpCat.{max w v}]
+    (X : C) {F G : Sheaf J AddCommGrpCat.{max w v}}
+    (a : J.freeAbelianSheaf (uliftYoneda.{w}.obj X) ⟶ F) (f : F ⟶ G) :
+    raisedRepresentableHomEquiv X G (a ≫ f) =
+      f.hom.app (op X) (raisedRepresentableHomEquiv X F a) := by
+  rfl
 
 /-- In the unraised coefficient universe, cohomology over the raised representable agrees with
 mathlib's standard objectwise sheaf cohomology. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Adjunction.HomotopyCategory
@@ -322,6 +316,40 @@ noncomputable def adjunction (L : C ⥤ₑ D) (R : D ⥤ C) [R.Additive]
     (HomologicalComplex.quasiIso C (up ℤ))
     (HomologicalComplex.quasiIso D (up ℤ))
     (leftFactor L) (rightUnit R)
+
+/- The counit of the specified K-injective derived adjunction is represented on a
+cochain complex by the K-injective replacement augmentation, followed by the
+ordinary counit and the localization comparison. -/
+@[stacks 05TH "K-injective derived counit representative"]
+theorem adjunction_counit_fac_app (L : C ⥤ₑ D) (R : D ⥤ C) [R.Additive]
+    [IsGrothendieckAbelian D] (adj : L.obj ⊣ R) (X : CochainComplex D ℤ) :
+    (left L).map ((rightUnit R).app X) ≫
+        (adjunction L R adj).counit.app (DerivedCategory.Q.obj X) =
+      (leftFactor L).app ((R.mapHomologicalComplex (up ℤ)).obj X) ≫
+        DerivedCategory.Q.map
+          ((CategoryTheory.Adjunction.mapHomologicalComplexAdjunction adj (up ℤ)).counit.app X) := by
+  exact CategoryTheory.Adjunction.derivedε_fac_app
+    (CategoryTheory.Adjunction.mapHomologicalComplexAdjunction adj (up ℤ))
+    (HomologicalComplex.quasiIso D (up ℤ)) (leftFactor L) (rightUnit R) X
+
+/-- Homology of the actual counit factorization, in every integer degree.
+This is an equality of the specified forward arrows, without inverting the counit. -/
+@[reassoc]
+theorem adjunction_counit_fac_app_homology (L : C ⥤ₑ D) (R : D ⥤ C) [R.Additive]
+    [IsGrothendieckAbelian D] (adj : L.obj ⊣ R) (X : CochainComplex D ℤ) (n : ℤ) :
+    (DerivedCategory.homologyFunctor D n).map
+        ((left L).map ((rightUnit R).app X)) ≫
+      (DerivedCategory.homologyFunctor D n).map
+        ((adjunction L R adj).counit.app (DerivedCategory.Q.obj X)) =
+    (DerivedCategory.homologyFunctor D n).map
+        ((leftFactor L).app ((R.mapHomologicalComplex (up ℤ)).obj X)) ≫
+      (DerivedCategory.homologyFunctor D n).map
+        (DerivedCategory.Q.map
+          ((CategoryTheory.Adjunction.mapHomologicalComplexAdjunction adj (up ℤ)).counit.app X)) := by
+  rw [← (DerivedCategory.homologyFunctor D n).map_comp,
+    ← (DerivedCategory.homologyFunctor D n).map_comp]
+  exact congrArg (DerivedCategory.homologyFunctor D n).map
+    (adjunction_counit_fac_app L R adj X)
 
 end CategoryTheory.Adjunction.Derived.KInjective
 

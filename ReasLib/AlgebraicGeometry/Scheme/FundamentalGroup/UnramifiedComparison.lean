@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Tower
@@ -70,7 +64,7 @@ def fromSpecFunctionField (X : Scheme.{u}) [IsIntegral X] :
 /-- `fromSpecFunctionField` is the canonical morphism from the spectrum of the stalk at
 the generic point. -/
 theorem fromSpecFunctionField_eq (X : Scheme.{u}) [IsIntegral X] :
-    fromSpecFunctionField X = X.fromSpecStalk (genericPoint X) := sorry
+    fromSpecFunctionField X = X.fromSpecStalk (genericPoint X) := rfl
 
 /-- The geometric point of `Spec k(X)` with source field `ηbar.K` associated to an
 algebraic geometric point of `X` lying over the generic point. -/
@@ -192,7 +186,7 @@ theorem finiteEtaleNormalization_hom {X : Scheme.{u}} [IsIntegral X] (hX : X.isN
     (L : IntermediateField X.functionField (SeparableClosure X.functionField))
     [FiniteDimensional X.functionField L]
     (hL : L ≤ maximalUnramifiedExtension X hX) :
-    (finiteEtaleNormalization hX L hL).hom = (map X L).fromNormalization := sorry
+    (finiteEtaleNormalization hX L hL).hom = (map X L).fromNormalization := rfl
 
 /-- The triangle identifying the distinguished `Spec L`-point of the normalization with `ηbar`. -/
 theorem distinguishedNormalizationPoint_w {X : Scheme.{u}} [IsIntegral X]
@@ -247,9 +241,31 @@ theorem actedNormalizationMorphism_eq {X : Scheme.{u}} [IsIntegral X] [Connected
     (σ : Aut (finiteFiber ηbar)) :
     actedNormalizationMorphism hX ηbar h_gen L hL σ =
       (σ.hom.app (finiteEtaleNormalization hX L hL)
-        (distinguishedNormalizationPoint hX ηbar h_gen L hL)).left := sorry
+        (distinguishedNormalizationPoint hX ηbar h_gen L hL)).left := rfl
 
-/-- A factorization of an acted normalization point through `Spec L`. -/
+/-- The specified acted point lies over the given geometric generic point.
+The equality is the structure equation of that element of the fiber functor. -/
+theorem actedNormalizationMorphism_generic_w {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField))
+    [FiniteDimensional X.functionField L]
+    (hL : L ≤ maximalUnramifiedExtension X hX)
+    (σ : Aut (finiteFiber ηbar)) :
+    actedNormalizationMorphism hX ηbar h_gen L hL σ ≫ (map X L).fromNormalization =
+      (specFunctionFieldGeometricPoint ηbar h_gen).hom ≫
+        X.fromSpecStalk (genericPoint X) := by
+  calc
+    _ = ηbar.hom := Over.w
+      (σ.hom.app (finiteEtaleNormalization hX L hL)
+        (distinguishedNormalizationPoint hX ηbar h_gen L hL))
+    _ = _ := by
+      have h := congrArg (fun p : GeometricPoint X =>
+        (⟨CommRingCat.of p.K, p.hom⟩ : Σ R : CommRingCat.{u}, Spec R ⟶ X))
+        (specFunctionFieldGeometricPoint_postcomp ηbar h_gen)
+      exact (eq_of_heq (Sigma.mk.inj h).2).symm
+
+/-- The lift of the specified acted point obtained from normalization's generic fiber. -/
 def actedSpecHom {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
     (hX : X.isNormal) (ηbar : GeometricPoint X)
     (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
@@ -258,16 +274,9 @@ def actedSpecHom {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
     (hL : L ≤ maximalUnramifiedExtension X hX)
     (σ : Aut (finiteFiber ηbar)) :
     Spec (.of ηbar.K) ⟶ Spec (.of L) :=
-  -- Local instance justification (noncanonical choice): the distinguished Spec L-point uses this geometric generic point's residue algebra on ηbar.K.
-  letI := functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen
-  -- Local instance justification (noncanonical choice): L embeds into ηbar.K through the separable-closure lift of that residue algebra.
-  letI := separableClosureAlgebra_of_genericAlgebraicPoint ηbar h_gen
-  -- Local instance justification (noncanonical choice): Hom(Spec ηbar.K, Spec L) is pointed by this geometric generic point's residue embedding, not by an arbitrary K-algebra map.
-  letI : Nonempty (Spec (.of ηbar.K) ⟶ Spec (.of L)) :=
-    ⟨Spec.map (CommRingCat.ofHom (algebraMap L ηbar.K))⟩
-  Function.invFun (fun f : Spec (.of ηbar.K) ⟶ Spec (.of L) =>
-      f ≫ (map X L).toNormalization)
-    (actedNormalizationMorphism hX ηbar h_gen L hL σ)
+  normalizationGenericLift X L (actedNormalizationMorphism hX ηbar h_gen L hL σ)
+    (specFunctionFieldGeometricPoint ηbar h_gen).hom
+    (actedNormalizationMorphism_generic_w hX ηbar h_gen L hL σ)
 
 /-- `actedSpecHom` factors the acted normalization morphism through `toNormalization`. -/
 theorem actedSpecHom_comp_toNormalization {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
@@ -278,7 +287,34 @@ theorem actedSpecHom_comp_toNormalization {X : Scheme.{u}} [IsIntegral X] [Conne
     (hL : L ≤ maximalUnramifiedExtension X hX)
     (σ : Aut (finiteFiber ηbar)) :
     actedSpecHom hX ηbar h_gen L hL σ ≫ (map X L).toNormalization =
-      actedNormalizationMorphism hX ηbar h_gen L hL σ := sorry
+      actedNormalizationMorphism hX ηbar h_gen L hL σ :=
+  normalizationGenericLift_comp_toNormalization X L _ _ _
+
+/-- The lift preserves the specified geometric point over the function field. -/
+theorem actedSpecHom_comp_specMap {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField))
+    [FiniteDimensional X.functionField L]
+    (hL : L ≤ maximalUnramifiedExtension X hX)
+    (σ : Aut (finiteFiber ηbar)) :
+    actedSpecHom hX ηbar h_gen L hL σ ≫ FieldExtension.specMap X.functionField L =
+      (specFunctionFieldGeometricPoint ηbar h_gen).hom :=
+  normalizationGenericLift_comp_specMap X L _ _ _
+
+/-- Any factorization of the specified acted normalization morphism is `actedSpecHom`. -/
+theorem actedSpecHom_unique {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField))
+    [FiniteDimensional X.functionField L]
+    (hL : L ≤ maximalUnramifiedExtension X hX)
+    (σ : Aut (finiteFiber ηbar))
+    (g : Spec (.of ηbar.K) ⟶ Spec (.of L))
+    (hg : g ≫ (map X L).toNormalization =
+      actedNormalizationMorphism hX ηbar h_gen L hL σ) :
+    g = actedSpecHom hX ηbar h_gen L hL σ :=
+  normalizationGenericLift_unique X L _ _ _ g hg
 
 /-- Finite-dimensionality of a finite Galois subextension of `M` after lifting to
 `SeparableClosure k(X)`. -/
@@ -320,7 +356,135 @@ theorem actedNormalizationRingHom_eq {X : Scheme.{u}} [IsIntegral X] [ConnectedS
     (hL : L ≤ maximalUnramifiedExtension X hX)
     (σ : Aut (finiteFiber ηbar)) :
     actedNormalizationRingHom hX ηbar h_gen L hL σ =
-      (Spec.homEquiv (actedSpecHom hX ηbar h_gen L hL σ)).hom := sorry
+      (Spec.homEquiv (actedSpecHom hX ηbar h_gen L hL σ)).hom := rfl
+
+/-- The embedding of a finite layer into the chosen geometric generic field. -/
+def normalizationFieldEmbedding {X : Scheme.{u}} [IsIntegral X]
+    (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField)) :
+    letI := functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen
+    L →ₐ[X.functionField] ηbar.K :=
+  letI := functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen
+  letI := separableClosureAlgebra_of_genericAlgebraicPoint ηbar h_gen
+  letI := isScalarTower_separableClosure_of_genericAlgebraicPoint ηbar h_gen
+  (IsScalarTower.toAlgHom X.functionField (SeparableClosure X.functionField) ηbar.K).comp L.val
+
+/-- The acted generic point preserves the specified function-field embedding. -/
+theorem actedNormalizationRingHom_comp_algebraMap
+    {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField))
+    [FiniteDimensional X.functionField L]
+    (hL : L ≤ maximalUnramifiedExtension X hX) (σ : Aut (finiteFiber ηbar)) :
+    (actedNormalizationRingHom hX ηbar h_gen L hL σ).comp
+        (algebraMap X.functionField L) =
+      (functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen).algebraMap := by
+  have h := congrArg Spec.preimage
+    (actedSpecHom_comp_specMap hX ηbar h_gen L hL σ)
+  change Spec.preimage (actedSpecHom hX ηbar h_gen L hL σ ≫
+      Spec.map (CommRingCat.ofHom (algebraMap X.functionField L))) =
+    Spec.preimage (Spec.map (CommRingCat.ofHom
+      (functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen).algebraMap)) at h
+  simpa [actedNormalizationRingHom, Spec.homEquiv] using
+    congrArg CommRingCat.Hom.hom h
+
+/-- The acted ring homomorphism, with its function-field compatibility made explicit. -/
+def actedNormalizationAlgHom {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField))
+    [FiniteDimensional X.functionField L]
+    (hL : L ≤ maximalUnramifiedExtension X hX) (σ : Aut (finiteFiber ηbar)) :
+    letI := functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen
+    L →ₐ[X.functionField] ηbar.K :=
+  letI := functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen
+  { actedNormalizationRingHom hX ηbar h_gen L hL σ with
+    commutes' := fun x => congrArg (fun f : X.functionField →+* ηbar.K => f x)
+      (actedNormalizationRingHom_comp_algebraMap hX ηbar h_gen L hL σ) }
+
+/-- Normality forces the acted embedding to land in the image of this very finite layer.
+No surjectivity of the map from the entire separable closure is used. -/
+theorem actedNormalizationAlgHom_mem_fieldRange
+    {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField))
+    [FiniteDimensional X.functionField L] [Normal X.functionField L]
+    (hL : L ≤ maximalUnramifiedExtension X hX) (σ : Aut (finiteFiber ηbar)) (x : L) :
+    letI := functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen
+    actedNormalizationAlgHom hX ηbar h_gen L hL σ x ∈
+      (normalizationFieldEmbedding ηbar h_gen L).fieldRange := by
+  letI := functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen
+  let i := normalizationFieldEmbedding ηbar h_gen L
+  let e := AlgHom.equivFieldRange i
+  letI : Normal X.functionField i.fieldRange := Normal.of_algEquiv e
+  let f := (actedNormalizationAlgHom hX ηbar h_gen L hL σ).comp e.symm.toAlgHom
+  rw [← AlgHom.fieldRange_of_normal f]
+  exact ⟨e x, by simp [f]⟩
+
+/-- Pull the acted embedding back along the equivalence onto the actual finite-layer image. -/
+def actedNormalizationEnd {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField))
+    [FiniteDimensional X.functionField L] [Normal X.functionField L]
+    (hL : L ≤ maximalUnramifiedExtension X hX) (σ : Aut (finiteFiber ηbar)) :
+    L →ₐ[X.functionField] L :=
+  letI := functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen
+  (AlgHom.equivFieldRange (normalizationFieldEmbedding ηbar h_gen L)).symm.toAlgHom.comp
+    ((actedNormalizationAlgHom hX ηbar h_gen L hL σ).codRestrict
+      (normalizationFieldEmbedding ηbar h_gen L).fieldRange.toSubalgebra
+      (actedNormalizationAlgHom_mem_fieldRange hX ηbar h_gen L hL σ))
+
+/-- The finite-layer endomorphism recovers exactly the acted generic embedding. -/
+theorem normalizationFieldEmbedding_actedNormalizationEnd
+    {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField))
+    [FiniteDimensional X.functionField L] [Normal X.functionField L]
+    (hL : L ≤ maximalUnramifiedExtension X hX) (σ : Aut (finiteFiber ηbar)) (x : L) :
+    normalizationFieldEmbedding ηbar h_gen L
+        (actedNormalizationEnd hX ηbar h_gen L hL σ x) =
+      actedNormalizationRingHom hX ηbar h_gen L hL σ x := by
+  letI := functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen
+  exact congrArg Subtype.val
+    ((AlgHom.equivFieldRange (normalizationFieldEmbedding ηbar h_gen L)).apply_symm_apply
+      ⟨actedNormalizationAlgHom hX ηbar h_gen L hL σ x,
+        actedNormalizationAlgHom_mem_fieldRange hX ηbar h_gen L hL σ x⟩)
+
+/-- Naturality of the fiber action and uniqueness of the generic lift identify the
+endomorphism for the inverse fiber automorphism with the inverse on the finite layer. -/
+theorem actedNormalizationEnd_inv_apply
+    {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField))
+    [FiniteDimensional X.functionField L] [Normal X.functionField L]
+    (hL : L ≤ maximalUnramifiedExtension X hX) (σ : Aut (finiteFiber ηbar)) (x : L) :
+    actedNormalizationEnd hX ηbar h_gen L hL σ⁻¹
+      (actedNormalizationEnd hX ηbar h_gen L hL σ x) = x := sorry
+
+/-- The finite normal layer equivalence uses the action of `σ⁻¹` as its inverse. -/
+def actedNormalizationEquiv {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (L : IntermediateField X.functionField (SeparableClosure X.functionField))
+    [FiniteDimensional X.functionField L] [Normal X.functionField L]
+    (hL : L ≤ maximalUnramifiedExtension X hX) (σ : Aut (finiteFiber ηbar)) :
+    Gal(L/X.functionField) :=
+  { toFun := actedNormalizationEnd hX ηbar h_gen L hL σ
+    invFun := actedNormalizationEnd hX ηbar h_gen L hL σ⁻¹
+    left_inv := actedNormalizationEnd_inv_apply hX ηbar h_gen L hL σ
+    right_inv := by
+      intro x
+      simpa only [inv_inv] using
+        actedNormalizationEnd_inv_apply hX ηbar h_gen L hL σ⁻¹ x
+    map_mul' := (actedNormalizationEnd hX ηbar h_gen L hL σ).map_mul
+    map_add' := (actedNormalizationEnd hX ηbar h_gen L hL σ).map_add
+    commutes' := (actedNormalizationEnd hX ηbar h_gen L hL σ).commutes }
 
 /-- Restriction of a fiber automorphism to a finite Galois subextension of `M`, as an
 element of `Gal(L / k(X))`. -/
@@ -331,28 +495,23 @@ def fiberAutToFinGalois {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
     (L : FiniteGaloisIntermediateField X.functionField
       (maximalUnramifiedExtension X hX)) :
     Gal(L/X.functionField) :=
-  -- Local instance justification (noncanonical choice): the residue algebra on ηbar.K is this geometric generic point's algebra.
-  letI := functionFieldAlgebra_of_genericAlgebraicPoint ηbar h_gen
-  -- Local instance justification (noncanonical choice): Ksep acts on ηbar.K through the lift of that residue algebra.
-  letI := separableClosureAlgebra_of_genericAlgebraicPoint ηbar h_gen
-  let Lsep : IntermediateField X.functionField (SeparableClosure X.functionField) :=
-    IntermediateField.lift (F := maximalUnramifiedExtension X hX) L.toIntermediateField
-  let hL : Lsep ≤ maximalUnramifiedExtension X hX := IntermediateField.lift_le _
-  let φ := actedNormalizationRingHom hX ηbar h_gen Lsep hL σ
-  let ψ : Lsep →ₐ[X.functionField] SeparableClosure X.functionField :=
-    { toFun := fun x =>
-        Function.invFun
-          (algebraMap (SeparableClosure X.functionField) ηbar.K) (φ x)
-      map_one' := sorry
-      map_mul' := sorry
-      map_zero' := sorry
-      map_add' := sorry
-      commutes' := sorry }
-  let e : Gal(Lsep / X.functionField) :=
-    (AlgHom.equivFieldRange ψ).trans
-      (IntermediateField.equivOfEq (AlgHom.fieldRange_of_normal ψ))
+  let Lsep := IntermediateField.lift (F := maximalUnramifiedExtension X hX)
+    L.toIntermediateField
+  let e := actedNormalizationEquiv hX ηbar h_gen Lsep (IntermediateField.lift_le _) σ
   (IntermediateField.liftAlgEquiv L.toIntermediateField).trans e |>.trans
     (IntermediateField.liftAlgEquiv L.toIntermediateField).symm
+
+/-- The finite-layer automorphisms commute with the actual restriction maps in the
+inverse system of finite Galois subextensions. -/
+theorem fiberAutToFinGalois_restriction
+    {X : Scheme.{u}} [IsIntegral X] [ConnectedSpace X]
+    (hX : X.isNormal) (ηbar : GeometricPoint X)
+    (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X)
+    (σ : Aut (finiteFiber ηbar))
+    {L₁ L₂ : (FiniteGaloisIntermediateField X.functionField
+      (maximalUnramifiedExtension X hX))ᵒᵖ} (f : L₁ ⟶ L₂) :
+    finGaloisGroupMap f (fiberAutToFinGalois hX ηbar h_gen σ L₁.unop) =
+      fiberAutToFinGalois hX ηbar h_gen σ L₂.unop := sorry
 
 /-- The identity fiber automorphism acts as the identity on each finite Galois
 subextension of `M`. -/
@@ -377,7 +536,9 @@ def etaleFundamentalGroupToUnramifiedGalois {X : Scheme.{u}} [IsIntegral X]
     limitToAlgEquiv
       { val := fun L =>
           fiberAutToFinGalois hX ηbar h_gen σ L.unop
-        property := fun _ => sorry }
+        property := by
+          intro L₁ L₂ f
+          exact fiberAutToFinGalois_restriction hX ηbar h_gen σ f }
   map_one' := sorry
   map_mul' := sorry
   continuous_toFun := sorry
@@ -443,7 +604,7 @@ namespace AlgebraicGeometry.Scheme
 /-- The étale fundamental group at an algebraic geometric generic point is homeomorphic to
 the Galois group of the maximal extension with finite étale normalizations. -/
 theorem etaleFundamentalGroup_isHomeomorph_unramifiedGalois
-    {X : Scheme.{u}} [IsIntegral X] [IsNoetherian X] (hX : X.isNormal)
+    {X : Scheme.{u}} [IsIntegral X] (hX : X.isNormal)
     (ηbar : GeometricPoint X)
     (h_alg : @IsAlgClosure _ _ _ _ (ηbar.toFieldValuedPoint.residueFieldHom.hom.toAlgebra) _)
     (h_gen : ηbar.toFieldValuedPoint.image = genericPoint X) :

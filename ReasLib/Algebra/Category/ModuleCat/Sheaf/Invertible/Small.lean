@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Invertible
@@ -35,11 +29,12 @@ variable (O : Sheaf J CommRingCat.{w})
 variable [HasWeakSheafify J AddCommGrpCat.{w}]
 variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
 
-/-- Invertible module sheaves form an essentially small object property at the natural universe
-of the module-sheaf category. -/
+/-- Invertible module sheaves admit representatives indexed in `Type (max u v w)`.
+This bound uses the site and coefficient universes, without the successor needed to contain
+all module-sheaf objects. -/
 @[stacks 040B "essential smallness"]
 instance invertibleObjects_essentiallySmall :
-    ObjectProperty.EssentiallySmall.{max u v w + 1}
+    ObjectProperty.EssentiallySmall.{max u v w}
       (MonoidalCategory.isInvertibleObject
         (C := ringedSiteModuleCategory.{u, v, w, w} J O)) := sorry
 

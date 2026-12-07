@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.PolynomialSite.ChangeOfRings
+public import ReasLib.RingTheory.CotangentComplex.PolynomialSite
 import StacksCheckRecall
 
 @[expose] public section
@@ -33,3 +28,12 @@ along the augmentation O → underline{B}. -/
     ∀ (F : RingedSite.ModuleCat.{u + 1} (ringedSite A B)),
       IsIsomorphic ((lowerShriek A B).obj (single A B F))
         ((lowerShriekConstant A B).obj ((changeOfRings A B).obj (single A B F))))
+
+/- The strengthened owner specifies the unique augmentation-induced natural comparison
+by its extension/restriction-unit equation and asserts its invertibility. -/
+#check @CommAlgCat.Over.Polynomial.Site.lowerShriek_changeOfRings_canonical
+
+/- The sectionwise coefficient lift connects this enlarged additive presentation to
+08PU's small B-module coefficients, including its cotangent-complex specialization. -/
+#check @CommAlgCat.Over.Polynomial.Site.lowerShriekConstant_lift
+#check @Algebra.CotangentComplex.lowerShriek_omega_lift

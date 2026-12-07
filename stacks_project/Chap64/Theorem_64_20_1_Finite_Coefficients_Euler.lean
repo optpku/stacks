@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.ResidueField
@@ -96,9 +90,7 @@ variable [∀ {X Y : Scheme.{u}} (f : X ⟶ Y) (F : Y.Etaleᵒᵖ ⥤ ModuleCat.
 #check (finite_geometricStalkClosed :
   ∀ {X : SchemeOverField k} [Scheme.Hom.FiniteType X.hom]
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hF : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hF : Sheaf.IsConstructibleEtaleModule F)
     (x : closedPoints X.left),
     Module.Finite Λ (geometricStalkClosed F x))
 
@@ -110,18 +102,14 @@ variable [∀ {Y : Scheme.{u}},
 #check (projective_geometricStalkClosed :
   ∀ {X : SchemeOverField k} [Scheme.Hom.FiniteType X.hom]
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hF : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hF : Sheaf.IsConstructibleEtaleModule F)
     [MonoidalCategory.IsFlat F] (x : closedPoints X.left),
     Module.Projective Λ (geometricStalkClosed F x))
 
 #check (eulerFactorClosedStalk :
   ∀ (X : SchemeOverField k) [Scheme.Hom.FiniteType X.hom]
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
-    (hF : Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-      (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+    (hF : Sheaf.IsConstructibleEtaleModule F)
     [MonoidalCategory.IsFlat F] (x : closedPoints X.left),
     PowerSeries Λ)
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Pullback.InternalHom
@@ -35,8 +29,19 @@ def comparison (X : Scheme.{u})
       InternalHom.obj (J := X.smallEtaleTopology)
         (O := StandardSmall.commStructureSheaf .etale X)
         ((commSmallEtaleToZariskiDerived X).obj E)
-        ((commSmallEtaleToZariskiDerived X).obj F) :=
-  @SheafOfModules.Pullback.DerivedInternalHom.comparison.{u + 1, u}
+        ((commSmallEtaleToZariskiDerived X).obj F) := by
+  -- Prove flatness of this inclusion directly; a morphism of sites alone does
+  -- not imply representable flatness.
+  letI : Limits.PreservesFiniteLimits
+      (smallZariskiToSmallEtale X ⋙ Scheme.Etale.forget X) := by
+    change Limits.PreservesFiniteLimits X.smallZariskiForget
+    infer_instance
+  letI : Limits.PreservesFiniteLimits (smallZariskiToSmallEtale X) :=
+    Limits.preservesFiniteLimits_of_reflects_of_preserves
+      (smallZariskiToSmallEtale X) (Scheme.Etale.forget X)
+  letI : RepresentablyFlat (smallZariskiToSmallEtale X) :=
+    flat_of_preservesFiniteLimits _
+  exact @SheafOfModules.Pullback.DerivedInternalHom.comparison.{u + 1, u}
     _ _ inferInstance inferInstance X.smallZariskiTopology X.smallEtaleTopology
     inferInstance inferInstance
     (StandardTopology.Small.instCommHasWeakSheafify .zariski X)

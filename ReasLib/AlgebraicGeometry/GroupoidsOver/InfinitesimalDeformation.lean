@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Limits
@@ -296,17 +290,60 @@ private def mixedComparison (σA : Spec A ⟶ S) (σA' : Spec A' ⟶ S) (fA : A'
             (trivSqZeroHom_comp σA (kernelObj fA)))) :=
   restrictionComparison X.p (mixed_isPushout σA σA' fA hfA).w
 
+/-- The complete (RS*) equivalence for the double pullback, with the same
+restriction functor and explicit affine pushout as `doubleComparison`. Its inverse,
+unit and counit use the existing (RS*) instance and chosen cleavage. -/
+def doubleComparisonEquiv (σA' : Spec A' ⟶ S) (fA : A' ⟶ A)
+    (hfA : Spec.map fA ≫ σA' = σA) [RingHom.IsSquareZeroExtension fA.hom] :
+    X.p.Fiber (Over.mk (specDouble σA' fA)) ≌
+      (Chosen.reindex X.p (specOverHom fA hfA)) ⊡
+        (Chosen.reindex X.p (specOverHom fA hfA)) :=
+  @Functor.asEquivalence _ _ _ _ (doubleComparison σA' fA hfA)
+    (@restrictionComparison.instIsEquivalence S X hRS _ _ _ _
+      (isAffine_Spec A) (isAffine_Spec A') (isAffine_Spec A') (isAffine_Spec (doubleRing fA))
+      _ _ _ _ (specOverHom_isFirstOrderThickening fA hfA)
+      (double_isPushout σA' fA hfA))
+
+/-- The complete (RS*) equivalence for the mixed pullback `A' ×_A A[I]`.
+The inverse, unit and counit share the original affine pushout and chosen cleavage. -/
+def mixedComparisonEquiv (σA : Spec A ⟶ S) (σA' : Spec A' ⟶ S) (fA : A' ⟶ A)
+    (hfA : Spec.map fA ≫ σA' = σA) [RingHom.IsSquareZeroExtension fA.hom] :
+    X.p.Fiber (Over.mk (specMixed σA' fA)) ≌
+      (Chosen.reindex X.p (specOverHom fA hfA)) ⊡
+        (Chosen.reindex X.p
+          (specOverHom (trivSqZeroHom A (kernelObj fA))
+            (trivSqZeroHom_comp σA (kernelObj fA)))) :=
+  @Functor.asEquivalence _ _ _ _ (mixedComparison σA σA' fA hfA)
+    (@restrictionComparison.instIsEquivalence S X hRS _ _ _ _
+      (isAffine_Spec A) (isAffine_Spec (trivSqZero A (kernelObj fA)))
+      (isAffine_Spec A') (isAffine_Spec (mixedRing fA))
+      _ _ _ _ (@specOverHom_isFirstOrderThickening S A σA
+        (trivSqZero A (kernelObj fA)) (specTrivSqZero σA (kernelObj fA))
+        (trivSqZeroHom A (kernelObj fA)) (trivSqZeroHom_comp σA (kernelObj fA))
+        AlgebraicGeometry.Deformation.instIsSquareZeroExtension_fstHom)
+      (mixed_isPushout σA σA' fA hfA))
+
+/-- The double equivalence retains the original restriction comparison on the nose. -/
+@[simp]
+theorem doubleComparisonEquiv_functor (σA' : Spec A' ⟶ S) (fA : A' ⟶ A)
+    (hfA : Spec.map fA ≫ σA' = σA) [RingHom.IsSquareZeroExtension fA.hom] :
+    (doubleComparisonEquiv (X := X) σA' fA hfA).functor =
+      doubleComparison σA' fA hfA := rfl
+
+/-- The mixed equivalence retains the original restriction comparison on the nose. -/
+@[simp]
+theorem mixedComparisonEquiv_functor (σA : Spec A ⟶ S) (σA' : Spec A' ⟶ S) (fA : A' ⟶ A)
+    (hfA : Spec.map fA ≫ σA' = σA) [RingHom.IsSquareZeroExtension fA.hom] :
+    (mixedComparisonEquiv (X := X) σA σA' fA hfA).functor =
+      mixedComparison σA σA' fA hfA := rfl
+
 /-- Inverse of `doubleComparison`, using the (RS*) equivalence instance. -/
 private def doubleComparisonInv (σA' : Spec A' ⟶ S) (fA : A' ⟶ A)
     (hfA : Spec.map fA ≫ σA' = σA) [RingHom.IsSquareZeroExtension fA.hom] :
     ((Chosen.reindex X.p (specOverHom fA hfA)) ⊡
       (Chosen.reindex X.p (specOverHom fA hfA))) ⥤
         X.p.Fiber (Over.mk (specDouble σA' fA)) :=
-  @Functor.inv _ _ _ _ (doubleComparison σA' fA hfA)
-    (@restrictionComparison.instIsEquivalence S X hRS _ _ _ _
-      (isAffine_Spec A) (isAffine_Spec A') (isAffine_Spec A') (isAffine_Spec (doubleRing fA))
-      _ _ _ _ (specOverHom_isFirstOrderThickening fA hfA)
-      (double_isPushout σA' fA hfA))
+  (doubleComparisonEquiv σA' fA hfA).inverse
 
 /-- Inverse of `mixedComparison`, using the (RS*) equivalence instance. -/
 private def mixedComparisonInv (σA : Spec A ⟶ S) (σA' : Spec A' ⟶ S) (fA : A' ⟶ A)
@@ -316,15 +353,7 @@ private def mixedComparisonInv (σA : Spec A ⟶ S) (σA' : Spec A' ⟶ S) (fA :
         (specOverHom (trivSqZeroHom A (kernelObj fA))
           (trivSqZeroHom_comp σA (kernelObj fA))))) ⥤
         X.p.Fiber (Over.mk (specMixed σA' fA)) :=
-  @Functor.inv _ _ _ _ (mixedComparison σA σA' fA hfA)
-    (@restrictionComparison.instIsEquivalence S X hRS _ _ _ _
-      (isAffine_Spec A) (isAffine_Spec (trivSqZero A (kernelObj fA)))
-      (isAffine_Spec A') (isAffine_Spec (mixedRing fA))
-      _ _ _ _ (@specOverHom_isFirstOrderThickening S A σA
-        (trivSqZero A (kernelObj fA)) (specTrivSqZero σA (kernelObj fA))
-        (trivSqZeroHom A (kernelObj fA)) (trivSqZeroHom_comp σA (kernelObj fA))
-        AlgebraicGeometry.Deformation.instIsSquareZeroExtension_fstHom)
-      (mixed_isPushout σA σA' fA hfA))
+  (mixedComparisonEquiv σA σA' fA hfA).inverse
 
 /-- Pair two lifts of `x` along `A' ⟶ A` as an object of the 2-fibre product of
 restriction. -/
@@ -396,15 +425,7 @@ private def combineLiftReindexIso {x : X.p.Fiber (Over.mk σA)} (a : liftCat x f
   let c := specOverHom (pullback.fst fA (trivSqZeroHom A (kernelObj fA)))
     (specMixed_fst_comp σA' fA)
   let y := mixFiber a i
-  let E := @Functor.asEquivalence _ _ _ _ (mixedComparison σA σA' fA hfA)
-    (@restrictionComparison.instIsEquivalence S X hRS _ _ _ _
-      (isAffine_Spec A) (isAffine_Spec (trivSqZero A (kernelObj fA)))
-      (isAffine_Spec A') (isAffine_Spec (mixedRing fA))
-      _ _ _ _ (@specOverHom_isFirstOrderThickening S A σA
-        (trivSqZero A (kernelObj fA)) (specTrivSqZero σA (kernelObj fA))
-        (trivSqZeroHom A (kernelObj fA)) (trivSqZeroHom_comp σA (kernelObj fA))
-        AlgebraicGeometry.Deformation.instIsSquareZeroExtension_fstHom)
-      (mixed_isPushout σA σA' fA hfA))
+  let E := mixedComparisonEquiv σA σA' fA hfA
   let e := (CategoricalPullback.π₁ _ _).mapIso (E.counitIso.app (mixPair a i))
   (Chosen.Reindex.compIsoApp X.p s r (transportMixed y)).symm ≪≫
     (Chosen.Reindex.specifiedCompIsoApp X.p h (r ≫ s) (r ≫ c) (by sorry) y).symm ≪≫
@@ -472,15 +493,7 @@ private def mixPairZeroSndIso {x : X.p.Fiber (Over.mk σA)} (a : liftCat x fA hf
   let e : (mixedComparison σA σA' fA hfA).obj z ≅
       mixPair a (trivialDeformationLift x (kernelObj fA)) :=
     CategoricalPullback.mkIso e₁ e₂ (by sorry)
-  let E := @Functor.asEquivalence _ _ _ _ (mixedComparison σA σA' fA hfA)
-    (@restrictionComparison.instIsEquivalence S X hRS _ _ _ _
-      (isAffine_Spec A) (isAffine_Spec (trivSqZero A (kernelObj fA)))
-      (isAffine_Spec A') (isAffine_Spec (mixedRing fA))
-      _ _ _ _ (@specOverHom_isFirstOrderThickening S A σA
-        (trivSqZero A (kernelObj fA)) (specTrivSqZero σA (kernelObj fA))
-        (trivSqZeroHom A (kernelObj fA)) (trivSqZeroHom_comp σA (kernelObj fA))
-        AlgebraicGeometry.Deformation.instIsSquareZeroExtension_fstHom)
-      (mixed_isPushout σA σA' fA hfA))
+  let E := mixedComparisonEquiv σA σA' fA hfA
   let e' := E.inverse.mapIso e.symm ≪≫ (E.unitIso.app z).symm
   (Chosen.reindex X.p s).mapIso ((Chosen.reindex X.p k).mapIso e') ≪≫
     (Chosen.reindex X.p s).mapIso
@@ -574,11 +587,7 @@ private def infPairOneSndIso (x : X.p.Fiber (Over.mk σA)) (a : liftCat x fA hfA
       Chosen.Reindex.eqId.isoApp X.p (𝟙 (Over.mk σA')) rfl a.codomain
   let e : (doubleComparison σA' fA hfA).obj D ≅ infPair a (1 : Aut a.codomain) :=
     CategoricalPullback.mkIso e₁ e₂ (by sorry)
-  let E := @Functor.asEquivalence _ _ _ _ (doubleComparison σA' fA hfA)
-    (@restrictionComparison.instIsEquivalence S X hRS _ _ _ _
-      (isAffine_Spec A) (isAffine_Spec A') (isAffine_Spec A') (isAffine_Spec (doubleRing fA))
-      _ _ _ _ (specOverHom_isFirstOrderThickening fA hfA)
-      (double_isPushout σA' fA hfA))
+  let E := doubleComparisonEquiv σA' fA hfA
   let e' := E.inverse.mapIso e.symm ≪≫ (E.unitIso.app D).symm
   (Chosen.reindex X.p m₂).mapIso ((Chosen.reindex X.p h).mapIso e') ≪≫
     (Chosen.reindex X.p m₂).mapIso

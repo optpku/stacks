@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -14,6 +8,8 @@ public import ReasLib.AlgebraicGeometry.FormalDeformation.Lifts.SquareZero
 -/
 
 @[expose] public section
+
+open scoped Module.CommOpposite
 
 open CategoryTheory IsLocalRing
 open CategoryTheory.Functor CategoryTheory.Functor.Fiber ArtinianLocalAlgCat
@@ -50,11 +46,11 @@ variable (f : A' ⟶ A) (hf : Function.Surjective f.hom)
 #check (CategoryTheory.Functor.liftsSquareZeroPullback_fst f hf h_ann x φ :
   ∀ (a : ObjectLift p (squareZeroPullbackToBase A' (kerModule f h_ann) f) x),
     (CategoryTheory.Functor.liftsSquareZeroPullback f hf h_ann x φ (Quotient.mk'' a)).1 =
-      Quotient.mk'' (ObjectLift.pushforwardAlong (squareZeroPullbackFst A' (kerModule f h_ann))
+      Quotient.mk'' (ObjectLift.pushforwardAlong (Functor.Cleavage.ofIsFibered p.op) (squareZeroPullbackFst A' (kerModule f h_ann))
         f a))
 
 #check (CategoryTheory.Functor.liftsSquareZeroPullback_snd f hf h_ann x φ :
   ∀ (a : ObjectLift p (squareZeroPullbackToBase A' (kerModule f h_ann) f) x),
     (CategoryTheory.Functor.liftsSquareZeroPullback f hf h_ann x φ (Quotient.mk'' a)).2 =
-      Quotient.mk'' (ObjectLift.pushforwardAlong (squareZeroPullbackSnd A' (kerModule f h_ann))
+      Quotient.mk'' (ObjectLift.pushforwardAlong (Functor.Cleavage.ofIsFibered p.op) (squareZeroPullbackSnd A' (kerModule f h_ann))
         (squareZeroToResidue Λ k (kerModule f h_ann)) (ObjectLift.compSquareZeroResidue φ a)))

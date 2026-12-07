@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
@@ -50,7 +44,9 @@ with the two residue maps. -/
 theorem residueFieldMap_comp_residue
     (f : AlgHom.Local (R := R) (A := A) (B := B)) :
     f.residueFieldMap.comp (residue A) =
-      (residue B).comp f.hom.toRingHom := sorry
+      (residue B).comp f.hom.toRingHom := by
+  letI : IsLocalHom f.hom.toRingHom := f.isLocal
+  exact ResidueField.map_comp_residue f.hom.toRingHom
 
 end ResidueFieldMap
 
@@ -91,7 +87,12 @@ theorem ext
     {τ : ResidueField A →+* ResidueField B}
     {f g : ResidueCompatible (R := R) (A := A) (B := B) τ}
     (h : f.toLocal.hom = g.toLocal.hom) :
-    f = g := sorry
+    f = g := by
+  have hlocal : f.toLocal = g.toLocal := AlgHom.Local.ext h
+  cases f
+  cases g
+  cases hlocal
+  rfl
 
 /-- Transport a residue-compatible local algebra map when the prescribed
 residue-field map is replaced by an equal map.  The transport is
@@ -111,7 +112,9 @@ theorem reindex_toLocal
     {τ υ : ResidueField A →+* ResidueField B}
     (f : ResidueCompatible (R := R) (A := A) (B := B) τ)
     (h : τ = υ) :
-    (f.reindex h).toLocal = f.toLocal := sorry
+    (f.reindex h).toLocal = f.toLocal := by
+  subst h
+  rfl
 
 /-- Reindexing a prescribed residue-field map leaves the underlying algebra
 homomorphism unchanged. -/
@@ -120,14 +123,21 @@ theorem reindex_hom
     {τ υ : ResidueField A →+* ResidueField B}
     (f : ResidueCompatible (R := R) (A := A) (B := B) τ)
     (h : τ = υ) :
-    (f.reindex h).toLocal.hom = f.toLocal.hom := sorry
+    (f.reindex h).toLocal.hom = f.toLocal.hom := by
+  subst h
+  rfl
 
 /-- The prescribed residue-field map in a compatible square is the canonical
 map induced by its explicit local algebra map. -/
 theorem residueFieldMap_eq
     {τ : ResidueField A →+* ResidueField B}
     (f : ResidueCompatible (R := R) (A := A) (B := B) τ) :
-    f.toLocal.residueFieldMap = τ := sorry
+    f.toLocal.residueFieldMap = τ := by
+  apply RingHom.ext
+  intro x
+  obtain ⟨a, rfl⟩ := residue_surjective x
+  rw [← RingHom.comp_apply, residueFieldMap_comp_residue]
+  rw [← RingHom.comp_apply, f.comm]
 
 section Cospan
 
@@ -146,7 +156,16 @@ theorem residueFieldCompatible
     {τ : ResidueField A →+* ResidueField B}
     (f : ResidueCompatible (R := R) (A := A) (B := B) τ) :
     IsLocalRing.ResidueField.Compatible
-      (algebraMap R S) (algebraMap R A) (algebraMap S B) τ := sorry
+      (algebraMap R S) (algebraMap R A) (algebraMap S B) τ := by
+  letI : IsLocalHom f.toLocal.hom.toRingHom := f.toLocal.isLocal
+  rw [← f.residueFieldMap_eq]
+  refine IsLocalRing.ResidueField.Compatible.of_comm
+    (algebraMap R S) (algebraMap R A) (algebraMap S B)
+    f.toLocal.hom.toRingHom ?_
+  ext r
+  change f.toLocal.hom (algebraMap R A r) = algebraMap S B (algebraMap R S r)
+  rw [f.toLocal.hom.commutes]
+  exact IsScalarTower.algebraMap_apply R S B r
 
 end Cospan
 
@@ -155,7 +174,8 @@ bijectivity of the canonical map induced by the explicit local algebra map. -/
 theorem residueFieldMap_bijective_iff
     {τ : ResidueField A →+* ResidueField B}
     (f : ResidueCompatible (R := R) (A := A) (B := B) τ) :
-    Function.Bijective f.toLocal.residueFieldMap ↔ Function.Bijective τ := sorry
+    Function.Bijective f.toLocal.residueFieldMap ↔ Function.Bijective τ := by
+  rw [f.residueFieldMap_eq]
 
 /-- Pure inseparability of the prescribed residue-field map is equivalent to
 pure inseparability of the canonical map induced by the explicit local algebra
@@ -163,7 +183,8 @@ map. -/
 theorem residueFieldMap_isPurelyInseparable_iff
     {τ : ResidueField A →+* ResidueField B}
     (f : ResidueCompatible (R := R) (A := A) (B := B) τ) :
-    f.toLocal.residueFieldMap.IsPurelyInseparable ↔ τ.IsPurelyInseparable := sorry
+    f.toLocal.residueFieldMap.IsPurelyInseparable ↔ τ.IsPurelyInseparable := by
+  rw [f.residueFieldMap_eq]
 
 end ResidueCompatible
 
@@ -186,7 +207,8 @@ def restrictScalars
     (f : ResidueCompatible (R := S) (A := A) (B := B) τ) :
     ResidueCompatible (R := R) (A := A) (B := B) τ where
   toLocal := f.toLocal.restrictScalars (R := R)
-  comm := sorry
+  comm := by
+    simpa [AlgHom.Local.restrictScalars] using f.comm
 
 /-- Scalar restriction leaves the explicit local-map component of a
 residue-compatible map equal to the corresponding scalar restriction. -/
@@ -195,7 +217,7 @@ theorem restrictScalars_toLocal
     {τ : ResidueField A →+* ResidueField B}
     (f : ResidueCompatible (R := S) (A := A) (B := B) τ) :
     (f.restrictScalars (R := R)).toLocal =
-      f.toLocal.restrictScalars (R := R) := sorry
+      f.toLocal.restrictScalars (R := R) := rfl
 
 end RestrictScalars
 
@@ -216,7 +238,14 @@ def comp
     (f : ResidueCompatible (R := R) (A := A) (B := B) τ) :
     ResidueCompatible (R := R) (A := A) (B := C) (υ.comp τ) where
   toLocal := g.toLocal.comp f.toLocal
-  comm := sorry
+  comm := by
+    calc
+      (residue C).comp (g.toLocal.comp f.toLocal).hom.toRingHom =
+          ((residue C).comp g.toLocal.hom.toRingHom).comp f.toLocal.hom.toRingHom := by rfl
+      _ = (υ.comp (residue B)).comp f.toLocal.hom.toRingHom := by rw [g.comm]
+      _ = υ.comp ((residue B).comp f.toLocal.hom.toRingHom) := by rw [RingHom.comp_assoc]
+      _ = υ.comp (τ.comp (residue A)) := by rw [f.comm]
+      _ = (υ.comp τ).comp (residue A) := by rw [RingHom.comp_assoc]
 
 /-- The local-map component of a residue-compatible composite is the composite
 of its explicit local-map components. -/
@@ -226,7 +255,7 @@ theorem comp_toLocal
     {υ : ResidueField B →+* ResidueField C}
     (g : ResidueCompatible (R := R) (A := B) (B := C) υ)
     (f : ResidueCompatible (R := R) (A := A) (B := B) τ) :
-    (g.comp f).toLocal = g.toLocal.comp f.toLocal := sorry
+    (g.comp f).toLocal = g.toLocal.comp f.toLocal := rfl
 
 end Composition
 
@@ -259,7 +288,8 @@ theorem compRestrictScalars_toLocal
     (g : ResidueCompatible (R := S) (A := B) (B := C) υ)
     (f : ResidueCompatible (R := R) (A := A) (B := B) τ) :
     (g.compRestrictScalars f).toLocal =
-      (g.toLocal.restrictScalars (R := R)).comp f.toLocal := sorry
+      (g.toLocal.restrictScalars (R := R)).comp f.toLocal := by
+  rfl
 
 /-- The algebra-homomorphism component of scalar-restricted composition is the
 composite after restricting scalars. -/
@@ -270,7 +300,9 @@ theorem compRestrictScalars_hom
     (g : ResidueCompatible (R := S) (A := B) (B := C) υ)
     (f : ResidueCompatible (R := R) (A := A) (B := B) τ) :
     (g.compRestrictScalars f).toLocal.hom =
-      (g.toLocal.hom.restrictScalars R).comp f.toLocal.hom := sorry
+      (g.toLocal.hom.restrictScalars R).comp f.toLocal.hom := by
+  change ((g.toLocal.restrictScalars (R := R)).comp f.toLocal).hom = _
+  rw [AlgHom.Local.comp_hom, AlgHom.Local.restrictScalars_hom]
 
 end RestrictScalarsComposition
 

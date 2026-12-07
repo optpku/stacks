@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Sites.SchemesOver
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.PreRelation.QuotientSheaf
 public import Mathlib.CategoryTheory.Sites.LeftExact
+public import Mathlib.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Quotients of algebraic-space points of a pre-relation
@@ -159,8 +154,20 @@ theorem pointRel_toSchemePointFiberRel {S : Scheme.{u}} {B : AlgebraicSpace S}
 theorem pointRel_ofSchemePointFiberRel {S : Scheme.{u}} {B : AlgebraicSpace S}
     {U : Over B} (P : PreRelation U) {T : Over S} {σ : ofOver T ⟶ B}
     {x y : schemePointFiber U σ} (h : P.schemePointFiberRel σ x y) :
-    P.pointRel (Over.mk σ) (ofFunctorOfPointsFiber x) (ofFunctorOfPointsFiber y) :=
-  sorry
+    P.pointRel (Over.mk σ) (ofFunctorOfPointsFiber x) (ofFunctorOfPointsFiber y) := by
+  obtain ⟨r, hx, hy⟩ := h
+  have hr : P.left.hom.app (op T) r = yonedaEquiv σ := by
+    rw [← P.t.w]
+    change U.hom.app (op T) (P.t.left.app (op T) r) = yonedaEquiv σ
+    rw [hx]
+    exact x.property
+  refine ⟨ofFunctorOfPointsFiber ⟨r, hr⟩, ?_, ?_⟩
+  · apply Over.OverMorphism.ext
+    change yonedaEquiv.symm r ≫ P.t.left = yonedaEquiv.symm x.val
+    rw [yonedaEquiv_symm_naturality_right, hx]
+  · apply Over.OverMorphism.ext
+    change yonedaEquiv.symm r ≫ P.s.left = yonedaEquiv.symm y.val
+    rw [yonedaEquiv_symm_naturality_right, hy]
 
 /-- Restriction of schemes over `B` preserves the fiber relation. -/
 theorem schemePointFiberRel_comap {S : Scheme.{u}} {B : AlgebraicSpace S}
@@ -239,7 +246,18 @@ def spacesQuotientComparison {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Over B
       ULift.up
         (Quot.map (fun f : Over.mk σ.unop.hom ⟶ U ↦ toFunctorOfPointsFiber f)
           (fun _ _ h ↦ P.pointRel_toSchemePointFiberRel h) q)
-  naturality := sorry
+  naturality {σ τ} f := by
+    apply ConcreteCategory.ext_apply
+    intro q
+    refine Quot.inductionOn q ?_
+    intro x
+    change ULift.up (Quot.mk _ (toFunctorOfPointsFiber
+      ((CostructuredArrow.toOver (ofOverFunctor S) B).map f.unop ≫ x))) =
+      ULift.up (Quot.mk _ (schemePointFiber_comap f.unop (toFunctorOfPointsFiber x)))
+    apply congrArg ULift.up
+    apply congrArg (Quot.mk _)
+    apply Subtype.ext
+    exact (yonedaEquiv_naturality _ f.unop.left).symm
 
 /-- The component of `spacesQuotientComparison` at a scheme over `B` is `ULift.up`
 of the quotient map induced by `toFunctorOfPointsFiber`. -/
@@ -263,7 +281,18 @@ def spacesQuotientComparisonInv {S : Scheme.{u}} {B : AlgebraicSpace S}
     TypeCat.ofHom fun q ↦
       Quot.map (fun x : schemePointFiber U σ.unop.hom ↦ ofFunctorOfPointsFiber x)
         (fun _ _ h ↦ P.pointRel_ofSchemePointFiberRel h) q.down
-  naturality := sorry
+  naturality {σ τ} f := by
+    apply ConcreteCategory.ext_apply
+    intro q
+    obtain ⟨q⟩ := q
+    refine Quot.inductionOn q ?_
+    intro x
+    change Quot.mk _ (ofFunctorOfPointsFiber (schemePointFiber_comap f.unop x)) =
+      Quot.mk _ ((CostructuredArrow.toOver (ofOverFunctor S) B).map f.unop ≫
+        ofFunctorOfPointsFiber x)
+    apply congrArg (Quot.mk _)
+    apply Over.OverMorphism.ext
+    exact (yonedaEquiv_symm_naturality_left f.unop.left _ x.val).symm
 
 /-- The component of `spacesQuotientComparisonInv` at a scheme over `B` is the
 quotient map induced by `ofFunctorOfPointsFiber`. -/
@@ -368,8 +397,12 @@ theorem quotientSheafFiber_map_hom {S : Scheme.{u}} {B : AlgebraicSpace S}
     (q : P.quotientSheaf.obj.obj (op σ.left))
     (hq : P.toBaseSheaf.hom.app (op σ.left) q = ULift.up (yonedaEquiv σ.hom)) :
     P.toBaseSheaf.hom.app (op τ.left)
-        (P.quotientSheaf.obj.map f.left.op q) = ULift.up (yonedaEquiv τ.hom) :=
-  sorry
+        (P.quotientSheaf.obj.map f.left.op q) = ULift.up (yonedaEquiv τ.hom) := by
+  rw [NatTrans.naturality_apply P.toBaseSheaf.hom f.left.op q, hq]
+  change ULift.up (B.functorOfPoints.map f.left.op (yonedaEquiv σ.hom)) = _
+  apply congrArg ULift.up
+  rw [yonedaEquiv_naturality]
+  exact congrArg yonedaEquiv f.w
 
 /-- The fiber of the scheme-site quotient sheaf over the specified base point,
 as a presheaf on schemes over the base. -/
@@ -396,8 +429,40 @@ def quotientSheafFiberPresheaf {S : Scheme.{u}} {B : AlgebraicSpace S}
 base for the induced fppf topology. -/
 theorem quotientSheafFiber_isSheaf {S : Scheme.{u}} {B : AlgebraicSpace S}
     {U : Over B} (P : PreRelation U) :
-    Presheaf.IsSheaf (SchemesOver.fppfTopology B) P.quotientSheafFiberPresheaf :=
-  sorry
+    Presheaf.IsSheaf (SchemesOver.fppfTopology B) P.quotientSheafFiberPresheaf := by
+  let π := CostructuredArrow.proj (ofOverFunctor S) B
+  have hπ : π.IsContinuous (SchemesOver.fppfTopology B)
+      (Scheme.fppfTopology.over S) := by
+    rw [SchemesOver.fppfTopology_eq_comap,
+      over_toGrothendieck_eq_toGrothendieck_comap_forget]
+    exact Functor.isContinuous_toGrothendieck_of_pullbacksPreservedBy _ _ _
+      (by rw [Precoverage.comap_comp])
+  let G : Subfunctor (π.op ⋙ P.quotientSheaf.obj) :=
+    { obj σ := {q | P.toBaseSheaf.hom.app (op σ.unop.left) q =
+          ULift.up (yonedaEquiv σ.unop.hom)}
+      map f q hq := P.quotientSheafFiber_map_hom f.unop q hq }
+  change Presheaf.IsSheaf (SchemesOver.fppfTopology B) G.toFunctor
+  rw [isSheaf_iff_isSheaf_of_type]
+  have hQ := π.op_comp_isSheaf_of_types (SchemesOver.fppfTopology B) (Scheme.fppfTopology.over S)
+      P.quotientSheaf
+  have hB := π.op_comp_isSheaf_of_types (SchemesOver.fppfTopology B) (Scheme.fppfTopology.over S)
+      (toSheaf.obj B)
+  apply (G.isSheaf_iff hQ).mpr
+  intro σ q hq
+  apply (hB _ hq).isSeparatedFor.ext
+  intro τ f hf
+  change (toSheaf.obj B).obj.map f.left.op
+      (P.toBaseSheaf.hom.app (op σ.unop.left) q) =
+    (toSheaf.obj B).obj.map f.left.op (ULift.up (yonedaEquiv σ.unop.hom))
+  rw [← NatTrans.naturality_apply P.toBaseSheaf.hom f.left.op q]
+  change P.toBaseSheaf.hom.app (op τ.left)
+      (P.quotientSheaf.obj.map f.left.op q) =
+    ULift.up (B.functorOfPoints.map f.left.op (yonedaEquiv σ.unop.hom))
+  rw [show B.functorOfPoints.map f.left.op (yonedaEquiv σ.unop.hom) =
+      yonedaEquiv τ.hom by
+    rw [yonedaEquiv_naturality]
+    exact congrArg yonedaEquiv f.w]
+  exact hf
 
 /-- The fppf sheaf of sections of the scheme-site quotient sheaf lying over the
 specified morphism to the base. -/
@@ -421,16 +486,22 @@ theorem quotientClass_toBaseSheaf {S : Scheme.{u}} {B : AlgebraicSpace S}
     {U : Over B} (P : PreRelation U) (T : Over S)
     (x : U.left.functorOfPoints.obj (op T)) :
     P.toBaseSheaf.hom.app (op T) (P.quotientClass T x) =
-      ULift.up (U.hom.app (op T) x) :=
-  sorry
+      ULift.up (U.hom.app (op T) x) := by
+  exact congrArg (fun η :
+      P.quotientPresheaf ⋙ uliftFunctor.{u + 1, u} ⟶
+        B.functorOfPoints ⋙ uliftFunctor.{u + 1, u} ↦
+      η.app (op T) (ULift.up (Quot.mk (P.schemePointRel T) x)))
+    P.toBaseSheaf_hom
 
 /-- Points related by the generating pre-relation have the same quotient class
 in the scheme-site quotient sheaf. -/
 theorem quotientClass_eq_of_schemePointRel {S : Scheme.{u}} {B : AlgebraicSpace S}
     {U : Over B} (P : PreRelation U) {T : Over S}
     {x y : U.left.functorOfPoints.obj (op T)} (h : P.schemePointRel T x y) :
-    P.quotientClass T x = P.quotientClass T y :=
-  sorry
+    P.quotientClass T x = P.quotientClass T y := by
+  exact congrArg (fun q ↦ (toSheafify (Scheme.fppfTopology.over S)
+    (P.quotientPresheaf ⋙ uliftFunctor.{u + 1, u})).app (op T) (ULift.up q))
+      (Quot.sound h)
 
 /-- A fiber quotient class determines a section of the fiber of the original
 scheme-site quotient sheaf. -/
@@ -445,7 +516,14 @@ def fiberQuotientToQuotientSheafFiber {S : Scheme.{u}} {B : AlgebraicSpace S}
             (congrArg ULift.up x.property)⟩ :
           P.quotientSheafFiber.obj.obj σ))
       (fun _ _ h ↦ Subtype.ext (P.quotientClass_eq_of_schemePointRel h)) q.down
-  naturality := sorry
+  naturality {σ τ} f := by
+    apply ConcreteCategory.ext_apply
+    intro q
+    obtain ⟨q⟩ := q
+    refine Quot.inductionOn q ?_
+    intro x
+    apply Subtype.ext
+    exact (P.quotientClass_map f.unop.left x.val).symm
 
 /-- The map from fiber quotient classes to the quotient fiber sends a
 representative to its original quotient class. -/

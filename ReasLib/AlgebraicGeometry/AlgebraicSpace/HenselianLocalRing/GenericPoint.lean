@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Colimits
@@ -70,12 +64,12 @@ theorem elementaryProjection_isIso {X : AlgebraicSpace S} [IsDecent X] {x : Poin
     ofOverHomMk φ.schemeHom φ.fac_structure
   have hr : r ≫ EtaleNeighborhood.residueHom U.obj = X.fromSpecResidueField x :=
     φ.fac_hom
-  let s := ReasLibPullback.pullbackLift (X.fromSpecResidueField x)
+  let s := AlgebraicGeometry.AlgebraicSpace.pullbackLift (X.fromSpecResidueField x)
     (EtaleNeighborhood.residueHom U.obj) (𝟙 _) r (by rw [Category.id_comp]; exact hr.symm)
   have hs : s ≫ elementaryProjection U = 𝟙 _ :=
-    ReasLibPullback.pullbackLift_fst _ _ _ _ _
+    AlgebraicGeometry.AlgebraicSpace.pullbackLift_fst _ _ _ _ _
   letI : Mono (elementaryProjection U) :=
-    (ReasLibPullback.isPullback (X.fromSpecResidueField x)
+    (AlgebraicGeometry.AlgebraicSpace.isPullback (X.fromSpecResidueField x)
       (EtaleNeighborhood.residueHom U.obj)).mono_fst_of_mono
   exact ⟨⟨s, (cancel_mono (elementaryProjection U)).mp (by rw [Category.assoc, hs, Category.comp_id, Category.id_comp]), hs⟩⟩
 
@@ -95,7 +89,11 @@ def elementaryResidueMap {X : AlgebraicSpace S} [IsDecent X] {x : Points X}
 theorem elementaryResidueMap_over {X : AlgebraicSpace S} [IsDecent X] {x : Points X}
     (U : EtaleNeighborhood.Elementary X x) :
     elementaryResidueMap U ≫ EtaleNeighborhood.residueHom U.obj = X.fromSpecResidueField x :=
-  sorry
+  by
+  dsimp only [elementaryResidueMap]
+  rw [Category.assoc, ← domainInf_condition, ← Category.assoc]
+  change ((elementaryProjectionIso U).inv ≫ (elementaryProjectionIso U).hom) ≫ _ = _
+  simp
 
 end GenericPointComparison
 

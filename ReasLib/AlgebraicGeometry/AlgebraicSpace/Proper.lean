@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation
@@ -37,23 +31,35 @@ namespace Proper
 universally closed. -/
 theorem spec {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y) [Proper f] :
     Separated f ∧ FiniteType f ∧ UniversallyClosed f :=
-  sorry
+  ⟨inferInstance, inferInstance, inferInstance⟩
 
 /-- The identity morphism of an algebraic space is proper. -/
 instance id {S : Scheme.{u}} {X : AlgebraicSpace S} : Proper (𝟙 X) :=
-  sorry
+  by constructor
 
 /-- An isomorphism of algebraic spaces is proper. -/
 instance of_isIso {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
     [IsIso f] : Proper f :=
-  sorry
+  letI : UniversallyClosed f :=
+    { universally_isClosedMap := by
+        intro X' Y' i₁ i₂ f' h
+        letI : IsIso f' := h.isIso_fst_of_isIso
+        change IsClosedMap (Points.map f')
+        apply IsClosedMap.of_inverse (Points.continuous_map (inv f'))
+        · intro x
+          rw [← Points.map_comp]
+          simp
+        · intro y
+          rw [← Points.map_comp]
+          simp }
+  by constructor
 
 /-- A separated, finite type, and universally closed morphism of algebraic
 spaces is proper. -/
 instance instOfSeparatedFiniteTypeUniversallyClosed {S : Scheme.{u}}
     {X Y : AlgebraicSpace S} (f : X ⟶ Y) [Separated f] [FiniteType f]
     [UniversallyClosed f] : Proper f :=
-  sorry
+  by constructor
 
 end Proper
 

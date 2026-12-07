@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Constructions
@@ -50,28 +44,34 @@ noncomputable def restrictBase (map : B ⊗[A] C →+* K) : A →+* K :=
 /-- Evaluate the left-factor restriction at an element of the left factor. -/
 @[stacks 0GIP "tensor-product left restriction evaluation", simp]
 theorem restrictLeft_apply (map : B ⊗[A] C →+* K) (b : B) :
-    restrictLeft map b = map (Algebra.TensorProduct.includeLeftRingHom b) := sorry
+    restrictLeft map b = map (Algebra.TensorProduct.includeLeftRingHom b) := rfl
 
 /-- Evaluate the right-factor restriction at an element of the right factor. -/
 @[stacks 0GIP "tensor-product right restriction evaluation", simp]
 theorem restrictRight_apply (map : B ⊗[A] C →+* K) (c : C) :
     restrictRight map c =
-      map ((Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C) c) := sorry
+      map ((Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C) c) := rfl
 
 /-- Evaluate the base-ring restriction at an element of the base ring. -/
 @[stacks 0GIP "tensor-product base restriction evaluation", simp]
 theorem restrictBase_apply (map : B ⊗[A] C →+* K) (a : A) :
-    restrictBase map a = map (algebraMap A (B ⊗[A] C) a) := sorry
+    restrictBase map a = map (algebraMap A (B ⊗[A] C) a) := rfl
 
 /-- The base restriction is the composite through the left factor. -/
 @[stacks 0GIP "base restriction through the left factor", simp]
 theorem restrictBase_eq_restrictLeft (map : B ⊗[A] C →+* K) :
-    restrictBase map = (restrictLeft map).comp (algebraMap A B) := sorry
+    restrictBase map = (restrictLeft map).comp (algebraMap A B) := by
+  apply RingHom.ext
+  intro a
+  simp [restrictBase, restrictLeft, Algebra.TensorProduct.algebraMap_def]
 
 /-- The base restriction is also the composite through the right factor. -/
 @[stacks 0GIP "base restriction through the right factor"]
 theorem restrictBase_eq_restrictRight (map : B ⊗[A] C →+* K) :
-    restrictBase map = (restrictRight map).comp (algebraMap A C) := sorry
+    restrictBase map = (restrictRight map).comp (algebraMap A C) := by
+  apply RingHom.ext
+  intro a
+  simp [restrictBase, restrictRight]
 
 end
 
@@ -154,12 +154,12 @@ noncomputable def tmul
 /-- The left inclusion selected by a ring span sends `y` to `y ⊗ₜ 1`. -/
 @[stacks 0GIP "left span inclusion evaluation", simp]
 theorem includeLeft_apply (span : Span (X := X) (Y := Y) (Z := Z)) (y : Y) :
-    span.includeLeft y = span.tmul y 1 := sorry
+    span.includeLeft y = span.tmul y 1 := rfl
 
 /-- The right inclusion selected by a ring span sends `z` to `1 ⊗ₜ z`. -/
 @[stacks 0GIP "right span inclusion evaluation", simp]
 theorem includeRight_apply (span : Span (X := X) (Y := Y) (Z := Z)) (z : Z) :
-    span.includeRight z = span.tmul 1 z := sorry
+    span.includeRight z = span.tmul 1 z := rfl
 
 end Span
 
@@ -204,7 +204,7 @@ def diagonal
 @[stacks 0GIP "right factorization of a raw square diagonal"]
 theorem diagonal_eq_right
     (square : Square (X := X) (Y := Y) (Z := Z) (W := W)) :
-    square.diagonal = square.rightTarget.comp square.sourceRight := sorry
+    square.diagonal = square.rightTarget.comp square.sourceRight := square.comm
 
 /-- The `X`-algebra structure on the left upper target induced by the
 upper-left edge.  This is a named non-instance because different squares can

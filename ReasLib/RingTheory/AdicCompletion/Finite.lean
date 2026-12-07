@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.AdicCompletion.Exactness
 public import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -35,6 +29,28 @@ open scoped BigOperators
 variable {R : Type u} [CommRing R]
 variable {M : Type v} [AddCommGroup M] [Module R M]
 
+/-- A finite module over an adically precomplete ring is precomplete. This
+surjectivity assertion does not require the module to be Hausdorff. -/
+theorem IsPrecomplete.of_finite {I : Ideal R} [IsPrecomplete I R] [Module.Finite R M] :
+    IsPrecomplete I M := by
+  classical
+  apply AdicCompletion.of_surjective_iff.mp
+  obtain ⟨d, f, hf⟩ := Module.Finite.exists_fin' R M
+  intro x
+  obtain ⟨y, hy⟩ := AdicCompletion.map_surjective I hf x
+  obtain ⟨p, hp⟩ : ∃ p : Fin d → R, AdicCompletion.of I (Fin d → R) p = y := by
+    choose p hp using fun j : Fin d ↦
+      AdicCompletion.of_surjective I R (AdicCompletion.pi I (fun _ : Fin d ↦ R) y j)
+    refine ⟨p, (AdicCompletion.piEquivFin I d).injective ?_⟩
+    ext j n
+    simp only [AdicCompletion.piEquivFin_apply]
+    change (AdicCompletion.map I (LinearMap.proj j) (AdicCompletion.of I _ p)).val n =
+      (AdicCompletion.map I (LinearMap.proj j) y).val n
+    rw [AdicCompletion.map_of]
+    exact congrArg (AdicCompletion.eval I R n) (hp j)
+  refine ⟨f p, ?_⟩
+  rw [← AdicCompletion.map_of I f, hp, hy]
+
 namespace IsAdicComplete
 
 /- The finite module and ring-side precompleteness facts are instance inputs
@@ -52,7 +68,9 @@ Hausdorff, then `M` is `I`-adically complete. -/
 @[stacks 031B "finite-module completeness from a Hausdorff hypothesis"]
 theorem of_finite_of_isHausdorff
     {I : Ideal R} [IsPrecomplete I R] [Module.Finite R M] [IsHausdorff I M] :
-    IsAdicComplete I M := sorry
+    IsAdicComplete I M where
+  toIsHausdorff := inferInstance
+  toIsPrecomplete := IsPrecomplete.of_finite
 
 /-- If `R` is `I`-adically precomplete and `M` is finite with vanishing
 intersection of its `I`-power submodules, then `M` is `I`-adically complete. -/

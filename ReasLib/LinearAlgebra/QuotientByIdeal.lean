@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.LinearAlgebra.Quotient.Map
@@ -17,6 +11,9 @@ public import Mathlib.Tactic.CrossRefAttribute
 
 This file owns the canonical map induced by a linear map after quotienting its source and target by
 the multiples of the same ideal.
+
+For applications to Nakayama's lemma (Stacks Project, Tag 00DV), see
+`ReasLib.RingTheory.Ideal.Nakayama.Basic`.
 -/
 
 @[expose] public section
@@ -33,7 +30,6 @@ variable {M' : Type w} [AddCommGroup M'] [Module R M']
 variable {M'' : Type x} [AddCommGroup M''] [Module R M'']
 
 /-- The map induced by `f : M →ₗ[R] M'` on the quotients by `I M` and `I M'`. -/
-@[stacks 00DV "linear maps on ideal quotients"]
 abbrev quotientMapByIdeal (f : M →ₗ[R] M') (I : Ideal R) :
     M ⧸ (I • (⊤ : Submodule R M)) →ₗ[R] M' ⧸ (I • (⊤ : Submodule R M')) :=
   (I • (⊤ : Submodule R M)).mapQ (I • (⊤ : Submodule R M')) f
@@ -65,7 +61,6 @@ theorem quotientMapByIdeal_comp (f : M →ₗ[R] M') (g : M' →ₗ[R] M'') (I :
 
 /-- The map induced by `f` on ideal quotients is injective exactly when the preimage of the
 target ideal multiple is contained in the source ideal multiple. -/
-@[stacks 00DV "quotient-map injectivity criterion"]
 theorem quotientMapByIdeal_injective_iff_comap_smul_top
     (I : Ideal R) (f : M →ₗ[R] M') :
     Function.Injective (f.quotientMapByIdeal I) ↔
@@ -75,7 +70,6 @@ theorem quotientMapByIdeal_injective_iff_comap_smul_top
 
 /-- Pointwise form of `quotientMapByIdeal_injective_iff_comap_smul_top`, useful when a proof
 already supplies membership of an image in the target ideal multiple. -/
-@[stacks 00DV "pointwise quotient-map injectivity criterion"]
 theorem quotientMapByIdeal_injective_iff_mem_smul
     (I : Ideal R) (f : M →ₗ[R] M') :
     Function.Injective (f.quotientMapByIdeal I) ↔
@@ -119,7 +113,6 @@ variable {M' : Type w} [AddCommGroup M'] [Module R M']
 
 /-- The map induced by `f` modulo an ideal is surjective exactly when the range of `f` together
 with the ideal multiple of the target generates the target. -/
-@[stacks 00DV "quotient-map generation criterion"]
 theorem quotientMapByIdeal_surjective_iff (f : M →ₗ[R] M') (I : Ideal R) :
     Function.Surjective (f.quotientMapByIdeal I) ↔
       f.range ⊔ I • (⊤ : Submodule R M') = ⊤ := by

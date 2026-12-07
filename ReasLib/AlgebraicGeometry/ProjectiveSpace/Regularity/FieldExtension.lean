@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Regularity
@@ -42,6 +36,7 @@ abbrev IsMRegular
   ∀ i : ℕ, 0 < i → i ≤ n →
     IsZero
       (RingedSpace.moduleCohomology
+        (X := (AlgebraicGeometry.FieldExtension.baseChange k k' (toSpec k n)).toRingedSpace)
         (Scheme.Modules.FieldExtension.baseChange k k' (toSpec k n)
           (twist k n ℱ (m - i))) i)
 

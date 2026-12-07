@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Iso
@@ -30,8 +24,10 @@ namespace DividedPowerGradedAlgebra
 
 variable {R : Type u} [CommRing R]
 
-/-- A graded divided-power polynomial presentation, characterized by the universal property of
-the free strictly graded-commutative divided-power algebra on a graded set of generators. -/
+/-- A free presentation relative to the category of divided-power graded algebras with pieces
+in `Type v`. The universal property tests only targets in that carrier universe. Without a
+smallness condition on the base ring this need not describe an absolute divided-power polynomial
+algebra; source-facing Tate resolutions additionally require `Small.{v} R`. -/
 @[stacks 09PN "free graded divided-power algebra presentation"]
 structure FreePresentation
     (A : DividedPowerGradedAlgebra.{u, v} R) (generators : ℕ → Type w) where
@@ -64,7 +60,15 @@ prescribed values on the free generators. -/
     {B : DividedPowerGradedAlgebra.{u, v} R}
     (x : ∀ n : ℕ, generators n → B.toGradedAlgebra.piece n) (f : A ⟶ B) :
     (∀ n : ℕ, ∀ i : generators n,
-      f.toGradedHom.map n (P.generator n i) = x n i) ↔ f = P.lift x := sorry
+      f.toGradedHom.map n (P.generator n i) = x n i) ↔ f = P.lift x := by
+  constructor
+  · intro h
+    apply P.hom_ext
+    intro n i
+    rw [P.lift_generator]
+    exact h n i
+  · rintro rfl
+    exact P.lift_generator x
 
 /-- A degree-preserving assignment of the generators has a unique extension to a
 divided-power graded-algebra homomorphism. -/
@@ -72,17 +76,25 @@ theorem existsUnique_lift (P : FreePresentation A generators)
     {B : DividedPowerGradedAlgebra.{u, v} R}
     (x : ∀ n : ℕ, generators n → B.toGradedAlgebra.piece n) :
     ∃! f : A ⟶ B, ∀ n : ℕ, ∀ i : generators n,
-      f.toGradedHom.map n (P.generator n i) = x n i := sorry
+      f.toGradedHom.map n (P.generator n i) = x n i := by
+  refine ⟨P.lift x, P.lift_generator x, ?_⟩
+  intro f hf
+  exact (P.lift_unique x f).mp hf
 
 /-- Every morphism out of a free presentation is the lift of its values on the generators. -/
 theorem hom_eq_lift (P : FreePresentation A generators)
     {B : DividedPowerGradedAlgebra.{u, v} R} (f : A ⟶ B) :
-    f = P.lift (fun n i ↦ f.toGradedHom.map n (P.generator n i)) := sorry
+    f = P.lift (fun n i ↦ f.toGradedHom.map n (P.generator n i)) := by
+  exact (P.lift_unique _ f).mp (fun _ _ ↦ rfl)
 
 /-- Lifting the generator family of a free presentation gives the identity morphism. -/
 @[simp]
 theorem lift_generators (P : FreePresentation A generators) :
-    P.lift P.generator = 𝟙 A := sorry
+    P.lift P.generator = 𝟙 A := by
+  apply P.hom_ext
+  intro n i
+  change (P.lift P.generator).toGradedHom.map n (P.generator n i) = P.generator n i
+  exact P.lift_generator P.generator n i
 
 /-- Postcomposing a free lift is the lift of the postcomposed generator assignment. -/
 @[simp]
@@ -90,7 +102,11 @@ theorem lift_comp (P : FreePresentation A generators)
     {B C : DividedPowerGradedAlgebra.{u, v} R}
     (x : ∀ n : ℕ, generators n → B.toGradedAlgebra.piece n) (f : B ⟶ C) :
     P.lift x ≫ f =
-      P.lift (fun n i ↦ f.toGradedHom.map n (x n i)) := sorry
+      P.lift (fun n i ↦ f.toGradedHom.map n (x n i)) := by
+  apply (P.lift_unique _ _).mp
+  intro n i
+  change f.toGradedHom.map n ((P.lift x).toGradedHom.map n (P.generator n i)) = _
+  rw [P.lift_generator]
 
 variable {B C : DividedPowerGradedAlgebra.{u, v} R}
 
@@ -105,7 +121,8 @@ generator. -/
 @[simp]
 theorem comparison_generator (P : FreePresentation A generators)
     (Q : FreePresentation B generators) (n : ℕ) (i : generators n) :
-    (P.comparison Q).toGradedHom.map n (P.generator n i) = Q.generator n i := sorry
+    (P.comparison Q).toGradedHom.map n (P.generator n i) = Q.generator n i := by
+  exact P.lift_generator Q.generator n i
 
 /-- A morphism between two free presentations that sends corresponding generators to one another
 is the canonical comparison. -/
@@ -113,37 +130,47 @@ theorem comparison_unique (P : FreePresentation A generators)
     (Q : FreePresentation B generators) (f : A ⟶ B)
     (hf : ∀ n : ℕ, ∀ i : generators n,
       f.toGradedHom.map n (P.generator n i) = Q.generator n i) :
-    f = P.comparison Q := sorry
+    f = P.comparison Q := by
+  exact (P.lift_unique Q.generator f).mp hf
 
 /-- There is a unique morphism between two free presentations that sends corresponding generators
 to one another. -/
 theorem existsUnique_comparison (P : FreePresentation A generators)
     (Q : FreePresentation B generators) :
     ∃! f : A ⟶ B, ∀ n : ℕ, ∀ i : generators n,
-      f.toGradedHom.map n (P.generator n i) = Q.generator n i := sorry
+      f.toGradedHom.map n (P.generator n i) = Q.generator n i := by
+  exact P.existsUnique_lift Q.generator
 
 /-- The canonical comparison from a free presentation to itself is the identity. -/
 @[simp]
 theorem comparison_self (P : FreePresentation A generators) :
-    P.comparison P = 𝟙 A := sorry
+    P.comparison P = 𝟙 A := by
+  exact P.lift_generators
 
 /-- Canonical comparisons of free presentations compose transitively. -/
 @[simp]
 theorem comparison_comp (P : FreePresentation A generators)
     (Q : FreePresentation B generators) (S : FreePresentation C generators) :
-    P.comparison Q ≫ Q.comparison S = P.comparison S := sorry
+    P.comparison Q ≫ Q.comparison S = P.comparison S := by
+  apply P.comparison_unique S
+  intro n i
+  change (Q.comparison S).toGradedHom.map n
+    ((P.comparison Q).toGradedHom.map n (P.generator n i)) = S.generator n i
+  rw [P.comparison_generator, Q.comparison_generator]
 
 /-- The forward and backward comparisons between two free presentations compose to the identity
 on the source presentation. -/
 theorem comparison_hom_inv_id (P : FreePresentation A generators)
     (Q : FreePresentation B generators) :
-    P.comparison Q ≫ Q.comparison P = 𝟙 A := sorry
+    P.comparison Q ≫ Q.comparison P = 𝟙 A := by
+  rw [P.comparison_comp Q P, P.comparison_self]
 
 /-- The backward and forward comparisons between two free presentations compose to the identity
 on the target presentation. -/
 theorem comparison_inv_hom_id (P : FreePresentation A generators)
     (Q : FreePresentation B generators) :
-    Q.comparison P ≫ P.comparison Q = 𝟙 B := sorry
+    Q.comparison P ≫ P.comparison Q = 𝟙 B := by
+  exact Q.comparison_hom_inv_id P
 
 /-- The canonical isomorphism between two realizations of the same free graded divided-power
 presentation. -/
@@ -159,30 +186,38 @@ def comparisonIso (P : FreePresentation A generators)
 @[simp]
 theorem comparisonIso_hom (P : FreePresentation A generators)
     (Q : FreePresentation B generators) :
-    (P.comparisonIso Q).hom = P.comparison Q := sorry
+    (P.comparisonIso Q).hom = P.comparison Q := by
+  rfl
 
 /-- The inverse map of the canonical free-presentation isomorphism is the reverse comparison. -/
 @[simp]
 theorem comparisonIso_inv (P : FreePresentation A generators)
     (Q : FreePresentation B generators) :
-    (P.comparisonIso Q).inv = Q.comparison P := sorry
+    (P.comparisonIso Q).inv = Q.comparison P := by
+  rfl
 
 /-- The canonical isomorphism from a free presentation to itself is the identity isomorphism. -/
 @[simp]
 theorem comparisonIso_self (P : FreePresentation A generators) :
-    P.comparisonIso P = Iso.refl A := sorry
+    P.comparisonIso P = Iso.refl A := by
+  apply Iso.ext
+  exact P.comparison_self
 
 /-- Reversing a canonical free-presentation isomorphism exchanges its two presentations. -/
 @[simp]
 theorem comparisonIso_symm (P : FreePresentation A generators)
     (Q : FreePresentation B generators) :
-    (P.comparisonIso Q).symm = Q.comparisonIso P := sorry
+    (P.comparisonIso Q).symm = Q.comparisonIso P := by
+  apply Iso.ext
+  rfl
 
 /-- Canonical free-presentation isomorphisms compose transitively. -/
 @[simp]
 theorem comparisonIso_trans (P : FreePresentation A generators)
     (Q : FreePresentation B generators) (S : FreePresentation C generators) :
-    (P.comparisonIso Q).trans (Q.comparisonIso S) = P.comparisonIso S := sorry
+    (P.comparisonIso Q).trans (Q.comparisonIso S) = P.comparisonIso S := by
+  apply Iso.ext
+  exact P.comparison_comp Q S
 
 end FreePresentation
 

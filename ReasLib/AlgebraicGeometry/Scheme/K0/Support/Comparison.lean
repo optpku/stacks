@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Perfect.Regular
@@ -115,11 +109,8 @@ variable {X Z : Scheme.{u}} [IsLocallyNoetherian X]
 noncomputable def fromK0WithSupport (i : Z ⟶ X) [IsClosedImmersion i] :
     K0WithSupport X (Set.range i.base) →+
       @K0' Z (LocallyOfFiniteType.isLocallyNoetherian i) :=
-  (AddMonoidHom.inverse
-      (K0'WithSupport.closedPushforward i)
-      (Function.invFun (K0'WithSupport.closedPushforward i))
-      (Function.leftInverse_invFun (K0'WithSupport.closedPushforward_bijective i).injective)
-      (Function.rightInverse_invFun (K0'WithSupport.closedPushforward_bijective i).surjective)).comp
+  letI := K0'WithSupport.closedPushforward_isIso i
+  ((inv (AddCommGrpCat.ofHom (K0'WithSupport.closedPushforward i))).hom).comp
     (K0WithSupport.toCoherent X (Set.range i.base))
 
 /-- Coherent closed pushforward of `fromK0WithSupport i x` is the Euler class of `x`. -/

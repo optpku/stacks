@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.SchemeMorphism.DualNumber
@@ -54,7 +48,32 @@ instance instModule_derivations {X Y : Scheme.{u}} (f : X ⟶ Y)
       (∀ x, act 0 x = 0) ∧ (∀ r, act r 0 = 0) ∧
       (∀ r x y, act r (x + y) = act r x + act r y) ∧
       (∀ r s x, act (r + s) x = act r x + act s x) ∧
-      (∀ r s x, act (r * s) x = act r (act s x)) := sorry
+      (∀ r s x, act (r * s) x = act r (act s x)) := by
+    let M := ((f.toShHom _*).obj (SheafOfModules.unit X.toRingedSpace.ringCatSheaf))
+    let c := Scheme.Hom.globalSectionsMap hY
+    have h1 : GlobalSections.mul (c 1) M = 𝟙 M := by
+      rw [map_one]
+      exact congrArg (fun z : CatCenter Y.toRingedSpace.Modules ↦ z.app M)
+        (GlobalSections.center_one Y.toRingedSpace)
+    have h0 : GlobalSections.mul (c 0) M = 0 := by
+      rw [map_zero]
+      exact congrArg (fun z : CatCenter Y.toRingedSpace.Modules ↦ z.app M)
+        (GlobalSections.center_zero Y.toRingedSpace)
+    have hadd (r t : k) : GlobalSections.mul (c (r + t)) M =
+        GlobalSections.mul (c r) M + GlobalSections.mul (c t) M := by
+      rw [_root_.map_add]
+      exact congrArg (fun z : CatCenter Y.toRingedSpace.Modules ↦ z.app M)
+        (GlobalSections.center_add (c r) (c t))
+    have hmul (r t : k) : GlobalSections.mul (c (r * t)) M =
+        GlobalSections.mul (c t) M ≫ GlobalSections.mul (c r) M := by
+      rw [map_mul]
+      exact congrArg (fun z : CatCenter Y.toRingedSpace.Modules ↦ z.app M)
+        (GlobalSections.center_mul (c r) (c t))
+    dsimp only [c, M] at h1 h0 hadd hmul
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intros <;>
+      simp only [act, smulDerivations, h1, h0, hadd, hmul,
+        Category.assoc, Category.comp_id, Limits.comp_zero,
+        Limits.zero_comp, Preadditive.comp_add, Preadditive.add_comp]
   { smul := act
     one_smul := laws.1
     zero_smul := laws.2.1
@@ -83,6 +102,7 @@ def smulObstruction {X Y : Scheme.{u}} (f : X ⟶ Y)
         (GlobalSections.mul (Scheme.Hom.globalSectionsMap (f ≫ hY) c)
           (SheafOfModules.unit X.toRingedSpace.ringCatSheaf))))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- `k`-vector space structure on `Ext¹_{O_X}(Lf^* NL_{Y/k}, O_X)`. -/
 instance instModule_obstructionSpace {X Y : Scheme.{u}} (f : X ⟶ Y)
     (hY : Y ⟶ Spec (CommRingCat.of k)) : Module k (obstructionSpace f hY) :=
@@ -91,7 +111,35 @@ instance instModule_obstructionSpace {X Y : Scheme.{u}} (f : X ⟶ Y)
       (∀ x, act 0 x = 0) ∧ (∀ r, act r 0 = 0) ∧
       (∀ r x y, act r (x + y) = act r x + act r y) ∧
       (∀ r s x, act (r + s) x = act r x + act s x) ∧
-      (∀ r s x, act (r * s) x = act r (act s x)) := sorry
+      (∀ r s x, act (r * s) x = act r (act s x)) := by
+    let M := SheafOfModules.unit X.toRingedSpace.ringCatSheaf
+    let c := Scheme.Hom.globalSectionsMap (f ≫ hY)
+    have h1 : GlobalSections.mul (c 1) M = 𝟙 M := by
+      rw [map_one]
+      exact congrArg (fun z : CatCenter X.toRingedSpace.Modules ↦ z.app M)
+        (GlobalSections.center_one X.toRingedSpace)
+    have h0 : GlobalSections.mul (c 0) M = 0 := by
+      rw [map_zero]
+      exact congrArg (fun z : CatCenter X.toRingedSpace.Modules ↦ z.app M)
+        (GlobalSections.center_zero X.toRingedSpace)
+    have hadd (r t : k) : GlobalSections.mul (c (r + t)) M =
+        GlobalSections.mul (c r) M + GlobalSections.mul (c t) M := by
+      rw [_root_.map_add]
+      exact congrArg (fun z : CatCenter X.toRingedSpace.Modules ↦ z.app M)
+        (GlobalSections.center_add (c r) (c t))
+    have hmul (r t : k) : GlobalSections.mul (c (r * t)) M =
+        GlobalSections.mul (c t) M ≫ GlobalSections.mul (c r) M := by
+      rw [map_mul]
+      exact congrArg (fun z : CatCenter X.toRingedSpace.Modules ↦ z.app M)
+        (GlobalSections.center_mul (c r) (c t))
+    dsimp only [c, M] at h1 h0 hadd hmul
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intros <;>
+      simp only [act, smulObstruction, h1, h0, hadd, hmul,
+        Functor.map_comp, Functor.map_id, Functor.map_zero, Functor.map_add,
+        Category.assoc, Category.comp_id, Limits.comp_zero,
+        Limits.zero_comp, Preadditive.comp_add, Preadditive.add_comp]
+    rw [(CochainComplex.singleFunctor X.toRingedSpace.Modules 0).map_id M,
+      DerivedCategory.Q.map_id, (shiftFunctor _ (1 : ℤ)).map_id, Category.comp_id]
   { smul := act
     one_smul := laws.1
     zero_smul := laws.2.1
@@ -111,7 +159,35 @@ private theorem trivialCommDiagram {X Y : Scheme.{u}} (f : X ⟶ Y)
       ((FlatSchemeCat.trivialSchemeOver Λ k X hX).toShHom) (FlatSchemeCat.residueThickening Λ k)
       ((FlatSchemeCat.trivialSchemeImmersion Λ k Y hY).toShHom) (hY.toShHom)
       ((FlatSchemeCat.trivialSchemeOver Λ k Y hY).toShHom) (FlatSchemeCat.residueThickening Λ k)
-      (f.toShHom) (𝟙 _) (𝟙 _) := sorry
+      (f.toShHom) (𝟙 _) (𝟙 _) := by
+  apply CommDiagram.mk
+  · exact congrArg (fun g : (_ : Scheme.{u}) ⟶ (_ : Scheme.{u}) ↦ g.toShHom)
+      (show FlatSchemeCat.trivialSchemeImmersion Λ k X hX ≫
+        FlatSchemeCat.trivialSchemeOver Λ k X hX =
+        hX ≫ FlatSchemeCat.specMap (dualNumberToResidue Λ k) from
+        pullback.lift_snd _ _ _)
+  · exact congrArg (fun g : (_ : Scheme.{u}) ⟶ (_ : Scheme.{u}) ↦ g.toShHom)
+      (show FlatSchemeCat.trivialSchemeImmersion Λ k Y hY ≫
+        FlatSchemeCat.trivialSchemeOver Λ k Y hY =
+        hY ≫ FlatSchemeCat.specMap (dualNumberToResidue Λ k) from
+        pullback.lift_snd _ _ _)
+  · change hX.toShHom = (f ≫ hY).toShHom
+    exact congrArg (fun g : X ⟶ Spec (CommRingCat.of k) ↦ g.toShHom) hf.symm
+  · simp
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The trivial lift restricts to the original morphism on the special fibre. -/
+theorem trivialHom_comm_immersion {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (hX : X ⟶ Spec (CommRingCat.of k)) (hY : Y ⟶ Spec (CommRingCat.of k))
+    (hf : f ≫ hY = hX) :
+    FlatSchemeCat.trivialSchemeImmersion Λ k X hX ≫ trivialHom Λ k f hX hY hf =
+      f ≫ FlatSchemeCat.trivialSchemeImmersion Λ k Y hY := by
+  apply pullback.hom_ext <;>
+    dsimp only [FlatSchemeCat.trivialSchemeImmersion, FlatSchemeCat.trivialSchemeProj,
+      FlatSchemeCat.trivialSchemeOver, trivialHom] <;>
+    simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd,
+      Category.id_comp, Category.comp_id, hf] <;>
+    simp only [← Category.assoc, pullback.lift_fst, hf, Category.id_comp]
 
 /-- Canonical comparison of kernel ideals along `f` for the trivial dual-number cube. -/
 def trivialKernelMap {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -120,7 +196,8 @@ def trivialKernelMap {X Y : Scheme.{u}} (f : X ⟶ Y)
       ((f.toShHom) _*).obj (idealModule ((FlatSchemeCat.trivialSchemeImmersion Λ k X hX).toShHom)) :=
   kernelMapOf ((FlatSchemeCat.trivialSchemeImmersion Λ k Y hY).toShHom) (f.toShHom)
     ((FlatSchemeCat.trivialSchemeImmersion Λ k X hX).toShHom) inferInstance
-    ((trivialHom Λ k f hX hY hf).toShHom) sorry
+    ((trivialHom Λ k f hX hY hf).toShHom)
+    (congrArg (fun g : (_ : Scheme.{u}) ⟶ (_ : Scheme.{u}) ↦ g.toShHom) (trivialHom_comm_immersion Λ k f hX hY hf))
 
 /-- The relative first-order diagram of the trivial dual-number lift of `f`. -/
 @[no_expose] def trivialRelativeDiagram {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -148,7 +225,16 @@ def trivialFittingMap {X Y : Scheme.{u}} (f : X ⟶ Y)
       (g ≫ (FlatSchemeCat.trivialSchemeOver Λ k Y hY).toShHom =
         (FlatSchemeCat.trivialSchemeOver Λ k X hX).toShHom ≫ 𝟙 _) ∧
       (∀ h : iX ≫ g = f.toShHom ≫ iY,
-        kernelMapOf iY f.toShHom iX inferInstance g h = D.ν) := sorry
+        kernelMapOf iY f.toShHom iX inferInstance g h = D.ν) := by
+    refine ⟨?_, ?_, ?_⟩
+    · exact congrArg (fun g : (_ : Scheme.{u}) ⟶ (_ : Scheme.{u}) ↦ g.toShHom) (trivialHom_comm_immersion Λ k f hX hY hf)
+    · change (trivialHom Λ k f hX hY hf ≫
+        FlatSchemeCat.trivialSchemeOver Λ k Y hY).toShHom = _
+      rw [show trivialHom Λ k f hX hY hf ≫ FlatSchemeCat.trivialSchemeOver Λ k Y hY =
+        FlatSchemeCat.trivialSchemeOver Λ k X hX from pullback.lift_snd _ _ _]
+      simp
+    · intro h
+      rfl
   FittingMap.of g laws.1 laws.2.1 (laws.2.2 laws.1)
 
 /-- The conjugated morphism `β⁻¹ ∘ f' ∘ α` of trivial dual-number thickenings. -/
@@ -213,7 +299,7 @@ theorem prodInfToDer_apply {X Y : Scheme.{u}} (f : X ⟶ Y)
     prodInfToDer Λ k f hX hY hf p =
       homKernelToDerivations Λ k f hX hY
         (FittingMap.diff (trivialFittingMap Λ k f hX hY hf)
-          (conjugatedFittingMap Λ k f hX hY hf p)) := sorry
+          (conjugatedFittingMap Λ k f hX hY hf p)) := rfl
 
 /-- The locally ringed space morphism obtained by perturbing `f'` by a derivation. -/
 def perturbedLRSHom {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -224,7 +310,22 @@ def perturbedLRSHom {X Y : Scheme.{u}} (f : X ⟶ Y)
       (FlatSchemeCat.trivialScheme Λ k Y hY).toLocallyRingedSpace :=
   LocallyRingedSpace.homMk
     (FittingMap.perturb (derivationsToHomKernel Λ k f hX hY α)
-      (trivialFittingMap Λ k f hX hY hf)).hom sorry
+      (trivialFittingMap Λ k f hX hY hf)).hom (by
+    let i := FlatSchemeCat.trivialSchemeImmersion Λ k X hX
+    let φ := FittingMap.perturb (derivationsToHomKernel Λ k f hX hY α)
+      (trivialFittingMap Λ k f hX hY hf)
+    intro x'
+    obtain ⟨x, rfl⟩ := (TopCat.homeoOfIso (thickeningBaseIso i.toShHom)).surjective x'
+    have hlocal : IsLocalHom ((i.toShHom ≫ φ.hom).hom.stalkMap x).hom := by
+      rw [φ.comm_top]
+      change IsLocalHom ((f ≫ FlatSchemeCat.trivialSchemeImmersion Λ k Y hY).stalkMap x).hom
+      infer_instance
+    rw [show (i.toShHom ≫ φ.hom).hom = i.toPshHom ≫ φ.hom.hom from rfl,
+      PresheafedSpace.stalkMap.comp] at hlocal
+    change IsLocalHom ((i.stalkMap x).hom.comp
+      (φ.hom.hom.stalkMap (i x)).hom) at hlocal
+    letI := hlocal
+    exact isLocalHom_of_comp (φ.hom.hom.stalkMap (i x)).hom (i.stalkMap x).hom)
 
 /-- The scheme morphism `X' ⟶ Y'` underlying a perturbed fitting map. -/
 def perturbedSchemeHom {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -241,7 +342,13 @@ def perturbedObj {X Y : Scheme.{u}} (f : X ⟶ Y)
     (α : derivations f hY) : FlatSchemeMorphismCat Λ k :=
   of (dualNumber Λ k) (FlatSchemeCat.trivialScheme Λ k X hX) (FlatSchemeCat.trivialScheme Λ k Y hY)
     (perturbedSchemeHom Λ k f hX hY hf α)
-    (FlatSchemeCat.trivialSchemeOver Λ k X hX) (FlatSchemeCat.trivialSchemeOver Λ k Y hY) sorry
+    (FlatSchemeCat.trivialSchemeOver Λ k X hX) (FlatSchemeCat.trivialSchemeOver Λ k Y hY) (by
+      have h := (FittingMap.perturb (derivationsToHomKernel Λ k f hX hY α)
+        (trivialFittingMap Λ k f hX hY hf)).comm_right
+      apply Scheme.Hom.ext'
+      apply LocallyRingedSpace.Hom.ext'
+      exact congrArg InducedCategory.Hom.hom
+        (h.trans (Category.comp_id _)))
 
 /-- The slice arrow of a derivation-perturbed lift toward the residue object. -/
 def perturbedLiftHom {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -254,7 +361,50 @@ def perturbedLiftHom {X Y : Scheme.{u}} (f : X ⟶ Y)
   let iY := FlatSchemeCat.trivialSchemeImmersion Λ k Y hY
   let laws : IsPullback iX f (perturbedSchemeHom Λ k f hX hY hf α) iY ∧
       IsPullback iY hY (FlatSchemeCat.trivialSchemeOver Λ k Y hY)
-        (specMap (dualNumberToResidue Λ k)) := sorry
+        (specMap (dualNumberToResidue Λ k)) := by
+    have hcart (Z : Scheme.{u}) (hZ : Z ⟶ Spec (CommRingCat.of k)) :
+        IsPullback (FlatSchemeCat.trivialSchemeImmersion Λ k Z hZ) hZ
+          (FlatSchemeCat.trivialSchemeOver Λ k Z hZ)
+          (specMap (dualNumberToResidue Λ k)) := by
+      apply IsPullback.of_right
+        (h₁₂ := FlatSchemeCat.trivialSchemeProj Λ k Z hZ)
+        (h₂₂ := specMap (residueToDualNumber Λ k))
+        (v₁₃ := hZ)
+      · have hproj : FlatSchemeCat.trivialSchemeImmersion Λ k Z hZ ≫
+            FlatSchemeCat.trivialSchemeProj Λ k Z hZ = 𝟙 Z :=
+          pullback.lift_fst _ _ _
+        have hbase : specMap (dualNumberToResidue Λ k) ≫
+            specMap (residueToDualNumber Λ k) = 𝟙 _ := by
+          rw [← specMap_comp, residueToDualNumber_comp_dualNumberToResidue, specMap_id]
+        rw [hproj]
+        erw [hbase]
+        exact IsPullback.of_id_fst
+      · exact pullback.lift_snd _ _ _
+      · exact IsPullback.of_hasPullback hZ (specMap (residueToDualNumber Λ k))
+    have htop : iX ≫ perturbedSchemeHom Λ k f hX hY hf α = f ≫ iY := by
+      apply Scheme.Hom.ext'
+      apply LocallyRingedSpace.Hom.ext'
+      exact congrArg InducedCategory.Hom.hom
+        (FittingMap.perturb (derivationsToHomKernel Λ k f hX hY α)
+          (trivialFittingMap Λ k f hX hY hf)).comm_top
+    constructor
+    · apply IsPullback.of_bot
+        (v₂₁ := hY)
+        (v₂₂ := FlatSchemeCat.trivialSchemeOver Λ k Y hY)
+        (h₃₁ := specMap (dualNumberToResidue Λ k))
+      · have hover := (perturbedObj Λ k f hX hY hf α).isOver
+        change perturbedSchemeHom Λ k f hX hY hf α ≫
+          FlatSchemeCat.trivialSchemeOver Λ k Y hY =
+            FlatSchemeCat.trivialSchemeOver Λ k X hX at hover
+        change IsPullback iX (f ≫ hY)
+          (perturbedSchemeHom Λ k f hX hY hf α ≫
+            FlatSchemeCat.trivialSchemeOver Λ k Y hY)
+          (specMap (dualNumberToResidue Λ k))
+        rw [hf, hover]
+        exact hcart X hX
+      · exact htop
+      · exact hcart Y hY
+    · exact hcart Y hY
   Hom.of (dualNumberToResidue Λ k) iX iY laws.1 laws.2
 
 /-- The slice object of a derivation-perturbed lift. -/
@@ -287,7 +437,7 @@ theorem derToTangent_apply {X Y : Scheme.{u}} (f : X ⟶ Y)
     (α : derivations f hY) :
     derToTangent Λ k f hX hY hf α =
       Functor.tangentSpace.mk (deformationForget Λ k X Y f hX hY hf)
-        (perturbedLift Λ k f hX hY hf α) := sorry
+        (perturbedLift Λ k f hX hY hf α) := rfl
 
 /-- Relative first-order diagram comparing deformations `X_ε` and `Y_ε` of `X` and `Y`. -/
 def pairRelativeDiagram {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -357,7 +507,7 @@ theorem prodTangentToExt_apply {X Y : Scheme.{u}} (f : X ⟶ Y)
     prodTangentToExt Λ k f hX hY hf
         (Functor.tangentSpace.mk (FlatSchemeCat.deformationForget Λ k X hX) x,
           Functor.tangentSpace.mk (FlatSchemeCat.deformationForget Λ k Y hY) y) =
-      obstructionOfFiber Λ k f hX hY hf x y := sorry
+      obstructionOfFiber Λ k f hX hY hf x y := rfl
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 variable (hX : X ⟶ Spec (CommRingCat.of k)) (hY : Y ⟶ Spec (CommRingCat.of k))
@@ -365,7 +515,25 @@ variable (hf : f ≫ hY = hX)
 
 /-- The infinitesimal automorphism forgetful map is injective. -/
 theorem infToProdInf_injective :
-    Function.Injective (infToProdInf Λ k f hX hY hf) := sorry
+    Function.Injective (infToProdInf Λ k f hX hY hf) := by
+  intro α β h
+  have hs := congrArg (fun p : FlatSchemeCat.inf Λ k X hX × FlatSchemeCat.inf Λ k Y hY ↦
+    (fiberInclusion.map p.1.val.hom).schemeHom) h
+  have ht := congrArg (fun p : FlatSchemeCat.inf Λ k X hX × FlatSchemeCat.inf Λ k Y hY ↦
+    (fiberInclusion.map p.2.val.hom).schemeHom) h
+  apply Subtype.ext
+  apply Iso.ext
+  apply Fiber.hom_ext
+  apply Hom.ext
+  · have ha := @IsHomLift.eq_of_isHomLift _ _ _ _ (forget Λ k)
+      (trivialObj Λ k f hX hY hf) (trivialObj Λ k f hX hY hf)
+      (𝟙 (dualNumber Λ k)) (fiberInclusion.map α.val.hom) α.val.hom.property
+    have hb := @IsHomLift.eq_of_isHomLift _ _ _ _ (forget Λ k)
+      (trivialObj Λ k f hX hY hf) (trivialObj Λ k f hX hY hf)
+      (𝟙 (dualNumber Λ k)) (fiberInclusion.map β.val.hom) β.val.hom.property
+    exact ha.symm.trans hb
+  · exact hs
+  · exact ht
 
 /-- The infinitesimal difference map has kernel equal to the image of compatible automorphisms. -/
 theorem exact_inf_prodInf_der :

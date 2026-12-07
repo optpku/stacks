@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -70,7 +64,7 @@ the limit is an equivalence on finite-presentation morphisms that are isomorphis
           (SetLike.coe (ι.app i).opensRange : Set S))
         (_ : ∀ W : S.Opens, T ⊆ (W : Set S) →
           ∃ i : OrderDual I, (ι.app i).opensRange ≤ W)
-        [∀ i : OrderDual I, QuasiCompact (((ι.app i) ⁻¹ᵁ U).ι)]
+        (_ : ∀ i : OrderDual I, IsCompact ((ι.app i) ⁻¹ᵁ U : Set (D.obj i)))
         [∀ {i i' : I} (hii' : i ≤ i'), IsAffineHom (D.map (homOfLE hii'))],
       Functor.IsEquivalence
         (AlgebraicGeometry.FinitePresentationIsoOverOpen.baseChange s U))

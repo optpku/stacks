@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.Torsion.Field
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.LocalRing.Basic
@@ -55,7 +50,9 @@ noncomputable abbrev generator [CommRing k] (i : σ) : Quotient (σ := σ) (k :=
 /-- Every coordinate variable is square-zero in the quotient. -/
 @[simp, stacks 05BX "square-zero variable relation"]
 theorem generator_sq [CommRing k] (i : σ) :
-    generator (σ := σ) (k := k) i ^ (2 : ℕ) = 0 := sorry
+    generator (σ := σ) (k := k) i ^ (2 : ℕ) = 0 := by
+  rw [generator, ← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+  exact Ideal.subset_span ⟨i, rfl⟩
 
 /-- The square-zero relation ideal is contained in the kernel of any `k`-algebra map that
 annihilates every variable square.  Keeping the containment explicit also supports maps not
@@ -65,7 +62,12 @@ theorem relationIdeal_le_ker_of_X_sq
     [CommSemiring k] {A : Type*} [Semiring A] [Algebra k A]
     (f : MvPolynomial σ k →ₐ[k] A)
     (hf : ∀ i, f (MvPolynomial.X i) ^ (2 : ℕ) = 0) :
-    relationIdeal (σ := σ) (k := k) ≤ RingHom.ker f.toRingHom := sorry
+    relationIdeal (σ := σ) (k := k) ≤ RingHom.ker f.toRingHom := by
+  rw [relationIdeal, Ideal.span_le]
+  rintro _ ⟨i, rfl⟩
+  apply RingHom.mem_ker.mpr
+  change f ((MvPolynomial.X i) ^ 2) = 0
+  simpa only [map_pow] using hf i
 
 /-- The universal `k`-algebra map out of the square-zero quotient associated to a polynomial
 algebra map that kills the relation ideal. -/
@@ -87,7 +89,7 @@ theorem lift_apply_mk
     (hker : relationIdeal (σ := σ) (k := k) ≤ RingHom.ker f.toRingHom)
     (p : MvPolynomial σ k) :
     lift (σ := σ) (k := k) f hker
-      (Ideal.Quotient.mk (relationIdeal (σ := σ) (k := k)) p) = f p := sorry
+      (Ideal.Quotient.mk (relationIdeal (σ := σ) (k := k)) p) = f p := by rfl
 
 /-- The generic quotient lift sends a square-zero variable class to the corresponding
 polynomial variable. -/
@@ -97,7 +99,7 @@ theorem lift_generator
     (f : MvPolynomial σ k →ₐ[k] A)
     (hker : relationIdeal (σ := σ) (k := k) ≤ RingHom.ker f.toRingHom) (i : σ) :
     lift (σ := σ) (k := k) f hker (generator (σ := σ) (k := k) i) =
-      f (MvPolynomial.X i) := sorry
+      f (MvPolynomial.X i) := by rfl
 
 /-- The generic quotient lift preserves the coefficient-ring algebra map. -/
 @[simp, stacks 05BX "square-zero quotient lift on coefficients"]
@@ -106,7 +108,7 @@ theorem lift_algebraMap
     (f : MvPolynomial σ k →ₐ[k] A)
     (hker : relationIdeal (σ := σ) (k := k) ≤ RingHom.ker f.toRingHom) (a : k) :
     lift (σ := σ) (k := k) f hker
-      (algebraMap k (Quotient (σ := σ) (k := k)) a) = algebraMap k A a := sorry
+      (algebraMap k (Quotient (σ := σ) (k := k)) a) = algebraMap k A a := by exact (lift (σ := σ) (k := k) f hker).commutes a
 
 /-- Composition with the quotient map recovers the original algebra map of a generic lift. -/
 @[simp, stacks 05BX "square-zero quotient lift composition"]
@@ -115,7 +117,7 @@ theorem lift_comp_mkₐ
     (f : MvPolynomial σ k →ₐ[k] A)
     (hker : relationIdeal (σ := σ) (k := k) ≤ RingHom.ker f.toRingHom) :
     (lift (σ := σ) (k := k) f hker).comp
-        (Ideal.Quotient.mkₐ k (relationIdeal (σ := σ) (k := k))) = f := sorry
+        (Ideal.Quotient.mkₐ k (relationIdeal (σ := σ) (k := k))) = f := by exact Ideal.Quotient.liftₐ_comp _ _ _
 
 /-- The quotient lift is the unique algebra map whose composite with the quotient map is the
 original map. -/
@@ -126,7 +128,9 @@ theorem lift_unique
     (hker : relationIdeal (σ := σ) (k := k) ≤ RingHom.ker f.toRingHom)
     (g : Quotient (σ := σ) (k := k) →ₐ[k] A)
     (hg : g.comp (Ideal.Quotient.mkₐ k (relationIdeal (σ := σ) (k := k))) = f) :
-    g = lift (σ := σ) (k := k) f hker := sorry
+    g = lift (σ := σ) (k := k) f hker := by
+  apply Ideal.Quotient.algHom_ext
+  rw [hg, lift_comp_mkₐ]
 
 /-- Two algebra maps out of the square-zero quotient are equal when they agree on every
 coordinate variable generator. -/
@@ -136,7 +140,10 @@ theorem hom_ext
     {φ ψ : Quotient (σ := σ) (k := k) →ₐ[k] A}
     (h : ∀ i, φ (generator (σ := σ) (k := k) i) =
       ψ (generator (σ := σ) (k := k) i)) :
-    φ = ψ := sorry
+    φ = ψ := by
+  apply Ideal.Quotient.algHom_ext
+  apply MvPolynomial.algHom_ext
+  exact h
 
 /-- Evaluation at a square-zero family kills the defining relation ideal. -/
 @[stacks 05BX "square-zero evaluation kernel criterion"]
@@ -144,7 +151,10 @@ theorem relationIdeal_le_ker_eval₂
     [CommSemiring k] {A : Type*} [CommSemiring A] [Algebra k A]
     (x : σ → A) (hx : ∀ i, x i ^ (2 : ℕ) = 0) :
     relationIdeal (σ := σ) (k := k) ≤
-      RingHom.ker (MvPolynomial.eval₂AlgHom k x).toRingHom := sorry
+      RingHom.ker (MvPolynomial.eval₂AlgHom k x).toRingHom := by
+  apply relationIdeal_le_ker_of_X_sq
+  intro i
+  simpa using hx i
 
 /-- The evaluation specialization of the generic quotient lift. -/
 @[stacks 05BX "square-zero evaluation lift"]
@@ -162,14 +172,14 @@ theorem lift_eval₂_apply_mk
     (x : σ → A) (hx : ∀ i, x i ^ (2 : ℕ) = 0) (p : MvPolynomial σ k) :
     lift_eval₂ (σ := σ) (k := k) x hx
       (Ideal.Quotient.mk (relationIdeal (σ := σ) (k := k)) p) =
-      MvPolynomial.eval₂AlgHom k x p := sorry
+      MvPolynomial.eval₂AlgHom k x p := by rfl
 
 /-- The evaluation lift sends the quotient generator `i` to `x i`. -/
 @[simp, stacks 05BX "square-zero evaluation lift on generators"]
 theorem lift_eval₂_generator
     [CommRing k] {A : Type*} [CommSemiring A] [Algebra k A]
     (x : σ → A) (hx : ∀ i, x i ^ (2 : ℕ) = 0) (i : σ) :
-    lift_eval₂ (σ := σ) (k := k) x hx (generator (σ := σ) (k := k) i) = x i := sorry
+    lift_eval₂ (σ := σ) (k := k) x hx (generator (σ := σ) (k := k) i) = x i := by simp [lift_eval₂]
 
 /-- The evaluation lift preserves the coefficient-ring algebra map. -/
 @[simp, stacks 05BX "square-zero evaluation lift on coefficients"]
@@ -177,24 +187,32 @@ theorem lift_eval₂_algebraMap
     [CommRing k] {A : Type*} [CommSemiring A] [Algebra k A]
     (x : σ → A) (hx : ∀ i, x i ^ (2 : ℕ) = 0) (a : k) :
     lift_eval₂ (σ := σ) (k := k) x hx
-      (algebraMap k (Quotient (σ := σ) (k := k)) a) = algebraMap k A a := sorry
+      (algebraMap k (Quotient (σ := σ) (k := k)) a) = algebraMap k A a := by exact (lift_eval₂ (σ := σ) (k := k) x hx).commutes a
 
 /-- The defining ideal is killed by the constant-coefficient map. -/
 theorem relationIdeal_mem_ker_constantCoeff [CommSemiring k]
     (p : MvPolynomial σ k) (hp : p ∈ relationIdeal (σ := σ) (k := k)) :
-    (MvPolynomial.constantCoeff : MvPolynomial σ k →+* k) p = 0 := sorry
+    (MvPolynomial.constantCoeff : MvPolynomial σ k →+* k) p = 0 := by
+  have h : relationIdeal (σ := σ) (k := k) ≤ RingHom.ker
+      (MvPolynomial.constantCoeff : MvPolynomial σ k →+* k) := by
+    rw [relationIdeal, Ideal.span_le]
+    rintro _ ⟨i, rfl⟩
+    simp
+  exact RingHom.mem_ker.mp (h hp)
 
 /-- The defining ideal is killed by the constant-term `k`-algebra homomorphism. -/
 theorem relationIdeal_mem_ker_constantCoeff_algHom [CommSemiring k]
     (p : MvPolynomial σ k) (hp : p ∈ relationIdeal (σ := σ) (k := k)) :
-    (MvPolynomial.eval₂AlgHom k (fun _ : σ => (0 : k))) p = 0 := sorry
+    (MvPolynomial.eval₂AlgHom k (fun _ : σ => (0 : k))) p = 0 := by
+  exact RingHom.mem_ker.mp
+    (relationIdeal_le_ker_eval₂ (fun _ : σ => (0 : k)) (by simp) hp)
 
 /-- The zero evaluation map kills the defining relation ideal, so the canonical augmentation can
 reuse the generic quotient lift rather than carrying a second quotient construction. -/
 @[stacks 05BX "square-zero zero-evaluation kernel criterion"]
 theorem relationIdeal_le_ker_eval₂_zero [CommSemiring k] :
     relationIdeal (σ := σ) (k := k) ≤
-      RingHom.ker (MvPolynomial.eval₂AlgHom k (fun _ : σ => (0 : k))).toRingHom := sorry
+      RingHom.ker (MvPolynomial.eval₂AlgHom k (fun _ : σ => (0 : k))).toRingHom := by exact relationIdeal_le_ker_eval₂ _ (by simp)
 
 /-- The augmentation as the canonical `k`-algebra homomorphism. -/
 @[stacks 05BX "square-zero augmentation algebra homomorphism"]
@@ -213,117 +231,200 @@ noncomputable abbrev augmentation [CommRing k] : Quotient (σ := σ) (k := k) �
 @[simp]
 theorem augmentationAlgHom_toRingHom [CommRing k] :
     (augmentationAlgHom (σ := σ) (k := k)).toRingHom =
-      augmentation (σ := σ) (k := k) := sorry
+      augmentation (σ := σ) (k := k) := by rfl
 
 /-- The bundled augmentation on a quotient representative is evaluation at zero. -/
 @[simp]
 theorem augmentationAlgHom_apply_mk [CommRing k] (p : MvPolynomial σ k) :
     augmentationAlgHom (σ := σ) (k := k)
         (Ideal.Quotient.mk (relationIdeal (σ := σ) (k := k)) p) =
-      MvPolynomial.eval₂AlgHom k (fun _ : σ => (0 : k)) p := sorry
+      MvPolynomial.eval₂AlgHom k (fun _ : σ => (0 : k)) p := by rfl
 
 /-- The bundled augmentation kills every square-zero generator. -/
 @[simp]
 theorem augmentationAlgHom_apply_generator [CommRing k] (i : σ) :
-    augmentationAlgHom (σ := σ) (k := k) (generator (σ := σ) (k := k) i) = 0 := sorry
+    augmentationAlgHom (σ := σ) (k := k) (generator (σ := σ) (k := k) i) = 0 := by simp [augmentationAlgHom]
 
 /-- The bundled augmentation is the identity on the coefficient-ring section. -/
 @[simp]
 theorem augmentationAlgHom_apply_algebraMap [CommRing k] (a : k) :
     augmentationAlgHom (σ := σ) (k := k)
-        (algebraMap k (Quotient (σ := σ) (k := k)) a) = a := sorry
+        (algebraMap k (Quotient (σ := σ) (k := k)) a) = a := by
+  simpa using (augmentationAlgHom (σ := σ) (k := k)).commutes a
 
 /-- The augmentation on a quotient representative is its constant coefficient. -/
 @[simp]
 theorem augmentation_apply_mk [CommRing k] (p : MvPolynomial σ k) :
     augmentation (σ := σ) (k := k)
         (Ideal.Quotient.mk (relationIdeal (σ := σ) (k := k)) p) =
-      (MvPolynomial.constantCoeff : MvPolynomial σ k →+* k) p := sorry
+      (MvPolynomial.constantCoeff : MvPolynomial σ k →+* k) p := by
+  change MvPolynomial.eval₂AlgHom k (fun _ : σ => (0 : k)) p = _
+  simp [MvPolynomial.eval₂AlgHom_apply, MvPolynomial.eval₂Hom_zero']
 
 /-- The augmentation kills every square-zero variable. -/
 @[simp]
 theorem augmentation_apply_generator [CommRing k] (i : σ) :
-    augmentation (σ := σ) (k := k) (generator (σ := σ) (k := k) i) = 0 := sorry
+    augmentation (σ := σ) (k := k) (generator (σ := σ) (k := k) i) = 0 := by exact augmentationAlgHom_apply_generator i
 
 /-- The coefficient-ring map is a right inverse to the augmentation. -/
 @[simp]
 theorem augmentation_apply_algebraMap [CommRing k] (a : k) :
     augmentation (σ := σ) (k := k)
-        (algebraMap k (Quotient (σ := σ) (k := k)) a) = a := sorry
+        (algebraMap k (Quotient (σ := σ) (k := k)) a) = a := by exact augmentationAlgHom_apply_algebraMap a
 
 /-- The coefficient-ring map is a right inverse to the augmentation. -/
 theorem augmentation_rightInverse_algebraMap [CommRing k] :
     Function.RightInverse
       (fun a : k => algebraMap k (Quotient (σ := σ) (k := k)) a)
-      (augmentation (σ := σ) (k := k)) := sorry
+      (augmentation (σ := σ) (k := k)) := by exact augmentation_apply_algebraMap
 
 /-- The augmentation is surjective. -/
 theorem augmentation_surjective [CommRing k] :
-    Function.Surjective (augmentation (σ := σ) (k := k)) := sorry
+    Function.Surjective (augmentation (σ := σ) (k := k)) := by
+  exact (augmentation_rightInverse_algebraMap (σ := σ) (k := k)).surjective
 
 /-- The square-zero quotient is nontrivial over a nontrivial commutative ring. -/
 instance quotient_nontrivial [CommRing k] [Nontrivial k] :
-    Nontrivial (Quotient (σ := σ) (k := k)) := sorry
+    Nontrivial (Quotient (σ := σ) (k := k)) := by
+  exact Function.Surjective.nontrivial (augmentation_surjective (σ := σ) (k := k))
+
+/-- Removing the constant term leaves an element of the ideal of variable classes. -/
+theorem mk_sub_constantCoeff_mem_span [CommRing k] (p : MvPolynomial σ k) :
+    Ideal.Quotient.mk (relationIdeal (σ := σ) (k := k)) p -
+      algebraMap k (Quotient (σ := σ) (k := k)) (MvPolynomial.constantCoeff p) ∈
+        Ideal.span (Set.range (generator (σ := σ) (k := k))) := by
+  induction p using MvPolynomial.induction_on with
+  | C a =>
+    have h : Ideal.Quotient.mk (relationIdeal (σ := σ) (k := k)) (MvPolynomial.C a) =
+        algebraMap k (Quotient (σ := σ) (k := k)) a := rfl
+    simp [h]
+  | add p q hp hq =>
+    simpa only [map_add, add_sub_add_comm] using Ideal.add_mem _ hp hq
+  | mul_X p i _ =>
+    simpa [map_mul, generator] using
+      Ideal.mul_mem_left (Ideal.span (Set.range (generator (σ := σ) (k := k))))
+        (Ideal.Quotient.mk (relationIdeal (σ := σ) (k := k)) p)
+        (Ideal.subset_span ⟨i, rfl⟩)
+
+/-- The augmentation kernel is contained in the nilradical. -/
+theorem ker_augmentation_le_nilradical [CommRing k] :
+    RingHom.ker (augmentation (σ := σ) (k := k)) ≤
+      nilradical (Quotient (σ := σ) (k := k)) := by
+  have hs : Ideal.span (Set.range (generator (σ := σ) (k := k))) ≤
+      nilradical (Quotient (σ := σ) (k := k)) := by
+    rw [Ideal.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact mem_nilradical.mpr ⟨2, generator_sq i⟩
+  intro x hx
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+  have hc : MvPolynomial.constantCoeff p = 0 := by
+    simpa using RingHom.mem_ker.mp hx
+  exact hs (by simpa [hc] using mk_sub_constantCoeff_mem_span (σ := σ) (k := k) p)
 
 /-- In the square-zero quotient over a field, units are exactly the elements with nonzero
 augmentation. -/
 @[stacks 05BX "square-zero unit criterion"]
 theorem isUnit_iff_augmentation_ne_zero [Field k]
     (x : Quotient (σ := σ) (k := k)) :
-    IsUnit x ↔ augmentation (σ := σ) (k := k) x ≠ 0 := sorry
+    IsUnit x ↔ augmentation (σ := σ) (k := k) x ≠ 0 := by
+  constructor
+  · intro hx
+    exact ((augmentation (σ := σ) (k := k)).isUnit_map hx).ne_zero
+  · intro hx
+    have hn : IsNilpotent (x - algebraMap k (Quotient (σ := σ) (k := k))
+        (augmentation (σ := σ) (k := k) x)) :=
+      mem_nilradical.mp (ker_augmentation_le_nilradical (RingHom.mem_ker.mpr (by simp)))
+    have hu := hn.isUnit_add_left_of_commute
+      ((isUnit_iff_ne_zero.mpr hx).map (algebraMap k _)) (Commute.all _ _)
+    simpa using hu
 
 /-- An augmentation-zero element is nilpotent; this is the presentation-independent unit test
 before specializing the target ring to a field. -/
 theorem isNilpotent_of_augmentation_eq_zero [CommRing k]
     {x : Quotient (σ := σ) (k := k)}
     (hx : augmentation (σ := σ) (k := k) x = 0) :
-    IsNilpotent x := sorry
+    IsNilpotent x := by
+  exact mem_nilradical.mp (ker_augmentation_le_nilradical (RingHom.mem_ker.mpr hx))
 
 /-- Units of the square-zero quotient are exactly the elements whose augmentation is a unit. -/
 theorem isUnit_iff_augmentation_isUnit [CommRing k]
     (x : Quotient (σ := σ) (k := k)) :
-    IsUnit x ↔ IsUnit (augmentation (σ := σ) (k := k) x) := sorry
+    IsUnit x ↔ IsUnit (augmentation (σ := σ) (k := k) x) := by
+  constructor
+  · exact (augmentation (σ := σ) (k := k)).isUnit_map
+  · intro hx
+    have hn : IsNilpotent (x - algebraMap k (Quotient (σ := σ) (k := k))
+        (augmentation (σ := σ) (k := k) x)) :=
+      isNilpotent_of_augmentation_eq_zero (by simp)
+    have hu := hn.isUnit_add_left_of_commute (hx.map (algebraMap k _)) (Commute.all _ _)
+    simpa using hu
 
 /-- The augmentation reflects units over every commutative coefficient ring. -/
 @[stacks 05BX "square-zero augmentation is local"]
 instance augmentation_isLocalHom [CommRing k] :
-    IsLocalHom (augmentation (σ := σ) (k := k)) := sorry
+    IsLocalHom (augmentation (σ := σ) (k := k)) := by
+  constructor
+  intro x hx
+  exact (isUnit_iff_augmentation_isUnit x).mpr hx
 
 /-- The square-zero quotient over a local coefficient ring is local. -/
 @[stacks 05BX "square-zero local ring"]
 instance quotient_isLocalRing [CommRing k] [IsLocalRing k] :
-    IsLocalRing (Quotient (σ := σ) (k := k)) := sorry
+    IsLocalRing (Quotient (σ := σ) (k := k)) := by
+  apply IsLocalRing.of_isUnit_or_isUnit_of_isUnit_add
+  intro a b hab
+  have h := IsLocalRing.isUnit_or_isUnit_of_isUnit_add
+    (show IsUnit (augmentation (σ := σ) (k := k) a + augmentation (σ := σ) (k := k) b) from
+      by simpa only [map_add] using (augmentation (σ := σ) (k := k)).isUnit_map hab)
+  exact h.imp ((isUnit_iff_augmentation_isUnit a).mpr)
+    ((isUnit_iff_augmentation_isUnit b).mpr)
 
 /-- Over a local coefficient ring, the maximal ideal is the inverse image of the coefficient
 ring's maximal ideal under augmentation. -/
 @[stacks 05BX "square-zero maximal ideal under augmentation"]
 theorem maximalIdeal_eq_comap_augmentation [CommRing k] [IsLocalRing k] :
     maximalIdeal (Quotient (σ := σ) (k := k)) =
-      Ideal.comap (augmentation (σ := σ) (k := k)) (maximalIdeal k) := sorry
+      Ideal.comap (augmentation (σ := σ) (k := k)) (maximalIdeal k) := by
+  ext x
+  change (¬ IsUnit x) ↔ ¬ IsUnit (augmentation (σ := σ) (k := k) x)
+  exact not_congr (isUnit_iff_augmentation_isUnit x)
 
 /-- The maximal ideal is the kernel of the augmentation. -/
 @[stacks 05BX "square-zero maximal ideal kernel"]
 theorem maximalIdeal_eq_ker_augmentation [Field k] :
     maximalIdeal (Quotient (σ := σ) (k := k)) =
-      RingHom.ker (augmentation (σ := σ) (k := k)) := sorry
+      RingHom.ker (augmentation (σ := σ) (k := k)) := by
+  exact (IsLocalRing.ker_eq_maximalIdeal _ (augmentation_surjective (σ := σ) (k := k))).symm
 
 /-- Every square-zero generator lies in the canonical maximal ideal over a local coefficient
 ring. -/
 @[stacks 05BX "square-zero generator in the maximal ideal"]
 theorem generator_mem_maximalIdeal [CommRing k] [IsLocalRing k] (i : σ) :
     generator (σ := σ) (k := k) i ∈
-      maximalIdeal (Quotient (σ := σ) (k := k)) := sorry
+      maximalIdeal (Quotient (σ := σ) (k := k)) := by
+  rw [maximalIdeal_eq_comap_augmentation, Ideal.mem_comap, augmentation_apply_generator]
+  exact Ideal.zero_mem _
 
 /-- The augmentation kernel is generated by the square-zero variables. -/
 theorem ker_augmentation_eq_span_generators [CommRing k] :
     RingHom.ker (augmentation (σ := σ) (k := k)) =
-      Ideal.span (Set.range (generator (σ := σ) (k := k))) := sorry
+      Ideal.span (Set.range (generator (σ := σ) (k := k))) := by
+  apply le_antisymm
+  · intro x hx
+    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+    have hc : MvPolynomial.constantCoeff p = 0 := by
+      simpa using RingHom.mem_ker.mp hx
+    simpa [hc] using mk_sub_constantCoeff_mem_span (σ := σ) (k := k) p
+  · rw [Ideal.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact RingHom.mem_ker.mpr (augmentation_apply_generator i)
 
 /-- The maximal ideal is generated by the square-zero variables. -/
 @[stacks 05BX "square-zero maximal ideal generators"]
 theorem maximalIdeal_eq_span_generators [Field k] :
     maximalIdeal (Quotient (σ := σ) (k := k)) =
-      Ideal.span (Set.range (generator (σ := σ) (k := k))) := sorry
+      Ideal.span (Set.range (generator (σ := σ) (k := k))) := by
+  rw [maximalIdeal_eq_ker_augmentation, ker_augmentation_eq_span_generators]
 
 /-- The maximal ideal of the square-zero quotient over a field is locally nilpotent. -/
 theorem maximalIdeal_isLocallyNilpotent [Field k] :
@@ -333,18 +434,77 @@ theorem maximalIdeal_isLocallyNilpotent [Field k] :
   rintro _ ⟨i, rfl⟩
   exact mem_nilradical.2 ⟨2, by simpa using generator_sq (σ := σ) (k := k) i⟩
 
+/-- Membership in the square ideal is detected monomial by monomial. -/
+theorem mem_relationIdeal_iff [CommSemiring k] (p : MvPolynomial σ k) :
+    p ∈ relationIdeal (σ := σ) (k := k) ↔
+      ∀ d ∈ p.support, ∃ i, 2 ≤ d i := by
+  have hs : Set.range (fun i : σ => (MvPolynomial.X i : MvPolynomial σ k) ^ 2) =
+      (fun d => MvPolynomial.monomial d (1 : k)) ''
+        Set.range (fun i : σ => Finsupp.single i 2) := by
+    ext p
+    simp only [Set.mem_range, Set.mem_image]
+    constructor
+    · rintro ⟨i, rfl⟩
+      exact ⟨_, ⟨i, rfl⟩, (MvPolynomial.X_pow_eq_monomial).symm⟩
+    · rintro ⟨_, ⟨i, rfl⟩, rfl⟩
+      exact ⟨i, MvPolynomial.X_pow_eq_monomial⟩
+  rw [relationIdeal, hs, MvPolynomial.mem_ideal_span_monomial_image]
+  simp only [Set.mem_range, exists_exists_eq_and, Finsupp.single_le_iff]
+
+/-- Every squarefree coefficient of an element of the relation ideal vanishes. -/
+theorem coeff_eq_zero_of_mem_relationIdeal [CommSemiring k]
+    {p : MvPolynomial σ k} (hp : p ∈ relationIdeal (σ := σ) (k := k))
+    (d : σ →₀ ℕ) (hd : ∀ i, d i ≤ 1) : p.coeff d = 0 := by
+  by_contra h
+  obtain ⟨i, hi⟩ := (mem_relationIdeal_iff p).mp hp d (MvPolynomial.mem_support_iff.mpr h)
+  exact (by decide : ¬ (2 : ℕ) ≤ 1) (hi.trans (hd i))
+
 /-- A nonzero quotient class has a fresh generator acting nontrivially when the index type is
 infinite. -/
 theorem exists_generator_mul_ne_zero [CommRing k] [Nontrivial k] [Infinite σ]
     {x : Quotient (σ := σ) (k := k)} (hx : x ≠ 0) :
-    ∃ i : σ, generator (σ := σ) (k := k) i * x ≠ 0 := sorry
+    ∃ i : σ, generator (σ := σ) (k := k) i * x ≠ 0 := by
+  classical
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨i, hi⟩ := Infinite.exists_notMem_finset p.vars
+  refine ⟨i, ?_⟩
+  intro h
+  have hm : MvPolynomial.X i * p ∈ relationIdeal (σ := σ) (k := k) := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    simpa only [map_mul] using h
+  apply hx
+  apply Ideal.Quotient.eq_zero_iff_mem.mpr
+  apply (mem_relationIdeal_iff p).mpr
+  intro d hd
+  have hdi : d i = 0 := MvPolynomial.mem_support_notMem_vars_zero hd hi
+  have hshift : Finsupp.single i 1 + d ∈ (MvPolynomial.X i * p).support := by
+    simpa only [MvPolynomial.mem_support_iff, MvPolynomial.coeff_X_mul] using
+      (MvPolynomial.mem_support_iff.mp hd)
+  obtain ⟨j, hj⟩ := (mem_relationIdeal_iff _).mp hm _ hshift
+  by_cases hji : j = i
+  · subst j
+    simp [hdi] at hj
+  · exact ⟨j, by simpa [Finsupp.single_apply, Ne.symm hji] using hj⟩
 
 /-- A product of pairwise distinct square-zero generators is nonzero over a nontrivial
 coefficient ring.  The `Finset` carries distinctness, so no ordering or decidable-equality
 parameter is exposed. -/
 @[stacks 05BX "nonzero squarefree generator product"]
 theorem prod_generator_ne_zero [CommRing k] [Nontrivial k] (s : Finset σ) :
-    s.prod (generator (σ := σ) (k := k)) ≠ 0 := sorry
+    s.prod (generator (σ := σ) (k := k)) ≠ 0 := by
+  classical
+  intro h
+  have hm : (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial σ k)) ∈
+      relationIdeal (σ := σ) (k := k) := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    simpa only [map_prod] using h
+  have he : (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial σ k)) =
+      MvPolynomial.monomial (Finsupp.indicator s (fun _ _ => 1)) (1 : k) := by
+    simpa using MvPolynomial.prod_X_pow (R := k) (fun _ : σ => 1) s
+  rw [he] at hm
+  have hz := coeff_eq_zero_of_mem_relationIdeal hm
+    (Finsupp.indicator s (fun _ _ => 1)) (by intro i; simp [Finsupp.indicator_apply]; split <;> simp)
+  exact (one_ne_zero : (1 : k) ≠ 0) (by simpa using hz)
 
 /-- Over a commutative coefficient ring, the radical of the annihilator of a generator is the
 radical of the augmentation kernel. -/
@@ -354,7 +514,26 @@ theorem generator_torsion_radical_eq_ker_augmentation_radical [CommRing k] (i : 
         (Quotient (σ := σ) (k := k))
         (Quotient (σ := σ) (k := k))
         (generator (σ := σ) (k := k) i)).radical =
-      (RingHom.ker (augmentation (σ := σ) (k := k))).radical := sorry
+      (RingHom.ker (augmentation (σ := σ) (k := k))).radical := by
+  classical
+  apply le_antisymm
+  · apply Ideal.radical_mono
+    intro x hx
+    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [Ideal.mem_torsionOf_iff] at hx
+    have hm : MvPolynomial.X i * p ∈ relationIdeal (σ := σ) (k := k) := by
+      apply Ideal.Quotient.eq_zero_iff_mem.mp
+      simpa only [map_mul, smul_eq_mul, mul_comm] using hx
+    have hz := coeff_eq_zero_of_mem_relationIdeal hm (Finsupp.single i 1)
+      (by intro j; simp [Finsupp.single_apply]; split <;> simp)
+    apply RingHom.mem_ker.mpr
+    rw [augmentation_apply_mk]
+    change p.coeff 0 = 0
+    have hc : (MvPolynomial.X i * p).coeff (Finsupp.single i 1) = p.coeff 0 := by
+      simpa only [add_zero] using MvPolynomial.coeff_X_mul (0 : σ →₀ ℕ) i p
+    exact hc.symm.trans hz
+  · apply Ideal.radical_le_radical_iff.mpr
+    exact ker_augmentation_le_nilradical.trans (Ideal.radical_mono bot_le)
 
 /-- Over a field, the radical of the annihilator of any generator is the maximal ideal. -/
 @[stacks 05BX "square-zero generator torsion radical is maximal"]
@@ -363,7 +542,10 @@ theorem generator_torsion_radical_eq_maximalIdeal [Field k] (i : σ) :
         (Quotient (σ := σ) (k := k))
         (Quotient (σ := σ) (k := k))
         (generator (σ := σ) (k := k) i)).radical =
-      maximalIdeal (Quotient (σ := σ) (k := k)) := sorry
+      maximalIdeal (Quotient (σ := σ) (k := k)) := by
+  rw [generator_torsion_radical_eq_ker_augmentation_radical,
+    ← maximalIdeal_eq_ker_augmentation]
+  exact (maximalIdeal.isMaximal _).isPrime.radical
 
 /-- The residue field of the square-zero quotient is the coefficient field.  The inverse is
 built from the explicit coefficient-field section. -/
@@ -383,7 +565,10 @@ theorem residueFieldEquiv_apply_algebraMap [Field k] (a : k) :
     residueFieldEquiv (σ := σ) (k := k)
         (algebraMap k
           (IsLocalRing.ResidueField (Quotient (σ := σ) (k := k))) a) =
-      algebraMap k k a := sorry
+      algebraMap k k a := by
+  change augmentation (σ := σ) (k := k)
+    (algebraMap k (Quotient (σ := σ) (k := k)) a) = _
+  simpa using augmentation_apply_algebraMap (σ := σ) (k := k) a
 
 /-- The residue-field identification as the canonical `k`-algebra equivalence. -/
 @[stacks 05BX "square-zero residue field algebra equivalence"]
@@ -398,7 +583,7 @@ canonical ring equivalence. -/
 @[simp]
 theorem residueFieldAlgEquiv_toRingEquiv [Field k] :
     (residueFieldAlgEquiv (σ := σ) (k := k)).toRingEquiv =
-      residueFieldEquiv (σ := σ) (k := k) := sorry
+      residueFieldEquiv (σ := σ) (k := k) := by rfl
 
 /-- With infinitely many coordinates, the square-zero quotient has no exact associated primes
 as a module over itself. -/
@@ -406,7 +591,20 @@ as a module over itself. -/
 theorem associatedPrimesOfModule_self_eq_empty [CommRing k] [Nontrivial k] [Infinite σ] :
     associatedPrimesOfModule
         (Quotient (σ := σ) (k := k))
-        (Quotient (σ := σ) (k := k)) = ∅ := sorry
+        (Quotient (σ := σ) (k := k)) = ∅ := by
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  intro p hp
+  rcases hp with ⟨hp, x, hx⟩
+  letI := hp
+  have hne : x ≠ 0 := by
+    intro h
+    subst x
+    exact hp.ne_top (hx.trans (Ideal.torsionOf_zero _ _))
+  obtain ⟨i, hi⟩ := exists_generator_mul_ne_zero hne
+  have hg : generator (σ := σ) (k := k) i ∈ p :=
+    nilradical_le_prime p (mem_nilradical.mpr ⟨2, generator_sq i⟩)
+  rw [hx, Ideal.mem_torsionOf_iff] at hg
+  exact hi hg
 
 /-- No element of an infinite square-zero quotient has annihilator equal to its maximal ideal. -/
 theorem not_exists_torsionOf_eq_maximalIdeal
@@ -440,6 +638,20 @@ theorem comap_not_superset [Field k] [Infinite σ] :
       Ideal.comap (algebraMap k (Quotient (σ := σ) (k := k))) ''
         associatedPrimesOfModule
           (Quotient (σ := σ) (k := k))
-          (Quotient (σ := σ) (k := k)) := sorry
+          (Quotient (σ := σ) (k := k)) := by
+  intro h
+  have hm : (⊥ : Ideal k) ∈ associatedPrimesOfModule k
+      (Quotient (σ := σ) (k := k)) := by
+    refine ⟨inferInstance, 1, ?_⟩
+    ext a
+    simp only [Ideal.mem_bot, Ideal.mem_torsionOf_iff, Algebra.smul_def, mul_one]
+    constructor
+    · intro ha
+      simp [ha]
+    · intro ha
+      have hh := congrArg (augmentation (σ := σ) (k := k)) ha
+      simpa using hh
+  rw [associatedPrimesOfModule_self_eq_empty, Set.image_empty] at h
+  exact h hm
 
 end MvPolynomial.SquareZero

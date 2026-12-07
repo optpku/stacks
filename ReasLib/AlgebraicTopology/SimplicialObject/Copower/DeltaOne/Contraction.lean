@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Copower.DeltaOne.Endpoint
@@ -39,7 +33,13 @@ variable [HasCopower (Δ[1] : SSet.{w}) X]
 /-- Every endpoint is a section of the canonical projection from the simplicial cylinder. -/
 @[reassoc, stacks 019O "endpoint splits the simplicial cylinder projection"]
 theorem endpoint.comp_projection (i : Fin 2) :
-    endpoint X i ≫ copower.projection X (Δ[1] : SSet.{w}) = 𝟙 X := sorry
+    endpoint X i ≫ copower.projection X (Δ[1] : SSet.{w}) = 𝟙 X := by
+  apply NatTrans.ext
+  funext m
+  change Sigma.ι (fun _ : (Δ[1] : SSet.{w}).obj m ↦ X.obj m)
+      (SSet.deltaOne.endpoint i m) ≫
+      Sigma.desc (fun _ : (Δ[1] : SSet.{w}).obj m ↦ 𝟙 (X.obj m)) = 𝟙 _
+  exact Sigma.ι_desc _ _
 
 /-- The canonical split-mono structure on a simplicial-cylinder endpoint, retracted by the
 cylinder projection. -/
@@ -69,31 +69,47 @@ instance projection.isSplitEpi :
 /-- Lemma 14.26.8 (1): the zero endpoint is a section of the cylinder projection. -/
 @[reassoc, stacks 019O "zero endpoint splits the simplicial cylinder projection"]
 theorem endpointZero.comp_projection :
-    endpointZero X ≫ copower.projection X (Δ[1] : SSet.{w}) = 𝟙 X := sorry
+    endpointZero X ≫ copower.projection X (Δ[1] : SSet.{w}) = 𝟙 X :=
+  endpoint.comp_projection X (0 : Fin 2)
 
 /-- Lemma 14.26.8 (1): the one endpoint is a section of the cylinder projection. -/
 @[reassoc, stacks 019O "one endpoint splits the simplicial cylinder projection"]
 theorem endpointOne.comp_projection :
-    endpointOne X ≫ copower.projection X (Δ[1] : SSet.{w}) = 𝟙 X := sorry
+    endpointOne X ≫ copower.projection X (Δ[1] : SSet.{w}) = 𝟙 X :=
+  endpoint.comp_projection X (1 : Fin 2)
 
 /-- Projection followed by an endpoint is reindexing along the corresponding constant
 endomorphism of `Δ[1]`. -/
 @[stacks 019O "simplicial cylinder projection-endpoint composite"]
 theorem endpoint.projection_comp (i : Fin 2) :
     copower.projection X (Δ[1] : SSet.{w}) ≫ endpoint X i =
-      copower.indexHom X (SSet.deltaOne.const i) := sorry
+      copower.indexHom X (SSet.deltaOne.const i) := by
+  apply NatTrans.ext
+  funext m
+  apply Sigma.hom_ext
+  intro a
+  change Sigma.ι (fun _ : (Δ[1] : SSet.{w}).obj m ↦ X.obj m) a ≫
+      (copower.projection X (Δ[1] : SSet.{w})).app m ≫ (endpoint X i).app m =
+    Sigma.ι (fun _ : (Δ[1] : SSet.{w}).obj m ↦ X.obj m) a ≫
+      (copower.indexHom X (SSet.deltaOne.const i)).app m
+  rw [← Category.assoc, copower.projection.ι, Category.id_comp, copower.indexHom.ι]
+  change Sigma.ι _ (SSet.deltaOne.endpoint i m) =
+    Sigma.ι _ ((SSet.deltaOne.const i).app m a)
+  rfl
 
 /-- Projection followed by the zero endpoint is reindexing along the constant-zero map. -/
 @[stacks 019O "zero endpoint after the simplicial cylinder projection"]
 theorem endpointZero.projection_comp :
     copower.projection X (Δ[1] : SSet.{w}) ≫ endpointZero X =
-      copower.indexHom X (SSet.deltaOne.const (0 : Fin 2)) := sorry
+      copower.indexHom X (SSet.deltaOne.const (0 : Fin 2)) :=
+  endpoint.projection_comp X (0 : Fin 2)
 
 /-- Projection followed by the one endpoint is reindexing along the constant-one map. -/
 @[stacks 019O "one endpoint after the simplicial cylinder projection"]
 theorem endpointOne.projection_comp :
     copower.projection X (Δ[1] : SSet.{w}) ≫ endpointOne X =
-      copower.indexHom X (SSet.deltaOne.const (1 : Fin 2)) := sorry
+      copower.indexHom X (SSet.deltaOne.const (1 : Fin 2)) :=
+  endpoint.projection_comp X (1 : Fin 2)
 
 /-- The pointwise-maximum homotopy lifted through copower reindexing. -/
 @[stacks 019O "maximum homotopy on a simplicial copower cylinder"]
@@ -141,28 +157,36 @@ noncomputable def endpointZero.homotopy :
 theorem endpointZero.comp_homotopic_id :
     Homotopic
       (copower.projection X (Δ[1] : SSet.{w}) ≫ endpointZero X)
-      (𝟙 (SimplicialObject.copower (Δ[1] : SSet.{w}) X)) := sorry
+      (𝟙 (SimplicialObject.copower (Δ[1] : SSet.{w}) X)) :=
+  Homotopic.of_homotopy (endpointZero.homotopy X)
 
 /-- Lemma 14.26.8 (2): the identity of the simplicial cylinder is homotopic to projection
 followed by the zero endpoint. -/
 @[stacks 019O "simplicial cylinder contraction to the zero endpoint"]
 theorem endpointZero.id_homotopic_projection :
     Homotopic (𝟙 (SimplicialObject.copower (Δ[1] : SSet.{w}) X))
-      (copower.projection X (Δ[1] : SSet.{w}) ≫ endpointZero X) := sorry
+      (copower.projection X (Δ[1] : SSet.{w}) ≫ endpointZero X) :=
+  (endpointZero.comp_homotopic_id X).symm
 
 /-- Lemma 14.26.8 (3): the identity of the simplicial cylinder is homotopic to projection
 followed by the one endpoint. -/
 @[stacks 019O "simplicial cylinder contraction to the one endpoint"]
 theorem endpointOne.id_homotopic_projection :
     Homotopic (𝟙 (SimplicialObject.copower (Δ[1] : SSet.{w}) X))
-      (copower.projection X (Δ[1] : SSet.{w}) ≫ endpointOne X) := sorry
+      (copower.projection X (Δ[1] : SSet.{w}) ≫ endpointOne X) :=
+  Homotopic.of_homotopy (endpointOne.homotopy X)
 
 /-- The identity of the simplicial cylinder is homotopic to projection followed by either
 endpoint. -/
 @[stacks 019O "simplicial cylinder contraction to either endpoint"]
 theorem endpoint.id_homotopic_projection (i : Fin 2) :
     Homotopic (𝟙 (SimplicialObject.copower (Δ[1] : SSet.{w}) X))
-      (copower.projection X (Δ[1] : SSet.{w}) ≫ endpoint X i) := sorry
+      (copower.projection X (Δ[1] : SSet.{w}) ≫ endpoint X i) := by
+  refine Fin.cases (endpointZero.id_homotopic_projection X) ?_ i
+  intro j
+  refine Fin.cases (endpointOne.id_homotopic_projection X) ?_ j
+  intro k
+  exact Fin.elim0 k
 
 /-- The cylinder projection and a selected endpoint form a structured simplicial homotopy
 equivalence. -/
@@ -179,16 +203,17 @@ projection. -/
 @[simp, stacks 019O "forward map of the cylinder projection homotopy equivalence"]
 theorem projection.homotopyEquiv.hom (i : Fin 2) :
     (projection.homotopyEquiv X i).hom =
-      copower.projection X (Δ[1] : SSet.{w}) := sorry
+      copower.projection X (Δ[1] : SSet.{w}) := rfl
 
 /-- The inverse map of the cylinder projection homotopy equivalence is the selected endpoint. -/
 @[simp, stacks 019O "inverse map of the cylinder projection homotopy equivalence"]
 theorem projection.homotopyEquiv.inv (i : Fin 2) :
-    (projection.homotopyEquiv X i).inv = endpoint X i := sorry
+    (projection.homotopyEquiv X i).inv = endpoint X i := rfl
 
 /-- The simplicial-cylinder projection is a homotopy equivalence. -/
 @[stacks 019O "simplicial cylinder projection is a homotopy equivalence"]
 theorem projection.isHomotopyEquivalence :
-    IsHomotopyEquivalence (copower.projection X (Δ[1] : SSet.{w})) := sorry
+    IsHomotopyEquivalence (copower.projection X (Δ[1] : SSet.{w})) :=
+  HomRel.Equiv.mem_equivalences (projection.homotopyEquiv X (0 : Fin 2))
 
 end CategoryTheory.SimplicialObject.copower.deltaOne

@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.CategoryTheory.Monoidal.Functor
 public import ReasLib.AlgebraicGeometry.ChowMotive.Duality
@@ -51,7 +46,7 @@ public theorem existsMotivicRealization
     {pointCycle : CHgrade point 0}
     (T : ClassicalTheory k F V dimension product fst snd point H CH Hgrade CHgrade
       cyclePullback cyclePushforward pointCycle) :
-    ∃ (G : ChowMotive k (fun _ ↦ GradedCategory k) ⥤
+    ∃ (G : Idempotents.Karoubi (GradedCategory k) ⥤
         GradedObject ℤ (ModuleCat F))
       (monoidal : G.Monoidal)
       (comparison : ∀ X : V,

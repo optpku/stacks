@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.OverField.PerfectDerived.FourierMukai.Sibling
@@ -32,8 +26,8 @@ is a sibling of `F`. -/
     ∀ {k : Type u} [Field k] (X Y : SchemeOverField k)
     [IsProper X.hom] [IsProper Y.hom] [Scheme.Regular X.left]
     (F G : PerfectDerived X ⥤ PerfectDerived Y) [F.Linear k] [G.Linear k]
-    [F.CommShift ℤ] [G.CommShift ℤ]
-    (hF_exact : F.HasTriangulatedStructure) (hG_exact : G.HasTriangulatedStructure)
+    [cF : F.CommShift ℤ] [cG : G.CommShift ℤ]
+    (hF_exact : F.IsTriangulatedWith cF) (hG_exact : G.IsTriangulatedWith cG)
     [F.Full] [F.Faithful]
     (h_agree : ∀ (ℱ : X.left.Modules) [SheafOfModules.IsCoherent ℱ],
       topologicalKrullDim (moduleSupport ℱ) = 0 →
@@ -41,8 +35,8 @@ is a sibling of `F`. -/
     (hG_fm : IsPerfectFourierMukai G),
     ∃ (K : @RingedSpace.ModuleDerived.Perfect (Limits.pullback X.hom Y.hom).toRingedSpace)
       (_ : (Scheme.FourierMukai.perfectNoetherian X.hom Y.hom K).Linear k)
-      (_ : (Scheme.FourierMukai.perfectNoetherian X.hom Y.hom K).CommShift ℤ)
-      (hF' : (Scheme.FourierMukai.perfectNoetherian X.hom Y.hom K).HasTriangulatedStructure),
-      areSiblings F (Scheme.FourierMukai.perfectNoetherian X.hom Y.hom K) hF_exact hF')
+      (cT : (Scheme.FourierMukai.perfectNoetherian X.hom Y.hom K).CommShift ℤ)
+      (hT_exact : (Scheme.FourierMukai.perfectNoetherian X.hom Y.hom K).IsTriangulatedWith cT),
+      areSiblings F (Scheme.FourierMukai.perfectNoetherian X.hom Y.hom K) ⟨cF, hF_exact⟩ ⟨cT, hT_exact⟩)
 
 end

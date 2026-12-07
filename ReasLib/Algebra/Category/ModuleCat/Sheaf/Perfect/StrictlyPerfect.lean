@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -60,11 +54,13 @@ abbrev ι : StrictlyPerfect (R := R) ⥤
 
 /-- The underlying complex of a strictly perfect complex is bounded. -/
 theorem bounded (E : StrictlyPerfect (R := R)) :
-    _root_.CochainComplex.bounded (SheafOfModules.{w} R) E.obj := sorry
+    _root_.CochainComplex.bounded (SheafOfModules.{w} R) E.obj :=
+  CochainComplex.BoundedTermsIn.bounded E
 
 /-- Every term of a strictly perfect complex lies in the finite-free retract property. -/
 theorem term_mem (E : StrictlyPerfect (R := R)) (i : ℤ) :
-    finiteFreeRetractModuleProperty R (E.obj.X i) := sorry
+    finiteFreeRetractModuleProperty R (E.obj.X i) :=
+  CochainComplex.BoundedTermsIn.term_mem E i
 
 end StrictlyPerfect
 
@@ -73,7 +69,19 @@ theorem isStrictlyPerfect_iff
     (E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ) :
     IsStrictlyPerfect E ↔
       (∃ a b : ℤ, E.IsStrictlyGE a ∧ E.IsStrictlyLE b) ∧
-        IsTermwiseFiniteFreeRetract E := sorry
+        IsTermwiseFiniteFreeRetract E := by
+  change (_root_.CochainComplex.bounded (SheafOfModules.{w} R) E ∧
+      IsTermwiseFiniteFreeRetract E) ↔ _
+  constructor
+  · rintro ⟨hb, ht⟩
+    rcases (CochainComplex.bounded_iff (SheafOfModules.{w} R) E).mp hb with ⟨hp, hm⟩
+    rcases (CochainComplex.plus_iff (SheafOfModules.{w} R) E).mp hp with ⟨a, ha⟩
+    rcases (CochainComplex.minus_iff (SheafOfModules.{w} R) E).mp hm with ⟨b, hb⟩
+    exact ⟨⟨a, b, ha, hb⟩, ht⟩
+  · rintro ⟨⟨a, b, ha, hb⟩, ht⟩
+    refine ⟨(CochainComplex.bounded_iff (SheafOfModules.{w} R) E).mpr ?_, ht⟩
+    exact ⟨(CochainComplex.plus_iff (SheafOfModules.{w} R) E).mpr ⟨a, ha⟩,
+      (CochainComplex.minus_iff (SheafOfModules.{w} R) E).mpr ⟨b, hb⟩⟩
 
 /-- Strict perfectness is equivalent to the fully expanded degreewise finite-free retract
 condition. -/
@@ -81,52 +89,78 @@ theorem isStrictlyPerfect_iff_explicit
     (E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ) :
     IsStrictlyPerfect E ↔
       (∃ a b : ℤ, E.IsStrictlyGE a ∧ E.IsStrictlyLE b) ∧
-        ∀ i : ℤ, finiteFreeRetractModuleProperty R (E.X i) := sorry
+        ∀ i : ℤ, finiteFreeRetractModuleProperty R (E.X i) := by
+  change (_root_.CochainComplex.bounded (SheafOfModules.{w} R) E ∧
+      (∀ i : ℤ, finiteFreeRetractModuleProperty R (E.X i))) ↔ _
+  constructor
+  · rintro ⟨hb, ht⟩
+    rcases (CochainComplex.bounded_iff (SheafOfModules.{w} R) E).mp hb with ⟨hp, hm⟩
+    rcases (CochainComplex.plus_iff (SheafOfModules.{w} R) E).mp hp with ⟨a, ha⟩
+    rcases (CochainComplex.minus_iff (SheafOfModules.{w} R) E).mp hm with ⟨b, hb⟩
+    exact ⟨⟨a, b, ha, hb⟩, ht⟩
+  · rintro ⟨⟨a, b, ha, hb⟩, ht⟩
+    refine ⟨(CochainComplex.bounded_iff (SheafOfModules.{w} R) E).mpr ?_, ht⟩
+    exact ⟨(CochainComplex.plus_iff (SheafOfModules.{w} R) E).mpr ⟨a, ha⟩,
+      (CochainComplex.minus_iff (SheafOfModules.{w} R) E).mpr ⟨b, hb⟩⟩
 
 /-- Strict perfectness is canonical boundedness together with termwise finite-free retractness. -/
 theorem isStrictlyPerfect_iff_bounded_and_termwiseFiniteFreeRetract
     (E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ) :
     IsStrictlyPerfect E ↔
       _root_.CochainComplex.bounded (SheafOfModules.{w} R) E ∧
-        IsTermwiseFiniteFreeRetract E := sorry
+        IsTermwiseFiniteFreeRetract E := by
+  change (_root_.CochainComplex.bounded (SheafOfModules.{w} R) E ∧
+      (∀ i : ℤ, finiteFreeRetractModuleProperty R (E.X i))) ↔ _
+  rw [isTermwiseFiniteFreeRetract_iff]
 
 /-- A strictly perfect complex has explicit lower and upper bounds. -/
 theorem IsStrictlyPerfect.bounded
     {E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
     (hE : IsStrictlyPerfect E) :
-    ∃ a b : ℤ, E.IsStrictlyGE a ∧ E.IsStrictlyLE b := sorry
+    ∃ a b : ℤ, E.IsStrictlyGE a ∧ E.IsStrictlyLE b := by
+  have h := (isStrictlyPerfect_iff E).mp hE
+  rcases h with ⟨⟨a, b, ha, hb⟩, _⟩
+  exact ⟨a, b, ha, hb⟩
 
 /-- A strictly perfect complex belongs to the canonical bounded object property. -/
 theorem IsStrictlyPerfect.boundedProperty
     {E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
     (hE : IsStrictlyPerfect E) :
-    _root_.CochainComplex.bounded (SheafOfModules.{w} R) E := sorry
+    _root_.CochainComplex.bounded (SheafOfModules.{w} R) E := by
+  exact (isStrictlyPerfect_iff_bounded_and_termwiseFiniteFreeRetract E).mp hE |>.1
 
 /-- A strictly perfect complex is termwise finite-free retract. -/
 theorem IsStrictlyPerfect.termwiseFiniteFreeRetract
     {E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
     (hE : IsStrictlyPerfect E) :
-    IsTermwiseFiniteFreeRetract E := sorry
+    IsTermwiseFiniteFreeRetract E := by
+  exact (isStrictlyPerfect_iff_bounded_and_termwiseFiniteFreeRetract E).mp hE |>.2
 
 /-- Each term of a strictly perfect complex lies in the finite-free retract closure. -/
 theorem IsStrictlyPerfect.term_retractClosure
     {E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
     (hE : IsStrictlyPerfect E) (i : ℤ) :
-    finiteFreeRetractModuleProperty R (E.X i) := sorry
+    finiteFreeRetractModuleProperty R (E.X i) :=
+  (isTermwiseFiniteFreeRetract_iff E).mp
+    ((isStrictlyPerfect_iff_bounded_and_termwiseFiniteFreeRetract E).mp hE |>.2) i
 
 /-- Each term of a strictly perfect complex is a retract of a finite free module sheaf. -/
 theorem IsStrictlyPerfect.term_retract_free
     {E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
     (hE : IsStrictlyPerfect E) (i : ℤ) :
     ∃ I : Type w, Finite I ∧
-      Nonempty (Retract (E.X i) (free I : SheafOfModules.{w} R)) := sorry
+      Nonempty (Retract (E.X i) (free I : SheafOfModules.{w} R)) :=
+  finiteFreeRetractModuleProperty_iff (E.X i) |>.mp
+    (IsStrictlyPerfect.term_retractClosure hE i)
 
 /-- A bounded complex with termwise finite-free retract terms is strictly perfect. -/
 theorem isStrictlyPerfect_of_bounded_of_termwiseFiniteFreeRetract
     {E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
     (hbounded : _root_.CochainComplex.bounded (SheafOfModules.{w} R) E)
     (hterms : IsTermwiseFiniteFreeRetract E) :
-    IsStrictlyPerfect E := sorry
+    IsStrictlyPerfect E := by
+  rw [isStrictlyPerfect_iff_bounded_and_termwiseFiniteFreeRetract]
+  exact ⟨hbounded, hterms⟩
 
 /-- Explicit bounds and degreewise finite-free retract closure assemble into a strictly perfect
 complex. -/
@@ -134,7 +168,9 @@ theorem isStrictlyPerfect_of_bounds_of_term_retractClosure
     {E : _root_.CochainComplex (SheafOfModules.{w} R) ℤ}
     (hbounded : ∃ a b : ℤ, E.IsStrictlyGE a ∧ E.IsStrictlyLE b)
     (hterms : ∀ i : ℤ, finiteFreeRetractModuleProperty R (E.X i)) :
-    IsStrictlyPerfect E := sorry
+    IsStrictlyPerfect E := by
+  rw [isStrictlyPerfect_iff]
+  exact ⟨hbounded, (isTermwiseFiniteFreeRetract_iff E).mpr hterms⟩
 
 end CochainComplex
 end SheafOfModules

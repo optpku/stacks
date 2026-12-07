@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.LogarithmicForms
@@ -97,28 +91,33 @@ class in `H¹(X, Ω¹_[X/S,log])`. -/
 first Chern class to `γ₁`. -/
 @[stacks 0FMF] #check (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChern_toTruncated :
   ∀ {X S : Scheme.{u}} (f : X ⟶ S)
-    (C : AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.ChernComparison f)
     (L : X.Modules) [Scheme.Modules.Invertible L],
-    C.toTruncated (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChernClass f L) =
-      AlgebraicGeometry.Scheme.DeRham.gammaOne f C.chern L)
+    AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.toTruncated f (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChernClass f L) =
+      AlgebraicGeometry.Scheme.DeRham.gammaOne f L)
 
 /- Remark 50.9.3 (9): the comparison with relative de Rham cohomology sends the logarithmic
 first Chern class to `c₁ᵈᴿ`. -/
 @[stacks 0FMF] #check (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChern_toDeRham :
   ∀ {X S : Scheme.{u}} (f : X ⟶ S)
-    (C : AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.ChernComparison f)
     (L : X.Modules) [Scheme.Modules.Invertible L],
-    C.toDeRhamCohomology (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChernClass f L) =
-      C.chern.deRhamFirstChern (Scheme.Modules.picardClass L))
+    AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.toDeRhamCohomology f (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChernClass f L) =
+      AlgebraicGeometry.Scheme.DeRham.firstChernClass f L)
+
+/- The same class is realized by the actual logarithmic-to-de Rham cochain map. -/
+@[stacks 0FMF] #check (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChern_canonicalToDeRham :
+  ∀ {X S : Scheme.{u}} (f : X ⟶ S)
+    (L : X.Modules) [Scheme.Modules.Invertible L],
+    AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.canonicalToDeRhamCohomology f
+        (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChernClass f L) =
+      AlgebraicGeometry.Scheme.DeRham.firstChernClass f L)
 
 /- Remark 50.9.3 (10): inclusion into all relative one-forms sends the logarithmic first Chern
 class to `c₁ʰᵒᵈᵍᵉ`. -/
 @[stacks 0FMF] #check (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChern_toHodge :
   ∀ {X S : Scheme.{u}} (f : X ⟶ S)
-    (C : AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.ChernComparison f)
     (L : X.Modules) [Scheme.Modules.Invertible L],
-    C.toHodge (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChernClass f L) =
-      C.chern.hodgeFirstChern (Scheme.Modules.picardClass L))
+    AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.toHodge f (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChernClass f L) =
+      AlgebraicGeometry.Scheme.DeRham.CanonicalChern.hodgeFirstChern f (Scheme.Modules.picardClass L))
 
 /- Remark 50.9.3 (11): logarithmic first Chern classes are natural under pullback along a
 commutative square of schemes. -/
@@ -126,9 +125,9 @@ commutative square of schemes. -/
   ∀ {X X' S S' : Scheme.{u}}
   {g : X' ⟶ X} {h : X ⟶ S} {h' : X' ⟶ S'} {k : S' ⟶ S}
   (sq : CommSq g h' h k)
-  (P : AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.ChernPullback sq) (L : X.Modules)
+  (L : X.Modules)
   [Scheme.Modules.Invertible L],
-  P.logarithmicPullback
+  AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.logarithmicPullback sq
       (AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChernClass h L) =
     AlgebraicGeometry.Scheme.DeRham.LogarithmicForms.firstChernClass h'
       ((Scheme.Modules.pullback g).obj L))

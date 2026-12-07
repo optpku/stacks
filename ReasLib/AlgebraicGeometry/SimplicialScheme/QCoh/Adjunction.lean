@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.SimplicialScheme.QCoh.Pullback
@@ -34,15 +28,15 @@ cartesian morphism of simplicial schemes whose target face maps are flat and
 whose components are quasi-compact and quasi-separated. -/
 noncomputable def QCoh.pullbackPushforwardAdjunction
     {V U : SimplicialObject Scheme.{u}} (f : V ⟶ U)
-    [CategoryTheory.SimplicialObject.IsCartesian f]
+    (hf : CategoryTheory.SimplicialObject.IsCartesian f)
     [∀ (n : ℕ) (j : Fin (n + 2)), Flat (U.δ j)]
     [∀ (n : ℕ), QuasiCompact (f.app (op ⦋n⦌))]
     [∀ (n : ℕ), QuasiSeparated (f.app (op ⦋n⦌))] :
     (QCoh.pullback f : QCoh U ⥤ QCoh V) ⊣
-      (QCoh.pushforward f : QCoh V ⥤ QCoh U) :=
+      (QCoh.pushforward f hf : QCoh V ⥤ QCoh U) :=
   ObjectProperty.FullSubcategory.adjunction (modulePullback f)
     (SheafOfModules.pushforward.{u} (structureSheafMap f))
     (SheafOfModules.pullbackPushforwardAdjunction (structureSheafMap f))
-    (modulePullback_le_inverseImage f) (QCoh.pushforward.mapsTo f)
+    (modulePullback_le_inverseImage f) (QCoh.pushforward.mapsTo f hf)
 
 end AlgebraicGeometry.SimplicialObject

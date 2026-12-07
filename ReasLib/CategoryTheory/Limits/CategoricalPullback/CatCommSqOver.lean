@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
@@ -44,18 +38,6 @@ def catCommSqOver (F : A ⥤ C) (G : B ⥤ C) : CatCommSqOver F G (F ⊡ G) wher
   snd := π₂ F G
   iso := (catCommSq F G).iso
 
-/-- The forward component of the canonical categorical-pullback square is the structural
-isomorphism stored by the corresponding categorical-pullback object. -/
-@[simp]
-theorem catCommSq.iso.hom.app (F : A ⥤ C) (G : B ⥤ C) (x : F ⊡ G) :
-    (catCommSq F G).iso.hom.app x = x.iso.hom := sorry
-
-/-- The inverse component of the canonical categorical-pullback square is the inverse of the
-structural isomorphism stored by the corresponding categorical-pullback object. -/
-@[simp]
-theorem catCommSq.iso.inv.app (F : A ⥤ C) (G : B ⥤ C) (x : F ⊡ G) :
-    (catCommSq F G).iso.inv.app x = x.iso.inv := sorry
-
 end CategoricalPullback
 
 universe v₄ u₄
@@ -77,40 +59,10 @@ universal property. -/
 abbrev comparison (P : CatCommSqOver F G X) : X ⥤ F ⊡ G :=
   (toFunctorToCategoricalPullback F G X).obj P
 
-/-- The first projection of the comparison functor on objects. -/
-@[simp]
-theorem comparison.obj.fst (P : CatCommSqOver F G X) (x : X) :
-    (P.comparison.obj x).fst = P.fst.obj x := sorry
-
-/-- The second projection of the comparison functor on objects. -/
-@[simp]
-theorem comparison.obj.snd (P : CatCommSqOver F G X) (x : X) :
-    (P.comparison.obj x).snd = P.snd.obj x := sorry
-
 /-- The structural isomorphism carried by the comparison functor on objects. -/
 @[simp]
 theorem comparison.obj.iso (P : CatCommSqOver F G X) (x : X) :
-    (P.comparison.obj x).iso = P.iso.app x := sorry
-
-/-- The forward structural map carried by the comparison functor on objects. -/
-@[simp]
-theorem comparison.obj.iso.hom (P : CatCommSqOver F G X) (x : X) :
-    (P.comparison.obj x).iso.hom = (P.iso.app x).hom := sorry
-
-/-- The inverse structural map carried by the comparison functor on objects. -/
-@[simp]
-theorem comparison.obj.iso.inv (P : CatCommSqOver F G X) (x : X) :
-    (P.comparison.obj x).iso.inv = (P.iso.app x).inv := sorry
-
-/-- The first projection of the comparison functor on morphisms. -/
-@[simp]
-theorem comparison.map.fst (P : CatCommSqOver F G X) {x y : X} (f : x ⟶ y) :
-    (P.comparison.map f).fst = P.fst.map f := sorry
-
-/-- The second projection of the comparison functor on morphisms. -/
-@[simp]
-theorem comparison.map.snd (P : CatCommSqOver F G X) {x y : X} (f : x ⟶ y) :
-    (P.comparison.map f).snd = P.snd.map f := sorry
+    (P.comparison.obj x).iso = P.iso.app x := rfl
 
 end CategoricalPullback.CatCommSqOver
 

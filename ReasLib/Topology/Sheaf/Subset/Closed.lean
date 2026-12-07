@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Zero
@@ -60,12 +54,7 @@ end TypeValued
 section General
 
 variable {C : Type w} [Category.{v} C]
-variable {FC : C → C → Type v} {CC : C → Type v}
-variable [∀ A B, FunLike (FC A B) (CC A) (CC B)] [ConcreteCategory.{v} C FC]
 variable [HasColimits C] [HasLimits C]
-variable [PreservesLimits (CategoryTheory.forget C)]
-variable [PreservesFilteredColimits (CategoryTheory.forget C)]
-variable [(CategoryTheory.forget C).ReflectsIsomorphisms]
 variable [HasWeakSheafify (Opens.grothendieckTopology X) C]
 
 /-- For a closed subset `Z`, the stalk of the pushforward at a point not in `Z` is terminal. -/
@@ -78,17 +67,36 @@ theorem stalk_isTerminal_of_not_mem (Z : Set X) (hZ : IsClosed Z)
 
 section EssentialImage
 
+omit [HasLimits C] [HasWeakSheafify (Opens.grothendieckTopology X) C]
+
+omit [HasColimits C] in
 /-- A sheaf on `X` is in the essential image of the closed-subset pushforward iff its stalks
-outside `Z` are terminal (filtered-stalk version). -/
-theorem essImage_iff_filteredStalk_isTerminal_of_not_mem (Z : Set X) (hZ : IsClosed Z)
-    (F : TopCat.Sheaf C X) :
+outside `Z` are terminal (filtered-stalk version). The algebraic-structure hypotheses are
+explicit binders: without them, terminal stalks need not detect the essential image. Only
+filtered colimits are needed for this version. -/
+theorem essImage_iff_filteredStalk_isTerminal_of_not_mem
+    {FC : C → C → Type v} {CC : C → Type v}
+    [HasFilteredColimits C] [HasLimits C]
+    [∀ A B, FunLike (FC A B) (CC A) (CC B)] [ConcreteCategory.{v} C FC]
+    [PreservesLimits (CategoryTheory.forget C)]
+    [PreservesFilteredColimits (CategoryTheory.forget C)]
+    [(CategoryTheory.forget C).ReflectsIsomorphisms]
+    (Z : Set X) (hZ : IsClosed Z) (F : TopCat.Sheaf C X) :
     (TopCat.Sheaf.pushforward C (TopCat.subsetInclusion Z)).essImage F ↔
       ∀ x : X, x ∉ Z →
         Nonempty (IsTerminal (TopCat.Presheaf.filteredStalk (X := X) x F.presheaf)) := sorry
 
-/-- Essential image characterized by ordinary stalks. -/
-theorem essImage_iff_stalk_isTerminal_of_not_mem (Z : Set X) (hZ : IsClosed Z)
-    (F : TopCat.Sheaf C X) :
+/-- Essential image characterized by ordinary stalks for a category of algebraic structures.
+The all-colimits hypothesis is required by mathlib's ordinary stalk API; the filtered-stalk
+version above needs only filtered colimits. -/
+theorem essImage_iff_stalk_isTerminal_of_not_mem
+    {FC : C → C → Type v} {CC : C → Type v}
+    [HasLimits C]
+    [∀ A B, FunLike (FC A B) (CC A) (CC B)] [ConcreteCategory.{v} C FC]
+    [PreservesLimits (CategoryTheory.forget C)]
+    [PreservesFilteredColimits (CategoryTheory.forget C)]
+    [(CategoryTheory.forget C).ReflectsIsomorphisms]
+    (Z : Set X) (hZ : IsClosed Z) (F : TopCat.Sheaf C X) :
     (TopCat.Sheaf.pushforward C (TopCat.subsetInclusion Z)).essImage F ↔
       ∀ x : X, x ∉ Z → Nonempty (IsTerminal (F.presheaf.stalk x)) := sorry
 

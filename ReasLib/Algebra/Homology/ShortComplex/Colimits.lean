@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Limits
@@ -52,14 +46,16 @@ the corresponding componentwise cocone leg. -/
 @[reassoc (attr := simp)]
 theorem ι_hom (S : J ⥤ ShortComplex C) (j : J) :
     colimit.ι S j ≫ (iso S).hom =
-      (ShortComplex.colimitCocone S).ι.app j := sorry
+      (ShortComplex.colimitCocone S).ι.app j := by
+  exact colimit.isoColimitCocone_ι_hom (cocone S) j
 
 /-- Every componentwise cocone leg followed by the inverse comparison is the corresponding
 chosen colimit leg. -/
 @[reassoc (attr := simp)]
 theorem ι_inv (S : J ⥤ ShortComplex C) (j : J) :
     (ShortComplex.colimitCocone S).ι.app j ≫ (iso S).inv =
-      colimit.ι S j := sorry
+      colimit.ι S j := by
+  exact (Iso.comp_inv_eq (iso S)).2 (ι_hom S j).symm
 
 namespace functorEquivalence
 
@@ -69,7 +65,9 @@ expected stage-to-colimit leg. -/
 theorem ι_hom (S : ShortComplex (J ⥤ C)) (j : J) :
     colimit.ι ((ShortComplex.functorEquivalence J C).functor.obj S) j ≫
         (Colimit.iso ((ShortComplex.functorEquivalence J C).functor.obj S)).hom =
-      S.mapNatTrans (Limits.colim.ι (J := J) (C := C) j) := sorry
+      S.mapNatTrans (Limits.colim.ι (J := J) (C := C) j) := by
+  rw [Colimit.iso.ι_hom]
+  ext <;> rfl
 
 end functorEquivalence
 
@@ -85,7 +83,8 @@ the canonical natural transformation from evaluation to the colimit functor. -/
 theorem ι_functorEquivalence (S : ShortComplex (J ⥤ C)) (j : J) :
     (ShortComplex.colimitCocone
       ((functorEquivalence J C).functor.obj S)).ι.app j =
-      S.mapNatTrans (Limits.colim.ι (J := J) (C := C) j) := sorry
+      S.mapNatTrans (Limits.colim.ι (J := J) (C := C) j) := by
+  ext <;> rfl
 
 end colimitCocone
 

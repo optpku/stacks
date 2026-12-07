@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Realization.Map.Category
@@ -27,7 +21,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B]
@@ -37,7 +31,7 @@ variable {A : Type u₁} {B : Type u₂}
 The base category is the bounded-below complex category of finite filtered objects. -/
 @[stacks 015W]
 def displayedCategory (T : A ⥤ₗ B) [EnoughInjectives A] :
-    DisplayedCategory (CochainComplex.Plus (FilteredObject.Finite.category A)) where
+    DisplayedCategory (CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)) where
   obj K := Realization T K
   Hom f S R := Realization.Map f S R
   id S := Realization.Map.id S
@@ -49,26 +43,26 @@ def displayedCategory (T : A ⥤ₗ B) [EnoughInjectives A] :
 /-- `[stacks 015W]` The displayed-object family of finite right-derived realizations. -/
 @[simp]
 theorem displayedCategory_obj (T : A ⥤ₗ B) [EnoughInjectives A]
-    (K : CochainComplex.Plus (FilteredObject.Finite.category A)) :
+    (K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)) :
     (displayedCategory T).obj K = Realization T K := rfl
 
 /-- `[stacks 015W]` The displayed hom family of finite right-derived realization maps. -/
 @[simp]
 theorem displayedCategory_hom (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     (S : Realization T K) (R : Realization T L) :
     (displayedCategory T).Hom f S R = Realization.Map f S R := rfl
 
 /-- `[stacks 015W]` The identity operation of the displayed finite-realization category. -/
 @[simp]
 theorem displayedCategory_id (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)} (S : Realization T K) :
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} (S : Realization T K) :
     (displayedCategory T).id S = Realization.Map.id S := rfl
 
 /-- `[stacks 015W]` The composition operation of the displayed finite-realization category. -/
 @[simp]
 theorem displayedCategory_comp (T : A ⥤ₗ B) [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L} {g : L ⟶ M}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L} {g : L ⟶ M}
     {S : Realization T K} {R : Realization T L} {U : Realization T M}
     (m : Realization.Map f S R) (n : Realization.Map g R U) :
     (displayedCategory T).comp m n = Realization.Map.comp m n := rfl
@@ -88,7 +82,7 @@ namespace Total
 filtered source complex. -/
 @[stacks 015W "base of a total finite right-derived realization"]
 abbrev forgetBase (T : A ⥤ₗ B) [EnoughInjectives A] :
-    Realization.Total T ⥤ CochainComplex.Plus (FilteredObject.Finite.category A) :=
+    Realization.Total T ⥤ CochainComplex.Plus (DecreasingFilteredObject.Finite.category A) :=
   DisplayedCategory.Total.forget (displayedCategory T)
 
 /-- The base of a total finite right-derived realization is its stored finite filtered complex. -/
@@ -112,7 +106,7 @@ canonical displayed transport. -/
 @[simp, stacks 015W]
 theorem Realization.Map.reindex_eq_cast
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g)
     (m : Realization.Map f S R) :
     Realization.Map.reindex h m = DisplayedCategory.Hom.cast (displayedCategory T) h m := sorry
@@ -122,11 +116,11 @@ reindexing. -/
 @[stacks 015W "owner-level transport of finite right-derived realization maps"]
 theorem Realization.Map.cast_eq_reindex
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g)
     (m : Realization.Map f S R) :
     DisplayedCategory.Hom.cast (displayedCategory T) h m =
       Realization.Map.reindex h m :=
   (Realization.Map.reindex_eq_cast h m).symm
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence

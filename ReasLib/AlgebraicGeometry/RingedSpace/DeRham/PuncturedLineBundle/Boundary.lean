@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham.PuncturedLineBundle.Exact
@@ -36,7 +30,8 @@ noncomputable def shiftedSequence :=
 
 /-- Shifting the short exact residue sequence preserves short exactness. -/
 theorem shiftedSequence_shortExact (hD : (sequence f ℒ P D).ShortExact) :
-    (shiftedSequence f ℒ P D).ShortExact := sorry
+    (shiftedSequence f ℒ P D).ShortExact :=
+  hD.map_of_exact (shiftFunctor _ (1 : ℤ))
 
 /-- The connecting map of the shifted residue sequence, transported to a degree-two
 endomorphism of the localized ordinary de Rham complex. -/
@@ -62,12 +57,33 @@ theorem boundary_def (hD : (sequence f ℒ P D).ShortExact) :
           ((DerivedCategory.Q.commShiftIso (1 : ℤ)).hom.app K)⟦(1 : ℤ)⟧' ≫
             e.inv⟦(1 : ℤ)⟧'⟦(1 : ℤ)⟧' ≫
               (shiftFunctorAdd' _ (1 : ℤ) (1 : ℤ) (2 : ℤ) rfl).inv.app
-                (derivedComplex f) := sorry
+                (derivedComplex f) := rfl
 
 /-- For the geometric logarithmic normalization, the shifted residue boundary is the
 canonical action of the independently constructed relative de Rham first Chern class. -/
 theorem boundary_eq_classAction (hD : IsGeometric f ℒ P D) :
-    boundary f ℒ P D (puncturedLineBundleSequence_shortExact f ℒ P D) =
+    boundary f ℒ P D (puncturedLineBundleSequence_shortExact_of_presentation f ℒ P D) =
       CanonicalAction.map f 2 (Scheme.DeRham.firstChernClass f ℒ) := sorry
+
+/-- The shifted residue boundary of the canonical weight-zero presentation. -/
+noncomputable def canonicalBoundary :
+    ShiftedHom (derivedComplex f) (derivedComplex f) (2 : ℤ) :=
+  boundary f ℒ P (WeightZeroDeRham.canonicalPresentation f ℒ P)
+    (puncturedLineBundleSequence_shortExact f ℒ P)
+
+/-- The normalized geometric boundary needs only the morphism, invertible sheaf, and
+relative spectrum. The comparison for an arbitrary verified presentation is
+`boundary_eq_classAction`. This is the shifted sequence of Stacks, Tag 0FUG. -/
+theorem boundary_eq_classAction_normalized :
+    canonicalBoundary f ℒ P =
+      CanonicalAction.map f 2 (Scheme.DeRham.firstChernClass f ℒ) :=
+  boundary_eq_classAction f ℒ P (WeightZeroDeRham.canonicalPresentation f ℒ P)
+    ((WeightZeroDeRham.canonicalPresentation f ℒ P).isGeometric f ℒ P)
+
+/-- The canonical residue boundary is the action of the relative de Rham first Chern class. -/
+theorem canonicalBoundary_eq_classAction :
+    canonicalBoundary f ℒ P =
+      CanonicalAction.map f 2 (Scheme.DeRham.firstChernClass f ℒ) :=
+  boundary_eq_classAction_normalized f ℒ P
 
 end AlgebraicGeometry.RingedSpace.DeRham.PuncturedLineBundle

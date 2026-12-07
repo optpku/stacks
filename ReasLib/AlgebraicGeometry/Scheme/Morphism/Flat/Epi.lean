@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -17,6 +11,7 @@ open CategoryTheory
 namespace AlgebraicGeometry.Flat
 
 /-- A surjective flat morphism of schemes is an epimorphism. -/
-theorem epi_of_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f] [Surjective f] : Epi f := sorry
+theorem epi_of_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f] [Surjective f] : Epi f :=
+  epi_of_flat_of_surjective f
 
 end AlgebraicGeometry.Flat

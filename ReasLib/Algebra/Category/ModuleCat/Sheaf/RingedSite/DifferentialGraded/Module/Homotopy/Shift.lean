@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.MappingCone.Triangle
@@ -31,7 +25,7 @@ open scoped SheafOfModules.RingedSite.DifferentialGradedModule
 
 noncomputable section
 
-universe u v
+universe u v u' v'
 
 namespace SheafOfModules.RingedSite.DifferentialGradedModule.Homotopy
 
@@ -103,5 +97,57 @@ end MappingCone
 
 end
 
+
+end SheafOfModules.RingedSite.DifferentialGradedModule.Homotopy
+
+namespace SheafOfModules.RingedSite.DifferentialGradedModule.Homotopy
+
+section Lift
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+variable [J.HasSheafCompose (forget₂ CommRingCat RingCat)]
+variable [HasWeakSheafify J AddCommGrpCat.{max u v}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{max u v}]
+variable {𝒪 : Sheaf J CommRingCat.{max u v}}
+variable {D : Type u'} [Category.{v'} D] {J' : GrothendieckTopology D}
+variable [J'.HasSheafCompose (forget₂ CommRingCat RingCat)]
+variable [HasWeakSheafify J' AddCommGrpCat.{max u' v'}]
+variable [J'.WEqualsLocallyBijective AddCommGrpCat.{max u' v'}]
+variable {𝒪' : Sheaf J' CommRingCat.{max u' v'}}
+variable {A : DGA(𝒪)} {B : DGA(𝒪')}
+variable (H : Mod(A, d) ⥤ Mod(B, d)) (h : RespectsHomotopy H) [H.CommShift ℤ]
+
+/-- Naturality of the quotient of the specified module shift comparison. -/
+theorem liftShiftIso_naturality (k : ℤ) {X Y : K ℤ Mod(A, d)} (g : X ⟶ Y) :
+    (CategoryTheory.shiftFunctor (K ℤ Mod(A, d)) k ⋙ lift H h).map g ≫
+        ((toK B).mapIso ((H.commShiftIso k).app Y.obj)).hom =
+      ((toK B).mapIso ((H.commShiftIso k).app X.obj)).hom ≫
+        (lift H h ⋙ CategoryTheory.shiftFunctor (K ℤ Mod(B, d)) k).map g := sorry
+
+/-- Shift comparison after descent: apply `toK` to the original comparison,
+with no newly chosen isomorphism or inverse. -/
+noncomputable def liftShiftIso (k : ℤ) :
+    CategoryTheory.shiftFunctor (K ℤ Mod(A, d)) k ⋙ lift H h ≅
+      lift H h ⋙ CategoryTheory.shiftFunctor (K ℤ Mod(B, d)) k :=
+  NatIso.ofComponents (fun X ↦ (toK B).mapIso ((H.commShiftIso k).app X.obj))
+    (fun g ↦ liftShiftIso_naturality H h k g)
+
+/-- The descended comparison respects the zero shift. -/
+theorem liftShiftIso_zero :
+    liftShiftIso H h 0 = Functor.CommShift.isoZero (lift H h) ℤ := sorry
+
+/-- The descended comparison respects addition of shifts. -/
+theorem liftShiftIso_add (a b : ℤ) :
+    liftShiftIso H h (a + b) =
+      Functor.CommShift.isoAdd (liftShiftIso H h a) (liftShiftIso H h b) := sorry
+
+/-- Explicit integer-shift data for descent of a specified module functor. -/
+@[implicit_reducible]
+noncomputable def liftCommShift : (lift H h).CommShift ℤ where
+  commShiftIso k := liftShiftIso H h k
+  commShiftIso_zero := liftShiftIso_zero H h
+  commShiftIso_add := liftShiftIso_add H h
+
+end Lift
 
 end SheafOfModules.RingedSite.DifferentialGradedModule.Homotopy

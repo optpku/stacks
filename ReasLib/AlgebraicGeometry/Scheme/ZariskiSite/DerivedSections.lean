@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ZariskiSite.Pushforward
 public import ReasLib.CategoryTheory.Sites.Derived.SectionsComparison
+public import ReasLib.Algebra.Homology.CochainComplex.KInjective.Adjunction
 
 @[expose] public section
 
@@ -39,12 +34,31 @@ instance zariskiAbelianPushforwardExact_preservesInjectiveObjects
     {X' X : Scheme.{u}} (f : X' ⟶ X) (hf : IsHomeomorph f) :
     (zariskiAbelianPushforwardExact.{u, v} f hf).obj.PreservesInjectiveObjects := sorry
 
+/-- Direct image has an exact inverse-image left adjoint, so its action on complexes
+preserves K-injectivity. The Kan-extension assumption supplies that actual adjunction. -/
+theorem zariskiAbelianPushforward_preservesKInjectives {X' X : Scheme.{u}} (f : X' ⟶ X)
+    [HasSheafify X.smallZariskiTopology AddCommGrpCat.{v}]
+    [HasSheafify X'.smallZariskiTopology AddCommGrpCat.{v}]
+    [∀ P : X.smallZariskiSiteᵒᵖ ⥤ AddCommGrpCat.{v},
+      (smallZariskiPullback f).op.HasLeftKanExtension P]
+    (I : CochainComplex (Sheaf X'.smallZariskiTopology AddCommGrpCat.{v}) ℤ)
+    [I.IsKInjective] :
+    CochainComplex.IsKInjective
+      (((zariskiAbelianPushforward.{u, v} f).mapHomologicalComplex
+        (ComplexShape.up ℤ)).obj I) := by
+  exact CochainComplex.IsKInjective.mapHomologicalComplex_of_exactLeftAdjoint I
+    ((smallZariskiPullback f).sheafAdjunctionContinuous AddCommGrpCat.{v}
+      X.smallZariskiTopology X'.smallZariskiTopology)
+    (Functor.IsMorphismOfSites.abelianPullback_exact (smallZariskiPullback f))
+
 /-- Derived global sections commute with Zariski direct image along a homeomorphism, for
 independently chosen derived-category models of the two categories of sheaves. -/
 def zariskiAbelianDerivedSectionsPushforwardIso {X' X : Scheme.{u}} (f : X' ⟶ X)
     (hf : IsHomeomorph f)
     [HasSheafify X.smallZariskiTopology AddCommGrpCat.{v}]
     [HasSheafify X'.smallZariskiTopology AddCommGrpCat.{v}]
+    [∀ P : X.smallZariskiSiteᵒᵖ ⥤ AddCommGrpCat.{v},
+      (smallZariskiPullback f).op.HasLeftKanExtension P]
     [HasDerivedCategory.{dX} (Sheaf X.smallZariskiTopology AddCommGrpCat.{v})]
     [HasDerivedCategory.{dX'} (Sheaf X'.smallZariskiTopology AddCommGrpCat.{v})]
     [IsGrothendieckAbelian (Sheaf X.smallZariskiTopology AddCommGrpCat.{v})]
@@ -58,10 +72,13 @@ def zariskiAbelianDerivedSectionsPushforwardIso {X' X : Scheme.{u}} (f : X' ⟶ 
         ((smallZariskiOpenFunctor X').obj ⊤) :
         DerivedCategory.{dX'} (Sheaf X'.smallZariskiTopology AddCommGrpCat.{v}) ⥤
           DerivedCategory AddCommGrpCat.{v}) :=
-  Functor.RightDerived.Cochain.ExactFirst.iso
+  Functor.RightDerived.Cochain.ExactFirst.isoOfPreservesKInjectives
       (zariskiAbelianPushforwardExact.{u, v} f hf)
       (siteAbelianSectionsFunctor X.smallZariskiTopology
-        ((smallZariskiOpenFunctor X).obj ⊤)) ≪≫
+        ((smallZariskiOpenFunctor X).obj ⊤))
+      (fun I hI => by
+        letI := hI
+        exact zariskiAbelianPushforward_preservesKInjectives f I) ≪≫
     Functor.RightDerived.mapNatIso
       (DerivedCategory.Q : CochainComplex
         (Sheaf X'.smallZariskiTopology AddCommGrpCat.{v}) ℤ ⥤

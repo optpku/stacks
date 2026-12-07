@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.AdmissibleCone.Octahedron
@@ -39,14 +33,14 @@ namespace CompBoundaryAssignment.AdmissibleCones
 
 /-- An explicit admissible-cone family whose triangles are distinguished in `P` makes `P`
 triangulated. -/
-theorem isTriangulated (C : B.AdmissibleCones) (P : Pretriangulated (K R A))
+theorem isTriangulated [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones) (P : Pretriangulated (K R A))
     (hC : C.TrianglesDistinguished P) :
     @IsTriangulated (K R A) _ _ _ _ _ P := sorry
 
 /-- Proposition 22.27.16 (09QY): the pretriangulation of `K R A` constructed from the explicit
 admissible-cone family `C` is triangulated. -/
 @[stacks 09QY]
-theorem isTriangulatedInK (C : B.AdmissibleCones) :
+theorem isTriangulatedInK [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones) :
     @IsTriangulated (K R A) _ _ _ _ _ C.pretriangulated := sorry
 
 end CompBoundaryAssignment.AdmissibleCones

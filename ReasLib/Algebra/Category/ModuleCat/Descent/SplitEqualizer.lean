@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.ChangeOfRings.Retraction
@@ -74,34 +68,50 @@ def sigmaOne (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] :
 /-- The formula `σ₀¹((a₀ ⊗ₜ a₁) ⊗ₜ a₂) = a₀ * a₁ ⊗ₜ a₂`. -/
 theorem sigmaOne_tmul (a₀ a₁ a₂ : S) :
     sigmaOne R S ((a₀ ⊗ₜ[R] a₁) ⊗ₜ[R] a₂) =
-      (a₀ * a₁) ⊗ₜ[R] a₂ := sorry
+      (a₀ * a₁) ⊗ₜ[R] a₂ := by
+  simp [sigmaOne]
 
 /-- Multiplication retracts the first coface of the tensor square. -/
 theorem tensorSquareMultiplication_comp_squareOne :
     (Algebra.tensorSquareMultiplication R S).comp (squareOne R S) =
-      RingHom.id S := sorry
+      RingHom.id S := by
+  ext x
+  simp [Algebra.tensorSquareMultiplication, squareOne]
 
 /-- Multiplication of the first two factors retracts the middle coface of the tensor cube. -/
 theorem sigmaOne_comp_cubeOne :
     (sigmaOne R S).comp (cubeOne R S) =
-      RingHom.id (S ⊗[R] S) := sorry
+      RingHom.id (S ⊗[R] S) := by
+  refine Algebra.TensorProduct.ringHom_ext ?_ ?_
+  · ext x
+    simp [sigmaOne, cubeOne]
+  · ext x
+    simp [sigmaOne, cubeOne]
 
 /-- The zeroth cube coface after the first square coface is the middle base leg. -/
 theorem middleCoface :
     (cubeZero R S).comp (squareOne R S) =
-      (cubeTwo R S).comp (squareZero R S) := sorry
+      (cubeTwo R S).comp (squareZero R S) := by
+  ext x
+  simp [cubeZero, cubeTwo, squareOne, squareZero]
 
 /-- The first and second cube cofaces agree after the first square coface. -/
 theorem firstCoface :
     (cubeOne R S).comp (squareOne R S) =
-      (cubeTwo R S).comp (squareOne R S) := sorry
+      (cubeTwo R S).comp (squareOne R S) := by
+  ext x
+  simp [cubeOne, cubeTwo, squareOne]
 
 /-- The two tensor-square legs define the same map to the base of the descent family. -/
 theorem squareLegs_overBase :
     (CommRingCat.ofHom (squareOne R S)).op ≫
         (CommRingCat.ofHom (algebraMap R S)).op =
       (CommRingCat.ofHom (squareZero R S)).op ≫
-        (CommRingCat.ofHom (algebraMap R S)).op := sorry
+        (CommRingCat.ofHom (algebraMap R S)).op := by
+  simp only [← CategoryTheory.op_comp]
+  congr 1
+  ext x
+  simp [squareOne, squareZero]
 
 /-- The two tensor-cube legs used in the equalizer define the same map to the base. -/
 theorem cubeLegs_overBase :
@@ -110,7 +120,11 @@ theorem cubeLegs_overBase :
         (CommRingCat.ofHom (algebraMap R S)).op =
       (CommRingCat.ofHom
         ((cubeZero R S).comp (squareOne R S))).op ≫
-        (CommRingCat.ofHom (algebraMap R S)).op := sorry
+        (CommRingCat.ofHom (algebraMap R S)).op := by
+  simp only [← CategoryTheory.op_comp]
+  congr 1
+  ext x
+  simp [cubeOne, cubeZero, squareOne, squareZero]
 
 /-- The transition isomorphism of `D` over the two cofaces of the tensor square. -/
 def squareIso (D : ModuleCat.DescentData (algebraMap R S)) :
@@ -188,7 +202,8 @@ def source (D : ModuleCat.DescentData (algebraMap R S)) :
 /-- The source arrow sends `m` to `squareIso D` applied to `1 ⊗ₜ m`. -/
 theorem source_apply (D : ModuleCat.DescentData (algebraMap R S)) (m : component D) :
     source D m = (squareIso D).hom
-      ((1 : S ⊗[R] S) ⊗ₜ[S, squareZero R S] m) := sorry
+      ((1 : S ⊗[R] S) ⊗ₜ[S, squareZero R S] m) := by
+  rfl
 
 /-- The upper arrow of the parallel pair in the descent equalizer. -/
 def upper (D : ModuleCat.DescentData (algebraMap R S)) :
@@ -232,7 +247,10 @@ def leftRetraction (D : ModuleCat.DescentData (algebraMap R S)) :
 theorem leftRetraction_tmul (D : ModuleCat.DescentData (algebraMap R S))
     (x : S ⊗[R] S) (m : component D) :
     leftRetraction D (x ⊗ₜ[S, squareOne R S] m) =
-      Algebra.tensorSquareMultiplication R S x • m := sorry
+      Algebra.tensorSquareMultiplication R S x • m := by
+  exact ModuleCat.ExtendScalars.addRetraction_tmul
+    (squareOne R S) (Algebra.tensorSquareMultiplication R S)
+    tensorSquareMultiplication_comp_squareOne (component D) x m
 
 /-- The retraction `1_M ⊗ σ₀¹` of the lower parallel arrow. -/
 def rightRetraction (D : ModuleCat.DescentData (algebraMap R S)) :

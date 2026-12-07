@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Kummer.Pairs
@@ -12,6 +6,10 @@ public import ReasLib.AlgebraicGeometry.Scheme.Sites.AssociatedModule.CommRing
 public import ReasLib.Algebra.Category.Ring.Sheaf.Kummer
 public import ReasLib.Algebra.Category.Ring.Sheaf.Units.Map
 public import ReasLib.CategoryTheory.Sites.Torsor
+
+import all ReasLib.Algebra.Category.Ring.Sheaf.Units
+import all ReasLib.Algebra.Category.Ring.Sheaf.Units.Map
+import all ReasLib.CategoryTheory.Sites.Torsor.IsoClasses
 
 public section
 
@@ -105,7 +103,28 @@ def rootUnit (τ : StandardTopology) (S : Scheme.{u}) (n : ℕ) (U : Over S)
 theorem rootUnit_pow (τ : StandardTopology) (S : Scheme.{u}) (n : ℕ) (U : Over S)
     (g : (Sheaf.toSheafOfGroups
       (Sheaf.rootsOfUnityAddSheaf (AssociatedModule.bigCommStructureSheaf τ S) n)).1.obj (op U)) :
-    rootUnit τ S n U g ^ n = 1 := sorry
+    rootUnit τ S n U g ^ n = 1 := by
+  let A := AssociatedModule.bigCommStructureSheaf τ S
+  let k := kernel.ι (Sheaf.unitsNsmul A n)
+  let x := Sheaf.toSheafOfGroupsValue (Sheaf.rootsOfUnityAddSheaf A n) g
+  have h := congrArg (fun f : Sheaf.rootsOfUnityAddSheaf A n ⟶ Sheaf.unitsAddSheaf A =>
+    f.hom.app (op U) x) (kernel.condition (Sheaf.unitsNsmul A n))
+  have hn : ∀ m : ℕ, (Sheaf.unitsNsmul A m).hom.app (op U) (k.hom.app (op U) x) =
+      m • (k.hom.app (op U) x) := by
+    intro m
+    induction m with
+    | zero => simp [Sheaf.unitsNsmul]
+    | succ m ih => simp_all [Sheaf.unitsNsmul, succ_nsmul]
+  have hz : n • (k.hom.app (op U) x) = 0 := by
+    change (Sheaf.unitsNsmul A n).hom.app (op U) (k.hom.app (op U) x) = 0 at h
+    rwa [hn] at h
+  have hp : (Sheaf.unitsAddSheafUnit A (k.hom.app (op U) x)) ^ n = 1 := by
+    have hz' : n • (Additive.ofMul
+        (Sheaf.unitsAddSheafUnit A (k.hom.app (op U) x))) =
+        (0 : Additive ((A.1.obj (op U))ˣ)) := hz
+    exact congrArg (fun a : Additive ((A.1.obj (op U))ˣ) => a.toMul) hz' 
+  unfold rootUnit
+  rw [← map_pow, hp, map_one]
 
 /-- Root-of-unity scalar multiplication preserves compatible power trivializations. -/
 theorem sectionAct_preserves {S : Scheme.{u}} {n : ℕ} (P : Pair S n)
@@ -127,10 +146,30 @@ def sectionAct {S : Scheme.{u}} {n : ℕ} (P : Pair S n)
     (x.down.hom ≪≫ unitScalarIso (P.pullback U.hom).lineBundle (rootUnit τ S n U g))
     (sectionAct_preserves P τ U g x))
 
+/-- Compatible pair isomorphisms are determined by their underlying module isomorphism. -/
+private theorem pairIso_ext_hom {S : Scheme.{u}} {n : ℕ} {P Q : Pair S n}
+    {e f : PairIso P Q} (h : e.hom = f.hom) : e = f := by
+  cases e
+  cases f
+  cases h
+  rfl
+
 /-- The identity root of unity acts trivially on local trivializations. -/
 theorem sectionAct_one {S : Scheme.{u}} {n : ℕ} (P : Pair S n)
     (τ : StandardTopology) (U : Over S) (x : Sections P U) :
-    sectionAct P τ U 1 x = x := sorry
+    sectionAct P τ U 1 x = x := by
+  have hr : rootUnit τ S n U 1 = 1 := by
+    let A := AssociatedModule.bigCommStructureSheaf τ S
+    let k := kernel.ι (Sheaf.unitsNsmul A n)
+    change Units.map (ULift.ringEquiv : ULift Γ(U.left, ⊤) ≃+* Γ(U.left, ⊤)).toMonoidHom
+      (Sheaf.unitsAddSheafUnit A ((k.hom.app (op U)) 0)) = 1
+    rw [map_zero]
+    rfl
+  apply ULift.ext
+  apply pairIso_ext_hom
+  apply Iso.ext
+  ext V s
+  simp [sectionAct, PairIso.ofHom, hr, unitScalarIso_hom_app]
 
 /-- Scalar action on local trivializations respects multiplication of roots of unity. -/
 theorem sectionAct_mul {S : Scheme.{u}} {n : ℕ} (P : Pair S n)
@@ -138,7 +177,23 @@ theorem sectionAct_mul {S : Scheme.{u}} {n : ℕ} (P : Pair S n)
     (g h : (Sheaf.toSheafOfGroups
       (Sheaf.rootsOfUnityAddSheaf (AssociatedModule.bigCommStructureSheaf τ S) n)).1.obj (op U))
     (x : Sections P U) :
-    sectionAct P τ U (g * h) x = sectionAct P τ U g (sectionAct P τ U h x) := sorry
+    sectionAct P τ U (g * h) x = sectionAct P τ U g (sectionAct P τ U h x) := by
+  have hr : rootUnit τ S n U (g * h) = rootUnit τ S n U g * rootUnit τ S n U h := by
+    let A := AssociatedModule.bigCommStructureSheaf τ S
+    let k := kernel.ι (Sheaf.unitsNsmul A n)
+    change Units.map (ULift.ringEquiv : ULift Γ(U.left, ⊤) ≃+* Γ(U.left, ⊤)).toMonoidHom
+        (Sheaf.unitsAddSheafUnit A ((k.hom.app (op U))
+          (Sheaf.toSheafOfGroupsValue _ g + Sheaf.toSheafOfGroupsValue _ h))) = _
+    rw [map_add]
+    change Units.map (ULift.ringEquiv : ULift Γ(U.left, ⊤) ≃+* Γ(U.left, ⊤)).toMonoidHom (_ * _) = _
+    rw [map_mul]
+    rfl
+  apply ULift.ext
+  apply pairIso_ext_hom
+  apply Iso.ext
+  ext V s
+  simp [sectionAct, PairIso.ofHom, hr, unitScalarIso_hom_app, mul_smul]
+  exact smul_comm _ _ _
 
 /-- The explicit roots-of-unity action on compatible local trivializations. -/
 @[expose, implicit_reducible]
@@ -200,6 +255,10 @@ theorem trivializationTorsor_spec {S : Scheme.{u}} {n : ℕ} (P : Pair S n)
     (h_pos : 0 < n) (τ : StandardTopology) (hτ : AdmissibleTopology S n τ) (U : Over S) :
     (trivializationTorsor P h_pos τ hτ).Sections U = Sections P U ∧
       ∀ g x, ((trivializationTorsor P h_pos τ hτ).mulAction U).smul g x =
-        sectionAct P τ U g x := sorry
+        sectionAct P τ U g x := by
+  constructor
+  · rfl
+  · intro g x
+    rfl
 
 end AlgebraicGeometry.Scheme.Modules.Kummer

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.Cyclotomic
@@ -171,6 +165,13 @@ def arithmeticLift (xbar : GeometricPoint (geometricBaseChange X))
     Aut (GeometricPoint.finiteFiber (arithmeticPoint X xbar)) :=
   Function.surjInv (arithmeticToGalois_surjective X (arithmeticPoint X xbar))
     (galoisToGaloisPoint X xbar σ)
+
+/-- The lift lies over the prescribed Galois element under the actual fiber comparison. -/
+theorem arithmeticLift_spec (xbar : GeometricPoint (geometricBaseChange X))
+    (σ : Gal(AlgebraicClosure k/k)) :
+    arithmeticToGalois X (arithmeticPoint X xbar) (arithmeticLift X xbar σ) =
+      galoisToGaloisPoint X xbar σ :=
+  Function.surjInv_eq _ _
 
 /-- Residual Gal(k̄/k)-action on geometric coinvariants, descended from the arithmetic
 π₁-action along the exact sequence of Lemma 58.14.3. -/

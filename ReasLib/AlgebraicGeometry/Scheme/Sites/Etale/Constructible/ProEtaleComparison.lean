@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
@@ -31,7 +25,7 @@ open CategoryTheory.Sheaf
 
 noncomputable section
 
-universe u w
+universe u w z
 
 namespace AlgebraicGeometry.Scheme
 
@@ -55,6 +49,31 @@ theorem etaleModuleRestrict_def {X Y : Scheme.{u}} {Λ : Type w} [Ring Λ] (f : 
         X.smallEtaleTopology Y.smallEtaleTopology).obj F :=
   sorry
 
+section ProetaleUniverse
+variable (X : Scheme.{u}) (Λ : Type w) [Ring Λ] [IsNoetherianRing Λ]
+variable [∀ Y : Scheme.{u}, HasWeakSheafify (ProEt.topology Y) (ModuleCat.{z} Λ)]
+variable [∀ (Y : Scheme.{u}) (U : Y.ProEt),
+    HasWeakSheafify ((ProEt.topology Y).over U) (ModuleCat.{z} Λ)]
+variable [∀ {Y : Scheme.{u}} (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{z} Λ),
+    (ProEt.baseChange f).op.HasLeftKanExtension P]
+
+/-- Constructible sheaves of `Λ`-modules on the small pro-étale site of `X`, in the
+sense of `IsConstructibleProEtaleModule` with canonical restriction and finite-type
+locally constant models. -/
+abbrev constructibleProEtaleModule :
+    ObjectProperty (Sheaf (ProEt.topology X) (ModuleCat.{z} Λ)) :=
+  fun F ↦ IsConstructibleProEtaleModule F
+
+/-- Pro-étale constructibility is equivalent to the finite-stratification condition
+with canonical restriction and finite-type locally constant models. -/
+theorem constructibleProEtaleModule_iff
+    (F : Sheaf (ProEt.topology X) (ModuleCat.{z} Λ)) :
+    constructibleProEtaleModule X Λ F ↔
+      IsConstructibleProEtaleModule F :=
+  Iff.rfl
+
+end ProetaleUniverse
+
 variable (X : Scheme.{u}) (Λ : Type w) [Ring Λ] [IsNoetherianRing Λ]
 variable [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{w} Λ)]
 variable [∀ (Y : Scheme.{u}) (U : Y.Etale),
@@ -73,33 +92,14 @@ sense of `IsConstructibleEtaleModule` with canonical restriction and finite-type
 locally constant models. -/
 abbrev constructibleEtaleModule :
     ObjectProperty (Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)) :=
-  fun F ↦ IsConstructibleEtaleModule (fun {_} f ↦ etaleModuleRestrict f)
-    (fun {_} G ↦ IsFiniteTypeLocallyConstantModule G) F
+  fun F ↦ IsConstructibleEtaleModule F
 
 /-- Étale constructibility is equivalent to the finite-stratification condition
 with canonical restriction and finite-type locally constant models. -/
 theorem constructibleEtaleModule_iff
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)) :
     constructibleEtaleModule X Λ F ↔
-      IsConstructibleEtaleModule (fun {_} f ↦ etaleModuleRestrict f)
-        (fun {_} G ↦ IsFiniteTypeLocallyConstantModule G) F :=
-  sorry
-
-/-- Constructible sheaves of `Λ`-modules on the small pro-étale site of `X`, in the
-sense of `IsConstructibleProEtaleModule` with canonical restriction and finite-type
-locally constant models. -/
-abbrev constructibleProEtaleModule :
-    ObjectProperty (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) :=
-  fun F ↦ IsConstructibleProEtaleModule (fun {_} f ↦ ProEt.moduleRestrict f)
-    (fun {_} G ↦ IsFiniteTypeLocallyConstantModule G) F
-
-/-- Pro-étale constructibility is equivalent to the finite-stratification condition
-with canonical restriction and finite-type locally constant models. -/
-theorem constructibleProEtaleModule_iff
-    (F : Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) :
-    constructibleProEtaleModule X Λ F ↔
-      IsConstructibleProEtaleModule (fun {_} f ↦ ProEt.moduleRestrict f)
-        (fun {_} G ↦ IsFiniteTypeLocallyConstantModule G) F :=
+      IsConstructibleEtaleModule F :=
   sorry
 
 /-- Inverse image along `etaleToProEt` preserves constructible sheaves of

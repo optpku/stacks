@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Reindex.Explicit.Pseudofunctor
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Reindex.Explicit.Equivalence
+public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Fiber.Equivalence
 
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -44,7 +39,20 @@ theorem functor.naturality.id
       ((BasedCategory.PseudoPullback.reindex.explicit.pseudofunctor F G χX χY χS).mapIdOp'
         ((𝟭 C).obj U) ((𝟭 C).map (𝟙 U))
         ((𝟭 C).map_id U)).inv.toNatTrans.app
-          ((Fiber.comparison F.toBasedFunctor G.toBasedFunctor U).obj P) := sorry
+          ((Fiber.comparison F.toBasedFunctor G.toBasedFunctor U).obj P) := by
+  have h :
+      (BasedCategory.PseudoPullback.reindex.explicit.pseudofunctor F G χX χY χS).mapIdOp'
+          ((𝟭 C).obj U) ((𝟭 C).map (𝟙 U)) ((𝟭 C).map_id U) =
+        (BasedCategory.PseudoPullback.reindex.explicit.pseudofunctor F G χX χY χS).mapIdOp U := by
+    exact (BasedCategory.PseudoPullback.reindex.explicit.pseudofunctor F G χX χY χS).mapId'_eq_mapId
+      (LocallyDiscrete.mk (Opposite.op U))
+  rw [h]
+  change (Fiber.comparison F.toBasedFunctor G.toBasedFunctor U).map
+      (Functor.Cleavage.Reindex.idIsoApp χP U P).hom ≫
+        (Fiber.reindex.iso F G χP χX χY χS (𝟙 U)).hom.app P =
+      (BasedCategory.PseudoPullback.reindex.explicit.idIso F G χX χY χS U).hom.app
+        ((Fiber.comparison F.toBasedFunctor G.toBasedFunctor U).obj P)
+  exact Fiber.reindex.iso.mapId.hom F G χP χX χY χS P
 
 /-- Composition coherence for the indexed equivalence between actual pseudo-pullback fibers
 and their categorical-pullback models. -/
@@ -66,7 +74,25 @@ theorem functor.naturality.comp
           ((χP.toPseudofunctor.map f.op.toLoc).toFunctor.obj P) ≫
         ((BasedCategory.PseudoPullback.reindex.explicit.pseudofunctor F G χX χY χS).map
           ((𝟭 C).map g).op.toLoc).toFunctor.map
-            ((Fiber.reindex.iso F G χP χX χY χS f).hom.app P) := sorry
+            ((Fiber.reindex.iso F G χP χX χY χS f).hom.app P) := by
+  have h :
+      (BasedCategory.PseudoPullback.reindex.explicit.pseudofunctor F G χX χY χS).mapCompOp'
+          ((𝟭 C).map f) ((𝟭 C).map g) ((𝟭 C).map (g ≫ f))
+          ((𝟭 C).map_comp g f).symm =
+        (BasedCategory.PseudoPullback.reindex.explicit.pseudofunctor F G χX χY χS).mapCompOp f g := by
+    exact (BasedCategory.PseudoPullback.reindex.explicit.pseudofunctor F G χX χY χS).mapComp'_eq_mapComp
+      f.op.toLoc g.op.toLoc
+  rw [h]
+  change (Fiber.reindex.iso F G χP χX χY χS (g ≫ f)).hom.app P ≫
+      (BasedCategory.PseudoPullback.reindex.explicit.mapCompIso F G χX χY χS f g).hom.app
+        ((Fiber.comparison F.toBasedFunctor G.toBasedFunctor U).obj P) =
+    (Fiber.comparison F.toBasedFunctor G.toBasedFunctor W).map
+        (Functor.Cleavage.Reindex.compIsoApp χP f g P).hom ≫
+      (Fiber.reindex.iso F G χP χX χY χS g).hom.app
+        ((χP.reindex f).obj P) ≫
+      (BasedCategory.PseudoPullback.reindex.explicit.functor F G χX χY χS g).map
+        ((Fiber.reindex.iso F G χP χX χY χS f).hom.app P)
+  exact Fiber.reindex.iso.mapComp.hom F G χP χX χY χS f g P
 
 /-- The comparison functors from actual pseudo-pullback fibers to the categorical-pullback
 models, each an equivalence, form a coherent indexed functor over `𝟭 C`. -/
@@ -92,7 +118,7 @@ theorem functor.app
     (χP : (PseudoPullback F.toBasedFunctor G.toBasedFunctor).p.Cleavage)
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage) (U : C) :
     (functor F G χP χX χY χS).app U =
-      (Fiber.comparison F.toBasedFunctor G.toBasedFunctor U) := sorry
+      (Fiber.comparison F.toBasedFunctor G.toBasedFunctor U) := rfl
 
 /-- Naturality of the actual-to-modeled indexed functor is the canonical reindexing
 comparison. -/
@@ -103,7 +129,7 @@ theorem functor.naturality
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage)
     {U V : C} (f : V ⟶ U) :
     (functor F G χP χX χY χS).naturality f =
-      Fiber.reindex.iso F G χP χX χY χS f := sorry
+      Fiber.reindex.iso F G χP χX χY χS f := rfl
 
 /-- Transport of a morphism between two restrictions through the actual-to-modeled indexed
 functor is conjugation by its two reindexing comparisons. -/
@@ -121,7 +147,7 @@ theorem functor.mapHom
     (functor F G χP χX χY χS).mapHom f₁ f₂ φ =
       (Fiber.reindex.iso F G χP χX χY χS f₁).inv.app P ≫
         (Fiber.comparison F.toBasedFunctor G.toBasedFunctor V).map φ ≫
-        (Fiber.reindex.iso F G χP χX χY χS f₂).hom.app Q := sorry
+        (Fiber.reindex.iso F G χP χX χY χS f₂).hom.app Q := rfl
 
 /-- The indexed comparison from actual pseudo-pullback fibers to their categorical-pullback
 models is an equivalence on every fiber. -/
@@ -129,10 +155,14 @@ instance functor.isFiberwiseEquivalence
     (F : CartesianBasedFunctor X.p S.p) (G : CartesianBasedFunctor Y.p S.p)
     (χP : (PseudoPullback F.toBasedFunctor G.toBasedFunctor).p.Cleavage)
     (χX : X.p.Cleavage) (χY : Y.p.Cleavage) (χS : S.p.Cleavage) :
-    (functor F G χP χX χY χS).FiberwiseEquivalence := sorry
+    (functor F G χP χX χY χS).FiberwiseEquivalence := by
+  refine ⟨fun U ↦ ?_⟩
+  exact Fiber.comparison.isEquivalence F.toBasedFunctor G.toBasedFunctor
 
 namespace fst
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Compatibility with reindexing of the componentwise identification between the first
 projection of the modeled fiber equivalence and the actual first projection. -/
 theorem naturality
@@ -151,7 +181,47 @@ theorem naturality
           F.toBasedFunctor G.toBasedFunctor V).hom.app
             ((χP.toPseudofunctor.map f.op.toLoc).toFunctor.obj P) ≫
         ((CartesianBasedFunctor.Indexed.explicit.functor
-          (cartesianFst.ofCleavage F G χX χY) χP χX).naturality f).hom.app P := sorry
+          (cartesianFst.ofCleavage F G χX χY) χP χX).naturality f).hom.app P := by
+  change (Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.compNaturality
+      (functor F G χP χX χY χS)
+      (BasedCategory.PseudoPullback.reindex.explicit.fst.indexedFunctor F G χX χY χS)
+      f).hom.app P ≫ _ = _
+  simp only [Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.compNaturality,
+    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.associator_hom_app, Functor.associator_inv_app,
+    Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerRight_app, Functor.whiskerLeft_app]
+  change (𝟙 _ ≫ (Fiber.reindex.fstIso F G χP χX χY χS f).hom.app P ≫ 𝟙 _ ≫
+      (BasedCategory.PseudoPullback.reindex.explicit.fst.iso F G χX χY χS f).hom.app
+        ((Fiber.comparison F.toBasedFunctor G.toBasedFunctor U).obj P) ≫ 𝟙 _) ≫
+        (χX.reindex f).map
+          ((Fiber.comparison.fstIso F.toBasedFunctor G.toBasedFunctor U).hom.app P) =
+      (Fiber.comparison.fstIso F.toBasedFunctor G.toBasedFunctor V).hom.app
+          ((χP.reindex f).obj P) ≫
+        (CartesianBasedFunctor.Reindex.natIso
+          (cartesianFst.ofCleavage F G χX χY) χP χX f).inv.app P
+  simp only [Category.id_comp, Category.comp_id]
+  simp only [Fiber.reindex.fstIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.associator_hom_app, Functor.associator_inv_app,
+    Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Category.id_comp, Category.comp_id, Category.assoc, Iso.inv_hom_id_app]
+  change (𝟙 _ ≫
+      (Fiber.comparison.fstIso F.toBasedFunctor G.toBasedFunctor V).hom.app
+        ((χP.reindex f).obj P) ≫
+      (CartesianBasedFunctor.Reindex.natIso
+        (cartesianFst.ofCleavage F G χX χY) χP χX f).inv.app P ≫
+      (χX.reindex f).map
+        ((Fiber.comparison.fstIso F.toBasedFunctor G.toBasedFunctor U).inv.app P) ≫
+      𝟙 _ ≫ (χX.reindex f).map
+        ((Fiber.comparison.fstIso F.toBasedFunctor G.toBasedFunctor U).hom.app P)) =
+    (Fiber.comparison.fstIso F.toBasedFunctor G.toBasedFunctor V).hom.app
+        ((χP.reindex f).obj P) ≫
+      (CartesianBasedFunctor.Reindex.natIso
+        (cartesianFst.ofCleavage F G χX χY) χP χX f).inv.app P
+  simp only [Category.id_comp, ← Functor.map_comp, Iso.inv_hom_id_app]
+  -- The projection presents its target as `BasedCategory.ofFunctor X.p`.
+  erw [(χX.reindex f).map_id, Category.comp_id]
 
 /-- The first projection of the modeled fiber equivalence agrees, as an indexed functor, with
 the actual first projection of the fibred pseudo-pullback. -/
@@ -181,12 +251,16 @@ theorem iso.app
     Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.isoApp
         (iso F G χP χX χY χS) U =
       Fiber.comparison.fstIso
-        F.toBasedFunctor G.toBasedFunctor U := sorry
+        F.toBasedFunctor G.toBasedFunctor U := by
+  apply Iso.ext
+  rfl
 
 end fst
 
 namespace snd
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Compatibility with reindexing of the componentwise identification between the second
 projection of the modeled fiber equivalence and the actual second projection. -/
 theorem naturality
@@ -205,7 +279,47 @@ theorem naturality
           F.toBasedFunctor G.toBasedFunctor V).hom.app
             ((χP.toPseudofunctor.map f.op.toLoc).toFunctor.obj P) ≫
         ((CartesianBasedFunctor.Indexed.explicit.functor
-          (cartesianSnd.ofCleavage F G χX χY) χP χY).naturality f).hom.app P := sorry
+          (cartesianSnd.ofCleavage F G χX χY) χP χY).naturality f).hom.app P := by
+  change (Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.compNaturality
+      (functor F G χP χX χY χS)
+      (BasedCategory.PseudoPullback.reindex.explicit.snd.indexedFunctor F G χX χY χS)
+      f).hom.app P ≫ _ = _
+  simp only [Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.compNaturality,
+    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.associator_hom_app, Functor.associator_inv_app,
+    Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerRight_app, Functor.whiskerLeft_app]
+  change (𝟙 _ ≫ (Fiber.reindex.sndIso F G χP χX χY χS f).hom.app P ≫ 𝟙 _ ≫
+      (BasedCategory.PseudoPullback.reindex.explicit.snd.iso F G χX χY χS f).hom.app
+        ((Fiber.comparison F.toBasedFunctor G.toBasedFunctor U).obj P) ≫ 𝟙 _) ≫
+        (χY.reindex f).map
+          ((Fiber.comparison.sndIso F.toBasedFunctor G.toBasedFunctor U).hom.app P) =
+      (Fiber.comparison.sndIso F.toBasedFunctor G.toBasedFunctor V).hom.app
+          ((χP.reindex f).obj P) ≫
+        (CartesianBasedFunctor.Reindex.natIso
+          (cartesianSnd.ofCleavage F G χX χY) χP χY f).inv.app P
+  simp only [Category.id_comp, Category.comp_id]
+  simp only [Fiber.reindex.sndIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.associator_hom_app, Functor.associator_inv_app,
+    Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Category.id_comp, Category.comp_id, Category.assoc, Iso.inv_hom_id_app]
+  change (𝟙 _ ≫
+      (Fiber.comparison.sndIso F.toBasedFunctor G.toBasedFunctor V).hom.app
+        ((χP.reindex f).obj P) ≫
+      (CartesianBasedFunctor.Reindex.natIso
+        (cartesianSnd.ofCleavage F G χX χY) χP χY f).inv.app P ≫
+      (χY.reindex f).map
+        ((Fiber.comparison.sndIso F.toBasedFunctor G.toBasedFunctor U).inv.app P) ≫
+      𝟙 _ ≫ (χY.reindex f).map
+        ((Fiber.comparison.sndIso F.toBasedFunctor G.toBasedFunctor U).hom.app P)) =
+    (Fiber.comparison.sndIso F.toBasedFunctor G.toBasedFunctor V).hom.app
+        ((χP.reindex f).obj P) ≫
+      (CartesianBasedFunctor.Reindex.natIso
+        (cartesianSnd.ofCleavage F G χX χY) χP χY f).inv.app P
+  simp only [Category.id_comp, ← Functor.map_comp, Iso.inv_hom_id_app]
+  -- The projection presents its target as `BasedCategory.ofFunctor Y.p`.
+  erw [(χY.reindex f).map_id, Category.comp_id]
 
 /-- The second projection of the modeled fiber equivalence agrees, as an indexed functor, with
 the actual second projection of the fibred pseudo-pullback. -/
@@ -235,7 +349,9 @@ theorem iso.app
     Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.isoApp
         (iso F G χP χX χY χS) U =
       Fiber.comparison.sndIso
-        F.toBasedFunctor G.toBasedFunctor U := sorry
+        F.toBasedFunctor G.toBasedFunctor U := by
+  apply Iso.ext
+  rfl
 
 end snd
 

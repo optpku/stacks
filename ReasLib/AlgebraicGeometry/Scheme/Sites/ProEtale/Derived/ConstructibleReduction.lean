@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.ProEtale.Reduction
@@ -41,11 +35,11 @@ variable [HasDerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I)
 variable [∀ Y : Scheme.{u}, HasWeakSheafify (ProEt.topology Y) (ModuleCat.{w} (Λ ⧸ I))]
 variable [∀ (Y : Scheme.{u}) (U : Y.ProEt),
     HasWeakSheafify ((ProEt.topology Y).over U) (ModuleCat.{w} (Λ ⧸ I))]
-variable [∀ {Y : Scheme.{u}} (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I)),
+variable [∀ (Y : Scheme.{u}) (f : Y ⟶ X) (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I)),
     (ProEt.baseChange f).op.HasLeftKanExtension P]
-variable [(proEtModuleExtendScalars (Ideal.Quotient.mk I) X).Additive]
+variable [(proEtModuleExtendScalars.{u, w, 0} (Ideal.Quotient.mk I) X).Additive]
 variable [(Functor.Homotopy.toDerived
-    (proEtModuleExtendScalars (Ideal.Quotient.mk I) X)).HasLeftDerivedFunctor
+    (proEtModuleExtendScalars.{u, w, 0} (Ideal.Quotient.mk I) X)).HasLeftDerivedFunctor
   (HomotopyCategory.quasiIso
     (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (up ℤ))]
 
@@ -62,9 +56,9 @@ theorem proEtReduction_constructibleProEtaleModule
     [HasSheafify (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n))]
     [HasDerivedCategory
       (Sheaf (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n)))]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X).Additive]
+    [(@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
+        (@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (up ℤ))]
     [∀ Y : Scheme.{u},
@@ -72,7 +66,7 @@ theorem proEtReduction_constructibleProEtaleModule
     [∀ (Y : Scheme.{u}) (U : Y.ProEt),
       HasWeakSheafify ((ProEt.topology Y).over U)
         (ModuleCat.{w} (Λ ⧸ I ^ n))]
-    [∀ {Y : Scheme.{u}} (f : Y ⟶ X)
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X)
       (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I ^ n)),
       (ProEt.baseChange f).op.HasLeftKanExtension P] :
     IsBoundedAbove (proEtReduction I n K) ∧
@@ -92,9 +86,9 @@ theorem proEtReduction_constructibleProEtaleModule_isBoundedAbove
     [HasSheafify (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n))]
     [HasDerivedCategory
       (Sheaf (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n)))]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X).Additive]
+    [(@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
+        (@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (up ℤ))]
     [∀ Y : Scheme.{u},
@@ -102,7 +96,7 @@ theorem proEtReduction_constructibleProEtaleModule_isBoundedAbove
     [∀ (Y : Scheme.{u}) (U : Y.ProEt),
       HasWeakSheafify ((ProEt.topology Y).over U)
         (ModuleCat.{w} (Λ ⧸ I ^ n))]
-    [∀ {Y : Scheme.{u}} (f : Y ⟶ X)
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X)
       (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I ^ n)),
       (ProEt.baseChange f).op.HasLeftKanExtension P] :
     IsBoundedAbove (proEtReduction I n K) :=
@@ -121,9 +115,9 @@ theorem proEtReduction_constructibleProEtaleModule_cohomologyIn
     [HasSheafify (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n))]
     [HasDerivedCategory
       (Sheaf (ProEt.topology X) (ModuleCat.{w} (Λ ⧸ I ^ n)))]
-    [(proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X).Additive]
+    [(@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint).Additive]
     [(Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
+        (@proEtModuleExtendScalars _ _ _ _ (Ideal.Quotient.mk (I ^ n)) X HasSheafify.isRightAdjoint)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{w} Λ)) (up ℤ))]
     [∀ Y : Scheme.{u},
@@ -131,7 +125,7 @@ theorem proEtReduction_constructibleProEtaleModule_cohomologyIn
     [∀ (Y : Scheme.{u}) (U : Y.ProEt),
       HasWeakSheafify ((ProEt.topology Y).over U)
         (ModuleCat.{w} (Λ ⧸ I ^ n))]
-    [∀ {Y : Scheme.{u}} (f : Y ⟶ X)
+    [∀ (Y : Scheme.{u}) (f : Y ⟶ X)
       (P : X.ProEtᵒᵖ ⥤ ModuleCat.{w} (Λ ⧸ I ^ n)),
       (ProEt.baseChange f).op.HasLeftKanExtension P] :
     cohomologyIn (constructibleProEtaleModule X (Λ ⧸ I ^ n))

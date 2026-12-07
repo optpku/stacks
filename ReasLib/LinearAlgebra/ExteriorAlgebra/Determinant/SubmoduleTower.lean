@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.LinearAlgebra.ExteriorAlgebra.Determinant.ShortExact
@@ -35,14 +29,42 @@ namespace Module.Projective
 variable {R : Type u} [CommRing R]
 variable {M : Type v} [AddCommGroup M] [Module R M]
 
+/-- Extensions of projective modules are projective. -/
+theorem of_exact {R : Type*} [Ring R] {A B C : Type*}
+    [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    [AddCommGroup C] [Module R C] [Module.Projective R A] [Module.Projective R C]
+    (f : A →ₗ[R] B) (g : B →ₗ[R] C) (hf : Function.Injective f)
+    (hg : Function.Surjective g) (hexact : Function.Exact f g) :
+    Module.Projective R B := by
+  apply Module.Projective.of_lifting_property''
+  intro p hp
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property (g.comp p) (LinearMap.id : C →ₗ[R] C)
+    (hg.comp hp)
+  let d : B →ₗ[R] B := LinearMap.id - p.comp (s.comp g)
+  have hd (b : B) : d b ∈ LinearMap.range f := by
+    apply (hexact (d b)).mp
+    change g (b - p (s (g b))) = 0
+    rw [map_sub]
+    exact sub_eq_zero.mpr (LinearMap.congr_fun hs (g b)).symm
+  let e := LinearEquiv.ofInjective f hf
+  let t : B →ₗ[R] A := e.symm.toLinearMap.comp (d.codRestrict (LinearMap.range f) hd)
+  have ht (b : B) : f (t b) = d b :=
+    congrArg Subtype.val (e.apply_symm_apply ⟨d b, hd b⟩)
+  obtain ⟨l, hl⟩ := Module.projective_lifting_property p f hp
+  refine ⟨l.comp t + s.comp g, ?_⟩
+  ext b
+  change p (l (t b) + s (g b)) = b
+  rw [map_add, show p (l (t b)) = f (t b) from LinearMap.congr_fun hl (t b), ht]
+  exact sub_add_cancel b (p (s (g b)))
+
 /-- A module is projective when a submodule and the corresponding quotient are projective. -/
 @[stacks 0FJD "projectivity from a projective submodule and quotient"]
 theorem of_submodule_quotient (N : Submodule R M)
     [Module.Projective R N] [Module.Projective R (M ⧸ N)] :
-    Module.Projective R M := sorry
--- Proof strategy: split `N.mkQ` using projectivity of `M ⧸ N`; combine the section with
--- `N.subtype` to identify `M` with `N × (M ⧸ N)`, then transport projectivity across this
--- equivalence and the product instance.
+    Module.Projective R M := by
+  exact of_exact N.subtype N.mkQ Subtype.val_injective N.mkQ_surjective
+    (LinearMap.exact_subtype_mkQ N)
+-- Apply extension closure to the canonical subtype/quotient short exact row.
 
 end Module.Projective
 
@@ -55,14 +77,21 @@ variable {M : Type v} [AddCommGroup M] [Module R M]
 exact. -/
 @[stacks 0FJD "exact row for nested submodules"]
 theorem exact_inclusion_mkQ (K L : Submodule R M) (hKL : K ≤ L) :
-    Function.Exact (Submodule.inclusion hKL) (K.submoduleOf L).mkQ := sorry
+    Function.Exact (Submodule.inclusion hKL) (K.submoduleOf L).mkQ := by
+  intro x
+  constructor
+  · intro hx
+    have hxK : x ∈ K.submoduleOf L := (Submodule.Quotient.mk_eq_zero _).mp hx
+    exact ⟨⟨x, hxK⟩, rfl⟩
+  · rintro ⟨x, rfl⟩
+    exact (Submodule.Quotient.mk_eq_zero _).mpr x.property
 -- Proof strategy: use `Submodule.exact_subtype_mkQ` for `K.submoduleOf L` and identify its subtype
 -- map with `Submodule.inclusion hKL` by extensionality.
 
 /-- The submodule of `L` cut out by `K` maps into `K` under the inclusion `L → M`. -/
 @[stacks 0FJD "nested-submodule inclusion respects the lower submodule"]
 theorem submoduleOf_le_comap_subtype (K L : Submodule R M) (hKL : K ≤ L) :
-    K.submoduleOf L ≤ K.comap L.subtype := sorry
+    K.submoduleOf L ≤ K.comap L.subtype := le_rfl
 -- Proof strategy: unfold membership in `submoduleOf` and `comap`; the required membership is the
 -- first component of the subtype witness.
 
@@ -91,7 +120,7 @@ def quotientProjection (K L : Submodule R M) (hKL : K ≤ L) :
 /-- The quotient-row inclusion agrees with the evident map on representatives from `L`. -/
 @[simp, stacks 0FJD "quotient-row inclusion on representatives"]
 theorem quotientInclusion_mkQ (K L : Submodule R M) (hKL : K ≤ L) (x : L) :
-    quotientInclusion K L hKL ((K.submoduleOf L).mkQ x) = K.mkQ x := sorry
+    quotientInclusion K L hKL ((K.submoduleOf L).mkQ x) = K.mkQ x := rfl
 -- Proof strategy: unfold `quotientInclusion` and apply the computation rule for `Submodule.mapQ`;
 -- the subtype map sends `x` to its underlying element of `M`.
 
@@ -106,7 +135,13 @@ theorem quotientProjection_mkQ (K L : Submodule R M) (hKL : K ≤ L) (x : M) :
 /-- The canonical map `L / K → M / K` is injective. -/
 @[stacks 0FJD "injectivity of the quotient-row inclusion"]
 theorem quotientInclusion_injective (K L : Submodule R M) (hKL : K ≤ L) :
-    Function.Injective (quotientInclusion K L hKL) := sorry
+    Function.Injective (quotientInclusion K L hKL) := by
+  apply (LinearMap.ker_eq_bot).mp
+  apply le_antisymm _ bot_le
+  intro x hx
+  obtain ⟨x, rfl⟩ := (K.submoduleOf L).mkQ_surjective x
+  have hxK : (x : M) ∈ K := (Submodule.Quotient.mk_eq_zero _).mp hx
+  exact (Submodule.Quotient.mk_eq_zero _).mpr hxK
 -- Proof strategy: use quotient induction on a representative `x : L`; if its image in `M ⧸ K`
 -- vanishes, the quotient-kernel criterion puts `x` in `K.submoduleOf L`, hence its original class
 -- is zero.
@@ -125,7 +160,17 @@ theorem quotientProjection_surjective (K L : Submodule R M) (hKL : K ≤ L) :
 @[stacks 0FJD "exact quotient row of a submodule tower"]
 theorem exact_quotientInclusion_quotientProjection
     (K L : Submodule R M) (hKL : K ≤ L) :
-    Function.Exact (quotientInclusion K L hKL) (quotientProjection K L hKL) := sorry
+    Function.Exact (quotientInclusion K L hKL) (quotientProjection K L hKL) := by
+  intro x
+  obtain ⟨x, rfl⟩ := K.mkQ_surjective x
+  constructor
+  · intro hx
+    have hxL : x ∈ L := (Submodule.Quotient.mk_eq_zero _).mp hx
+    exact ⟨(K.submoduleOf L).mkQ ⟨x, hxL⟩, rfl⟩
+  · rintro ⟨y, hy⟩
+    obtain ⟨y, rfl⟩ := (K.submoduleOf L).mkQ_surjective y
+    rw [← hy]
+    exact (Submodule.Quotient.mk_eq_zero _).mpr y.property
 -- Proof strategy: prove both inclusions between the range and kernel using quotient induction;
 -- the forward inclusion follows from the representative formulas, while the reverse inclusion
 -- lifts a kernel representative lying in `L` through `quotientInclusion`.
@@ -143,7 +188,10 @@ theorem finiteMiddle (K L : Submodule R M) (hKL : K ≤ L)
 @[stacks 0FJD "projectivity across the left quotient row"]
 theorem projectiveMiddle (K L : Submodule R M) (hKL : K ≤ L)
     [Module.Projective R K] [Module.Projective R (L ⧸ K.submoduleOf L)] :
-    Module.Projective R L := sorry
+    Module.Projective R L := by
+  letI : Module.Projective R (K.submoduleOf L) :=
+    Module.Projective.of_equiv (Submodule.submoduleOfEquivOfLe hKL).symm
+  exact Module.Projective.of_submodule_quotient (K.submoduleOf L)
 -- Proof strategy: transfer projectivity from `K` to `K.submoduleOf L` along the canonical linear
 -- equivalence and apply `Module.Projective.of_submodule_quotient` to that submodule of `L`.
 
@@ -161,7 +209,9 @@ theorem finiteAmbient (K L : Submodule R M) (hKL : K ≤ L)
 @[stacks 0FJD "projectivity of the ambient module from a submodule tower"]
 theorem projectiveAmbient (K L : Submodule R M) (hKL : K ≤ L)
     [Module.Projective R K] [Module.Projective R (L ⧸ K.submoduleOf L)]
-    [Module.Projective R (M ⧸ L)] : Module.Projective R M := sorry
+    [Module.Projective R (M ⧸ L)] : Module.Projective R M := by
+  letI : Module.Projective R L := projectiveMiddle K L hKL
+  exact Module.Projective.of_submodule_quotient L
 -- Proof strategy: obtain projectivity of `L` from `projectiveMiddle`, then apply
 -- `Module.Projective.of_submodule_quotient` to the submodule `L ≤ M`.
 
@@ -178,7 +228,10 @@ theorem finiteTotalQuotient (K L : Submodule R M) (hKL : K ≤ L)
 @[stacks 0FJD "projectivity across the quotient row of a submodule tower"]
 theorem projectiveTotalQuotient (K L : Submodule R M) (hKL : K ≤ L)
     [Module.Projective R (L ⧸ K.submoduleOf L)] [Module.Projective R (M ⧸ L)] :
-    Module.Projective R (M ⧸ K) := sorry
+    Module.Projective R (M ⧸ K) := by
+  exact Module.Projective.of_exact (quotientInclusion K L hKL) (quotientProjection K L hKL)
+    (quotientInclusion_injective K L hKL) (quotientProjection_surjective K L hKL)
+    (exact_quotientInclusion_quotientProjection K L hKL)
 -- Proof strategy: identify the range of `quotientInclusion` with a submodule linearly equivalent
 -- to `L ⧸ K`, identify its quotient with `M ⧸ L` using exactness and surjectivity, and apply
 -- `Module.Projective.of_submodule_quotient`.

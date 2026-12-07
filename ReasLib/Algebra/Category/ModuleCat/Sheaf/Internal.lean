@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Module.Internal
@@ -747,22 +741,10 @@ theorem fromToInvIsModuleHom (R : Sheaf J RingCat.{w}) (M : ModuleObjects R) :
       (InternalRing.toInternalObj R) (FromInternal.sheaf R M)
       (ToInternal.carrier R (fromInternalObj R M)) (FromInternal.data R M)
       (ToInternal.moduleObj R (fromInternalObj R M)) (𝟙 (FromInternal.sheaf R M)) := by
-  refine @IsModuleHom.mk (Sheaf J (Type w)) _ _ (InternalRing.sheafBraidedCategory J)
-    (InternalRing.toInternalObj R) (FromInternal.sheaf R M) (ToInternal.carrier R (fromInternalObj R M))
-    (FromInternal.data R M) (ToInternal.moduleObj R (fromInternalObj R M)) (𝟙 (FromInternal.sheaf R M)) ?_ ?_
-  · refine @IsAddMonHom.mk (Sheaf J (Type w)) _ _ (FromInternal.sheaf R M) (ToInternal.carrier R (fromInternalObj R M))
-      (FromInternal.data R M).toAddGrpObj.toAddMonObj
-      (ToInternal.moduleObj R (fromInternalObj R M)).toAddGrpObj.toAddMonObj (𝟙 (FromInternal.sheaf R M)) ?_ ?_
-    · ext U x
-      rfl
-    · ext U x
-      rfl
-  · refine @IsModHom.mk (Sheaf J (Type w)) _ _ (Sheaf J (Type w)) _ _
-      (ToInternal.ringCarrier R) (InternalRing.monObj R) (FromInternal.sheaf R M) (ToInternal.carrier R (fromInternalObj R M))
-      (FromInternal.data R M).toModObj (ToInternal.moduleObj R (fromInternalObj R M)).toModObj
-      (𝟙 (FromInternal.sheaf R M)) ?_
-    ext U x
-    rfl
+  exact @IsModuleHom.inv (Sheaf J (Type w)) _ _ (InternalRing.sheafBraidedCategory J)
+    (InternalRing.toInternalObj R) (ToInternal.carrier R (fromInternalObj R M))
+    (FromInternal.sheaf R M) (ToInternal.moduleObj R (fromInternalObj R M))
+    (FromInternal.data R M) (Iso.refl (FromInternal.sheaf R M)) (fromToHomIsModuleHom R M)
 
 /-- The inverse component comparing an internal module with reconstruction through sheaves of
 modules. -/
@@ -789,11 +771,10 @@ theorem fromToInvHomId (R : Sheaf J RingCat.{w}) (M : ModuleObjects R) :
 
 /-- The component comparing an internal module with reconstruction through sheaves of modules. -/
 noncomputable def fromToAppIso (R : Sheaf J RingCat.{w}) (M : ModuleObjects R) :
-    toInternalObj R (fromInternalObj R M) ≅ M where
-  hom := fromToHom R M
-  inv := fromToInv R M
-  hom_inv_id := fromToHomInvId R M
-  inv_hom_id := fromToInvHomId R M
+    toInternalObj R (fromInternalObj R M) ≅ M :=
+  @ModuleObjCat.isoMk (Sheaf J (Type w)) _ _ (InternalRing.sheafBraidedCategory J)
+    (InternalRing.toInternalObj R) (toInternalObj R (fromInternalObj R M)) M
+    (Iso.refl (FromInternal.sheaf R M)) (fromToHomIsModuleHom R M)
 
 /-- The internal-module reconstruction comparison is natural. -/
 theorem fromToNaturality (R : Sheaf J RingCat.{w}) {M N : ModuleObjects R}

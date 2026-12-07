@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.CupProduct
@@ -55,7 +49,6 @@ noncomputable def deRhamOne :
         _) ≫
     (RingedSpace.DeRham.term p.toLRSHom.toShHom 0).unitHomEquiv.symm
       (deRhamOneSection p) ≫
-    eqToHom (RingedSpace.DeRham.complex_X p.toLRSHom.toShHom 0).symm ≫
     ((deRhamComplex p).extendXIso embeddingUpNat rfl).inv
 
 /-- The homogeneous multiplication of the extended relative de Rham complex. -/
@@ -117,12 +110,12 @@ noncomputable def deRhamDGA :
   d_mul := deRham_d_mul p
 
 /-- The canonical de Rham DGA has the integer-extended relative de Rham complex as its carrier. -/
-theorem deRhamDGA_toComplex : (deRhamDGA p).toComplex = extendedDeRhamComplex p := sorry
+theorem deRhamDGA_toComplex : (deRhamDGA p).toComplex = extendedDeRhamComplex p := rfl
 
 /-- The multiplication of the canonical de Rham DGA is induced by `extendedWedge`. -/
 theorem deRhamDGA_mul (n m : ℤ) :
     (deRhamDGA p).mul n m =
-      HomologicalComplex.Monoidal.tensorHomComponent (extendedWedge p) n m := sorry
+      HomologicalComplex.Monoidal.tensorHomComponent (extendedWedge p) n m := rfl
 
 -- Local instance justification (defeq pin): the conditional localization formulas use the canonical coefficient-site derived category already fixed by moduleLocalization.
 attribute [local instance] SheafOfModules.RingedSite.moduleCategoryHasDerivedCategory
@@ -188,6 +181,6 @@ theorem derivedDeRhamMultiplication_eq :
               (HomotopyCategory.quotient
                 (RingedSite.ModuleCat.{u, u, u, u}
                   (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom))
-                (up ℤ)).map (extendedWedge p)) := sorry
+                (up ℤ)).map (extendedWedge p)) := rfl
 
 end AlgebraicGeometry.Scheme.DeRham

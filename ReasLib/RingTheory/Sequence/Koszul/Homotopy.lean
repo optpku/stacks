@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Homotopy
@@ -42,7 +36,8 @@ noncomputable abbrev leftWedgeHomotopyComponent (φ : E →ₗ[R] R) (e : E) :
 @[simp]
 theorem leftWedgeHomotopyComponent_apply (φ : E →ₗ[R] R) (e : E) (n : ℕ) :
     leftWedgeHomotopyComponent φ e n (n + 1) (ComplexShape.down_mk (n + 1) n rfl) =
-      leftWedge e n := sorry
+      leftWedge e n := by
+  rfl
 
 /-- The canonical null-homotopy whose underlying map is built from left wedge. -/
 @[stacks 0626 "left-wedge null-homotopy"]
@@ -54,12 +49,44 @@ noncomputable abbrev leftWedgeNullHomotopy (φ : E →ₗ[R] R) (e : E) :
 @[stacks 0626 "scalar multiplication on a Koszul complex is null-homotopic"]
 theorem smulId_eq_nullHomotopicMap (φ : E →ₗ[R] R) (e : E) :
     (φ e) • 𝟙 (koszulComplex φ) =
-      Homotopy.nullHomotopicMap' (leftWedgeHomotopyComponent φ e) := sorry
+      Homotopy.nullHomotopicMap' (leftWedgeHomotopyComponent φ e) := by
+  ext n : 1
+  cases n with
+  | zero =>
+      rw [Homotopy.nullHomotopicMap'_f_of_not_rel_left
+        (ComplexShape.down_mk 1 0 rfl) (by intro l; simp [ComplexShape.down_Rel])]
+      rw [leftWedgeHomotopyComponent_apply]
+      dsimp only [koszulComplex]
+      simp only [ChainComplex.of.d, Nat.reduceAdd, eq_self, dite_true,
+        eqToHom_refl, Category.id_comp]
+      apply ModuleCat.hom_ext
+      exact (KoszulDifferential.comp_leftWedge_zero φ e).symm
+  | succ n =>
+      rw [Homotopy.nullHomotopicMap'_f
+        (ComplexShape.down_mk (n + 2) (n + 1) rfl)
+        (ComplexShape.down_mk (n + 1) n rfl)]
+      rw [leftWedgeHomotopyComponent_apply, leftWedgeHomotopyComponent_apply]
+      dsimp only [koszulComplex]
+      simp only [ChainComplex.of.d, Nat.add_assoc, Nat.reduceAdd,
+        eq_self, dite_true, eqToHom_refl, Category.id_comp]
+      apply ModuleCat.hom_ext
+      change (φ e) • LinearMap.id =
+        (koszulLeftWedge e n).comp (koszulDifferentialLinearMap φ n) +
+          (koszulDifferentialLinearMap φ (n + 1)).comp (koszulLeftWedge e (n + 1))
+      exact (KoszulDifferential.comp_leftWedge_add_comp φ e n).symm.trans (add_comm _ _)
 
 /-- Multiplication by `φ e` on the Koszul complex of `φ` is canonically homotopic to zero. -/
 @[stacks 0626 "canonical Koszul scalar null-homotopy"]
 noncomputable def scalarHomotopyZero (φ : E →ₗ[R] R) (e : E) :
     Homotopy ((φ e) • 𝟙 (koszulComplex φ)) 0 :=
   (Homotopy.ofEq (smulId_eq_nullHomotopicMap φ e)).trans (leftWedgeNullHomotopy φ e)
+
+/-- An explicit inverse of the value of the linear form gives a contraction:
+the contracting vector is `a • e`. No inverse is chosen from an existence proof. -/
+noncomputable def unitValueHomotopyZero (φ : E →ₗ[R] R) (e : E)
+    (a : R) (ha : a * φ e = 1) :
+    Homotopy (𝟙 (koszulComplex φ)) 0 := by
+  simpa only [map_smul, smul_eq_mul, ha, one_smul] using
+    scalarHomotopyZero φ (a • e)
 
 end KoszulComplex

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Normalized
@@ -28,13 +22,15 @@ def scalarUnitsToAut
 
 namespace IsNormalizedDualizingComplex
 
-/-- Scalar units act bijectively on a normalized dualizing complex. -/
+/-- Scalar units act bijectively on a normalized dualizing complex for canonical module `RHom`.
+The presentation includes a comparison natural in both `RHom` variables and identifies the
+regular degree-zero module with the tensor unit. -/
 theorem scalarUnitsToAut_bijective
     (A : Type u) [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : CanonicalClosedPresentation (A := A))
     (ω : DerivedCategory (ModuleCat.{u} A))
-    (hω : ω.IsNormalizedDualizingComplex H) :
+    (hω : ω.IsCanonicalNormalizedDualizingComplex C) :
     Function.Bijective (DerivedCategory.scalarUnitsToAut A ω) := sorry
 
 end IsNormalizedDualizingComplex

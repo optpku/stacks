@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
@@ -63,13 +57,20 @@ theorem koszulShuffle_tmul (M : ModuleCat.{v} R) (N : ModuleCat.{w} R)
     (m : M) (n : N) (p : P) (q : Q) :
     koszulShuffle R M N P Q degreeN degreeP
         ((m ⊗ₜ[R] n) ⊗ₜ[R] (p ⊗ₜ[R] q)) =
-      (degreeN * degreeP).negOnePow • ((m ⊗ₜ[R] p) ⊗ₜ[R] (n ⊗ₜ[R] q)) := sorry
+      (degreeN * degreeP).negOnePow • ((m ⊗ₜ[R] p) ⊗ₜ[R] (n ⊗ₜ[R] q)) := by
+  change (degreeN * degreeP).negOnePow •
+    (_root_.TensorProduct.tensorTensorTensorComm R M N P Q)
+      ((m ⊗ₜ[R] n) ⊗ₜ[R] (p ⊗ₜ[R] q)) = _
+  rw [_root_.TensorProduct.tensorTensorTensorComm_tmul]
 
+-- Keep the computation rules as ordinary simp rewrites: direct `rfl` proofs change
+-- dependent simplification in downstream total tensor complexes.
 /-- The tensor-product map acts componentwise on pure tensors. -/
 @[simp]
 theorem map_tmul {M M' : ModuleCat.{v} R} {N N' : ModuleCat.{w} R}
     (f : M ⟶ M') (g : N ⟶ N') (m : M) (n : N) :
-    map R f g (m ⊗ₜ[R] n) = f m ⊗ₜ[R] g n := sorry
+    map R f g (m ⊗ₜ[R] n) = f m ⊗ₜ[R] g n := by
+  exact Eq.trans rfl rfl
 
 /-- Tensor product as a bifunctor, without choosing a monoidal unit in `ModuleCat`. -/
 @[stacks 09LL "ground tensor bifunctor for modules"]
@@ -78,39 +79,68 @@ def functor :
   obj M :=
     { obj := obj R M
       map := map R (𝟙 M)
-      map_id := sorry
-      map_comp := sorry }
+      map_id _ := by
+        apply ModuleCat.hom_ext
+        exact _root_.TensorProduct.map_id
+      map_comp f g := by
+        apply ModuleCat.hom_ext
+        apply _root_.TensorProduct.ext'
+        intro m n
+        rfl }
   map f :=
     { app := fun N ↦ map R f (𝟙 N)
-      naturality := sorry }
-  map_id := sorry
-  map_comp := sorry
+      naturality _ _ g := by
+        apply ModuleCat.hom_ext
+        apply _root_.TensorProduct.ext'
+        intro m n
+        rfl }
+  map_id _ := by
+    apply NatTrans.ext
+    funext N
+    apply ModuleCat.hom_ext
+    exact _root_.TensorProduct.map_id
+  map_comp f g := by
+    apply NatTrans.ext
+    funext N
+    apply ModuleCat.hom_ext
+    apply _root_.TensorProduct.ext'
+    intro m n
+    rfl
 
 /-- The curried tensor-product bifunctor has `obj R M N` as its value at `(M, N)`. -/
 @[simp]
 theorem functor_obj (M : ModuleCat.{v} R) (N : ModuleCat.{w} R) :
-    ((functor.{u, v, w} R).obj M).obj N = obj R M N := sorry
+    ((functor.{u, v, w} R).obj M).obj N = obj R M N := by
+  exact Eq.trans rfl rfl
 
 /-- The inner functor acts by the tensor-product map with the identity in the first variable. -/
 @[simp]
 theorem functor_obj_map (M : ModuleCat.{v} R) {N N' : ModuleCat.{w} R}
     (g : N ⟶ N') :
-    ((functor.{u, v, w} R).obj M).map g = map R (𝟙 M) g := sorry
+    ((functor.{u, v, w} R).obj M).map g = map R (𝟙 M) g := by
+  exact Eq.trans rfl rfl
 
 /-- The outer functor acts by the tensor-product map with the identity in the second variable. -/
 @[simp]
 theorem functor_map {M M' : ModuleCat.{v} R} (f : M ⟶ M')
     (N : ModuleCat.{w} R) :
-    ((functor.{u, v, w} R).map f).app N = map R f (𝟙 N) := sorry
+    ((functor.{u, v, w} R).map f).app N = map R f (𝟙 N) := by
+  exact Eq.trans rfl rfl
 
 /-- Tensoring in the second variable preserves addition of morphisms. -/
 instance functorObjAdditive (M : ModuleCat.{v} R) :
     (functor.{u, v, w} R).obj M |>.Additive where
-  map_add := sorry
+  map_add {X Y} {f g} := by
+    apply ModuleCat.hom_ext
+    exact _root_.TensorProduct.map_add_right _ _ _
 
 /-- Tensoring in the first variable preserves addition of morphisms. -/
 instance functorAdditive : (functor.{u, v, w} R).Additive where
-  map_add := sorry
+  map_add {X Y} {f g} := by
+    apply NatTrans.ext
+    funext N
+    apply ModuleCat.hom_ext
+    exact _root_.TensorProduct.map_add_left _ _ _
 
 /-- Tensoring a fixed module in the first variable preserves colimits of every size. -/
 @[stacks 09LL "module tensor product preserves colimits in the second variable"]
@@ -120,7 +150,15 @@ noncomputable instance functorObjPreservesColimits (M : ModuleCat.{v} R) :
 /-- Tensoring a fixed module in the second variable preserves colimits of every size. -/
 @[stacks 09LL "module tensor product preserves colimits in the first variable"]
 noncomputable instance functorFlipObjPreservesColimits (N : ModuleCat.{w} R) :
-    PreservesColimitsOfSize.{uJ, vJ} ((functor.{u, v, w} R).flip.obj N) := sorry
+    PreservesColimitsOfSize.{uJ, vJ} ((functor.{u, v, w} R).flip.obj N) := by
+  let e : (functor.{u, w, v} R).obj N ≅ (functor.{u, v, w} R).flip.obj N :=
+    NatIso.ofComponents (fun M ↦ (_root_.TensorProduct.comm R N M).toModuleIso)
+      (fun f ↦ by
+        apply ModuleCat.hom_ext
+        apply _root_.TensorProduct.ext'
+        intro n m
+        rfl)
+  exact preservesColimits_of_natIso e
 
 /-- Construct a morphism out of a tensor product from a curried `R`-bilinear map. -/
 def lift {M : ModuleCat.{v} R} {N : ModuleCat.{w} R} {P : ModuleCat.{max v w} R}
@@ -143,7 +181,8 @@ def liftOfBilinear {M : ModuleCat.{v} R} {N : ModuleCat.{w} R}
 theorem lift_tmul {M : ModuleCat.{v} R} {N : ModuleCat.{w} R}
     {P : ModuleCat.{max v w} R}
     (f : M →ₗ[R] N →ₗ[R] P) (m : M) (n : N) :
-    lift R f (m ⊗ₜ[R] n) = f m n := sorry
+    lift R f (m ⊗ₜ[R] n) = f m n := by
+  exact Eq.trans rfl rfl
 
 /-- A lift built from a function and bilinearity laws evaluates as that function on pure
 tensors. -/
@@ -157,6 +196,7 @@ theorem liftOfBilinear_tmul {M : ModuleCat.{v} R} {N : ModuleCat.{w} R}
     (map_smul_right : ∀ (r : R) m n, f m (r • n) = r • f m n)
     (m : M) (n : N) :
     liftOfBilinear R f map_add_left map_smul_left map_add_right map_smul_right
-      (m ⊗ₜ[R] n) = f m n := sorry
+      (m ⊗ₜ[R] n) = f m n := by
+  exact Eq.trans rfl rfl
 
 end ModuleCat.TensorProduct

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Cone.Construction
@@ -23,9 +17,10 @@ open TopologicalSpace
 @[stacks 062Q] #check (AlgebraicGeometry.Scheme.affineCone_eq_relativeSpec :
     ∀ {S : AlgebraicGeometry.Scheme.{u}}
       (A : AlgebraicGeometry.Scheme.GradedQcAlgebra S)
+      (h0 : AlgebraicGeometry.Scheme.GradedQcAlgebra.DegreeZeroTrivialization S A)
       (P : AlgebraicGeometry.Scheme.RelativeSpectrumOver A.algebra)
       [AlgebraicGeometry.Scheme.IsRelativeSpectrumOver P],
-      AlgebraicGeometry.Scheme.affineCone A P =
+      AlgebraicGeometry.Scheme.affineCone A h0 P =
         AlgebraicGeometry.Scheme.relativeSpec P)
 
 /- The affine-cone construction from a valid chosen relative-spectrum model. -/
@@ -33,11 +28,12 @@ open TopologicalSpace
   (AlgebraicGeometry.Scheme.affineCone :
     ∀ {S : AlgebraicGeometry.Scheme.{u}}
       (A : AlgebraicGeometry.Scheme.GradedQcAlgebra S)
+      (h0 : AlgebraicGeometry.Scheme.GradedQcAlgebra.DegreeZeroTrivialization S A)
       (P : AlgebraicGeometry.Scheme.RelativeSpectrumOver A.algebra)
       [AlgebraicGeometry.Scheme.IsRelativeSpectrumOver P],
       AlgebraicGeometry.Scheme.{u})
 
-/- The explicit grading data includes the degree-zero identification and unit compatibility. -/
+/- The general grading carries a unit; degree-zero trivializations are separate data. -/
 #check
   (AlgebraicGeometry.Scheme.GradedQcAlgebra :
     AlgebraicGeometry.Scheme.{u} → Type (u + 1))
@@ -50,7 +46,8 @@ open TopologicalSpace
 /- The proposition that the chosen degree-zero identification preserves the unit. -/
 #check (AlgebraicGeometry.Scheme.GradedQcAlgebra.degreeZeroUnitCompatibleProp :
     ∀ (S : AlgebraicGeometry.Scheme.{u})
-      (A : AlgebraicGeometry.Scheme.GradedQcAlgebra S), Prop)
+      (A : AlgebraicGeometry.Scheme.GradedQcAlgebra S)
+      (e : A.degreePiece 0 ≅ SheafOfModules.unit S.ringCatSheaf), Prop)
 
 /- The canonical degree component of a quasi-coherent-algebra morphism. -/
 #check (AlgebraicGeometry.Scheme.GradedQcAlgebra.degreeMap :
@@ -123,22 +120,15 @@ open TopologicalSpace
           HEq (A.mul U 0 n (A.one U) a) a) ∧
         (∀ (U : (Opens S)ᵒᵖ) (n : ℕ) (a : (A.degreePiece n).val.obj U),
           HEq (A.mul U n 0 a (A.one U)) a) ∧
-        (∃ degreeZeroIso : A.degreePiece 0 ≅ SheafOfModules.unit S.ringCatSheaf,
-          degreeZeroIso = A.degreeZeroIso) ∧
         (∀ n : ℕ,
           A.degreePieceToUnderlying n ≫ A.underlyingToDegreePiece n =
             𝟙 (A.degreePiece n)) ∧
         (∀ {n m : ℕ}, n ≠ m →
           A.degreePieceToUnderlying n ≫ A.underlyingToDegreePiece m = 0) ∧
-        (∀ (U : (Opens S)ᵒᵖ)
-          (a : (AlgebraicGeometry.Scheme.QcAlgebraUnder.underlyingModule
-            S A.algebra).val.obj U),
-          ∃ s : Finset ℕ,
-            a = Finset.sum s fun n ↦
-              (((A.degreePieceToUnderlying n).val.app U).hom)
-                ((((A.underlyingToDegreePiece n).val.app U).hom) a)) ∧
-        AlgebraicGeometry.Scheme.GradedQcAlgebra.algebraRespectsGradingProp S A ∧
-          AlgebraicGeometry.Scheme.GradedQcAlgebra.degreeZeroUnitCompatibleProp S A)
+        (AlgebraicGeometry.Scheme.LocallyFiniteComponentSupport S
+        (AlgebraicGeometry.Scheme.QcAlgebraUnder.underlyingModule S A.algebra)
+        A.degreePiece A.degreePieceToUnderlying A.underlyingToDegreePiece) ∧
+        AlgebraicGeometry.Scheme.GradedQcAlgebra.algebraRespectsGradingProp S A)
 
 /- The identity algebra morphism preserves an explicit grading. -/
 #check

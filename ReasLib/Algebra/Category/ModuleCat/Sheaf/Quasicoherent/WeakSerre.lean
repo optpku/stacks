@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Chaotic
@@ -46,7 +40,13 @@ quasicoherent module sheaves on the chaotic site form a weak Serre class. -/
 theorem isWeakSerreClass_of_flat [Restriction.Flat O.obj] :
     IsWeakSerreClass
       (SheafOfModules.isQuasicoherent
-        (ringSheaf (⊥ : GrothendieckTopology C) O)) := sorry
+        (ringSheaf (⊥ : GrothendieckTopology C) O)) := by
+  have h : SheafOfModules.isQuasicoherent
+      (ringSheaf (⊥ : GrothendieckTopology C) O) = BaseChange.compatible O := by
+    funext M
+    exact propext (SheafOfModules.IsQuasicoherent.iff_baseChangeCompatible O M)
+  rw [h]
+  exact Chaotic.BaseChange.compatible_isWeakSerreClass O
 
 attribute [instance] isWeakSerreClass_of_flat
 

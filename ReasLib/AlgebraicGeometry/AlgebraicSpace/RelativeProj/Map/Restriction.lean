@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Immersion.BaseChange
@@ -106,7 +100,7 @@ def restrictTheta (r : RelativeProjMap πP πQ 𝒜 ℬ twistP twistQ φ)
 theorem restrictDomain_ι (r : RelativeProjMap πP πQ 𝒜 ℬ twistP twistQ φ)
     {W : Over S} (g : ofOver W ⟶ X) :
     (restrictDomain r g).ι = pullback.snd r.domain.ι (pullback.fst πQ g) :=
-  sorry
+  rfl
 
 /-- The restricted open is the fibre product of `U(ψ) ⟶ Q` with `Q ×_X W ⟶ Q`. -/
 theorem restrictDomain_spec (r : RelativeProjMap πP πQ 𝒜 ℬ twistP twistQ φ)
@@ -114,28 +108,50 @@ theorem restrictDomain_spec (r : RelativeProjMap πP πQ 𝒜 ℬ twistP twistQ 
     (restrictDomain r g).X =
         pullback r.domain.ι (pullback.fst πQ g) ∧
       (restrictDomain r g).ι = pullback.snd r.domain.ι (pullback.fst πQ g) :=
-  sorry
+  ⟨rfl, rfl⟩
 
 /-- The two projections of `U(ψ) ×_X W` agree over `X`. -/
 theorem restrictMap_condition (r : RelativeProjMap πP πQ 𝒜 ℬ twistP twistQ φ)
     {W : Over S} (g : ofOver W ⟶ X) :
     (pullback.fst r.domain.ι (pullback.fst πQ g) ≫ r.map) ≫ πP =
       (pullback.snd r.domain.ι (pullback.fst πQ g) ≫ pullback.snd πQ g) ≫ g :=
-  sorry
+  calc
+    (pullback.fst r.domain.ι (pullback.fst πQ g) ≫ r.map) ≫ πP =
+        pullback.fst r.domain.ι (pullback.fst πQ g) ≫ (r.map ≫ πP) := by
+          simp only [Category.assoc]
+    _ = pullback.fst r.domain.ι (pullback.fst πQ g) ≫
+          (r.domain.ι ≫ πQ) := by rw [r.map_over_base]
+    _ = (pullback.fst r.domain.ι (pullback.fst πQ g) ≫ r.domain.ι) ≫ πQ := by
+          simp only [Category.assoc]
+    _ = (pullback.snd r.domain.ι (pullback.fst πQ g) ≫ pullback.fst πQ g) ≫ πQ := by
+          rw [@pullback.condition _ _ _ _ _ r.domain.ι (pullback.fst πQ g) _]
+    _ = pullback.snd r.domain.ι (pullback.fst πQ g) ≫
+          (pullback.fst πQ g ≫ πQ) := by simp only [Category.assoc]
+    _ = pullback.snd r.domain.ι (pullback.fst πQ g) ≫
+          (pullback.snd πQ g ≫ g) := by
+          rw [@pullback.condition _ _ _ _ _ πQ g _]
+    _ = (pullback.snd r.domain.ι (pullback.fst πQ g) ≫
+          pullback.snd πQ g) ≫ g := by simp only [Category.assoc]
 
 /-- The restricted morphism commutes with the structural morphisms to `W`. -/
 theorem restrictMap_over_base (r : RelativeProjMap πP πQ 𝒜 ℬ twistP twistQ φ)
     {W : Over S} (g : ofOver W ⟶ X) :
     restrictMap r g ≫ pullback.snd πP g =
       (restrictDomain r g).ι ≫ pullback.snd πQ g :=
-  sorry
+  by
+    change pullback.lift _ _ _ ≫ pullback.snd πP g =
+      pullback.snd r.domain.ι (pullback.fst πQ g) ≫ pullback.snd πQ g
+    exact pullback.lift_snd _ _ _
 
 /-- The first projection of the restricted morphism recovers `r_ψ` on `U(ψ)`. -/
 theorem restrictMap_fst (r : RelativeProjMap πP πQ 𝒜 ℬ twistP twistQ φ)
     {W : Over S} (g : ofOver W ⟶ X) :
     restrictMap r g ≫ pullback.fst πP g =
       pullback.fst r.domain.ι (pullback.fst πQ g) ≫ r.map :=
-  sorry
+  by
+    change pullback.lift _ _ _ ≫ pullback.fst πP g =
+      pullback.fst r.domain.ι (pullback.fst πQ g) ≫ r.map
+    exact pullback.lift_fst _ _ _
 
 /-- The unlifted nonnegative component of a map of quasi-coherent graded
 `𝒪_X`-algebras, recovered from the universe-lifted degreewise map along the
@@ -151,7 +167,9 @@ theorem pullbackHomDegree_spec (φ : GradedAlgebraSheaf.Hom.{u + 1, u} 𝒜 ℬ)
     (degA : DegreePieces 𝒜) (degB : DegreePieces ℬ) (n : ℕ) :
     Modules.liftModuleMap (pullbackHomDegree φ degA degB n) =
       (degA.iso n).hom ≫ φ.hom (Int.ofNat n) ≫ (degB.iso n).inv :=
-  sorry
+  by
+    change Modules.liftModuleMap (Modules.unliftModuleHom _) = _
+    exact Modules.liftModuleMap_unliftModuleHom _
 
 /-- The nonnegative degree-`n` component of `ψ|_W`, as a map of pulled-back
 degree pieces on `W`. -/
@@ -242,8 +260,9 @@ theorem pullbackHom_spec (φ : GradedAlgebraSheaf.Hom.{u + 1, u} 𝒜 ℬ)
       eqToHom (pullbackAlgebra_obj_ofNat g degA n).symm ≫
         pullbackHomOfNat φ g degA degB n ≫
         eqToHom (pullbackAlgebra_obj_ofNat g degB n) :=
-  sorry
+  rfl
 
+set_option maxHeartbeats 800000 in
 /-- The restricted degreewise comparison is the pullback of `r.theta n` along
 `U(ψ) ×_Q (Q ×_X W) ⟶ U(ψ)`. -/
 theorem restrictTheta_spec (r : RelativeProjMap πP πQ 𝒜 ℬ twistP twistQ φ)
@@ -269,6 +288,22 @@ theorem restrictTheta_spec (r : RelativeProjMap πP πQ 𝒜 ℬ twistP twistQ �
             (Modules.pullbackCompIso
                 (pullback.fst r.domain.ι (pullback.fst πQ g))
                 r.domain.ι).symm).inv.app (twistQ n) :=
-  sorry
+  by
+    dsimp only [restrictDomain]
+    apply congrArg₂ (fun a b => a ≫ b)
+    · rfl
+    · apply congrArg₂ (fun a b => a ≫ b)
+      · exact congrArg (fun h => eqToHom h) (Subsingleton.elim _ _)
+      · apply congrArg₂ (fun a b => a ≫ b)
+        · rfl
+        · apply congrArg₂ (fun a b => a ≫ b)
+          · rfl
+          · apply NatTrans.congr_app
+            apply congrArg Iso.inv
+            apply congrArg₂ Iso.trans
+            · rfl
+            · apply congrArg₂ Iso.trans
+              · exact congrArg (fun h => eqToIso h) (Subsingleton.elim _ _)
+              · rfl
 
 end AlgebraicGeometry.AlgebraicSpace.RelativeProjMap

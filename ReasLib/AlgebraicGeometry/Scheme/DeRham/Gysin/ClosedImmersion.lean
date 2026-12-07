@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.Gysin
+public import ReasLib.AlgebraicGeometry.Scheme.DeRham.FormComparison
 public import ReasLib.AlgebraicGeometry.Scheme.Differentials.ExteriorPower.BaseChange
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.LocalCohomology.FundamentalClass
 public import ReasLib.AlgebraicGeometry.Scheme.Differentials.Conormal
@@ -56,20 +51,166 @@ noncomputable def restrictedFormComparison {i : Z ⟶ X} [IsClosedImmersion i] {
       (CommSq.mk (Category.comp_id _).symm :
         CommSq P.carrier.ι (P.carrier.ι ≫ f) f (𝟙 S)) p)
 
+/-- Transport a pulled-back section to its ambient open by native restriction maps. -/
+noncomputable def openFormAmbientSection (F : X.Modules) (U : X.Opens)
+    (W : U.toScheme.Opensᵒᵖ)
+    (x : ((Scheme.Modules.pullback U.ι).obj F).val.obj W) :
+    F.val.obj (op (U.ι ''ᵁ W.unop)) :=
+  (F.restrictAppIso U.ι W.unop).hom
+    (((Scheme.Modules.restrictFunctorIsoPullback U.ι).inv.app F).app W.unop x)
+
+/-- Transport an ambient section to the pullback by native restriction maps. -/
+noncomputable def openFormPulledBackSection (F : X.Modules) (U : X.Opens)
+    (W : U.toScheme.Opensᵒᵖ) (x : F.val.obj (op (U.ι ''ᵁ W.unop))) :
+    ((Scheme.Modules.pullback U.ι).obj F).val.obj W :=
+  ((Scheme.Modules.restrictFunctorIsoPullback U.ι).hom.app F).app W.unop
+    ((F.restrictAppIso U.ι W.unop).inv x)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Differentiate a section on an open subscheme in the ambient scheme and restrict it back. -/
+noncomputable def openDifferentialInverseSection (f : X ⟶ S) (U : X.Opens)
+    (W : U.toScheme.Opensᵒᵖ) (a : U.toScheme.presheaf.obj W) :
+    ((Scheme.Modules.pullback U.ι).obj Ω[f.toShHom]).val.obj W :=
+  openFormPulledBackSection Ω[f.toShHom] U W ((d[f.toShHom]).d a)
+
+/-- The restricted ambient differential is a derivation over the same base. -/
+theorem openDifferentialInverseSection_laws (f : X ⟶ S) (U : X.Opens) :
+    (∀ (W : U.toScheme.Opensᵒᵖ) (a b : U.toScheme.presheaf.obj W),
+      openDifferentialInverseSection f U W (a + b) =
+        openDifferentialInverseSection f U W a + openDifferentialInverseSection f U W b) ∧
+    (∀ (W : U.toScheme.Opensᵒᵖ) (a b : U.toScheme.presheaf.obj W),
+      openDifferentialInverseSection f U W (a * b) =
+        a • openDifferentialInverseSection f U W b +
+          b • openDifferentialInverseSection f U W a) ∧
+    (∀ (W V : U.toScheme.Opensᵒᵖ) (r : W ⟶ V) (a : U.toScheme.presheaf.obj W),
+      openDifferentialInverseSection f U V (U.toScheme.presheaf.map r a) =
+        ((Scheme.Modules.pullback U.ι).obj Ω[f.toShHom]).val.map r
+          (openDifferentialInverseSection f U W a)) ∧
+    (∀ (W : U.toScheme.Opensᵒᵖ)
+      (a : ((TopCat.Sheaf.pullback CommRingCat.{u} (U.ι ≫ f).toShHom.hom.base).obj
+        S.sheaf).obj.obj W),
+      openDifferentialInverseSection f U W
+        ((RingedSpace.Hom.inverseImageStructureSheafHomComm
+          (U.ι ≫ f).toShHom).hom.app W a) = 0) := sorry
+
+/-- Relative differentials on an open subscheme map back by descent of the restricted
+ambient universal derivation. This fixes the underlying section map before its laws. -/
+noncomputable def openDifferentialInverse (f : X ⟶ S) (U : X.Opens) :
+    Ω[(U.ι ≫ f).toShHom] ⟶ (Scheme.Modules.pullback U.ι).obj Ω[f.toShHom] :=
+  RingedSpace.Hom.differentialDesc (U.ι ≫ f).toShHom
+    { d := fun {W} ↦ AddMonoidHom.mk' (openDifferentialInverseSection f U W)
+        ((openDifferentialInverseSection_laws f U).1 W)
+      d_mul := fun {W} ↦ (openDifferentialInverseSection_laws f U).2.1 W
+      d_map := fun {W V} r ↦ (openDifferentialInverseSection_laws f U).2.2.1 W V r
+      d_app := fun {W} ↦ (openDifferentialInverseSection_laws f U).2.2.2 W }
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Multiply restricted one-forms on the ambient open. The one-form inverse descends
+the restricted ambient differential; both section transports are native open-restriction maps. -/
+noncomputable def openFormInverseProduct (f : X ⟶ S) (U : X.Opens) (p : ℕ)
+    (W : U.toScheme.Opensᵒᵖ)
+    (v : Fin p → Ω[(U.ι ≫ f).toShHom].val.obj W) :
+    ((Scheme.Modules.pullback U.ι).obj (sheaf X.𝒪 Ω[f.toShHom] p)).val.obj W :=
+  openFormPulledBackSection (sheaf X.𝒪 Ω[f.toShHom] p) U W
+    ((moduleSheafificationUnitToVal X.𝒪
+      (presheaf X.𝒪 Ω[f.toShHom] p)).app (op (U.ι ''ᵁ W.unop))
+        (ModuleCat.exteriorPower.mk
+          (R := X.𝒪.obj.obj (op (U.ι ''ᵁ W.unop)))
+          (M := Ω[f.toShHom].val.obj (op (U.ι ''ᵁ W.unop)))
+          (fun j ↦ openFormAmbientSection Ω[f.toShHom] U W
+              ((openDifferentialInverse f U).val.app W (v j)))))
+
+/-- Ambient exterior multiplication of restricted one-forms is multilinear and alternating. -/
+theorem openFormInverseProduct_laws (f : X ⟶ S) (U : X.Opens) (p : ℕ)
+    (W : U.toScheme.Opensᵒᵖ) :
+    (∀ [DecidableEq (Fin p)] (v : Fin p → Ω[(U.ι ≫ f).toShHom].val.obj W)
+      (j : Fin p) (x y : Ω[(U.ι ≫ f).toShHom].val.obj W),
+      openFormInverseProduct f U p W (Function.update v j (x + y)) =
+        openFormInverseProduct f U p W (Function.update v j x) +
+          openFormInverseProduct f U p W (Function.update v j y)) ∧
+    (∀ [DecidableEq (Fin p)] (v : Fin p → Ω[(U.ι ≫ f).toShHom].val.obj W)
+      (j : Fin p) (r : U.toScheme.𝒪.obj.obj W)
+      (x : Ω[(U.ι ≫ f).toShHom].val.obj W),
+      openFormInverseProduct f U p W (Function.update v j (r • x)) =
+        r • openFormInverseProduct f U p W (Function.update v j x)) ∧
+    (∀ (v : Fin p → Ω[(U.ι ≫ f).toShHom].val.obj W) (j k : Fin p),
+      v j = v k → j ≠ k → openFormInverseProduct f U p W v = 0) := sorry
+
+/-- Descent of ambient exterior multiplication on one open of the open subscheme. -/
+noncomputable def openFormInverseApp (f : X ⟶ S) (U : X.Opens) (p : ℕ)
+    (W : U.toScheme.Opensᵒᵖ) :
+    (presheaf U.toScheme.𝒪 Ω[(U.ι ≫ f).toShHom] p).obj W ⟶
+      ((Scheme.Modules.pullback U.ι).obj (sheaf X.𝒪 Ω[f.toShHom] p)).val.obj W :=
+  ModuleCat.exteriorPower.desc (R := U.toScheme.𝒪.obj.obj W)
+    { toFun := openFormInverseProduct f U p W
+      map_update_add' := (openFormInverseProduct_laws f U p W).1
+      map_update_smul' := (openFormInverseProduct_laws f U p W).2.1
+      map_eq_zero_of_eq' := (openFormInverseProduct_laws f U p W).2.2 }
+
+/-- The ambient exterior multiplication maps commute with restriction of opens. -/
+theorem openFormInverseApp_naturality (f : X ⟶ S) (U : X.Opens) (p : ℕ)
+    {W V : U.toScheme.Opensᵒᵖ} (r : W ⟶ V) :
+    (presheaf U.toScheme.𝒪 Ω[(U.ι ≫ f).toShHom] p).map r ≫
+        (ModuleCat.restrictScalars (U.toScheme.𝒪.obj.map r).hom).map
+          (openFormInverseApp f U p V) =
+      openFormInverseApp f U p W ≫
+        ((Scheme.Modules.pullback U.ι).obj (sheaf X.𝒪 Ω[f.toShHom] p)).val.map r := sorry
+
+/-- The open-form inverse is sheafification descent of a specified sectionwise map.
+No invertibility assertion is used to select its underlying function. -/
+noncomputable def openFormInverse (f : X ⟶ S) (U : X.Opens) (p : ℕ) :
+    sheaf U.toScheme.𝒪 Ω[(U.ι ≫ f).toShHom] p ⟶
+      (Scheme.Modules.pullback U.ι).obj (sheaf X.𝒪 Ω[f.toShHom] p) :=
+  (moduleSheafificationHomEquiv U.toScheme.𝒪
+    (presheaf U.toScheme.𝒪 Ω[(U.ι ≫ f).toShHom] p)
+    ((Scheme.Modules.pullback U.ι).obj (sheaf X.𝒪 Ω[f.toShHom] p))).symm
+    { app W := openFormInverseApp f U p W
+      naturality r := openFormInverseApp_naturality f U p r }
+
+/-- The inverse retains its specified sectionwise exterior-power descent map. -/
+theorem openFormInverse_desc (f : X ⟶ S) (U : X.Opens) (p : ℕ) :
+    moduleSheafificationHomEquiv U.toScheme.𝒪
+        (presheaf U.toScheme.𝒪 Ω[(U.ι ≫ f).toShHom] p)
+        ((Scheme.Modules.pullback U.ι).obj (sheaf X.𝒪 Ω[f.toShHom] p))
+        (openFormInverse f U p) =
+      { app W := openFormInverseApp f U p W
+        naturality r := openFormInverseApp_naturality f U p r } :=
+  Equiv.apply_symm_apply _ _
+
+/-- The specified ambient exterior multiplication inverts the equation-chart comparison. -/
+theorem restrictedFormComparison_inverse_laws {i : Z ⟶ X} [IsClosedImmersion i] {c : ℕ}
+    (P : EquationPresentation i c) (f : X ⟶ S) (p : ℕ) :
+    (restrictedFormComparison P f p ≫ openFormInverse f P.carrier p = 𝟙 _) ∧
+      (openFormInverse f P.carrier p ≫ restrictedFormComparison P f p = 𝟙 _) := sorry
+
 /-- The relative-form comparison for an open equation chart is invertible. -/
 theorem restrictedFormComparisonIsIso {i : Z ⟶ X} [IsClosedImmersion i] {c : ℕ}
     (P : EquationPresentation i c) (f : X ⟶ S) (p : ℕ) :
-    IsIso (restrictedFormComparison P f p) := sorry
+    IsIso (restrictedFormComparison P f p) :=
+  (show (Scheme.Modules.pullback P.carrier.ι).obj (sheaf X.𝒪 Ω[f.toShHom] p) ≅
+      sheaf P.carrier.toScheme.𝒪 Ω[(P.carrier.ι ≫ f).toShHom] p from
+    { hom := restrictedFormComparison P f p
+      inv := openFormInverse f P.carrier p
+      hom_inv_id := (restrictedFormComparison_inverse_laws P f p).1
+      inv_hom_id := (restrictedFormComparison_inverse_laws P f p).2 }).isIso_hom
 
 /-- The canonical isomorphism from restricted ambient forms to forms of the restricted base
-morphism. -/
+morphism, with the inverse given by ambient exterior multiplication. -/
 noncomputable def restrictedFormIso {i : Z ⟶ X} [IsClosedImmersion i] {c : ℕ}
     (P : EquationPresentation i c) (f : X ⟶ S) (p : ℕ) :
     P.coefficients (relativeFormQCoh f p) ≅
       sheaf P.carrier.toScheme.𝒪 Ω[(P.carrier.ι ≫ f).toShHom] p :=
   (Scheme.Modules.restrictFunctorIsoPullback P.carrier.ι).app _ ≪≫
-    @asIso _ _ _ _ (restrictedFormComparison P f p)
-      (restrictedFormComparisonIsIso P f p)
+    { hom := restrictedFormComparison P f p
+      inv := openFormInverse f P.carrier p
+      hom_inv_id := (restrictedFormComparison_inverse_laws P f p).1
+      inv_hom_id := (restrictedFormComparison_inverse_laws P f p).2 }
+
+/-- The restricted-form isomorphism uses the specified ambient exterior inverse. -/
+theorem restrictedFormIso_inv {i : Z ⟶ X} [IsClosedImmersion i] {c : ℕ}
+    (P : EquationPresentation i c) (f : X ⟶ S) (p : ℕ) :
+    (restrictedFormIso P f p).inv = openFormInverse f P.carrier p ≫
+      ((Scheme.Modules.restrictFunctorIsoPullback P.carrier.ι).app _).inv := rfl
 
 /-- The degreewise map from exterior powers after pullback to the pullback of exterior powers,
 obtained from the canonical inverse comparison for the total exterior algebra. -/
@@ -209,69 +350,10 @@ noncomputable def pullbackFormToClosedForm (i : Z ⟶ X) (f : X ⟶ S) :
       pullbackFormComparison i f (p + 1) ≫
         (sequence Z.𝒪 (Conormal.Differentials.complex i f) p).g
 
-/-- The presented algebraic form maps to its standard exterior-power realization. -/
-noncomputable def algebraicFormToExterior {A B : CommRingCat.{u}} (g : A ⟶ B) (p : ℕ) :
-    CommRingCat.DeRham.form g p ⟶
-      (CommRingCat.KaehlerDifferential g).exteriorPower p :=
-  -- Local instance justification (defeq pin): both comparisons must use the algebra structure canonically induced by `g`.
-  letI := g.hom.toAlgebra
-  match p with
-  | 0 =>
-      KaehlerDifferential.DeRham.toExterior A B 0 ≫
-        (ModuleCat.exteriorPower.iso₀ (CommRingCat.KaehlerDifferential g)).inv
-  | 1 =>
-      KaehlerDifferential.DeRham.toExterior A B 1 ≫
-        (ModuleCat.exteriorPower.iso₁ (CommRingCat.KaehlerDifferential g)).inv
-  | p + 2 => KaehlerDifferential.DeRham.toExterior A B (p + 2)
-
-/-- The sectionwise presented-form evaluation is natural under restriction. -/
-theorem presentedFormToExteriorApp_naturality (f : X ⟶ S) (p : ℕ)
-    {U V : X.Opensᵒᵖ} (r : U ⟶ V) :
-    (PresheafOfModules.DeRham.form
-          (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom p).map r ≫
-        (ModuleCat.restrictScalars (X.𝒪.obj.map r).hom).map
-          (algebraicFormToExterior
-            ((RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom.app V) p) =
-      (algebraicFormToExterior
-          ((RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom.app U) p) ≫
-        (PresheafOfModules.ExteriorPower.presheaf X.𝒪.obj
-          (PresheafOfModules.DifferentialsConstruction.relativeDifferentials'
-            (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom) p).map r := sorry
-
-/-- The canonical presheaf map from presented relative forms to exterior powers of the
-sectionwise relative-differential modules. -/
-noncomputable def presentedFormToExteriorPresheaf (f : X ⟶ S) (p : ℕ) :
-    PresheafOfModules.DeRham.form
-        (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom p ⟶
-      PresheafOfModules.ExteriorPower.presheaf X.𝒪.obj
-        (PresheafOfModules.DifferentialsConstruction.relativeDifferentials'
-          (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom) p where
-  app U := algebraicFormToExterior
-    ((RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom.app U) p
-  naturality r := presentedFormToExteriorApp_naturality f p r
-
-/-- The canonical presheaf map from presented relative forms to the exterior powers of the
-sheafified relative-differential module. -/
-noncomputable def formToExteriorPresheaf (f : X ⟶ S) (p : ℕ) :
-    PresheafOfModules.DeRham.form
-        (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom p ⟶
-      PresheafOfModules.ExteriorPower.presheaf X.𝒪.obj Ω[f.toShHom].val p :=
-  presentedFormToExteriorPresheaf f p ≫
-    PresheafOfModules.ExteriorPower.hom X.𝒪.obj
-      (moduleSheafificationUnitToVal X.𝒪
-        (PresheafOfModules.DifferentialsConstruction.relativeDifferentials'
-          (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom)) p
-
-/-- The canonical sheafified comparison from presented relative forms to exterior powers of
-the relative-differential sheaf. -/
-noncomputable def formToExterior (f : X ⟶ S) (p : ℕ) :
-    RingedSpace.DeRham.form f.toLRSHom.toShHom p ⟶
-      sheaf X.𝒪 Ω[f.toShHom] p :=
-  (moduleSheafification X.𝒪).map (formToExteriorPresheaf f p)
-
 /-- The presented-form comparison with the exterior-power model is invertible. -/
 theorem formToExteriorIsIso (f : X ⟶ S) (p : ℕ) :
-    IsIso (formToExterior f p) := sorry
+    IsIso (formToExterior f p) :=
+  (Scheme.RelativeDifferentials.formExteriorIso f p).isIso_hom
 
 /-- The canonical degree-`p` Gysin morphism for a finitely presented closed immersion whose
 conormal sheaf is locally free of rank `c`. -/
@@ -294,8 +376,7 @@ noncomputable def equationRelativeFormIso {i : Z ⟶ X} [IsClosedImmersion i] {c
       sheaf P.carrier.toScheme.𝒪 Ω[(P.carrier.ι ≫ f).toShHom] p :=
   eqToIso (Scheme.Modules.fromRingedSpace_obj
       (RingedSpace.DeRham.form (P.carrier.ι ≫ f).toLRSHom.toShHom p)) ≪≫
-    @asIso _ _ _ _ (formToExterior (P.carrier.ι ≫ f) p)
-      (formToExteriorIsIso (P.carrier.ι ≫ f) p)
+    Scheme.RelativeDifferentials.formExteriorIso (P.carrier.ι ≫ f) p
 
 /-- The source comparison on an equation chart restricts pulled-back ambient forms, identifies
 the restricted forms with those for `P.carrier.ι ≫ f`, and passes to the equation presentation

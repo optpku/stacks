@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Preadditive.CompactObject
@@ -31,7 +25,7 @@ open CategoryTheory.Limits
 open CategoryTheory.ObjectProperty
 open CategoryTheory.Pretriangulated
 
-universe w v u
+universe κ w v u
 
 namespace CategoryTheory
 
@@ -39,7 +33,7 @@ section
 
 variable {D : Type u} [Category.{v} D] [HasZeroObject D] [HasShift D ℤ] [Preadditive D]
   [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
-  [HasCoproducts.{max u v w} D]
+  [HasCoproducts.{κ} D]
 variable {I : Type w}
 
 /-- Stacks 09SN, Lemma 13.37.3: a sequential resolution of `A` by arbitrary direct sums of
@@ -109,7 +103,9 @@ theorem hocolim_isOf (R : GeneratingFamilyResolution E A) :
 
 /-- Compact generators give a generating-family resolution of every target object. -/
 @[stacks 09SN]
-theorem nonempty (hcompact : ∀ i : I, IsCompactObject (E i))
+theorem nonempty [IsTriangulated D] [Small.{κ} I]
+    [∀ (i : I) (n : ℤ) (X : D), Small.{κ} (E i⟦n⟧ ⟶ X)]
+    (hcompact : ∀ i : I, IsCompactObject (E i))
     (hgenerate : IsGeneratingFamily E) (A : D) :
     Nonempty (GeneratingFamilyResolution E A) := sorry
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex.NaiveComparison
@@ -26,7 +20,7 @@ augmentation identifies Ext⁰ with homomorphisms out of relative differentials.
 
 noncomputable section
 
-universe u
+universe c v w
 
 open CategoryTheory CategoryTheory.Limits DerivedCategory HomologicalComplex
 open SheafOfModules.RingedSite
@@ -75,26 +69,28 @@ private theorem derived_to_single_eq_zero_of_homology_map_eq_zero
   rw [hfac, cochain_to_single_eq_zero_of_homologyMap_eq_zero g hg',
     Functor.map_zero, comp_zero]
 
-variable {C : Type u} [Category.{u} C] {J : GrothendieckTopology C}
-variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
-variable [J.HasSheafCompose (CategoryTheory.forget CommRingCat.{u})]
-variable [HasWeakSheafify J CommRingCat.{u}]
-variable [HasWeakSheafify J AddCommGrpCat.{u}]
-variable [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
-variable [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{u}]
+variable {C : Type c} [Category.{v} C] {J : GrothendieckTopology C}
+variable [J.HasSheafCompose (forget₂ CommRingCat RingCat.{w})]
+variable [J.HasSheafCompose (CategoryTheory.forget CommRingCat.{w})]
+variable [HasWeakSheafify J CommRingCat.{w}]
+variable [HasSheafify J AddCommGrpCat.{w}]
+variable [HasWeakSheafify J AddCommGrpCat.{w}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [HasColimitsOfShape (Discrete WalkingPair) CommRingCat.{w}]
+variable [UnivLE.{max c v, w}]
 
 -- Local instance justification (defeq pin): pin Q, singleFunctor, and Ext to the reducible standard derived category of the site-presented module category.
 attribute [local instance] moduleCategoryHasDerivedCategory
 
-variable {A B : Sheaf J CommRingCat.{u}}
+variable {A B : Sheaf J CommRingCat.{w}}
 
-variable (G : SheafOfModules.{u} (ringSheaf J B))
+variable (G : SheafOfModules.{w} (ringSheaf J B))
 
 /-- The coefficient object `Q(G[0])` in `D(B)`. -/
 abbrev coeffSingle : DerivedCategory (SheafOfModules (ringSheaf J B)) :=
   DerivedCategory.Q.obj ((CochainComplex.singleFunctor _ 0).obj G)
 
-variable (φ : A ⟶ B) (G : SheafOfModules.{u} (ringSheaf J B))
+variable (φ : A ⟶ B) (G : SheafOfModules.{w} (ringSheaf J B))
 
 /-- Derived morphism `L(φ) ⟶ (NaiveCotangent.obj A (Under.mk φ))` in `D(B)`. -/
 def toNaiveDerived :

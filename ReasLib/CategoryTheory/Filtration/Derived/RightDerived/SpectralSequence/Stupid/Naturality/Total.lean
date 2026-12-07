@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DisplayedCategory.Functor
@@ -57,7 +51,7 @@ theorem forgetBase_obj
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     (S : Total F) :
-    (forgetBase F).obj S = S.base := sorry
+    (forgetBase F).obj S = S.base := rfl
 
 /-- The base map of a total stupid-filtration realization morphism is its stored cochain map. -/
 @[simp, stacks 0FLK "base map of a total stupid-filtration realization"]
@@ -65,7 +59,7 @@ theorem forgetBase_map
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     {S T : Total F} (m : S ⟶ T) :
-    (forgetBase F).map m = m.base := sorry
+    (forgetBase F).map m = m.base := rfl
 
 end Total
 
@@ -80,7 +74,14 @@ theorem genericDisplayedFunctor_map_id
         (RightDerived.SpectralSequence.displayedCategory F)
         ((CochainComplex.Stupid.functor (A := A)).map_id K)
         ((Map.id F S).original) =
-      (RightDerived.SpectralSequence.displayedCategory F).id S.original := sorry
+      (RightDerived.SpectralSequence.displayedCategory F).id S.original := by
+  change DisplayedCategory.Hom.cast
+      (RightDerived.SpectralSequence.displayedCategory F) (CochainComplex.Stupid.map_id K)
+      (RightDerived.SpectralSequence.Realization.Map.reindex F
+        (CochainComplex.Stupid.map_id K).symm
+        (RightDerived.SpectralSequence.Realization.Map.id F S.original)) = _
+  rw [RightDerived.SpectralSequence.Realization.Map.reindex_eq_cast]
+  exact DisplayedCategory.Hom.cast_apply_symm _ _ _
 
 /-- Forgetting a stupid-filtration realization to its generic realization preserves displayed
 composition after transport along the stupid-filtration functor. -/
@@ -96,7 +97,14 @@ theorem genericDisplayedFunctor_map_comp
         ((CochainComplex.Stupid.functor (A := A)).map_comp f g)
         ((Map.comp F m n).original) =
       (RightDerived.SpectralSequence.displayedCategory F).comp
-        m.original n.original := sorry
+        m.original n.original := by
+  change DisplayedCategory.Hom.cast
+      (RightDerived.SpectralSequence.displayedCategory F) (CochainComplex.Stupid.map_comp f g)
+      (RightDerived.SpectralSequence.Realization.Map.reindex F
+        (CochainComplex.Stupid.map_comp f g).symm
+        (RightDerived.SpectralSequence.Realization.Map.comp F m.original n.original)) = _
+  rw [RightDerived.SpectralSequence.Realization.Map.reindex_eq_cast]
+  exact DisplayedCategory.Hom.cast_apply_symm _ _ _
 
 /-- The displayed functor from stupid-filtration realizations to generic filtered realizations. -/
 @[stacks 0FLK "displayed stupid-to-generic realization functor"]
@@ -127,7 +135,7 @@ theorem genericFunctor_forgetBase
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A] :
     genericFunctor F ⋙ RightDerived.SpectralSequence.Realization.Total.forgetBase F =
-      Total.forgetBase F ⋙ CochainComplex.Stupid.functor (A := A) := sorry
+      Total.forgetBase F ⋙ CochainComplex.Stupid.functor (A := A) := rfl
 
 /-- The base object of the total stupid-to-generic functor. -/
 @[simp, stacks 0FLK "base object of the total stupid-to-generic functor"]
@@ -136,7 +144,7 @@ theorem genericFunctor_obj_base
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     (S : Total F) :
     ((genericFunctor F).obj S).base =
-      (CochainComplex.Stupid.functor (A := A)).obj S.base := sorry
+      (CochainComplex.Stupid.functor (A := A)).obj S.base := rfl
 
 /-- The displayed object of the total stupid-to-generic functor. -/
 @[simp, stacks 0FLK "displayed object of the total stupid-to-generic functor"]
@@ -144,7 +152,7 @@ theorem genericFunctor_obj_displayed
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     (S : Total F) :
-    ((genericFunctor F).obj S).obj = S.obj.original := sorry
+    ((genericFunctor F).obj S).obj = S.obj.original := rfl
 
 /-- The base map of the total stupid-to-generic functor. -/
 @[simp, stacks 0FLK "base map of the total stupid-to-generic functor"]
@@ -153,7 +161,7 @@ theorem genericFunctor_map_base
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     {S T : Total F} (m : S ⟶ T) :
     ((genericFunctor F).map m).base =
-      (CochainComplex.Stupid.functor (A := A)).map m.base := sorry
+      (CochainComplex.Stupid.functor (A := A)).map m.base := rfl
 
 /-- The displayed map of the total stupid-to-generic functor. -/
 @[simp, stacks 0FLK "displayed map of the total stupid-to-generic functor"]
@@ -161,14 +169,31 @@ theorem genericFunctor_map_displayed
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     {S T : Total F} (m : S ⟶ T) :
-    ((genericFunctor F).map m).displayed = m.displayed.original := sorry
+    ((genericFunctor F).map m).displayed = m.displayed.original := rfl
 
 /-- The total stupid-to-generic functor is faithful because the generic map is the data owner. -/
 @[stacks 0FLK "faithfulness of the stupid-to-generic realization functor"]
 noncomputable instance genericFunctor_faithful
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A] :
-    (genericFunctor F).Faithful := sorry
+    (genericFunctor F).Faithful where
+  map_injective := by
+    intro S T m n h
+    have hbase : m.base = n.base := by
+      apply HomologicalComplex.hom_ext
+      intro i
+      exact congrArg (fun k => (k.base.f i).hom) h
+    rcases m with ⟨f, m⟩
+    rcases n with ⟨g, n⟩
+    change f = g at hbase
+    cases hbase
+    have horiginal : m.original = n.original := by
+      injection h
+    rcases m with ⟨m, hm₁, hm₂⟩
+    rcases n with ⟨n, hn₁, hn₂⟩
+    change m = n at horiginal
+    cases horiginal
+    rfl
 
 /-- Forget a total stupid-filtration realization to its filtered right-derived model. -/
 @[stacks 0FLK "filtered-model projection from total stupid realizations"]
@@ -200,7 +225,7 @@ theorem forgetFiltered_obj
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     (S : Total F) :
-    (forgetFiltered F).obj S = S.obj.filtered := sorry
+    (forgetFiltered F).obj S = S.obj.filtered := rfl
 
 /-- The filtered-model projection maps by the filtered component of a stupid realization map. -/
 @[simp, stacks 0FLK "filtered map of a total stupid realization"]
@@ -208,7 +233,7 @@ theorem forgetFiltered_map
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     {S T : Total F} (m : S ⟶ T) :
-    (forgetFiltered F).map m = m.displayed.filteredMap := sorry
+    (forgetFiltered F).map m = m.displayed.filteredMap := rfl
 
 /-- The spectral-sequence projection of a total stupid realization evaluates to its stored
 sequence. -/
@@ -217,7 +242,7 @@ theorem forgetSequence_obj
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     (S : Total F) :
-    (forgetSequence F).obj S = S.obj.sequence := sorry
+    (forgetSequence F).obj S = S.obj.sequence := rfl
 
 /-- The spectral-sequence projection maps by the sequence component of a stupid realization map. -/
 @[simp, stacks 0FLK "sequence map of a total stupid realization"]
@@ -225,7 +250,7 @@ theorem forgetSequence_map
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     {S T : Total F} (m : S ⟶ T) :
-    (forgetSequence F).map m = m.displayed.sequenceMap := sorry
+    (forgetSequence F).map m = m.displayed.sequenceMap := rfl
 
 /-- The underlying-complex projection of a total stupid realization evaluates to the underlying
 complex of its filtered model. -/
@@ -234,7 +259,7 @@ theorem forgetUnderlying_obj
     (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     (S : Total F) :
-    (forgetUnderlying F).obj S = S.obj.filtered.underlying := sorry
+    (forgetUnderlying F).obj S = S.obj.filtered.underlying := rfl
 
 /-- The underlying-complex projection maps by the underlying filtered map. -/
 @[simp, stacks 0FLK "underlying map of a total stupid realization"]
@@ -243,7 +268,7 @@ theorem forgetUnderlying_map
     [Functor.RightDerived.KInjective.HasDerived F] [HasInjectiveResolutions A]
     {S T : Total F} (m : S ⟶ T) :
     (forgetUnderlying F).map m =
-      FilteredComplex.underlyingMap m.displayed.filteredMap := sorry
+      FilteredComplex.underlyingMap m.displayed.filteredMap := rfl
 
 end Total
 

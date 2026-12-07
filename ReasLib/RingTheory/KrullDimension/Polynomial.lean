@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
@@ -56,7 +50,14 @@ theorem ringKrullDim_eq_natCard_of_injective_finite
     {k : Type u} [Field k] {ι : Type v} [_root_.Finite ι] {A : Type w} [CommRing A] [Algebra k A]
     (g : MvPolynomial ι k →ₐ[k] A)
     (hg_injective : Function.Injective g) (hg_finite : AlgHom.Finite g) :
-    ringKrullDim A = (Nat.card ι : WithBot ℕ∞) := sorry
+    ringKrullDim A = (Nat.card ι : WithBot ℕ∞) := by
+  calc
+    ringKrullDim A = ringKrullDim (MvPolynomial ι k) :=
+      (RingHom.IsIntegral.ringKrullDim_eq_of_injective
+        (f := g.toRingHom) (RingHom.Finite.to_isIntegral hg_finite) hg_injective).symm
+    _ = (Nat.card ι : WithBot ℕ∞) := by
+      rw [MvPolynomial.ringKrullDim_of_isNoetherianRing,
+        ringKrullDim_eq_zero_of_field, zero_add]
 
 /-- Lemma 10.115.4 (2), tag `00OY`: the `Fin d` specialization of finite injective polynomial
 normalization computes the target Krull dimension as `d`. -/
@@ -65,6 +66,7 @@ theorem ringKrullDim_eq_of_injective_finite
     {k : Type u} [Field k] {A : Type v} [CommRing A] [Algebra k A] {d : ℕ}
     (g : MvPolynomial (Fin d) k →ₐ[k] A)
     (hg_injective : Function.Injective g) (hg_finite : AlgHom.Finite g) :
-    ringKrullDim A = d := sorry
+    ringKrullDim A = d := by
+  simpa using (ringKrullDim_eq_natCard_of_injective_finite g hg_injective hg_finite)
 
 end MvPolynomial.AlgHom

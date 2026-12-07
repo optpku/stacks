@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Balanced
@@ -40,7 +34,7 @@ namespace Modules
 /-- Module sheaves on the small étale site of an algebraic space form a balanced category. -/
 instance balanced_modules {S : Scheme.{u}} (X : AlgebraicSpace S) :
     Balanced X.Modules :=
-  sorry
+  by infer_instance
 
 /-- The open complement of the closed subspace cut out by a quasi-coherent ideal sheaf. -/
 noncomputable abbrev idealOpenComplement {S : Scheme.{u}} {X : AlgebraicSpace S}
@@ -84,7 +78,15 @@ instance idealPowerProductSubobject_restrictArrow_mono {S : Scheme.{u}}
     Mono
       ((restrictFunctor (idealOpenComplementι I)).map
         (idealPowerProductSubobject I F n).arrow) :=
-  sorry
+  by
+    constructor
+    intro Z a b h
+    ext U x
+    let e := (SheafOfModules.evaluation (structureSheaf X)
+        (Opposite.op ((restrictPostcompose (idealOpenComplementι I)).obj U.unop))).map
+          (idealPowerProductSubobject I F n).arrow
+    apply (ModuleCat.mono_iff_injective e).1 (inferInstance : Mono e)
+    exact congrArg (fun k ↦ k.val.app U x) h
 
 /-- The restricted inclusion of an ideal-power product is an epimorphism. -/
 instance idealPowerProductSubobject_restrictArrow_epi {S : Scheme.{u}}
@@ -95,16 +97,64 @@ instance idealPowerProductSubobject_restrictArrow_epi {S : Scheme.{u}}
         (idealPowerProductSubobject I F n).arrow) :=
   sorry
 
-/-- The ideal-power inclusion becomes an isomorphism on the open complement. -/
+/-- The cokernel projection of the restricted ideal-power inclusion vanishes. -/
+theorem idealPowerProductSubobject_restrictArrow_cokernel_π {S : Scheme.{u}}
+    {X : AlgebraicSpace S} (I : IdealSubobject X) [IsQuasiCoherent I]
+    (F : X.Modules) (n : ℕ) :
+    cokernel.π ((restrictFunctor (idealOpenComplementι I)).map
+      (idealPowerProductSubobject I F n).arrow) = 0 := by
+  apply (cancel_epi ((restrictFunctor (idealOpenComplementι I)).map
+    (idealPowerProductSubobject I F n).arrow)).1
+  simp only [cokernel.condition, comp_zero]
+
+/-- Lift the identity through the restricted ideal-power inclusion using its
+kernel universal property. The lifting operation is the general, proved
+`Abelian.monoLift`; no inverse is selected from `restrictArrow_isIso`. -/
+noncomputable def idealPowerProductRestrictionLift {S : Scheme.{u}}
+    {X : AlgebraicSpace S} (I : IdealSubobject X) [IsQuasiCoherent I]
+    (F : X.Modules) (n : ℕ) :
+    (restrictFunctor (idealOpenComplementι I)).obj F ⟶
+      (restrictFunctor (idealOpenComplementι I)).obj
+        (idealPowerProductSubobject I F n : X.Modules) :=
+  Abelian.monoLift ((restrictFunctor (idealOpenComplementι I)).map
+    (idealPowerProductSubobject I F n).arrow) (𝟙 _)
+      (by simpa only [Category.id_comp] using
+        idealPowerProductSubobject_restrictArrow_cokernel_π I F n)
+
+/-- The lifted identity is a section of the restricted inclusion. -/
+@[reassoc (attr := simp)]
+theorem idealPowerProductRestrictionLift_arrow {S : Scheme.{u}}
+    {X : AlgebraicSpace S} (I : IdealSubobject X) [IsQuasiCoherent I]
+    (F : X.Modules) (n : ℕ) :
+    idealPowerProductRestrictionLift I F n ≫
+        (restrictFunctor (idealOpenComplementι I)).map
+          (idealPowerProductSubobject I F n).arrow = 𝟙 _ :=
+  Abelian.monoLift_comp _ _ _
+
+/-- The restricted inclusion followed by the lifted identity is the identity. -/
+@[reassoc (attr := simp)]
+theorem idealPowerProductRestrictionArrow_lift {S : Scheme.{u}}
+    {X : AlgebraicSpace S} (I : IdealSubobject X) [IsQuasiCoherent I]
+    (F : X.Modules) (n : ℕ) :
+    (restrictFunctor (idealOpenComplementι I)).map
+        (idealPowerProductSubobject I F n).arrow ≫
+      idealPowerProductRestrictionLift I F n = 𝟙 _ := by
+  apply (cancel_mono ((restrictFunctor (idealOpenComplementι I)).map
+    (idealPowerProductSubobject I F n).arrow)).1
+  simp only [Category.assoc, idealPowerProductRestrictionLift_arrow,
+    Category.comp_id, Category.id_comp]
+
+/-- The ideal-power inclusion becomes an isomorphism on the open complement,
+with inverse given by its kernel lift. -/
 noncomputable instance idealPowerProductSubobject_restrictArrow_isIso {S : Scheme.{u}}
     {X : AlgebraicSpace S} (I : IdealSubobject X) [IsQuasiCoherent I]
     (F : X.Modules) (n : ℕ) :
     IsIso
       ((restrictFunctor (idealOpenComplementι I)).map
         (idealPowerProductSubobject I F n).arrow) :=
-  isIso_of_mono_of_epi
-    ((restrictFunctor (idealOpenComplementι I)).map
-      (idealPowerProductSubobject I F n).arrow)
+  ⟨idealPowerProductRestrictionLift I F n,
+    idealPowerProductRestrictionArrow_lift I F n,
+    idealPowerProductRestrictionLift_arrow I F n⟩
 
 end Modules
 
@@ -191,11 +241,27 @@ noncomputable def idealPowerProductHomToRestrictionStageMap {S : Scheme.{u}}
           (restrictFunctor (idealOpenComplementι I)).obj F) :=
   AddCommGrpCat.ofHom
     { toFun := fun φ ↦
-        inv ((restrictFunctor (idealOpenComplementι I)).map
-            (idealPowerProductSubobject I G n).arrow) ≫
+        idealPowerProductRestrictionLift I G n ≫
           (restrictFunctor (idealOpenComplementι I)).map φ
-      map_zero' := sorry
-      map_add' := sorry }
+      map_zero' := by
+        change idealPowerProductRestrictionLift I G n ≫ 0 = 0
+        exact comp_zero
+      map_add' := by
+        intro φ ψ
+        rfl }
+
+/-- The stage comparison is characterized by restriction of the original morphism
+along the ideal-power inclusion. -/
+theorem idealPowerProductHomToRestrictionStageMap_spec {S : Scheme.{u}}
+    {X : AlgebraicSpace S} (I : IdealSubobject X) [IsQuasiCoherent I]
+    (G F : X.Modules) (n : ℕ)
+    (φ : (idealPowerProductSubobject I G n : X.Modules) ⟶ F) :
+    (restrictFunctor (idealOpenComplementι I)).map
+        (idealPowerProductSubobject I G n).arrow ≫
+      idealPowerProductHomToRestrictionStageMap I G F n φ =
+        (restrictFunctor (idealOpenComplementι I)).map φ := by
+  change _ ≫ (idealPowerProductRestrictionLift I G n ≫ _) = _
+  rw [← Category.assoc, idealPowerProductRestrictionArrow_lift, Category.id_comp]
 
 /-- Restriction to the complement is compatible with the successor transition. -/
 theorem idealPowerProductHomToRestrictionStageMap_naturality {S : Scheme.{u}}
@@ -203,8 +269,21 @@ theorem idealPowerProductHomToRestrictionStageMap_naturality {S : Scheme.{u}}
     (G F : X.Modules) (n : ℕ) :
     idealPowerProductHomTransition I G F n ≫
         idealPowerProductHomToRestrictionStageMap I G F (n + 1) =
-      idealPowerProductHomToRestrictionStageMap I G F n :=
-  sorry
+      idealPowerProductHomToRestrictionStageMap I G F n := by
+  apply ConcreteCategory.hom_ext
+  intro φ
+  let R := restrictFunctor (idealOpenComplementι I)
+  let j := Subobject.ofLE
+    (idealPowerProductSubobject I G (n + 1))
+    (idealPowerProductSubobject I G n) (IdealPowerProduct.antitone I G n)
+  change idealPowerProductRestrictionLift I G (n + 1) ≫ R.map (j ≫ φ) =
+    idealPowerProductRestrictionLift I G n ≫ R.map φ
+  rw [Functor.map_comp, ← Category.assoc]
+  suffices h : idealPowerProductRestrictionLift I G (n + 1) ≫ R.map j =
+      idealPowerProductRestrictionLift I G n by rw [h]
+  apply (cancel_mono (R.map (idealPowerProductSubobject I G n).arrow)).1
+  rw [Category.assoc, ← Functor.map_comp]
+  simp only [j, Subobject.ofLE_arrow, R, idealPowerProductRestrictionLift_arrow]
 
 /-- The canonical comparison from the ideal-power Hom colimit to restricted Hom. -/
 noncomputable def idealPowerProductHomColimitToRestriction {S : Scheme.{u}}

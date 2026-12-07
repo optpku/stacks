@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.PuncturedSpectrum.CohomologyStabilization
@@ -170,7 +164,8 @@ theorem neighborhoodSectionsModule_carrier
       ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι)).openNhdsᵒᵖ) :
     (neighborhoodSectionsModule A I M V : Type u) =
       (Scheme.CoherentCompletion.neighborhoodSectionsDiagram
-        ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι) M).obj V := sorry
+        ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι) M).obj V := by
+  rfl
 
 /-- Restriction of ordinary sections between neighborhoods, viewed on the carriers of
 their canonical `A`-module structures. -/
@@ -194,7 +189,8 @@ theorem neighborhoodSectionRestrict_apply
     (f : V ⟶ W) (x : neighborhoodSectionsModule A I M V) :
     neighborhoodSectionRestrict A I M f x =
       (Scheme.CoherentCompletion.neighborhoodSectionsDiagram
-        ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι) M).map f x := sorry
+        ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι) M).map f x := by
+  rfl
 
 /-- Restriction of neighborhood sections preserves addition after all section modules
 are regarded as `A`-modules through `Spec(A)`. -/
@@ -207,8 +203,11 @@ theorem neighborhoodSectionsMap_add
     (x y : neighborhoodSectionsModule A I M V) :
     neighborhoodSectionRestrict A I M f (x + y) =
       neighborhoodSectionRestrict A I M f x +
-        neighborhoodSectionRestrict A I M f y := sorry
+        neighborhoodSectionRestrict A I M f y := by
+  change M.val.presheaf.map _ (x + y) = _
+  exact map_add _ x y
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Restriction of neighborhood sections preserves the `A`-scalar action induced by
 the structural maps from `A`. -/
 theorem neighborhoodSectionsMap_smul
@@ -219,7 +218,18 @@ theorem neighborhoodSectionsMap_smul
     (f : V ⟶ W) (a : A)
     (x : neighborhoodSectionsModule A I M V) :
     neighborhoodSectionRestrict A I M f (a • x) =
-      a • neighborhoodSectionRestrict A I M f x := sorry
+      a • neighborhoodSectionRestrict A I M f x := by
+  let i : Opposite.op V.unop.1 ⟶ Opposite.op W.unop.1 :=
+    (OrderHom.Subtype.val (Scheme.CoherentCompletion.compactSupport
+      ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι)).openNhds).toFunctor.op.map f
+  change M.val.presheaf.map i
+      (@SMul.smul _ _ (M.val.obj (Opposite.op V.unop.1)).isModule.toSMul
+        (Scheme.Hom.sectionsMap (puncturedOpen A).ι V.unop.1 a) x) =
+    @SMul.smul _ _ (M.val.obj (Opposite.op W.unop.1)).isModule.toSMul
+      (Scheme.Hom.sectionsMap (puncturedOpen A).ι W.unop.1 a) (M.val.presheaf.map i x)
+  rw (config := { transparency := .all }) [M.val.map_smul]
+  congr 1
+
 
 /-- Restriction between two neighborhoods, bundled as an `A`-linear map on sections. -/
 @[expose] noncomputable def neighborhoodSectionsModuleMap
@@ -245,8 +255,10 @@ theorem neighborhoodSectionsModuleMap_apply
     (f : V ⟶ W)
     (x : neighborhoodSectionsModule A I M V) :
     neighborhoodSectionsModuleMap A I M f x =
-      neighborhoodSectionRestrict A I M f x := sorry
+      neighborhoodSectionRestrict A I M f x := by
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Identity restriction gives the identity `A`-linear map on neighborhood sections. -/
 theorem neighborhoodSectionsModuleMap_id
     (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
@@ -254,7 +266,12 @@ theorem neighborhoodSectionsModuleMap_id
     (V : (Scheme.CoherentCompletion.compactSupport
       ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι)).openNhdsᵒᵖ) :
     neighborhoodSectionsModuleMap A I M (𝟙 V) =
-      𝟙 (neighborhoodSectionsModule A I M V) := sorry
+      𝟙 (neighborhoodSectionsModule A I M V) := by
+  ext x
+  change (Scheme.CoherentCompletion.neighborhoodSectionsDiagram
+    ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι) M).map (𝟙 V) x = x
+  rw [CategoryTheory.Functor.map_id]
+  rfl
 
 /-- Composite restriction gives the composite `A`-linear map on neighborhood sections. -/
 theorem neighborhoodSectionsModuleMap_comp
@@ -265,7 +282,12 @@ theorem neighborhoodSectionsModuleMap_comp
     (f : U ⟶ V) (g : V ⟶ W) :
     neighborhoodSectionsModuleMap A I M (f ≫ g) =
       neighborhoodSectionsModuleMap A I M f ≫
-        neighborhoodSectionsModuleMap A I M g := sorry
+        neighborhoodSectionsModuleMap A I M g := by
+  ext x
+  change (Scheme.CoherentCompletion.neighborhoodSectionsDiagram
+    ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι) M).map (f ≫ g) x = _
+  rw [CategoryTheory.Functor.map_comp]
+  rfl
 
 /-- The canonical `ModuleCat A`-valued diagram of sections over neighborhoods of the
 pullback of `V(I)`, with scalars restricted along the structural maps from `A`. -/
@@ -288,8 +310,10 @@ theorem neighborhoodSectionsModuleDiagram_obj
     (V : (Scheme.CoherentCompletion.compactSupport
       ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι)).openNhdsᵒᵖ) :
     (neighborhoodSectionsModuleDiagram A I M).obj V =
-      neighborhoodSectionsModule A I M V := sorry
+      neighborhoodSectionsModule A I M V := by
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The neighborhood-to-quotient-cohomology map preserves addition. -/
 theorem neighborhoodSectionToQuotientCohomologyLimit_add
     (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
@@ -299,8 +323,22 @@ theorem neighborhoodSectionToQuotientCohomologyLimit_add
     (x y : (neighborhoodSectionsModuleDiagram A I M).obj V) :
     neighborhoodSectionToQuotientCohomologyLimit A I M V (x + y) =
       neighborhoodSectionToQuotientCohomologyLimit A I M V x +
-        neighborhoodSectionToQuotientCohomologyLimit A I M V y := sorry
+        neighborhoodSectionToQuotientCohomologyLimit A I M V y := by
+  have cast_add (N : (Scheme.Opens.toScheme V.unop.1).Modules)
+      (U W : (Scheme.Opens.toScheme V.unop.1).Opens) (h : U = W)
+      (s t : N.val.obj (Opposite.op U)) :
+      Eq.mp (congrArg (fun U' ↦ (N.val.obj (Opposite.op U') : Type u)) h) (s + t) =
+        Eq.mp (congrArg (fun U' ↦ (N.val.obj (Opposite.op U') : Type u)) h) s +
+          Eq.mp (congrArg (fun U' ↦ (N.val.obj (Opposite.op U') : Type u)) h) t := by
+    subst W
+    rfl
+  simp only [neighborhoodSectionToQuotientCohomologyLimit,
+    neighborhoodSectionToCohomologyZero, TypeCat.ofHom_apply, map_add]
+  rw [cast_add ((Scheme.Modules.pullback (Scheme.Opens.ι V.unop.1)).obj M)
+    _ _ (Scheme.Opens.ι_preimage_self V.unop.1)]
+  simp only [map_add]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The neighborhood-to-quotient-cohomology map preserves the `A`-scalar action. -/
 theorem neighborhoodSectionToQuotientCohomologyLimit_smul
     (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
@@ -309,7 +347,63 @@ theorem neighborhoodSectionToQuotientCohomologyLimit_smul
       ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι)).openNhdsᵒᵖ)
     (a : A) (x : (neighborhoodSectionsModuleDiagram A I M).obj V) :
     neighborhoodSectionToQuotientCohomologyLimit A I M V (a • x) =
-      a • neighborhoodSectionToQuotientCohomologyLimit A I M V x := sorry
+      a • neighborhoodSectionToQuotientCohomologyLimit A I M V x := by
+  let U := V.unop.1
+  let j := Scheme.Opens.ι U
+  let N := (Scheme.Modules.pullback j).obj M
+  let h := Scheme.Opens.ι_preimage_self U
+  let r := (puncturedOpen A).ι.appTop
+    ((Scheme.ΓSpecIso (CommRingCat.of A)).inv a)
+  have cast_smul (T : Scheme.{u}) (P : T.Modules) (B C : T.Opens)
+      (e : B = C) (b : T.presheaf.obj (Opposite.op C))
+      (s : P.val.obj (Opposite.op B)) :
+      Eq.mp (congrArg (fun B' ↦ (P.val.obj (Opposite.op B') : Type u)) e)
+          (T.presheaf.map (eqToHom e).op b • s) =
+        b • Eq.mp (congrArg (fun B' ↦
+          (P.val.obj (Opposite.op B') : Type u)) e) s := by
+    subst C
+    simp
+  have hr : (scheme A).presheaf.map (homOfLE (show U ≤ ⊤ from le_top)).op r =
+      Scheme.Hom.sectionsMap (puncturedOpen A).ι U a := by
+    rfl
+  have hj : j.app U
+      ((scheme A).presheaf.map (homOfLE (show U ≤ ⊤ from le_top)).op r) =
+      (Scheme.Opens.toScheme U).presheaf.map (eqToHom h).op (j.appTop r) := by
+    exact CategoryTheory.congr_fun
+      (j.naturality (homOfLE (show U ≤ ⊤ from le_top)).op) r
+  have ht : Eq.mp (congrArg (fun B ↦ (N.val.obj (Opposite.op B) : Type u)) h)
+      ((((Scheme.Modules.pullbackPushforwardAdjunction j).unit.app M).val.app
+        (Opposite.op U)).hom
+          (@SMul.smul _ _ (M.val.obj (Opposite.op U)).isModule.toSMul
+            (Scheme.Hom.sectionsMap (puncturedOpen A).ι U a) x)) =
+      j.appTop r • Eq.mp
+        (congrArg (fun B ↦ (N.val.obj (Opposite.op B) : Type u)) h)
+        ((((Scheme.Modules.pullbackPushforwardAdjunction j).unit.app M).val.app
+          (Opposite.op U)).hom x) := by
+    let t : N.val.obj (Opposite.op (j ⁻¹ᵁ U)) :=
+      (((Scheme.Modules.pullbackPushforwardAdjunction j).unit.app M).val.app
+        (Opposite.op U)).hom x
+    let c : N.val.obj (Opposite.op (j ⁻¹ᵁ U)) →
+        N.val.obj (Opposite.op (⊤ : (Scheme.Opens.toScheme U).Opens)) :=
+      Eq.mp (congrArg (fun B ↦ (N.val.obj (Opposite.op B) : Type u)) h)
+    have hu := (((Scheme.Modules.pullbackPushforwardAdjunction j).unit.app M).val.app
+      (Opposite.op U)).hom.map_smul
+        (Scheme.Hom.sectionsMap (puncturedOpen A).ι U a) x
+    have hb : j.app U (Scheme.Hom.sectionsMap (puncturedOpen A).ι U a) =
+        (Scheme.Opens.toScheme U).presheaf.map (eqToHom h).op (j.appTop r) :=
+      (congrArg (fun b ↦ j.app U b) hr.symm).trans hj
+    exact (congrArg c hu).trans
+      ((congrArg (fun b : (Scheme.Opens.toScheme U).presheaf.obj
+          (Opposite.op (j ⁻¹ᵁ U)) ↦ c (b • t)) hb).trans
+        (cast_smul (Scheme.Opens.toScheme U) N _ _ h (j.appTop r) t))
+  have hs : neighborhoodSectionToCohomologyZero A I M V (a • x) =
+      a • neighborhoodSectionToCohomologyZero A I M V x := by
+    exact (congrArg (sectionsToCohomologyZero A
+        ((Scheme.Modules.pushforward j).obj N)).hom ht).trans
+      ((sectionsToCohomologyZero A
+        ((Scheme.Modules.pushforward j).obj N)).hom.map_smul a _)
+  exact (congrArg (cohomologyComparison I M U V.unop.2 0).hom hs).trans
+    ((cohomologyComparison I M U V.unop.2 0).hom.map_smul a _)
 
 /-- The canonical `A`-linear map from sections on one neighborhood to the degree-zero
 quotient-cohomology limit. -/
@@ -338,8 +432,11 @@ theorem neighborhoodSectionToQuotientCohomologyLimitLinear_apply
       ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι)).openNhdsᵒᵖ)
     (x : (neighborhoodSectionsModuleDiagram A I M).obj V) :
     neighborhoodSectionToQuotientCohomologyLimitLinear A I M V x =
-      neighborhoodSectionToQuotientCohomologyLimit A I M V x := sorry
+      neighborhoodSectionToQuotientCohomologyLimit A I M V x := by
+  rfl
 
+set_option maxHeartbeats 800000 in
+set_option backward.isDefEq.respectTransparency false in
 /-- The linear stage maps commute with restriction between neighborhoods. -/
 theorem neighborhoodSectionToQuotientCohomologyLimitLinear_naturality
     (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
@@ -354,7 +451,17 @@ theorem neighborhoodSectionToQuotientCohomologyLimitLinear_naturality
           ((idealSheafDataOfIdealOnSpec I).comap
             (puncturedOpen A).ι)).openNhdsᵒᵖ).obj
               (limit (quotientCohomologySystem
-                (puncturedOpen A).ι I M 0))).map f := sorry
+                (puncturedOpen A).ι I M 0))).map f := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change neighborhoodSectionToQuotientCohomologyLimit A I M W
+      ((Scheme.CoherentCompletion.neighborhoodSectionsDiagram
+        ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι) M).map f x) =
+    neighborhoodSectionToQuotientCohomologyLimit A I M V x
+  simpa only [types_comp_apply, Functor.const_obj_map, types_id_apply] using
+    (CategoryTheory.congr_fun
+      (neighborhoodSectionToQuotientCohomologyLimit_naturality A I M f) x)
 
 /-- The canonical `A`-linear map from the colimit of sections over neighborhoods of the
 pullback of `V(I)` to the degree-zero quotient-cohomology limit. -/
@@ -380,7 +487,8 @@ theorem neighborhoodQuotientCohomologyComparison_fac
       ((idealSheafDataOfIdealOnSpec I).comap (puncturedOpen A).ι)).openNhdsᵒᵖ) :
     colimit.ι (neighborhoodSectionsModuleDiagram A I M) V ≫
         neighborhoodQuotientCohomologyComparison A I M =
-      neighborhoodSectionToQuotientCohomologyLimitLinear A I M V := sorry
+      neighborhoodSectionToQuotientCohomologyLimitLinear A I M V := by
+  exact colimit.ι_desc _ _
 
 /-- Let `A` be a Noetherian local ring with a dualizing complex
 and let `A` be `I`-adically complete. If every associated point `x` of a coherent

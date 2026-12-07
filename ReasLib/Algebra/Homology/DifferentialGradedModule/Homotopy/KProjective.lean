@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
@@ -72,7 +66,29 @@ theorem kProjective_iff_q_map_bijective
     kProjective A P ↔
       ∀ M : K R (DifferentialGradedModule.{u, v} A),
         Function.Bijective
-          ((Derived.Q A).map : (P ⟶ M) → ((Derived.Q A).obj P ⟶ (Derived.Q A).obj M)) := sorry
+          ((Derived.Q A).map : (P ⟶ M) → ((Derived.Q A).obj P ⟶ (Derived.Q A).obj M)) := by
+  constructor
+  · intro hP M
+    exact ObjectProperty.leftOrthogonal.map_bijective_of_isTriangulated
+      hP (Derived.Q A) M
+  · intro hP
+    change (acyclic A).leftOrthogonal P
+    rw [← ObjectProperty.isColocal_trW]
+    intro Y Z f hf
+    letI : IsIso ((Derived.Q A).map f) :=
+      Localization.inverts (Derived.Q A) (acyclic A).trW f hf
+    constructor
+    · intro a b hab
+      apply (hP Y).injective
+      apply (cancel_mono ((Derived.Q A).map f)).1
+      simpa only [← Functor.map_comp] using congrArg (Derived.Q A).map hab
+    · intro g
+      obtain ⟨a, ha⟩ := (hP Y).surjective
+        ((Derived.Q A).map g ≫ inv ((Derived.Q A).map f))
+      refine ⟨a, (hP Z).injective ?_⟩
+      simp only [Functor.map_comp, ha, Category.assoc, IsIso.inv_hom_id,
+        Category.comp_id]
+
 
 namespace KProjective
 

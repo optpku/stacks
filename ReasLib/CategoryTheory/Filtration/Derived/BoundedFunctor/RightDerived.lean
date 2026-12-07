@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedFunctor
@@ -26,7 +20,7 @@ noncomputable section
 
 universe vA vB uA uB
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable {A : Type uA} [_root_.CategoryTheory.Category.{vA} A] [Abelian A]
 variable {B : Type uB} [_root_.CategoryTheory.Category.{vB} B] [Abelian B]
@@ -41,7 +35,7 @@ namespace Plus.GradedPiece.RightDerived
 filtered functor and right-deriving the corresponding graded-piece functor. -/
 noncomputable def iso (p : ℤ)
     (h_pieceA : Inverts A p) (h_pieceB : Inverts B p)
-    {source : HomotopyCategory.Plus (FilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
+    {source : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
     {filtered : Plus.Category A hA ⥤ Plus.Category B hB}
     {ordinary : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
     (α : source ⟶ Plus.Quotient.functor A hA ⋙ (filtered ⋙ lift B hB p h_pieceB))
@@ -60,7 +54,7 @@ derived categories.
 The source and the two candidate derived functors are inferred from `α` and `β`; the canonical
 localization and graded-piece inversion certificates remain internal to the library. -/
 noncomputable def canonicalIso (p : ℤ)
-    {source : HomotopyCategory.Plus (FilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
+    {source : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
     {filtered : Plus.canonicalCategory A ⥤ Plus.canonicalCategory B}
     {ordinary : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
     (α : source ⟶ Plus.Quotient.canonicalFunctor A ⋙
@@ -79,7 +73,7 @@ noncomputable def canonicalIso (p : ℤ)
 namespace canonicalIso
 
 variable (p : ℤ)
-variable {source : HomotopyCategory.Plus (FilteredObject.Finite.category A) ⥤
+variable {source : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A) ⥤
   DerivedCategory.Plus B}
 variable {filtered : Plus.canonicalCategory A ⥤ Plus.canonicalCategory B}
 variable {ordinary : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
@@ -101,7 +95,7 @@ theorem fac :
 
 /-- Componentwise form of `canonicalIso.fac`. -/
 @[simp]
-theorem fac_app (X : HomotopyCategory.Plus (FilteredObject.Finite.category A)) :
+theorem fac_app (X : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)) :
     α.app X ≫
         (canonicalIso p α β).hom.app
           ((Plus.Quotient.canonicalFunctor A).obj X) = β.app X := sorry
@@ -115,7 +109,7 @@ theorem inv_fac :
 
 /-- Componentwise form of `canonicalIso.inv_fac`. -/
 @[simp]
-theorem inv_fac_app (X : HomotopyCategory.Plus (FilteredObject.Finite.category A)) :
+theorem inv_fac_app (X : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)) :
     β.app X ≫
         (canonicalIso p α β).inv.app
           ((Plus.Quotient.canonicalFunctor A).obj X) = α.app X := sorry
@@ -125,7 +119,7 @@ end canonicalIso
 section Computation
 
 variable (p : ℤ) (h_pieceA : Inverts A p) (h_pieceB : Inverts B p)
-variable {source : HomotopyCategory.Plus (FilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
+variable {source : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
 variable {filtered : Plus.Category A hA ⥤ Plus.Category B hB}
 variable {ordinary : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
 variable (α : source ⟶ Plus.Quotient.functor A hA ⋙
@@ -145,7 +139,7 @@ theorem fac :
 
 /-- Componentwise form of `RightDerived.fac`. -/
 @[simp]
-theorem fac_app (X : HomotopyCategory.Plus (FilteredObject.Finite.category A)) :
+theorem fac_app (X : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)) :
     α.app X ≫
         (iso hA hB p h_pieceA h_pieceB α β).hom.app
           ((Plus.Quotient.functor A hA).obj X) = β.app X := sorry
@@ -158,7 +152,7 @@ theorem inv_fac :
 
 /-- Componentwise form of `RightDerived.inv_fac`. -/
 @[simp]
-theorem inv_fac_app (X : HomotopyCategory.Plus (FilteredObject.Finite.category A)) :
+theorem inv_fac_app (X : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)) :
     β.app X ≫
         (iso hA hB p h_pieceA h_pieceB α β).inv.app
           ((Plus.Quotient.functor A hA).obj X) = α.app X := sorry
@@ -173,7 +167,7 @@ namespace Plus.Forget.RightDerived
 functor and right-deriving the corresponding unfiltered functor. -/
 noncomputable def iso
     (h_forgetA : Inverts A) (h_forgetB : Inverts B)
-    {source : HomotopyCategory.Plus (FilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
+    {source : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
     {filtered : Plus.Category A hA ⥤ Plus.Category B hB}
     {ordinary : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
     (α : source ⟶ Plus.Quotient.functor A hA ⋙ (filtered ⋙ lift B hB h_forgetB))
@@ -192,7 +186,7 @@ categories.
 The source and the two candidate derived functors are inferred from `α` and `β`; the canonical
 localization and forgetful inversion certificates remain internal to the library. -/
 noncomputable def canonicalIso
-    {source : HomotopyCategory.Plus (FilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
+    {source : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
     {filtered : Plus.canonicalCategory A ⥤ Plus.canonicalCategory B}
     {ordinary : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
     (α : source ⟶ Plus.Quotient.canonicalFunctor A ⋙
@@ -210,7 +204,7 @@ noncomputable def canonicalIso
 
 namespace canonicalIso
 
-variable {source : HomotopyCategory.Plus (FilteredObject.Finite.category A) ⥤
+variable {source : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A) ⥤
   DerivedCategory.Plus B}
 variable {filtered : Plus.canonicalCategory A ⥤ Plus.canonicalCategory B}
 variable {ordinary : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
@@ -232,7 +226,7 @@ theorem fac :
 
 /-- Componentwise form of `canonicalIso.fac`. -/
 @[simp]
-theorem fac_app (X : HomotopyCategory.Plus (FilteredObject.Finite.category A)) :
+theorem fac_app (X : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)) :
     α.app X ≫
         (canonicalIso α β).hom.app
           ((Plus.Quotient.canonicalFunctor A).obj X) = β.app X := sorry
@@ -246,7 +240,7 @@ theorem inv_fac :
 
 /-- Componentwise form of `canonicalIso.inv_fac`. -/
 @[simp]
-theorem inv_fac_app (X : HomotopyCategory.Plus (FilteredObject.Finite.category A)) :
+theorem inv_fac_app (X : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)) :
     β.app X ≫
         (canonicalIso α β).inv.app
           ((Plus.Quotient.canonicalFunctor A).obj X) = α.app X := sorry
@@ -256,7 +250,7 @@ end canonicalIso
 section Computation
 
 variable (h_forgetA : Inverts A) (h_forgetB : Inverts B)
-variable {source : HomotopyCategory.Plus (FilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
+variable {source : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A) ⥤ DerivedCategory.Plus B}
 variable {filtered : Plus.Category A hA ⥤ Plus.Category B hB}
 variable {ordinary : DerivedCategory.Plus A ⥤ DerivedCategory.Plus B}
 variable (α : source ⟶ Plus.Quotient.functor A hA ⋙
@@ -276,7 +270,7 @@ theorem fac :
 
 /-- Componentwise form of `RightDerived.fac` for forgetting filtrations. -/
 @[simp]
-theorem fac_app (X : HomotopyCategory.Plus (FilteredObject.Finite.category A)) :
+theorem fac_app (X : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)) :
     α.app X ≫
         (iso hA hB h_forgetA h_forgetB α β).hom.app
           ((Plus.Quotient.functor A hA).obj X) = β.app X := sorry
@@ -289,7 +283,7 @@ theorem inv_fac :
 
 /-- Componentwise form of `RightDerived.inv_fac` for forgetting filtrations. -/
 @[simp]
-theorem inv_fac_app (X : HomotopyCategory.Plus (FilteredObject.Finite.category A)) :
+theorem inv_fac_app (X : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category A)) :
     β.app X ≫
         (iso hA hB h_forgetA h_forgetB α β).inv.app
           ((Plus.Quotient.functor A hA).obj X) = α.app X := sorry
@@ -298,4 +292,4 @@ end Computation
 
 end Plus.Forget.RightDerived
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.HomologicalComplex.Functors
@@ -35,13 +29,13 @@ variable {ι : Type w} {c : ComplexShape ι}
 @[stacks 012C "natural transformation between filtered stages"]
 abbrev comparisonNatTrans {p q : ℤ} (hpq : p ≤ q) :
     (functor (C := C) (c := c) q) ⟶ functor p :=
-  NatTrans.mapHomologicalComplex (FilteredObject.Stage.mapOfLE hpq) c
+  NatTrans.mapHomologicalComplex (DecreasingFilteredObject.Stage.mapOfLE hpq) c
 
 /-- A component of the stage-comparison natural transformation is the canonical stage
 comparison. -/
 @[simp, stacks 012C "component of the filtered-stage comparison"]
 theorem comparisonNatTrans_app {p q : ℤ} (hpq : p ≤ q)
-    (K : HomologicalComplex (FilteredObject C) c) :
+    (K : HomologicalComplex (DecreasingFilteredObject C) c) :
     (comparisonNatTrans (c := c) hpq).app K = comparison K hpq := rfl
 
 /-- The stage-comparison natural transformation at a reflexive inequality is the identity. -/
@@ -60,12 +54,12 @@ theorem comparisonNatTrans_comp {p q r : ℤ} (hpq : p ≤ q) (hqr : q ≤ r) :
 @[stacks 012C "natural transformation from a filtered stage to the underlying complex"]
 abbrev inclusionNatTrans (p : ℤ) :
     (functor (C := C) (c := c) p) ⟶ underlyingFunctor :=
-  NatTrans.mapHomologicalComplex (FilteredObject.Stage.toForget p) c
+  NatTrans.mapHomologicalComplex (DecreasingFilteredObject.Stage.toForget p) c
 
 /-- A component of the stage-inclusion natural transformation is the canonical inclusion. -/
 @[simp, stacks 012C "component of the filtered-stage inclusion"]
 theorem inclusionNatTrans_app (p : ℤ)
-    (K : HomologicalComplex (FilteredObject C) c) :
+    (K : HomologicalComplex (DecreasingFilteredObject C) c) :
     (inclusionNatTrans (c := c) p).app K = inclusion K p := rfl
 
 /-- Comparing stages and then including into the underlying complex gives the later-stage

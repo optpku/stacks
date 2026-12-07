@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Convergence
@@ -60,8 +54,8 @@ a filtered complex, built from the infima and suprema of the finite-page represe
 @[stacks 012Q "canonical eventual representatives of a filtered complex"]
 noncomputable def Cohomology.Convergence.LimitRepresentatives.canonical (K : FilteredComplex C) :
     Cohomology.Convergence.LimitRepresentatives K where
-  boundary n := FilteredObject.Hom.LimitRepresentatives.canonical (K.d (n - 1) n)
-  cycle n := FilteredObject.Hom.LimitRepresentatives.canonical (K.d n (n + 1))
+  boundary n := DecreasingFilteredObject.Hom.LimitRepresentatives.canonical (K.d (n - 1) n)
+  cycle n := DecreasingFilteredObject.Hom.LimitRepresentatives.canonical (K.d n (n + 1))
 
 /-- The boundary representatives of the canonical package are the eventual boundaries. -/
 @[simp, stacks 012Q "canonical eventual boundary of a filtered complex"]

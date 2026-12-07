@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -54,7 +48,7 @@ abbrev opBidualFunctor : ModuleCat.{v} R ⥤ ModuleCat.{v} R :=
 its object value. -/
 @[simp, stacks 01DB "double character functor object formula"]
 theorem opBidualFunctor_obj (M : ModuleCat.{v} R) :
-    (opBidualFunctor R).obj M = opBidualObj R M := sorry
+    (opBidualFunctor R).obj M = opBidualObj R M := rfl
 /- Proof strategy: unfold `opBidualFunctor` and `opBidualObj`; the two
 objects are definitionally equal. -/
 
@@ -63,7 +57,9 @@ identification `R ≃+* Rᵐᵒᵖᵐᵒᵖ`. -/
 @[stacks 01DB "linearity of arbitrary-ring character evaluation"]
 theorem opEvaluation_map_smul (M : ModuleCat.{v} R) (r : R) (m : M) :
     (CharacterModule.eval (r • m) : (opBidualFunctor R).obj M) =
-      r • (CharacterModule.eval m : (opBidualFunctor R).obj M) := sorry
+      r • (CharacterModule.eval m : (opBidualFunctor R).obj M) := by
+  ext χ
+  rfl
 /- Proof strategy: extensionality at `χ : CharacterModule M`, then use
 `op_smul_apply` twice and the definition of restriction of scalars. -/
 
@@ -86,7 +82,9 @@ def opEvaluationAdd (M : ModuleCat.{v} R) :
 @[stacks 01DB "scalar naturality of character evaluation"]
 theorem opEvaluation_smul_naturality (M : ModuleCat.{v} R) (r : R) :
     opEvaluationAdd R M ≫ ((opBidualFunctor R).obj M).smul r =
-      M.smul r ≫ opEvaluationAdd R M := sorry
+      M.smul r ≫ opEvaluationAdd R M := by
+  ext m
+  exact (opEvaluationLinear R M).map_smul r m
 
 /-- The bundled evaluation morphism into the double character module. -/
 @[stacks 01DB "bundled arbitrary-ring character evaluation"]
@@ -97,7 +95,7 @@ def opEvaluationApp (M : ModuleCat.{v} R) :
 /-- Arbitrary-ring evaluation has the expected pointwise formula. -/
 @[simp, stacks 01DB "pointwise arbitrary-ring character evaluation"]
 theorem opEvaluationApp_apply (M : ModuleCat.{v} R) (m : M)
-    : (opEvaluationAdd R M).hom m = CharacterModule.eval m := sorry
+    : (opEvaluationAdd R M).hom m = CharacterModule.eval m := rfl
 /- Proof strategy: unfold `opEvaluationApp` and `opEvaluationAdd`, then
 apply `CharacterModule.eval_apply`. -/
 
@@ -105,7 +103,9 @@ apply `CharacterModule.eval_apply`. -/
 @[stacks 01DB "naturality of arbitrary-ring character evaluation"]
 theorem opEvaluation_naturality {M N : ModuleCat.{v} R} (f : M ⟶ N) :
     f ≫ opEvaluationApp R N =
-      opEvaluationApp R M ≫ (opBidualFunctor R).map f := sorry
+      opEvaluationApp R M ≫ (opBidualFunctor R).map f := by
+  ext m χ
+  rfl
 /- Proof strategy: extensionality on a module element and a character, then
 use `opEvaluationApp_apply` and the pointwise formula for `opFunctor`. -/
 
@@ -120,7 +120,8 @@ def opEvaluation : 𝟭 (ModuleCat.{v} R) ⟶ opBidualFunctor R where
 elements. -/
 @[stacks 01DB "injectivity of bundled character evaluation over a ring"]
 theorem opEvaluationApp_injective (M : ModuleCat.{v} R) :
-    Function.Injective (opEvaluationApp R M) := sorry
+    Function.Injective (opEvaluationApp R M) := by
+  exact CharacterModule.eval_injective
 /- Proof strategy: forget the scalar actions and apply
 `CharacterModule.eval_injective`. -/
 
@@ -128,7 +129,8 @@ theorem opEvaluationApp_injective (M : ModuleCat.{v} R) :
 monomorphism. -/
 @[stacks 01DB "monomorphism of arbitrary-ring character evaluation"]
 instance mono_opEvaluationApp (M : ModuleCat.{v} R) :
-    Mono (opEvaluationApp R M) := sorry
+    Mono (opEvaluationApp R M) := by
+  exact (ModuleCat.mono_iff_injective _).mpr (opEvaluationApp_injective R M)
 /- Proof strategy: combine `ModuleCat.mono_iff_injective` with
 `opEvaluationApp_injective`. -/
 
@@ -154,7 +156,9 @@ def evaluationApp (M : ModuleCat.{v} R) :
 @[stacks 01DB "naturality of commutative character evaluation"]
 theorem evaluation_naturality {M N : ModuleCat.{v} R} (f : M ⟶ N) :
     f ≫ evaluationApp R N =
-      evaluationApp R M ≫ (bidualFunctor R).map f := sorry
+      evaluationApp R M ≫ (bidualFunctor R).map f := by
+  ext m χ
+  rfl
 /- Proof strategy: extensionality on a module element and a character, then
 use the pointwise formulas for `dualMap` and `evalLinear`. -/
 
@@ -169,20 +173,22 @@ def evaluation : 𝟭 (ModuleCat.{v} R) ⟶ bidualFunctor R where
 evaluation map. -/
 @[simp, stacks 01DB "underlying commutative evaluation map"]
 theorem evaluation_app_hom (M : ModuleCat.{v} R) :
-    ((evaluation R).app M).hom = evalLinear R := sorry
+    ((evaluation R).app M).hom = evalLinear R := rfl
 /- Proof strategy: unfold `evaluation` and `evaluationApp`. -/
 
 /-- Every component of character evaluation is injective. -/
 @[stacks 01DB "injectivity of commutative character evaluation"]
 theorem evaluation_app_injective (M : ModuleCat.{v} R) :
-    Function.Injective ((evaluation R).app M) := sorry
+    Function.Injective ((evaluation R).app M) := by
+  exact evalLinear_injective R
 /- Proof strategy: identify the underlying map with `evalLinear R` and apply
 `evalLinear_injective`. -/
 
 /-- Every component of character evaluation is a monomorphism. -/
 @[stacks 01DB "monomorphism of commutative character evaluation"]
 instance mono_evaluationApp (M : ModuleCat.{v} R) :
-    Mono ((evaluation R).app M) := sorry
+    Mono ((evaluation R).app M) := by
+  exact (ModuleCat.mono_iff_injective _).mpr (evaluation_app_injective R M)
 /- Proof strategy: use `ModuleCat.mono_iff_injective` and
 `evaluation_app_injective`. -/
 

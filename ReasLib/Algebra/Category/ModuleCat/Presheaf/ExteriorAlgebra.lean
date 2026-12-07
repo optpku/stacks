@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf
@@ -64,13 +58,18 @@ the restricted section. -/
 theorem map_ι (F : PresheafOfModules.{max w z} (RingPresheaf 𝒪))
     {U V : Cᵒᵖ} (i : U ⟶ V) (x : sectionObj 𝒪 F U) :
     map 𝒪 F i (ModuleCat.exteriorAlgebra.ι (sectionObj 𝒪 F U) x) =
-      ModuleCat.exteriorAlgebra.ι (sectionObj 𝒪 F V) (restriction 𝒪 F i x) := sorry
+      ModuleCat.exteriorAlgebra.ι (sectionObj 𝒪 F V) (restriction 𝒪 F i x) := by
+  exact ModuleCat.exteriorAlgebra.mapRestrictScalars_ι _ _ x
 
 /-- The sectionwise exterior-algebra restriction morphism preserves identity morphisms. -/
 theorem map_id (F : PresheafOfModules.{max w z} (RingPresheaf 𝒪)) (U : Cᵒᵖ) :
     map 𝒪 F (𝟙 U) =
       (ModuleCat.restrictScalarsId' (𝒪.map (𝟙 U)).hom
-        (congrArg CommRingCat.Hom.hom (𝒪.map_id U))).inv.app (obj 𝒪 F U) := sorry
+        (congrArg CommRingCat.Hom.hom (𝒪.map_id U))).inv.app (obj 𝒪 F U) := by
+  unfold map restriction
+  rw [F.map_id]
+  exact ModuleCat.exteriorAlgebra.mapRestrictScalars_id (𝒪.map (𝟙 U)).hom
+    (congrArg CommRingCat.Hom.hom (𝒪.map_id U)) (sectionObj 𝒪 F U)
 
 /-- The sectionwise exterior-algebra restriction morphism preserves composition. -/
 theorem map_comp (F : PresheafOfModules.{max w z} (RingPresheaf 𝒪))
@@ -80,7 +79,13 @@ theorem map_comp (F : PresheafOfModules.{max w z} (RingPresheaf 𝒪))
         (ModuleCat.restrictScalars (𝒪.map i).hom).map (map 𝒪 F j) ≫
         (ModuleCat.restrictScalarsComp' (𝒪.map i).hom (𝒪.map j).hom
           (𝒪.map (i ≫ j)).hom (congrArg CommRingCat.Hom.hom (𝒪.map_comp i j))).inv.app
-          (obj 𝒪 F W) := sorry
+          (obj 𝒪 F W) := by
+  unfold map restriction
+  rw [F.map_comp]
+  exact ModuleCat.exteriorAlgebra.mapRestrictScalars_comp
+    (𝒪.map i).hom (𝒪.map j).hom (𝒪.map (i ≫ j)).hom
+    (congrArg CommRingCat.Hom.hom (𝒪.map_comp i j))
+    (restriction 𝒪 F i) (restriction 𝒪 F j)
 
 set_option maxHeartbeats 800000 in
 /-- The sectionwise exterior-algebra presheaf of `F`. -/
@@ -97,7 +102,9 @@ theorem ι_app_naturality (F : PresheafOfModules.{max w z} (RingPresheaf 𝒪))
     restriction 𝒪 F i ≫
         (ModuleCat.restrictScalars (𝒪.map i).hom).map
           (ModuleCat.exteriorAlgebra.ιHom (sectionObj 𝒪 F V)) =
-      ModuleCat.exteriorAlgebra.ιHom (sectionObj 𝒪 F U) ≫ map 𝒪 F i := sorry
+      ModuleCat.exteriorAlgebra.ιHom (sectionObj 𝒪 F U) ≫ map 𝒪 F i := by
+  ext x
+  exact (map_ι 𝒪 F i x).symm
 
 /-- The degree-one inclusions assemble into a morphism to the exterior-algebra presheaf. -/
 noncomputable def ι (F : PresheafOfModules.{max w z} (RingPresheaf 𝒪)) :
@@ -108,7 +115,7 @@ noncomputable def ι (F : PresheafOfModules.{max w z} (RingPresheaf 𝒪)) :
 /-- A component of the presheaf degree-one inclusion is the exterior-algebra inclusion. -/
 theorem ι_app (F : PresheafOfModules.{max w z} (RingPresheaf 𝒪)) (U : Cᵒᵖ) :
     (ι 𝒪 F).app U =
-      ModuleCat.exteriorAlgebra.ιHom (sectionObj 𝒪 F U) := sorry
+      ModuleCat.exteriorAlgebra.ιHom (sectionObj 𝒪 F U) := by rfl
 
 /-- A component of a module-presheaf morphism, viewed over the commutative section ring. -/
 abbrev homApp {F G : PresheafOfModules.{max w z} (RingPresheaf 𝒪)}
@@ -121,7 +128,24 @@ theorem hom_naturality {F G : PresheafOfModules.{max w z} (RingPresheaf 𝒪)}
     map 𝒪 F i ≫
         (ModuleCat.restrictScalars (𝒪.map i).hom).map
           (ModuleCat.exteriorAlgebra.map (homApp 𝒪 f V)) =
-      ModuleCat.exteriorAlgebra.map (homApp 𝒪 f U) ≫ map 𝒪 G i := sorry
+      ModuleCat.exteriorAlgebra.map (homApp 𝒪 f U) ≫ map 𝒪 G i := by
+  ext x
+  change _root_.ExteriorAlgebra.map (homApp 𝒪 f V).hom
+      (ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom (𝒪.map i).hom
+        (restriction 𝒪 F i) x) =
+    ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom (𝒪.map i).hom
+      (restriction 𝒪 G i) (_root_.ExteriorAlgebra.map (homApp 𝒪 f U).hom x)
+  induction x using _root_.ExteriorAlgebra.induction with
+  | algebraMap r => simp
+  | ι x =>
+      simp only [ModuleCat.exteriorAlgebra.mapRestrictScalarsRingHom_ι,
+        _root_.ExteriorAlgebra.map_apply_ι]
+      change _root_.ExteriorAlgebra.map (homApp 𝒪 f V).hom
+          (_root_.ExteriorAlgebra.ι (𝒪.obj V) (restriction 𝒪 F i x)) = _
+      rw [_root_.ExteriorAlgebra.map_apply_ι]
+      exact congrArg (_root_.ExteriorAlgebra.ι (𝒪.obj V)) (naturality_apply f i x)
+  | mul x y hx hy => simp only [map_mul, hx, hy]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The morphism on sectionwise exterior-algebra presheaves induced by a module-presheaf
 morphism. -/
@@ -136,16 +160,27 @@ generators. -/
 theorem hom_app_ι {F G : PresheafOfModules.{max w z} (RingPresheaf 𝒪)}
     (f : F ⟶ G) (U : Cᵒᵖ) (x : sectionObj 𝒪 F U) :
     (hom 𝒪 f).app U (ModuleCat.exteriorAlgebra.ι (sectionObj 𝒪 F U) x) =
-      ModuleCat.exteriorAlgebra.ι (sectionObj 𝒪 G U) (homApp 𝒪 f U x) := sorry
+      ModuleCat.exteriorAlgebra.ι (sectionObj 𝒪 G U) (homApp 𝒪 f U x) := by
+  exact _root_.ExteriorAlgebra.map_apply_ι (homApp 𝒪 f U).hom x
 
 /-- The exterior-algebra construction sends an identity morphism to an identity morphism. -/
 theorem hom_id (F : PresheafOfModules.{max w z} (RingPresheaf 𝒪)) :
-    hom 𝒪 (𝟙 F) = 𝟙 (presheaf 𝒪 F) := sorry
+    hom 𝒪 (𝟙 F) = 𝟙 (presheaf 𝒪 F) := by
+  ext U x
+  change _root_.ExteriorAlgebra.map (LinearMap.id) x = x
+  rw [_root_.ExteriorAlgebra.map_id]
+  rfl
 
 /-- The exterior-algebra construction preserves composition of module-presheaf morphisms. -/
 theorem hom_comp {F G H : PresheafOfModules.{max w z} (RingPresheaf 𝒪)}
     (f : F ⟶ G) (g : G ⟶ H) :
-    hom 𝒪 (f ≫ g) = hom 𝒪 f ≫ hom 𝒪 g := sorry
+    hom 𝒪 (f ≫ g) = hom 𝒪 f ≫ hom 𝒪 g := by
+  ext U x
+  change _root_.ExteriorAlgebra.map ((homApp 𝒪 g U).hom.comp (homApp 𝒪 f U).hom) x =
+    _root_.ExteriorAlgebra.map (homApp 𝒪 g U).hom
+      (_root_.ExteriorAlgebra.map (homApp 𝒪 f U).hom x)
+  rw [← _root_.ExteriorAlgebra.map_comp_map]
+  rfl
 
 /-- The sectionwise exterior-algebra endofunctor on module presheaves. -/
 noncomputable def functor :
@@ -158,13 +193,16 @@ noncomputable def functor :
 
 /-- The degree-one inclusions are natural in the module presheaf. -/
 theorem ι_naturality {F G : PresheafOfModules.{max w z} (RingPresheaf 𝒪)} (f : F ⟶ G) :
-    f ≫ ι 𝒪 G = ι 𝒪 F ≫ hom 𝒪 f := sorry
+    f ≫ ι 𝒪 G = ι 𝒪 F ≫ hom 𝒪 f := by
+  ext U x
+  exact (_root_.ExteriorAlgebra.map_apply_ι (homApp 𝒪 f U).hom x).symm
 
 /-- The degree-one inclusions satisfy the naturality equation in functorial form. -/
 theorem unit_naturality (F G : PresheafOfModules.{max w z} (RingPresheaf 𝒪)) (f : F ⟶ G) :
     (𝟭 _ : PresheafOfModules.{max w z} (RingPresheaf 𝒪) ⥤
         PresheafOfModules.{max w z} (RingPresheaf 𝒪)).map f ≫ ι 𝒪 G =
-      ι 𝒪 F ≫ (functor 𝒪).map f := sorry
+      ι 𝒪 F ≫ (functor 𝒪).map f := by
+  exact ι_naturality 𝒪 f
 
 /-- The canonical degree-one inclusion into the sectionwise exterior-algebra functor. -/
 noncomputable def unit :

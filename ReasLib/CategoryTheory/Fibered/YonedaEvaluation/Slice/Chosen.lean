@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -50,7 +44,8 @@ forward comparison for the selected cleavage. -/
 theorem hom.val {U : C}
     (F : FiberedCategoryOver.ofFunctor (Over.forget U) ⟶ X) (a : Over U) :
     (evaluationIso X F a).hom.1 =
-      (sectionOfCleavage.evaluationIsoAmbient X X.chosenCleavage F a).hom := sorry
+      (sectionOfCleavage.evaluationIsoAmbient X X.chosenCleavage F a).hom := by
+  rfl
 
 /-- The underlying total-category arrow of the selected inverse fiber comparison is the ambient
 inverse comparison for the selected cleavage. -/
@@ -58,7 +53,8 @@ inverse comparison for the selected cleavage. -/
 theorem inv.val {U : C}
     (F : FiberedCategoryOver.ofFunctor (Over.forget U) ⟶ X) (a : Over U) :
     (evaluationIso X F a).inv.1 =
-      (sectionOfCleavage.evaluationIsoAmbient X X.chosenCleavage F a).inv := sorry
+      (sectionOfCleavage.evaluationIsoAmbient X X.chosenCleavage F a).inv := by
+  rfl
 
 /-- The selected-cleavage slice-evaluation comparison is characterized by postcomposition with
 the selected cartesian arrow. -/
@@ -67,7 +63,8 @@ theorem hom.comp_cartesian {U : C}
     (F : FiberedCategoryOver.ofFunctor (Over.forget U) ⟶ X) (a : Over U) :
     (evaluationIso X F a).hom.1 ≫
         Functor.Chosen.cartesianHom X.p a.hom ((evaluation X U).obj F) =
-      evaluationHom X F a := sorry
+      evaluationHom X F a := by
+  exact sectionOfCleavage.evaluationIso.hom.comp_cartesian X X.chosenCleavage F a
 
 /-- Expanded factorization of the selected-cleavage slice-evaluation comparison before codomain
 normalization. -/
@@ -76,7 +73,8 @@ theorem hom.comp_cartesian_transport {U : C}
     (evaluationIso X F a).hom.1 ≫
         Functor.Chosen.cartesianHom X.p a.hom ((evaluation X U).obj F) ≫
         eqToHom (evaluation.obj X U F) =
-      (toFunctor F).map (Over.mkIdTerminal.from a) := sorry
+      (toFunctor F).map (Over.mkIdTerminal.from a) := by
+  exact sectionOfCleavage.evaluationIso.hom.comp_cartesian_transport X X.chosenCleavage F a
 
 /-- The selected-cleavage arbitrary-slice evaluation comparison is natural in the fibred
 morphism from the slice projection to `X`. -/
@@ -88,7 +86,8 @@ theorem hom.naturality {U : C}
         (evaluationIso X G a).hom =
       (evaluationIso X F a).hom ≫
         (Functor.Chosen.reindex X.p a.hom).map
-          ((evaluation X U).map η) := sorry
+          ((evaluation X U).map η) := by
+  exact sectionOfCleavage.evaluationIso.hom.naturality X X.chosenCleavage η a
 
 /-- Inverse form of naturality of the selected-cleavage arbitrary-slice evaluation comparison. -/
 @[reassoc]
@@ -99,7 +98,8 @@ theorem inv.naturality {U : C}
         BasedNatTrans.fiberApp η.hom a.left (fiberObj a) =
       (Functor.Chosen.reindex X.p a.hom).map
           ((evaluation X U).map η) ≫
-        (evaluationIso X G a).inv := sorry
+        (evaluationIso X G a).inv := by
+  exact sectionOfCleavage.evaluationIso.inv.naturality X X.chosenCleavage η a
 
 /-- Restriction of selected-cleavage slice evaluation along a slice morphism agrees with iterated
 selected reindexing, including the canonical base-composition transport. -/
@@ -112,7 +112,8 @@ theorem hom.restrict {U : C}
           (Over.w φ) ((evaluation X U).obj F)).hom.1 ≫
         Functor.Chosen.cartesianHom X.p φ.left
           ((Functor.Chosen.reindex X.p b.hom).obj
-            ((evaluation X U).obj F)) := sorry
+            ((evaluation X U).obj F)) := by
+  exact sectionOfCleavage.evaluationIso.hom.restrict X X.chosenCleavage F φ
 
 /-- Inverse restriction of selected-cleavage slice evaluation agrees with iterated selected
 reindexing, including the canonical base-composition transport. -/
@@ -125,7 +126,8 @@ theorem inv.restrict {U : C}
         Functor.Chosen.cartesianHom X.p φ.left
             ((Functor.Chosen.reindex X.p b.hom).obj
               ((evaluation X U).obj F)) ≫
-          (evaluationIso X F b).inv.1 := sorry
+          (evaluationIso X F b).inv.1 := by
+  exact sectionOfCleavage.evaluationIso.inv.restrict X X.chosenCleavage F φ
 
 end evaluationIso
 
@@ -150,7 +152,8 @@ theorem hom.comp_cartesian {U : C}
     (toFunctor ((functor X U).obj x)).map (Over.mkIdTerminal.from a) ≫
         (counitIso.app X x).hom.1 =
       (sectionIso X x a).hom.1 ≫
-        Functor.Chosen.cartesianHom X.p a.hom x := sorry
+        Functor.Chosen.cartesianHom X.p a.hom x := by
+  exact sectionOfCleavage.sectionIso.hom.comp_cartesian X X.chosenCleavage x a
 
 /-- The forward selected arbitrary-slice Yoneda section comparison is natural in the original
 fiber object. -/
@@ -160,7 +163,8 @@ theorem hom.naturality {U : C}
     BasedNatTrans.fiberApp ((functor X U).map φ).hom a.left (fiberObj a) ≫
         (sectionIso X y a).hom =
       (sectionIso X x a).hom ≫
-        (Functor.Chosen.reindex X.p a.hom).map φ := sorry
+        (Functor.Chosen.reindex X.p a.hom).map φ := by
+  exact sectionOfCleavage.sectionIso.hom.naturality X X.chosenCleavage φ a
 
 /-- The inverse selected arbitrary-slice Yoneda section comparison is natural in the original
 fiber object. -/
@@ -170,7 +174,8 @@ theorem inv.naturality {U : C}
     (sectionIso X x a).inv ≫
         BasedNatTrans.fiberApp ((functor X U).map φ).hom a.left (fiberObj a) =
       (Functor.Chosen.reindex X.p a.hom).map φ ≫
-        (sectionIso X y a).inv := sorry
+        (sectionIso X y a).inv := by
+  exact sectionOfCleavage.sectionIso.inv.naturality X X.chosenCleavage φ a
 
 /-- Restriction of the selected Yoneda section along a slice morphism agrees with the
 corresponding iterated selected reindexing, including the canonical base-composition transport. -/
@@ -181,7 +186,8 @@ theorem hom.restrict {U : C}
         (Functor.Chosen.Reindex.specifiedCompIsoApp X.p b.hom φ.left a.hom
           (Over.w φ) x).hom.1 ≫
         Functor.Chosen.cartesianHom X.p φ.left
-          ((Functor.Chosen.reindex X.p b.hom).obj x) := sorry
+          ((Functor.Chosen.reindex X.p b.hom).obj x) := by
+  exact sectionOfCleavage.sectionIso.hom.restrict X X.chosenCleavage x φ
 
 /-- Inverse restriction of the selected Yoneda section agrees with iterated selected reindexing,
 including the canonical base-composition transport. -/
@@ -192,7 +198,8 @@ theorem inv.restrict {U : C}
           (Over.w φ) x).hom.1 ≫
         Functor.Chosen.cartesianHom X.p φ.left
             ((Functor.Chosen.reindex X.p b.hom).obj x) ≫
-          (sectionIso X x b).inv.1 := sorry
+          (sectionIso X x b).inv.1 := by
+  exact sectionOfCleavage.sectionIso.inv.restrict X X.chosenCleavage x φ
 
 end sectionIso
 
@@ -203,5 +210,5 @@ end FiberedCategoryOver.YonedaSlice
 end CategoryTheory
 
 /- Data audit: the selected comparison isomorphisms specialize the explicit-cleavage adapters to
-`X.chosenCleavage`; deferred axioms occur only in computation, naturality, and coherence
-statements. -/
+`X.chosenCleavage`; computation, naturality, and coherence specialize the corresponding
+explicit-cleavage proofs. -/

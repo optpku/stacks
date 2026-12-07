@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Henselization.Map
@@ -20,6 +14,10 @@ open CategoryTheory CategoryTheory.Limits
 open AlgebraicGeometry AlgebraicGeometry.Scheme
 
 noncomputable section
+
+-- Pin the canonical weak-sheafification projection: nested pullback sites make
+-- the generic `HasSheafify` instance search exceed the default heartbeat limit.
+attribute [local instance 10000] HasSheafify.isRightAdjoint
 
 universe u
 

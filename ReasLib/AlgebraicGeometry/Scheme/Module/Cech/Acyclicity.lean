@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Cech.Acyclicity
@@ -35,6 +29,11 @@ theorem moduleCechCohomology_isomorphic_cohomology_of_affineIntersections
     IsIsomorphic
       (ModuleCech.cohomology (⊤ : X.Opens)
         (Opens.Cover.overFamily (⊤ : X.Opens) 𝒰 h𝒰.iSup_eq_top) ℱ p)
-      (Modules.cohomology ℱ p) := sorry
+      (Modules.cohomology ℱ p) := by
+  apply ModuleCech.IsAcyclicOnIntersections.isIsomorphic_cohomology
+    𝒰 h𝒰.iSup_eq_top
+  apply ModuleCech.IsAcyclicOnIntersections.of_underlying
+  intro q hq n σ
+  exact higherCohomology_isZero_on_affineOpen ℱ _ (hAffine n σ) q hq
 
 end AlgebraicGeometry.Scheme

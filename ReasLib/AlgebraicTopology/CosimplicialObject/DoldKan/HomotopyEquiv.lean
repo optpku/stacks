@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.DoldKan.Homotopy
@@ -35,7 +29,13 @@ cosimplicial homotopy equivalences. -/
 theorem homotopyEquivalences.normalizedCochain :
     homotopyEquivalences A ≤
       (HomologicalComplex.homotopyEquivalences A (ComplexShape.up ℕ)).inverseImage
-        normalizedCochainComplex.functor := sorry
+        normalizedCochainComplex.functor := by
+  intro U V f hf
+  obtain ⟨e, rfl⟩ := (HomRel.equivalences_iff (homotopyRel A) f).mp hf
+  let e' := e.map (s := homotopic A (ComplexShape.up ℕ)) normalizedCochainComplex.functor
+  obtain ⟨h⟩ := e'.hom_inv_id
+  obtain ⟨k⟩ := e'.inv_hom_id
+  exact ⟨⟨e'.hom, e'.inv, h, k⟩, rfl⟩
 
 namespace HomotopyEquiv
 
@@ -53,20 +53,21 @@ namespace normalizedCochain
 morphism. -/
 @[simp, stacks 0FKK "normalized-cochain forward map formula"]
 theorem hom (e : HomotopyEquiv U V) :
-    e.normalizedCochain.hom = normalizedCochainComplex.functor.map e.hom := sorry
+    e.normalizedCochain.hom = normalizedCochainComplex.functor.map e.hom := rfl
 
 /-- The chosen inverse of the normalized-cochain image is induced by the original chosen
 inverse. -/
 @[simp, stacks 0FKK "normalized-cochain inverse map formula"]
 theorem inv (e : HomotopyEquiv U V) :
-    e.normalizedCochain.inv = normalizedCochainComplex.functor.map e.inv := sorry
+    e.normalizedCochain.inv = normalizedCochainComplex.functor.map e.inv := rfl
 
 /-- A product-free cosimplicial homotopy equivalence induces a chain homotopy equivalence on
 normalized cochain complexes. -/
 @[stacks 0FKK "normalized cochains preserve homotopy equivalences"]
 theorem isHomotopyEquivalence (e : HomotopyEquiv U V) :
     HomologicalComplex.homotopyEquivalences A (ComplexShape.up ℕ)
-      (normalizedCochainComplex.functor.map e.hom) := sorry
+      (normalizedCochainComplex.functor.map e.hom) := by
+  exact homotopyEquivalences.normalizedCochain e.hom e.mem_equivalences
 
 end normalizedCochain
 
@@ -78,27 +79,35 @@ equivalence on normalized cochain complexes. -/
 theorem IsHomotopyEquivalence.normalizedCochain
     (ha : IsHomotopyEquivalence a) :
     HomologicalComplex.homotopyEquivalences A (ComplexShape.up ℕ)
-      (normalizedCochainComplex.functor.map a) := sorry
+      (normalizedCochainComplex.functor.map a) := by
+  exact homotopyEquivalences.normalizedCochain a ha
 
 section Canonical
 
 namespace homotopyEquivalences.degenerate
 
-/-- The canonical normalized image functor preserves product-free cosimplicial homotopy
+/-- The source normalized functor preserves product-free cosimplicial homotopy
 equivalences as chain-homotopy equivalences. -/
-@[stacks 0FKK "canonical normalized image functor preserves homotopy equivalences"]
+@[stacks 0FKK "source normalized functor preserves homotopy equivalences"]
 theorem normalized :
     homotopyEquivalences A ≤
       (HomologicalComplex.homotopyEquivalences A (ComplexShape.up ℕ)).inverseImage
-        (DoldKan.degenerate.normalized.functor (A := A)) := sorry
+        (DoldKan.degenerate.normalized.functor (A := A)) := by
+  intro U V f hf
+  obtain ⟨e, rfl⟩ := (HomRel.equivalences_iff (homotopyRel A) f).mp hf
+  let e' := e.map (s := homotopic A (ComplexShape.up ℕ))
+    (DoldKan.degenerate.normalized.functor (A := A))
+  obtain ⟨h⟩ := e'.hom_inv_id
+  obtain ⟨k⟩ := e'.inv_hom_id
+  exact ⟨⟨e'.hom, e'.inv, h, k⟩, rfl⟩
 
 end homotopyEquivalences.degenerate
 
 namespace HomotopyEquiv.degenerate
 
-/-- The canonical normalized image of a structured product-free cosimplicial homotopy equivalence,
+/-- The source normalized of a structured product-free cosimplicial homotopy equivalence,
 retaining the chosen inverse. -/
-@[stacks 0FKK "structured canonical normalized image homotopy equivalence"]
+@[stacks 0FKK "structured source normalized homotopy equivalence"]
 noncomputable def normalized (e : HomotopyEquiv U V) :
     HomRel.Equiv (homotopic A (ComplexShape.up ℕ))
       ((DoldKan.degenerate.normalized.functor (A := A)).obj U)
@@ -107,24 +116,25 @@ noncomputable def normalized (e : HomotopyEquiv U V) :
 
 namespace normalized
 
-/-- The forward map of the canonical normalized image is induced by the original forward map. -/
-@[simp, stacks 0FKK "canonical normalized image forward map"]
+/-- The forward map of the source normalized is induced by the original forward map. -/
+@[simp, stacks 0FKK "source normalized forward map"]
 theorem hom (e : HomotopyEquiv U V) :
     (HomotopyEquiv.degenerate.normalized e).hom =
-      (DoldKan.degenerate.normalized.functor (A := A)).map e.hom := sorry
+      (DoldKan.degenerate.normalized.functor (A := A)).map e.hom := rfl
 
-/-- The chosen inverse of the canonical normalized image is induced by the original inverse. -/
-@[simp, stacks 0FKK "canonical normalized image inverse map"]
+/-- The chosen inverse of the source normalized is induced by the original inverse. -/
+@[simp, stacks 0FKK "source normalized inverse map"]
 theorem inv (e : HomotopyEquiv U V) :
     (HomotopyEquiv.degenerate.normalized e).inv =
-      (DoldKan.degenerate.normalized.functor (A := A)).map e.inv := sorry
+      (DoldKan.degenerate.normalized.functor (A := A)).map e.inv := rfl
 
 /-- A structured product-free cosimplicial homotopy equivalence induces a chain-homotopy
-equivalence on the canonical normalized image quotient. -/
-@[stacks 0FKK "canonical normalized image preserves homotopy equivalences"]
+equivalence on the source normalized quotient. -/
+@[stacks 0FKK "source normalized preserves homotopy equivalences"]
 theorem isHomotopyEquivalence (e : HomotopyEquiv U V) :
     HomologicalComplex.homotopyEquivalences A (ComplexShape.up ℕ)
-      ((DoldKan.degenerate.normalized.functor (A := A)).map e.hom) := sorry
+      ((DoldKan.degenerate.normalized.functor (A := A)).map e.hom) := by
+  exact homotopyEquivalences.degenerate.normalized e.hom e.mem_equivalences
 
 end normalized
 
@@ -133,11 +143,12 @@ end HomotopyEquiv.degenerate
 namespace IsHomotopyEquivalence.degenerate
 
 /-- A product-free cosimplicial homotopy-equivalence morphism induces a chain-homotopy
-equivalence on the canonical normalized image quotient. -/
-@[stacks 0FKK "canonical normalized image homotopy-equivalence morphism"]
+equivalence on the source normalized quotient. -/
+@[stacks 0FKK "source normalized homotopy-equivalence morphism"]
 theorem normalized (ha : IsHomotopyEquivalence a) :
     HomologicalComplex.homotopyEquivalences A (ComplexShape.up ℕ)
-      ((DoldKan.degenerate.normalized.functor (A := A)).map a) := sorry
+      ((DoldKan.degenerate.normalized.functor (A := A)).map a) := by
+  exact homotopyEquivalences.degenerate.normalized a ha
 
 end IsHomotopyEquivalence.degenerate
 

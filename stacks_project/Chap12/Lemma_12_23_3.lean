@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.HomologicalComplex.SpectralSequence
@@ -26,7 +20,7 @@ noncomputable section
 universe v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+variable (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
 variable {E : SpectralSequence C (fun r ↦ ComplexShape.up' (r : ℤ)) 0}
 variable (A : HomologicalComplex.Filtered.Association K E) (p : ℤ)
 

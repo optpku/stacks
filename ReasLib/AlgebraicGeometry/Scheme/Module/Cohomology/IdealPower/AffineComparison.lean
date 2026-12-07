@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Cohomology.GlobalSections
@@ -54,7 +48,8 @@ theorem productStep_comp_arrow (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
     (F : X.Modules) (n : ℕ) :
     productStep I f F n ≫
         (idealPowerProductSubobject ((idealSheafDataOfIdealOnSpec I).comap f) F n).arrow =
-      (idealPowerProductSubobject ((idealSheafDataOfIdealOnSpec I).comap f) F (n + 1)).arrow := sorry
+      (idealPowerProductSubobject ((idealSheafDataOfIdealOnSpec I).comap f) F (n + 1)).arrow := by
+  exact Subobject.ofLE_arrow _
 
 /-- The cohomology object `H^p(X, I^n F)` as an `A`-module. -/
 noncomputable abbrev stage (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
@@ -75,12 +70,13 @@ noncomputable def tower (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
 /-- The object at index `n` of the ideal-power cohomology tower. -/
 theorem tower_obj (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
     (F : X.Modules) (p n : ℕ) :
-    (tower I f F p).obj (op n) = stage I f F p n := sorry
+    (tower I f F p).obj (op n) = stage I f F p n := rfl
 
 /-- Every successor transition of the cohomology tower is `step`. -/
 theorem tower_stepMap (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
     (F : X.Modules) (p n : ℕ) :
-    (tower I f F p).stepMap n = step I f F p n := sorry
+    (tower I f F p).stepMap n = step I f F p n := by
+  exact Functor.ofOpSequence_map_homOfLE_succ _ n
 
 /-- The canonical transition `H^p(X, I^n F) ⟶ H^p(X, I^m F)` for `m ≤ n`. -/
 noncomputable def transition (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
@@ -98,7 +94,9 @@ noncomputable def toAmbient (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
 /-- Stage transitions commute with the maps to ambient cohomology. -/
 theorem step_comp_toAmbient (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
     (F : X.Modules) (p n : ℕ) :
-    step I f F p n ≫ toAmbient I f F p n = toAmbient I f F p (n + 1) := sorry
+    step I f F p n ≫ toAmbient I f F p n = toAmbient I f F p (n + 1) := by
+  rw [step, toAmbient, ← Functor.map_comp, productStep_comp_arrow]
+  rfl
 
 /-- The `n`th ideal-power submodule of ambient cohomology, as an `A`-module. -/
 noncomputable abbrev ambientStage (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
@@ -125,12 +123,13 @@ noncomputable def ambientTower (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
 /-- The object at index `n` of the ambient ideal-power tower. -/
 theorem ambientTower_obj (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
     (F : X.Modules) (p n : ℕ) :
-    (ambientTower I f F p).obj (op n) = ambientStage I f F p n := sorry
+    (ambientTower I f F p).obj (op n) = ambientStage I f F p n := rfl
 
 /-- Every successor transition of the ambient tower is `ambientStep`. -/
 theorem ambientTower_stepMap (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
     (F : X.Modules) (p n : ℕ) :
-    (ambientTower I f F p).stepMap n = ambientStep I f F p n := sorry
+    (ambientTower I f F p).stepMap n = ambientStep I f F p n := by
+  exact Functor.ofOpSequence_map_homOfLE_succ _ n
 
 /-- The canonical inclusion `I^n H^p(X, F) ⟶ I^m H^p(X, F)` for `m ≤ n`. -/
 noncomputable def ambientTransition (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
@@ -141,7 +140,20 @@ noncomputable def ambientTransition (I : Ideal A) (f : X ⟶ Spec (CommRingCat.o
 /-- Every ambient-tower transition is the canonical adic inclusion. -/
 theorem ambientTower_transitionMap (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
     (F : X.Modules) (p : ℕ) {m n : ℕ} (h : m ≤ n) :
-    (ambientTower I f F p).transitionMap h = ambientTransition I f F p h := sorry
+    (ambientTower I f F p).transitionMap h = ambientTransition I f F p h := by
+  induction n, h using Nat.le_induction with
+  | base =>
+      change (ambientTower I f F p).map (𝟙 (op m)) = 𝟙 _
+      exact (ambientTower I f F p).map_id _
+  | succ n h ih =>
+      change (ambientTower I f F p).map (homOfLE _).op = _
+      rw [show (homOfLE (Nat.le_succ_of_le h)).op =
+        (homOfLE (Nat.le_succ n)).op ≫ (homOfLE h).op from Subsingleton.elim _ _,
+        Functor.map_comp]
+      change (ambientTower I f F p).stepMap n ≫
+        (ambientTower I f F p).transitionMap h = _
+      rw [ambientTower_stepMap, ih]
+      rfl
 
 /-- Coefficient action of `a : I^(n-c)` on `H^p(X, I^c F)`. -/
 noncomputable def mulMapApp (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
@@ -181,7 +193,7 @@ theorem mulMap_tmul (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
     (F : X.Modules) (p c n : ℕ) (h : c ≤ n)
     (coeff : (I ^ (n - c) : Ideal A)) (value : stage I f F p c) :
     mulMap I f F p c n h (coeff ⊗ₜ[A] value) =
-      mulMapApp I f F p c n h coeff value := sorry
+      mulMapApp I f F p c n h coeff value := rfl
 
 /-- A shifted forward transformation is compatible with the maps to ambient cohomology. -/
 def ForwardSpec (I : Ideal A) (f : X ⟶ Spec (CommRingCat.of A))
@@ -266,11 +278,14 @@ theorem spec {I : Ideal A} {f : X ⟶ Spec (CommRingCat.of A)}
           Ideal.PowerSubmodule.stage I (stage I f F p n) (m - (c - n))) ∧
       (∀ n, c ≤ n →
         LinearMap.ker (toAmbient I f F p n).hom =
-          LinearMap.ker (transition I f F p (Nat.sub_le n c)).hom) := sorry
+          LinearMap.ker (transition I f F p (Nat.sub_le n c)).hom) := by
+  exact ⟨D.forward_spec, D.reverse_spec, D.isShiftedInverse, D.mul_surjective,
+    D.image_le, D.ker_eq⟩
 
 /-- Arithmetic bounds required for the two stable-range comparison composites. -/
 private theorem twoShiftBounds (c n : ℕ) (h : 2 * c ≤ n) :
-    c ≤ n ∧ c ≤ n - c ∧ n - c - c ≤ n := sorry
+    c ≤ n ∧ c ≤ n - c ∧ n - c - c ≤ n := by
+  omega
 
 /-- The factor `H^p(X, I^n F) ⟶ I^(n-c) H^p(X, F)` in the stable range. -/
 noncomputable def forwardAt {I : Ideal A} {f : X ⟶ Spec (CommRingCat.of A)}
@@ -282,7 +297,19 @@ noncomputable def forwardAt {I : Ideal A} {f : X ⟶ Spec (CommRingCat.of A)}
 /-- Composing the stable-range forward factor with the ambient inclusion recovers `toAmbient`. -/
 theorem forwardAt_comp_toAmbient {I : Ideal A} {f : X ⟶ Spec (CommRingCat.of A)}
     {F : X.Modules} {p c : ℕ} (D : Comparison I f F p c) (n : ℕ) (h : c ≤ n) :
-    D.forwardAt n h ≫ ambientArrow I f F p (n - c) = toAmbient I f F p n := sorry
+    D.forwardAt n h ≫ ambientArrow I f F p (n - c) = toAmbient I f F p n := by
+  have transport (i j : ℕ) (e : i = j) :
+      eqToHom (congrArg (stage I f F p) e) ≫ toAmbient I f F p j =
+        toAmbient I f F p i := by
+    subst j
+    simp
+  let α (k : ℕ) : stage I f F p (c + k) ⟶ ambientStage I f F p k :=
+    D.forward.app (op k)
+  have spec (k : ℕ) : α k ≫ ambientArrow I f F p k = toAmbient I f F p (c + k) :=
+    D.forward_spec k
+  change (eqToHom _ ≫ α (n - c)) ≫ ambientArrow I f F p (n - c) = _
+  rw [Category.assoc, spec]
+  exact transport n (c + (n - c)) (Nat.add_sub_of_le h).symm
 
 /-- The map `I^n H^p(X, F) ⟶ H^p(X, I^(n-c) F)` in the stable range. -/
 noncomputable def reverseAt {I : Ideal A} {f : X ⟶ Spec (CommRingCat.of A)}
@@ -294,14 +321,42 @@ noncomputable def reverseAt {I : Ideal A} {f : X ⟶ Spec (CommRingCat.of A)}
 /-- The stable-range reverse map has the canonical composite into ambient cohomology. -/
 theorem reverseAt_comp_toAmbient {I : Ideal A} {f : X ⟶ Spec (CommRingCat.of A)}
     {F : X.Modules} {p c : ℕ} (D : Comparison I f F p c) (n : ℕ) (h : c ≤ n) :
-    D.reverseAt n h ≫ toAmbient I f F p (n - c) = ambientArrow I f F p n := sorry
+    D.reverseAt n h ≫ toAmbient I f F p (n - c) = ambientArrow I f F p n := by
+  have transport (i j : ℕ) (e : i = j) :
+      eqToHom (congrArg (ambientStage I f F p) e) ≫ ambientArrow I f F p j =
+        ambientArrow I f F p i := by
+    subst j
+    simp
+  let β (k : ℕ) : ambientStage I f F p (c + k) ⟶ stage I f F p k :=
+    D.reverse.app (op k)
+  have spec (k : ℕ) : β k ≫ toAmbient I f F p k = ambientArrow I f F p (c + k) :=
+    D.reverse_spec k
+  change (eqToHom _ ≫ β (n - c)) ≫ toAmbient I f F p (n - c) = _
+  rw [Category.assoc, spec]
+  exact transport n (c + (n - c)) (Nat.add_sub_of_le h).symm
 
 /-- The reverse map followed by the forward factor is the canonical ambient-tower transition. -/
 theorem reverse_forward {I : Ideal A} {f : X ⟶ Spec (CommRingCat.of A)}
     {F : X.Modules} {p c : ℕ} (D : Comparison I f F p c) (n : ℕ) (h : 2 * c ≤ n) :
     D.reverseAt n (twoShiftBounds c n h).1 ≫
         D.forwardAt (n - c) (twoShiftBounds c n h).2.1 =
-      ambientTransition I f F p (twoShiftBounds c n h).2.2 := sorry
+      ambientTransition I f F p (twoShiftBounds c n h).2.2 := by
+  let α (k : ℕ) : stage I f F p (c + k) ⟶ ambientStage I f F p k :=
+    D.forward.app (op k)
+  let β (k : ℕ) : ambientStage I f F p (c + k) ⟶ stage I f F p k :=
+    D.reverse.app (op k)
+  have comp (i j k : ℕ) (e₁ : i = c + j) (e₂ : j = c + k) (hki : k ≤ i) :
+      (eqToHom (congrArg (ambientStage I f F p) e₁) ≫ β j) ≫
+        (eqToHom (congrArg (stage I f F p) e₂) ≫ α k) =
+          ambientTransition I f F p hki := by
+    subst i
+    subst j
+    simp only [eqToHom_refl, Category.id_comp]
+    exact (D.isShiftedInverse.2 k).trans (ambientTower_transitionMap I f F p _)
+  exact comp n (n - c) (n - c - c)
+    (Nat.add_sub_of_le (twoShiftBounds c n h).1).symm
+    (Nat.add_sub_of_le (twoShiftBounds c n h).2.1).symm
+    (twoShiftBounds c n h).2.2
 
 /-- The forward factor followed by the reverse map is the canonical cohomology-tower
 transition. -/
@@ -309,7 +364,23 @@ theorem forward_reverse {I : Ideal A} {f : X ⟶ Spec (CommRingCat.of A)}
     {F : X.Modules} {p c : ℕ} (D : Comparison I f F p c) (n : ℕ) (h : 2 * c ≤ n) :
     D.forwardAt n (twoShiftBounds c n h).1 ≫
         D.reverseAt (n - c) (twoShiftBounds c n h).2.1 =
-      transition I f F p (twoShiftBounds c n h).2.2 := sorry
+      transition I f F p (twoShiftBounds c n h).2.2 := by
+  let α (k : ℕ) : stage I f F p (c + k) ⟶ ambientStage I f F p k :=
+    D.forward.app (op k)
+  let β (k : ℕ) : ambientStage I f F p (c + k) ⟶ stage I f F p k :=
+    D.reverse.app (op k)
+  have comp (i j k : ℕ) (e₁ : i = c + j) (e₂ : j = c + k) (hki : k ≤ i) :
+      (eqToHom (congrArg (stage I f F p) e₁) ≫ α j) ≫
+        (eqToHom (congrArg (ambientStage I f F p) e₂) ≫ β k) =
+          transition I f F p hki := by
+    subst i
+    subst j
+    simp only [eqToHom_refl, Category.id_comp]
+    exact D.isShiftedInverse.1 k
+  exact comp n (n - c) (n - c - c)
+    (Nat.add_sub_of_le (twoShiftBounds c n h).1).symm
+    (Nat.add_sub_of_le (twoShiftBounds c n h).2.1).symm
+    (twoShiftBounds c n h).2.2
 
 /-- The explicit isomorphism of pro-objects determined by a cohomology comparison. -/
 noncomputable abbrev toProIso {I : Ideal A} {f : X ⟶ Spec (CommRingCat.of A)}

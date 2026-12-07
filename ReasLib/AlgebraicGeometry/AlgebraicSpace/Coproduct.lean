@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
@@ -244,6 +238,230 @@ def coproductEtaleAtlas {S : Scheme.{u}} {I : Type v} [Small.{u} I]
     yoneda.obj (∐ U) ⟶ coproductSheaf F :=
   yonedaEquiv.symm (CoproductSection.ofEtaleAtlas p)
 
+/- The following small records keep the representing schemes and maps in the definitions
+of the coproduct witnesses.  The pullback, étaleness and covering equalities are propositions;
+they are stated separately below so that the data above is never obtained from an admitted
+existential. -/
+
+def coproductDiagonalIntersection {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    {F : I → AlgebraicSpace S} {T : Over S} (s t : CoproductSection F T)
+    (i : Shrink.{u} I) : Over S :=
+  Over.mk (((s.piece i ⊓ t.piece i).ι) ≫ T.hom)
+
+def coproductDiagonalIntersectionToTest {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    {F : I → AlgebraicSpace S} {T : Over S}
+    (s t : CoproductSection F T) (i : Shrink.{u} I) :
+    coproductDiagonalIntersection s t i ⟶ T :=
+  Over.homMk (s.piece i ⊓ t.piece i).ι rfl
+
+def coproductDiagonalLeftSection {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    {F : I → AlgebraicSpace S} {T : Over S} (s t : CoproductSection F T)
+    (i : Shrink.{u} I) :
+    (F ((equivShrink.{u} I).symm i)).functorOfPoints.obj
+      (op (coproductDiagonalIntersection s t i)) :=
+  (F ((equivShrink.{u} I).symm i)).functorOfPoints.map
+    (Over.homMk (Scheme.homOfLE T.left (U := s.piece i ⊓ t.piece i)
+      (V := s.piece i) inf_le_left)
+      (by
+        change
+          (T.left.homOfLE (U := s.piece i ⊓ t.piece i) (V := s.piece i) inf_le_left ≫
+              (s.piece i).ι) ≫ T.hom =
+            (s.piece i ⊓ t.piece i).ι ≫ T.hom
+        rw [Scheme.homOfLE_ι])).op
+    (s.summandSection i)
+
+def coproductDiagonalRightSection {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    {F : I → AlgebraicSpace S} {T : Over S} (s t : CoproductSection F T)
+    (i : Shrink.{u} I) :
+    (F ((equivShrink.{u} I).symm i)).functorOfPoints.obj
+      (op (coproductDiagonalIntersection s t i)) :=
+  (F ((equivShrink.{u} I).symm i)).functorOfPoints.map
+    (Over.homMk (Scheme.homOfLE T.left (U := s.piece i ⊓ t.piece i)
+      (V := t.piece i) inf_le_right)
+      (by
+        change
+          (T.left.homOfLE (U := s.piece i ⊓ t.piece i) (V := t.piece i) inf_le_right ≫
+              (t.piece i).ι) ≫ T.hom =
+            (s.piece i ⊓ t.piece i).ι ≫ T.hom
+        rw [Scheme.homOfLE_ι])).op
+    (t.summandSection i)
+
+def coproductDiagonalSummandPair {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    {F : I → AlgebraicSpace S} {T : Over S} (s t : CoproductSection F T)
+    (i : Shrink.{u} I) :
+    yoneda.obj (coproductDiagonalIntersection s t i) ⟶
+      (F ((equivShrink.{u} I).symm i)).functorOfPoints ⨯
+        (F ((equivShrink.{u} I).symm i)).functorOfPoints :=
+  Limits.prod.lift
+    (yonedaEquiv.symm (coproductDiagonalLeftSection s t i))
+    (yonedaEquiv.symm (coproductDiagonalRightSection s t i))
+
+structure CoproductDiagonalSummandWitness {S : Scheme.{u}} {I : Type v}
+    [Small.{u} I] (F : I → AlgebraicSpace S) (T : Over S)
+    (s t : CoproductSection F T) (i : Shrink.{u} I) where
+  scheme : Over S
+  snd : scheme ⟶ coproductDiagonalIntersection s t i
+  fst : yoneda.obj scheme ⟶
+    (F ((equivShrink.{u} I).symm i)).functorOfPoints
+  isPullback : IsPullback fst (yoneda.map snd)
+    (Limits.diag (F ((equivShrink.{u} I).symm i)).functorOfPoints)
+    (coproductDiagonalSummandPair s t i)
+
+def coproductDiagonalSummandWitness {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    (F : I → AlgebraicSpace S) (T : Over S) (s t : CoproductSection F T)
+    (i : Shrink.{u} I) (V : Over S)
+    (snd : V ⟶ coproductDiagonalIntersection s t i)
+    (fst : yoneda.obj V ⟶ (F ((equivShrink.{u} I).symm i)).functorOfPoints)
+    (h : IsPullback fst (yoneda.map snd)
+      (Limits.diag (F ((equivShrink.{u} I).symm i)).functorOfPoints)
+      (coproductDiagonalSummandPair s t i)) : CoproductDiagonalSummandWitness F T s t i :=
+  { scheme := V, snd := snd, fst := fst, isPullback := h }
+
+structure CoproductDiagonalWitness {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    (F : I → AlgebraicSpace S) (T : Over S)
+    (g : yoneda.obj T ⟶ coproductSheaf F ⨯ coproductSheaf F) where
+  scheme : Over S
+  snd : scheme ⟶ T
+  fst : yoneda.obj scheme ⟶ coproductSheaf F
+
+def coproductDiagonalWitness {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    (F : I → AlgebraicSpace S) (T : Over S)
+    (g : yoneda.obj T ⟶ coproductSheaf F ⨯ coproductSheaf F)
+    (w : ∀ i : Shrink.{u} I, CoproductDiagonalSummandWitness F T
+      (yonedaEquiv (g ≫ Limits.prod.fst)) (yonedaEquiv (g ≫ Limits.prod.snd)) i) :
+    CoproductDiagonalWitness F T g :=
+  let s : CoproductSection F T := yonedaEquiv (g ≫ Limits.prod.fst)
+  let t : CoproductSection F T := yonedaEquiv (g ≫ Limits.prod.snd)
+  let B : I → Over S := fun i ↦ (w (equivShrink.{u} I i)).scheme
+  let b : Over S := ∐ B
+  let snd : b ⟶ T :=
+    Limits.Sigma.desc (fun i ↦
+      (w (equivShrink.{u} I i)).snd ≫
+        coproductDiagonalIntersectionToTest s t (equivShrink.{u} I i))
+  let fst : yoneda.obj b ⟶ coproductSheaf F :=
+    yonedaEquiv.symm (CoproductSection.ofEtaleAtlas
+      (fun i ↦ Eq.mp
+        (congrArg (fun j : I ↦
+          yoneda.obj ((w (equivShrink.{u} I i)).scheme) ⟶
+            (F j).functorOfPoints)
+          ((equivShrink.{u} I).symm_apply_apply i))
+        (w (equivShrink.{u} I i)).fst))
+  { scheme := b, snd := snd, fst := fst }
+
+theorem coproductSheaf_laws {S : Scheme.{u}} {I : Type v}
+    [Small.{u} I] (F : I → AlgebraicSpace S) :
+    Presheaf.IsSheaf (Scheme.fppfTopology.over S) (coproductSheaf F) ∧
+      ∀ ⦃T : Over S⦄ (g : yoneda.obj T ⟶ coproductSheaf F ⨯ coproductSheaf F),
+        ∀ w : ∀ i : Shrink.{u} I, CoproductDiagonalSummandWitness F T
+          (yonedaEquiv (g ≫ Limits.prod.fst)) (yonedaEquiv (g ≫ Limits.prod.snd)) i,
+        IsPullback (coproductDiagonalWitness F T g w).fst
+          (yoneda.map (coproductDiagonalWitness F T g w).snd)
+          (Limits.diag (coproductSheaf F)) g := sorry
+
+theorem coproductSheaf_representableDiagonal {S : Scheme.{u}} {I : Type v}
+    [Small.{u} I] (F : I → AlgebraicSpace S) :
+    yoneda.relativelyRepresentable (Limits.diag (coproductSheaf F)) := by
+  intro T g
+  let s : CoproductSection F T := yonedaEquiv (g ≫ Limits.prod.fst)
+  let t : CoproductSection F T := yonedaEquiv (g ≫ Limits.prod.snd)
+  choose V snd fst h using fun i : Shrink.{u} I ↦
+    (F ((equivShrink.{u} I).symm i)).representableDiagonal
+      (coproductDiagonalSummandPair s t i)
+  let pieces := fun i ↦ coproductDiagonalSummandWitness F T s t i (V i) (snd i) (fst i) (h i)
+  let w := coproductDiagonalWitness F T g pieces
+  exact ⟨w.scheme, w.snd, w.fst, (coproductSheaf_laws F).2 g pieces⟩
+
+structure CoproductAtlasSummandWitness {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    (F : I → AlgebraicSpace S) {U : I → Over S}
+    (p : ∀ i, yoneda.obj (U i) ⟶ (F i).functorOfPoints)
+    (T : Over S) (s : CoproductSection F T) (i : Shrink.{u} I) where
+  scheme : Over S
+  snd : scheme ⟶ Over.mk ((s.piece i).ι ≫ T.hom)
+  fst : yoneda.obj scheme ⟶ yoneda.obj (U ((equivShrink.{u} I).symm i))
+  isPullback : IsPullback fst (yoneda.map snd)
+    (p ((equivShrink.{u} I).symm i)) (yonedaEquiv.symm (s.summandSection i))
+
+def coproductAtlasSummandWitness {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    (F : I → AlgebraicSpace S) {U : I → Over S}
+    (p : ∀ i, yoneda.obj (U i) ⟶ (F i).functorOfPoints)
+    (T : Over S) (s : CoproductSection F T) (i : Shrink.{u} I)
+    (V : Over S) (snd : V ⟶ Over.mk ((s.piece i).ι ≫ T.hom))
+    (fst : yoneda.obj V ⟶ yoneda.obj (U ((equivShrink.{u} I).symm i)))
+    (h : IsPullback fst (yoneda.map snd)
+      (p ((equivShrink.{u} I).symm i)) (yonedaEquiv.symm (s.summandSection i))) :
+    CoproductAtlasSummandWitness F p T s i :=
+  { scheme := V, snd := snd, fst := fst, isPullback := h }
+
+structure CoproductAtlasPullbackWitness {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    (F : I → AlgebraicSpace S) {U : I → Over S}
+    (p : ∀ i, yoneda.obj (U i) ⟶ (F i).functorOfPoints)
+    (T : Over S) (g : yoneda.obj T ⟶ coproductSheaf F) where
+  scheme : Over S
+  snd : scheme ⟶ T
+  fst : yoneda.obj scheme ⟶ yoneda.obj (∐ U)
+
+def coproductAtlasPullbackWitness {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    (F : I → AlgebraicSpace S) {U : I → Over S}
+    (p : ∀ i, yoneda.obj (U i) ⟶ (F i).functorOfPoints)
+    (T : Over S) (g : yoneda.obj T ⟶ coproductSheaf F)
+    (w : ∀ i : Shrink.{u} I, CoproductAtlasSummandWitness F p T (yonedaEquiv g) i) :
+    CoproductAtlasPullbackWitness F p T g :=
+  let s : CoproductSection F T := yonedaEquiv g
+  let B : I → Over S := fun i ↦ (w (equivShrink.{u} I i)).scheme
+  let b : Over S := ∐ B
+  let snd : b ⟶ T :=
+    Limits.Sigma.desc (fun i ↦
+      (w (equivShrink.{u} I i)).snd ≫
+        Over.homMk (s.piece (equivShrink.{u} I i)).ι rfl)
+  let fst : yoneda.obj b ⟶ yoneda.obj (∐ U) :=
+    yoneda.map (Limits.Sigma.desc (fun i ↦
+      yonedaEquiv (Eq.mp
+        (congrArg (fun j : I ↦
+          yoneda.obj ((w (equivShrink.{u} I i)).scheme) ⟶ yoneda.obj (U j))
+          ((equivShrink.{u} I).symm_apply_apply i))
+        (w (equivShrink.{u} I i)).fst) ≫
+        Limits.Sigma.ι U i))
+  { scheme := b, snd := snd, fst := fst }
+
+theorem coproductEtaleAtlas_laws {S : Scheme.{u}} {I : Type v}
+    [Small.{u} I] (F : I → AlgebraicSpace S) {U : I → Over S}
+    (p : ∀ i, yoneda.obj (U i) ⟶ (F i).functorOfPoints)
+    (h_etale : ∀ i, (MorphismProperty.over (@Etale)).presheaf (p i)) :
+    (∀ ⦃T : Over S⦄ (g : yoneda.obj T ⟶ coproductSheaf F),
+        ∀ w : ∀ i : Shrink.{u} I, CoproductAtlasSummandWitness F p T (yonedaEquiv g) i,
+        IsPullback (coproductAtlasPullbackWitness F p T g w).fst
+          (yoneda.map (coproductAtlasPullbackWitness F p T g w).snd)
+          (coproductEtaleAtlas F p) g) ∧
+      (∀ ⦃T V : Over S⦄ (g : yoneda.obj T ⟶ coproductSheaf F)
+        (fst : yoneda.obj V ⟶ yoneda.obj (∐ U)) (snd : V ⟶ T),
+        IsPullback fst (yoneda.map snd) (coproductEtaleAtlas F p) g → Etale snd.left) ∧
+      ((∀ i, Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) (p i)) →
+        Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) (coproductEtaleAtlas F p)) := sorry
+
+theorem coproductEtaleAtlas_representable {S : Scheme.{u}} {I : Type v}
+    [Small.{u} I] (F : I → AlgebraicSpace S) {U : I → Over S}
+    (p : ∀ i, yoneda.obj (U i) ⟶ (F i).functorOfPoints)
+    (h_etale : ∀ i, (MorphismProperty.over (@Etale)).presheaf (p i)) :
+    yoneda.relativelyRepresentable (coproductEtaleAtlas F p) := by
+  intro T g
+  let s : CoproductSection F T := yonedaEquiv g
+  choose V snd fst h using fun i : Shrink.{u} I ↦
+    (h_etale ((equivShrink.{u} I).symm i)).1
+      (yonedaEquiv.symm (s.summandSection i))
+  let pieces := fun i ↦ coproductAtlasSummandWitness F p T s i (V i) (snd i) (fst i) (h i)
+  let w := coproductAtlasPullbackWitness F p T g pieces
+  exact ⟨w.scheme, w.snd, w.fst, (coproductEtaleAtlas_laws F p h_etale).1 g pieces⟩
+
+theorem coproductEtaleAtlas_representableEtale_property {S : Scheme.{u}} {I : Type v}
+    [Small.{u} I] (F : I → AlgebraicSpace S) {U : I → Over S}
+    (p : ∀ i, yoneda.obj (U i) ⟶ (F i).functorOfPoints)
+    (h_etale : ∀ i, (MorphismProperty.over (@Etale)).presheaf (p i)) :
+    ∀ ⦃T V : Over S⦄ (g : yoneda.obj T ⟶ coproductSheaf F)
+      (fst : yoneda.obj V ⟶ yoneda.obj (∐ U)) (snd : V ⟶ T),
+      IsPullback fst (yoneda.map snd) (coproductEtaleAtlas F p) g → Etale snd.left := by
+  intro T V g fst snd h
+  exact (coproductEtaleAtlas_laws F p h_etale).2.1 g fst snd h
+
 /-- If `U i ⟶ F i` are surjective étale and `∐ U i` exists in `Over S`, then the map
 `coproductEtaleAtlas` obtained by pulling back the clopen decomposition of `∐ U` is a
 surjective étale atlas of the coproduct. -/
@@ -253,7 +471,12 @@ theorem coproduct_of_etale_atlas {S : Scheme.{u}} {I : Type v} [Small.{u} I]
     (h_etale : ∀ i, (MorphismProperty.over (@Etale)).presheaf (p i))
     (h_surj : ∀ i, Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) (p i)) :
     (MorphismProperty.over (@Etale)).presheaf (coproductEtaleAtlas F p) ∧
-      Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) (coproductEtaleAtlas F p) := sorry
+      Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) (coproductEtaleAtlas F p) := by
+  refine ⟨?_, ?_⟩
+  · refine ⟨coproductEtaleAtlas_representable F p h_etale, ?_⟩
+    intro T V g fst snd h
+    exact coproductEtaleAtlas_representableEtale_property F p h_etale g fst snd h
+  · exact (coproductEtaleAtlas_laws F p h_etale).2.2 h_surj
 
 /-- The algebraic space whose functor of points is the sheaf coproduct of a small family of
 algebraic spaces. The size hypothesis that `I` and the `F i` are not too large is encoded by
@@ -264,11 +487,29 @@ def coproduct {S : Scheme.{u}} {I : Type v} [Small.{u} I] (F : I → AlgebraicSp
   let atlas : ∀ i, yoneda.obj (AtlasInput.scheme (F i)) ⟶ (F i).functorOfPoints :=
     fun i ↦ AtlasInput.map (F i)
   let laws : Presheaf.IsSheaf (Scheme.fppfTopology.over S) (coproductSheaf F) ∧
-      yoneda.relativelyRepresentable (Limits.diag (coproductSheaf F)) := sorry
-  ofFunctor (coproductSheaf F) laws.1 laws.2
-    ⟨∐ fun i ↦ AtlasInput.scheme (F i), coproductEtaleAtlas F atlas,
-      coproduct_of_etale_atlas F atlas (fun i ↦ AtlasInput.representableEtale (F i))
-        (fun i ↦ AtlasInput.locallySurjective (F i))⟩
+      yoneda.relativelyRepresentable (Limits.diag (coproductSheaf F)) :=
+    ⟨(coproductSheaf_laws F).1, coproductSheaf_representableDiagonal F⟩
+  AlgebraicSpace.ofFunctorWithAtlas (coproductSheaf F) laws.1 laws.2
+    { scheme := ∐ fun i ↦ AtlasInput.scheme (F i)
+      map := coproductEtaleAtlas F atlas
+      representableEtale := (coproduct_of_etale_atlas F atlas
+        (fun i ↦ AtlasInput.representableEtale (F i))
+        (fun i ↦ AtlasInput.locallySurjective (F i))).1
+      locallySurjective := (coproduct_of_etale_atlas F atlas
+        (fun i ↦ AtlasInput.representableEtale (F i))
+        (fun i ↦ AtlasInput.locallySurjective (F i))).2 }
+
+/-- The stored atlas scheme of the coproduct is the coproduct of the input atlas schemes. -/
+@[simp]
+theorem coproduct_atlasScheme {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    (F : I → AlgebraicSpace S) :
+    AtlasInput.scheme (coproduct F) = ∐ fun i ↦ AtlasInput.scheme (F i) := rfl
+
+/-- The stored atlas map of the coproduct is the specified map from the input atlases. -/
+@[simp]
+theorem coproduct_atlasMap {S : Scheme.{u}} {I : Type v} [Small.{u} I]
+    (F : I → AlgebraicSpace S) :
+    AtlasInput.map (coproduct F) = coproductEtaleAtlas F (fun i ↦ AtlasInput.map (F i)) := rfl
 
 /-- The canonical inclusion of a summand into the sheaf coproduct of algebraic spaces. -/
 def coproductι {S : Scheme.{u}} {I : Type v} [Small.{u} I] (F : I → AlgebraicSpace S) (i : I) :
@@ -307,7 +548,10 @@ theorem coproduct_spec {S : Scheme.{u}} {I : Type v} [Small.{u} I] (F : I → Al
       yoneda.relativelyRepresentable (Limits.diag (coproduct F).functorOfPoints) ∧
         ∃ (U : Over S) (p : yoneda.obj U ⟶ (coproduct F).functorOfPoints),
           MorphismProperty.presheaf (MorphismProperty.over (@Etale)) p ∧
-            Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) p := sorry
+            Presheaf.IsLocallySurjective (Scheme.etaleTopology.over S) p :=
+  ⟨(coproduct F).isSheaf, (coproduct F).representableDiagonal,
+    AtlasInput.scheme (coproduct F), AtlasInput.map (coproduct F),
+    AtlasInput.representableEtale (coproduct F), AtlasInput.locallySurjective (coproduct F)⟩
 
 /-- Every family of maps from the summands into an fppf sheaf extends uniquely to the
 explicit sheaf coproduct. -/

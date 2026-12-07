@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Simplicial.ShriekTensor
@@ -78,6 +72,7 @@ variable [(topology C J).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
 variable [∀ n, ((J n).toGrothendieck).HasSheafCompose
     (forget₂ CommRingCat.{w} RingCat.{w})]
 variable [∀ n, ((J n).toGrothendieck).HasSheafCompose (CategoryTheory.forget RingCat.{w})]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ n, HasSheafify ((J n).toGrothendieck) (Type w)]
 variable [∀ n, ∀ P : (C.obj n)ᵒᵖ ⥤ Type w,
@@ -156,6 +151,7 @@ section Modules
 
 variable (C : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (C.obj n))
 variable [IsFiberwiseSite C J]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ n, HasSheafify (J n).toGrothendieck (Type w)]
 variable [HasSheafify (topology C J) (Type w)]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
@@ -41,7 +35,7 @@ def strictlyLE (n : ℤ) : ObjectProperty (CochainComplex C ℤ) :=
 condition at `n`. -/
 @[stacks 0159 "membership in a fixed strict upper bound"]
 theorem strictlyLE_iff (n : ℤ) (K : CochainComplex C ℤ) :
-    strictlyLE C n K ↔ K.IsStrictlyLE n := sorry
+    strictlyLE C n K ↔ K.IsStrictlyLE n := Iff.rfl
 
 /-- The full subcategory of cochain complexes strictly supported in degrees
 at most the fixed cutoff `n`. -/
@@ -57,7 +51,10 @@ variable {C}
 cochain complexes. -/
 @[stacks 0159 "fixed strict upper bounds are invariant under isomorphism"]
 instance isClosedUnderIsomorphisms (n : ℤ) :
-    (strictlyLE C n).IsClosedUnderIsomorphisms := sorry
+    (strictlyLE C n).IsClosedUnderIsomorphisms where
+  of_iso {X Y} e hX := by
+    letI : X.IsStrictlyLE n := hX
+    exact isStrictlyLE_of_iso e n
 
 variable (C) in
 /-- The inclusion of cochain complexes with fixed strict upper bound `n` into
@@ -70,7 +67,7 @@ def inclusion (n : ℤ) : StrictlyLE C n ⥤ CochainComplex C ℤ :=
 canonical strict upper-bound instance. -/
 @[stacks 0159 "canonical fixed strict upper-bound instance"]
 instance isStrictlyLE (n : ℤ) (K : StrictlyLE C n) :
-    K.obj.IsStrictlyLE n := sorry
+    K.obj.IsStrictlyLE n := K.property
 
 /-- Bundle a cochain complex equipped with a strict upper bound at the fixed
 cutoff `n`. -/
@@ -82,18 +79,18 @@ def ofBounds (K : CochainComplex C ℤ) (n : ℤ) [bound : K.IsStrictlyLE n] :
 /-- The fixed-upper-bound inclusion retains the underlying cochain complex. -/
 @[simp, stacks 0159 "object computation for fixed strict upper bounds"]
 theorem inclusion_obj (n : ℤ) (K : StrictlyLE C n) :
-    (inclusion C n).obj K = K.obj := sorry
+    (inclusion C n).obj K = K.obj := rfl
 
 /-- The fixed-upper-bound inclusion retains the underlying morphism. -/
 @[simp, stacks 0159 "morphism computation for fixed strict upper bounds"]
 theorem inclusion_map (n : ℤ) {K L : StrictlyLE C n} (f : K ⟶ L) :
-    (inclusion C n).map f = f.hom := sorry
+    (inclusion C n).map f = f.hom := rfl
 
 /-- Bundling a complex with its fixed strict upper bound retains that complex
 as the underlying object. -/
 @[simp, stacks 0159 "object computation for fixed strict upper-bound bundling"]
 theorem ofBounds_obj (K : CochainComplex C ℤ) (n : ℤ) [K.IsStrictlyLE n] :
-    (ofBounds K n).obj = K := sorry
+    (ofBounds K n).obj = K := rfl
 
 end StrictlyLE
 
@@ -107,7 +104,7 @@ def strictlyGE (n : ℤ) : ObjectProperty (CochainComplex C ℤ) :=
 condition at `n`. -/
 @[stacks 0159 "membership in a fixed strict lower bound"]
 theorem strictlyGE_iff (n : ℤ) (K : CochainComplex C ℤ) :
-    strictlyGE C n K ↔ K.IsStrictlyGE n := sorry
+    strictlyGE C n K ↔ K.IsStrictlyGE n := Iff.rfl
 
 /-- The full subcategory of cochain complexes strictly supported in degrees
 at least the fixed cutoff `n`. -/
@@ -123,7 +120,10 @@ variable {C}
 cochain complexes. -/
 @[stacks 0159 "fixed strict lower bounds are invariant under isomorphism"]
 instance isClosedUnderIsomorphisms (n : ℤ) :
-    (strictlyGE C n).IsClosedUnderIsomorphisms := sorry
+    (strictlyGE C n).IsClosedUnderIsomorphisms where
+  of_iso {X Y} e hX := by
+    letI : X.IsStrictlyGE n := hX
+    exact isStrictlyGE_of_iso e n
 
 variable (C) in
 /-- The inclusion of cochain complexes with fixed strict lower bound `n` into
@@ -136,7 +136,7 @@ def inclusion (n : ℤ) : StrictlyGE C n ⥤ CochainComplex C ℤ :=
 canonical strict lower-bound instance. -/
 @[stacks 0159 "canonical fixed strict lower-bound instance"]
 instance isStrictlyGE (n : ℤ) (K : StrictlyGE C n) :
-    K.obj.IsStrictlyGE n := sorry
+    K.obj.IsStrictlyGE n := K.property
 
 /-- Bundle a cochain complex equipped with a strict lower bound at the fixed
 cutoff `n`. -/
@@ -148,18 +148,18 @@ def ofBounds (K : CochainComplex C ℤ) (n : ℤ) [bound : K.IsStrictlyGE n] :
 /-- The fixed-lower-bound inclusion retains the underlying cochain complex. -/
 @[simp, stacks 0159 "object computation for fixed strict lower bounds"]
 theorem inclusion_obj (n : ℤ) (K : StrictlyGE C n) :
-    (inclusion C n).obj K = K.obj := sorry
+    (inclusion C n).obj K = K.obj := rfl
 
 /-- The fixed-lower-bound inclusion retains the underlying morphism. -/
 @[simp, stacks 0159 "morphism computation for fixed strict lower bounds"]
 theorem inclusion_map (n : ℤ) {K L : StrictlyGE C n} (f : K ⟶ L) :
-    (inclusion C n).map f = f.hom := sorry
+    (inclusion C n).map f = f.hom := rfl
 
 /-- Bundling a complex with its fixed strict lower bound retains that complex
 as the underlying object. -/
 @[simp, stacks 0159 "object computation for fixed strict lower-bound bundling"]
 theorem ofBounds_obj (K : CochainComplex C ℤ) (n : ℤ) [K.IsStrictlyGE n] :
-    (ofBounds K n).obj = K := sorry
+    (ofBounds K n).obj = K := rfl
 
 end StrictlyGE
 

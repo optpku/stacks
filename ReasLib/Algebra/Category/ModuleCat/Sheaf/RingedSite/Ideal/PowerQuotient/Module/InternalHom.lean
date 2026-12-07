@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Ideal.PowerQuotient.Module
@@ -211,7 +205,8 @@ private theorem iteratedAction_whiskerLeft
     _ = iteratedActionTensorLeftFactor I b n ≫ iteratedAction I P n := by
       simp only [iteratedActionTensorLeftFactor, Category.assoc]
 
-private noncomputable def evaluation
+/-- Evaluation of an internal Hom, obtained from the tensor-Hom adjunction. -/
+public noncomputable def evaluation
     (G F : ringedSiteModuleCategory.{u, u, u, u} J O) :
     tensorObj G (SheafOfModules.RingedSite.InternalHom.obj O G F) ⟶ F :=
   (SheafOfModules.RingedSite.InternalHom.homEquiv O G
@@ -451,6 +446,24 @@ private theorem descendedEvaluation_step
     rw [projection_whiskerRight_comp_leftDesc_assoc]
     rw [projection_comp_step]))
 
+/-- Evaluation descends to the quotients of both the argument and the internal Hom. -/
+public noncomputable def quotientEvaluation
+    (I : Subobject (unitModule J O))
+    (G F : ringedSiteModuleCategory.{u, u, u, u} J O) (n : ℕ) :
+    tensorObj (stage I G n)
+        (stage I (SheafOfModules.RingedSite.InternalHom.obj O G F) n) ⟶ stage I F n :=
+  descendedEvaluation I G F n
+
+/-- The descended evaluation commutes with the inverse-system transitions. -/
+public theorem quotientEvaluation_step
+    (I : Subobject (unitModule J O))
+    (G F : ringedSiteModuleCategory.{u, u, u, u} J O) (n : ℕ) :
+    (step I G n ⊗ₘ
+        step I (SheafOfModules.RingedSite.InternalHom.obj O G F) n) ≫
+        quotientEvaluation I G F n =
+      quotientEvaluation I G F (n + 1) ≫ step I F n :=
+  descendedEvaluation_step I G F n
+
 /-- Reduction of an internal-Hom sheaf modulo `I ^ n` maps canonically to the internal Hom
 between the corresponding reduced module sheaves. -/
 public noncomputable def comparison
@@ -491,6 +504,16 @@ private theorem projection_tensor_projection_comp_descendedEvaluation
   simp only [MonoidalCategory.tensorHom_def, Category.assoc]
   rw [whiskerLeft_projection_comp_descendedEvaluation,
     projection_whiskerRight_comp_leftDesc]
+
+/-- The quotient evaluation is characterized on the two quotient projections. -/
+@[reassoc]
+public theorem projection_tensor_projection_comp_quotientEvaluation
+    (I : Subobject (unitModule J O))
+    (G F : ringedSiteModuleCategory.{u, u, u, u} J O) (n : ℕ) :
+    (projection I G n ⊗ₘ projection I
+        (SheafOfModules.RingedSite.InternalHom.obj O G F) n) ≫
+      quotientEvaluation I G F n = evaluation G F ≫ projection I F n :=
+  projection_tensor_projection_comp_descendedEvaluation I G F n
 
 /-- The internal-Hom comparison evaluates projected local sections by ordinary evaluation,
 followed by the target quotient projection. -/

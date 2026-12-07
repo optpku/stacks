@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Below.Inclusion
@@ -111,7 +105,14 @@ noncomputable def unboundedComparison : source F ⟶ unboundedSource F :=
 bounded-below quasi-isomorphisms. -/
 @[stacks 05SA, stacks 05S9]
 theorem unboundedSourceInverts :
-    (HomotopyCategory.Plus.quasiIso A).IsInvertedBy (unboundedSource F) := sorry
+    (HomotopyCategory.Plus.quasiIso A).IsInvertedBy (unboundedSource F) := by
+  intro K L f hf
+  haveI : IsIso (DerivedCategory.Plus.Qh.map f) :=
+    Localization.inverts DerivedCategory.Plus.Qh
+      (HomotopyCategory.Plus.quasiIso A) f hf
+  change IsIso ((DerivedCategory.Plus.ι ⋙ RightDerived.Homotopy.functor F).map
+    (DerivedCategory.Plus.Qh.map f))
+  infer_instance
 
 /-- The lift of the bounded-below restriction of the unbounded total right-derived functor to the
 canonical bounded-below localization category. -/
@@ -150,7 +151,10 @@ unit. -/
 theorem modelIso_fac :
     boundedUnit F ≫ Functor.whiskerLeft
         (HomotopyCategory.Plus.quasiIso A).Q (modelIso F).hom =
-      unboundedUnit F := sorry
+      unboundedUnit F := by
+  simpa [modelIso] using
+    (Functor.rightDerivedNatTrans_fac (boundedModel F) (unboundedModel F)
+      (boundedUnit F) (unboundedUnit F) (HomotopyCategory.Plus.quasiIso A) (𝟙 (source F)))
 
 /-- The inverse model comparison carries the unbounded derived unit back to the bounded-below
 derived unit. -/
@@ -158,7 +162,11 @@ derived unit. -/
 theorem modelIso_inv_fac :
     unboundedUnit F ≫ Functor.whiskerLeft
         (HomotopyCategory.Plus.quasiIso A).Q (modelIso F).inv =
-      boundedUnit F := sorry
+      boundedUnit F := by
+  rw [← modelIso_fac F]
+  simp only [← Functor.whiskerLeft_comp, Iso.hom_inv_id,
+    Functor.whiskerLeft_id, Functor.whiskerLeft_id', Category.assoc,
+    Category.comp_id]
 
 /-- The canonical comparison at a bounded-below homotopy object, from the included
 bounded-below total right-derived value to the unbounded total right-derived value. -/
@@ -175,21 +183,47 @@ noncomputable def valueIso (X : HomotopyCategory.Plus A) :
 theorem valueIso_naturality {X Y : HomotopyCategory.Plus A} (f : X ⟶ Y) :
     (boundedModel F).map ((HomotopyCategory.Plus.quasiIso A).Q.map f) ≫
         (valueIso F Y).hom =
-      (valueIso F X).hom ≫ (unboundedSource F).map f := sorry
+      (valueIso F X).hom ≫ (unboundedSource F).map f := by
+  simp only [valueIso, Iso.trans_hom, Iso.app_hom]
+  rw [← Category.assoc]
+  rw [(modelIso F).hom.naturality]
+  simp only [Category.assoc]
+  have hfac :
+      (unboundedModel F).map ((HomotopyCategory.Plus.quasiIso A).Q.map f) ≫
+          (Localization.fac (unboundedSource F) (unboundedSourceInverts F)
+            (HomotopyCategory.Plus.quasiIso A).Q).hom.app Y =
+        (Localization.fac (unboundedSource F) (unboundedSourceInverts F)
+          (HomotopyCategory.Plus.quasiIso A).Q).hom.app X ≫
+          (unboundedSource F).map f := by
+    change (Localization.lift (unboundedSource F) (unboundedSourceInverts F)
+      (HomotopyCategory.Plus.quasiIso A).Q).map ((HomotopyCategory.Plus.quasiIso A).Q.map f) ≫
+        (Localization.fac (unboundedSource F) (unboundedSourceInverts F)
+          (HomotopyCategory.Plus.quasiIso A).Q).hom.app Y = _
+    exact (Localization.fac (unboundedSource F) (unboundedSourceInverts F)
+      (HomotopyCategory.Plus.quasiIso A).Q).hom.naturality f
+  rw [hfac]
+  rfl
 
 /-- Naturality of the inverse bounded-below value comparison. -/
 @[reassoc, stacks 05SA, stacks 05S9]
 theorem valueIso_inv_naturality {X Y : HomotopyCategory.Plus A} (f : X ⟶ Y) :
     (unboundedSource F).map f ≫ (valueIso F Y).inv =
       (valueIso F X).inv ≫
-        (boundedModel F).map ((HomotopyCategory.Plus.quasiIso A).Q.map f) := sorry
+        (boundedModel F).map ((HomotopyCategory.Plus.quasiIso A).Q.map f) := by
+  apply (cancel_mono (valueIso F Y).hom).1
+  simp only [Category.assoc]
+  rw [(valueIso F Y).inv_hom_id, Category.comp_id]
+  rw [valueIso_naturality F f]
+  rw [(valueIso F X).inv_hom_id_assoc]
 
 /-- Conjugating the unbounded value map by the bounded-below comparison recovers the bounded
 model map. -/
 @[reassoc, stacks 05SA "source-map computation for bounded-below values", stacks 05S9]
 theorem valueIso_source_map {X Y : HomotopyCategory.Plus A} (f : X ⟶ Y) :
     (valueIso F X).hom ≫ (unboundedSource F).map f ≫ (valueIso F Y).inv =
-      (boundedModel F).map ((HomotopyCategory.Plus.quasiIso A).Q.map f) := sorry
+      (boundedModel F).map ((HomotopyCategory.Plus.quasiIso A).Q.map f) := by
+  rw [← Category.assoc, ← valueIso_naturality F f]
+  simp
 
 /-- Conjugating the bounded model map by the inverse bounded-below comparison recovers the
 unbounded value map. -/
@@ -198,7 +232,21 @@ theorem valueIso_target_map {X Y : HomotopyCategory.Plus A} (f : X ⟶ Y) :
     (valueIso F X).inv ≫
         (boundedModel F).map ((HomotopyCategory.Plus.quasiIso A).Q.map f) ≫
       (valueIso F Y).hom =
-      (unboundedSource F).map f := sorry
+      (unboundedSource F).map f := by
+  have h := congrArg (fun g => g ≫ (valueIso F Y).hom)
+    (valueIso_inv_naturality F f)
+  calc
+    (valueIso F X).inv ≫
+        (boundedModel F).map ((HomotopyCategory.Plus.quasiIso A).Q.map f) ≫
+      (valueIso F Y).hom =
+        ((valueIso F X).inv ≫
+          (boundedModel F).map ((HomotopyCategory.Plus.quasiIso A).Q.map f)) ≫
+          (valueIso F Y).hom := by
+      rw [Category.assoc]
+    _ = ((unboundedSource F).map f ≫ (valueIso F Y).inv) ≫
+          (valueIso F Y).hom := h.symm
+    _ = (unboundedSource F).map f := by
+      rw [Category.assoc, (valueIso F Y).inv_hom_id, Category.comp_id]
 
 /-- The canonical bounded-below right-derived functor, with values included in the unbounded
 target derived category. -/
@@ -270,7 +318,9 @@ theorem canonicalValueIso_naturality
     {X Y : HomotopyCategory.Plus A} (f : X ⟶ Y) :
     (canonicalBoundedModel F).map (DerivedCategory.Plus.Qh.map f) ≫
         (canonicalValueIso F Y).hom =
-      (canonicalValueIso F X).hom ≫ (unboundedSource F).map f := sorry
+      (canonicalValueIso F X).hom ≫ (unboundedSource F).map f := by
+  convert (canonicalModelIso F).hom.naturality (DerivedCategory.Plus.Qh.map f) using 1 <;>
+    rfl
 
 /-- Naturality of the inverse canonical bounded-below value comparison. -/
 @[reassoc, stacks 05SA, stacks 05S9]
@@ -278,7 +328,24 @@ theorem canonicalValueIso_inv_naturality
     {X Y : HomotopyCategory.Plus A} (f : X ⟶ Y) :
     (unboundedSource F).map f ≫ (canonicalValueIso F Y).inv =
       (canonicalValueIso F X).inv ≫
-        (canonicalBoundedModel F).map (DerivedCategory.Plus.Qh.map f) := sorry
+        (canonicalBoundedModel F).map (DerivedCategory.Plus.Qh.map f) := by
+  apply (cancel_mono (canonicalValueIso F Y).hom).1
+  rw [Category.assoc]
+  rw [(canonicalValueIso F Y).inv_hom_id, Category.comp_id]
+  calc
+    (unboundedSource F).map f =
+        (canonicalValueIso F X).inv ≫ (canonicalValueIso F X).hom ≫
+          (unboundedSource F).map f := by
+      rw [(canonicalValueIso F X).inv_hom_id_assoc]
+    _ = (canonicalValueIso F X).inv ≫
+        ((canonicalBoundedModel F).map (DerivedCategory.Plus.Qh.map f) ≫
+          (canonicalValueIso F Y).hom) := by
+      rw [← canonicalValueIso_naturality F f]
+      rfl
+    _ = ((canonicalValueIso F X).inv ≫
+        (canonicalBoundedModel F).map (DerivedCategory.Plus.Qh.map f)) ≫
+          (canonicalValueIso F Y).hom := by
+      simp only [Category.assoc]
 
 /-- Conjugating the unbounded value map by the canonical bounded-below comparison recovers the
 canonical bounded model map. -/
@@ -287,7 +354,9 @@ theorem canonicalValueIso_source_map
     {X Y : HomotopyCategory.Plus A} (f : X ⟶ Y) :
     (canonicalValueIso F X).hom ≫ (unboundedSource F).map f ≫
         (canonicalValueIso F Y).inv =
-      (canonicalBoundedModel F).map (DerivedCategory.Plus.Qh.map f) := sorry
+      (canonicalBoundedModel F).map (DerivedCategory.Plus.Qh.map f) := by
+  rw [canonicalValueIso_inv_naturality F f]
+  simp
 
 /-- Conjugating the canonical bounded model map by the inverse comparison recovers the unbounded
 value map. -/
@@ -297,7 +366,21 @@ theorem canonicalValueIso_target_map
     (canonicalValueIso F X).inv ≫
         (canonicalBoundedModel F).map (DerivedCategory.Plus.Qh.map f) ≫
       (canonicalValueIso F Y).hom =
-      (unboundedSource F).map f := sorry
+      (unboundedSource F).map f := by
+  have h := congrArg (fun g => g ≫ (canonicalValueIso F Y).hom)
+    (canonicalValueIso_inv_naturality F f)
+  calc
+    (canonicalValueIso F X).inv ≫
+        (canonicalBoundedModel F).map (DerivedCategory.Plus.Qh.map f) ≫
+      (canonicalValueIso F Y).hom =
+        ((canonicalValueIso F X).inv ≫
+          (canonicalBoundedModel F).map (DerivedCategory.Plus.Qh.map f)) ≫
+            (canonicalValueIso F Y).hom := by
+      rw [Category.assoc]
+    _ = ((unboundedSource F).map f ≫ (canonicalValueIso F Y).inv) ≫
+          (canonicalValueIso F Y).hom := h.symm
+    _ = (unboundedSource F).map f := by
+      rw [Category.assoc, (canonicalValueIso F Y).inv_hom_id, Category.comp_id]
 
 /-- The canonical comparison for a bounded-below cochain complex, with both sides expressed
 through the public bounded-below and unbounded derived categories. -/
@@ -408,7 +491,13 @@ theorem cochainValueIso_source_map {K L : CochainComplex.Plus A} (f : K ⟶ L) :
       (cochainValueIso F L).inv =
       (boundedModel F).map
         ((HomotopyCategory.Plus.quasiIso A).Q.map
-          ((HomotopyCategory.Plus.quotient A).map f)) := sorry
+          ((HomotopyCategory.Plus.quotient A).map f)) := by
+  apply (cancel_mono (cochainValueIso F L).hom).1
+  simp only [Category.assoc]
+  rw [(cochainValueIso F L).inv_hom_id, Category.comp_id]
+  rw [← cochainValueIso_naturality F f]
+  simp
+  rfl
 
 /-- Conjugating the bounded model cochain map by the inverse comparison recovers the unbounded
 cochain map. -/
@@ -420,7 +509,27 @@ theorem cochainValueIso_target_map {K L : CochainComplex.Plus A} (f : K ⟶ L) :
             ((HomotopyCategory.Plus.quotient A).map f)) ≫
       (cochainValueIso F L).hom =
       (RightDerived.Homotopy.cochainFunctor F).map
-        ((CochainComplex.Plus.ι A).map f) := sorry
+        ((CochainComplex.Plus.ι A).map f) := by
+  have h := congrArg (fun g => g ≫ (cochainValueIso F L).hom)
+    (cochainValueIso_inv_naturality F f)
+  calc
+    (cochainValueIso F K).inv ≫
+        (boundedModel F).map
+          ((HomotopyCategory.Plus.quasiIso A).Q.map
+            ((HomotopyCategory.Plus.quotient A).map f)) ≫
+      (cochainValueIso F L).hom =
+        ((cochainValueIso F K).inv ≫
+          (boundedModel F).map
+            ((HomotopyCategory.Plus.quasiIso A).Q.map
+              ((HomotopyCategory.Plus.quotient A).map f))) ≫
+          (cochainValueIso F L).hom := by
+      rw [Category.assoc]
+    _ = ((RightDerived.Homotopy.cochainFunctor F).map
+          ((CochainComplex.Plus.ι A).map f) ≫
+        (cochainValueIso F L).inv) ≫ (cochainValueIso F L).hom := h.symm
+    _ = (RightDerived.Homotopy.cochainFunctor F).map
+        ((CochainComplex.Plus.ι A).map f) := by
+      rw [Category.assoc, (cochainValueIso F L).inv_hom_id, Category.comp_id]
 
 /-- The degree-`n` cohomology comparison between bounded-below and unbounded total
 right-derived values. -/

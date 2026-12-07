@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Opens.Instances
@@ -36,7 +30,6 @@ variable {X : TopCat.{u}}
 variable [HasWeakSheafify (Opens.grothendieckTopology X) (Type u)]
 
 /-- The functor `S ↦ j![U, S]` from types to sheaves on `X`. -/
-@[stacks 0CAH "lower-shriek constant functor"]
 noncomputable def functor (U : Opens X) :
     Type u ⥤ TopCat.Sheaf (Type u) X :=
   CategoryTheory.constantSheaf
@@ -66,8 +59,10 @@ noncomputable def pullbackTopSectionIso
 noncomputable def homEquivSection
     (U : Opens X) (S : Type u) (F : TopCat.Sheaf (Type u) X) :
     (obj U S ⟶ F) ≃ (S → F.presheaf.obj (op U)) :=
-  ((((TopCat.Sheaf.ExtensionByInitial.Properties.adjunction
-      (C := Type u) U).homEquiv _ _).trans
+  let adj : TopCat.Sheaf.ExtensionByInitial.functor U ⊣
+      TopCat.Sheaf.pullback (Type u) (inclusion U) :=
+    TopCat.Sheaf.ExtensionByInitial.Properties.pullbackAdjunction U
+  (((adj.homEquiv _ _).trans
     ((CategoryTheory.constantSheafAdj
       (Opens.grothendieckTopology (space U)) (Type u)
       (Preorder.isTerminalTop (Opens (space U)))).homEquiv _ _)).trans

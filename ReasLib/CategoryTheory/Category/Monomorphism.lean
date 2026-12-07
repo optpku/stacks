@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Basic
@@ -14,8 +8,9 @@ universe u v
 
 namespace CategoryTheory.Mono
 
-/-- The composition of two monomorphisms is a monomorphism. -/
-theorem comp {C : Type u} [Category.{v} C] {X Y Z : C}
+/-- Deprecated compatibility alias for `CategoryTheory.mono_comp`, preserving the old argument order. -/
+@[deprecated CategoryTheory.mono_comp (since := "2026-11-14")]
+abbrev comp {C : Type u} [Category.{v} C] {X Y Z : C}
     (first : X ⟶ Y) (second : Y ⟶ Z) [Mono first] [Mono second] :
     Mono (first ≫ second) := CategoryTheory.mono_comp first second
 

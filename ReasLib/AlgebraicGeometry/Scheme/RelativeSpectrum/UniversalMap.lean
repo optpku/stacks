@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeSpectrum.Glued
@@ -20,7 +14,7 @@ Sheaf gluing on the affine basis extends those maps to the universal algebra map
 
 @[expose] public section
 
-open AlgebraicGeometry CategoryTheory Opposite RingedSpace
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite RingedSpace
 
 noncomputable section
 
@@ -62,7 +56,28 @@ theorem relativeSpectrumGluedUniversalAlgebraMap_app (A : S.QcAlgebraUnder)
     (U : S.affineOpens) :
     (InducedCategory.Hom.hom (relativeSpectrumGluedUniversalAlgebraMap A).right).app
         (op (U : S.Opens)) =
-      (relativeSpectrumGluedBasisAlgebraMap A).app (op U) := sorry
+      (relativeSpectrumGluedBasisAlgebraMap A).app (op U) := by
+  exact TopCat.Sheaf.extend_hom_app _ _ _ _ U
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On an affine base chart, the universal algebra map reconstructs the open inclusion
+by the native Γ–Spec correspondence. -/
+theorem relativeSpectrumGluedUniversalAlgebraMap_toSpecΓ (A : S.QcAlgebraUnder)
+    (U : S.affineOpens) :
+    ((relativeSpectrumNativeGluingData A).toBase ⁻¹ᵁ (U : S.Opens)).toSpecΓ ≫
+        Spec.map ((InducedCategory.Hom.hom
+          (relativeSpectrumGluedUniversalAlgebraMap A).right).app (op (U : S.Opens))) ≫
+        colimit.ι (relativeSpectrumNativeGluingData A).functor U =
+      ((relativeSpectrumNativeGluingData A).toBase ⁻¹ᵁ (U : S.Opens)).ι := by
+  rw [relativeSpectrumGluedUniversalAlgebraMap_app]
+  change _ ≫ Spec.map ((ΓSpecIso _).inv ≫
+    (relativeSpectrumGluedLocalIso A U).hom.appTop ≫ _) ≫ _ = _
+  simp only [Scheme.Opens.toSpecΓ, Spec.map_comp, Category.assoc]
+  rw [← Spec.map_comp_assoc, Iso.hom_inv_id, Spec.map_id, Category.id_comp]
+  rw [← Scheme.toSpecΓ_naturality_assoc,
+    toSpecΓ_SpecMap_ΓSpecIso_inv_assoc]
+  rw [← relativeSpectrumGluedLocalIso_inv_ι A U]
+  simp
 
 /-- An explicit relative-spectrum model obtained from gluing, with its actual universal map. -/
 def relativeSpectrumOver (A : S.QcAlgebraUnder) : RelativeSpectrumOver A where

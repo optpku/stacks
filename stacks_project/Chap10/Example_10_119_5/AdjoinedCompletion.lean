@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
@@ -183,7 +177,6 @@ private lemma baseCompletion_stage_lifts_to_adjoinBase
     ∃ a : ↥A,
       AdicCompletion.evalₐ (Ideal.map (algebraMap ↥A ↥R) (maximalIdeal ↥A)) n
         (AdicCompletion.LocalMap.comparisonEquiv
-          (Ideal.fg_of_isNoetherianRing (maximalIdeal ↥A))
           (adjoinSubring_residueQuotient_finite (k := k) (p := p) (f := f))
           (AdicCompletion.mapLocal (algebraMap ↥A ↥R) c)) =
         Ideal.Quotient.mk
@@ -235,11 +228,10 @@ lemma completion_generator_eq_baseLift_imp_mem_base
   -- `f ∈ A`. The intended replacement is stagewise Hausdorff descent through the
   -- `(maximalIdeal A)R`-adic finite quotients.
   let mAR : Ideal ↥R := Ideal.map (algebraMap ↥A ↥R) (maximalIdeal ↥A)
-  let hmA : (maximalIdeal ↥A).FG := Ideal.fg_of_isNoetherianRing (maximalIdeal ↥A)
   let hfinite : Module.Finite (↥A ⧸ maximalIdeal ↥A) (↥R ⧸ mAR) :=
     adjoinSubring_residueQuotient_finite (k := k) (p := p) (f := f)
   let e : RCompletion ≃ₐ[↥R] AdicCompletion mAR ↥R :=
-    AdicCompletion.LocalMap.comparisonEquiv hmA hfinite
+    AdicCompletion.LocalMap.comparisonEquiv hfinite
   let fR : ↥R :=
     ⟨f, Subring.subset_closure (Set.mem_insert f (finitePthPowerCoefficientSubring k p))⟩
   let Q : Submodule ↥A ↥R := LinearMap.range (Algebra.linearMap ↥A ↥R)
@@ -259,7 +251,7 @@ lemma completion_generator_eq_baseLift_imp_mem_base
         AdicCompletion.evalₐ mAR n
             (e (adjoined_completion_generator (k := k) (p := p) (f := f))) =
           Ideal.Quotient.mk (mAR ^ n) fR := by
-      have hof := AdicCompletion.LocalMap.comparisonEquiv_of hmA hfinite fR
+      have hof := AdicCompletion.LocalMap.comparisonEquiv_of hfinite fR
       simpa [e, fR, mAR, adjoined_completion_generator] using
         congrArg (fun z ↦ AdicCompletion.evalₐ mAR n z) hof
     obtain ⟨a, ha⟩ :=
@@ -269,7 +261,7 @@ lemma completion_generator_eq_baseLift_imp_mem_base
         AdicCompletion.evalₐ mAR n
             (e (adjoined_completion_base_lift (k := k) (p := p) (f := f))) =
           Ideal.Quotient.mk (mAR ^ n) (algebraMap ↥A ↥R a) := by
-      simpa [e, mAR, hfinite, hmA, adjoined_completion_base_lift] using ha
+      simpa [e, mAR, hfinite, adjoined_completion_base_lift] using ha
     have hquot :
         Ideal.Quotient.mk (mAR ^ n) fR =
           Ideal.Quotient.mk (mAR ^ n) (algebraMap ↥A ↥R a) := by

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.ObjectProperty.Localization.Resolution.Left
@@ -59,25 +53,29 @@ morphism. -/
 theorem mk_modelHom (modelHom : R.model ⟶ R'.model)
     (comparison_naturality :
       P.ι.map modelHom ≫ R'.comparison = R.comparison ≫ f) :
-    (mk modelHom comparison_naturality).modelHom = modelHom := sorry
+    (mk modelHom comparison_naturality).modelHom = modelHom := rfl
 
 /-- The ambient morphism of a constructed map is the image of its bundled model morphism. -/
 @[simp]
 theorem mk_hom (modelHom : R.model ⟶ R'.model)
     (comparison_naturality :
       P.ι.map modelHom ≫ R'.comparison = R.comparison ≫ f) :
-    (mk modelHom comparison_naturality).hom = P.ι.map modelHom := sorry
+    (mk modelHom comparison_naturality).hom = P.ι.map modelHom := rfl
 
 /-- Maps of property-indexed left resolutions are determined by their bundled model
 morphisms. -/
 @[ext]
-theorem ext {m n : Map f R R'} (h : m.modelHom = n.modelHom) : m = n := sorry
+theorem ext {m n : Map f R R'} (h : m.modelHom = n.modelHom) : m = n := by
+  cases m
+  cases n
+  cases h
+  rfl
 
 /-- A map of property-indexed left resolutions commutes with the comparisons in the ambient
 category. -/
 @[reassoc]
 theorem comparison_naturality (m : Map f R R') :
-    m.hom ≫ R'.comparison = R.comparison ≫ f := sorry
+    m.hom ≫ R'.comparison = R.comparison ≫ f := LocalizerMorphism.LeftResolution.Map.comparison_naturality m
 
 /-- The identity map of a property-indexed left resolution. -/
 abbrev id (R : LeftResolution P S X) : Map (𝟙 X) R R :=
@@ -86,12 +84,14 @@ abbrev id (R : LeftResolution P S X) : Map (𝟙 X) R R :=
 /-- The identity map has identity bundled model morphism. -/
 @[simp]
 theorem id_modelHom (R : LeftResolution P S X) :
-    (id R).modelHom = 𝟙 R.model := sorry
+    (id R).modelHom = 𝟙 R.model := rfl
 
 /-- The identity map has identity ambient morphism. -/
 @[simp]
 theorem id_hom (R : LeftResolution P S X) :
-    (id R).hom = 𝟙 R.object := sorry
+    (id R).hom = 𝟙 R.object := by
+  change P.ι.map (𝟙 R.model) = 𝟙 R.object
+  exact P.ι.map_id _
 
 /-- Compose maps of property-indexed left resolutions. -/
 abbrev comp (m : Map f R R') (n : Map g R' R'') : Map (f ≫ g) R R'' :=
@@ -100,12 +100,14 @@ abbrev comp (m : Map f R R') (n : Map g R' R'') : Map (f ≫ g) R R'' :=
 /-- Composition of maps composes their bundled model morphisms. -/
 @[simp]
 theorem comp_modelHom (m : Map f R R') (n : Map g R' R'') :
-    (comp m n).modelHom = m.modelHom ≫ n.modelHom := sorry
+    (comp m n).modelHom = m.modelHom ≫ n.modelHom := rfl
 
 /-- Composition of maps composes their ambient morphisms. -/
 @[simp]
 theorem comp_hom (m : Map f R R') (n : Map g R' R'') :
-    (comp m n).hom = m.hom ≫ n.hom := sorry
+    (comp m n).hom = m.hom ≫ n.hom := by
+  change P.ι.map (m.modelHom ≫ n.modelHom) = P.ι.map m.modelHom ≫ P.ι.map n.modelHom
+  exact P.ι.map_comp _ _
 
 /-- Reindex a map of property-indexed left resolutions along an equality of target maps. -/
 abbrev reindex {f' : X ⟶ Y} (e : f = f') (m : Map f R R') : Map f' R R' :=
@@ -114,28 +116,34 @@ abbrev reindex {f' : X ⟶ Y} (e : f = f') (m : Map f R R') : Map f' R R' :=
 /-- Reindexing a map retains its bundled model morphism. -/
 @[simp]
 theorem reindex_modelHom {f' : X ⟶ Y} (e : f = f') (m : Map f R R') :
-    (reindex e m).modelHom = m.modelHom := sorry
+    (reindex e m).modelHom = m.modelHom := rfl
 
 /-- Reindexing a map retains its ambient morphism. -/
 @[simp]
 theorem reindex_hom {f' : X ⟶ Y} (e : f = f') (m : Map f R R') :
-    (reindex e m).hom = m.hom := sorry
+    (reindex e m).hom = m.hom := rfl
 
 /-- Reindexing along reflexivity leaves a property-indexed left-resolution map unchanged. -/
 @[simp]
-theorem reindex_rfl (m : Map f R R') : reindex rfl m = m := sorry
+theorem reindex_rfl (m : Map f R R') : reindex rfl m = m := by
+  apply ext
+  rfl
 
 /-- Successive reindexings of a property-indexed left-resolution map combine by transitivity. -/
 @[simp]
 theorem reindex_trans {f' f'' : X ⟶ Y} (e : f = f') (e' : f' = f'')
     (m : Map f R R') :
-    reindex e' (reindex e m) = reindex (e.trans e') m := sorry
+    reindex e' (reindex e m) = reindex (e.trans e') m := by
+  apply ext
+  rfl
 
 /-- Reindexing a property-indexed left-resolution map along an equality and its inverse recovers
 the original map. -/
 @[simp]
 theorem reindex_symm {f' : X ⟶ Y} (e : f = f') (m : Map f R R') :
-    reindex e.symm (reindex e m) = m := sorry
+    reindex e.symm (reindex e m) = m := by
+  apply ext
+  rfl
 
 /-- Reindexing the left target morphism of a composite property-indexed left-resolution map
 agrees with reindexing its left factor first. -/
@@ -143,7 +151,9 @@ agrees with reindexing its left factor first. -/
 theorem reindex_comp_left {f' : X ⟶ Y} (e : f = f')
     (m : Map f R R') (n : Map g R' R'') :
     reindex (congrArg (fun k : X ⟶ Y => k ≫ g) e) (comp m n) =
-      comp (reindex e m) n := sorry
+      comp (reindex e m) n := by
+  apply ext
+  rfl
 
 /-- Reindexing the right target morphism of a composite property-indexed left-resolution map
 agrees with reindexing its right factor first. -/
@@ -151,7 +161,9 @@ agrees with reindexing its right factor first. -/
 theorem reindex_comp_right {g' : Y ⟶ Z} (e : g = g')
     (m : Map f R R') (n : Map g R' R'') :
     reindex (congrArg (fun k : Y ⟶ Z => f ≫ k) e) (comp m n) =
-      comp m (reindex e n) := sorry
+      comp m (reindex e n) := by
+  apply ext
+  rfl
 
 /-- Reindexing both target morphisms of a composite property-indexed left-resolution map
 commutes with composition. -/
@@ -160,7 +172,9 @@ theorem reindex_comp {f' : X ⟶ Y} {g' : Y ⟶ Z}
     (e : f = f') (e' : g = g') (m : Map f R R') (n : Map g R' R'') :
     reindex (congrArg₂ (fun (a : X ⟶ Y) (b : Y ⟶ Z) => a ≫ b) e e')
         (comp m n) =
-      comp (reindex e m) (reindex e' n) := sorry
+      comp (reindex e m) (reindex e' n) := by
+  apply ext
+  rfl
 
 /-- Regard a morphism in one left-resolution fiber as a map over the identity. -/
 abbrev ofHom {R R' : LeftResolution P S X} (m : R ⟶ R') : Map (𝟙 X) R R' :=
@@ -170,24 +184,28 @@ abbrev ofHom {R R' : LeftResolution P S X} (m : R ⟶ R') : Map (𝟙 X) R R' :=
 morphism. -/
 @[simp]
 theorem ofHom_modelHom {R R' : LeftResolution P S X} (m : R ⟶ R') :
-    (ofHom m).modelHom = LeftResolution.modelHom m := sorry
+    (ofHom m).modelHom = LeftResolution.modelHom m := rfl
 
 /-- `ofHom` retains the ambient morphism of a property-indexed left-resolution morphism. -/
 @[simp]
 theorem ofHom_hom {R R' : LeftResolution P S X} (m : R ⟶ R') :
-    (ofHom m).hom = LeftResolution.hom m := sorry
+    (ofHom m).hom = LeftResolution.hom m := rfl
 
 /-- `ofHom` sends the identity morphism in a property-indexed left-resolution fiber to the
 identity resolution map. -/
 @[simp]
-theorem ofHom_id (R : LeftResolution P S X) : ofHom (𝟙 R) = id R := sorry
+theorem ofHom_id (R : LeftResolution P S X) : ofHom (𝟙 R) = id R := by
+  apply ext
+  rfl
 
 /-- `ofHom` sends composition in a property-indexed left-resolution fiber to composition of
 resolution maps, reindexed over the identity. -/
 @[simp]
 theorem ofHom_comp {R R' R'' : LeftResolution P S X} (m : R ⟶ R') (n : R' ⟶ R'') :
     reindex (Category.id_comp (𝟙 X)) (comp (ofHom m) (ofHom n)) =
-      ofHom (m ≫ n) := sorry
+      ofHom (m ≫ n) := by
+  apply ext
+  rfl
 
 /-- Regard a map over the identity as a morphism in one left-resolution fiber. -/
 abbrev toHom {R R' : LeftResolution P S X} (m : Map (𝟙 X) R R') : R ⟶ R' :=
@@ -196,36 +214,44 @@ abbrev toHom {R R' : LeftResolution P S X} (m : Map (𝟙 X) R R') : R ⟶ R' :=
 /-- `toHom` retains the bundled model morphism of a property-indexed left-resolution map. -/
 @[simp]
 theorem toHom_modelHom {R R' : LeftResolution P S X} (m : Map (𝟙 X) R R') :
-    LeftResolution.modelHom (toHom m) = m.modelHom := sorry
+    LeftResolution.modelHom (toHom m) = m.modelHom := rfl
 
 /-- `toHom` retains the ambient morphism of a property-indexed left-resolution map. -/
 @[simp]
 theorem toHom_hom {R R' : LeftResolution P S X} (m : Map (𝟙 X) R R') :
-    LeftResolution.hom (toHom m) = m.hom := sorry
+    LeftResolution.hom (toHom m) = m.hom := rfl
 
 /-- `toHom` sends the identity property-indexed left-resolution map to the identity morphism in
 its fiber. -/
 @[simp]
-theorem toHom_id (R : LeftResolution P S X) : toHom (id R) = 𝟙 R := sorry
+theorem toHom_id (R : LeftResolution P S X) : toHom (id R) = 𝟙 R := by
+  apply LocalizerMorphism.LeftResolution.hom_ext
+  rfl
 
 /-- `toHom` sends reindexed composition of property-indexed left-resolution maps over an identity
 to composition in the resolution fiber. -/
 @[simp]
 theorem toHom_comp {R R' R'' : LeftResolution P S X}
     (m : Map (𝟙 X) R R') (n : Map (𝟙 X) R' R'') :
-    toHom (reindex (Category.id_comp (𝟙 X)) (comp m n)) = toHom m ≫ toHom n := sorry
+    toHom (reindex (Category.id_comp (𝟙 X)) (comp m n)) = toHom m ≫ toHom n := by
+  apply LocalizerMorphism.LeftResolution.hom_ext
+  rfl
 
 /-- Passing a property-indexed left-resolution morphism through `ofHom` and `toHom` returns the
 original morphism. -/
 @[simp]
 theorem toHom_ofHom {R R' : LeftResolution P S X} (m : R ⟶ R') :
-    toHom (ofHom m) = m := sorry
+    toHom (ofHom m) = m := by
+  apply LocalizerMorphism.LeftResolution.hom_ext
+  rfl
 
 /-- Passing a property-indexed left-resolution map over an identity through `toHom` and `ofHom`
 returns the original map. -/
 @[simp]
 theorem ofHom_toHom {R R' : LeftResolution P S X} (m : Map (𝟙 X) R R') :
-    ofHom (toHom m) = m := sorry
+    ofHom (toHom m) = m := by
+  apply ext
+  rfl
 
 /-- Morphisms in one left-resolution fiber are equivalent to maps over the identity. -/
 abbrev homEquiv {R R' : LeftResolution P S X} : (R ⟶ R') ≃ Map (𝟙 X) R R' :=
@@ -234,17 +260,23 @@ abbrev homEquiv {R R' : LeftResolution P S X} : (R ⟶ R') ≃ Map (𝟙 X) R R'
 /-- The left identity law for composition of property-indexed left-resolution maps. -/
 @[simp]
 theorem id_comp (m : Map f R R') :
-    reindex (Category.id_comp f) (comp (id R) m) = m := sorry
+    reindex (Category.id_comp f) (comp (id R) m) = m := by
+  apply ext
+  exact Category.id_comp m.modelHom
 
 /-- The right identity law for composition of property-indexed left-resolution maps. -/
 @[simp]
 theorem comp_id (m : Map f R R') :
-    reindex (Category.comp_id f) (comp m (id R')) = m := sorry
+    reindex (Category.comp_id f) (comp m (id R')) = m := by
+  apply ext
+  exact Category.comp_id m.modelHom
 
 /-- Associativity of property-indexed left-resolution map composition after reindexing the target
 morphism. -/
 theorem assoc (m : Map f R R') (n : Map g R' R'') (k : Map h R'' R''') :
-    reindex (Category.assoc f g h) (comp (comp m n) k) = comp m (comp n k) := sorry
+    reindex (Category.assoc f g h) (comp (comp m n) k) = comp m (comp n k) := by
+  apply ext
+  exact Category.assoc m.modelHom n.modelHom k.modelHom
 
 end Map
 

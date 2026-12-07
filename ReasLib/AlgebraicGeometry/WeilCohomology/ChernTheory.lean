@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChernClass.Theory
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Picard.Pullback
 public import ReasLib.AlgebraicGeometry.WeilCohomology.CycleClass.ClosedSubscheme
-public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.AxiomA8
+public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.SchemeAxiomA8
 
 @[expose] public section
 
@@ -91,55 +85,313 @@ variable (T : ChernTheory F TateLine geometry H)
 /-- External twists of a homogeneous cohomology space. -/
 abbrev twistedGrade (X : V) (i n : ℤ) := Tate.Twist F TateLine (T.Hgrade X i) n
 
+/-- D2' as external data on the canonical Picard groups. It must be supplied;
+the one-dimensionality of the Tate line alone supplies no such class. -/
+abbrev ExternalFirstChernClass :=
+  ∀ X, (geometry.scheme.obj X).left.PicardGroup →+ T.twistedGrade X 2 1
+
+/-- The coordinate formula is a comparison property for supplied external D2'
+data. It does not define those data. The legacy adapter is retained below. -/
+def ExternalFirstChernClassCoordinates (c1 : T.ExternalFirstChernClass) : Prop :=
+  ∀ X L, Tate.trivialization T.tateLine_rank (T.Hgrade X 2) 1 (c1 X L) =
+    T.firstChernClass X L
+
 /-- Actual tensor-power Tate shift, derived from D0. Coordinate adapter using the chosen Tate coordinates; canonical external
 compatibility and coherence are tracked by RL-2195. -/
 def tateTwist (X : V) (i n : ℤ) :
     T.twistedGrade X i n ⊗[F] TateLine ≃ₗ[F] T.twistedGrade X i (n + 1) :=
   Tate.shift T.tateLine_rank (T.Hgrade X i) n
 
-/-- D2' as a map to the external tensor product H²(X) ⊗ F(1). Coordinate adapter using the chosen Tate coordinates; canonical external
-compatibility and coherence are tracked by RL-2195. -/
-def twistedFirstChernClass (X : V) :
+/-- Legacy coordinate adapter for D2'. External data are supplied independently
+to `twistedFirstChernClass`. -/
+def coordinateFirstChernClass (X : V) :
     (geometry.scheme.obj X).left.PicardGroup →+ T.twistedGrade X 2 1 :=
   (Tate.trivialization T.tateLine_rank (T.Hgrade X 2) 1).symm.toLinearMap.toAddMonoidHom.comp
     (T.firstChernClass X)
 
+/-- Consume the supplied external D2' data without choosing Tate coordinates. -/
+def twistedFirstChernClass (c1 : T.ExternalFirstChernClass) (X : V) :
+    (geometry.scheme.obj X).left.PicardGroup →+ T.twistedGrade X 2 1 :=
+  c1 X
+
+@[simp] theorem twistedFirstChernClass_apply (c1 : T.ExternalFirstChernClass)
+    (X : V) (L : (geometry.scheme.obj X).left.PicardGroup) :
+    T.twistedFirstChernClass c1 X L = c1 X L := rfl
+
+/-- The comparison condition recovers exactly the legacy adapter. This is a
+calculation rule, not a construction of external D2' data. -/
+theorem externalFirstChernClassCoordinates_iff (c1 : T.ExternalFirstChernClass) :
+    T.ExternalFirstChernClassCoordinates c1 ↔ c1 = T.coordinateFirstChernClass := by
+  constructor
+  · intro h
+    funext X
+    apply AddMonoidHom.ext
+    intro L
+    apply (Tate.trivialization T.tateLine_rank (T.Hgrade X 2) 1).injective
+    simpa [coordinateFirstChernClass] using h X L
+  · rintro rfl
+    intro X L
+    simp [coordinateFirstChernClass]
+
+/-- Inclusion of a homogeneous external twist into total twisted cohomology. -/
+def externalGradeInclusion (X : V) (i n : ℤ) :
+    T.twistedGrade X i n →ₗ[F] Tate.Twist F TateLine (H X) n :=
+  TensorProduct.map (T.Hgrade X i).subtype LinearMap.id
+
+/-- Pullback on total external twists preserves the Tate factor. -/
+def externalPullback {X Y : V} (f : X ⟶ Y) (n : ℤ) :
+    Tate.Twist F TateLine (H Y) n →ₗ[F] Tate.Twist F TateLine (H X) n :=
+  TensorProduct.map (T.pullback f).toLinearMap LinearMap.id
+
+/-- A2 for independently supplied Chern classes on the actual Picard groups. -/
+def ExternalFirstChernClassNatural (c1 : T.ExternalFirstChernClass) : Prop :=
+  ∀ {X Y : V} (f : X ⟶ Y) (L : (geometry.scheme.obj Y).left.PicardGroup),
+    T.externalPullback f 1 (T.externalGradeInclusion Y 2 1 (c1 Y L)) =
+      T.externalGradeInclusion X 2 1
+        (c1 X (Scheme.Hom.picardPullback (geometry.scheme.map f).left L))
+
+/-- External cycle data on the Chow presentation of the actual schemes.
+`geometry.chowEquiv` and its grading and operation laws anchor the domain in
+canonical Chow cohomology. No line coordinate is used to supply this map. -/
+abbrev ExternalCycleClass :=
+  ∀ (X : V) (i : ℤ), CHgrade X i →+ T.twistedGrade X (2 * i) i
+
+/-- External cup product uses multiplication of Tate powers, not coordinates. -/
+def externalCup (X : V) (r s : ℤ) :
+    Tate.Twist F TateLine (H X) r ⊗[F] Tate.Twist F TateLine (H X) s →ₗ[F]
+      Tate.Twist F TateLine (H X) (r + s) :=
+  Tate.tensorMap T.tateLine_rank (TensorProduct.lift (LinearMap.mul F (H X))) r s
+
+/-- Pullback compatibility is separate from external cycle data. Equality in
+total twisted cohomology avoids arbitrary identifications of graded subtypes. -/
+def ExternalCycleClassNatural (gamma : T.ExternalCycleClass) : Prop :=
+  ∀ {X Y : V} (f : X ⟶ Y) (i : ℤ) (z : CHgrade Y i),
+    T.externalPullback f i
+        (T.externalGradeInclusion Y (2 * i) i (gamma Y i z)) =
+      T.externalGradeInclusion X (2 * i) i
+        (gamma X i ⟨cyclePullback f z, (cyclePullback f).map_mem z.property⟩)
+
+/-- Multiplicativity against the genuine intersection product. The degreewise
+maps are additive by their type; this condition supplies the product law. -/
+def ExternalCycleClassMultiplicative (gamma : T.ExternalCycleClass) : Prop :=
+  ∀ (X : V) (i j : ℤ) (a : CHgrade X i) (b : CHgrade X j)
+    (c : CHgrade X (i + j)), (c : CH X) = (a : CH X) * b →
+      T.externalGradeInclusion X (2 * (i + j)) (i + j) (gamma X (i + j) c) =
+        T.externalCup X i j
+          (T.externalGradeInclusion X (2 * i) i (gamma X i a) ⊗ₜ[F]
+            T.externalGradeInclusion X (2 * j) j (gamma X j b))
+
+/-- Preservation of the unit uses the canonical empty tensor power. Together
+with additivity and `ExternalCycleClassMultiplicative` this is the graded ring
+condition, recording the unit requirement separately from multiplicativity. -/
+def ExternalCycleClassUnital (gamma : T.ExternalCycleClass) : Prop :=
+  ∀ X, T.externalGradeInclusion X (2 * 0) 0 (gamma X 0 (1 : CHgrade X 0)) =
+    (1 : H X) ⊗ₜ[F]
+      ((PiTensorProduct.isEmptyEquiv (Fin 0)).symm (1 : F) : Tate.Power F TateLine 0)
+
+/-- Cartier normalization uses the actual Cartier predicate and canonical
+Picard class. The Chow class is the pushforward of the divisor's unit, whose
+geometric meaning is fixed by the context's Chow comparison. -/
+def ExternalCycleClassCartier (gamma : T.ExternalCycleClass)
+    (c1 : T.ExternalFirstChernClass) : Prop :=
+  ∀ {Y X : V} (i : Y ⟶ X)
+    (hi : IsEffectiveCartierDivisor (geometry.scheme.map i).left)
+    (z : CHgrade X 1),
+    (z : CH X) = cyclePushforward i (1 : CHgrade Y 0) →
+      gamma X 1 z = c1 X
+        (effectiveCartierDivisorPicardClass (geometry.scheme.map i).left hi)
+
+/-- Complete external Chow data for a Chern theory.  The cycle map itself is
+supplied independently of Tate coordinates; these fields expose the genuine
+Chow pullback, product, unit, and Cartier compatibilities needed by consumers. -/
+structure ExternalCycleClassData (c1 : T.ExternalFirstChernClass) where
+  gamma : T.ExternalCycleClass
+  natural : T.ExternalCycleClassNatural gamma
+  multiplicative : T.ExternalCycleClassMultiplicative gamma
+  unital : T.ExternalCycleClassUnital gamma
+  cartier : T.ExternalCycleClassCartier gamma c1
+
 end ExternalTwists
 
 
-/-- Forget the axioms and auxiliary geometric choices of an existing pre-Weil
-theory, after identifying its Picard groups with the canonical Picard groups of
-the smooth-projective context. -/
+/-- Forget the axioms of a scheme-level pre-Weil theory after supplying its
+explicit Chow presentation and identifying its Picard groups with the canonical
+Picard groups of that presentation. -/
 def ofPreWeilTheory
     {k : Type u} [Field k] {F : Type v} [Field F] [CharZero F]
     {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
-    {V : Type w} [Category.{w} V]
+    {V : Type w} [Category.{z} V]
     {dimension : V → ℕ} {product : V → V → V}
     {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
-    {point : V} {CH : V → Type x} [∀ X, CommRing (CH X)]
+    {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
     {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
     {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
     {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
     {pointCycle : CHgrade point 0}
-    {geometry : SmoothProjectiveContext k V dimension product fst snd point CH CHgrade
-      cyclePullback cyclePushforward pointCycle}
-    {H Picard Cycle : V → Type x}
-    [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
-    [∀ X, AddCommGroup (Picard X)] [∀ X, Ring (Cycle X)]
-    (T : PreWeilTheory F TateLine V H Picard Cycle)
-    (picardEquiv : ∀ X, (geometry.scheme.obj X).left.PicardGroup ≃+ Picard X) :
-    ChernTheory F TateLine geometry H where
-  tateLine_rank := T.tateLine_rank
-  Hgrade := T.Hgrade
-  Hgrade_isInternal := T.Hgrade_isInternal
-  one_mem := T.one_mem
-  mul_mem := T.mul_mem
-  gradedComm := T.gradedComm
-  pullback := T.pullback
-  pullback_mem := T.pullback_mem
-  pullback_id := T.pullback_id
-  pullback_comp := T.pullback_comp
-  firstChernClass := fun X ↦ (T.firstChernClass X).comp (picardEquiv X).toAddMonoidHom
+    {H Picard : V → Type x} [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    [∀ X, AddCommGroup (Picard X)]
+    (S : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle H Picard)
+    (chowEquiv : ∀ X, letI := S.toSmoothProjectivePresentation.smooth X
+      CH X ≃ₐ[ℤ] ChowCohomology.ring (fun _ ↦ 0)
+        (S.toSmoothProjectivePresentation.scheme.obj X).hom)
+    (chowGrade_eq : ∀ X (i : ℤ), letI := S.toSmoothProjectivePresentation.smooth X
+      CHgrade X i = (LinearMap.range (DirectSum.lof ℤ ℤ
+        (ChowCohomology.degree (fun _ ↦ 0)
+          (S.toSmoothProjectivePresentation.scheme.obj X).hom) i)).comap
+        (chowEquiv X).toLinearMap)
+    (chowPullback_eq : ∀ {X Y : V} (f : X ⟶ Y) (a : CH Y),
+      letI := S.toSmoothProjectivePresentation.smooth X
+      letI := S.toSmoothProjectivePresentation.smooth Y
+      chowEquiv X (cyclePullback f a) =
+        ChowCohomology.restrict (fun _ ↦ 0)
+          (S.toSmoothProjectivePresentation.scheme.map f) (chowEquiv Y a))
+    (chowPushforward_eq : ∀ {X Y : V} (f : X ⟶ Y) (a : CH X),
+      letI := S.toSmoothProjectivePresentation.smooth X
+      letI := S.toSmoothProjectivePresentation.smooth Y
+      letI := S.toSmoothProjectivePresentation.projective X
+      letI := S.toSmoothProjectivePresentation.projective Y
+      SmoothProjectiveChow.capFundamental
+          (S.toSmoothProjectivePresentation.scheme.obj Y)
+          (chowEquiv Y (cyclePushforward f a)) =
+        SmoothProjectiveChow.pushforward
+          (S.toSmoothProjectivePresentation.scheme.map f)
+          (SmoothProjectiveChow.capFundamental
+            (S.toSmoothProjectivePresentation.scheme.obj X) (chowEquiv X a)))
+    (pointCycle_eq : letI := S.toSmoothProjectivePresentation.smooth point
+      chowEquiv point (pointCycle : CH point) = 1)
+    (picardEquiv : ∀ X,
+      (S.toSmoothProjectivePresentation.scheme.obj X).left.PicardGroup ≃+ Picard X) :
+    let geometry := SmoothProjectivePresentation.toSmoothProjectiveContext
+      S.toSmoothProjectivePresentation chowEquiv chowGrade_eq chowPullback_eq
+      chowPushforward_eq pointCycle_eq
+    ChernTheory F TateLine geometry H :=
+  let geometry := SmoothProjectivePresentation.toSmoothProjectiveContext
+    S.toSmoothProjectivePresentation chowEquiv chowGrade_eq chowPullback_eq
+    chowPushforward_eq pointCycle_eq
+  { tateLine_rank := S.tateLine_rank
+    Hgrade := S.Hgrade
+    Hgrade_isInternal := S.Hgrade_isInternal
+    one_mem := S.one_mem
+    mul_mem := S.mul_mem
+    gradedComm := S.gradedComm
+    pullback := S.pullback
+    pullback_mem := S.pullback_mem
+    pullback_id := S.pullback_id
+    pullback_comp := S.pullback_comp
+    firstChernClass := fun X ↦ (S.firstChernClass X).comp (picardEquiv X).toAddMonoidHom }
+
+/-- Transfer external Chow/Cartier data through the actual Chow presentation
+used by `ofPreWeilTheory`. All four independent laws are retained definitionally;
+no comparison with the stored coordinate cycle class is required. -/
+def externalCycleClassDataToPreWeil
+    {k : Type u} [Field k] {F : Type v} [Field F] [CharZero F]
+    {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
+    {V : Type w} [Category.{z} V]
+    {dimension : V → ℕ} {product : V → V → V}
+    {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
+    {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
+    {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
+    {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
+    {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
+    {pointCycle : CHgrade point 0}
+    {H Picard : V → Type x} [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    [∀ X, AddCommGroup (Picard X)]
+    (S : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle H Picard)
+    (chowEquiv : ∀ X, letI := S.toSmoothProjectivePresentation.smooth X
+      CH X ≃ₐ[ℤ] ChowCohomology.ring (fun _ ↦ 0)
+        (S.toSmoothProjectivePresentation.scheme.obj X).hom)
+    (chowGrade_eq : ∀ X (i : ℤ), letI := S.toSmoothProjectivePresentation.smooth X
+      CHgrade X i = (LinearMap.range (DirectSum.lof ℤ ℤ
+        (ChowCohomology.degree (fun _ ↦ 0)
+          (S.toSmoothProjectivePresentation.scheme.obj X).hom) i)).comap
+        (chowEquiv X).toLinearMap)
+    (chowPullback_eq : ∀ {X Y : V} (f : X ⟶ Y) (a : CH Y),
+      letI := S.toSmoothProjectivePresentation.smooth X
+      letI := S.toSmoothProjectivePresentation.smooth Y
+      chowEquiv X (cyclePullback f a) =
+        ChowCohomology.restrict (fun _ ↦ 0)
+          (S.toSmoothProjectivePresentation.scheme.map f) (chowEquiv Y a))
+    (chowPushforward_eq : ∀ {X Y : V} (f : X ⟶ Y) (a : CH X),
+      letI := S.toSmoothProjectivePresentation.smooth X
+      letI := S.toSmoothProjectivePresentation.smooth Y
+      letI := S.toSmoothProjectivePresentation.projective X
+      letI := S.toSmoothProjectivePresentation.projective Y
+      SmoothProjectiveChow.capFundamental
+          (S.toSmoothProjectivePresentation.scheme.obj Y)
+          (chowEquiv Y (cyclePushforward f a)) =
+        SmoothProjectiveChow.pushforward
+          (S.toSmoothProjectivePresentation.scheme.map f)
+          (SmoothProjectiveChow.capFundamental
+            (S.toSmoothProjectivePresentation.scheme.obj X) (chowEquiv X a)))
+    (pointCycle_eq : letI := S.toSmoothProjectivePresentation.smooth point
+      chowEquiv point (pointCycle : CH point) = 1)
+    (picardEquiv : ∀ X,
+      (S.toSmoothProjectivePresentation.scheme.obj X).left.PicardGroup ≃+ Picard X)
+    (c1 : (ofPreWeilTheory S chowEquiv chowGrade_eq chowPullback_eq chowPushforward_eq pointCycle_eq picardEquiv).ExternalFirstChernClass)
+    (data : (ofPreWeilTheory S chowEquiv chowGrade_eq chowPullback_eq chowPushforward_eq pointCycle_eq picardEquiv).ExternalCycleClassData c1) :
+    S.ExternalCycleClassData c1 where
+  gamma := data.gamma
+  natural := data.natural
+  multiplicative := data.multiplicative
+  unital := data.unital
+  cartier := data.cartier
+
+/-- The transferred class consumed by `SchemePreWeilTheory.twistedCycleClass`
+is exactly the externally supplied class, in every integer codimension. -/
+@[simp] theorem externalCycleClassDataToPreWeil_apply
+    {k : Type u} [Field k] {F : Type v} [Field F] [CharZero F]
+    {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
+    {V : Type w} [Category.{z} V]
+    {dimension : V → ℕ} {product : V → V → V}
+    {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
+    {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
+    {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
+    {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
+    {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
+    {pointCycle : CHgrade point 0}
+    {H Picard : V → Type x} [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
+    [∀ X, AddCommGroup (Picard X)]
+    (S : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle H Picard)
+    (chowEquiv : ∀ X, letI := S.toSmoothProjectivePresentation.smooth X
+      CH X ≃ₐ[ℤ] ChowCohomology.ring (fun _ ↦ 0)
+        (S.toSmoothProjectivePresentation.scheme.obj X).hom)
+    (chowGrade_eq : ∀ X (i : ℤ), letI := S.toSmoothProjectivePresentation.smooth X
+      CHgrade X i = (LinearMap.range (DirectSum.lof ℤ ℤ
+        (ChowCohomology.degree (fun _ ↦ 0)
+          (S.toSmoothProjectivePresentation.scheme.obj X).hom) i)).comap
+        (chowEquiv X).toLinearMap)
+    (chowPullback_eq : ∀ {X Y : V} (f : X ⟶ Y) (a : CH Y),
+      letI := S.toSmoothProjectivePresentation.smooth X
+      letI := S.toSmoothProjectivePresentation.smooth Y
+      chowEquiv X (cyclePullback f a) =
+        ChowCohomology.restrict (fun _ ↦ 0)
+          (S.toSmoothProjectivePresentation.scheme.map f) (chowEquiv Y a))
+    (chowPushforward_eq : ∀ {X Y : V} (f : X ⟶ Y) (a : CH X),
+      letI := S.toSmoothProjectivePresentation.smooth X
+      letI := S.toSmoothProjectivePresentation.smooth Y
+      letI := S.toSmoothProjectivePresentation.projective X
+      letI := S.toSmoothProjectivePresentation.projective Y
+      SmoothProjectiveChow.capFundamental
+          (S.toSmoothProjectivePresentation.scheme.obj Y)
+          (chowEquiv Y (cyclePushforward f a)) =
+        SmoothProjectiveChow.pushforward
+          (S.toSmoothProjectivePresentation.scheme.map f)
+          (SmoothProjectiveChow.capFundamental
+            (S.toSmoothProjectivePresentation.scheme.obj X) (chowEquiv X a)))
+    (pointCycle_eq : letI := S.toSmoothProjectivePresentation.smooth point
+      chowEquiv point (pointCycle : CH point) = 1)
+    (picardEquiv : ∀ X,
+      (S.toSmoothProjectivePresentation.scheme.obj X).left.PicardGroup ≃+ Picard X)
+    (c1 : (ofPreWeilTheory S chowEquiv chowGrade_eq chowPullback_eq chowPushforward_eq pointCycle_eq picardEquiv).ExternalFirstChernClass)
+    (data : (ofPreWeilTheory S chowEquiv chowGrade_eq chowPullback_eq chowPushforward_eq pointCycle_eq picardEquiv).ExternalCycleClassData c1)
+    (X : V) (i : ℤ) (z : CHgrade X i) :
+    S.twistedCycleClass
+      (externalCycleClassDataToPreWeil S chowEquiv chowGrade_eq chowPullback_eq
+        chowPushforward_eq pointCycle_eq picardEquiv c1 data).gamma X i z =
+      data.gamma X i z := rfl
 
 /-- Build raw D0/D1/D2' data from its Tate line, grading, contravariant
 cohomology functor, and canonical-Picard first Chern class. -/
@@ -726,42 +978,282 @@ def ofInitialAxioms
   axiomA8 := axiomA8
   axiomA9 := axiomA9
 
-/-- Forget an existing pre-Weil theory to raw D0/D1/D2' data and assemble its
-axioms using the canonical smooth-projective geometry. -/
+/-- Forget a scheme-level pre-Weil theory to raw D0/D1/D2' data and assemble
+its axioms using the explicitly supplied smooth-projective geometry data. -/
 def ofPreWeilTheory
     {k : Type u} [Field k] {F : Type v} [Field F] [CharZero F]
     {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
-    {V : Type w} [Category.{w} V]
+    {V : Type w} [Category.{z} V]
     {dimension : V → ℕ} {product : V → V → V}
     {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
-    {point : V} {CH : V → Type x} [∀ X, CommRing (CH X)]
+    {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
     {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
     {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
     {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
     {pointCycle : CHgrade point 0}
-    {geometry : SmoothProjectiveContext k V dimension product fst snd point CH CHgrade
-      cyclePullback cyclePushforward pointCycle}
-    {H Picard Cycle : V → Type x}
+    {H Picard : V → Type x}
     [∀ X, Ring (H X)] [∀ X, Algebra F (H X)]
-    [∀ X, AddCommGroup (Picard X)] [∀ X, Ring (Cycle X)]
-    (S : PreWeilTheory F TateLine V H Picard Cycle)
-    (picardEquiv : ∀ X, (geometry.scheme.obj X).left.PicardGroup ≃+ Picard X) :
-    let T := ChernTheory.ofPreWeilTheory S picardEquiv
+    [∀ X, AddCommGroup (Picard X)]
+    (S : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle H Picard)
+    (chowEquiv : ∀ X, letI := S.toSmoothProjectivePresentation.smooth X
+      CH X ≃ₐ[ℤ] ChowCohomology.ring (fun _ ↦ 0)
+        (S.toSmoothProjectivePresentation.scheme.obj X).hom)
+    (chowGrade_eq : ∀ X (i : ℤ), letI := S.toSmoothProjectivePresentation.smooth X
+      CHgrade X i = (LinearMap.range (DirectSum.lof ℤ ℤ
+        (ChowCohomology.degree (fun _ ↦ 0)
+          (S.toSmoothProjectivePresentation.scheme.obj X).hom) i)).comap
+        (chowEquiv X).toLinearMap)
+    (chowPullback_eq : ∀ {X Y : V} (f : X ⟶ Y) (a : CH Y),
+      letI := S.toSmoothProjectivePresentation.smooth X
+      letI := S.toSmoothProjectivePresentation.smooth Y
+      chowEquiv X (cyclePullback f a) =
+        ChowCohomology.restrict (fun _ ↦ 0)
+          (S.toSmoothProjectivePresentation.scheme.map f) (chowEquiv Y a))
+    (chowPushforward_eq : ∀ {X Y : V} (f : X ⟶ Y) (a : CH X),
+      letI := S.toSmoothProjectivePresentation.smooth X
+      letI := S.toSmoothProjectivePresentation.smooth Y
+      letI := S.toSmoothProjectivePresentation.projective X
+      letI := S.toSmoothProjectivePresentation.projective Y
+      SmoothProjectiveChow.capFundamental
+          (S.toSmoothProjectivePresentation.scheme.obj Y)
+          (chowEquiv Y (cyclePushforward f a)) =
+        SmoothProjectiveChow.pushforward
+          (S.toSmoothProjectivePresentation.scheme.map f)
+          (SmoothProjectiveChow.capFundamental
+            (S.toSmoothProjectivePresentation.scheme.obj X) (chowEquiv X a)))
+    (pointCycle_eq : letI := S.toSmoothProjectivePresentation.smooth point
+      chowEquiv point (pointCycle : CH point) = 1)
+    (picardEquiv : ∀ X,
+      (S.toSmoothProjectivePresentation.scheme.obj X).left.PicardGroup ≃+ Picard X) :
+    let T := ChernTheory.ofPreWeilTheory S chowEquiv chowGrade_eq chowPullback_eq
+      chowPushforward_eq pointCycle_eq picardEquiv
     T.InitialAxioms →
       (Function.Bijective (algebraMap F (H point)) ∧
         ∀ X Y, Function.Bijective (T.kunnethMap X Y)) →
       (∃ gamma : T.CycleClass, ∀ X,
-        Nonempty (geometry.scheme.obj X).left →
-          EquidimensionalSpace (geometry.scheme.obj X).left →
+        Nonempty (S.toSmoothProjectivePresentation.scheme.obj X).left →
+          EquidimensionalSpace (S.toSmoothProjectivePresentation.scheme.obj X).left →
           ∃ trace : H X →ₗ[F] F, T.IsNormalizedTrace gamma X trace) →
-      (∀ {X' X : V} (b : X' ⟶ X) (I : (geometry.scheme.obj X).left.IdealSheafData),
-        Smooth (I.subschemeι ≫ (geometry.scheme.obj X).hom) →
-          IsBlowup (geometry.scheme.map b).left I → Function.Injective (T.pullback b)) →
-      T.SatisfiesAxiomA8 → T.SatisfiesAxiomA9 → T.Axioms :=
+      (∀ {X' X : V} (b : X' ⟶ X)
+          (I : (S.toSmoothProjectivePresentation.scheme.obj X).left.IdealSheafData),
+        Smooth (I.subschemeι ≫ (S.toSmoothProjectivePresentation.scheme.obj X).hom) →
+          IsBlowup (S.toSmoothProjectivePresentation.scheme.map b).left I → Function.Injective (T.pullback b)) →
+      SchemePreWeilTheory.SatisfiesAxiomA8 S → T.SatisfiesAxiomA9 → T.Axioms :=
   fun initial axiomA5 axiomA6 axiomA7 axiomA8 axiomA9 ↦
     ofInitialAxioms initial axiomA5 axiomA6 axiomA7 axiomA8 axiomA9
 
 end Axioms
 
 end ChernTheory
+
+namespace SchemePreWeilTheory
+
+section ChernBridge
+
+variable {k : Type u} [Field k] {F : Type v} [Field F] [CharZero F]
+variable {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
+variable {V : Type w} [Category.{z} V]
+variable {dimension : V → ℕ} {product : V → V → V}
+variable {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
+variable {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
+variable {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
+variable {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
+variable {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
+variable {pointCycle : CHgrade point 0} {H Picard : V → Type x}
+variable [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Picard X)]
+
+variable (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
+  cyclePullback cyclePushforward pointCycle H Picard)
+
+variable (chowEquiv : ∀ X, letI := T.toSmoothProjectivePresentation.smooth X
+      CH X ≃ₐ[ℤ] ChowCohomology.ring (fun _ ↦ 0)
+        (T.toSmoothProjectivePresentation.scheme.obj X).hom)
+    (chowGrade_eq : ∀ X (i : ℤ), letI := T.toSmoothProjectivePresentation.smooth X
+      CHgrade X i = (LinearMap.range (DirectSum.lof ℤ ℤ
+        (ChowCohomology.degree (fun _ ↦ 0)
+          (T.toSmoothProjectivePresentation.scheme.obj X).hom) i)).comap
+        (chowEquiv X).toLinearMap)
+    (chowPullback_eq : ∀ {X Y : V} (f : X ⟶ Y) (a : CH Y),
+      letI := T.toSmoothProjectivePresentation.smooth X
+      letI := T.toSmoothProjectivePresentation.smooth Y
+      chowEquiv X (cyclePullback f a) =
+        ChowCohomology.restrict (fun _ ↦ 0)
+          (T.toSmoothProjectivePresentation.scheme.map f) (chowEquiv Y a))
+    (chowPushforward_eq : ∀ {X Y : V} (f : X ⟶ Y) (a : CH X),
+      letI := T.toSmoothProjectivePresentation.smooth X
+      letI := T.toSmoothProjectivePresentation.smooth Y
+      letI := T.toSmoothProjectivePresentation.projective X
+      letI := T.toSmoothProjectivePresentation.projective Y
+      SmoothProjectiveChow.capFundamental
+          (T.toSmoothProjectivePresentation.scheme.obj Y)
+          (chowEquiv Y (cyclePushforward f a)) =
+        SmoothProjectiveChow.pushforward
+          (T.toSmoothProjectivePresentation.scheme.map f)
+          (SmoothProjectiveChow.capFundamental
+            (T.toSmoothProjectivePresentation.scheme.obj X) (chowEquiv X a)))
+    (pointCycle_eq : letI := T.toSmoothProjectivePresentation.smooth point
+      chowEquiv point (pointCycle : CH point) = 1)
+variable (picardEquiv : ∀ X, (T.scheme.obj X).left.PicardGroup ≃+ Picard X)
+
+/-- Forget cohomological axioms after supplying the geometric Chow comparison
+and a presentation of the canonical Picard groups. All cohomology data are retained. -/
+def toChernTheory :
+    ChernTheory F TateLine
+      (T.toSmoothProjectiveContext chowEquiv chowGrade_eq chowPullback_eq
+        chowPushforward_eq pointCycle_eq) H :=
+  ChernTheory.ofPreWeilTheory T chowEquiv chowGrade_eq chowPullback_eq
+    chowPushforward_eq pointCycle_eq picardEquiv
+
+/-- The bridge retains the original homogeneous pieces. -/
+@[simp] theorem toChernTheory_Hgrade :
+    (toChernTheory T chowEquiv chowGrade_eq chowPullback_eq
+      chowPushforward_eq pointCycle_eq picardEquiv).Hgrade = T.Hgrade := rfl
+
+/-- The bridge retains the original contravariant pullback. -/
+@[simp] theorem toChernTheory_pullback {X Y : V} (f : X ⟶ Y) :
+    (toChernTheory T chowEquiv chowGrade_eq chowPullback_eq
+      chowPushforward_eq pointCycle_eq picardEquiv).pullback f = T.pullback f := rfl
+
+/-- On the canonical Picard group, the bridge uses the supplied identification. -/
+@[simp] theorem toChernTheory_firstChernClass (X : V)
+    (L : (T.scheme.obj X).left.PicardGroup) :
+    (toChernTheory T chowEquiv chowGrade_eq chowPullback_eq
+      chowPushforward_eq pointCycle_eq picardEquiv).firstChernClass X L =
+      T.firstChernClass X (picardEquiv X L) := rfl
+
+/-- Transfer (A1)--(A4) along geometric identifications. The hypotheses concern
+only the presentation: coprojections, Picard pullbacks, recognition of actual
+projective bundles and Cartier divisors, and their line bundles. No cohomological
+axiom of the target is assumed. The abstract predicates in `SchemePreWeilTheory`
+do not themselves provide these identifications. -/
+theorem toChernTheoryInitialAxioms
+    (coproduct_compat : ∀ (X : V) (U : (T.scheme.obj X).left.Opens)
+      (hU : IsClopen (U : Set (T.scheme.obj X).left))
+      (XU XU' : V) (iU : XU ⟶ X) (iU' : XU' ⟶ X)
+      (eU : (T.scheme.obj XU).left ≅ U.toScheme)
+      (eU' : (T.scheme.obj XU').left ≅ (ChernClass.clopenComplement U hU).toScheme),
+      (T.scheme.map iU).left = eU.hom ≫ U.ι →
+        (T.scheme.map iU').left = eU'.hom ≫ (ChernClass.clopenComplement U hU).ι →
+        ∃ e : T.coproduct XU XU' ≅ X,
+          T.inl XU XU' ≫ e.hom = iU ∧ T.inr XU XU' ≫ e.hom = iU')
+    (picardPullback_compat : ∀ {X Y : V} (f : X ⟶ Y)
+      (L : (T.scheme.obj Y).left.PicardGroup),
+      T.picardPullback f (picardEquiv Y L) =
+        picardEquiv X (Scheme.Hom.picardPullback (T.scheme.map f).left L))
+    (projectiveBundle_compat : ∀ {P X : V} (p : P ⟶ X)
+      (E : (T.scheme.obj X).left.Modules) (n : ℕ),
+      Scheme.Modules.IsFiniteLocallyFreeOfRank n E →
+        Scheme.ProjectiveBundle.Representation (T.scheme.map p).left E →
+        0 < n → T.IsProjectiveBundle p n)
+    (tautological_compat : ∀ {P X : V} (p : P ⟶ X)
+      (E : (T.scheme.obj X).left.Modules) (n : ℕ)
+      (hE : Scheme.Modules.IsFiniteLocallyFreeOfRank n E)
+      (hp : Scheme.ProjectiveBundle.Representation (T.scheme.map p).left E)
+      (hn : 0 < n),
+      T.projectiveBundleLineBundle p n (projectiveBundle_compat p E n hE hp hn) =
+        picardEquiv P (ChernClass.tautologicalPicardClass (T.scheme.map p).left E hp))
+    (cartier_compat : ∀ {Y X : V} (i : Y ⟶ X),
+      AlgebraicGeometry.IsEffectiveCartierDivisor (T.scheme.map i).left →
+        T.IsEffectiveCartierDivisor i)
+    (cartierLineBundle_compat : ∀ {Y X : V} (i : Y ⟶ X)
+      (hi : AlgebraicGeometry.IsEffectiveCartierDivisor (T.scheme.map i).left),
+      T.cartierLineBundle i (cartier_compat i hi) =
+        picardEquiv X (effectiveCartierDivisorPicardClass (T.scheme.map i).left hi)) :
+    (toChernTheory T chowEquiv chowGrade_eq chowPullback_eq
+      chowPushforward_eq pointCycle_eq picardEquiv).InitialAxioms := by
+  constructor
+  · constructor
+    · intro X hX a
+      exact T.axiomA1_empty ((T.isEmpty_iff X).mpr hX) a
+    · intro X U hU XU XU' iU iU' eU eU' hiU hiU'
+      obtain ⟨e, heL, heR⟩ := coproduct_compat X U hU XU XU' iU iU' eU eU' hiU hiU'
+      have h := (T.axiomA1 XU XU').comp (T.pullback_bijective_of_iso e)
+      change Function.Bijective (fun a : H X ↦ (T.pullback iU a, T.pullback iU' a))
+      simpa only [Function.comp_def, ← AlgHom.comp_apply, ← T.pullback_comp,
+        heL, heR] using h
+  · intro X Y f L
+    change T.pullback f (T.firstChernClass Y (picardEquiv Y L)) =
+      T.firstChernClass X (picardEquiv X (Scheme.Hom.picardPullback (T.scheme.map f).left L))
+    rw [T.axiomA2, picardPullback_compat]
+  · intro P X p E n hE hp hn i j
+    let hp' := projectiveBundle_compat p E n hE hp hn
+    refine ⟨LinearEquiv.ofBijective (T.projectiveBundleMap p n hp' i j)
+      (T.axiomA3 p n hp' hn i j), ?_⟩
+    intro a
+    change (T.projectiveBundleMap p n hp' i j a : H P) = _
+    rw [T.projectiveBundleMap_apply]
+    change (∑ r : Fin n, T.pullback p (a r) *
+      (T.firstChernClass P (T.projectiveBundleLineBundle p n hp') : H P) ^ (r : ℕ)) = _
+    rw [tautological_compat p E n hE hp hn]
+    rfl
+  · intro Y X i hi a ha
+    have h := T.axiomA4 i (cartier_compat i hi) a ha
+    rw [cartierLineBundle_compat i hi] at h
+    exact h
+
+end ChernBridge
+
+section GeometricChernConditions
+
+variable {k : Type u} [Field k] {F : Type v} [Field F] [CharZero F]
+variable {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
+variable {V : Type w} [Category.{z} V]
+variable {dimension : V → ℕ} {product : V → V → V}
+variable {fst : ∀ X Y, product X Y ⟶ X} {snd : ∀ X Y, product X Y ⟶ Y}
+variable {point : V} {CH : V → Type y} [∀ X, CommRing (CH X)]
+variable {CHgrade : ∀ X, ℤ → Submodule ℤ (CH X)} [∀ X, GradedAlgebra (CHgrade X)]
+variable {cyclePullback : ∀ {X Y : V}, (X ⟶ Y) → CHgrade Y →ₐᵍ[ℤ] CHgrade X}
+variable {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
+variable {pointCycle : CHgrade point 0} {H Picard : V → Type x}
+variable [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Picard X)]
+
+variable (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
+  cyclePullback cyclePushforward pointCycle H Picard)
+
+/-- The injectivity part of (A1) for actual complementary clopen subschemes.
+This handles codimension zero in the geometric annihilation argument; a
+freely supplied abstract coproduct need not represent this decomposition. -/
+def HasGeometricClopenInjectivity : Prop :=
+  ∀ (X : V) (U : (T.scheme.obj X).left.Opens)
+    (hU : IsClopen (U : Set (T.scheme.obj X).left))
+    (XU XU' : V) (iU : XU ⟶ X) (iU' : XU' ⟶ X)
+    (eU : (T.scheme.obj XU).left ≅ U.toScheme)
+    (eU' : (T.scheme.obj XU').left ≅ (ChernClass.clopenComplement U hU).toScheme),
+    (T.scheme.map iU).left = eU.hom ≫ U.ι →
+      (T.scheme.map iU').left = eU'.hom ≫ (ChernClass.clopenComplement U hU).ι →
+        Function.Injective (fun a : H X ↦ (T.pullback iU a, T.pullback iU' a))
+
+/-- The Cartier normalization for a first Chern class on the actual Picard groups.
+This is the scheme-pre-Weil version of `ChernTheory.CycleClass.map_cartier`;
+it does not use the abstract Cartier predicate stored in `T`. -/
+def HasGeometricCartierFirstChern
+    (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2) : Prop :=
+  ∀ {Y X : V} (i : Y ⟶ X)
+    (hi : AlgebraicGeometry.IsEffectiveCartierDivisor (T.scheme.map i).left)
+    (z : CHgrade X 1),
+    (z : CH X) = cyclePushforward i (1 : CHgrade Y 0) →
+      T.cycleClass X z = c1 X
+        (effectiveCartierDivisorPicardClass (T.scheme.map i).left hi)
+
+/-- Axiom (A4) for actual effective Cartier divisors and their canonical Picard classes.
+Only this vanishing condition and the Cartier normalization are needed from the
+first Chern class in the diagonal argument. -/
+def HasGeometricCartierVanishing
+    (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2) : Prop :=
+  ∀ {Y X : V} (i : Y ⟶ X)
+    (hi : AlgebraicGeometry.IsEffectiveCartierDivisor (T.scheme.map i).left) (a : H X),
+    T.pullback i a = 0 →
+      a * c1 X (effectiveCartierDivisorPicardClass (T.scheme.map i).left hi) = 0
+
+/-- Axiom (A7) for represented geometric blowups in smooth centers.  The abstract
+blowup predicate stored in a pre-Weil theory alone does not supply this condition. -/
+def HasGeometricBlowupInjectivity : Prop :=
+  ∀ {X' X : V} (b : X' ⟶ X) (I : (T.scheme.obj X).left.IdealSheafData),
+    Smooth (I.subschemeι ≫ (T.scheme.obj X).hom) →
+      IsBlowup (T.scheme.map b).left I → Function.Injective (T.pullback b)
+
+end GeometricChernConditions
+
+end SchemePreWeilTheory
 end WeilCohomology

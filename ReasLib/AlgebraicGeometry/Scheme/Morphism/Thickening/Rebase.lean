@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Thickening
@@ -45,6 +39,8 @@ instance instIsFirstOrderThickeningMapObj {X Y : Scheme.{u}} (g : X ⟶ Y)
     (T : Thickening.Over X)
     [IsFirstOrderThickening ((CategoryTheory.Over.forget X).map T.hom)] :
     IsFirstOrderThickening
-      ((CategoryTheory.Over.forget Y).map ((map g).obj T).hom) := sorry
+      ((CategoryTheory.Over.forget Y).map ((map g).obj T).hom) := by
+  change IsFirstOrderThickening ((CategoryTheory.Over.forget X).map T.hom)
+  infer_instance
 
 end AlgebraicGeometry.Thickening.Over

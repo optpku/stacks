@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Henselian
@@ -54,12 +48,12 @@ Noetherian local ring preserves dualizing complexes. -/
     [Algebra A Ah] [IsHenselizationOf A Ah]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} Ah))]
-    (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (HAh : MonoidalClosed (DerivedCategory (ModuleCat.{u} Ah)))
-    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsDualizingComplex HA),
+    (CA : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
+    (CAh : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := Ah))
+    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsCanonicalDualizingComplex CA),
     let _ : IsNoetherianRing Ah :=
       IsHenselizationOf.isNoetherianRing (R := A) (S := Ah)
-    ((ModuleCat.derivedExtensionOfScalars (algebraMap A Ah)).obj ω).IsDualizingComplex HAh)
+    ((ModuleCat.derivedExtensionOfScalars (algebraMap A Ah)).obj ω).IsCanonicalDualizingComplex CAh)
 
 /- Lemma 47.22.3 (4): derived extension to the strict henselization of a
 Noetherian local ring preserves dualizing complexes. -/
@@ -69,10 +63,9 @@ Noetherian local ring preserves dualizing complexes. -/
     [Algebra A Ash] [IsStrictHenselizationOf A Ash]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} Ash))]
-    (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (HAsh : MonoidalClosed (DerivedCategory (ModuleCat.{u} Ash)))
-    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsDualizingComplex HA),
+    (CA : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
+    (CAsh : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := Ash))
+    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsCanonicalDualizingComplex CA),
     let _ : IsNoetherianRing Ash :=
       IsStrictHenselizationOf.isNoetherianRing (R := A) (S := Ash)
-    ((ModuleCat.derivedExtensionOfScalars (algebraMap A Ash)).obj ω).IsDualizingComplex HAsh)
-
+    ((ModuleCat.derivedExtensionOfScalars (algebraMap A Ash)).obj ω).IsCanonicalDualizingComplex CAsh)

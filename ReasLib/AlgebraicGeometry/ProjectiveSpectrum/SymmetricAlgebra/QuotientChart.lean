@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.SymmetricAlgebra.Augmentation
+public import ReasLib.RingTheory.SymmetricAlgebra.Grading
 public import ReasLib.RingTheory.GradedAlgebra.HomogeneousLocalization.Algebra
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Conormal.Affine
-public import Mathlib.LinearAlgebra.TensorAlgebra.Grading
 
 /-!
 # Quotient charts for symmetric projective spectra
@@ -47,58 +41,40 @@ def ofQuotient (quotient : M →ₗ[R] R) (generatorLift : M)
     SymmetricQuotientChart R M :=
   ⟨quotient, generatorLift, generatorLift_spec⟩
 
-/-- The canonical grading of the symmetric algebra by powers of its degree-one image. -/
+/-- Compatibility name for the canonical symmetric-algebra grading. -/
 abbrev grading (R : Type u) (M : Type v) [CommRing R] [AddCommGroup M] [Module R M] :
     ℕ → Submodule R (SymmetricAlgebra R M) :=
-  (LinearMap.range (SymmetricAlgebra.ι R M : M →ₗ[R] SymmetricAlgebra R M) ^ ·)
+  SymmetricAlgebra.grading R M
 
-/-- The degree-one generator map into the direct sum of the canonical graded pieces. -/
-noncomputable def gradedAlgebraGenerator :
+/-- Compatibility name for the degree-one generator map. -/
+noncomputable abbrev gradedAlgebraGenerator :
     M →ₗ[R] DirectSum ℕ (fun n ↦ ↥(grading R M n)) :=
-  DirectSum.lof R ℕ (fun n ↦ ↥(grading R M n)) 1 ∘ₗ
-    (SymmetricAlgebra.ι R M).codRestrict _ fun x ↦ by
-      simp [grading]
+  SymmetricAlgebra.gradedAlgebraGenerator
 
-/-- The homogeneous decomposition map of the symmetric algebra. -/
-noncomputable def gradedAlgebraDecompose :
+/-- Compatibility name for homogeneous decomposition. -/
+noncomputable abbrev gradedAlgebraDecompose :
     SymmetricAlgebra R M →ₐ[R] DirectSum ℕ (fun n ↦ ↥(grading R M n)) :=
-  SymmetricAlgebra.lift gradedAlgebraGenerator
+  SymmetricAlgebra.gradedAlgebraDecompose
 
-/-- Recombining the homogeneous decomposition is the identity. -/
+/-- Recombination is the identity, by the pure algebra owner. -/
 theorem gradedAlgebraDecompose_rightInv :
     (DirectSum.coeAlgHom (grading R M)).comp gradedAlgebraDecompose =
-      AlgHom.id R (SymmetricAlgebra R M) := by
-  ext m
-  simp [gradedAlgebraDecompose, gradedAlgebraGenerator, DirectSum.lof_eq_of]
+      AlgHom.id R (SymmetricAlgebra R M) :=
+  SymmetricAlgebra.gradedAlgebraDecompose_rightInv
 
-/-- A homogeneous element decomposes into its given direct-sum component. -/
+/-- Decomposition preserves a homogeneous component, by the pure algebra owner. -/
 theorem gradedAlgebraDecompose_leftInv (n : ℕ) (x : grading R M n) :
-    gradedAlgebraDecompose x = DirectSum.of (fun d ↦ ↥(grading R M d)) n x := by
-  obtain ⟨x, hx⟩ := x
-  change SymmetricAlgebra.lift gradedAlgebraGenerator x = _
-  induction hx using Submodule.pow_induction_on_left' with
-  | algebraMap r =>
-    rw [AlgHom.commutes, DirectSum.algebraMap_apply]
-    rfl
-  | add x y i hx hy ihx ihy =>
-    rw [map_add, ihx, ihy, ← map_add]
-    rfl
-  | mem_mul m hm i x hx ih =>
-    obtain ⟨m, rfl⟩ := hm
-    rw [map_mul, ih, SymmetricAlgebra.lift_ι_apply]
-    change DirectSum.of _ 1 _ * DirectSum.of _ i _ = _
-    rw [DirectSum.of_mul_of]
-    exact DirectSum.of_eq_of_gradedMonoid_eq (Sigma.subtype_ext (add_comm _ _) rfl)
+    gradedAlgebraDecompose x = DirectSum.of (fun d ↦ ↥(grading R M d)) n x :=
+  SymmetricAlgebra.gradedAlgebraDecompose_leftInv n x
 
-/-- The powers-of-degree-one decomposition gives the canonical grading on a symmetric algebra. -/
-noncomputable instance gradingGradedAlgebra : GradedAlgebra (grading R M) :=
-  GradedAlgebra.ofAlgHom (grading R M) gradedAlgebraDecompose
-    gradedAlgebraDecompose_rightInv gradedAlgebraDecompose_leftInv
+/-- Compatibility name for the canonical instance registered by the pure algebra owner. -/
+noncomputable abbrev gradingGradedAlgebra : GradedAlgebra (grading R M) :=
+  SymmetricAlgebra.gradingGradedAlgebra
 
 /-- Symmetric-algebra generators are homogeneous of degree one. -/
 theorem generator_mem_degreeOne (x : M) :
-    SymmetricAlgebra.ι R M x ∈ grading R M 1 := by
-  simpa only [grading, pow_one] using LinearMap.mem_range_self (SymmetricAlgebra.ι R M) x
+    SymmetricAlgebra.ι R M x ∈ grading R M 1 :=
+  SymmetricAlgebra.generator_mem_degreeOne x
 
 /-- Projection onto the kernel determined by the chosen splitting of the quotient. -/
 def kernelProjection (C : SymmetricQuotientChart R M) :

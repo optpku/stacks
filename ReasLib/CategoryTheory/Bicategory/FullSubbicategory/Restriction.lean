@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.FullSubbicategory.Definition
@@ -43,12 +37,12 @@ abbrev homMk (f : X.1 ⟶ Y.1) : X ⟶ Y :=
 
 /-- The ambient representative of a lifted ordinary morphism is the supplied morphism. -/
 @[simp]
-theorem homMk_hom (f : X.1 ⟶ Y.1) : (homMk f).hom = f := sorry
+theorem homMk_hom (f : X.1 ⟶ Y.1) : (homMk f).hom = f := rfl
 
 /-- Every ordinary full-subbicategory morphism is recovered by lifting its ambient
 representative. -/
 @[simp]
-theorem homMk_ambient (f : X ⟶ Y) : homMk f.hom = f := sorry
+theorem homMk_ambient (f : X ⟶ Y) : homMk f.hom = f := rfl
 
 /-- The ordinary forgetful functor from a full subbicategory to its ambient strict bicategory. -/
 abbrev forgetFunctor (P : ObjectProperty D) : P.FullSubbicategory ⥤ D :=
@@ -56,11 +50,15 @@ abbrev forgetFunctor (P : ObjectProperty D) : P.FullSubbicategory ⥤ D :=
 
 /-- The two lifted directions of an ambient isomorphism satisfy the first inverse law. -/
 theorem homMk_comp_inv (e : X.1 ≅ Y.1) :
-    homMk e.hom ≫ homMk e.inv = 𝟙 X := sorry
+    homMk e.hom ≫ homMk e.inv = 𝟙 X := by
+  apply Bicategory.InducedBicategory.hom_ext
+  exact e.hom_inv_id
 
 /-- The two lifted directions of an ambient isomorphism satisfy the second inverse law. -/
 theorem inv_comp_homMk (e : X.1 ≅ Y.1) :
-    homMk e.inv ≫ homMk e.hom = 𝟙 Y := sorry
+    homMk e.inv ≫ homMk e.hom = 𝟙 Y := by
+  apply Bicategory.InducedBicategory.hom_ext
+  exact e.inv_hom_id
 
 /-- Lift an ambient ordinary isomorphism between selected objects to the full subbicategory. -/
 def isoMk (e : X.1 ≅ Y.1) : X ≅ Y where
@@ -73,13 +71,13 @@ def isoMk (e : X.1 ≅ Y.1) : X ≅ Y where
 ambient isomorphism. -/
 @[simp]
 theorem isoMk.mapIso.hom (e : X.1 ≅ Y.1) :
-    ((forgetFunctor P).mapIso (isoMk e)).hom = e.hom := sorry
+    ((forgetFunctor P).mapIso (isoMk e)).hom = e.hom := rfl
 
 /-- Mapping the inverse of a lifted ordinary isomorphism through the canonical ambient functor
 recovers its ambient inverse. -/
 @[simp]
 theorem isoMk.mapIso.inv (e : X.1 ≅ Y.1) :
-    ((forgetFunctor P).mapIso (isoMk e)).inv = e.inv := sorry
+    ((forgetFunctor P).mapIso (isoMk e)).inv = e.inv := rfl
 
 namespace toFullSubcategory
 
@@ -92,11 +90,11 @@ def map {X Y : P.FullSubbicategory} (f : X ⟶ Y) : obj X ⟶ obj Y :=
   ObjectProperty.homMk f.hom
 
 /-- The ordinary forgetful map preserves identities. -/
-theorem map_id (X : P.FullSubbicategory) : map (𝟙 X) = 𝟙 (obj X) := sorry
+theorem map_id (X : P.FullSubbicategory) : map (𝟙 X) = 𝟙 (obj X) := rfl
 
 /-- The ordinary forgetful map preserves composition. -/
 theorem map_comp {X Y Z : P.FullSubbicategory} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    map (f ≫ g) = map f ≫ map g := sorry
+    map (f ≫ g) = map f ≫ map g := rfl
 
 end toFullSubcategory
 
@@ -120,11 +118,11 @@ def map {X Y : P.FullSubcategory} (f : X ⟶ Y) : obj X ⟶ obj Y :=
   homMk f.hom
 
 /-- The ordinary lifting map preserves identities. -/
-theorem map_id (X : P.FullSubcategory) : map (𝟙 X) = 𝟙 (obj X) := sorry
+theorem map_id (X : P.FullSubcategory) : map (𝟙 X) = 𝟙 (obj X) := rfl
 
 /-- The ordinary lifting map preserves composition. -/
 theorem map_comp {X Y Z : P.FullSubcategory} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    map (f ≫ g) = map f ≫ map g := sorry
+    map (f ≫ g) = map f ≫ map g := rfl
 
 end fromFullSubcategory
 
@@ -148,7 +146,10 @@ def unitApp (P : ObjectProperty D) (X : P.FullSubcategory) :
 theorem unitApp_naturality (P : ObjectProperty D)
     {X Y : P.FullSubcategory} (f : X ⟶ Y) :
     f ≫ (unitApp P Y).hom =
-      (unitApp P X).hom ≫ (fromFullSubcategory P ⋙ toFullSubcategory P).map f := sorry
+      (unitApp P X).hom ≫ (fromFullSubcategory P ⋙ toFullSubcategory P).map f := by
+  apply ObjectProperty.hom_ext
+  change f.hom ≫ 𝟙 Y.obj = 𝟙 X.obj ≫ f.hom
+  simp
 
 /-- Unit of the ordinary full-subcategory/full-subbicategory equivalence. -/
 def unitIso (P : ObjectProperty D) :
@@ -164,7 +165,10 @@ def counitApp (P : ObjectProperty D) (X : P.FullSubbicategory) :
 theorem counitApp_naturality (P : ObjectProperty D)
     {X Y : P.FullSubbicategory} (f : X ⟶ Y) :
     (toFullSubcategory P ⋙ fromFullSubcategory P).map f ≫ (counitApp P Y).hom =
-      (counitApp P X).hom ≫ f := sorry
+      (counitApp P X).hom ≫ f := by
+  apply Bicategory.InducedBicategory.hom_ext
+  change f.hom ≫ 𝟙 Y.1 = 𝟙 X.1 ≫ f.hom
+  simp
 
 /-- Counit of the ordinary full-subcategory/full-subbicategory equivalence. -/
 def counitIso (P : ObjectProperty D) :
@@ -174,7 +178,10 @@ def counitIso (P : ObjectProperty D) :
 /-- Triangle identity for the ordinary full-subcategory/full-subbicategory comparison. -/
 theorem functor_unitIso_comp (P : ObjectProperty D) (X : P.FullSubcategory) :
     (fromFullSubcategory P).map ((unitIso P).hom.app X) ≫
-      (counitIso P).hom.app ((fromFullSubcategory P).obj X) = 𝟙 _ := sorry
+      (counitIso P).hom.app ((fromFullSubcategory P).obj X) = 𝟙 _ := by
+  apply Bicategory.InducedBicategory.hom_ext
+  change 𝟙 X.obj ≫ 𝟙 X.obj = 𝟙 X.obj
+  simp
 
 end categoryEquivalence
 
@@ -201,7 +208,9 @@ namespace restrictFullSubbicategory
 `Equivalence.congrFullSubcategory`. -/
 theorem inverseImage_eq (e : A ≌ D) {P : ObjectProperty A} {Q : ObjectProperty D}
     (h : ∀ X, P X ↔ Q (e.functor.obj X)) :
-    Q.inverseImage e.functor = P := sorry
+    Q.inverseImage e.functor = P := by
+  funext X
+  exact propext (h X).symm
 
 end restrictFullSubbicategory
 

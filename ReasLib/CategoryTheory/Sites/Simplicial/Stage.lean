@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Sites.Pullback
+public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Pullback
 public import ReasLib.CategoryTheory.Sites.Topos.Cocontinuous
 public import ReasLib.CategoryTheory.Sites.Simplicial.MorphismDiagram
 
@@ -23,6 +18,173 @@ open scoped CategoryTheory.MorphismOfTopoiIn
 noncomputable section
 
 universe u v w
+
+namespace CategoryTheory.SimplicialSites.StageRightKan
+
+variable (F : SimplexCategory ⥤ Cat.{v, u}) (n : SimplexCategory)
+variable (P : F.obj n ⥤ Type w) (X : Grothendieck F)
+
+/-- The initial comma object with a specified simplex operator. -/
+def indexObj (b : X.base ⟶ n) : StructuredArrow X (Grothendieck.ι F n) :=
+  StructuredArrow.mk (Grothendieck.toTransport X b)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The canonical factorization through the initial object in the same component. -/
+def indexMap (c : StructuredArrow X (Grothendieck.ι F n)) :
+    indexObj F n X c.hom.base ⟶ c :=
+  StructuredArrow.homMk c.hom.fiber (by
+    apply Grothendieck.ext _ _ (by simp [indexObj, Grothendieck.ι])
+    simp [indexObj, Grothendieck.ι, Grothendieck.toTransport, Grothendieck.transport])
+
+/-- The product indexed by simplex operators; it stays in the coefficient universe. -/
+def conePt : Type w := ∀ b : X.base ⟶ n, P.obj ((F.map b).toFunctor.obj X.fiber)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The stage right-Kan cone, evaluated using the fiber part of each arrow. -/
+def cone : Cone (StructuredArrow.proj X (Grothendieck.ι F n) ⋙ P) where
+  pt := conePt F n P X
+  π.app c := ↾fun x => P.map c.hom.fiber (x c.hom.base)
+  π.naturality c d f := by
+    change (↾fun x : conePt F n P X => P.map d.hom.fiber (x d.hom.base)) =
+      (↾fun x : conePt F n P X => P.map f.right (P.map c.hom.fiber (x c.hom.base)))
+    have h := StructuredArrow.w f
+    have hb := congrArg Grothendieck.Hom.base h
+    have hf := Grothendieck.congr h
+    dsimp [Grothendieck.ι, Grothendieck.comp] at hb hf
+    simp only [Category.comp_id] at hb
+    dsimp [conePt]
+    apply ConcreteCategory.hom_ext
+    intro x
+    rcases c with ⟨c₀, U, b, t⟩
+    rcases d with ⟨d₀, V, b', t'⟩
+    dsimp at hb hf ⊢
+    subst b'
+    have hF : (F.map (𝟙 n)).toFunctor = 𝟭 (F.obj n) := by
+      rw [F.map_id]
+      rfl
+    have hf' : t ≫ f.right = t' := by
+      rw [← NatIso.naturality_2 (eqToIso hF) t] at hf
+      simp only [eqToIso.hom, eqToIso.inv, eqToHom_app, Functor.id_map,
+        Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp] at hf
+      exact (cancel_epi _).mp hf
+    exact (ConcreteCategory.congr_hom (congrArg P.map hf') (x b)).symm.trans
+      (ConcreteCategory.congr_hom (P.map_comp t f.right) (x b))
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Every cone factors uniquely through the explicit product cone. -/
+def isLimit : IsLimit (cone F n P X) where
+  lift s := ↾fun x b => s.π.app (indexObj F n X b) x
+  fac s c := by
+    have h := s.w (indexMap F n X c)
+    change s.π.app (indexObj F n X c.hom.base) ≫ P.map c.hom.fiber = s.π.app c at h
+    exact h
+  uniq s m h := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    funext b
+    have hm := ConcreteCategory.congr_hom (h (indexObj F n X b)) x
+    simpa [cone, indexObj, Grothendieck.toTransport] using hm
+
+/-- Stage inclusions in a simplex Grothendieck category admit pointwise right Kan extensions. -/
+theorem hasPointwise : (Grothendieck.ι F n).HasPointwiseRightKanExtension P :=
+  fun X => ⟨cone F n P X, isLimit F n P X⟩
+
+end CategoryTheory.SimplicialSites.StageRightKan
+
+namespace CategoryTheory.SimplicialSites.StageRightKan
+
+variable (C : SimplexCategory ⥤ Cat.{v, u}) (n : SimplexCategory)
+variable (P : (C.obj n)ᵒᵖ ⥤ Type w) (X : (totalSite C)ᵒᵖ)
+
+/-- Remove the double opposite from the stage comma category, on both objects and arrows. -/
+def commaEquiv : StructuredArrow X (ofStage C n).op ≌
+    StructuredArrow X.unop.unop (Grothendieck.ι (C ⋙ Cat.opFunctor) n) where
+  functor :=
+    { obj c := StructuredArrow.mk c.hom.unop.unop
+      map {c d} f := StructuredArrow.homMk f.right (by
+        have h := congrArg (fun k => k.unop.unop) (StructuredArrow.w f)
+        change c.hom.unop.unop ≫ (ofStageMap C n f.right.unop).unop = d.hom.unop.unop at h
+        rw [ofStageMap_unop] at h
+        exact h)
+      map_id _ := StructuredArrow.hom_ext _ _ rfl
+      map_comp _ _ := StructuredArrow.hom_ext _ _ rfl }
+  inverse :=
+    { obj c := StructuredArrow.mk c.hom.op.op
+      map {c d} f := StructuredArrow.homMk f.right (by
+        apply Quiver.Hom.unop_inj
+        apply Quiver.Hom.unop_inj
+        change c.hom ≫ (ofStageMap C n f.right.unop).unop = d.hom
+        rw [ofStageMap_unop]
+        exact StructuredArrow.w f)
+      map_id _ := StructuredArrow.hom_ext _ _ rfl
+      map_comp _ _ := StructuredArrow.hom_ext _ _ rfl }
+  unitIso := NatIso.ofComponents
+    (fun c => StructuredArrow.isoMk (Iso.refl _) (by
+      change c.hom ≫ (ofStage C n).op.map (𝟙 c.right) = c.hom
+      rw [CategoryTheory.Functor.map_id, Category.comp_id]))
+    (fun f => by
+      apply StructuredArrow.hom_ext
+      change f.right ≫ 𝟙 _ = 𝟙 _ ≫ f.right
+      rw [Category.comp_id, Category.id_comp])
+  counitIso := NatIso.ofComponents
+    (fun c => StructuredArrow.isoMk (Iso.refl _) (by
+      change c.hom ≫ (Grothendieck.ι (C ⋙ Cat.opFunctor) n).map (𝟙 c.right) = c.hom
+      rw [CategoryTheory.Functor.map_id, Category.comp_id]))
+    (fun f => by
+      apply StructuredArrow.hom_ext
+      change f.right ≫ 𝟙 _ = 𝟙 _ ≫ f.right
+      rw [Category.comp_id, Category.id_comp])
+  functor_unitIso_comp c := by
+    apply StructuredArrow.hom_ext
+    change 𝟙 c.right ≫ 𝟙 c.right = 𝟙 c.right
+    exact Category.id_comp _
+
+/-- The explicit product cone over the actual stage-inclusion comma category. -/
+def productCone : Cone (StructuredArrow.proj X (ofStage C n).op ⋙ P) :=
+  (StageRightKan.cone (C ⋙ Cat.opFunctor) n P X.unop.unop).whisker (commaEquiv C n X).functor
+/-- The product cone is a limit by the explicit comma equivalence. -/
+def productIsLimit : IsLimit (productCone C n P X) :=
+  (StageRightKan.isLimit (C ⋙ Cat.opFunctor) n P X.unop.unop).whiskerEquivalence (commaEquiv C n X)
+variable [∀ Q : (C.obj n)ᵒᵖ ⥤ Type w, (ofStage C n).op.HasPointwiseRightKanExtension Q]
+/-- Identify any chosen stage right Kan extension with the explicit product. -/
+def ranProductIso : ((ofStage C n).op.ran.obj P).obj X ≅ (productCone C n P X).pt :=
+  ((ofStage C n).op.isPointwiseRightKanExtensionRanCounit P X).conePointUniqueUpToIso
+    (productIsLimit C n P X)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The product coordinates are the right Kan cone legs at identity-fiber arrows. -/
+theorem ranProductIso_hom_apply (x : ((ofStage C n).op.ran.obj P).obj X)
+    (b : degree X.unop ⟶ n) :
+    (ranProductIso C n P X).hom x b =
+      (((ofStage C n).op.ran.obj P).map (homMk b (𝟙 _) :
+        ofObj C n ((C.map b).toFunctor.obj (obj X.unop)) ⟶ X.unop).op ≫
+          ((ofStage C n).op.ranCounit.app P).app (op ((C.map b).toFunctor.obj (obj X.unop)))) x := by
+  have h := IsLimit.conePointUniqueUpToIso_hom_comp
+    ((ofStage C n).op.isPointwiseRightKanExtensionRanCounit P X)
+    (productIsLimit C n P X)
+    (StructuredArrow.mk ((homMk b (𝟙 _) :
+      ofObj C n ((C.map b).toFunctor.obj (obj X.unop)) ⟶ X.unop).op))
+  have hx := ConcreteCategory.congr_hom h x
+  change P.map (𝟙 _) ((ranProductIso C n P X).hom x b) = _ at hx
+  rw [P.map_id] at hx
+  exact hx
+
+end CategoryTheory.SimplicialSites.StageRightKan
+
+namespace CategoryTheory.SimplicialSites
+
+/-- Stage right Kan extensions exist for arbitrary set-valued presheaves.
+The explicit product cone proves existence without a smallness assumption on the stage. -/
+theorem ofStage_hasPointwiseRightKanExtension (C : SimplexCategory ⥤ Cat.{v, u}) (n : SimplexCategory)
+    (P : (C.obj n)ᵒᵖ ⥤ Type w) :
+    (CategoryTheory.SimplicialSites.ofStage C n).op.HasPointwiseRightKanExtension P :=
+  fun X => ⟨StageRightKan.productCone C n P X, StageRightKan.productIsLimit C n P X⟩
+
+end CategoryTheory.SimplicialSites
 
 namespace CategoryTheory.SimplicialSites
 
@@ -150,5 +312,45 @@ variable [HasSheafify (topology C J) (Type w)]
 def ofStageMorphism_inverseImage_iso_stageRestrict (n : SimplexCategory) :
     (ofStageMorphism C J n)⁻¹ ≅ stageRestrict C J (Type w) n :=
   CategoryTheory.eqToIso (ofStageMorphism_inverseImage C J n) ≪≫ inverseImageIso C J n
+
+end CategoryTheory.SimplicialSites
+
+namespace CategoryTheory.SimplicialSites
+
+variable (C : SimplexCategory ⥤ Cat.{v, u}) (J : ∀ n, Precoverage (C.obj n))
+variable [∀ n, HasWeakSheafify (J n).toGrothendieck (Type w)]
+variable [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (C.obj m)ᵒᵖ ⥤ Type w),
+    ((C.map φ).toFunctor).op.HasLeftKanExtension P]
+variable [IsMorphismDiagram C J]
+
+/-- The actual abelian inverse image along a structure map, constructed from its
+left-exact Type inverse image. No abelian sheafification or abelian Kan hypothesis
+is required at any stage. -/
+def stageAbelianPullback {n m : SimplexCategory} (φ : n ⟶ m) :
+    Sheaf (J n).toGrothendieck AddCommGrpCat.{w} ⥤
+      Sheaf (J m).toGrothendieck AddCommGrpCat.{w} :=
+  AbelianSheaf.pullback (J n).toGrothendieck (J m).toGrothendieck (C.map φ).toFunctor
+
+/-- The constructed stage abelian inverse image is left adjoint to the ordinary
+continuous direct image. -/
+def stageAbelianPullbackAdjunction {n m : SimplexCategory} (φ : n ⟶ m) :
+    stageAbelianPullback C J φ ⊣
+      (C.map φ).toFunctor.sheafPushforwardContinuous AddCommGrpCat.{w}
+        (J n).toGrothendieck (J m).toGrothendieck :=
+  AbelianSheaf.pullbackAdjunction (J n).toGrothendieck (J m).toGrothendieck
+    (C.map φ).toFunctor
+
+/-- Composition of the constructed stage abelian inverse images, using their
+actual adjunctions and the canonical composition of continuous direct images. -/
+def stageAbelianPullbackCompIso {l m n : SimplexCategory} (φ : l ⟶ m) (ψ : m ⟶ n) :
+    stageAbelianPullback C J φ ⋙ stageAbelianPullback C J ψ ≅
+      stageAbelianPullback C J (φ ≫ ψ) :=
+  Adjunction.leftAdjointUniq
+    (((stageAbelianPullbackAdjunction C J φ).comp
+      (stageAbelianPullbackAdjunction C J ψ)).ofNatIsoRight
+        (Functor.sheafPushforwardContinuousComp' (map_comp_toFunctor C φ ψ)
+          AddCommGrpCat.{w} (J l).toGrothendieck (J m).toGrothendieck
+          (J n).toGrothendieck))
+    (stageAbelianPullbackAdjunction C J (φ ≫ ψ))
 
 end CategoryTheory.SimplicialSites

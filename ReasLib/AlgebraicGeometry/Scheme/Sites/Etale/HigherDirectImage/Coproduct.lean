@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.HigherDirectImage.Complex
@@ -47,6 +41,9 @@ variable {I : Type u}
 variable (K : I → DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}))
 variable [HasCoproductsOfShape I (DerivedCategory (Sheaf X.smallEtaleTopology AddCommGrpCat.{u}))]
 variable [HasCoproductsOfShape I (DerivedCategory (Sheaf Y.smallEtaleTopology AddCommGrpCat.{u}))]
+
+-- Use the supplied coproduct shape directly instead of searching for derived coproducts.
+local instance : HasCoproduct K := HasColimitsOfShape.has_colimit (Discrete.functor K)
 
 /-- The canonical comparison from the coproduct of derived pushforwards to the derived
 pushforward of the coproduct is an isomorphism for a quasi-compact, quasi-separated morphism

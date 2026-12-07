@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Bifiltered.Morphism
@@ -46,7 +40,7 @@ theorem comp_hom {X Y Z : BifilteredObject C} (f : X ⟶ Y) (g : Y ⟶ Z) :
 
 /-- Forget the second filtration of a bifiltered object. -/
 @[stacks 0ESK "first filtration functor"]
-def first : BifilteredObject C ⥤ FilteredObject C where
+def first : BifilteredObject C ⥤ DecreasingFilteredObject C where
   obj X := X.firstObj
   map f := f.first
   map_id := sorry
@@ -54,7 +48,7 @@ def first : BifilteredObject C ⥤ FilteredObject C where
 
 /-- Forget the first filtration of a bifiltered object. -/
 @[stacks 0ESK "second filtration functor"]
-def second : BifilteredObject C ⥤ FilteredObject C where
+def second : BifilteredObject C ⥤ DecreasingFilteredObject C where
   obj X := X.secondObj
   map f := f.second
   map_id := sorry
@@ -76,10 +70,10 @@ def swap : BifilteredObject C ⥤ BifilteredObject C where
 
 /-- Forgetting the first filtered view gives the common underlying functor. -/
 theorem first_comp_forget :
-    first (C := C) ⋙ FilteredObject.forget = forget := sorry
+    first (C := C) ⋙ DecreasingFilteredObject.forget = forget := sorry
 
 /-- Forgetting the second filtered view gives the common underlying functor. -/
 theorem second_comp_forget :
-    second (C := C) ⋙ FilteredObject.forget = forget := sorry
+    second (C := C) ⋙ DecreasingFilteredObject.forget = forget := sorry
 
 end CategoryTheory.BifilteredObject

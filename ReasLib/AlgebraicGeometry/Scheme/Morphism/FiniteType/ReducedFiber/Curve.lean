@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.FunctionField.Normalization
@@ -25,13 +19,13 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-/-- For a flat finite-type morphism to a one-dimensional regular integral Nagata scheme, there
+/-- For a flat finite-type morphism to a quasi-compact one-dimensional regular integral Nagata scheme, there
 is a finite extension of the function field such that the normalization of the induced base
 change is smooth at every generic point of every fibre. -/
 @[stacks 0BRQ]
 theorem exists_normalizedFunctionFieldExtension_smoothInCodimensionZero
     {X S : Scheme.{u}} (f : X ⟶ S) [Flat f] [FiniteType f]
-    [Scheme.Nagata S] [IsIntegral S] [Scheme.Regular S]
+    [Scheme.Nagata S] [IsIntegral S] [Scheme.Regular S] [CompactSpace S]
     (hSdim : topologicalKrullDim S = 1) :
     ∃ (L : Type u) (_ : Field L) (_ : Algebra S.functionField L)
         (_ : FiniteDimensional S.functionField L),

@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Module.Associated
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.Multiplication
-public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Sections
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Bilinear
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Invertible
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Monoidal
 public import ReasLib.RingTheory.GradedAlgebra.HomogeneousLocalization.Module.Shift
@@ -45,6 +39,70 @@ abbrev basicOpenRestrict (f : A) :
     (Proj 𝒜).Modules ⥤ (Proj.basicOpen 𝒜 f).toScheme.Modules :=
   Scheme.Modules.restrictFunctor (Proj.basicOpen 𝒜 f).ι
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 800000 in
+/-- The sectionwise pure-tensor map on a basic open, with scalars restricted along the
+structure-sheaf isomorphism of the open immersion. -/
+def basicOpenRestrictTensorBilinear (f : A) (ℱ 𝒢 : (Proj 𝒜).Modules) :
+    SheafOfModules.RingedSite.BilinearMap.{u, u, u} (Proj.basicOpen 𝒜 f).toScheme.sheaf
+      ((basicOpenRestrict 𝒜 f).obj ℱ) ((basicOpenRestrict 𝒜 f).obj 𝒢)
+      ((basicOpenRestrict 𝒜 f).obj (tensorObj ℱ 𝒢)) where
+  app U :=
+    { toFun := fun x ↦
+        { toFun := fun y ↦ SheafOfModules.RingedSite.tensorSection (Proj 𝒜).sheaf
+            ((Proj.basicOpen 𝒜 f).ι.opensFunctor.op.obj U) x y
+          map_add' := fun y y' ↦
+            SheafOfModules.RingedSite.tensorSection_add_right (F := ℱ) (G := 𝒢)
+              (Proj 𝒜).sheaf ((Proj.basicOpen 𝒜 f).ι.opensFunctor.op.obj U) x y y'
+          map_smul' := fun r y ↦
+            SheafOfModules.RingedSite.tensorSection_smul_right (F := ℱ) (G := 𝒢)
+              (Proj 𝒜).sheaf ((Proj.basicOpen 𝒜 f).ι.opensFunctor.op.obj U) x
+              (((Proj.basicOpen 𝒜 f).ι.appIso U.unop).inv r) y }
+      map_add' := by
+        intro x x'
+        ext y
+        exact congrArg (fun l ↦ l y)
+          (SheafOfModules.RingedSite.tensorSectionRight_add (F := ℱ) (G := 𝒢)
+            (Proj 𝒜).sheaf ((Proj.basicOpen 𝒜 f).ι.opensFunctor.op.obj U) x x')
+      map_smul' := by
+        intro r x
+        ext y
+        exact congrArg (fun l ↦ l y)
+          (SheafOfModules.RingedSite.tensorSectionRight_smul (F := ℱ) (G := 𝒢)
+            (Proj 𝒜).sheaf ((Proj.basicOpen 𝒜 f).ι.opensFunctor.op.obj U)
+            (((Proj.basicOpen 𝒜 f).ι.appIso U.unop).inv r) x) }
+  naturality i x y :=
+    SheafOfModules.RingedSite.tensorSection_map (F := ℱ) (G := 𝒢) (Proj 𝒜).sheaf
+      ((Proj.basicOpen 𝒜 f).ι.opensFunctor.op.map i) x y
+
+/-- The canonical tensor comparison for restriction to a projective basic open. Its data is
+obtained by descending the sectionwise pure-tensor map, without choosing an inverse to a
+pullback comparison or supplying a lax monoidal structure. -/
+def basicOpenRestrictTensorMap (f : A) (ℱ 𝒢 : (Proj 𝒜).Modules) :
+    tensorObj ((basicOpenRestrict 𝒜 f).obj ℱ) ((basicOpenRestrict 𝒜 f).obj 𝒢) ⟶
+      (basicOpenRestrict 𝒜 f).obj (tensorObj ℱ 𝒢) :=
+  (basicOpenRestrictTensorBilinear 𝒜 f ℱ 𝒢).hom
+
+/-- The restriction comparison sends pure tensor sections to the same pure tensor on the
+corresponding open of the projective spectrum. -/
+theorem basicOpenRestrictTensorMap_tensorSection (f : A) (ℱ 𝒢 : (Proj 𝒜).Modules)
+    (U : ((Proj.basicOpen 𝒜 f).toScheme.Opens)ᵒᵖ)
+    (x : ((basicOpenRestrict 𝒜 f).obj ℱ).val.obj U)
+    (y : ((basicOpenRestrict 𝒜 f).obj 𝒢).val.obj U) :
+    ((basicOpenRestrictTensorMap 𝒜 f ℱ 𝒢).val.app U).hom
+        (SheafOfModules.RingedSite.tensorSection (Proj.basicOpen 𝒜 f).toScheme.sheaf
+          U x y) =
+      SheafOfModules.RingedSite.tensorSection (Proj 𝒜).sheaf
+        ((Proj.basicOpen 𝒜 f).ι.opensFunctor.op.obj U) x y :=
+  SheafOfModules.RingedSite.SectionBilinearMap.hom_tensorSection.{u, u, u}
+    (basicOpenRestrictTensorBilinear 𝒜 f ℱ 𝒢) U x y
+
+/-- The canonical tensor comparison for restriction to a projective basic open is an
+isomorphism.  This is kept as a named property so callers can install it locally when
+decomposing an isomorphism of composites. -/
+theorem basicOpenRestrictTensorMap_isIso (f : A) (ℱ 𝒢 : (Proj 𝒜).Modules) :
+    IsIso (basicOpenRestrictTensorMap 𝒜 f ℱ 𝒢) := sorry
+
 end Restriction
 
 namespace Proj.AssociatedModule
@@ -56,7 +114,7 @@ variable (𝒜 : ℕ → Submodule R A) [GradedAlgebra 𝒜]
 
 /-- The canonical twisting sheaf of index n is the sheaf associated to the regular grading
 translated by n. -/
-@[stacks 01CV "canonical twisting sheaf"]
+@[stacks 01MN "canonical twisting sheaf"]
 noncomputable def twistingSheaf (n : ℤ) : (Proj 𝒜).Modules :=
   sheaf (R := R) (A := A) (M := A) 𝒜
     (GradedModule.shiftGrading (DirectSum.Decomposition.natToIntGrading 𝒜) n)
@@ -219,25 +277,21 @@ def ofHom
 
 /-- Restrict an associated-module shift comparison to a projective basic open. -/
 def restrictBasicOpenMap
-    (C : ShiftComparison 𝒜 ℳ) (f : A) (k : ℤ)
-    [MonoidalCategory (Proj.basicOpen 𝒜 f).toScheme.Modules]
-    [(basicOpenRestrict 𝒜 f).LaxMonoidal] :
+    (C : ShiftComparison 𝒜 ℳ) (f : A) (k : ℤ) :
     (tensorObj
       ((basicOpenRestrict 𝒜 f).obj (sheaf 𝒜 ℳ))
       ((basicOpenRestrict 𝒜 f).obj (twistingSheaf (R := ℤ) (A := A) 𝒜 k)) :
       (Proj.basicOpen 𝒜 f).toScheme.Modules) ⟶
       (basicOpenRestrict 𝒜 f).obj
         (sheaf 𝒜 (GradedModule.shiftGrading ℳ k)) :=
-  Functor.LaxMonoidal.μ (basicOpenRestrict 𝒜 f)
+  basicOpenRestrictTensorMap 𝒜 f
       (sheaf 𝒜 ℳ) (twistingSheaf (R := ℤ) (A := A) 𝒜 k) ≫
     (basicOpenRestrict 𝒜 f).map (C.hom k)
 
 /-- A standard-open-specified comparison with the associated sheaf of a translated grading is
 an isomorphism on a positive-degree basic open at every degree divisible by its defining degree. -/
 theorem restrictBasicOpen_isIso
-    (C : ShiftComparison 𝒜 ℳ) {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n : ℤ)
-    [MonoidalCategory (Proj.basicOpen 𝒜 (f : A)).toScheme.Modules]
-    [(basicOpenRestrict 𝒜 (f : A)).LaxMonoidal] :
+    (C : ShiftComparison 𝒜 ℳ) {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n : ℤ) :
     IsIso
       (restrictBasicOpenMap 𝒜 ℳ C (f : A) (n * (d : ℤ))) := sorry
 
@@ -277,9 +331,7 @@ namespace TwistMultiplication
 /-- Restrict a canonical twisting-sheaf multiplication morphism to a projective basic open. -/
 def restrictBasicOpenMap
     (T : TwistMultiplication 𝒜)
-    (f : A) (a b : ℤ)
-    [MonoidalCategory (Proj.basicOpen 𝒜 f).toScheme.Modules]
-    [(basicOpenRestrict 𝒜 f).LaxMonoidal] :
+    (f : A) (a b : ℤ) :
     (tensorObj
       ((basicOpenRestrict 𝒜 f).obj
         (Proj.AssociatedModule.twistingSheaf (R := ℤ) (A := A) 𝒜 a))
@@ -288,7 +340,7 @@ def restrictBasicOpenMap
       (Proj.basicOpen 𝒜 f).toScheme.Modules) ⟶
       (basicOpenRestrict 𝒜 f).obj
         (Proj.AssociatedModule.twistingSheaf (R := ℤ) (A := A) 𝒜 (a + b)) :=
-  Functor.LaxMonoidal.μ (basicOpenRestrict 𝒜 f)
+  basicOpenRestrictTensorMap 𝒜 f
       (Proj.AssociatedModule.twistingSheaf (R := ℤ) (A := A) 𝒜 a)
       (Proj.AssociatedModule.twistingSheaf (R := ℤ) (A := A) 𝒜 b) ≫
     (basicOpenRestrict 𝒜 f).map (T.hom a b)
@@ -297,9 +349,7 @@ def restrictBasicOpenMap
 restriction when its first degree is divisible by the degree defining the basic open. -/
 theorem restrictBasicOpen_isIso
     (T : TwistMultiplication 𝒜)
-    {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n m : ℤ)
-    [MonoidalCategory (Proj.basicOpen 𝒜 (f : A)).toScheme.Modules]
-    [(basicOpenRestrict 𝒜 (f : A)).LaxMonoidal] :
+    {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n m : ℤ) :
     IsIso
       (restrictBasicOpenMap 𝒜 T (f : A)
         (n * (d : ℤ)) m) := sorry
@@ -312,9 +362,7 @@ namespace TwistAction
 to a projective basic open. -/
 def restrictBasicOpenMap
     (T : TwistMultiplication 𝒜)
-    (f : A) (ℱ : (Proj 𝒜).Modules) (a b : ℤ)
-    [MonoidalCategory (Proj.basicOpen 𝒜 f).toScheme.Modules]
-    [(basicOpenRestrict 𝒜 f).LaxMonoidal] :
+    (f : A) (ℱ : (Proj 𝒜).Modules) (a b : ℤ) :
     (tensorObj
       ((basicOpenRestrict 𝒜 f).obj
         (Proj.AssociatedModule.twistingSheaf (R := ℤ) (A := A) 𝒜 a))
@@ -325,7 +373,7 @@ def restrictBasicOpenMap
       (basicOpenRestrict 𝒜 f).obj
         (tensorObj ℱ
           (Proj.AssociatedModule.twistingSheaf (R := ℤ) (A := A) 𝒜 (a + b))) :=
-  Functor.LaxMonoidal.μ (basicOpenRestrict 𝒜 f)
+  basicOpenRestrictTensorMap 𝒜 f
       (Proj.AssociatedModule.twistingSheaf (R := ℤ) (A := A) 𝒜 a)
       (tensorObj ℱ
         (Proj.AssociatedModule.twistingSheaf (R := ℤ) (A := A) 𝒜 b)) ≫
@@ -338,9 +386,7 @@ is an isomorphism after restriction when the twist degree is divisible by the ba
 theorem restrictBasicOpen_isIso
     (T : TwistMultiplication 𝒜)
     (ℱ : (Proj 𝒜).Modules)
-    {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n m : ℤ)
-    [MonoidalCategory (Proj.basicOpen 𝒜 (f : A)).toScheme.Modules]
-    [(basicOpenRestrict 𝒜 (f : A)).LaxMonoidal] :
+    {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n m : ℤ) :
     IsIso
       (restrictBasicOpenMap 𝒜 T (f : A) ℱ
         (n * (d : ℤ)) m) := sorry

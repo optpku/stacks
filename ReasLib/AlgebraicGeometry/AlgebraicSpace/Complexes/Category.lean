@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Cat
@@ -78,7 +72,7 @@ theorem Object.of_σ {f : X ⟶ B}
     (fiberNegativeSelfExtVanish :
       ∀ t : FieldValuedPoint (ofOver σ.left),
         ModuleDerived.fiberNegativeExtVanish (pullback.snd f σ.hom) complex complex t) :
-    (Object.of σ complex isPerfectRelative fiberNegativeSelfExtVanish).σ = σ := sorry
+    (Object.of σ complex isPerfectRelative fiberNegativeSelfExtVanish).σ = σ := rfl
 
 /-- The complex of `Object.of σ complex hPerfect hVanish` is `complex`. -/
 theorem Object.of_complex {f : X ⟶ B}
@@ -89,7 +83,7 @@ theorem Object.of_complex {f : X ⟶ B}
     (fiberNegativeSelfExtVanish :
       ∀ t : FieldValuedPoint (ofOver σ.left),
         ModuleDerived.fiberNegativeExtVanish (pullback.snd f σ.hom) complex complex t) :
-    (Object.of σ complex isPerfectRelative fiberNegativeSelfExtVanish).complex = complex := sorry
+    (Object.of σ complex isPerfectRelative fiberNegativeSelfExtVanish).complex = complex := rfl
 
 /-- An object of `Object f` is a `T`-perfect complex on the fibre with fibrewise
 negative self-Ext vanishing. -/
@@ -99,7 +93,7 @@ theorem Object.spec {f : X ⟶ B}
     ModuleDerived.IsPerfectRelativeTo (pullback.snd f x.σ.hom) x.complex ∧
       ∀ t : FieldValuedPoint (ofOver x.σ.left),
         ModuleDerived.fiberNegativeExtVanish (pullback.snd f x.σ.hom)
-          x.complex x.complex t := sorry
+          x.complex x.complex t := ⟨x.isPerfectRelative, x.fiberNegativeSelfExtVanish⟩
 
 set_option maxHeartbeats 800000 in
 /-- A morphism `(T, g, E) ⟶ (T', g', E')` is a morphism of schemes over `B`
@@ -129,20 +123,20 @@ theorem Hom.of_base {f : X ⟶ B}
     [Proper f] [Flat f] [FinitePresentation f]
     {x y : Object f} (base : x.σ ⟶ y.σ)
     (iso : (ModuleDerived.pullback (CohStack.fiberMap f base)).obj y.complex ≅ x.complex) :
-    (Hom.of base iso).base = base := sorry
+    (Hom.of base iso).base = base := rfl
 
 /-- The derived-category component of `Hom.of` is the supplied isomorphism. -/
 theorem Hom.of_iso {f : X ⟶ B}
     [Proper f] [Flat f] [FinitePresentation f]
     {x y : Object f} (base : x.σ ⟶ y.σ)
     (iso : (ModuleDerived.pullback (CohStack.fiberMap f base)).obj y.complex ≅ x.complex) :
-    (Hom.of base iso).iso = iso := sorry
+    (Hom.of base iso).iso = iso := rfl
 
 /-- A morphism constructed from a base map and an isomorphism has both supplied components. -/
 theorem Hom.of_spec {f : X ⟶ B} [Proper f] [Flat f] [FinitePresentation f]
     {x y : Object f} (base : x.σ ⟶ y.σ)
     (iso : (ModuleDerived.pullback (CohStack.fiberMap f base)).obj y.complex ≅ x.complex) :
-    (Hom.of base iso).base = base ∧ (Hom.of base iso).iso = iso := sorry
+    (Hom.of base iso).base = base ∧ (Hom.of base iso).iso = iso := ⟨rfl, rfl⟩
 
 /-- The identity comparison `L(CohStack.fiberMap f (𝟙))^* x.complex ≅ x.complex`. -/
 def Hom.idIso {f : X ⟶ B}
@@ -164,7 +158,7 @@ def Hom.id {f : X ⟶ B}
 theorem Hom.id_iso {f : X ⟶ B}
     [Proper f] [Flat f] [FinitePresentation f]
     (x : Object f) :
-    (Hom.id x).iso = Hom.idIso x := sorry
+    (Hom.id x).iso = Hom.idIso x := rfl
 
 /-- The derived isomorphism of a composite morphism, conjugating by
 `ModuleDerived.pullbackCompIso` along the fibre maps of the factors. -/
@@ -189,18 +183,46 @@ def Hom.comp {f : X ⟶ B}
   iso := (ModuleDerived.pullbackCongr (CohStack.fiberMap_comp_eq f α.base β.base)).app z.complex ≪≫
     Hom.compIso α β
 
+/-- Postcomposition cancels when its underlying base map is a monomorphism. -/
+theorem Hom.comp_right_cancel_of_mono_base {f : X ⟶ B}
+    [Proper f] [Flat f] [FinitePresentation f]
+    {x y z : Object f} (α α' : Hom x y) (β : Hom y z) [Mono β.base]
+    (h : Hom.comp α β = Hom.comp α' β) : α = α' := by
+  have hb : α.base = α'.base := (cancel_mono β.base).1 (congrArg Hom.base h)
+  cases α with
+  | mk a i =>
+    cases α' with
+    | mk a' i' =>
+      dsimp only at hb
+      cases hb
+      have hi : (Hom.comp (Hom.mk a i) β).iso = (Hom.comp (Hom.mk a i') β).iso :=
+        eq_of_heq (Hom.mk.inj h).2
+      have hh := congrArg Iso.hom hi
+      dsimp only [Hom.comp, Hom.compIso] at hh
+      have he : i = i' := by
+        apply Iso.ext
+        simp only [Iso.trans_hom, Category.assoc] at hh
+        exact (cancel_epi _).1 ((cancel_epi _).1 ((cancel_epi _).1 hh))
+      cases he
+      rfl
+
 /-- Composing an identity on the left leaves a morphism unchanged. -/
 theorem Hom.id_comp {f : X ⟶ B} [Proper f] [Flat f] [FinitePresentation f]
     {x y : Object f} (α : Hom x y) : Hom.comp (Hom.id x) α = α := sorry
-
-/-- Composing an identity on the right leaves a morphism unchanged. -/
-theorem Hom.comp_id {f : X ⟶ B} [Proper f] [Flat f] [FinitePresentation f]
-    {x y : Object f} (α : Hom x y) : Hom.comp α (Hom.id y) = α := sorry
 
 /-- Composition of base maps and derived pullback isomorphisms is associative. -/
 theorem Hom.assoc {f : X ⟶ B} [Proper f] [Flat f] [FinitePresentation f]
     {w x y z : Object f} (α : Hom w x) (β : Hom x y) (γ : Hom y z) :
     Hom.comp (Hom.comp α β) γ = Hom.comp α (Hom.comp β γ) := sorry
+
+/-- Composing an identity on the right leaves a morphism unchanged. -/
+theorem Hom.comp_id {f : X ⟶ B} [Proper f] [Flat f] [FinitePresentation f]
+    {x y : Object f} (α : Hom x y) : Hom.comp α (Hom.id y) = α := by
+  haveI : Mono (Hom.id y).base := by
+    change Mono (𝟙 y.σ)
+    infer_instance
+  apply Hom.comp_right_cancel_of_mono_base (Hom.comp α (Hom.id y)) α (Hom.id y)
+  rw [Hom.assoc, Hom.id_comp]
 
 /-- The category of relatively perfect complexes on scheme-valued fibres with vanishing
 negative fibre self-Ext, with derived pullback isomorphisms as morphisms. -/
@@ -232,7 +254,7 @@ def homSigma {f : X ⟶ B}
 theorem homSigma_apply {f : X ⟶ B}
     [Proper f] [Flat f] [FinitePresentation f]
     {x y : category f} (φ : x ⟶ y) :
-    homSigma x y φ = ⟨φ.base, φ.iso⟩ := sorry
+    homSigma x y φ = ⟨φ.base, φ.iso⟩ := rfl
 
 /-- The inverse of `homSigma` reconstructs a morphism from a base map and a
 derived isomorphism along the induced fibre map. -/
@@ -241,16 +263,16 @@ theorem homSigma_symm_apply {f : X ⟶ B}
     {x y : category f}
     (pair : Σ (h : x.σ ⟶ y.σ),
       (ModuleDerived.pullback (CohStack.fiberMap f h)).obj y.complex ≅ x.complex) :
-    (homSigma x y).symm pair = Hom.of pair.1 pair.2 := sorry
+    (homSigma x y).symm pair = Hom.of pair.1 pair.2 := rfl
 
 /-- The base map of an identity projects to the identity of the test scheme over `S`. -/
 theorem pMapId {f : X ⟶ B} [Proper f] [Flat f] [FinitePresentation f]
-    (x : category f) : (Hom.id x).base.left = 𝟙 x.σ.left := sorry
+    (x : category f) : (Hom.id x).base.left = 𝟙 x.σ.left := rfl
 
 /-- The base map of a composite projects to the composite of the test-scheme maps. -/
 theorem pMapComp {f : X ⟶ B} [Proper f] [Flat f] [FinitePresentation f]
     {x y z : category f} (α : x ⟶ y) (β : y ⟶ z) :
-    (Hom.comp α β).base.left = α.base.left ≫ β.base.left := sorry
+    (Hom.comp α β).base.left = α.base.left ≫ β.base.left := rfl
 
 /-- The projection `(T, g, E) ↦ T` from `category f` to `(Sch/S)`. -/
 def p (f : X ⟶ B)
@@ -263,13 +285,13 @@ def p (f : X ⟶ B)
 /-- The object part of `p` is the underlying scheme over `S`. -/
 theorem p_obj {f : X ⟶ B}
     [Proper f] [Flat f] [FinitePresentation f] (x : category f) :
-    (p f).obj x = x.σ.left := sorry
+    (p f).obj x = x.σ.left := rfl
 
 /-- The morphism part of `p` is the underlying morphism of schemes over `S`. -/
 theorem p_map {f : X ⟶ B}
     [Proper f] [Flat f] [FinitePresentation f]
     {x y : category f}
     (α : x ⟶ y) :
-    (p f).map α = α.base.left := sorry
+    (p f).map α = α.base.left := rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Complexes

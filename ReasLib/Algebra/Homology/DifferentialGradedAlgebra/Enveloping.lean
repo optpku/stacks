@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainDGAlgebra.Opposite
@@ -47,11 +41,11 @@ variable (A : CochainDGAlgebra.{u, v} R) (B : CochainDGAlgebra.{u, w} R)
 
 /-- The total degree of the left-factor summand `A.opposite.X i ⊗ B.X 0` is `i`. -/
 theorem leftDegree (i : ℤ) :
-    (up ℤ).π (up ℤ) (up ℤ) (i, 0) = i := sorry
+    (up ℤ).π (up ℤ) (up ℤ) (i, 0) = i := Tensor.leftFactorDegree i
 
 /-- The total degree of the right-factor summand `A.opposite.X 0 ⊗ B.X j` is `j`. -/
 theorem rightDegree (j : ℤ) :
-    (up ℤ).π (up ℤ) (up ℤ) (0, j) = j := sorry
+    (up ℤ).π (up ℤ) (up ℤ) (0, j) = j := Tensor.rightFactorDegree j
 
 /-- A homogeneous pure tensor in the enveloping DGA. -/
 def pure {i j : ℤ} (a : A.opposite.X i) (b : B.X j) :
@@ -72,40 +66,40 @@ def right {j : ℤ} (b : B.X j) : (enveloping A B).X j :=
 /-- The homogeneous left-factor inclusion as a linear map. -/
 def leftLinearMap (i : ℤ) : A.opposite.X i →ₗ[R] (enveloping A B).X i where
   toFun := left A B
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' := (Tensor.leftFactorLinearMap A.opposite B i).map_add
+  map_smul' := (Tensor.leftFactorLinearMap A.opposite B i).map_smul
 
 /-- The homogeneous right-factor inclusion as a linear map. -/
 def rightLinearMap (j : ℤ) : B.X j →ₗ[R] (enveloping A B).X j where
   toFun := right A B
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' := (Tensor.rightFactorLinearMap A.opposite B j).map_add
+  map_smul' := (Tensor.rightFactorLinearMap A.opposite B j).map_smul
 
 /-- The canonical DGA homomorphism from `A.opposite` to the enveloping DGA. -/
 @[stacks 0FQJ "left factor of the enveloping differential graded algebra"]
 def leftHom : Hom A.opposite (enveloping A B) where
   map := leftLinearMap A B
-  comm_d := sorry
-  map_one := sorry
-  map_mul := sorry
+  comm_d := (Tensor.leftFactorHom A.opposite B).comm_d
+  map_one := (Tensor.leftFactorHom A.opposite B).map_one
+  map_mul := (Tensor.leftFactorHom A.opposite B).map_mul
 
 /-- The canonical DGA homomorphism from `B` to the enveloping DGA. -/
 @[stacks 0FQJ "right factor of the enveloping differential graded algebra"]
 def rightHom : Hom B (enveloping A B) where
   map := rightLinearMap A B
-  comm_d := sorry
-  map_one := sorry
-  map_mul := sorry
+  comm_d := (Tensor.rightFactorHom A.opposite B).comm_d
+  map_one := (Tensor.rightFactorHom A.opposite B).map_one
+  map_mul := (Tensor.rightFactorHom A.opposite B).map_mul
 
 /-- The left factor homomorphism acts by tensoring with the unit of `B`. -/
 @[simp]
 theorem leftHom_apply (i : ℤ) (a : A.opposite.X i) :
-    leftHom A B i a = left A B a := sorry
+    leftHom A B i a = left A B a := rfl
 
 /-- The right factor homomorphism acts by tensoring with the unit of `A.opposite`. -/
 @[simp]
 theorem rightHom_apply (j : ℤ) (b : B.X j) :
-    rightHom A B j b = right A B b := sorry
+    rightHom A B j b = right A B b := rfl
 
 end Enveloping
 

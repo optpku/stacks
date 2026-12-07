@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RelativeCycle
@@ -57,23 +51,25 @@ def structureMap {X S : Scheme.{u}} {f : X ⟶ S} {r : ℕ} (Z : Hilb f r) :
 /-- The structure morphism is the closed immersion followed by the ambient
 scheme morphism. -/
 theorem structureMap_def {X S : Scheme.{u}} {f : X ⟶ S} {r : ℕ} (Z : Hilb f r) :
-    Z.structureMap = Z.ideal.subschemeι ≫ f := sorry
+    Z.structureMap = Z.ideal.subschemeι ≫ f := rfl
 
 /-- The structure morphism of a Hilbert generator is flat. -/
 theorem flat_structureMap {X S : Scheme.{u}} {f : X ⟶ S} {r : ℕ} (Z : Hilb f r) :
-    Flat Z.structureMap := sorry
+    Flat Z.structureMap := Z.flat
 
 /-- The structure morphism of a Hilbert generator has relative dimension at
 most `r`. -/
 theorem relativeDimensionLE_structureMap {X S : Scheme.{u}} {f : X ⟶ S} {r : ℕ}
-    (Z : Hilb f r) : Scheme.Hom.RelativeDimensionLE Z.structureMap r := sorry
+    (Z : Hilb f r) : Scheme.Hom.RelativeDimensionLE Z.structureMap r :=
+  Z.relativeDimensionLE
 
 /-- A Hilbert generator satisfies the closed-immersion, flatness, and relative
 dimension conditions defining its geometric interpretation. -/
 theorem spec {X S : Scheme.{u}} {f : X ⟶ S} {r : ℕ} (Z : Hilb f r) :
     IsClosedImmersion Z.ideal.subschemeι ∧
       Flat Z.structureMap ∧
-      Scheme.Hom.RelativeDimensionLE Z.structureMap r := sorry
+      Scheme.Hom.RelativeDimensionLE Z.structureMap r :=
+  ⟨inferInstance, Z.flat_structureMap, Z.relativeDimensionLE_structureMap⟩
 
 end Hilb
 
@@ -85,7 +81,12 @@ def IsHilb {X S : Scheme.{u}} (f : X ⟶ S) (r : ℕ) (Z : X.IdealSheafData) : P
 /-- An ideal-sheaf datum is represented by a Hilbert generator exactly when it
 satisfies the flatness and relative-dimension conditions. -/
 theorem isHilb_iff {X S : Scheme.{u}} (f : X ⟶ S) (r : ℕ) (Z : X.IdealSheafData) :
-    (∃ Z' : Hilb f r, Z'.ideal = Z) ↔ IsHilb f r Z := sorry
+    (∃ Z' : Hilb f r, Z'.ideal = Z) ↔ IsHilb f r Z := by
+  constructor
+  · rintro ⟨Z', rfl⟩
+    exact ⟨Z'.flat, Z'.relativeDimensionLE⟩
+  · rintro ⟨hflat, hdim⟩
+    exact ⟨Hilb.ofIdeal f r Z hflat hdim, rfl⟩
 
 /-- The fibrewise `r`-cycle family associated to a Hilbert generator. -/
 noncomputable def cycleClass {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f]
@@ -101,7 +102,7 @@ theorem cycleClass_eq {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f]
     cycleClass f r Z =
       f.closedSubschemeFiberCycleFamily Z.ideal r
         (Scheme.Hom.fiberClosedSubschemeDimensionLE_of_relativeDimensionLE f Z.ideal r
-          Z.relativeDimensionLE) := sorry
+          Z.relativeDimensionLE) := rfl
 
 /-- The cycle family associated to a Hilbert generator is a relative cycle. -/
 theorem cycleClass_isRelative {X S : Scheme.{u}} (f : X ⟶ S)
@@ -117,20 +118,32 @@ noncomputable def cycleClassHom {X S : Scheme.{u}} (f : X ⟶ S)
 /-- The cycle-class homomorphism maps a free generator to its cycle family. -/
 theorem cycleClassHom_of {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f]
     (r : ℕ) (Z : Hilb f r) :
-    cycleClassHom f r (FreeAbelianGroup.of Z) = cycleClass f r Z := sorry
+    cycleClassHom f r (FreeAbelianGroup.of Z) = cycleClass f r Z :=
+  FreeAbelianGroup.lift_apply_of _ _
 
 /-- Every value of the Hilbert cycle-class homomorphism is a relative cycle. -/
 theorem cycleClassHom_isRelative {X S : Scheme.{u}} (f : X ⟶ S)
     [IsLocallyNoetherian S] [LocallyOfFiniteType f] (r : ℕ)
     (σ : FreeAbelianGroup (Hilb f r)) :
-    IsRelative (cycleClassHom f r σ) := sorry
+    IsRelative (cycleClassHom f r σ) := by
+  induction σ using FreeAbelianGroup.induction_on with
+  | zero =>
+      simpa only [map_zero] using isRelative_zero f r
+  | of Z =>
+      rw [cycleClassHom_of]
+      exact cycleClass_isRelative f r Z
+  | neg Z hZ =>
+      simpa only [map_neg] using isRelative_neg f r hZ
+  | add a b ha hb =>
+      simpa only [map_add] using isRelative_add f r ha hb
 
 /-- Every value of the Hilbert cycle-class homomorphism belongs to the relative
 cycle subgroup. -/
 theorem cycleClassHom_mem_group {X S : Scheme.{u}} (f : X ⟶ S)
     [IsLocallyNoetherian S] [LocallyOfFiniteType f] (r : ℕ)
     (σ : FreeAbelianGroup (Hilb f r)) :
-    cycleClassHom f r σ ∈ group f r := sorry
+    cycleClassHom f r σ ∈ group f r :=
+  cycleClassHom_isRelative f r σ
 
 /-- The Hilbert cycle-class homomorphism with codomain restricted to relative
 cycles. -/
@@ -145,6 +158,6 @@ the unrestricted cycle-class homomorphism. -/
 theorem coe_cycleClassHomToGroup {X S : Scheme.{u}} (f : X ⟶ S)
     [IsLocallyNoetherian S] [f.FiniteType] (r : ℕ)
     (σ : FreeAbelianGroup (Hilb f r)) :
-    (cycleClassHomToGroup f r σ).val = cycleClassHom f r σ := sorry
+    (cycleClassHomToGroup f r σ).val = cycleClassHom f r σ := rfl
 
 end AlgebraicGeometry.RelativeCycle

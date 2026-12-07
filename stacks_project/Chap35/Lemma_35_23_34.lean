@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.LocalAtTarget.RegularImmersion
@@ -13,29 +7,29 @@ universe u
 
 open CategoryTheory
 
-/- Lemma 35.23.34 (1): the property that a scheme morphism is a Koszul-regular
-immersion is fpqc local on the base. -/
+/- Printed Stacks fpqc statement is false: `∐ₚ Spec Fₚ → Spec ℤ` is not an immersion but becomes regular after `Spec (∏ₚ ℤₚ) → Spec ℤ`. -/
+/- Lemma 35.23.34 (1): the printed fpqc statement is false (for example,
+the coproduct of `Spec F_p` over `Spec ℤ` becomes regular after the fpqc cover
+`Spec (∏_p ℤ_p) → Spec ℤ`); the corrected fppf statement is checked here. -/
 @[stacks 0694] #check
-  (AlgebraicGeometry.IsKoszulRegularImmersion.isLocalAtTargetFpqc :
+  (AlgebraicGeometry.IsKoszulRegularImmersion.isLocalAtTargetFppf :
     MorphismProperty.IsLocalAtTarget
       ((fun _ _ f ↦ AlgebraicGeometry.IsKoszulRegularImmersion f) :
         MorphismProperty AlgebraicGeometry.Scheme.{u})
-      AlgebraicGeometry.Scheme.fpqcPrecoverage)
+      AlgebraicGeometry.Scheme.fppfPrecoverage)
 
-/- Lemma 35.23.34 (2): the property that a scheme morphism is an `H₁`-regular
-immersion is fpqc local on the base. -/
+/- The same correction applies to `H₁`-regular immersions. -/
 @[stacks 0694] #check
-  (AlgebraicGeometry.IsH1RegularImmersion.isLocalAtTargetFpqc :
+  (AlgebraicGeometry.IsH1RegularImmersion.isLocalAtTargetFppf :
     MorphismProperty.IsLocalAtTarget
       ((fun _ _ f ↦ AlgebraicGeometry.IsH1RegularImmersion f) :
         MorphismProperty AlgebraicGeometry.Scheme.{u})
-      AlgebraicGeometry.Scheme.fpqcPrecoverage)
+      AlgebraicGeometry.Scheme.fppfPrecoverage)
 
-/- Lemma 35.23.34 (3): the property that a scheme morphism is a quasi-regular
-immersion is fpqc local on the base. -/
+/- The same correction applies to quasi-regular immersions. -/
 @[stacks 0694] #check
-  (AlgebraicGeometry.IsQuasiRegularImmersion.isLocalAtTargetFpqc :
+  (AlgebraicGeometry.IsQuasiRegularImmersion.isLocalAtTargetFppf :
     MorphismProperty.IsLocalAtTarget
       ((fun _ _ f ↦ AlgebraicGeometry.IsQuasiRegularImmersion f) :
         MorphismProperty AlgebraicGeometry.Scheme.{u})
-      AlgebraicGeometry.Scheme.fpqcPrecoverage)
+      AlgebraicGeometry.Scheme.fppfPrecoverage)

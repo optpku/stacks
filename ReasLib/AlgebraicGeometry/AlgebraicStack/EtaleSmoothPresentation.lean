@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.TwoFibreProduct.FullSubbicategory.Basic
@@ -46,7 +40,7 @@ theorem IsEtaleSmoothSpaceSquare.iff {S : Scheme.{u}} {X Y : GroupoidsOver S}
     IsEtaleSmoothSpaceSquare f a b h ↔
       Groupoids.Hom.Smooth b ∧
         Nonempty (a ≫ f ≅ AlgebraicSpace.toGroupoids.map h ≫ b) :=
-  sorry
+  Iff.rfl
 
 /-- A smooth target atlas and a 2-isomorphism of paths yield an étale-smooth
 algebraic-space presentation square. -/
@@ -55,7 +49,7 @@ theorem IsEtaleSmoothSpaceSquare.of {S : Scheme.{u}} {X Y : GroupoidsOver S}
     {b : V.toGroupoids ⟶ Y} {h : U ⟶ V} (hb : Groupoids.Hom.Smooth b)
     (hsq : Nonempty (a ≫ f ≅ AlgebraicSpace.toGroupoids.map h ≫ b)) :
     IsEtaleSmoothSpaceSquare f a b h :=
-  sorry
+  ⟨hb, hsq⟩
 
 /-- An étale-smooth algebraic-space presentation square has a smooth target
 atlas and a 2-isomorphism of the two paths `U.toGroupoids ⟶ Y`. -/
@@ -65,7 +59,7 @@ theorem IsEtaleSmoothSpaceSquare.spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
     (hsq : IsEtaleSmoothSpaceSquare f a b h) :
     Groupoids.Hom.Smooth b ∧
       Nonempty (a ≫ f ≅ AlgebraicSpace.toGroupoids.map h ≫ b) :=
-  sorry
+  hsq
 
 /-- The comparison `U ⟶ X ×_Y V` is étale: some 1-morphism to the chosen
 2-fibre product `TwoFibreProduct.apex f b` is étale and 2-isomorphic to the
@@ -92,7 +86,7 @@ theorem HasEtaleComparison.iff {S : Scheme.{u}} {X Y : GroupoidsOver S}
             Nonempty
               (φ ≫ TwoFibreProduct.snd.{u + 1, u, u + 1, u} f b ≅
                 AlgebraicSpace.toGroupoids.map h) :=
-  sorry
+  Iff.rfl
 
 /-- An étale comparison 1-morphism into `TwoFibreProduct.apex f b` witnesses
 `HasEtaleComparison`. -/
@@ -106,7 +100,7 @@ theorem HasEtaleComparison.of {S : Scheme.{u}} {X Y : GroupoidsOver S}
       (φ ≫ TwoFibreProduct.snd.{u + 1, u, u + 1, u} f b ≅
         AlgebraicSpace.toGroupoids.map h)) :
     HasEtaleComparison f a b h :=
-  sorry
+  ⟨φ, hφ, hfst, hsnd⟩
 
 /-- An étale comparison supplies a 1-morphism `φ` to `TwoFibreProduct.apex f b`
 that is étale and 2-isomorphic to the given legs. -/
@@ -119,7 +113,7 @@ theorem HasEtaleComparison.spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
           Nonempty
             (φ ≫ TwoFibreProduct.snd.{u + 1, u, u + 1, u} f b ≅
               AlgebraicSpace.toGroupoids.map h) :=
-  sorry
+  hφ
 
 /-- An étale-smooth algebraic-space presentation square whose source atlas is
 surjective and whose comparison into `TwoFibreProduct.apex f b` is étale. -/
@@ -138,7 +132,7 @@ theorem IsEtaleSmoothSurjectivePresentation.iff {S : Scheme.{u}}
     IsEtaleSmoothSurjectivePresentation f a b h ↔
       IsEtaleSmoothSpaceSquare f a b h ∧ HasEtaleComparison f a b h ∧
         Groupoids.Hom.Surjective a :=
-  sorry
+  Iff.rfl
 
 /-- An étale-smooth algebraic-space square with étale comparison and surjective
 source atlas is an étale-smooth surjective presentation. -/
@@ -148,7 +142,7 @@ theorem IsEtaleSmoothSurjectivePresentation.of {S : Scheme.{u}}
     (hsq : IsEtaleSmoothSpaceSquare f a b h) (hφ : HasEtaleComparison f a b h)
     (ha : Groupoids.Hom.Surjective a) :
     IsEtaleSmoothSurjectivePresentation f a b h :=
-  sorry
+  ⟨hsq, hφ, ha⟩
 
 /-- An étale-smooth surjective presentation is an étale-smooth algebraic-space
 square with étale comparison and surjective source atlas. -/
@@ -158,7 +152,7 @@ theorem IsEtaleSmoothSurjectivePresentation.spec {S : Scheme.{u}}
     (hpres : IsEtaleSmoothSurjectivePresentation f a b h) :
     IsEtaleSmoothSpaceSquare f a b h ∧ HasEtaleComparison f a b h ∧
       Groupoids.Hom.Surjective a :=
-  sorry
+  hpres
 
 /-- Every 2-commutative algebraic-space square over `f` with smooth target atlas
 and étale comparison into `TwoFibreProduct.apex f b` has `P` on the top
@@ -179,7 +173,7 @@ theorem forallEtaleSmoothComparison.iff {S : Scheme.{u}}
       ∀ {U V : AlgebraicSpace S} (a : U.toGroupoids ⟶ X) (b : V.toGroupoids ⟶ Y)
         (h : U ⟶ V),
         IsEtaleSmoothSpaceSquare f a b h → HasEtaleComparison f a b h → P h :=
-  sorry
+  Iff.rfl
 
 /-- The universal checking condition yields `forallEtaleSmoothComparison`. -/
 theorem forallEtaleSmoothComparison.of {S : Scheme.{u}}
@@ -189,7 +183,7 @@ theorem forallEtaleSmoothComparison.of {S : Scheme.{u}}
       (b : V.toGroupoids ⟶ Y) (h : U ⟶ V),
       IsEtaleSmoothSpaceSquare f a b h → HasEtaleComparison f a b h → P h) :
     forallEtaleSmoothComparison P f :=
-  sorry
+  hP
 
 /-- Under `forallEtaleSmoothComparison`, the top arrow of an étale-smooth
 algebraic-space square with étale comparison has `P`. -/
@@ -199,7 +193,7 @@ theorem forallEtaleSmoothComparison.spec {S : Scheme.{u}}
     (a : U.toGroupoids ⟶ X) (b : V.toGroupoids ⟶ Y) (h : U ⟶ V)
     (hsq : IsEtaleSmoothSpaceSquare f a b h) (hφ : HasEtaleComparison f a b h) :
     P h :=
-  sorry
+  hf a b h hsq hφ
 
 /-- Some étale-smooth algebraic-space square over `f` with étale comparison and
 surjective source atlas has `P` on the top arrow. -/
@@ -217,7 +211,7 @@ theorem existsSurjectiveEtaleSmoothSquare.iff {S : Scheme.{u}}
     existsSurjectiveEtaleSmoothSquare P f ↔
       ∃ (U V : AlgebraicSpace S) (a : U.toGroupoids ⟶ X) (b : V.toGroupoids ⟶ Y)
         (h : U ⟶ V), IsEtaleSmoothSurjectivePresentation f a b h ∧ P h :=
-  sorry
+  Iff.rfl
 
 /-- An étale-smooth surjective presentation whose top arrow has `P` witnesses
 `existsSurjectiveEtaleSmoothSquare`. -/
@@ -227,7 +221,7 @@ theorem existsSurjectiveEtaleSmoothSquare.of {S : Scheme.{u}}
     (b : V.toGroupoids ⟶ Y) (h : U ⟶ V)
     (hpres : IsEtaleSmoothSurjectivePresentation f a b h) (hP : P h) :
     existsSurjectiveEtaleSmoothSquare P f :=
-  sorry
+  ⟨U, V, a, b, h, hpres, hP⟩
 
 /-- A witness of `existsSurjectiveEtaleSmoothSquare` supplies an étale-smooth
 surjective presentation whose top arrow has `P`. -/
@@ -236,6 +230,6 @@ theorem existsSurjectiveEtaleSmoothSquare.spec {S : Scheme.{u}}
     {f : X ⟶ Y} (hf : existsSurjectiveEtaleSmoothSquare P f) :
     ∃ (U V : AlgebraicSpace S) (a : U.toGroupoids ⟶ X) (b : V.toGroupoids ⟶ Y)
       (h : U ⟶ V), IsEtaleSmoothSurjectivePresentation f a b h ∧ P h :=
-  sorry
+  hf
 
 end AlgebraicGeometry.AlgebraicStack

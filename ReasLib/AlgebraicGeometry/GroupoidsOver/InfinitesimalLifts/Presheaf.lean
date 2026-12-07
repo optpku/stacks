@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
@@ -90,14 +84,16 @@ theorem infinitesimalLiftThickeningToS_eq {S : Scheme.{u}} {A A' : CommRingCat.{
     infinitesimalLiftThickeningToS σA fA U = infinitesimalLiftThickeningSnd fA U ≫ σA :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Compatibility of the thickening projections with the structure morphisms
 over `S`. -/
 theorem infinitesimalLiftThickeningOverHom_w {S : Scheme.{u}} {A A' : CommRingCat.{u}}
     (σA : Spec A ⟶ S) (σA' : Spec A' ⟶ S) (fA : A' ⟶ A)
     (hfA : Spec.map fA ≫ σA' = σA) (U : (Spec A').AffineOver) :
     infinitesimalLiftThickeningFst fA U ≫ (Scheme.AffineOver.obj U).hom ≫ σA' =
-      infinitesimalLiftThickeningSnd fA U ≫ σA :=
-  sorry
+      infinitesimalLiftThickeningSnd fA U ≫ σA := by
+  dsimp [infinitesimalLiftThickeningFst, infinitesimalLiftThickeningSnd]
+  rw [← Category.assoc, pullback.condition, Category.assoc, hfA]
 
 /-- The thickening arrow in `Over S`, from `U ×_{Spec A'} Spec A` to `U`. -/
 def infinitesimalLiftThickeningOverHom {S : Scheme.{u}} {A A' : CommRingCat.{u}}
@@ -172,8 +168,8 @@ morphisms to `S`. -/
 theorem infinitesimalLiftAffineOverHom_w {S : Scheme.{u}} {A' : CommRingCat.{u}}
     (σA' : Spec A' ⟶ S) {U V : (Spec A').AffineOver} (f : V ⟶ U) :
     (Scheme.AffineOver.hom f).left ≫ (Scheme.AffineOver.obj U).hom ≫ σA' =
-      (Scheme.AffineOver.obj V).hom ≫ σA' :=
-  sorry
+      (Scheme.AffineOver.obj V).hom ≫ σA' := by
+  exact Over.w_assoc (Scheme.AffineOver.hom f) σA'
 
 /-- An affine morphism over `Spec A'`, viewed as a morphism in `Over S`. -/
 def infinitesimalLiftAffineOverHom {S : Scheme.{u}} {A' : CommRingCat.{u}}
@@ -194,15 +190,15 @@ square of structure morphisms over `Spec A'`. -/
 theorem infinitesimalLiftThickeningMap_fst {A A' : CommRingCat.{u}} (fA : A' ⟶ A)
     {U V : (Spec A').AffineOver} (f : V ⟶ U) :
     (Scheme.AffineOver.obj V).hom ≫ 𝟙 (Spec A') =
-      (Scheme.AffineOver.hom f).left ≫ (Scheme.AffineOver.obj U).hom :=
-  sorry
+      (Scheme.AffineOver.hom f).left ≫ (Scheme.AffineOver.obj U).hom := by
+  simpa only [Category.comp_id] using (Over.w (Scheme.AffineOver.hom f)).symm
 
 /-- The second projection of a morphism of affine test objects is the identity
 on `Spec A`. -/
 theorem infinitesimalLiftThickeningMap_snd {A A' : CommRingCat.{u}} (fA : A' ⟶ A)
     {U V : (Spec A').AffineOver} (f : V ⟶ U) :
-    Spec.map fA ≫ 𝟙 (Spec A') = 𝟙 (Spec A) ≫ Spec.map fA :=
-  sorry
+    Spec.map fA ≫ 𝟙 (Spec A') = 𝟙 (Spec A) ≫ Spec.map fA := by
+  simp only [Category.comp_id, Category.id_comp]
 
 /-- The induced map of thickenings along a morphism of affine test objects. -/
 def infinitesimalLiftThickeningMap {A A' : CommRingCat.{u}} (fA : A' ⟶ A)
@@ -225,13 +221,15 @@ theorem infinitesimalLiftThickeningMap_eq {A A' : CommRingCat.{u}} (fA : A' ⟶ 
         (infinitesimalLiftThickeningMap_snd fA f) :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Compatibility of the induced thickening map with the structure morphisms
 over `S`. -/
 theorem infinitesimalLiftThickeningOverHomMap_w {S : Scheme.{u}} {A A' : CommRingCat.{u}}
     (σA : Spec A ⟶ S) (fA : A' ⟶ A) {U V : (Spec A').AffineOver} (f : V ⟶ U) :
     infinitesimalLiftThickeningMap fA f ≫ infinitesimalLiftThickeningToS σA fA U =
-      infinitesimalLiftThickeningToS σA fA V :=
-  sorry
+      infinitesimalLiftThickeningToS σA fA V := by
+  simp [infinitesimalLiftThickeningMap, infinitesimalLiftThickeningToS,
+    infinitesimalLiftThickeningSnd, pullback.map, Category.assoc, pullback.lift_snd_assoc]
 
 /-- The induced map of thickenings, as a morphism in `Over S`. -/
 def infinitesimalLiftThickeningOverHomMap {S : Scheme.{u}} {A A' : CommRingCat.{u}}
@@ -250,6 +248,7 @@ theorem infinitesimalLiftThickeningOverHomMap_left {S : Scheme.{u}}
       infinitesimalLiftThickeningMap fA f :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The square of thickening arrows associated to a morphism of affine test
 objects commutes in `Over S`. -/
 theorem infinitesimalLiftThickeningCommSq {S : Scheme.{u}} {A A' : CommRingCat.{u}}
@@ -258,17 +257,25 @@ theorem infinitesimalLiftThickeningCommSq {S : Scheme.{u}} {A A' : CommRingCat.{
     CommSq (infinitesimalLiftThickeningOverHom σA σA' fA hfA V)
       (infinitesimalLiftThickeningOverHomMap σA fA f)
       (infinitesimalLiftAffineOverHom σA' f)
-      (infinitesimalLiftThickeningOverHom σA σA' fA hfA U) :=
-  sorry
+      (infinitesimalLiftThickeningOverHom σA σA' fA hfA U) := by
+  constructor
+  apply Over.OverMorphism.ext
+  change infinitesimalLiftThickeningFst fA V ≫ (Scheme.AffineOver.hom f).left =
+    infinitesimalLiftThickeningMap fA f ≫ infinitesimalLiftThickeningFst fA U
+  simp [infinitesimalLiftThickeningMap, infinitesimalLiftThickeningFst, pullback.map, pullback.lift_fst]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Restricting `x` along the composite thickening projection equals
 restricting first to `U` and then along the induced map of thickenings. -/
 theorem infinitesimalLiftRestrictOverHom_comp {S : Scheme.{u}} {A A' : CommRingCat.{u}}
     (σA : Spec A ⟶ S) (fA : A' ⟶ A) {U V : (Spec A').AffineOver} (f : V ⟶ U) :
     infinitesimalLiftThickeningOverHomMap σA fA f ≫
         infinitesimalLiftRestrictOverHom σA fA U =
-      infinitesimalLiftRestrictOverHom σA fA V :=
-  sorry
+      infinitesimalLiftRestrictOverHom σA fA V := by
+  apply Over.OverMorphism.ext
+  change infinitesimalLiftThickeningMap fA f ≫ infinitesimalLiftThickeningSnd fA U =
+    infinitesimalLiftThickeningSnd fA V
+  simp [infinitesimalLiftThickeningMap, infinitesimalLiftThickeningSnd, pullback.map, pullback.lift_snd]
 
 /-- The comparison from the iterated restriction of a fibre object to its
 direct restriction along a morphism of thickenings. -/
@@ -344,6 +351,134 @@ theorem infinitesimalLiftRestrictFunctor_eq {S : Scheme.{u}} {X : GroupoidsOver 
         (infinitesimalLiftRestrictConnect σA fA x f) :=
   rfl
 
+section
+
+variable {S : Scheme.{u}} {X : GroupoidsOver S}
+variable {A A' : CommRingCat.{u}} (σA : Spec A ⟶ S) (σA' : Spec A' ⟶ S)
+variable (fA : A' ⟶ A) (hfA : Spec.map fA ≫ σA' = σA)
+variable (x : X.p.Fiber (Over.mk σA))
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem infinitesimalLiftAffineOverHom_id (U : (Spec A').AffineOver) :
+    infinitesimalLiftAffineOverHom σA' (𝟙 U) = 𝟙 _ := by
+  apply Over.OverMorphism.ext
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem infinitesimalLiftThickeningOverHomMap_id (U : (Spec A').AffineOver) :
+    infinitesimalLiftThickeningOverHomMap σA fA (𝟙 U) = 𝟙 _ := by
+  apply Over.OverMorphism.ext
+  change infinitesimalLiftThickeningMap fA (𝟙 U) = 𝟙 _
+  apply pullback.hom_ext <;>
+    simp [infinitesimalLiftThickeningMap, pullback.map]
+  change _ ≫ 𝟙 _ = _
+  exact Category.comp_id _
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem infinitesimalLiftRestrictConnect_total_fac
+    {U V : (Spec A').AffineOver} (f : V ⟶ U) :
+    ofHomLift (𝟙 X) (infinitesimalLiftThickeningOverHomMap σA fA f)
+        (infinitesimalLiftRestrictConnect σA fA x f) ≫
+      Chosen.cartesianHom X.p (infinitesimalLiftRestrictOverHom σA fA U) x =
+    Chosen.cartesianHom X.p (infinitesimalLiftRestrictOverHom σA fA V) x := by
+  let e := Chosen.Reindex.specifiedCompIsoApp X.p
+    (infinitesimalLiftRestrictOverHom σA fA U)
+    (infinitesimalLiftThickeningOverHomMap σA fA f)
+    (infinitesimalLiftRestrictOverHom σA fA V)
+    (infinitesimalLiftRestrictOverHom_comp σA fA f) x
+  have hc : infinitesimalLiftRestrictConnect σA fA x f = e.inv := by
+    simp only [infinitesimalLiftRestrictConnect, eqToHom_refl, Category.id_comp]
+    rfl
+  have hi : IsFibered.InGroupoids.fiberInverse _ e.inv = e.hom := by
+    apply (cancel_mono e.inv).1
+    simp
+  rw [ofHomLift, hc, hi]
+  change (e.hom.1 ≫ _) ≫ _ = _
+  rw [Category.assoc]
+  exact Chosen.Reindex.specifiedCompIsoApp.hom.fac X.p _ _ _ _ x
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem infinitesimalLiftRestrictFunctor_fac {U V : (Spec A').AffineOver} (f : V ⟶ U)
+    (a : infinitesimalLiftCat fA hfA x U) :
+    ((infinitesimalLiftRestrictFunctor σA σA' fA hfA x f).obj a).hom ≫
+        Chosen.cartesianHom X.p (infinitesimalLiftAffineOverHom σA' f) a.codomain =
+      ofHomLift (𝟙 X) (infinitesimalLiftThickeningOverHomMap σA fA f)
+        (infinitesimalLiftRestrictConnect σA fA x f) ≫ a.hom := by
+  change Chosen.cartesianFactor X.p _ _ _ _ ≫ _ = _
+  exact Chosen.cartesianFactor.fac X.p _ _ _ _
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem infinitesimalLiftRestrictConnect_total_id (U : (Spec A').AffineOver) :
+    ofHomLift (𝟙 X) (infinitesimalLiftThickeningOverHomMap σA fA (𝟙 U))
+      (infinitesimalLiftRestrictConnect σA fA x (𝟙 U)) = 𝟙 _ := by
+  have ht := ofHomLift.isHomLift (𝟙 X)
+    (infinitesimalLiftThickeningOverHomMap σA fA (𝟙 U))
+    (infinitesimalLiftRestrictConnect σA fA x (𝟙 U))
+  have ht' := (congrArg
+    (fun r ↦ X.p.IsHomLift r
+      (ofHomLift (𝟙 X) (infinitesimalLiftThickeningOverHomMap σA fA (𝟙 U))
+        (infinitesimalLiftRestrictConnect σA fA x (𝟙 U))))
+    (infinitesimalLiftThickeningOverHomMap_id σA fA U)).mp ht
+  letI := ht'
+  letI := ht
+  haveI : X.p.IsHomLift
+      (𝟙 (Over.mk (infinitesimalLiftThickeningToS σA fA U)))
+      (𝟙 (infinitesimalLiftRestrict σA fA x U).1) :=
+    IsHomLift.id (infinitesimalLiftRestrict σA fA x U).2
+  apply Chosen.cartesianHom.ambient_ext X.p
+    (infinitesimalLiftRestrictOverHom σA fA U) (𝟙 _) x
+  simpa only [Category.id_comp] using infinitesimalLiftRestrictConnect_total_fac σA fA x (𝟙 U)
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem infinitesimalLiftAffineOverHom_comp
+    {U V W : (Spec A').AffineOver} (f : V ⟶ U) (g : W ⟶ V) :
+    infinitesimalLiftAffineOverHom σA' (g ≫ f) =
+      infinitesimalLiftAffineOverHom σA' g ≫ infinitesimalLiftAffineOverHom σA' f := by
+  apply Over.OverMorphism.ext
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem infinitesimalLiftThickeningOverHomMap_comp
+    {U V W : (Spec A').AffineOver} (f : V ⟶ U) (g : W ⟶ V) :
+    infinitesimalLiftThickeningOverHomMap σA fA (g ≫ f) =
+      infinitesimalLiftThickeningOverHomMap σA fA g ≫
+        infinitesimalLiftThickeningOverHomMap σA fA f := by
+  apply Over.OverMorphism.ext
+  change infinitesimalLiftThickeningMap fA (g ≫ f) =
+    infinitesimalLiftThickeningMap fA g ≫ infinitesimalLiftThickeningMap fA f
+  apply pullback.hom_ext <;>
+    simp [infinitesimalLiftThickeningMap, pullback.map, Category.assoc,
+      pullback.lift_fst_assoc, pullback.lift_snd_assoc]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem infinitesimalLiftRestrictConnect_total_comp
+    {U V W : (Spec A').AffineOver} (f : V ⟶ U) (g : W ⟶ V) :
+    ofHomLift (𝟙 X) (infinitesimalLiftThickeningOverHomMap σA fA (g ≫ f))
+      (infinitesimalLiftRestrictConnect σA fA x (g ≫ f)) =
+    ofHomLift (𝟙 X) (infinitesimalLiftThickeningOverHomMap σA fA g)
+      (infinitesimalLiftRestrictConnect σA fA x g) ≫
+    ofHomLift (𝟙 X) (infinitesimalLiftThickeningOverHomMap σA fA f)
+      (infinitesimalLiftRestrictConnect σA fA x f) := by
+  have ht := ofHomLift.isHomLift (𝟙 X)
+    (infinitesimalLiftThickeningOverHomMap σA fA (g ≫ f))
+    (infinitesimalLiftRestrictConnect σA fA x (g ≫ f))
+  have ht' := (congrArg
+    (fun r ↦ X.p.IsHomLift r
+      (ofHomLift (𝟙 X) (infinitesimalLiftThickeningOverHomMap σA fA (g ≫ f))
+        (infinitesimalLiftRestrictConnect σA fA x (g ≫ f))))
+    (infinitesimalLiftThickeningOverHomMap_comp σA fA f g)).mp ht
+  letI := ht'
+  letI := ht
+  apply Chosen.cartesianHom.ambient_ext X.p
+    (infinitesimalLiftRestrictOverHom σA fA U)
+    (infinitesimalLiftThickeningOverHomMap σA fA g ≫
+      infinitesimalLiftThickeningOverHomMap σA fA f) x
+  simp only [Category.assoc, infinitesimalLiftRestrictConnect_total_fac]
+
+end
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Restriction along an identity affine-site arrow induces the identity on
 isomorphism classes of infinitesimal lifts. -/
 theorem infinitesimalLiftPresheaf_map_id {S : Scheme.{u}} {X : GroupoidsOver S}
@@ -354,9 +489,33 @@ theorem infinitesimalLiftPresheaf_map_id {S : Scheme.{u}} {X : GroupoidsOver S}
         (infinitesimalLiftRestrictFunctor σA σA' fA hfA x (𝟙 U).unop).toCatHom =
       𝟙 (isomorphismClasses.obj
         (Cat.of (UnderLift X.p (infinitesimalLiftThickeningOverHom σA σA' fA hfA U.unop)
-          (infinitesimalLiftRestrict σA fA x U.unop)))) :=
-  sorry
+          (infinitesimalLiftRestrict σA fA x U.unop)))) := by
+  apply ConcreteCategory.hom_ext
+  intro a
+  induction a using Quotient.inductionOn with
+  | h a =>
+    apply Quotient.sound
+    let L := infinitesimalLiftRestrictFunctor σA σA' fA hfA x (𝟙 U).unop
+    have hη : X.p.IsHomLift (𝟙 (Over.mk ((Scheme.AffineOver.obj U.unop).hom ≫ σA')))
+        (Chosen.cartesianHom X.p
+          (infinitesimalLiftAffineOverHom σA' (𝟙 U).unop) a.codomain) := by
+      rw [show (𝟙 U).unop = 𝟙 U.unop from rfl, infinitesimalLiftAffineOverHom_id]
+      infer_instance
+    let η : (L.obj a).codomain ⟶ a.codomain :=
+      ⟨Chosen.cartesianHom X.p
+        (infinitesimalLiftAffineOverHom σA' (𝟙 U).unop) a.codomain, hη⟩
+    have hw : (L.obj a).hom ≫ Fiber.fiberInclusion.map η = a.hom := by
+      change (L.obj a).hom ≫ Chosen.cartesianHom X.p _ a.codomain = _
+      rw [infinitesimalLiftRestrictFunctor_fac, show (𝟙 U).unop = 𝟙 U.unop from rfl,
+        infinitesimalLiftRestrictConnect_total_id, Category.id_comp]
+    let η' : L.obj a ⟶ a := UnderLift.homMk η hw
+    letI : IsGroupoid (infinitesimalLiftCat fA hfA x U.unop) :=
+      Functor.underLiftIsGroupoid
+    letI : IsIso η' :=
+      @IsGroupoid.all_isIso (infinitesimalLiftCat fA hfA x U.unop) _ inferInstance _ _ η'
+    exact ⟨asIso η'⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Restriction along a composite of opposite affine-site arrows induces the
 composite maps on isomorphism classes of infinitesimal lifts. -/
 theorem infinitesimalLiftPresheaf_map_comp {S : Scheme.{u}} {X : GroupoidsOver S}
@@ -369,8 +528,47 @@ theorem infinitesimalLiftPresheaf_map_comp {S : Scheme.{u}} {X : GroupoidsOver S
       isomorphismClasses.map
           (infinitesimalLiftRestrictFunctor σA σA' fA hfA x f.unop).toCatHom ≫
         isomorphismClasses.map
-          (infinitesimalLiftRestrictFunctor σA σA' fA hfA x g.unop).toCatHom :=
-  sorry
+          (infinitesimalLiftRestrictFunctor σA σA' fA hfA x g.unop).toCatHom := by
+  apply ConcreteCategory.hom_ext
+  intro a
+  induction a using Quotient.inductionOn with
+  | h a =>
+    apply Quotient.sound
+    let F := infinitesimalLiftRestrictFunctor σA σA' fA hfA x f.unop
+    let G := infinitesimalLiftRestrictFunctor σA σA' fA hfA x g.unop
+    let H := infinitesimalLiftRestrictFunctor σA σA' fA hfA x (f ≫ g).unop
+    let e := Chosen.Reindex.specifiedCompIsoApp X.p
+      (infinitesimalLiftAffineOverHom σA' f.unop)
+      (infinitesimalLiftAffineOverHom σA' g.unop)
+      (infinitesimalLiftAffineOverHom σA' (f ≫ g).unop)
+      (infinitesimalLiftAffineOverHom_comp σA' f.unop g.unop).symm a.codomain
+    let η : (H.obj a).codomain ⟶ (G.obj (F.obj a)).codomain := e.hom
+    have hw : (H.obj a).hom ≫ Fiber.fiberInclusion.map η = (G.obj (F.obj a)).hom := by
+      haveI : X.p.IsHomLift
+          (𝟙 (Over.mk ((Scheme.AffineOver.obj W.unop).hom ≫ σA'))) e.hom.1 := e.hom.2
+      change (H.obj a).hom ≫ e.hom.1 = (G.obj (F.obj a)).hom
+      apply Chosen.cartesianHom.ambient_ext X.p
+        (infinitesimalLiftAffineOverHom σA' g.unop)
+        (infinitesimalLiftThickeningOverHom σA σA' fA hfA W.unop) (F.obj a).codomain
+      apply Chosen.cartesianHom.ambient_ext X.p
+        (infinitesimalLiftAffineOverHom σA' f.unop)
+        (infinitesimalLiftThickeningOverHom σA σA' fA hfA W.unop ≫
+          infinitesimalLiftAffineOverHom σA' g.unop) a.codomain
+      simp only [Category.assoc]
+      erw [Chosen.Reindex.specifiedCompIsoApp.hom.fac]
+      rw [infinitesimalLiftRestrictFunctor_fac]
+      rw [show (f ≫ g).unop = g.unop ≫ f.unop from rfl, infinitesimalLiftRestrictConnect_total_comp]
+      rw [← Category.assoc, infinitesimalLiftRestrictFunctor_fac]
+      simp only [Category.assoc]
+      change _ = ofHomLift (𝟙 X) _ (infinitesimalLiftRestrictConnect σA fA x g.unop) ≫
+        ((infinitesimalLiftRestrictFunctor σA σA' fA hfA x f.unop).obj a).hom ≫ _
+      rw [infinitesimalLiftRestrictFunctor_fac]
+    let η' : H.obj a ⟶ G.obj (F.obj a) := UnderLift.homMk η hw
+    letI : IsGroupoid (infinitesimalLiftCat fA hfA x W.unop) :=
+      Functor.underLiftIsGroupoid
+    letI : IsIso η' :=
+      @IsGroupoid.all_isIso (infinitesimalLiftCat fA hfA x W.unop) _ inferInstance _ _ η'
+    exact ⟨asIso η'⟩
 
 /-- The presheaf on `(Aff / Spec A')` sending an affine test object to the
 isomorphism classes of infinitesimal lifts of `x` along the corresponding

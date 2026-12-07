@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Completeness.KoszulLimit.Reflector
@@ -37,4 +31,5 @@ corresponding powered-Koszul derived limit. -/
 /- The same data is packaged as a reflector, so it can be compared canonically with the selected
 derived-completion reflector of Lemma 15.92.10. -/
 #check @CategoryTheory.DerivedCategory.KoszulLimit.Reflector.reflector
+#check @CategoryTheory.DerivedCategory.KoszulLimit.Reflector.reflector_unit
 #check @DerivedCategory.DerivedCompletion.chosenReflectorIso

@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ProjectiveBundle.Presentation
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.InvertibleQuotient.Conormal
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.RestrictToScheme.Tensor
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Quasicoherent.DescentHom
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Quasicoherent.Tensor
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Conormal.SchemeComparison
 public import ReasLib.AlgebraicGeometry.Scheme.ProjectiveBundle.ConormalAtlas
 
@@ -132,7 +127,10 @@ private def localIdentityConormalMap :
 
 /-- The local scheme atlas conormal map is an isomorphism. -/
 private theorem localIdentityConormalMap_isIso :
-    IsIso Pres.localIdentityConormalMap := sorry
+    IsIso Pres.localIdentityConormalMap := by
+  letI := Pres.localℰ_isQuasicoherent
+  exact AlgebraicGeometry.Scheme.ProjectiveBundle.SymmetricPresentation.ConormalAtlas.map_isIso
+    _ _ _
 
 /-- The étale chart of the total space, as an object of `Over S`. -/
 private abbrev localCoverOver : Over S :=
@@ -226,10 +224,13 @@ private def restrictTautologicalQuotient :
   hom_epi := sorry
 
 private theorem invertibleIsQuasicoherent {T : AlgebraicSpace S} (L : T.Modules)
-    [isInvertibleObject L] : L.IsQuasicoherent := inferInstance
+    [isInvertibleObject L] : L.IsQuasicoherent :=
+  Modules.isQuasicoherent_of_isInvertible L
 
 private theorem inverseIsQuasicoherent {T : AlgebraicSpace S} (L : T.Modules)
-    [isInvertibleObject L] : (inverse L).IsQuasicoherent := inferInstance
+    [isInvertibleObject L] : (inverse L).IsQuasicoherent := by
+  letI : isInvertibleObject (inverse L) := isInvertibleObject.inverseIsInvertible L
+  exact Modules.isQuasicoherent_of_isInvertible (inverse L)
 
 private theorem quotientTargetQuasicoherent {T : AlgebraicSpace S} {E : T.Modules}
     (q : InvertibleQuotient E) : q.object.IsQuasicoherent :=

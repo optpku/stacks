@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible
@@ -48,18 +42,8 @@ theorem scalarExtension
       (Scheme.smallEtalePullback f).op.HasLeftKanExtension P]
     (f : Λ →+* Λ')
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))
-    (hF : IsConstructibleEtaleModule
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{v} Λ)
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
-        IsFiniteTypeLocallyConstantModule G) F) :
-    IsConstructibleEtaleModule
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{v} Λ')
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ')) ↦
-        IsFiniteTypeLocallyConstantModule G)
+    (hF : IsConstructibleEtaleModule  F) :
+    IsConstructibleEtaleModule 
       (scalarExtensionSheaf f F) := sorry
 
 end IsConstructibleEtaleModule

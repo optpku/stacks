@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.AffineAlgebraization.AssociatedPoints
@@ -43,5 +37,7 @@ from neighborhood sections to the inverse limit of global quotient sections is b
       coherentSatisfiesSerreConditionS
         ((coherentRestrictFunctor
           (idealOnOpen S).openComplement.ι).obj F) 1 ∨
-        ringKrullDim (A ⧸ S.a) ≤ 2),
+        (∃ δ : PrimeSpectrum A → ℤ, IsDimensionFunction δ ∧
+          ∀ p ∈ PrimeSpectrum.zeroLocus (S.a : Set A),
+            ∀ q ∈ PrimeSpectrum.zeroLocus (S.a : Set A), δ p - δ q ≤ 2)),
     Function.Bijective (globalNeighborhoodComparison S F.obj))

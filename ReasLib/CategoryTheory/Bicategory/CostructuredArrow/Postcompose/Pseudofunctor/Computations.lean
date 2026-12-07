@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.CostructuredArrow.Postcompose.Pseudofunctor.Basic
@@ -44,14 +38,14 @@ namespace postcompose
 @[simp]
 theorem obj.action
     (f : X ⟶ Y) (S : ColaxCostructuredArrow K X) :
-    (postcompose K f).obj S = postcompose.obj f S := sorry
+    (postcompose K f).obj S = postcompose.obj f S := by rfl
 
 /-- The `1`-morphism action of costructured-arrow postcomposition is
 `postcompose.map`. -/
 @[simp]
 theorem map.action
     (f : X ⟶ Y) {S T : ColaxCostructuredArrow K X} (u : S ⟶ T) :
-    (postcompose K f).map u = postcompose.map f u := sorry
+    (postcompose K f).map u = postcompose.map f u := by rfl
 
 /-- The `2`-morphism action of costructured-arrow postcomposition is
 `postcompose.map₂`. -/
@@ -59,14 +53,14 @@ theorem map.action
 theorem map₂.action
     (f : X ⟶ Y) {S T : ColaxCostructuredArrow K X}
     {u v : S ⟶ T} (η : u ⟶ v) :
-    (postcompose K f).map₂ η = postcompose.map₂ f η := sorry
+    (postcompose K f).map₂ η = postcompose.map₂ f η := by rfl
 
 /-- The identity comparison of costructured-arrow postcomposition is
 `postcompose.mapId`. -/
 @[simp]
 theorem mapId.action
     (f : X ⟶ Y) (S : ColaxCostructuredArrow K X) :
-    (postcompose K f).mapId S = postcompose.mapId f S := sorry
+    (postcompose K f).mapId S = postcompose.mapId f S := by rfl
 
 /-- The composition comparison of costructured-arrow postcomposition is
 `postcompose.mapComp`. -/
@@ -75,21 +69,21 @@ theorem mapComp.action
     (f : X ⟶ Y) {R S T : ColaxCostructuredArrow K X}
     (u : R ⟶ S) (v : S ⟶ T) :
     (postcompose K f).mapComp u v =
-      postcompose.mapComp f u v := sorry
+      postcompose.mapComp f u v := by rfl
 
 /-- Postcomposition leaves the source object of a costructured arrow
 unchanged. -/
 @[simp]
 theorem obj.action.left
     (f : X ⟶ Y) (S : ColaxCostructuredArrow K X) :
-    ((postcompose K f).obj S).left = S.left := sorry
+    ((postcompose K f).obj S).left = S.left := by rfl
 
 /-- Postcomposition composes the structural map of a costructured arrow with
 the target `1`-morphism. -/
 @[simp]
 theorem obj.action.hom
     (f : X ⟶ Y) (S : ColaxCostructuredArrow K X) :
-    ((postcompose K f).obj S).hom = S.hom ≫ f := sorry
+    ((postcompose K f).obj S).hom = S.hom ≫ f := by rfl
 
 /-- Postcomposition leaves the source map of a costructured-arrow morphism
 unchanged. -/
@@ -98,7 +92,7 @@ theorem map.action.underlying
     (f : X ⟶ Y) {S T : ColaxCostructuredArrow K X} (u : S ⟶ T) :
     ColaxCostructuredArrow.map (K := K) (X := Y)
         ((postcompose K f).map u) =
-      ColaxCostructuredArrow.map (K := K) (X := X) u := sorry
+      ColaxCostructuredArrow.map (K := K) (X := X) u := by rfl
 
 /-- The normalized comparison of a postcomposed morphism is
 `postcompose.fac`. -/
@@ -107,7 +101,10 @@ theorem map.action.fac
     (f : X ⟶ Y) {S T : ColaxCostructuredArrow K X} (u : S ⟶ T) :
     ColaxCostructuredArrow.fac (K := K) (X := Y)
         ((postcompose K f).map u) =
-      postcompose.fac f u := sorry
+      postcompose.fac f u := by
+  change ColaxCostructuredArrow.fac (K := K) (X := Y)
+      (postcompose.map f u) = postcompose.fac f u
+  exact ColaxCostructuredArrow.homMk_fac _ _
 
 /-- Postcomposition leaves the source cell of a costructured-arrow
 `2`-morphism unchanged. -/
@@ -117,7 +114,7 @@ theorem map₂.action.underlying
     {u v : S ⟶ T} (η : u ⟶ v) :
     ColaxCostructuredArrow.map₂ (K := K) (X := Y)
         ((postcompose K f).map₂ η) =
-      ColaxCostructuredArrow.map₂ (K := K) (X := X) η := sorry
+      ColaxCostructuredArrow.map₂ (K := K) (X := X) η := by rfl
 
 /-- The forward identity comparison has identity source cell. -/
 @[simp]
@@ -125,7 +122,7 @@ theorem mapId.action.hom.map₂
     (f : X ⟶ Y) (S : ColaxCostructuredArrow K X) :
     ColaxCostructuredArrow.map₂ (K := K) (X := Y)
         ((postcompose K f).mapId S).hom =
-      𝟙 (𝟙 S.left) := sorry
+      𝟙 (𝟙 S.left) := by rfl
 
 /-- The inverse identity comparison has identity source cell. -/
 @[simp]
@@ -133,7 +130,7 @@ theorem mapId.action.inv.map₂
     (f : X ⟶ Y) (S : ColaxCostructuredArrow K X) :
     ColaxCostructuredArrow.map₂ (K := K) (X := Y)
         ((postcompose K f).mapId S).inv =
-      𝟙 (𝟙 S.left) := sorry
+      𝟙 (𝟙 S.left) := by rfl
 
 /-- The forward composition comparison has identity source cell. -/
 @[simp]
@@ -143,7 +140,7 @@ theorem mapComp.action.hom.map₂
     ColaxCostructuredArrow.map₂ (K := K) (X := Y)
         ((postcompose K f).mapComp u v).hom =
       𝟙 (ColaxCostructuredArrow.map (K := K) (X := X) u ≫
-        ColaxCostructuredArrow.map (K := K) (X := X) v) := sorry
+        ColaxCostructuredArrow.map (K := K) (X := X) v) := by rfl
 
 /-- The inverse composition comparison has identity source cell. -/
 @[simp]
@@ -153,7 +150,7 @@ theorem mapComp.action.inv.map₂
     ColaxCostructuredArrow.map₂ (K := K) (X := Y)
         ((postcompose K f).mapComp u v).inv =
       𝟙 (ColaxCostructuredArrow.map (K := K) (X := X) u ≫
-        ColaxCostructuredArrow.map (K := K) (X := X) v) := sorry
+        ColaxCostructuredArrow.map (K := K) (X := X) v) := by rfl
 
 /- Data and axiom audit (mathlib 4.32):
 

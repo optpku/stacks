@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FunctorOfPoints
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Fpqc
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import Mathlib.CategoryTheory.Limits.Types.Limits
@@ -106,12 +100,21 @@ theorem cover_faithfullyFlat : (invariantField X x).subtype.FaithfullyFlat := by
 /-- The actual Čech pair of the displayed field cover. -/
 abbrev cech := pullback (cover X x) (cover X x)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Both projections agree on the equalizer subfield by its definition.
 Spec–Γ adjunction turns this ring equality into the displayed scheme equality. -/
 theorem projection_cover_eq :
     (leftProjection X x).left ≫ cover X x =
       (rightProjection X x).left ≫ cover X x := by
-  sorry
+  apply ext_to_Spec
+  change (Scheme.ΓSpecIso (.of (K X x))).inv ≫
+      ((leftProjection X x).left ≫ cover X x).appTop =
+    (Scheme.ΓSpecIso (.of (K X x))).inv ≫
+      ((rightProjection X x).left ≫ cover X x).appTop
+  simp only [cover, Scheme.Hom.comp_appTop, ← Category.assoc]
+  rw [← Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (invariantField X x).subtype)]
+  ext a
+  exact a.property
 
 /-- The fixed map from the actual self-relation to the actual field Čech pair. -/
 def relationComparison : (relation X x).left ⟶ cech X x :=
@@ -152,11 +155,84 @@ def baseRestriction : (Spec (.of (K X x)) ⟶ S) →
     simpa only [Category.assoc] using
       congrArg (fun a ↦ a ≫ h) (pullback.condition (f := cover X x) (g := cover X x))⟩
 
-/-- Schemes are fpqc sheaves, so this FIXED restriction map is bijective. -/
-theorem baseRestriction_bijective : Function.Bijective (baseRestriction X x) := by
-  sorry
+set_option backward.isDefEq.respectTransparency false in
+/-- The residue-field embedding of a compatible base morphism has invariant
+image. Pull its Čech equality back to the relation, cancel the canonical
+residue-field monomorphism, and apply naturality of global sections. -/
+theorem baseResidueField_mem
+    (h : {h : Spec (.of (representative X x).K) ⟶ S //
+      pullback.fst (cover X x) (cover X x) ≫ h =
+        pullback.snd (cover X x) (cover X x) ≫ h})
+    (a : S.residueField ((Scheme.SpecToEquivOfField (representative X x).K S) h.val).1) :
+    (((Scheme.SpecToEquivOfField (representative X x).K S) h.val).2.hom a) ∈
+      invariantField X x := by
+  let p := (Scheme.SpecToEquivOfField (representative X x).K S) h.val
+  have hfac : Spec.map p.2 ≫ S.fromSpecResidueField p.1 = h.val :=
+    (Scheme.SpecToEquivOfField (representative X x).K S).symm_apply_apply h.val
+  have hp : (leftProjection X x).left ≫ h.val =
+      (rightProjection X x).left ≫ h.val := by
+    have hc := congrArg (fun f ↦ relationComparison X x ≫ f) h.property
+    simpa only [← Category.assoc, relationComparison_fst, relationComparison_snd] using hc
+  have hm : (leftProjection X x).left ≫ Spec.map p.2 =
+      (rightProjection X x).left ≫ Spec.map p.2 := by
+    apply (cancel_mono (S.fromSpecResidueField p.1)).mp
+    simpa only [Category.assoc, hfac] using hp
+  have hr := congrArg (fun f ↦ (Scheme.ΓSpecIso (S.residueField p.1)).inv ≫
+    f.appTop) hm
+  simp only [Scheme.Hom.comp_appTop, ← Category.assoc] at hr
+  rw [← Scheme.ΓSpecIso_inv_naturality p.2] at hr
+  exact ConcreteCategory.congr_hom hr a
 
-def baseEquiv := Equiv.ofBijective (baseRestriction X x) (baseRestriction_bijective X x)
+/-- Descend the actual residue-field embedding by restricting its codomain to
+the concrete invariant subfield, then apply the explicit field-spectrum map.
+The point of `S` and every scalar image are retained from `h`; no morphism is
+selected from an existence or bijectivity assertion. -/
+def baseDescent
+    (h : {h : Spec (.of (representative X x).K) ⟶ S //
+      pullback.fst (cover X x) (cover X x) ≫ h =
+        pullback.snd (cover X x) (cover X x) ≫ h}) :
+    Spec (.of (K X x)) ⟶ S :=
+  let p := (Scheme.SpecToEquivOfField (representative X x).K S) h.val
+  (Scheme.SpecToEquivOfField (K X x) S).symm
+    ⟨p.1, CommRingCat.ofHom (p.2.hom.codRestrict (invariantField X x)
+      (baseResidueField_mem X x h))⟩
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The explicit descent recovers the supplied morphism after the field cover. -/
+theorem cover_baseDescent
+    (h : {h : Spec (.of (representative X x).K) ⟶ S //
+      pullback.fst (cover X x) (cover X x) ≫ h =
+        pullback.snd (cover X x) (cover X x) ≫ h}) :
+    cover X x ≫ baseDescent X x h = h.val := by
+  change Spec.map (CommRingCat.ofHom (invariantField X x).subtype) ≫
+    (Spec.map _ ≫ S.fromSpecResidueField _) = h.val
+  erw [← Category.assoc, ← Spec.map_comp]
+  exact (Scheme.SpecToEquivOfField (representative X x).K S).symm_apply_apply h.val
+
+/-- Restriction is injective along the faithfully flat field cover, and the
+explicit residue-field descent supplies every compatible morphism. -/
+theorem baseRestriction_bijective : Function.Bijective (baseRestriction X x) := by
+  have hf := (flat_and_surjective_SpecMap_iff
+    (CommRingCat.ofHom (invariantField X x).subtype)).mpr (cover_faithfullyFlat X x)
+  letI : Flat (cover X x) := hf.1
+  letI : Surjective (cover X x) := hf.2
+  letI : Epi (cover X x) := Flat.epi_of_flat_of_surjective (cover X x)
+  constructor
+  · intro f g h
+    exact (cancel_epi (cover X x)).mp (congrArg Subtype.val h)
+  · intro h
+    exact ⟨baseDescent X x h, Subtype.ext (cover_baseDescent X x h)⟩
+
+/-- The fixed restriction equivalence uses the actual descended field embedding. -/
+def baseEquiv : (Spec (.of (K X x)) ⟶ S) ≃
+    {h : Spec (.of (representative X x).K) ⟶ S //
+      pullback.fst (cover X x) (cover X x) ≫ h =
+        pullback.snd (cover X x) (cover X x) ≫ h} where
+  toFun := baseRestriction X x
+  invFun := baseDescent X x
+  left_inv h := (baseRestriction_bijective X x).injective
+    (Subtype.ext (cover_baseDescent X x (baseRestriction X x h)))
+  right_inv h := Subtype.ext (cover_baseDescent X x h)
 
 /-- The descended base morphism is the inverse of actual restriction. -/
 def structureHom : Spec (.of (K X x)) ⟶ S :=
@@ -169,6 +245,21 @@ abbrev fieldOver : Over S := Over.mk (structureHom X x)
 
 def coverOver : (representative X x).overObj ⟶ fieldOver X x :=
   Over.homMk (cover X x) (cover_structureHom X x)
+
+/-- The displayed field inclusion is a flat, surjective affine cover, hence
+its singleton sieve is covering in the actual fpqc topology over `S`. -/
+theorem coverOver_mem_fpqc :
+    Sieve.generate (Presieve.singleton (coverOver X x)) ∈
+      (Scheme.fpqcTopology.over S) (fieldOver X x) := by
+  have h := (flat_and_surjective_SpecMap_iff
+    (CommRingCat.ofHom (invariantField X x).subtype)).mpr (cover_faithfullyFlat X x)
+  letI : Flat (coverOver X x).left := h.1
+  letI : Surjective (coverOver X x).left := h.2
+  letI : AlgebraicGeometry.QuasiCompact (coverOver X x).left := by
+    change AlgebraicGeometry.QuasiCompact
+      (Spec.map (CommRingCat.ofHom (invariantField X x).subtype))
+    infer_instance
+  exact fpqcSingleton_mem (coverOver X x)
 
 /-- Actual compatibility on the Čech pair over S. -/
 def Compatible (h : yoneda.obj (representative X x).overObj ⟶ X.functorOfPoints) : Prop :=
@@ -186,12 +277,32 @@ def restriction : (yoneda.obj (fieldOver X x) ⟶ X.functorOfPoints) →
     rw [← Category.assoc, ← Category.assoc, ← Functor.map_comp, ← Functor.map_comp,
       pullback.condition]⟩
 
-/-- Algebraic spaces satisfy fpqc descent; the fixed cover is faithfully
-flat and affine. This is a property of the displayed restriction map. -/
-theorem restriction_bijective : Function.Bijective (restriction X x) := by
-  sorry
+/-- Glue the supplied compatible map on the fixed field cover by fpqc sheafness. -/
+def descent
+    (h : {h : yoneda.obj (representative X x).overObj ⟶ X.functorOfPoints //
+      Compatible X x h}) : yoneda.obj (fieldOver X x) ⟶ X.functorOfPoints :=
+  fpqcDescend X (coverOver X x) (coverOver_mem_fpqc X x) h.val h.property
 
-def restrictionEquiv := Equiv.ofBijective (restriction X x) (restriction_bijective X x)
+/-- The descended map recovers the original map after the specified cover. -/
+theorem cover_descent
+    (h : {h : yoneda.obj (representative X x).overObj ⟶ X.functorOfPoints //
+      Compatible X x h}) :
+    yoneda.map (coverOver X x) ≫ descent X x h = h.val :=
+  fpqcDescend_comp X (coverOver X x) (coverOver_mem_fpqc X x) h.val h.property
+
+/-- The explicit gluing map and actual restriction are inverse. -/
+def restrictionEquiv : (yoneda.obj (fieldOver X x) ⟶ X.functorOfPoints) ≃
+    {h : yoneda.obj (representative X x).overObj ⟶ X.functorOfPoints // Compatible X x h} where
+  toFun := restriction X x
+  invFun := descent X x
+  left_inv h := fpqc_hom_ext X (coverOver X x) (coverOver_mem_fpqc X x)
+    (cover_descent X x (restriction X x h))
+  right_inv h := Subtype.ext (cover_descent X x h)
+
+/-- Algebraic spaces satisfy fpqc descent; bijectivity is now a consequence
+of the actual gluing construction for this fixed cover. -/
+theorem restriction_bijective : Function.Bijective (restriction X x) :=
+  (restrictionEquiv X x).bijective
 
 /-- The actual map Spec K₀ → X obtained by descending the specified representative. -/
 def hom : yoneda.obj (fieldOver X x) ⟶ X.functorOfPoints :=

@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.SupportedOn.DerivedAnnihilator
 public import ReasLib.Algebra.Category.ModuleCat.SupportedOn.DerivedFiniteness
-public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing
+public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Intrinsic
 
 @[expose] public section
 
@@ -26,12 +20,11 @@ namespace CategoryTheory.ModuleCat.SupportedOn
 open CohomologyIn in
 /-- For a Noetherian ring with a dualizing complex, supported cohomology of a bounded-below
 coherent complex is finite through degree `s` exactly when the corresponding depth and
-quotient-dimension inequality holds along every prime chain from outside the support into it. -/
+quotient-dimension inequality holds along every prime chain from outside the support into it.
+Dualizing is understood intrinsically, using scalar endomorphisms and shifted Hom groups. -/
 theorem cohomology_finite_iff_derivedDepth_add_quotientDim
     {A : Type u} [CommRing A] [IsNoetherianRing A]
-    [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex H)
+    (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizing)
     (T : Set (PrimeSpectrum A)) (hT : StableUnderSpecialization T) (s : ℤ)
     (K : D⁺[ModuleCat.isFinitePresentation A])
     (RΓ : ∀ p : PrimeSpectrum A,

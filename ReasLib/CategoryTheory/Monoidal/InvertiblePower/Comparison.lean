@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Monoidal.InvertiblePower
@@ -24,21 +18,31 @@ open CategoryTheory.MonoidalCategory
 variable {C D : Type u} [Category C] [Category D]
 variable [MonoidalCategory C] [MonoidalCategory D]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Transporting the first factor of an exact pairing preserves its first triangle identity. -/
 theorem factorPairing_coevaluation_evaluation
     {L L' M : C} (p : ExactPairing L M) (e : L ≅ L') :
     M ◁ (p.coevaluation' ≫ (e ⊗ᵢ Iso.refl M).hom) ≫
         (α_ M L' M).inv ≫
           ((Iso.refl M ⊗ᵢ e.symm).hom ≫ p.evaluation') ▷ M =
-      (ρ_ M).hom ≫ (λ_ M).inv := sorry
+      (ρ_ M).hom ≫ (λ_ M).inv := by
+  let q : ExactPairing L' M := @exactPairingCongrLeft C _ _ L' L M p e.symm
+  simp only [tensorIso_hom, Iso.refl_hom, tensorHom_id, id_tensorHom, Iso.symm_hom]
+  change M ◁ q.coevaluation' ≫ (α_ M L' M).inv ≫ q.evaluation' ▷ M = _
+  exact q.coevaluation_evaluation'
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Transporting the first factor of an exact pairing preserves its second triangle identity. -/
 theorem factorPairing_evaluation_coevaluation
     {L L' M : C} (p : ExactPairing L M) (e : L ≅ L') :
     (p.coevaluation' ≫ (e ⊗ᵢ Iso.refl M).hom) ▷ L' ≫
         (α_ L' M L').hom ≫
           L' ◁ ((Iso.refl M ⊗ᵢ e.symm).hom ≫ p.evaluation') =
-      (λ_ L').hom ≫ (ρ_ L').inv := sorry
+      (λ_ L').hom ≫ (ρ_ L').inv := by
+  let q : ExactPairing L' M := @exactPairingCongrLeft C _ _ L' L M p e.symm
+  simp only [tensorIso_hom, Iso.refl_hom, tensorHom_id, id_tensorHom, Iso.symm_hom]
+  change q.coevaluation' ▷ L' ≫ (α_ L' M L').hom ≫ L' ◁ q.evaluation' = _
+  exact q.evaluation_coevaluation'
 
 /-- The degree-minus-one comparison induced by an isomorphism of invertible factors. -/
 noncomputable def factorIsoNegOne
@@ -104,7 +108,7 @@ theorem factorIso_zero
     {L L' : C} [isInvertibleObject L] [isInvertibleObject L'] (e : L ≅ L') :
     factorIso e 0 =
       CategoryTheory.MonoidalCategory.InvertiblePower.zeroIso L ≪≫
-        (CategoryTheory.MonoidalCategory.InvertiblePower.zeroIso L').symm := sorry
+        (CategoryTheory.MonoidalCategory.InvertiblePower.zeroIso L').symm := rfl
 
 /-- The degree-one factor comparison is induced by the original factor isomorphism. -/
 theorem factorIso_one

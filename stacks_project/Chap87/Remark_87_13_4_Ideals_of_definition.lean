@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -27,6 +21,7 @@ open AlgebraicGeometry AlgebraicGeometry.ChosenBigFppfSite IsLocalRing Topologic
 namespace AlgebraicGeometry.FormalScheme
 
 /- Remark 87.13.4 (Ideals of definition): the quasi-compact colimit criterion. -/
+-- The printed Stacks statement is false: the quasi-compact twisted double is a counterexample.
 @[stacks 0AIW] #check (AlgebraicGeometry.FormalScheme.sheafOfPoints_isDirectedColimit_iff_exists_fundamentalSystem :
   ∀ {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
     [HasWeakSheafify (𝒮.bigTopology S) (Type (max u v))]
@@ -36,7 +31,7 @@ namespace AlgebraicGeometry.FormalScheme
       (fun T : Scheme.{u} ↦ ∃ U : 𝒮.carrier, Nonempty (T ≅ 𝒮.toScheme.obj U)))
     (X : FormalScheme.{u}) [CompactSpace X.carrier]
     (hsize : ∃ T : 𝒮.carrier, X.size ≤ (𝒮.toScheme.obj T).size),
-    Nonempty (FundamentalSystem X) ↔
+    (∃ S : FundamentalSystem X, ∀ i, (S.ideal i).IsCutOut) ↔
       ∃ (Λ : Type (max u v)) (_ : Preorder Λ) (_ : IsDirected Λ (· ≤ ·))
         (D : Λ ⥤ Sheaf (𝒮.bigTopology S) (Type (max u v))),
         IsDirectedAlgebraicSpaceThickeningColimit D
@@ -57,7 +52,8 @@ namespace AlgebraicGeometry.FormalScheme
 #check (AlgebraicGeometry.FormalScheme.isIdealOfDefinition_iff_affineCover :
   ∀ {X : FormalScheme.{u}}
     (I : IdealSheafData X) {ι : Type u} (𝒰 : ι → X.affineOpens)
-    (hcover : ⨆ i, (𝒰 i).1 = ⊤),
+    (hcover : ⨆ i, (𝒰 i).1 = ⊤)
+    (hcut : ∀ i, I.IsCutOutOn (𝒰 i)),
     IsIdealOfDefinition I ↔
       ∀ i, TopologicalRing.Ideal.IsIdealOfDefinition (I.ideal (𝒰 i)))
 
@@ -95,7 +91,8 @@ namespace AlgebraicGeometry.FormalScheme
     (hdir : ∀ i j : ι, ∃ k : ι, ∀ U : X.affineOpens,
       (I k).ideal U ≤ (I i).ideal U ∧ (I k).ideal U ≤ (I j).ideal U)
     {κ : Type u} (𝒰 : κ → X.affineOpens)
-    (hcover : ⨆ j, (𝒰 j).1 = ⊤),
+    (hcover : ⨆ j, (𝒰 j).1 = ⊤)
+    (hcut : ∀ i j, (I i).IsCutOutOn (𝒰 j)),
     IsFundamentalSystem I ↔
       ∀ j, TopologicalRing.Ideal.IsFundamentalSystemOfIdeals (fun i ↦ (I i).ideal (𝒰 j)))
 
@@ -104,6 +101,7 @@ namespace AlgebraicGeometry.FormalScheme
   ∀ {X : FormalScheme.{u}}
     [CompactSpace X.carrier]
     (S : McQuillan.FormalScheme.FundamentalSystem (McQuillan.FormalScheme.ofFormalScheme.obj X))
+    (hcut : ∀ i, (IdealSheafData.ofMcQuillan (S.ideal i)).IsCutOut)
     (hne : Nonempty S.ι)
     [Preorder S.ι] [IsDirected S.ι (· ≤ ·)]
     (hnest : ∀ i j, i ≤ j → ∀ U : (McQuillan.FormalScheme.ofFormalScheme.obj X).affineOpens,

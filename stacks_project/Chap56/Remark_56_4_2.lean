@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.FilteredColimitExtension.Monoidal
 import StacksCheckRecall
 
 @[expose] public section
+
+open scoped ModuleCat.MonoidalCategoryMax
 
 open CategoryTheory CategoryTheory.Limits
 
@@ -26,8 +22,9 @@ product of modules makes `Mod^fp_A`, `Mod^fp_B`, `Mod_A`, and `Mod_B` monoidal, 
 if `F` is monoidal then so is any filtered-colimit-preserving extension `F'`
 isomorphic to `F` on finitely presented modules.
 
-The restriction isomorphism `e` is a noncanonical explicit parameter, so this
-monoidal structure is a named `def` rather than a global `instance`. -/
+The restriction isomorphism `e` and the filtered-colimit presentations are
+noncanonical explicit parameters, so this monoidal structure is a named `def`
+rather than a global `instance`. -/
 @[stacks 0GP5] #check (ModuleCat.fpFilteredColimitExtension_monoidal :
   ∀ {A : Type u} [CommRing A] {B : Type v} [CommRing B]
     (F : (ModuleCat.isFinitePresentation.{u, max u v} A).FullSubcategory ⥤
@@ -36,4 +33,6 @@ monoidal structure is a named `def` rather than a global `instance`. -/
     (F' : ModuleCat.{max u v} A ⥤ ModuleCat.{max u v} B)
     (e : (ModuleCat.isFinitePresentation.{u, max u v} A).ι ⋙ F' ≅
       F ⋙ (ModuleCat.isFinitePresentation.{v, max u v} B).ι)
+    (p : ∀ X : ModuleCat.{max u v} A,
+      ModuleCat.FpFilteredPresentation.{u, v} X)
     [PreservesFilteredColimitsOfSize.{max u v, max u v} F'], F'.Monoidal)

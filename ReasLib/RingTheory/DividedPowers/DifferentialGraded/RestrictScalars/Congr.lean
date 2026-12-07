@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedAlgebra.RestrictScalars.Congr
@@ -54,25 +48,81 @@ def congrComplexIso (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
 @[simp]
 theorem congrChainIso_hom (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
     (congrChainIso h B).hom =
-      ChainDGAlgebra.RestrictScalars.congrHom h B.toChainDGAlgebra := sorry
+      ChainDGAlgebra.RestrictScalars.congrHom h B.toChainDGAlgebra := by rfl
 
 /-- The inverse underlying chain-DGA comparison is the generic inverse congruence comparison. -/
 @[simp]
 theorem congrChainIso_inv (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
     (congrChainIso h B).inv =
-      ChainDGAlgebra.RestrictScalars.congrInv h B.toChainDGAlgebra := sorry
+      ChainDGAlgebra.RestrictScalars.congrInv h B.toChainDGAlgebra := by rfl
 
 /-- The forward underlying complex comparison is the generic congruence chain map. -/
 @[simp]
 theorem congrComplexIso_hom (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
     (congrComplexIso h B).hom =
-      ChainDGAlgebra.RestrictScalars.congrHomChainMap h B.toChainDGAlgebra := sorry
+      ChainDGAlgebra.RestrictScalars.congrHomChainMap h B.toChainDGAlgebra := by rfl
 
 /-- The inverse underlying complex comparison is the generic inverse congruence chain map. -/
 @[simp]
 theorem congrComplexIso_inv (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
     (congrComplexIso h B).inv =
-      ChainDGAlgebra.RestrictScalars.congrInvChainMap h B.toChainDGAlgebra := sorry
+      ChainDGAlgebra.RestrictScalars.congrInvChainMap h B.toChainDGAlgebra := by rfl
+
+@[simp]
+theorem congrHom_evenMap (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S)
+    (x : (DividedPowerChainAlgebra.restrictScalars f B).toChainDGAlgebra.nonnegativePart.evenPart) :
+    (ChainDGAlgebra.RestrictScalars.congrHom h B.toChainDGAlgebra).nonnegativePart.evenMap x = x := by
+  induction x using DirectSum.induction_on with
+  | zero => exact map_zero _
+  | of d x =>
+    exact DirectSum.toModule_lof R
+      (M := fun i ↦ (DividedPowerChainAlgebra.restrictScalars f B).toChainDGAlgebra.nonnegativePart.piece (2 * i)) d x
+  | add x y hx hy =>
+    exact (map_add
+      (ChainDGAlgebra.RestrictScalars.congrHom h B.toChainDGAlgebra).nonnegativePart.evenMap
+      x y).trans (congrArg₂ (· + ·) hx hy)
+
+@[simp]
+theorem congrHom_evenPositiveMap (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S)
+    (x : (DividedPowerChainAlgebra.restrictScalars f B).toChainDGAlgebra.nonnegativePart.evenPositivePart) :
+    (ChainDGAlgebra.RestrictScalars.congrHom h B.toChainDGAlgebra).nonnegativePart.evenPositiveMap x = x := by
+  induction x using DirectSum.induction_on with
+  | zero => exact map_zero _
+  | of d x =>
+    exact DirectSum.toModule_lof R
+      (M := fun i ↦ (DividedPowerChainAlgebra.restrictScalars f B).toChainDGAlgebra.nonnegativePart.piece (2 * (i + 1))) d x
+  | add x y hx hy =>
+    exact (map_add
+      (ChainDGAlgebra.RestrictScalars.congrHom h B.toChainDGAlgebra).nonnegativePart.evenPositiveMap
+      x y).trans (congrArg₂ (· + ·) hx hy)
+
+@[simp]
+theorem congrInv_evenMap (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S)
+    (x : (DividedPowerChainAlgebra.restrictScalars g B).toChainDGAlgebra.nonnegativePart.evenPart) :
+    (ChainDGAlgebra.RestrictScalars.congrInv h B.toChainDGAlgebra).nonnegativePart.evenMap x = x := by
+  induction x using DirectSum.induction_on with
+  | zero => exact map_zero _
+  | of d x =>
+    exact DirectSum.toModule_lof R
+      (M := fun i ↦ (DividedPowerChainAlgebra.restrictScalars g B).toChainDGAlgebra.nonnegativePart.piece (2 * i)) d x
+  | add x y hx hy =>
+    exact (map_add
+      (ChainDGAlgebra.RestrictScalars.congrInv h B.toChainDGAlgebra).nonnegativePart.evenMap
+      x y).trans (congrArg₂ (· + ·) hx hy)
+
+@[simp]
+theorem congrInv_evenPositiveMap (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S)
+    (x : (DividedPowerChainAlgebra.restrictScalars g B).toChainDGAlgebra.nonnegativePart.evenPositivePart) :
+    (ChainDGAlgebra.RestrictScalars.congrInv h B.toChainDGAlgebra).nonnegativePart.evenPositiveMap x = x := by
+  induction x using DirectSum.induction_on with
+  | zero => exact map_zero _
+  | of d x =>
+    exact DirectSum.toModule_lof R
+      (M := fun i ↦ (DividedPowerChainAlgebra.restrictScalars g B).toChainDGAlgebra.nonnegativePart.piece (2 * (i + 1))) d x
+  | add x y hx hy =>
+    exact (map_add
+      (ChainDGAlgebra.RestrictScalars.congrInv h B.toChainDGAlgebra).nonnegativePart.evenPositiveMap
+      x y).trans (congrArg₂ (· + ·) hx hy)
 
 /-- The generic forward congruence comparison preserves the divided powers of the restricted
 objects. -/
@@ -83,7 +133,9 @@ theorem congrHom_map_gamma (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S)
         ((DividedPowerChainAlgebra.restrictScalars f B).gamma n x) =
       (DividedPowerChainAlgebra.restrictScalars g B).gamma n
         ((ChainDGAlgebra.RestrictScalars.congrHom h
-          B.toChainDGAlgebra).nonnegativePart.evenPositiveMap x) := sorry
+          B.toChainDGAlgebra).nonnegativePart.evenPositiveMap x) := by
+  simp only [congrHom_evenMap, congrHom_evenPositiveMap,
+    DividedPowerChainAlgebra.restrictScalars_gamma]
 
 /-- The generic inverse congruence comparison preserves the divided powers of the restricted
 objects. -/
@@ -94,7 +146,9 @@ theorem congrInv_map_gamma (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S)
         ((DividedPowerChainAlgebra.restrictScalars g B).gamma n x) =
       (DividedPowerChainAlgebra.restrictScalars f B).gamma n
         ((ChainDGAlgebra.RestrictScalars.congrInv h
-          B.toChainDGAlgebra).nonnegativePart.evenPositiveMap x) := sorry
+          B.toChainDGAlgebra).nonnegativePart.evenPositiveMap x) := by
+  simp only [congrInv_evenMap, congrInv_evenPositiveMap,
+    DividedPowerChainAlgebra.restrictScalars_gamma]
 
 /-- The forward divided-power morphism comparing restriction along equal coefficient-ring
 homomorphisms. -/
@@ -120,39 +174,39 @@ def congrInv (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
 comparison. -/
 @[simp]
 theorem congrHom_toChainHom (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    (congrHom h B).toChainHom = (congrChainIso h B).hom := sorry
+    (congrHom h B).toChainHom = (congrChainIso h B).hom := by rfl
 
 /-- The chain-DGA map underlying the inverse divided-power congruence is the canonical generic
 inverse. -/
 @[simp]
 theorem congrInv_toChainHom (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    (congrInv h B).toChainHom = (congrChainIso h B).inv := sorry
+    (congrInv h B).toChainHom = (congrChainIso h B).inv := by rfl
 
 /-- The forward divided-power congruence acts as the identity in every degree. -/
 @[simp]
 theorem congrHom_apply (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S)
     (n : ℤ)
     (x : (DividedPowerChainAlgebra.restrictScalars f B).toChainDGAlgebra.X n) :
-    congrHom h B n x = x := sorry
+    congrHom h B n x = x := by rfl
 
 /-- The inverse divided-power congruence acts as the identity in every degree. -/
 @[simp]
 theorem congrInv_apply (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S)
     (n : ℤ)
     (x : (DividedPowerChainAlgebra.restrictScalars g B).toChainDGAlgebra.X n) :
-    congrInv h B n x = x := sorry
+    congrInv h B n x = x := by rfl
 
 /-- The forward divided-power congruence followed by its inverse is the identity. -/
 @[simp]
 theorem congrHom_compInv (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
     congrHom h B ≫ congrInv h B =
-      𝟙 (DividedPowerChainAlgebra.restrictScalars f B) := sorry
+      𝟙 (DividedPowerChainAlgebra.restrictScalars f B) := by rfl
 
 /-- The inverse divided-power congruence followed by the forward comparison is the identity. -/
 @[simp]
 theorem congrInv_compHom (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
     congrInv h B ≫ congrHom h B =
-      𝟙 (DividedPowerChainAlgebra.restrictScalars g B) := sorry
+      𝟙 (DividedPowerChainAlgebra.restrictScalars g B) := by rfl
 
 /-- The canonical divided-power chain-DGA isomorphism comparing restriction along equal
 coefficient-ring homomorphisms. -/
@@ -169,27 +223,27 @@ def congrIso (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
 comparison. -/
 @[simp]
 theorem congrIso_hom (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    (congrIso h B).hom = congrHom h B := sorry
+    (congrIso h B).hom = congrHom h B := by rfl
 
 /-- The inverse morphism of the divided-power congruence isomorphism is the explicit inverse
 comparison. -/
 @[simp]
 theorem congrIso_inv (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    (congrIso h B).inv = congrInv h B := sorry
+    (congrIso h B).inv = congrInv h B := by rfl
 
 /-- The chain-DGA morphism underlying the forward divided-power congruence is the generic
 comparison. -/
 @[simp]
 theorem congrIso_hom_toChainHom (h : f = g)
     (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    (congrIso h B).hom.toChainHom = (congrChainIso h B).hom := sorry
+    (congrIso h B).hom.toChainHom = (congrChainIso h B).hom := by rfl
 
 /-- The chain-DGA morphism underlying the inverse divided-power congruence is the generic inverse
 comparison. -/
 @[simp]
 theorem congrIso_inv_toChainHom (h : f = g)
     (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    (congrIso h B).inv.toChainHom = (congrChainIso h B).inv := sorry
+    (congrIso h B).inv.toChainHom = (congrChainIso h B).inv := by rfl
 
 /-- The forward morphism of the divided-power congruence isomorphism acts as the identity in
 every degree. -/
@@ -197,7 +251,7 @@ every degree. -/
 theorem congrIso_hom_apply (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S)
     (n : ℤ)
     (x : (DividedPowerChainAlgebra.restrictScalars f B).toChainDGAlgebra.X n) :
-    (congrIso h B).hom.toChainHom n x = x := sorry
+    (congrIso h B).hom.toChainHom n x = x := by rfl
 
 /-- The inverse morphism of the divided-power congruence isomorphism acts as the identity in
 every degree. -/
@@ -205,21 +259,21 @@ every degree. -/
 theorem congrIso_inv_apply (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S)
     (n : ℤ)
     (x : (DividedPowerChainAlgebra.restrictScalars g B).toChainDGAlgebra.X n) :
-    (congrIso h B).inv.toChainHom n x = x := sorry
+    (congrIso h B).inv.toChainHom n x = x := by rfl
 
 /-- The forward divided-power restriction congruence is natural in divided-power morphisms. -/
 theorem congrIso_hom_naturality (h : f = g)
     {B C : DividedPowerChainAlgebra.{uS, uB} S} (phi : B ⟶ C) :
     DividedPowerChainAlgebra.Hom.restrictScalars f phi ≫ (congrIso h C).hom =
       (congrIso h B).hom ≫
-        DividedPowerChainAlgebra.Hom.restrictScalars g phi := sorry
+        DividedPowerChainAlgebra.Hom.restrictScalars g phi := by rfl
 
 /-- The inverse divided-power restriction congruence is natural in divided-power morphisms. -/
 theorem congrIso_inv_naturality (h : f = g)
     {B C : DividedPowerChainAlgebra.{uS, uB} S} (phi : B ⟶ C) :
     DividedPowerChainAlgebra.Hom.restrictScalars g phi ≫ (congrIso h C).inv =
       (congrIso h B).inv ≫
-        DividedPowerChainAlgebra.Hom.restrictScalars f phi := sorry
+        DividedPowerChainAlgebra.Hom.restrictScalars f phi := by rfl
 
 /-- Restricting a divided-power morphism along equal ring homomorphisms differs only by the
 canonical source and target comparisons. -/
@@ -228,22 +282,22 @@ theorem map_congr (h : f = g)
     DividedPowerChainAlgebra.Hom.restrictScalars f phi =
       (congrIso h B).hom ≫
         DividedPowerChainAlgebra.Hom.restrictScalars g phi ≫
-          (congrIso h C).inv := sorry
+          (congrIso h C).inv := by rfl
 
 /-- Reversing an equality reverses the divided-power chain-DGA restriction comparison. -/
 @[simp]
 theorem congrIso_symm (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    (congrIso h B).symm = congrIso h.symm B := sorry
+    (congrIso h B).symm = congrIso h.symm B := by rfl
 
 /-- Divided-power chain-DGA restriction comparisons respect transitivity of equality. -/
 theorem congrIso_trans (h : f = g) (h' : g = k)
     (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    congrIso (h.trans h') B = (congrIso h B).trans (congrIso h' B) := sorry
+    congrIso (h.trans h') B = (congrIso h B).trans (congrIso h' B) := by rfl
 
 /-- The reflexive divided-power chain-DGA restriction comparison is the identity isomorphism. -/
 @[simp]
 theorem congrIso_refl (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    congrIso (rfl : f = f) B = Iso.refl _ := sorry
+    congrIso (rfl : f = f) B = Iso.refl _ := by rfl
 
 /-- Equal coefficient-ring homomorphisms induce naturally isomorphic divided-power chain-DGA
 restriction functors. -/
@@ -257,34 +311,34 @@ def functorIso (h : f = g) :
 comparison. -/
 @[simp]
 theorem functorIso_app (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    (functorIso.{uR, uS, uB} h).app B = congrIso h B := sorry
+    (functorIso.{uR, uS, uB} h).app B = congrIso h B := by rfl
 
 /-- The forward natural-transformation component is the explicit divided-power congruence. -/
 @[simp]
 theorem functorIso_hom_app (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    (functorIso.{uR, uS, uB} h).hom.app B = congrHom h B := sorry
+    (functorIso.{uR, uS, uB} h).hom.app B = congrHom h B := by rfl
 
 /-- The inverse natural-transformation component is the explicit inverse divided-power
 congruence. -/
 @[simp]
 theorem functorIso_inv_app (h : f = g) (B : DividedPowerChainAlgebra.{uS, uB} S) :
-    (functorIso.{uR, uS, uB} h).inv.app B = congrInv h B := sorry
+    (functorIso.{uR, uS, uB} h).inv.app B = congrInv h B := by rfl
 
 /-- Reversing an equality reverses the divided-power restriction-functor congruence. -/
 @[simp]
 theorem functorIso_symm (h : f = g) :
-    (functorIso.{uR, uS, uB} h).symm = functorIso.{uR, uS, uB} h.symm := sorry
+    (functorIso.{uR, uS, uB} h).symm = functorIso.{uR, uS, uB} h.symm := by rfl
 
 /-- Divided-power restriction-functor congruences respect transitivity of equality. -/
 theorem functorIso_trans (h : f = g) (h' : g = k) :
     functorIso.{uR, uS, uB} (h.trans h') =
-      (functorIso.{uR, uS, uB} h).trans (functorIso.{uR, uS, uB} h') := sorry
+      (functorIso.{uR, uS, uB} h).trans (functorIso.{uR, uS, uB} h') := by rfl
 
 /-- The reflexive divided-power restriction-functor congruence is the identity natural
 isomorphism. -/
 @[simp]
 theorem functorIso_refl :
-    functorIso.{uR, uS, uB} (rfl : f = f) = Iso.refl _ := sorry
+    functorIso.{uR, uS, uB} (rfl : f = f) = Iso.refl _ := by rfl
 
 end Congruence
 

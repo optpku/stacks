@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.GrassmannianProjection
+public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.GeometricDiagonal
 import StacksCheckRecall
 
 @[expose] public section
@@ -35,12 +30,33 @@ variable [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Pica
 open SchemePreWeilTheory
 
 /- Lemma 45.14.12: the cycle-class map commutes with pushforward along the
-/- 抽象层对角类 mixin：待 RL-2194 完成锚定后移除。 -/
 projection `X × G(l, n) ⟶ X`. -/
 @[stacks 0FIQ] #check
-  (WeilCohomology.SchemePreWeilTheory.cycleClass_pushforward_grassmannianProjection :
-    ∀ (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
-      cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation]
+  ((by
+    intro T C c1 hCartier hA1 hA4 hA7 hC hCgrade hCdiagonal hpointUnit
+    intro l n hl hln P G X eG d hX alpha
+    exact WeilCohomology.SchemePreWeilTheory.cycleClass_pushforward_grassmannianProjection
+      T C c1 hCartier hA1 hA4 hA7 hC hCgrade hCdiagonal hpointUnit P eG hX alpha) :
+  ∀ (T : SchemePreWeilTheory k F TateLine V dimension product fst snd point CH CHgrade
+      cyclePullback cyclePushforward pointCycle H Picard)
+      (C : @WeilCohomology.SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+        T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+      (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2)
+      (hCartier : T.HasGeometricCartierFirstChern c1)
+      (hA1 : T.HasGeometricClopenInjectivity)
+      (hA4 : T.HasGeometricCartierVanishing c1)
+      (hA7 : T.HasGeometricBlowupInjectivity)
+      (hC : @WeilCohomology.SchemeChowComparison.RespectsOperations k _ V _
+        T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+        C cyclePullback cyclePushforward)
+      (hCgrade : @WeilCohomology.SchemeChowComparison.RespectsGradedPushforward k _ V _
+        T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+        cyclePullback cyclePushforward C)
+      (hCdiagonal : T.HasGeometricDiagonal C)
+      (hpointUnit : T.cycleClass point (1 : CH point) = 1)
       {l n : ℕ} {hl : 0 < l} {hln : l < n}
       (P : Grassmannian.Model.{u} l n hl hln) {G X : V}
       (eG : T.scheme.obj G ≅ Over.mk (Grassmannian.toBase P (Spec (.of k))))

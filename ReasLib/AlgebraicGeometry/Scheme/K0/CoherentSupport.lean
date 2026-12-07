@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.K0.Comparison
@@ -73,6 +67,13 @@ image. -/
 theorem closedPushforward_bijective {X Z : Scheme.{u}} [IsLocallyNoetherian X]
     (i : Z ⟶ X) [IsClosedImmersion i] :
     Function.Bijective (closedPushforward i) := sorry
+
+/-- The specified coherent closed-pushforward homomorphism is invertible in additive
+commutative groups. -/
+theorem closedPushforward_isIso {X Z : Scheme.{u}} [IsLocallyNoetherian X]
+    (i : Z ⟶ X) [IsClosedImmersion i] :
+    IsIso (AddCommGrpCat.ofHom (closedPushforward i)) :=
+  (ConcreteCategory.isIso_iff_bijective _).2 (closedPushforward_bijective i)
 
 end K0'WithSupport
 

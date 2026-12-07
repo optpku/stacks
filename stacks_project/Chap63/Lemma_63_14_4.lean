@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.LowerShriek.ConstructibleAffineLine
@@ -66,21 +60,13 @@ along the relative affine-line projection has constructible cohomology sheaves. 
       [(Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)).left.smallEtaleTopology.HasSheafCompose
         (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})]
     (_hF_cons :
-      Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)).left.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {_} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+      Sheaf.IsConstructibleEtaleModule F)
     (_hF_tors :
       Sheaf.IsLocallyTorsion
         ((sheafCompose (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)).left.smallEtaleTopology
             (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).obj F)),
     DerivedCategory.cohomologyIn
-      (Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            Y.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {_} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))
+      (Sheaf.IsConstructibleEtaleModule)
       ((etaleDerivedLowerShriek (Λ := Λ) (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)) P).obj
         ((DerivedCategory.singleFunctor
             (Sheaf (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)).left.smallEtaleTopology

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DisplayedCategory.Total
@@ -50,18 +44,22 @@ def comp {D : DisplayedCategory C} {X : C} {x y z : Fiber D X}
 /-- Left identity in the intrinsic displayed fiber. -/
 theorem id_comp {D : DisplayedCategory C} {X : C} {x y : Fiber D X}
     (f : D.Hom (𝟙 X) x y) :
-    comp (id D X x) f = f := sorry
+    comp (id D X x) f = f := by exact D.id_comp f
 
 /-- Right identity in the intrinsic displayed fiber. -/
 theorem comp_id {D : DisplayedCategory C} {X : C} {x y : Fiber D X}
     (f : D.Hom (𝟙 X) x y) :
-    comp f (id D X y) = f := sorry
+    comp f (id D X y) = f := by exact D.comp_id f
 
 /-- Associativity in the intrinsic displayed fiber. -/
 theorem assoc {D : DisplayedCategory C} {X : C}
     {w x y z : Fiber D X}
     (f : D.Hom (𝟙 X) w x) (g : D.Hom (𝟙 X) x y) (h : D.Hom (𝟙 X) y z) :
-    comp (comp f g) h = comp f (comp g h) := sorry
+    comp (comp f g) h = comp f (comp g h) := by
+  simp only [comp, ← DisplayedCategory.Hom.cast_comp_left,
+    ← DisplayedCategory.Hom.cast_comp_right, DisplayedCategory.Hom.cast_trans]
+  rw [← DisplayedCategory.Hom.assoc]
+  rw [DisplayedCategory.Hom.cast_trans]
 
 /-- The category structure on the intrinsic displayed fiber. -/
 instance category (D : DisplayedCategory C) (X : C) : Category (Fiber D X) where
@@ -75,14 +73,14 @@ instance category (D : DisplayedCategory C) (X : C) : Category (Fiber D X) where
 /-- The identity morphism computes to the displayed identity. -/
 @[simp]
 theorem id_apply (D : DisplayedCategory C) (X : C) (x : Fiber D X) :
-    (𝟙 x : x ⟶ x) = D.id x := sorry
+    (𝟙 x : x ⟶ x) = D.id x := rfl
 
 /-- Composition computes to the transported displayed composite. -/
 @[simp]
 theorem comp_apply {D : DisplayedCategory C} {X : C}
     {x y z : Fiber D X} (f : x ⟶ y) (g : y ⟶ z) :
     f ≫ g =
-      DisplayedCategory.Hom.cast D (Category.comp_id (𝟙 X)) (D.comp f g) := sorry
+      DisplayedCategory.Hom.cast D (Category.comp_id (𝟙 X)) (D.comp f g) := rfl
 
 /-- A fiber morphism regarded as a total-category morphism over the identity of `X`. -/
 def lift {D : DisplayedCategory C} {X : C} {x y : Fiber D X} (f : x ⟶ y) :
@@ -93,26 +91,32 @@ def lift {D : DisplayedCategory C} {X : C} {x y : Fiber D X} (f : x ⟶ y) :
 total category. -/
 instance lift_isHomLift {D : DisplayedCategory C} {X : C}
     {x y : Fiber D X} (f : x ⟶ y) :
-    (DisplayedCategory.Total.forget D).IsHomLift (𝟙 X) (lift f) := sorry
+    (DisplayedCategory.Total.forget D).IsHomLift (𝟙 X) (lift f) :=
+  DisplayedCategory.Total.isHomLift_of_eq (lift f) rfl
 
 /-- The base component of a lifted intrinsic-fiber morphism. -/
 @[simp]
 theorem lift_base {D : DisplayedCategory C} {X : C} {x y : Fiber D X} (f : x ⟶ y) :
-    (lift f).base = 𝟙 X := sorry
+    (lift f).base = 𝟙 X := rfl
 
 /-- The displayed component of a lifted intrinsic-fiber morphism. -/
 @[simp]
 theorem lift_displayed {D : DisplayedCategory C} {X : C} {x y : Fiber D X} (f : x ⟶ y) :
-    (lift f).displayed = f := sorry
+    (lift f).displayed = f := rfl
 
 /-- The identity computation required by the displayed-fiber inclusion. -/
 theorem inclusion_map_id (D : DisplayedCategory C) (X : C) (x : Fiber D X) :
-    lift (𝟙 x) = 𝟙 (⟨X, x⟩ : DisplayedCategory.Total D) := sorry
+    lift (𝟙 x) = 𝟙 (⟨X, x⟩ : DisplayedCategory.Total D) := by
+  apply DisplayedCategory.Total.Hom.ext (D := D) (h_base := rfl)
+  exact id_apply D X x
 
 /-- The composition computation required by the displayed-fiber inclusion. -/
 theorem inclusion_map_comp {D : DisplayedCategory C} (X : C)
     {x y z : Fiber D X} (f : x ⟶ y) (g : y ⟶ z) :
-    lift (f ≫ g) = lift f ≫ lift g := sorry
+    lift (f ≫ g) = lift f ≫ lift g := by
+  apply DisplayedCategory.Total.Hom.ext (D := D) (h_base := (Category.comp_id (𝟙 X)).symm)
+  exact (DisplayedCategory.Hom.cast_eq_iff_target D (Category.comp_id (𝟙 X)).symm
+    (f ≫ g) (D.comp f g)).mpr (comp_apply f g)
 
 /-- The inclusion of the intrinsic displayed fiber into the total category. -/
 def inclusion (D : DisplayedCategory C) (X : C) :
@@ -125,43 +129,52 @@ def inclusion (D : DisplayedCategory C) (X : C) :
 /-- The object computation of the displayed-fiber inclusion. -/
 @[simp]
 theorem inclusion_obj (D : DisplayedCategory C) (X : C) (x : Fiber D X) :
-    (inclusion D X).obj x = (⟨X, x⟩ : DisplayedCategory.Total D) := sorry
+    (inclusion D X).obj x = (⟨X, x⟩ : DisplayedCategory.Total D) := rfl
 
 /-- The morphism computation of the displayed-fiber inclusion. -/
 @[simp]
 theorem inclusion_map {D : DisplayedCategory C} (X : C)
     {x y : Fiber D X} (f : x ⟶ y) :
     (inclusion D X).map f =
-      lift f := sorry
+      lift f := rfl
 
 /-- The base component of an intrinsic-fiber inclusion morphism. -/
 @[simp]
 theorem inclusion_map_base {D : DisplayedCategory C} (X : C)
     {x y : Fiber D X} (f : x ⟶ y) :
-    ((inclusion D X).map f).base = 𝟙 X := sorry
+    ((inclusion D X).map f).base = 𝟙 X := rfl
 
 /-- The displayed component of an intrinsic-fiber inclusion morphism. -/
 @[simp]
 theorem inclusion_map_displayed {D : DisplayedCategory C} (X : C)
     {x y : Fiber D X} (f : x ⟶ y) :
-    ((inclusion D X).map f).displayed = f := sorry
+    ((inclusion D X).map f).displayed = f := rfl
 
 /-- The intrinsic-fiber inclusion is faithful on morphisms. -/
 @[ext]
 theorem hom_ext {D : DisplayedCategory C} {X : C} {x y : Fiber D X}
     {f g : x ⟶ y} (h : (inclusion D X).map f = (inclusion D X).map g) :
-    f = g := sorry
+    f = g := by
+  change lift f = lift g at h
+  have hh := (DisplayedCategory.Total.Hom.ext_iff_of_base
+    (D := D) (X := (⟨X, x⟩ : DisplayedCategory.Total D))
+    (Y := (⟨X, y⟩ : DisplayedCategory.Total D))
+    (f := lift f) (g := lift g) (h_base := rfl)).mp h
+  simpa [lift] using hh
 
 /-- Every morphism in an intrinsic fiber is mapped by its inclusion over the identity of the
 base object. -/
 instance inclusion_isHomLift {D : DisplayedCategory C} {X : C}
     {x y : Fiber D X} (f : x ⟶ y) :
-    (DisplayedCategory.Total.forget D).IsHomLift (𝟙 X) ((inclusion D X).map f) := sorry
+    (DisplayedCategory.Total.forget D).IsHomLift (𝟙 X) ((inclusion D X).map f) := by
+  change (DisplayedCategory.Total.forget D).IsHomLift (𝟙 X) (lift f)
+  exact lift_isHomLift f
 
 /-- The projection of the displayed-fiber inclusion is the constant functor at `X`. -/
 theorem inclusion_comp_forget (D : DisplayedCategory C) (X : C) :
     inclusion D X ⋙ DisplayedCategory.Total.forget D =
-      (Functor.const (Fiber D X)).obj X := sorry
+      (Functor.const (Fiber D X)).obj X := by
+  rfl
 
 end Fiber
 

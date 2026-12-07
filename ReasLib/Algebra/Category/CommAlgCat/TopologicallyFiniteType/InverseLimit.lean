@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
@@ -110,7 +104,16 @@ private theorem stageDiagramMap_laws (I : Ideal A) {B B' : AdicAlgebraSystem A I
           commutes' := h i })
       ∀ {i j : OrderDual ℕ+} (g : i ⟶ j),
         (stageDiagram I B).map g ≫ app j = app i ≫ (stageDiagram I B').map g) := by
-  sorry
+  constructor
+  · intro i a
+    have hw := congrArg (fun q => q.app i) (Under.Hom.w f.hom)
+    exact ConcreteCategory.congr_hom hw
+      (Ideal.Quotient.mk (I ^ ((OrderDual.ofDual i : ℕ+) : ℕ)) a)
+  · intro h
+    dsimp only
+    intro i j g
+    ext x
+    exact ConcreteCategory.congr_hom ((Under.Hom.right f.hom).naturality g) x
 
 /-- A morphism of finite-type adic systems induces a morphism of `A`-algebra diagrams. -/
 def stageDiagramMap (I : Ideal A) {B B' : AdicAlgebraSystem A I} (f : B ⟶ B') :
@@ -160,12 +163,117 @@ theorem limitObj_eq (I : Ideal A) (B : AdicAlgebraSystem A I) :
     limitObj I B = limit (stageDiagram I B) := by
   rfl
 
+/-- The defining successive quotient bijections give the module transition hypotheses. -/
+private theorem stageModuleDiagram_successiveQuotients (I : Ideal A)
+    (B : AdicAlgebraSystem A I) :
+    (∀ n : ℕ+, Function.Surjective ((stageModuleDiagram I B).stepLinearMap n)) ∧
+    (∀ n : ℕ+, LinearMap.ker ((stageModuleDiagram I B).stepLinearMap n) =
+      I ^ (n : ℕ) • (⊤ : Submodule A ((stageModuleDiagram I B).stage (n + 1)))) := by
+  constructor
+  · intro n x
+    obtain ⟨q, hq⟩ := (B.property.bijective_stepQuotientHom n).surjective x
+    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective q
+    exact ⟨y, hq⟩
+  · intro n
+    change LinearMap.ker ((stageModuleDiagram I B).stepLinearMap n) =
+      I ^ (n : ℕ) • (⊤ : Submodule A (B.obj.right.stage (n + 1)))
+    rw [Ideal.smul_top_eq_map]
+    ext x
+    change stepRingHom I B.obj n x = 0 ↔
+      x ∈ (I ^ (n : ℕ)).map (algebraMap A (B.obj.right.stage (n + 1)))
+    constructor
+    · intro hx
+      apply (Ideal.Quotient.eq_zero_iff_mem
+        (R := B.obj.right.stage (n + 1))).mp
+      apply (B.property.bijective_stepQuotientHom n).injective
+      exact hx.trans (map_zero (stepQuotientHom I B.obj n)).symm
+    · exact stepRingHom_eq_zero_of_mem_map_pow I B.obj n
+
 /-- For finitely generated `I`, the inverse limit of a finite-type adic system is
 topologically of finite type. -/
 instance instTopologicallyFiniteTypeLimitObj (I : Ideal A) [hI : Fact I.FG]
     (B : AdicAlgebraSystem A I) :
-    Algebra.TopologicallyFiniteType I (limitObj I B) :=
-  sorry
+    Algebra.TopologicallyFiniteType I (limitObj I B) := by
+  let F := stageModuleDiagram I B
+  have hs := (stageModuleDiagram_successiveQuotients I B).1
+  have hk := (stageModuleDiagram_successiveQuotients I B).2
+  let M := (limit F : ModuleCat A)
+  let e : (limitObj I B : Type u) ≃ₗ[A] M := CommAlgCat.limitModuleEquiv (stageDiagram I B)
+  have hmap (n : ℕ) : (I ^ n • (⊤ : Submodule A (limitObj I B))).map e.toLinearMap =
+      I ^ n • (⊤ : Submodule A M) := by
+    rw [Submodule.map_smul'', Submodule.map_top, LinearMap.range_eq_top.mpr e.surjective]
+  have hmap' (n : ℕ) : (I ^ n • (⊤ : Submodule A M)).map e.symm.toLinearMap =
+      I ^ n • (⊤ : Submodule A (limitObj I B)) := by
+    rw [Submodule.map_smul'', Submodule.map_top, LinearMap.range_eq_top.mpr e.symm.surjective]
+  letI : IsAdicComplete I M :=
+    F.isAdicComplete_limit_of_successiveIdealPowerQuotients I hI.out hs hk
+  refine ⟨?_, ?_⟩
+  · refine { toIsHausdorff := ?_, toIsPrecomplete := ?_ }
+    · constructor
+      intro x hx
+      apply e.injective
+      rw [map_zero]
+      apply IsHausdorff.haus (show IsHausdorff I M from inferInstance)
+      intro n
+      simpa only [hmap, map_zero, LinearEquiv.coe_coe] using (hx n).map e.toLinearMap
+    · constructor
+      intro f hf
+      have hf' : ∀ {m n : ℕ}, m ≤ n → e (f m) ≡ e (f n)
+          [SMOD (I ^ m • (⊤ : Submodule A M))] := by
+        intro m n hmn
+        simpa only [hmap, LinearEquiv.coe_coe] using (hf hmn).map e.toLinearMap
+      obtain ⟨L, hL⟩ := IsPrecomplete.prec (show IsPrecomplete I M from inferInstance) hf'
+      refine ⟨e.symm L, fun n ↦ ?_⟩
+      simpa only [hmap', LinearEquiv.coe_coe, e.symm_apply_apply]
+        using (hL n).map e.symm.toLinearMap
+  · let J := I.map (algebraMap A (limitObj I B))
+    let p := (limit.π (stageDiagram I B) (OrderDual.toDual (1 : ℕ+))).hom
+    have hkill : ∀ x, x ∈ J → p x = 0 := by
+      have hle : J ≤ RingHom.ker p.toRingHom := by
+        apply Ideal.map_le_iff_le_comap.mpr
+        intro a ha
+        change p (algebraMap A (limitObj I B) a) = 0
+        have ha' : a ∈ I ^ ((1 : ℕ+) : ℕ) := by simpa using ha
+        calc
+          p (algebraMap A (limitObj I B) a) = algebraMap A (B.obj.right.stage 1) a :=
+            p.commutes a
+          _ = stageAlgebraMap I B.obj 1 (Ideal.Quotient.mk _ a) := rfl
+          _ = 0 := by rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha', map_zero]
+      exact fun x hx ↦ hle hx
+    let q := Ideal.Quotient.liftₐ J p hkill
+    let eQ : (limitObj I B ⧸ J) ≃ₗ[A]
+        (M ⧸ I ^ (1 : ℕ) • (⊤ : Submodule A M)) :=
+      ((Submodule.Quotient.restrictScalarsEquiv A J).symm.trans
+        (Submodule.quotEquivOfEq _ _ (by
+          simpa only [pow_one] using (Ideal.smul_top_eq_map I
+            (S := limitObj I B)).symm))).trans
+        (Submodule.Quotient.equiv _ _ e (hmap 1))
+    let eP : (M ⧸ I ^ (1 : ℕ) • (⊤ : Submodule A M)) ≃ₗ[A] B.obj.right.stage 1 :=
+      F.limitProjectionQuotientEquiv I hI.out hs hk 1
+    have hq (x) : q x = (eQ.trans eP) x := by
+      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+      exact (CommAlgCat.limitModuleEquiv_π (stageDiagram I B)
+        (OrderDual.toDual (1 : ℕ+)) x).symm
+    let eA : (limitObj I B ⧸ J) ≃ₐ[A] B.obj.right.stage 1 :=
+      AlgEquiv.ofLinearEquiv (eQ.trans eP)
+        ((hq 1).symm.trans q.map_one)
+        (fun x y ↦ (hq (x * y)).symm.trans
+          ((q.map_mul x y).trans (congrArg₂ (· * ·) (hq x) (hq y))))
+    let c : (A ⧸ I) →+* B.obj.right.stage 1 :=
+      (stageAlgebraMap I B.obj 1).comp
+        (Ideal.quotientEquivAlgOfEq A (pow_one I).symm).toRingHom
+    letI : Algebra (A ⧸ I) (B.obj.right.stage 1) := c.toAlgebra
+    have hft : Algebra.FiniteType (A ⧸ I) (B.obj.right.stage 1) :=
+      (B.property.finiteType_stage 1).comp
+        (RingHom.FiniteType.of_surjective _
+          (Ideal.quotientEquivAlgOfEq A (pow_one I).symm).surjective)
+    let eI : (limitObj I B ⧸ J) ≃ₐ[A ⧸ I] B.obj.right.stage 1 :=
+      { eA.toRingEquiv with
+        commutes' := by
+          intro a
+          obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+          exact eA.commutes a }
+    exact hft.equiv eI.symm
 
 /-- Induced limit maps preserve identities and composition. -/
 private theorem limitFunctor_laws (I : Ideal A) (hI : I.FG) :
@@ -174,7 +282,11 @@ private theorem limitFunctor_laws (I : Ideal A) (hI : I.FG) :
     (∀ {B C D : AdicAlgebraSystem A I} (f : B ⟶ C) (g : C ⟶ D),
       limMap (stageDiagramMap I (f ≫ g)) =
         limMap (stageDiagramMap I f) ≫ limMap (stageDiagramMap I g)) := by
-  sorry
+  constructor
+  · intro B
+    exact lim.map_id (stageDiagram I B)
+  · intro B C D f g
+    exact lim.map_comp (stageDiagramMap I f) (stageDiagramMap I g)
 
 /-- The inverse-limit functor from finite-type adic systems to topologically finite type algebras sending `(B n)` to `lim B n`. -/
 def limitFunctor (I : Ideal A) (hI : I.FG) :
@@ -210,7 +322,9 @@ private theorem completeQuotientCone_naturality (I : Ideal A) (B : CommAlgCat.To
     ∀ {i j : OrderDual ℕ+} (f : i ⟶ j),
       ((Functor.const (OrderDual ℕ+)).obj (B.obj)).map f ≫
         CommAlgCat.ofHom (completeQuotientAlgHom I B.obj (OrderDual.ofDual j)) = CommAlgCat.ofHom (completeQuotientAlgHom I B.obj (OrderDual.ofDual i)) ≫ (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)).map f := by
-  sorry
+  intro i j f
+  ext x
+  rfl
 
 /-- The cone of quotient maps `B ⟶ B ⧸ I ^ n B` on the image under
 `toAdicSystem`. -/
@@ -250,7 +364,23 @@ private theorem limitObj_π_quotient_laws (I : Ideal A) (B : CommAlgCat.Topologi
     (((limit.π (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) (OrderDual.toDual n)).hom) 0 = 0) ∧
     (∀ x y, ((limit.π (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) (OrderDual.toDual n)).hom) (x + y) = ((limit.π (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) (OrderDual.toDual n)).hom) x + ((limit.π (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) (OrderDual.toDual n)).hom) y) ∧
     (∀ a : A, ((limit.π (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) (OrderDual.toDual n)).hom) (algebraMap A (limitObj I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) a) = algebraMap A (B.obj ⧸ (I ^ (n : ℕ)).map (algebraMap A B.obj)) a) := by
-  sorry
+  constructor
+  · exact (limit.π (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B))
+      (OrderDual.toDual n)).hom.map_one
+  constructor
+  · intro x y
+    exact (limit.π (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B))
+      (OrderDual.toDual n)).hom.map_mul x y
+  constructor
+  · exact (limit.π (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B))
+      (OrderDual.toDual n)).hom.map_zero
+  constructor
+  · intro x y
+    exact (limit.π (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B))
+      (OrderDual.toDual n)).hom.map_add x y
+  · intro a
+    exact (limit.π (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B))
+      (OrderDual.toDual n)).hom.commutes a
 
 /-- Projection of `lim (B ⧸ I ^ n B)` onto a positive adic quotient of `B`. -/
 def limitObj_π_quotient (I : Ideal A)
@@ -275,7 +405,22 @@ private theorem limitObjEvalFamily_zero_laws (I : Ideal A) (B : CommAlgCat.Topol
     ((fun _ : (limitObj I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) ↦ (0 : (B.obj ⧸ (I.map (algebraMap A B.obj)) ^ n))) 0 = 0) ∧
     (∀ x y, (fun _ : (limitObj I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) ↦ (0 : (B.obj ⧸ (I.map (algebraMap A B.obj)) ^ n))) (x + y) = (fun _ : (limitObj I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) ↦ (0 : (B.obj ⧸ (I.map (algebraMap A B.obj)) ^ n))) x + (fun _ : (limitObj I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) ↦ (0 : (B.obj ⧸ (I.map (algebraMap A B.obj)) ^ n))) y) ∧
     (∀ a : A, (fun _ : (limitObj I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) ↦ (0 : (B.obj ⧸ (I.map (algebraMap A B.obj)) ^ n))) (algebraMap A (limitObj I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) a) = algebraMap A (B.obj ⧸ (I.map (algebraMap A B.obj)) ^ n) a) := by
-  sorry
+  have hn0 : n = 0 := Nat.eq_zero_of_not_pos hn
+  subst n
+  letI : Subsingleton (B.obj ⧸ (I.map (algebraMap A B.obj)) ^ 0) :=
+    Ideal.Quotient.subsingleton_iff.mpr (by simp)
+  constructor
+  · exact Subsingleton.elim _ _
+  constructor
+  · intro x y
+    exact Subsingleton.elim _ _
+  constructor
+  · exact Subsingleton.elim _ _
+  constructor
+  · intro x y
+    exact Subsingleton.elim _ _
+  · intro a
+    exact Subsingleton.elim _ _
 
 /-- Evaluation of the inverse limit of `(B ⧸ I ^ n B)` at a nonnegative stage,
 as a map into `B ⧸ (I B) ^ n`. -/
@@ -301,7 +446,55 @@ theorem limitObjEvalFamily_comp (I : Ideal A)
     (Ideal.Quotient.factorₐ A (Ideal.pow_le_pow_right hle)).comp
         (limitObjEvalFamily I B n) =
       limitObjEvalFamily I B m :=
-  sorry
+  by
+    ext x
+    by_cases hm : 0 < m
+    · have hn : 0 < n := lt_of_lt_of_le hm hle
+      have hfactor :
+          (Ideal.Quotient.factorₐ A (Ideal.pow_le_pow_right hle)).comp
+              (Ideal.quotientEquivAlgOfEq A (Ideal.map_pow (algebraMap A B.obj) I n)).toAlgHom =
+            (Ideal.quotientEquivAlgOfEq A (Ideal.map_pow (algebraMap A B.obj) I m)).toAlgHom.comp
+              (Ideal.Quotient.factorₐ A (Ideal.map_mono
+                (f := algebraMap A B.obj) (Ideal.pow_le_pow_right hle))) := by
+        ext b
+        obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
+        rfl
+      simp only [limitObjEvalFamily, dif_pos hm, dif_pos hn, AlgHom.comp_apply]
+      change ((Ideal.Quotient.factorₐ A (Ideal.pow_le_pow_right hle)).comp
+        (Ideal.quotientEquivAlgOfEq A (Ideal.map_pow (algebraMap A B.obj) I n)).toAlgHom)
+        (limitObj_π_quotient I B ⟨n, hn⟩ x) = _
+      rw [hfactor]
+      apply congrArg (Ideal.quotientEquivAlgOfEq A (Ideal.map_pow (algebraMap A B.obj) I m))
+      exact ConcreteCategory.congr_hom
+        (limit.w (stageDiagram I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B))
+          (homOfLE (show OrderDual.toDual (⟨n, hn⟩ : ℕ+) ≤
+            OrderDual.toDual (⟨m, hm⟩ : ℕ+) from hle))) x
+    · have hm0 : m = 0 := Nat.eq_zero_of_not_pos hm
+      subst m
+      letI : Subsingleton (B.obj ⧸ (I.map (algebraMap A B.obj)) ^ 0) :=
+        Ideal.Quotient.subsingleton_iff.mpr (by simp)
+      exact Subsingleton.elim _ _
+
+/-- Evaluating the quotient cone comparison gives the class of the original element. -/
+private theorem limitObjEvalFamily_toLimitObj (I : Ideal A)
+    (B : CommAlgCat.TopologicallyFiniteType.{u} A I) (n : ℕ) (x : B.obj) :
+    limitObjEvalFamily I B n (toLimitObjAlgHom I B x) =
+      Ideal.Quotient.mk ((I.map (algebraMap A B.obj)) ^ n) x := by
+  by_cases hn : 0 < n
+  · simp only [limitObjEvalFamily, dif_pos hn, AlgHom.comp_apply]
+    have h := ConcreteCategory.congr_hom
+      (limit.lift_π (completeQuotientCone I B) (OrderDual.toDual (⟨n, hn⟩ : ℕ+))) x
+    change (Ideal.quotientEquivAlgOfEq A (Ideal.map_pow (algebraMap A B.obj) I n))
+      ((limit.lift _ (completeQuotientCone I B) ≫ limit.π _
+        (OrderDual.toDual (⟨n, hn⟩ : ℕ+))).hom x) = _
+    exact (congrArg (Ideal.quotientEquivAlgOfEq A
+      (Ideal.map_pow (algebraMap A B.obj) I n)) h).trans
+        (Ideal.quotientEquivAlgOfEq_mk A _ x)
+  · have hn0 : n = 0 := Nat.eq_zero_of_not_pos hn
+    subst n
+    letI : Subsingleton (B.obj ⧸ (I.map (algebraMap A B.obj)) ^ 0) :=
+      Ideal.Quotient.subsingleton_iff.mpr (by simp)
+    exact Subsingleton.elim _ _
 
 /-- The inverse comparison `lim (B ⧸ I ^ n B) ⟶ B` for a topologically finite type algebra, via
 `AdicCompletion.liftAlgHom` and `AdicCompletion.ofAlgEquiv`. -/
@@ -314,11 +507,54 @@ def fromLimitObjAlgHom (I : Ideal A)
     (AdicCompletion.liftAlgHom (I.map (algebraMap A B.obj))
       (limitObjEvalFamily I B) (limitObjEvalFamily_comp I B))
 
+/-- The inverse comparison has the prescribed residue class at every stage. -/
+private theorem limitObjEvalFamily_fromLimitObj (I : Ideal A)
+    (B : CommAlgCat.TopologicallyFiniteType.{u} A I) (n : ℕ)
+    (x : limitObj I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) :
+    Ideal.Quotient.mk ((I.map (algebraMap A B.obj)) ^ n) (fromLimitObjAlgHom I B x) =
+      limitObjEvalFamily I B n x := by
+  change Ideal.Quotient.mk _ ((AdicCompletion.ofAlgEquiv _).symm
+    (AdicCompletion.liftAlgHom (I.map (algebraMap A B.obj))
+      (limitObjEvalFamily I B) (limitObjEvalFamily_comp I B) x)) = _
+  rw [AdicCompletion.mk_ofAlgEquiv_symm, AdicCompletion.evalₐ_liftAlgHom]
+
 /-- The canonical maps between a complete algebra and its quotient-system limit are inverse. -/
 private theorem completeLimitAlgEquiv_laws (I : Ideal A) (hI : I.FG) (B : CommAlgCat.TopologicallyFiniteType.{u} A I) :
     (toLimitObjAlgHom I B).comp (fromLimitObjAlgHom I B) = AlgHom.id A _ ∧
     (fromLimitObjAlgHom I B).comp (toLimitObjAlgHom I B) = AlgHom.id A _ := by
-  sorry
+  constructor
+  · suffices h : CommAlgCat.ofHom ((toLimitObjAlgHom I B).comp (fromLimitObjAlgHom I B)) =
+        𝟙 (limitObj I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) from
+      congrArg (fun f ↦ f.hom) h
+    apply limit.hom_ext
+    intro i
+    ext x
+    have h := limitObjEvalFamily_fromLimitObj I B (OrderDual.ofDual i : ℕ+) x
+    have hπ := ConcreteCategory.congr_hom
+      (limit.lift_π (completeQuotientCone I B) i) (fromLimitObjAlgHom I B x)
+    change (limit.lift _ (completeQuotientCone I B) ≫ limit.π _ i).hom
+      (fromLimitObjAlgHom I B x) = _
+    rw [hπ]
+    apply (Ideal.quotientEquivAlgOfEq A
+      (Ideal.map_pow (algebraMap A B.obj) I (OrderDual.ofDual i : ℕ+))).injective
+    change (Ideal.quotientEquivAlgOfEq A
+      (Ideal.map_pow (algebraMap A B.obj) I (OrderDual.ofDual i : ℕ+)))
+        (Ideal.Quotient.mk _ (fromLimitObjAlgHom I B x)) =
+      (Ideal.quotientEquivAlgOfEq A
+        (Ideal.map_pow (algebraMap A B.obj) I (OrderDual.ofDual i : ℕ+)))
+          ((limit.π (stageDiagram I
+            ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B)) i).hom x)
+    rw [Ideal.quotientEquivAlgOfEq_mk]
+    refine h.trans ?_
+    simp only [limitObjEvalFamily, dif_pos (OrderDual.ofDual i).pos, AlgHom.comp_apply]
+    rfl
+  · ext x
+    apply AdicCompletion.of_injective (I.map (algebraMap A B.obj)) B.obj
+    apply AdicCompletion.ext_evalₐ
+    intro n
+    rw [AdicCompletion.evalₐ_of, AdicCompletion.evalₐ_of]
+    exact (limitObjEvalFamily_fromLimitObj I B n (toLimitObjAlgHom I B x)).trans
+      (limitObjEvalFamily_toLimitObj I B n x)
 
 /-- The canonical algebra equivalence `B ≃ₐ[A] lim (B ⧸ I ^ n B)` for an
 I-adically complete A-algebra with finite-type special fiber. -/
@@ -335,7 +571,9 @@ private theorem algebraMapRingCone_naturality (I : Ideal A) (B : AdicAlgebraSyst
     ∀ {i j : OrderDual ℕ+} (f : i ⟶ j),
       ((Functor.const (OrderDual ℕ+)).obj (CommRingCat.of A)).map f ≫
         CommRingCat.ofHom (algebraMap A ((stageDiagram I B).obj j)) = CommRingCat.ofHom (algebraMap A ((stageDiagram I B).obj i)) ≫ (stageRingDiagram I B).map f := by
-  sorry
+  intro i j f
+  ext x
+  exact (transitionAlgHom_laws I B.obj f x).symm
 
 /-- The constant ring cone on `stageRingDiagram` with vertex `A`. -/
 def algebraMapRingCone (I : Ideal A) (B : AdicAlgebraSystem A I) :
@@ -358,7 +596,11 @@ private theorem limitRingAlgebra_laws (I : Ideal A) (B : AdicAlgebraSystem A I) 
       ((limit.lift (stageRingDiagram I B) (algebraMapRingCone I B)).hom) a * x = x * ((limit.lift (stageRingDiagram I B) (algebraMapRingCone I B)).hom) a) ∧
     (∀ a : A, ∀ x : (limit (stageRingDiagram I B) : CommRingCat.{u}),
       ((limit.lift (stageRingDiagram I B) (algebraMapRingCone I B)).hom) a * x = ((limit.lift (stageRingDiagram I B) (algebraMapRingCone I B)).hom) a * x) := by
-  sorry
+  constructor
+  · intro a x
+    exact mul_comm _ _
+  · intro a x
+    rfl
 
 /-- The inverse limit of the underlying ring diagram carries its canonical
 `A`-algebra structure, with structure map the limit of the stage structure
@@ -388,7 +630,9 @@ private theorem limitObjRingCone_naturality (I : Ideal A) (B : AdicAlgebraSystem
         (forget₂ (CommAlgCat.{u} A) CommRingCat.{u}).map (limit.π (stageDiagram I B) j) =
       (forget₂ (CommAlgCat.{u} A) CommRingCat.{u}).map (limit.π (stageDiagram I B) i) ≫
         (stageRingDiagram I B).map f := by
-  sorry
+  intro i j f
+  ext x
+  exact ConcreteCategory.congr_hom ((limit.cone (stageDiagram I B)).π.naturality f) x
 
 /-- The forgotten limit cone of `stageDiagram`, as a cone on
 `stageRingDiagram`. -/
@@ -421,7 +665,19 @@ private theorem ringLimitπAlgHom_laws (I : Ideal A) (B : AdicAlgebraSystem A I)
     (((limit.π (stageRingDiagram I B) i).hom) 0 = 0) ∧
     (∀ x y, ((limit.π (stageRingDiagram I B) i).hom) (x + y) = ((limit.π (stageRingDiagram I B) i).hom) x + ((limit.π (stageRingDiagram I B) i).hom) y) ∧
     (∀ a : A, ((limit.π (stageRingDiagram I B) i).hom) (algebraMap A (limit (stageRingDiagram I B) : CommRingCat.{u}) a) = algebraMap A ((stageDiagram I B).obj i) a) := by
-  sorry
+  constructor
+  · exact (limit.π (stageRingDiagram I B) i).hom.map_one
+  constructor
+  · intro x y
+    exact (limit.π (stageRingDiagram I B) i).hom.map_mul x y
+  constructor
+  · exact (limit.π (stageRingDiagram I B) i).hom.map_zero
+  constructor
+  · intro x y
+    exact (limit.π (stageRingDiagram I B) i).hom.map_add x y
+  · intro a
+    have h := limit.lift_π (algebraMapRingCone I B) i
+    exact ConcreteCategory.congr_hom h a
 
 /-- Projection from the ring limit to a stage, as an `A`-algebra map. -/
 def ringLimitπAlgHom (I : Ideal A) (B : AdicAlgebraSystem A I)
@@ -447,7 +703,9 @@ private theorem ringLimitAlgebraCone_naturality (I : Ideal A) (B : AdicAlgebraSy
     ∀ {i j : OrderDual ℕ+} (f : i ⟶ j),
       ((Functor.const (OrderDual ℕ+)).obj (CommAlgCat.of A (limit (stageRingDiagram I B) : CommRingCat.{u}))).map f ≫
         CommAlgCat.ofHom (ringLimitπAlgHom I B j) = CommAlgCat.ofHom (ringLimitπAlgHom I B i) ≫ (stageDiagram I B).map f := by
-  sorry
+  intro i j f
+  ext x
+  exact ConcreteCategory.congr_hom ((limit.cone (stageRingDiagram I B)).π.naturality f) x
 
 /-- The ring limit, viewed as an `A`-algebra, as a cone on `stageDiagram`. -/
 def ringLimitAlgebraCone (I : Ideal A) (B : AdicAlgebraSystem A I) :
@@ -504,7 +762,9 @@ private theorem stageForgetNatIso_naturality (I : Ideal A) (B : AdicAlgebraSyste
     ∀ {i j : OrderDual ℕ+} (f : i ⟶ j),
       (stageModuleDiagram I B ⋙ forget (ModuleCat.{u} A)).map f ≫ (app j).hom =
         (app i).hom ≫ (stageRingDiagram I B ⋙ forget CommRingCat.{u}).map f := by
-  sorry
+  dsimp only
+  intro i j f
+  rfl
 
 /-- The Type-valued diagrams of `stageModuleDiagram` and `stageRingDiagram`
 are canonically isomorphic. -/
@@ -537,8 +797,9 @@ private theorem moduleLimitToRingLimitEquiv_laws (I : Ideal A) (B : AdicAlgebraS
         (HasLimit.isoOfNatIso (stageForgetNatIso I B)).inv ∘
           (preservesLimitIso (forget CommRingCat.{u})
               (stageRingDiagram I B)).hom
-    Function.LeftInverse backward forward ∧ Function.RightInverse backward forward := by
-  sorry
+    Function.LeftInverse backward forward ∧ Function.RightInverse backward forward  := by
+  dsimp
+  constructor <;> intro x <;> simp
 
 /-- Named Type-identification of the module limit with the ring limit. -/
 def moduleLimitToRingLimitEquiv (I : Ideal A) (B : AdicAlgebraSystem A I) :
@@ -607,7 +868,8 @@ private theorem map_pow_restrictScalars_eq_smul_top (I : Ideal A) (B : Type u)
     [CommRing B] [Algebra A B] (n : ℕ) :
     ((I ^ n).map (algebraMap A B)).restrictScalars A =
       I ^ n • (⊤ : Submodule A B) :=
-  sorry
+  by
+    exact (Ideal.smul_top_eq_map (I ^ n)).symm
 
 /-- Successor maps of `stageModuleDiagram` are surjective. -/
 theorem stageModuleDiagram_stepSurjective (I : Ideal A)
@@ -625,7 +887,8 @@ theorem stageModuleDiagram_ker_stepLinearMap (I : Ideal A)
       LinearMap.ker ((stageModuleDiagram I B).stepLinearMap n) =
         I ^ (n : ℕ) •
           (⊤ : Submodule A ((stageModuleDiagram I B).stage (n + 1))) :=
-  sorry
+  by
+    exact (stageModuleDiagram_successiveQuotients I B).2
 
 /-- Limit projections annihilate the extended ideal power and descend as algebra maps. -/
 private theorem limitQuotientToStageAlgHom_laws (I : Ideal A) (B : AdicAlgebraSystem A I) (n : ℕ+) :
@@ -637,7 +900,23 @@ private theorem limitQuotientToStageAlgHom_laws (I : Ideal A) (B : AdicAlgebraSy
           ((limit.π (stageDiagram I B) (OrderDual.toDual n)).hom.toRingHom) h)
         (algebraMap A (limitObj I B ⧸ (I ^ (n : ℕ)).map (algebraMap A (limitObj I B))) a) =
           algebraMap A (B.obj.right.stage n) a) := by
-  sorry
+  constructor
+  · have hle : (I ^ (n : ℕ)).map (algebraMap A (limitObj I B)) ≤
+        RingHom.ker (limit.π (stageDiagram I B) (OrderDual.toDual n)).hom.toRingHom := by
+      apply Ideal.map_le_iff_le_comap.mpr
+      intro a ha
+      change (limit.π (stageDiagram I B) (OrderDual.toDual n)).hom
+        (algebraMap A (limitObj I B) a) = 0
+      calc
+        _ = algebraMap A (B.obj.right.stage n) a :=
+          (limit.π (stageDiagram I B) (OrderDual.toDual n)).hom.commutes a
+        _ = stageAlgebraMap I B.obj n (Ideal.Quotient.mk _ a) := rfl
+        _ = 0 := by rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha, map_zero]
+    exact fun x hx ↦ hle hx
+  · intro h a
+    change (limit.π (stageDiagram I B) (OrderDual.toDual n)).hom
+      (algebraMap A (limitObj I B) a) = _
+    exact (limit.π (stageDiagram I B) (OrderDual.toDual n)).hom.commutes a
 
 /-- The descended limit projection `(lim B m) ⧸ I ^ n (lim B m) ⟶ B n`. -/
 def limitQuotientToStageAlgHom (I : Ideal A) (B : AdicAlgebraSystem A I)
@@ -657,7 +936,7 @@ private theorem limitObjQuotientToModuleQuotient_law (I : Ideal A) (B : AdicAlge
     Submodule.map (limitObjModuleLinearEquiv I B).toLinearMap
       (I ^ (n : ℕ) • (⊤ : Submodule A (limitObj I B))) =
       I ^ (n : ℕ) • (⊤ : Submodule A (limit (stageModuleDiagram I B) : ModuleCat A)) := by
-  sorry
+  rw [Submodule.map_smul'', Submodule.map_top, LinearMap.range_eq_top.mpr (limitObjModuleLinearEquiv I B).surjective]
 
 /-- Named identification of the algebra-limit quotient by the extended power
 of `I` with the module-limit quotient by `I ^ n • ⊤`. -/
@@ -678,6 +957,32 @@ def limitObjQuotientToModuleQuotient (I : Ideal A)
         (⊤ : Submodule A (limit (stageModuleDiagram I B) : ModuleCat A)))
       (limitObjModuleLinearEquiv I B) (by exact limitObjQuotientToModuleQuotient_law I B n))
 
+/-- The module quotient identification sends a class to the class of its limit comparison. -/
+private theorem limitObjQuotientToModuleQuotient_mk (I : Ideal A)
+    (B : AdicAlgebraSystem A I) (n : ℕ+) (x : limitObj I B) :
+    limitObjQuotientToModuleQuotient I B n (Ideal.Quotient.mk _ x) =
+      Submodule.Quotient.mk (limitObjModuleLinearEquiv I B x) := by
+  rfl
+
+/-- The algebra quotient projection is the module quotient projection under the
+canonical identification of limits and quotients. -/
+private theorem limitQuotientToStageAlgHom_eq_linear (I : Ideal A) (hI : I.FG)
+    (B : AdicAlgebraSystem A I) (n : ℕ+)
+    (x : limitObj I B ⧸ (I ^ (n : ℕ)).map (algebraMap A (limitObj I B))) :
+    limitQuotientToStageAlgHom I B n x =
+      ((stageModuleDiagram I B).limitProjectionQuotientEquiv I hI
+        (stageModuleDiagram_stepSurjective I B)
+        (stageModuleDiagram_ker_stepLinearMap I B) n)
+          (limitObjQuotientToModuleQuotient I B n x) := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  change (limit.π (stageDiagram I B) (OrderDual.toDual n)).hom x =
+    ((stageModuleDiagram I B).limitProjectionQuotientEquiv I hI
+      (stageModuleDiagram_stepSurjective I B)
+      (stageModuleDiagram_ker_stepLinearMap I B) n)
+        (limitObjQuotientToModuleQuotient I B n (Ideal.Quotient.mk _ x))
+  rw [limitObjQuotientToModuleQuotient_mk, limitProjectionQuotientEquiv_apply_mk]
+  exact (limitObjModuleLinearEquiv_π I B (OrderDual.toDual n) x).symm
+
 /-- The inverse module quotient comparison preserves one and multiplication. -/
 private theorem stageToLimitQuotientAlgHom_laws (I : Ideal A) (hI : I.FG) (B : AdicAlgebraSystem A I) (n : ℕ+) :
     let comparison := ((limitObjQuotientToModuleQuotient I B n).symm.toLinearMap.comp
@@ -686,7 +991,21 @@ private theorem stageToLimitQuotientAlgHom_laws (I : Ideal A) (hI : I.FG) (B : A
           (stageModuleDiagram_ker_stepLinearMap I B) n).symm.toLinearMap)
     comparison (1 : B.obj.right.stage n) = 1 ∧
       ∀ x y : B.obj.right.stage n, comparison (x * y) = comparison x * comparison y := by
-  sorry
+  let e : (limitObj I B ⧸ (I ^ (n : ℕ)).map (algebraMap A (limitObj I B))) ≃ₗ[A]
+      B.obj.right.stage n := (limitObjQuotientToModuleQuotient I B n).trans
+    ((stageModuleDiagram I B).limitProjectionQuotientEquiv I hI
+      (stageModuleDiagram_stepSurjective I B)
+      (stageModuleDiagram_ker_stepLinearMap I B) n)
+  have he (x) : limitQuotientToStageAlgHom I B n x = e x :=
+    limitQuotientToStageAlgHom_eq_linear I hI B n x
+  change e.symm 1 = 1 ∧ ∀ x y, e.symm (x * y) = e.symm x * e.symm y
+  constructor
+  · apply e.injective
+    rw [e.apply_symm_apply, ← he, map_one]
+  · intro x y
+    apply e.injective
+    rw [e.apply_symm_apply, ← he, map_mul, he, he,
+      e.apply_symm_apply, e.apply_symm_apply]
 
 /-- The inverse comparison `B n ⟶ (lim B m) ⧸ I ^ n (lim B m)`, obtained from
 the inverse of `limitProjectionQuotientEquiv` after the named limit and ideal
@@ -709,7 +1028,20 @@ private theorem limitObjQuotientAlgEquiv_laws (I : Ideal A) (hI : I.FG) (B : Adi
       AlgHom.id A _ ∧
     (stageToLimitQuotientAlgHom I hI B n).comp (limitQuotientToStageAlgHom I B n) =
       AlgHom.id A _ := by
-  sorry
+  let e : (limitObj I B ⧸ (I ^ (n : ℕ)).map (algebraMap A (limitObj I B))) ≃ₗ[A]
+      B.obj.right.stage n := (limitObjQuotientToModuleQuotient I B n).trans
+    ((stageModuleDiagram I B).limitProjectionQuotientEquiv I hI
+      (stageModuleDiagram_stepSurjective I B)
+      (stageModuleDiagram_ker_stepLinearMap I B) n)
+  have he (x) : limitQuotientToStageAlgHom I B n x = e x :=
+    limitQuotientToStageAlgHom_eq_linear I hI B n x
+  constructor
+  · ext x
+    change limitQuotientToStageAlgHom I B n (e.symm x) = x
+    rw [he, e.apply_symm_apply]
+  · ext x
+    change e.symm (limitQuotientToStageAlgHom I B n x) = x
+    rw [he, e.symm_apply_apply]
 
 /-- The canonical algebra equivalence
 `(lim B m) ⧸ I ^ n (lim B m) ≃ₐ[A] B n`, for finitely generated `I`. -/
@@ -728,7 +1060,11 @@ private theorem limitFunctorCounitRightIso_naturality (I : Ideal A) (hI : I.FG) 
         (limitObjQuotientAlgEquiv I hI B (OrderDual.ofDual i)).toRingEquiv)
     ∀ {X Y} (f : X ⟶ Y),
       (((limitFunctor I hI ⋙ CommAlgCat.TopologicallyFiniteType.toAdicSystem I).obj B).obj.right).map f ≫ (app Y).hom = (app X).hom ≫ (B.obj.right).map f := by
-  sorry
+  intro app X Y f
+  apply CommRingCat.hom_ext
+  apply Ideal.Quotient.ringHom_ext
+  ext x
+  exact (ConcreteCategory.congr_hom (limit.w (stageDiagram I B) f) x).symm
 
 /-- The right-leg isomorphism of inverse systems underlying the counit
 comparison. -/
@@ -749,7 +1085,20 @@ private theorem limitFunctorUnitIso_naturality (I : Ideal A) (hI : I.FG) :
       CommAlgCat.TopologicallyFiniteType.isoMk (completeLimitAlgEquiv I hI B))
     ∀ {X Y} (f : X ⟶ Y),
       (𝟭 (CommAlgCat.TopologicallyFiniteType.{u} A I)).map f ≫ (app Y).hom = (app X).hom ≫ (CommAlgCat.TopologicallyFiniteType.toAdicSystem I ⋙ limitFunctor I hI).map f := by
-  sorry
+  intro app X Y f
+  apply ObjectProperty.hom_ext
+  apply limit.hom_ext
+  intro i
+  ext x
+  have hY := ConcreteCategory.congr_hom (limit.lift_π (completeQuotientCone I Y) i)
+    (f.hom.hom x)
+  have hmap := ConcreteCategory.congr_hom
+    (limMap_π (stageDiagramMap I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).map f)) i)
+    (toLimitObjAlgHom I X x)
+  have hX := ConcreteCategory.congr_hom (limit.lift_π (completeQuotientCone I X) i) x
+  exact hY.trans (hmap.trans (congrArg
+    (((stageDiagramMap I ((CommAlgCat.TopologicallyFiniteType.toAdicSystem I).map f)).app i).hom)
+      hX)).symm
 
 /-- The unit isomorphism from the identity to quotient-system reconstruction. -/
 def limitFunctorUnitIso (I : Ideal A) (hI : I.FG) :
@@ -773,7 +1122,23 @@ private theorem limitFunctorCounitIso_laws (I : Ideal A) (hI : I.FG) :
       ∀ {X Y : AdicAlgebraSystem A I} (f : X ⟶ Y),
         (limitFunctor I hI ⋙ CommAlgCat.TopologicallyFiniteType.toAdicSystem I).map f ≫
           (app Y).hom = (app X).hom ≫ f) := by
-  sorry
+  constructor
+  · intro B
+    apply NatTrans.ext
+    funext i
+    apply CommRingCat.hom_ext
+    apply Ideal.Quotient.ringHom_ext
+    ext a
+    exact (limit.π (stageDiagram I B) i).hom.commutes a
+  · intro h app X Y f
+    apply ObjectProperty.hom_ext
+    apply Under.UnderMorphism.ext
+    apply NatTrans.ext
+    funext i
+    apply CommRingCat.hom_ext
+    apply Ideal.Quotient.ringHom_ext
+    ext x
+    exact ConcreteCategory.congr_hom (limMap_π (stageDiagramMap I f) i) x
 
 /-- The counit isomorphism from reconstructed quotient systems to the identity. -/
 def limitFunctorCounitIso (I : Ideal A) (hI : I.FG) :

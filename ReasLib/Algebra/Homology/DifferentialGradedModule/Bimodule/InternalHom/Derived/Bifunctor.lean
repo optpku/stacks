@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Localization.Opposite
@@ -31,12 +25,14 @@ namespace DifferentialGradedBimodule.InternalHom
 
 variable {R : Type u} [CommRing R]
 variable {A : CochainDGAlgebra.{u, w} R} {B : CochainDGAlgebra.{u, x} R}
+variable [∀ n : ℤ, Small.{v} (B.X n)]
 
 /-- Total derived internal Hom, contravariantly functorial in the full derived category of
 (A, B)-bimodules. -/
 @[stacks 0BYV "derived internal Hom on the derived bimodule category"]
 noncomputable def derivedBifunctor
-    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R) :
+    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     (DifferentialGradedBimodule.Derived.Category.{u, v, w, x} A B)ᵒᵖ ⥤
       (DifferentialGradedModule.Derived.Category.{u, v} B ⥤
         DifferentialGradedModule.Derived.Category.{u, v} A) :=
@@ -47,7 +43,8 @@ noncomputable def derivedBifunctor
 /-- Pulling derivedBifunctor back to strict bimodules recovers the strict parameter functor. -/
 @[stacks 0BYV "strict factorization of derived internal Hom"]
 noncomputable def derivedBifunctorFactors
-    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R) :
+    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     (DifferentialGradedBimodule.Derived.fromBimodules A B).op ⋙
         derivedBifunctor A B ≅
       derivedBimoduleFunctor A B :=
@@ -59,7 +56,8 @@ noncomputable def derivedBifunctorFactors
 parameter functor. -/
 @[stacks 0BYV "localization lift of the derived internal-Hom parameter"]
 noncomputable instance derivedBifunctorLifting
-    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R) :
+    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     Localization.Lifting
       (DifferentialGradedBimodule.Derived.fromBimodules A B).op
       (DifferentialGradedBimodule.quasiIso A B).op
@@ -69,13 +67,15 @@ noncomputable instance derivedBifunctorLifting
 /-- Derived internal Hom is additive in its opposite derived-bimodule variable. -/
 @[stacks 0BYV "additivity of derived internal Hom in the derived bimodule"]
 noncomputable instance derivedBifunctorAdditive
-    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R) :
+    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     (derivedBifunctor A B).Additive := sorry
 
 /-- Derived internal Hom is R-linear in its opposite derived-bimodule variable. -/
 @[stacks 0BYV "linearity of derived internal Hom in the derived bimodule"]
 noncomputable instance derivedBifunctorLinear
-    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R) :
+    (A : CochainDGAlgebra.{u, w} R) (B : CochainDGAlgebra.{u, x} R)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     Functor.Linear R (derivedBifunctor A B) := sorry
 
 /-- Fixing a derived bimodule in derivedBifunctor gives an additive functor of the target. -/

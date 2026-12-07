@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Generator.Basic
@@ -81,7 +75,8 @@ theorem evalAppFun_zero
     (𝒥 : Sheaf J AddCommGrpCat.{max u v z})
     (F : ringedSiteModuleCategory.{u, v, max u v z, w} J O) (U : Cᵒᵖ) (x : F.val.obj U)
     (V : (Over U.unop)ᵒᵖ) :
-    evalAppFun O 𝒥 F U x V 0 = 0 := sorry
+    evalAppFun O 𝒥 F U x V 0 = 0 := by
+  rfl
 
 /-- Local evaluation is additive in the functional. -/
 theorem evalAppFun_add
@@ -91,7 +86,8 @@ theorem evalAppFun_add
     (q q' : ((SheafOfModules.toSheaf ((ringSheaf J O).over U.unop)).obj
       ((dual O 𝒥 F).over U.unop)).obj.obj V) :
     evalAppFun O 𝒥 F U x V (q + q') =
-      evalAppFun O 𝒥 F U x V q + evalAppFun O 𝒥 F U x V q' := sorry
+      evalAppFun O 𝒥 F U x V q + evalAppFun O 𝒥 F U x V q' := by
+  rfl
 
 /-- Evaluation at a restricted section as a morphism of abelian groups. -/
 noncomputable def evalApp
@@ -113,7 +109,25 @@ theorem evalApp_naturality
     ((SheafOfModules.toSheaf ((ringSheaf J O).over U.unop)).obj
           ((dual O 𝒥 F).over U.unop)).obj.map i ≫
         evalApp O 𝒥 F U x W =
-      evalApp O 𝒥 F U x V ≫ (𝒥.over U.unop).obj.map i := sorry
+      evalApp O 𝒥 F U x V ≫ (𝒥.over U.unop).obj.map i := by
+  ext q
+  change LocalHom O 𝒥 F (op V.unop.left) at q
+  let j : Over.mk i.unop.left ⟶ Over.mk (𝟙 V.unop.left) :=
+    Over.homMk i.unop.left (Category.comp_id _)
+  have h := ConcreteCategory.congr_hom (q.hom.naturality j.op)
+    (F.val.map V.unop.hom.op x)
+  change q.hom.app (op (Over.mk ((𝟙 W.unop.left) ≫ i.unop.left)))
+      (F.val.map W.unop.hom.op x) =
+    (𝒥.obj.map i.unop.left.op) (q.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      (F.val.map V.unop.hom.op x))
+  have hi : (𝟙 W.unop.left) ≫ i.unop.left = i.unop.left := Category.id_comp _
+  rw [hi]
+  change q.hom.app (op (Over.mk i.unop.left))
+      (F.val.map i.unop.left.op (F.val.map V.unop.hom.op x)) =
+    (𝒥.obj.map i.unop.left.op) (q.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      (F.val.map V.unop.hom.op x)) at h
+  rw [← F.val.map_comp_apply, ← op_comp, Over.w i.unop] at h
+  exact h
 
 /-- A section of `F` over `U` evaluates local dual sections to a section of `𝒥|U`. -/
 @[stacks 01DS "local bidual evaluation"]
@@ -129,14 +143,42 @@ noncomputable def evalLocal
 theorem evalLocal_add
     (𝒥 : Sheaf J AddCommGrpCat.{max u v z})
     (F : ringedSiteModuleCategory.{u, v, max u v z, w} J O) (U : Cᵒᵖ) (x y : F.val.obj U) :
-    evalLocal O 𝒥 F U (x + y) = evalLocal O 𝒥 F U x + evalLocal O 𝒥 F U y := sorry
+    evalLocal O 𝒥 F U (x + y) = evalLocal O 𝒥 F U x + evalLocal O 𝒥 F U y := by
+  apply Sheaf.hom_ext
+  ext V q
+  change LocalHom O 𝒥 F (op V.unop.left) at q
+  change q.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      (F.val.map V.unop.hom.op (x + y)) =
+    q.hom.app (op (Over.mk (𝟙 V.unop.left))) (F.val.map V.unop.hom.op x) +
+      q.hom.app (op (Over.mk (𝟙 V.unop.left))) (F.val.map V.unop.hom.op y)
+  rw [map_add]
+  exact (q.hom.app (op (Over.mk (𝟙 V.unop.left)))).hom.map_add _ _
 
 /-- Local bidual evaluation is linear over local sections of `O`. -/
 theorem evalLocal_smul
     (𝒥 : Sheaf J AddCommGrpCat.{max u v z})
     (F : ringedSiteModuleCategory.{u, v, max u v z, w} J O) (U : Cᵒᵖ)
     (r : O.obj.obj U) (x : F.val.obj U) :
-    evalLocal O 𝒥 F U (r • x) = r • evalLocal O 𝒥 F U x := sorry
+    evalLocal O 𝒥 F U (r • x) = r • evalLocal O 𝒥 F U x := by
+  apply Sheaf.hom_ext
+  ext V q
+  change LocalHom O 𝒥 F (op V.unop.left) at q
+  change q.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      (F.val.map V.unop.hom.op (r • x)) =
+    (O.obj.map V.unop.hom.op r • q).hom.app
+      (op (Over.mk (𝟙 V.unop.left))) (F.val.map V.unop.hom.op x)
+  rw [smul_eq_comp]
+  change q.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      (F.val.map V.unop.hom.op (r • x)) =
+    q.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      (@SMul.smul ((ringSheaf J O).obj.obj (op V.unop.left))
+        (F.val.obj (op V.unop.left)) inferInstance
+        (O.obj.map (𝟙 V.unop.left).op (O.obj.map V.unop.hom.op r))
+        (F.val.map V.unop.hom.op x))
+  simp only [op_id]
+  rw [O.obj.map_id (op V.unop.left)]
+  exact congrArg (fun t ↦ q.hom.app (op (Over.mk (𝟙 V.unop.left))) t)
+    (F.val.map_smul V.unop.hom.op r x)
 
 /-- The component on `U` of canonical evaluation into the double abelian dual. -/
 @[stacks 01DS "bidual evaluation component"]
@@ -157,7 +199,15 @@ theorem toBidualApp_naturality
     (F : ringedSiteModuleCategory.{u, v, max u v z, w} J O) {U V : Cᵒᵖ} (i : U ⟶ V) :
     F.val.map i ≫
         (ModuleCat.restrictScalars (O.obj.map i).hom).map (toBidualApp O 𝒥 F V) =
-      toBidualApp O 𝒥 F U ≫ (dual O 𝒥 (dual O 𝒥 F)).val.map i := sorry
+      toBidualApp O 𝒥 F U ≫ (dual O 𝒥 (dual O 𝒥 F)).val.map i := by
+  ext x
+  apply Sheaf.hom_ext
+  ext W q
+  change q.hom.app (op (Over.mk (𝟙 W.unop.left)))
+      (F.val.map W.unop.hom.op (F.val.map i x)) =
+    q.hom.app (op (Over.mk (𝟙 W.unop.left)))
+      (F.val.map (W.unop.hom ≫ i.unop).op x)
+  rw [op_comp, F.val.map_comp_apply, Quiver.Hom.op_unop]
 
 /-- Canonical evaluation of a module sheaf into its double abelian dual. -/
 @[stacks 01DS "canonical bidual evaluation"]
@@ -173,14 +223,24 @@ theorem toBidual_naturality
     (𝒥 : Sheaf J AddCommGrpCat.{max u v z})
     {F G : ringedSiteModuleCategory.{u, v, max u v z, w} J O} (f : F ⟶ G) :
     f ≫ toBidual O 𝒥 G =
-      toBidual O 𝒥 F ≫ (bidualFunctor O 𝒥).map f := sorry
+      toBidual O 𝒥 F ≫ (bidualFunctor O 𝒥).map f := by
+  ext U x
+  apply Sheaf.hom_ext
+  ext V q
+  change q.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      (G.val.map V.unop.hom.op ((f.val.app U).hom x)) =
+    q.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      ((f.val.app (op V.unop.left)).hom (F.val.map V.unop.hom.op x))
+  have h := ConcreteCategory.congr_hom (f.val.naturality V.unop.hom.op) x
+  exact congrArg (fun t ↦ q.hom.app (op (Over.mk (𝟙 V.unop.left))) t) h.symm
 
 /-- Naturality of bidual evaluation in the identity-functor presentation. -/
 theorem evaluation_naturality
     (𝒥 : Sheaf J AddCommGrpCat.{max u v z})
     {F G : ringedSiteModuleCategory.{u, v, max u v z, w} J O} (f : F ⟶ G) :
     (𝟭 (ringedSiteModuleCategory.{u, v, max u v z, w} J O)).map f ≫ toBidual O 𝒥 G =
-      toBidual O 𝒥 F ≫ (bidualFunctor O 𝒥).map f := sorry
+      toBidual O 𝒥 F ≫ (bidualFunctor O 𝒥).map f := by
+  exact toBidual_naturality O 𝒥 f
 
 /-- Canonical bidual evaluation as a natural transformation. -/
 @[stacks 01DS "canonical bidual evaluation transformation"]
@@ -193,7 +253,10 @@ noncomputable def evaluation
 /-- The canonical evaluation transformation satisfies the local formula `x ↦ (f ↦ f(x))`. -/
 theorem evaluation_isEvaluation
     (𝒥 : Sheaf J AddCommGrpCat.{max u v z}) :
-    IsEvaluation O 𝒥 (evaluation O 𝒥) := sorry
+    IsEvaluation O 𝒥 (evaluation O 𝒥) := by
+  intro F U x f
+  change f.hom.app (op (Over.mk (𝟙 U.unop))) (F.val.map (𝟙 U.unop).op x) = _
+  simp
 
 /-- The abelian sheaf `𝒥` separates module maps when local maps into `𝒥` detect equality. -/
 @[stacks 01DS "abelian dual separates module maps"]
@@ -206,20 +269,60 @@ def Separates
 /-- A coseparator among abelian sheaves separates the underlying maps of module sheaves. -/
 theorem separates_of_isCoseparator
     (𝒥 : Sheaf J AddCommGrpCat.{max u v z}) (h𝒥 : IsCoseparator 𝒥) :
-    Separates O 𝒥 := sorry
+    Separates O 𝒥 := by
+  intro F G f g h
+  have hfg : (underlying O).map f = (underlying O).map g := by
+    apply h𝒥.def
+    intro q
+    apply Sheaf.hom_ext
+    ext U x
+    let qU : LocalHom O 𝒥 G U :=
+      { hom := Functor.whiskerLeft (Over.forget U.unop).op q.hom }
+    have e := congrArg (fun k ↦ k.hom.app (op (Over.mk (𝟙 U.unop))) x) (h U qU)
+    exact e
+  ext U x
+  exact congrArg (fun k : (underlying O).obj F ⟶ (underlying O).obj G ↦
+    (k.hom.app U).hom x) hfg
 
 /-- If `𝒥` separates module maps, every component of canonical bidual evaluation is monic. -/
 @[stacks 01DS]
 theorem mono_toBidual
     (𝒥 : Sheaf J AddCommGrpCat.{max u v z})
     (h𝒥 : Separates O 𝒥) (F : ringedSiteModuleCategory.{u, v, max u v z, w} J O) :
-    Mono (toBidual O 𝒥 F) := sorry
+    Mono (toBidual O 𝒥 F) := by
+  constructor
+  intro G f g h
+  apply h𝒥 f g
+  intro U q
+  apply Sheaf.hom_ext
+  ext V x
+  let qV := restrictFun O 𝒥 F V.unop.hom.op q
+  have e := congrArg (fun k : G ⟶ bidual O 𝒥 F ↦
+    (((k.val.app (op V.unop.left)).hom x).hom.app
+      (op (Over.mk (𝟙 V.unop.left)))) qV) h
+  change qV.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      (F.val.map (𝟙 V.unop.left).op ((f.val.app (op V.unop.left)).hom x)) =
+    qV.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      (F.val.map (𝟙 V.unop.left).op ((g.val.app (op V.unop.left)).hom x)) at e
+  simp only [op_id, PresheafOfModules.map_id] at e
+  change qV.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      ((f.val.app (op V.unop.left)).hom x) =
+    qV.hom.app (op (Over.mk (𝟙 V.unop.left)))
+      ((g.val.app (op V.unop.left)).hom x) at e
+  change q.hom.app (op (Over.mk ((𝟙 V.unop.left) ≫ V.unop.hom)))
+      ((f.val.app (op V.unop.left)).hom x) =
+    q.hom.app (op (Over.mk ((𝟙 V.unop.left) ≫ V.unop.hom)))
+      ((g.val.app (op V.unop.left)).hom x) at e
+  have hi : (𝟙 V.unop.left) ≫ V.unop.hom = V.unop.hom := Category.id_comp _
+  rw [hi] at e
+  exact e
 
 /-- Evaluation into the bidual defined by a coseparator is monic. -/
 @[stacks 01DS "coseparator form"]
 theorem mono_toBidual_of_isCoseparator
     (𝒥 : Sheaf J AddCommGrpCat.{max u v z}) (h𝒥 : IsCoseparator 𝒥)
     (F : ringedSiteModuleCategory.{u, v, max u v z, w} J O) :
-    Mono (toBidual O 𝒥 F) := sorry
+    Mono (toBidual O 𝒥 F) := by
+  exact mono_toBidual O 𝒥 (separates_of_isCoseparator O 𝒥 h𝒥) F
 
 end SheafOfModules.RingedSite.AbelianDual

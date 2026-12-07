@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible
@@ -73,22 +67,14 @@ sheafified representables. -/
 theorem isConstructibleEtaleSet_iff_coequalizerPresentation
     [CompactSpace X] [QuasiSeparatedSpace X]
     (F : Sheaf X.smallEtaleTopology (Type (u + 1))) :
-    IsConstructibleEtaleSet
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteLocallyConstant G) F ↔
+    IsConstructibleEtaleSet F ↔
       IsCoequalizerOfQcQsSheafifiedRepresentable F := sorry
 
 /-- For a quasi-compact and quasi-separated scheme, the constructible and finite coequalizer
 object predicates on set-valued étale sheaves are equal. -/
 theorem constructibleEtaleSet_eq_isCoequalizerOfQcQsSheafifiedRepresentable
     [CompactSpace X] [QuasiSeparatedSpace X] :
-    (fun F ↦ IsConstructibleEtaleSet
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteLocallyConstant G) F) =
+    (fun F : Sheaf X.smallEtaleTopology (Type (u + 1)) ↦ IsConstructibleEtaleSet F) =
       IsCoequalizerOfQcQsSheafifiedRepresentable := sorry
 
 end CategoryTheory.Sheaf

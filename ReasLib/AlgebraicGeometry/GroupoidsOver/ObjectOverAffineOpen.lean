@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
@@ -187,7 +181,23 @@ theorem Hom.fiberArrow_fac {ξ η : ObjectOverAffineOpen X} (f : Hom ξ η) :
     Fiber.fiberInclusion.map (CategoryTheory.inv f.fiberArrow) ≫
       Chosen.cartesianHom X.p
         (specOverHom (CommRingCat.ofHom f.toRingHom) f.toS_comp)
-        ξ.toObjectOverSpec.toFiber = f.restriction := sorry
+        ξ.toObjectOverSpec.toFiber = f.restriction := by
+  let r := specOverHom (CommRingCat.ofHom f.toRingHom) f.toS_comp
+  let h : X.p.IsHomLift (𝟙 (Over.mk η.toS) ≫ r) f.restriction := by
+    simpa only [r, Category.id_comp, ObjectOverSpec.specOverMap, specOverHom] using f.isHomLift
+  let arrow := FiberedCategoryOver.Groupoids.cartesianFactorOf X.p r
+    (𝟙 (Over.mk η.toS)) ξ.toObjectOverSpec.toFiber f.restriction h
+  let vertical : X.p.IsHomLift (𝟙 (Over.mk η.toS)) arrow :=
+    @Chosen.cartesianFactor.isHomLift _ _ _ _ X.p _ _ _ _ r
+      (𝟙 (Over.mk η.toS)) ξ.toObjectOverSpec.toFiber _ f.restriction h
+  let φ : η.toObjectOverSpec.toFiber ⟶ Chosen.reindexObj X.p r ξ.toObjectOverSpec.toFiber :=
+    ⟨arrow, vertical⟩
+  have hinv : CategoryTheory.inv f.fiberArrow = φ := by
+    apply IsIso.inv_eq_of_hom_inv_id
+    exact Functor.IsFibered.InGroupoids.fiberInverse_comp (Over.mk η.toS) φ
+  rw [hinv]
+  exact @Chosen.cartesianFactor.fac _ _ _ _ X.p _ _ _ _ r (𝟙 (Over.mk η.toS))
+    ξ.toObjectOverSpec.toFiber _ f.restriction h
 
 /-- The universal-property comparison from bundled differentials to algebra differentials. -/
 def kaehlerCompare (ξ : ObjectOverAffineOpen X) :

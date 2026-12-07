@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.BivariantClass.Gysin
 public import ReasLib.AlgebraicGeometry.BivariantClass.Gysin.RegularImmersion
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Smooth.RelativeDimensionLocus
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.LocalCompleteIntersection
@@ -146,6 +141,98 @@ def factorizationClassDegree
     (factorizationRankLoci_isClopen i g e) (fun _ ↦ isClopen_univ) (fun _ ↦ by simp)
     (factorizationComponentDegree δ f i g hfac e D p)
 
+/-! ## Canonical data attached to an actual factorization -/
+
+/-- Locally Noetherian lci cancellation along a smooth factor (the discussion before 0FF2).
+The Noetherian hypothesis is needed to compare Koszul regularity with regularity. -/
+theorem regularImmersion_of_lci_factorization
+    {S : Scheme.{u}} {X Y P : Over S} [IsLocallyNoetherian Y.left]
+    (f : X ⟶ Y) [LocallyOfType RingHom.IsLocalCompleteIntersection f.left]
+    (i : X ⟶ P) (g : P ⟶ Y) [IsImmersion i.left] [Smooth g.left]
+    (hfac : i ≫ g = f) : IsRegularImmersion i.left := sorry
+
+/-- A regular immersion has a finitely presented closed coborder factor; in particular its
+kernel ideal is of finite type. This supplies the finiteness needed by the Rees blowup. -/
+theorem regularImmersion_coborder_finiteness
+    {X P : Scheme.{u}} (i : X ⟶ P) [IsRegularImmersion i] :
+    LocallyOfFinitePresentation i.liftCoborder ∧ i.liftCoborder.ker.IsFiniteType := sorry
+
+/-- The actual Rees deformation of the closed coborder factor, with the normal sheaf and
+its canonical biduality identification. No deformation or comparison is supplied by the caller. -/
+def canonicalFactorizationDeformation
+    {S : Scheme.{u}} {X P : Over S} (i : X ⟶ P) [IsRegularImmersion i.left] :
+    ClosedDeformation X.hom (i.left.coborderRange.ι ≫ P.hom)
+      i.left.liftCoborder
+      (by rw [← Category.assoc, i.left.liftCoborder_ι]; exact Over.w i)
+      (normalBundle i.left (Scheme.Hom.bidualityIsoOfRankLoci i.left)).toCoborder :=
+  ClosedDeformation.canonical X.hom (i.left.coborderRange.ι ≫ P.hom)
+    i.left.liftCoborder
+    (by rw [← Category.assoc, i.left.liftCoborder_ι]; exact Over.w i)
+    (normalBundle i.left (Scheme.Hom.bidualityIsoOfRankLoci i.left)).toCoborder
+    (ClosedDeformation.canonicalCenter_isFiniteType_of_ker _ _
+      (regularImmersion_coborder_finiteness i.left).2)
+
+/-- Existence is witnessed by the explicit Rees construction, rather than used to select data. -/
+theorem canonicalFactorizationDeformation_exists
+    {S : Scheme.{u}} {X Y P : Over S} [IsLocallyNoetherian Y.left]
+    [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
+    [LocallyOfFiniteType P.hom]
+    (f : X ⟶ Y) [LocallyOfType RingHom.IsLocalCompleteIntersection f.left]
+    (i : X ⟶ P) (g : P ⟶ Y) [IsImmersion i.left] [Smooth g.left]
+    (hfac : i ≫ g = f) :
+    letI : IsRegularImmersion i.left := regularImmersion_of_lci_factorization f i g hfac
+    Nonempty (ClosedDeformation X.hom (i.left.coborderRange.ι ≫ P.hom)
+      i.left.liftCoborder
+      (by rw [← Category.assoc, i.left.liftCoborder_ι]; exact Over.w i)
+      (normalBundle i.left (Scheme.Hom.bidualityIsoOfRankLoci i.left)).toCoborder) := by
+  letI := regularImmersion_of_lci_factorization f i g hfac
+  exact ⟨canonicalFactorizationDeformation i⟩
+
+/-- The degree coefficient for an actual lci immersion--smooth factorization, using the
+canonical normal virtual bundle and Rees deformation. -/
+def canonicalFactorizationClassDegree
+    {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
+    {X Y P : Over S} [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
+    [LocallyOfFiniteType P.hom] (f : X ⟶ Y)
+    [LocallyOfType RingHom.IsLocalCompleteIntersection f.left]
+    (i : X ⟶ P) (g : P ⟶ Y) [IsImmersion i.left] [Smooth g.left]
+    (hfac : i ≫ g = f) (p : ℤ) : BivariantClass δ f p := by
+  letI : IsLocallyNoetherian Y.left := LocallyOfFiniteType.isLocallyNoetherian Y.hom
+  letI := regularImmersion_of_lci_factorization f i g hfac
+  exact factorizationClassDegree δ f i g hfac
+    (Scheme.Hom.bidualityIsoOfRankLoci i.left) (canonicalFactorizationDeformation i) p
+
+/-- The canonical entry computes to the existing geometric factorization class. -/
+theorem canonicalFactorizationClassDegree_eq
+    {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
+    {X Y P : Over S} [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
+    [LocallyOfFiniteType P.hom] (f : X ⟶ Y)
+    [LocallyOfType RingHom.IsLocalCompleteIntersection f.left]
+    (i : X ⟶ P) (g : P ⟶ Y) [IsRegularImmersion i.left] [Smooth g.left]
+    (hfac : i ≫ g = f) (p : ℤ) :
+    canonicalFactorizationClassDegree δ f i g hfac p =
+      factorizationClassDegree δ f i g hfac
+        (Scheme.Hom.bidualityIsoOfRankLoci i.left) (canonicalFactorizationDeformation i) p := rfl
+
+/-- A family is canonical when it agrees with every regular-immersion--smooth realization.
+The deformation and biduality data occur only under the proposition; no realization is selected
+in this definition. -/
+def IsCanonicalGysinFamily
+    {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
+    {X Y : Over S} [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
+    (f : X ⟶ Y) [LocallyOfType RingHom.IsLocalCompleteIntersection f.left]
+    (F : (p : ℤ) → BivariantClass δ f p) : Prop :=
+  ∀ {P : Over S} [LocallyOfFiniteType P.hom]
+    (i : X ⟶ P) (g : P ⟶ Y) [IsRegularImmersion i.left] [Smooth g.left]
+    (hfac : i ≫ g = f)
+    (D : ClosedDeformation X.hom (i.left.coborderRange.ι ≫ P.hom)
+      i.left.liftCoborder
+      (by rw [← Category.assoc, i.left.liftCoborder_ι]; exact Over.w i)
+      (normalBundle i.left (Scheme.Hom.bidualityIsoOfRankLoci i.left)).toCoborder)
+    (p : ℤ),
+    F p = factorizationClassDegree δ f i g hfac
+      (Scheme.Hom.bidualityIsoOfRankLoci i.left) D p
+
 /-- Restricting the assembled factorization coefficient to a common rank/dimension locus
 recovers the geometric coefficient on that locus. -/
 theorem factorizationClassDegree_component
@@ -195,3 +282,35 @@ theorem gysin_eq_of_factorization
       (fun p : ℤ ↦ factorizationClassDegree δ f i' g' hfac' e' D' p) := sorry
 
 end AlgebraicGeometry.BivariantClass
+
+namespace AlgebraicGeometry.BivariantClass.Gysin
+
+open Scheme.Hom Scheme.Hom.VirtualNormalBundle
+
+/-- The canonical family exists and is unique. The factorization is eliminated only in Prop;
+all geometric data for each actual factorization are produced by the canonical entry. -/
+theorem existsUnique_canonicalGysinFamily
+    {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
+    {X Y : Over S} [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
+    (f : X ⟶ Y) [LocallyOfType RingHom.IsLocalCompleteIntersection f.left]
+    (hf : AlgebraicGeometry.BivariantClass.HasGysinMap f) :
+    ∃! F : (p : ℤ) → BivariantClass δ f p, IsCanonicalGysinFamily δ f F := by
+  obtain ⟨d⟩ := hf
+  letI : IsImmersion d.i.left := d.hi
+  letI : Smooth d.p.left := d.hp
+  letI : LocallyOfFiniteType d.Z.hom := by
+    rw [← Over.w d.p]
+    infer_instance
+  letI : IsLocallyNoetherian Y.left := LocallyOfFiniteType.isLocallyNoetherian Y.hom
+  letI := regularImmersion_of_lci_factorization f d.i d.p d.fac
+  refine ⟨fun p ↦ canonicalFactorizationClassDegree δ f d.i d.p d.fac p, ?_, ?_⟩
+  · intro P _ i g _ _ hfac D p
+    exact (canonicalFactorizationClassDegree_eq δ f d.i d.p d.fac p).trans
+      (congrFun (gysin_eq_of_factorization δ f d.i d.p d.fac
+      (Scheme.Hom.bidualityIsoOfRankLoci d.i.left) (canonicalFactorizationDeformation d.i)
+      i g hfac (Scheme.Hom.bidualityIsoOfRankLoci i.left) D) p)
+  · intro F hF
+    funext p
+    exact hF d.i d.p d.fac (canonicalFactorizationDeformation d.i) p
+
+end AlgebraicGeometry.BivariantClass.Gysin

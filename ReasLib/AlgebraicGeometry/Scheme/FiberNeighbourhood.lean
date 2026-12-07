@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
@@ -42,7 +36,14 @@ abbrev quotientRing (y : Y) (n : ℕ) : Type u :=
 
 /-- The infinitesimal quotient of a local stalk is a local ring. -/
 instance isLocalRing_quotientRing (y : Y) (n : ℕ) : IsLocalRing (quotientRing y n) :=
-  sorry
+  let I := maximalIdeal (Y.presheaf.stalk y) ^ (n + 1)
+  have hI : I ≠ ⊤ := by
+    intro h
+    rcases (Ideal.pow_eq_top_iff.mp h) with h | h
+    · exact (IsLocalRing.maximalIdeal.isMaximal _).ne_top h
+    · exact (Nat.succ_ne_zero n) h
+  letI : Nontrivial (Y.presheaf.stalk y ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
+  IsLocalRing.of_surjective' (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
 
 /-- The spectrum of the infinitesimal quotient `𝒪_{Y,y} ⧸ m_y^{n+1}`. -/
 abbrev quotientSpec (y : Y) (n : ℕ) : Scheme.{u} :=
@@ -60,7 +61,7 @@ theorem toBase_def (y : Y) (n : ℕ) :
           (CommRingCat.ofHom
             (Ideal.Quotient.mk (maximalIdeal (Y.presheaf.stalk y) ^ (n + 1)))) ≫
         Y.fromSpecStalk y :=
-  sorry
+  rfl
 
 /-- The infinitesimal neighbourhood `X_{n+1} = Spec(𝒪_{Y,y} ⧸ m_y^{n+1}) ×_Y X`. -/
 def scheme (f : X ⟶ Y) (y : Y) (n : ℕ) : Scheme.{u} :=
@@ -69,7 +70,7 @@ def scheme (f : X ⟶ Y) (y : Y) (n : ℕ) : Scheme.{u} :=
 /-- The neighbourhood scheme is the chosen fibre product along `toBase`. -/
 theorem scheme_def (f : X ⟶ Y) (y : Y) (n : ℕ) :
     scheme f y n = pullback f (toBase y n) :=
-  sorry
+  rfl
 
 /-- The canonical morphism `i_{n+1} : X_{n+1} ⟶ X` from an infinitesimal neighbourhood. -/
 def ι (f : X ⟶ Y) (y : Y) (n : ℕ) : scheme f y n ⟶ X :=
@@ -78,7 +79,7 @@ def ι (f : X ⟶ Y) (y : Y) (n : ℕ) : scheme f y n ⟶ X :=
 /-- The neighbourhood inclusion is the first projection of the fibre product. -/
 theorem ι_eq_fst (f : X ⟶ Y) (y : Y) (n : ℕ) :
     ι f y n = pullback.fst f (toBase y n) :=
-  sorry
+  rfl
 
 /-- The structure morphism `f_{n+1} : X_{n+1} ⟶ Spec(𝒪_{Y,y} ⧸ m_y^{n+1})`. -/
 def toSpec (f : X ⟶ Y) (y : Y) (n : ℕ) : scheme f y n ⟶ quotientSpec y n :=
@@ -87,7 +88,7 @@ def toSpec (f : X ⟶ Y) (y : Y) (n : ℕ) : scheme f y n ⟶ quotientSpec y n :
 /-- The neighbourhood structure morphism is the second projection of the fibre product. -/
 theorem toSpec_eq_snd (f : X ⟶ Y) (y : Y) (n : ℕ) :
     toSpec f y n = pullback.snd f (toBase y n) :=
-  sorry
+  rfl
 
 /-- The pullback sheaf `ℱ_{n+1} = i_{n+1}^* ℱ` on an infinitesimal neighbourhood. -/
 def sheaf (f : X ⟶ Y) (F : X.Modules) (y : Y) (n : ℕ) : (scheme f y n).Modules :=
@@ -96,12 +97,15 @@ def sheaf (f : X ⟶ Y) (F : X.Modules) (y : Y) (n : ℕ) : (scheme f y n).Modul
 /-- The neighbourhood sheaf is the module pullback of `F` along `ι`. -/
 theorem sheaf_eq (f : X ⟶ Y) (F : X.Modules) (y : Y) (n : ℕ) :
     sheaf f F y n = (Scheme.Modules.pullback (ι f y n)).obj F :=
-  sorry
+  rfl
 
 /-- The displayed square of an infinitesimal neighbourhood is a pullback square. -/
 theorem isPullback_ι_toSpec (f : X ⟶ Y) (y : Y) (n : ℕ) :
     IsPullback (ι f y n) (toSpec f y n) f (toBase y n) :=
-  sorry
+  by
+    refine ⟨⟨?_⟩, ⟨pullbackIsPullback f (toBase y n)⟩⟩
+    simpa [ι, toSpec, scheme] using (pullback.condition :
+      pullback.fst f (toBase y n) ≫ f = pullback.snd f (toBase y n) ≫ toBase y n)
 
 /-- The quotient transition `𝒪_{Y,y} ⧸ m_y^{n+2} ⟶ 𝒪_{Y,y} ⧸ m_y^{n+1}`. -/
 def quotientStep (y : Y) (n : ℕ) :
@@ -112,7 +116,7 @@ def quotientStep (y : Y) (n : ℕ) :
 theorem toBase_succ_factor (y : Y) (n : ℕ) :
     toBase y n ≫ 𝟙 Y =
       Spec.map (CommRingCat.ofHom (quotientStep y n)) ≫ toBase y (n + 1) :=
-  sorry
+  by simp [toBase, quotientStep, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp]
 
 /-- The closed immersion of successive infinitesimal neighbourhoods of the fibre. -/
 def schemeTransition (f : X ⟶ Y) (y : Y) (n : ℕ) :
@@ -124,13 +128,20 @@ def schemeTransition (f : X ⟶ Y) (y : Y) (n : ℕ) :
 /-- Neighbourhood transitions lie over `X` through `ι`. -/
 theorem schemeTransition_ι (f : X ⟶ Y) (y : Y) (n : ℕ) :
     schemeTransition f y n ≫ ι f y (n + 1) = ι f y n :=
-  sorry
+  by
+    change (pullback.lift _ _ _ ≫ pullback.fst _ _) = _
+    rw [pullback.lift_fst]
+    simp [ι]
 
 /-- Neighbourhood transitions lie over the quotient spectra through `toSpec`. -/
 theorem schemeTransition_toSpec (f : X ⟶ Y) (y : Y) (n : ℕ) :
     schemeTransition f y n ≫ toSpec f y (n + 1) =
       toSpec f y n ≫ Spec.map (CommRingCat.ofHom (quotientStep y n)) :=
-  sorry
+  by
+    change (pullback.lift _ _ _ ≫ pullback.snd _ _) = _
+    rw [pullback.lift_snd]
+    simp [toSpec]
+    rfl
 
 /-- The ring identification `𝒪_{Y,y} ⧸ m_y = κ(y)` used at stage `n = 0`. -/
 def residueQuotientEquiv (y : Y) :
@@ -141,15 +152,29 @@ def residueQuotientEquiv (y : Y) :
 theorem toBase_zero_fromSpecResidueField (y : Y) :
     toBase y 0 ≫ 𝟙 Y =
       Spec.map (CommRingCat.ofHom (residueQuotientEquiv y).symm.toRingHom) ≫
-        Y.fromSpecResidueField y :=
-  sorry
+        Y.fromSpecResidueField y := by
+  change Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk
+      (maximalIdeal (Y.presheaf.stalk y) ^ (0 + 1)))) ≫ Y.fromSpecStalk y =
+    Spec.map (CommRingCat.ofHom (residueQuotientEquiv y).symm.toRingHom) ≫
+      Spec.map (Y.residue y) ≫ Y.fromSpecStalk y
+  rw [← Spec.map_comp_assoc]
+  all_goals try congr 1
+  all_goals try ext x
+  all_goals exact Ideal.quotEquivOfEq_mk _ _
 
 /-- The residue-field morphism of `y` factors through stage `0` of `toBase`. -/
 theorem fromSpecResidueField_toBase_zero (y : Y) :
     Y.fromSpecResidueField y ≫ 𝟙 Y =
       Spec.map (CommRingCat.ofHom (residueQuotientEquiv y).toRingHom) ≫
-        toBase y 0 :=
-  sorry
+        toBase y 0 := by
+  change Spec.map (Y.residue y) ≫ Y.fromSpecStalk y =
+    Spec.map (CommRingCat.ofHom (residueQuotientEquiv y).toRingHom) ≫
+      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk
+        (maximalIdeal (Y.presheaf.stalk y) ^ (0 + 1)))) ≫ Y.fromSpecStalk y
+  rw [← Spec.map_comp_assoc]
+  all_goals try congr 1
+  all_goals try ext x
+  all_goals exact Ideal.quotEquivOfEq_mk _ _
 
 /-- Stage `0` of the neighbourhood recovers the scheme-theoretic fibre `X_y`. -/
 def schemeZeroFiberIso (f : X ⟶ Y) (y : Y) : scheme f y 0 ≅ f.fiber y where

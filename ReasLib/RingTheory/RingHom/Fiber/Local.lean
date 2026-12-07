@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
@@ -209,6 +203,14 @@ theorem fiberPrimeAt_eq_of_comap_eq (q : PrimeSpectrum S)
 end PrimeSpectrum
 
 namespace Algebra.Fiber
+
+/-- The residue-field algebra on the local fiber agrees with the canonical scalar
+extension algebra on its prime localization. -/
+theorem localRingAtResidueFieldAlgebra_eq (q : PrimeSpectrum S) :
+    fiberLocalRingAtResidueFieldAlgebra R S q =
+      (inferInstance : Algebra (q.asIdeal.under R).ResidueField
+        (Localization.AtPrime (fiberPrimeAt R S q).asIdeal)) :=
+  Algebra.algebra_ext _ _ fun _ => rfl
 
 /-- The canonical map from the target ring to its local fiber ring factors
 through the right tensor inclusion and the localization algebra map. -/

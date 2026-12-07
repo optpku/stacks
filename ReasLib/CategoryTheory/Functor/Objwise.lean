@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.Const
@@ -17,6 +11,10 @@ public import Mathlib.Tactic.CrossRefAttribute
 This file bundles recurring objectwise finiteness and nonemptiness assumptions on a
 type-valued functor. The bundled owners keep downstream APIs from repeatedly exposing a
 dependent family of typeclass parameters.
+
+Source use: these generic assumptions describe the finite nonempty components of the
+simplicial sets used in Stacks Tag 017E. That source constructs a product functor on
+simplicial objects and its projection, rather than these typeclasses.
 -/
 
 @[expose] public section
@@ -30,13 +28,11 @@ namespace CategoryTheory.Functor
 variable {C : Type u} [Category.{v} C]
 
 /-- A type-valued functor is objectwise finite when each of its values is finite. -/
-@[stacks 017E "objectwise finite type-valued functor"]
 class ObjFinite (F : C ⥤ Type w) : Prop where
   /-- Every value of an objectwise finite functor is finite. -/
   finite (X : C) : Finite (F.obj X)
 
 /-- A type-valued functor is objectwise nonempty when each of its values is nonempty. -/
-@[stacks 017E "objectwise nonempty type-valued functor"]
 class ObjNonempty (F : C ⥤ Type w) : Prop where
   /-- Every value of an objectwise nonempty functor is nonempty. -/
   nonempty (X : C) : Nonempty (F.obj X)

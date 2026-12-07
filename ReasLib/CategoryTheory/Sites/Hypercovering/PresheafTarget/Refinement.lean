@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.HomotopyCategory
@@ -100,14 +94,25 @@ namespace Terminal
 
 /-- The refinement category of site-level hypercoverings. -/
 abbrev RefinementCategory (J : GrothendieckTopology C) :=
-  HypercoveringOf.RefinementCategory J (Presheaf.terminal C)
+  HypercoveringOf.RefinementCategory.{w} J (Presheaf.terminal.{max w v} C)
 
-/-- Site-level hypercoverings form a filtered refinement category when the site has fibre
-products and binary products.  This is the categorical common-refinement interface used by
-Čech representatives. -/
-instance refinementCategoryIsFiltered
+/-- Site-level hypercoverings have the common-refinement and equalization properties when the
+site has fibre products and binary products.  This is the categorical common-refinement
+interface used by Čech representatives; existence of a hypercovering is a separate condition. -/
+instance refinementCategoryIsFilteredOrEmpty
     [Limits.HasPullbacks C] [Limits.HasBinaryProducts C] :
-    IsFiltered (Terminal.RefinementCategory J) := sorry
+    IsFilteredOrEmpty (Terminal.RefinementCategory.{w} J) := sorry
+
+/-- The refinement category is filtered once a terminal-target hypercovering exists. -/
+instance refinementCategoryIsFiltered
+    [Limits.HasPullbacks C] [Limits.HasBinaryProducts C]
+    [Nonempty (HypercoveringOf.Terminal.{w} J)] :
+    IsFiltered (Terminal.RefinementCategory.{w} J) where
+  toIsFilteredOrEmpty :=
+    (inferInstance : IsFilteredOrEmpty (Terminal.RefinementCategory.{w} J))
+  nonempty := by
+    let ⟨K⟩ := (inferInstance : Nonempty (HypercoveringOf.Terminal.{w} J))
+    exact ⟨HypercoveringOf.refinementObject K⟩
 
 end Terminal
 

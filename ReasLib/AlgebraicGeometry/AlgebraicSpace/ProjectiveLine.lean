@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Field.Basic
@@ -51,7 +45,7 @@ theorem projectiveLineSelfProduct_eq (k : Type u) [Field k] (n : ℕ) :
 def projectiveLineSelfProductπ (k : Type u) [Field k] {n m : ℕ}
     (e : Fin m → Fin n) :
     projectiveLineSelfProduct k n ⟶ projectiveLineSelfProduct k m :=
-  SchemeRealization.ofOverMap
+  ofOverMap
     (Pi.lift fun j ↦ Pi.π (fun _ : Fin n ↦ ProjectiveSpace.schemeOver k 1) (e j))
 
 /-- The identity reindexing induces the identity on `projectiveLineSelfProduct k n`. -/

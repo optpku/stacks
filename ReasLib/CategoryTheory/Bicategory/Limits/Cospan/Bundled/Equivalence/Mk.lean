@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Cospan.Bundled.Equivalence
@@ -62,7 +56,8 @@ theorem equivalenceMk.diagramEquivalence
     diagramEquivalence
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso) =
       CospanTransform.equivalenceMk
-        leftEquiv rightEquiv baseEquiv leftIso rightIso := sorry
+        leftEquiv rightEquiv baseEquiv leftIso rightIso := by
+  exact diagramEquivalence.ofDiagram _
 
 /-- The complete underlying forward transformation of `equivalenceMk` is the transformation
 assembled from the supplied forward maps and comparisons. -/
@@ -76,7 +71,8 @@ theorem equivalenceMk.hom.toCospanTransform
     (equivalenceMk
       leftEquiv rightEquiv baseEquiv leftIso rightIso).hom.hom =
       CospanTransform.mk
-        leftEquiv.hom rightEquiv.hom baseEquiv.hom leftIso rightIso := sorry
+        leftEquiv.hom rightEquiv.hom baseEquiv.hom leftIso rightIso := by
+  rfl
 
 /-- The complete underlying inverse transformation of `equivalenceMk` is the inverse supplied
 by the generic pointwise-equivalence construction. -/
@@ -90,7 +86,8 @@ theorem equivalenceMk.inv.toCospanTransform
     (equivalenceMk
       leftEquiv rightEquiv baseEquiv leftIso rightIso).inv.hom =
       (CospanTransform.equivalenceMk
-        leftEquiv rightEquiv baseEquiv leftIso rightIso).inv := sorry
+        leftEquiv rightEquiv baseEquiv leftIso rightIso).inv := by
+  rfl
 
 /-- The left-endpoint equivalence of `equivalenceMk` is the supplied equivalence. -/
 @[simp]
@@ -102,7 +99,19 @@ theorem equivalenceMk.leftEquivalence
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     leftEquivalence
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso) =
-      leftEquiv := sorry
+      leftEquiv := by
+  cases leftEquiv with
+  | mk hom inv unit counit left_triangle =>
+    unfold Cospan.leftEquivalence Pseudofunctor.mapEquivalence
+    congr 1
+    · apply Iso.ext
+      change (𝟙 _ ≫ 𝟙 _) ≫ (unit.hom ≫ (𝟙 hom) ▷ inv) ≫
+        (𝟙 _ ≫ 𝟙 _) = unit.hom
+      simp
+    · apply Iso.ext
+      change (𝟙 _ ≫ 𝟙 _) ≫ (inv ◁ (𝟙 hom) ≫ counit.hom) ≫
+        (𝟙 _ ≫ 𝟙 _) = counit.hom
+      simp
 
 /-- The right-endpoint equivalence of `equivalenceMk` is the supplied equivalence. -/
 @[simp]
@@ -114,7 +123,19 @@ theorem equivalenceMk.rightEquivalence
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     rightEquivalence
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso) =
-      rightEquiv := sorry
+      rightEquiv := by
+  cases rightEquiv with
+  | mk hom inv unit counit left_triangle =>
+    unfold Cospan.rightEquivalence Pseudofunctor.mapEquivalence
+    congr 1
+    · apply Iso.ext
+      change (𝟙 _ ≫ 𝟙 _) ≫ (unit.hom ≫ (𝟙 hom) ▷ inv) ≫
+        (𝟙 _ ≫ 𝟙 _) = unit.hom
+      simp
+    · apply Iso.ext
+      change (𝟙 _ ≫ 𝟙 _) ≫ (inv ◁ (𝟙 hom) ≫ counit.hom) ≫
+        (𝟙 _ ≫ 𝟙 _) = counit.hom
+      simp
 
 /-- The common-target equivalence of `equivalenceMk` is the supplied equivalence. -/
 @[simp]
@@ -126,7 +147,19 @@ theorem equivalenceMk.baseEquivalence
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     baseEquivalence
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso) =
-      baseEquiv := sorry
+      baseEquiv := by
+  cases baseEquiv with
+  | mk hom inv unit counit left_triangle =>
+    unfold Cospan.baseEquivalence Pseudofunctor.mapEquivalence
+    congr 1
+    · apply Iso.ext
+      change (𝟙 _ ≫ 𝟙 _) ≫ (unit.hom ≫ (𝟙 hom) ▷ inv) ≫
+        (𝟙 _ ≫ 𝟙 _) = unit.hom
+      simp
+    · apply Iso.ext
+      change (𝟙 _ ≫ 𝟙 _) ≫ (inv ◁ (𝟙 hom) ≫ counit.hom) ≫
+        (𝟙 _ ≫ 𝟙 _) = counit.hom
+      simp
 
 /-- The left component of the forward morphism of `equivalenceMk` is the supplied forward
 morphism. -/
@@ -139,7 +172,8 @@ theorem equivalenceMk.hom.left
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     Hom.left
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso).hom =
-      leftEquiv.hom := sorry
+      leftEquiv.hom := by
+  rfl
 
 /-- The right component of the forward morphism of `equivalenceMk` is the supplied forward
 morphism. -/
@@ -152,7 +186,8 @@ theorem equivalenceMk.hom.right
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     Hom.right
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso).hom =
-      rightEquiv.hom := sorry
+      rightEquiv.hom := by
+  rfl
 
 /-- The base component of the forward morphism of `equivalenceMk` is the supplied forward
 morphism. -/
@@ -165,7 +200,8 @@ theorem equivalenceMk.hom.base
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     Hom.base
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso).hom =
-      baseEquiv.hom := sorry
+      baseEquiv.hom := by
+  rfl
 
 /-- The left generating comparison of the forward morphism of `equivalenceMk` is the supplied
 comparison. -/
@@ -178,7 +214,8 @@ theorem equivalenceMk.hom.leftIso
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     Hom.leftIso
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso).hom =
-      leftIso := sorry
+      leftIso := by
+  rfl
 
 /-- The right generating comparison of the forward morphism of `equivalenceMk` is the
 supplied comparison. -/
@@ -191,7 +228,8 @@ theorem equivalenceMk.hom.rightIso
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     Hom.rightIso
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso).hom =
-      rightIso := sorry
+      rightIso := by
+  rfl
 
 /-- The left component of the inverse morphism of `equivalenceMk` is the supplied inverse
 morphism. -/
@@ -204,7 +242,8 @@ theorem equivalenceMk.inv.left
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     Hom.left
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso).inv =
-      leftEquiv.inv := sorry
+      leftEquiv.inv := by
+  rfl
 
 /-- The right component of the inverse morphism of `equivalenceMk` is the supplied inverse
 morphism. -/
@@ -217,7 +256,8 @@ theorem equivalenceMk.inv.right
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     Hom.right
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso).inv =
-      rightEquiv.inv := sorry
+      rightEquiv.inv := by
+  rfl
 
 /-- The base component of the inverse morphism of `equivalenceMk` is the supplied inverse
 morphism. -/
@@ -230,7 +270,8 @@ theorem equivalenceMk.inv.base
     (rightIso : rightEquiv.hom ≫ T.snd ≅ S.snd ≫ baseEquiv.hom) :
     Hom.base
         (equivalenceMk leftEquiv rightEquiv baseEquiv leftIso rightIso).inv =
-      baseEquiv.inv := sorry
+      baseEquiv.inv := by
+  rfl
 
 /- Data and axiom audit (mathlib 4.32):
 

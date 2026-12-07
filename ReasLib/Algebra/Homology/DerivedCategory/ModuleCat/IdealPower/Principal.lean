@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.End.Power
@@ -11,6 +5,9 @@ public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.IdealPower.Quotient
 public import ReasLib.Algebra.Module.Torsion.Stability
 public import ReasLib.CategoryTheory.DerivedCategory.Limit.MilnorTriangle
+public import ReasLib.CategoryTheory.DerivedCategory.Limit.Tensor
+public import ReasLib.Algebra.Category.ModuleCat.Grothendieck
+public import ReasLib.CategoryTheory.DerivedCategory.Limit.Sequential.DerivedFunctor.Grothendieck
 public import ReasLib.RingTheory.Ideal.Principal
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -30,6 +27,10 @@ submodules to the fixed-cutoff pro-isomorphism criterion.
 open CategoryTheory Opposite
 
 noncomputable section
+
+-- The sequential-system derived category used by the canonical completion objects is
+-- the standard localization, just as for the ambient module category.
+attribute [local instance] HasDerivedCategory.standard
 
 universe u
 
@@ -98,24 +99,30 @@ abbrev tensorAugmentationSystem (f : A) (K : DerivedCategory (ModuleCat A)) :
     (CategoryTheory.End.Power.augmentationSystem (mulEnd f))
     (DerivedCategory.derivedTensorProduct K)
 
-/-- Lemma 15.94.2 (Stacks `0923`): suppose two endofunctors are objectwise derived limits of
-the principal two-term and quotient towers, and a natural transformation between them induces
-the canonical augmentation at every stage. That comparison is an isomorphism exactly when the
-`f`-power torsion of `A` is bounded at some positive cutoff. -/
+noncomputable abbrev twoTermCompletionObj (f : A) (K : DerivedCategory (ModuleCat A))
+    [hTensor : DerivedCategory.DerivedTensor.Left.Has
+      (C := SequentialInverseSystem (ModuleCat A))] : DerivedCategory (ModuleCat A) :=
+  (DerivedLimit.tensorLeft K).obj (CategoryTheory.End.Power.twoTermObject (mulEnd f))
+
+noncomputable abbrev quotientCompletionObj (f : A) (K : DerivedCategory (ModuleCat A))
+    [hTensor : DerivedCategory.DerivedTensor.Left.Has
+      (C := SequentialInverseSystem (ModuleCat A))] : DerivedCategory (ModuleCat A) :=
+  (DerivedLimit.tensorLeft K).obj (CategoryTheory.End.Power.cokernelObject (mulEnd f))
+
+noncomputable abbrev completionComparison (f : A) (K : DerivedCategory (ModuleCat A))
+    [hTensor : DerivedCategory.DerivedTensor.Left.Has
+      (C := SequentialInverseSystem (ModuleCat A))] :
+    twoTermCompletionObj f K ⟶ quotientCompletionObj f K :=
+  (DerivedLimit.tensorLeft K).map (CategoryTheory.End.Power.systemAugmentation (mulEnd f))
+
+/-- Lemma 15.94.2 (Stacks `0923`): the canonical comparison induced by left derived
+tensoring is an isomorphism exactly when `f`-power torsion is bounded. Naturality in `K`
+awaits a functorized two-variable derived tensor API. -/
 @[stacks 0923]
 theorem completionComparison_isIso_iff (f : A)
-    (twoTermCompletion quotientCompletion :
-      DerivedCategory (ModuleCat A) ⥤ DerivedCategory (ModuleCat A))
-    (comparison : twoTermCompletion ⟶ quotientCompletion)
-    (hTwoTerm : ∀ K, CategoryTheory.IsDerivedLimit
-      (twoTermTensorSystem f K) (twoTermCompletion.obj K))
-    (hQuotient : ∀ K, CategoryTheory.IsDerivedLimit
-      (cokernelTensorSystem f K) (quotientCompletion.obj K))
-    (hcomparison : ∀ (K : DerivedCategory (ModuleCat A)) (n : ℕ),
-      comparison.app K ≫ (hQuotient K).stageProjection n =
-        (hTwoTerm K).stageProjection n ≫
-          (tensorAugmentationSystem f K).app (op n)) :
-    IsIso comparison ↔
+    [hTensor : DerivedCategory.DerivedTensor.Left.Has
+      (C := SequentialInverseSystem (ModuleCat A))] :
+    (∀ K : DerivedCategory (ModuleCat A), IsIso (completionComparison f K)) ↔
       ∃ c : ℕ+, Module.IsPowerTorsionStableAt A A f c := sorry
 
 /-- Lemma 15.94.1 (1) (Stacks `091X`): at a positive cutoff where `f`-power torsion is bounded,

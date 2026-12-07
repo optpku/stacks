@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Pseudofunctor.Projections.Construction
@@ -45,7 +39,8 @@ theorem pseudofunctor.fstIso.hom.app
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (ψ : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     (pseudofunctor.fstIso ψ).hom.toNatTrans.app P =
-      (map.fstComponent (Bicategory.Cospan.Hom.toBasedTransform ψ) P).hom := sorry
+      (map.fstComponent (Bicategory.Cospan.Hom.toBasedTransform ψ) P).hom := by
+  rfl
 
 /-- The inverse component of the bundled first-projection comparison is the inverse explicit
 objectwise comparison. -/
@@ -54,7 +49,8 @@ theorem pseudofunctor.fstIso.inv.app
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (ψ : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     (pseudofunctor.fstIso ψ).inv.toNatTrans.app P =
-      (map.fstComponent (Bicategory.Cospan.Hom.toBasedTransform ψ) P).inv := sorry
+      (map.fstComponent (Bicategory.Cospan.Hom.toBasedTransform ψ) P).inv := by
+  rfl
 
 /-- Every forward first-projection comparison component is vertical over the identity on the
 common base object. -/
@@ -63,7 +59,8 @@ theorem pseudofunctor.fstIso.hom.app.isHomLift
     (ψ : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     T.left.p.IsHomLift
       (𝟙 ((PseudoPullback S.fst S.snd).p.obj P))
-      ((pseudofunctor.fstIso ψ).hom.toNatTrans.app P) := sorry
+      ((pseudofunctor.fstIso ψ).hom.toNatTrans.app P) := by
+  exact map.fstIso.hom.app.isHomLift _ _
 
 /-- Every inverse first-projection comparison component is vertical over the identity on the
 common base object. -/
@@ -72,7 +69,8 @@ theorem pseudofunctor.fstIso.inv.app.isHomLift
     (ψ : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     T.left.p.IsHomLift
       (𝟙 ((PseudoPullback S.fst S.snd).p.obj P))
-      ((pseudofunctor.fstIso ψ).inv.toNatTrans.app P) := sorry
+      ((pseudofunctor.fstIso ψ).inv.toNatTrans.app P) := by
+  exact map.fstIso.inv.app.isHomLift _ _
 
 /-- The forward component of the bundled second-projection comparison is the explicit
 objectwise comparison. -/
@@ -81,7 +79,8 @@ theorem pseudofunctor.sndIso.hom.app
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (ψ : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     (pseudofunctor.sndIso ψ).hom.toNatTrans.app P =
-      (map.sndComponent (Bicategory.Cospan.Hom.toBasedTransform ψ) P).hom := sorry
+      (map.sndComponent (Bicategory.Cospan.Hom.toBasedTransform ψ) P).hom := by
+  rfl
 
 /-- The inverse component of the bundled second-projection comparison is the inverse explicit
 objectwise comparison. -/
@@ -90,7 +89,8 @@ theorem pseudofunctor.sndIso.inv.app
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (ψ : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     (pseudofunctor.sndIso ψ).inv.toNatTrans.app P =
-      (map.sndComponent (Bicategory.Cospan.Hom.toBasedTransform ψ) P).inv := sorry
+      (map.sndComponent (Bicategory.Cospan.Hom.toBasedTransform ψ) P).inv := by
+  rfl
 
 /-- Every forward second-projection comparison component is vertical over the identity on the
 common base object. -/
@@ -99,7 +99,8 @@ theorem pseudofunctor.sndIso.hom.app.isHomLift
     (ψ : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     T.right.p.IsHomLift
       (𝟙 ((PseudoPullback S.fst S.snd).p.obj P))
-      ((pseudofunctor.sndIso ψ).hom.toNatTrans.app P) := sorry
+      ((pseudofunctor.sndIso ψ).hom.toNatTrans.app P) := by
+  exact map.sndIso.hom.app.isHomLift _ _
 
 /-- Every inverse second-projection comparison component is vertical over the identity on the
 common base object. -/
@@ -108,7 +109,8 @@ theorem pseudofunctor.sndIso.inv.app.isHomLift
     (ψ : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     T.right.p.IsHomLift
       (𝟙 ((PseudoPullback S.fst S.snd).p.obj P))
-      ((pseudofunctor.sndIso ψ).inv.toNatTrans.app P) := sorry
+      ((pseudofunctor.sndIso ψ).inv.toNatTrans.app P) := by
+  exact map.sndIso.inv.app.isHomLift _ _
 
 /-- The object component of the canonical first-projection strong transformation is the
 explicit first projection. -/
@@ -116,7 +118,8 @@ explicit first projection. -/
 theorem pseudofunctor.fst.app
     (S : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)) :
     (pseudofunctor.fst C).app S =
-      _root_.CategoryTheory.BasedCategory.PseudoPullback.fst S.fst S.snd := sorry
+      _root_.CategoryTheory.BasedCategory.PseudoPullback.fst S.fst S.snd := by
+  rfl
 
 /-- The naturality isomorphism of the canonical first-projection strong transformation is
 the explicit first-projection comparison. -/
@@ -124,7 +127,8 @@ the explicit first-projection comparison. -/
 theorem pseudofunctor.fst.naturality
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (psi : S ⟶ T) :
-    (pseudofunctor.fst C).naturality psi = pseudofunctor.fstIso psi := sorry
+    (pseudofunctor.fst C).naturality psi = pseudofunctor.fstIso psi := by
+  rfl
 
 /-- The forward naturality cell of the canonical first projection is the forward comparison
 cell. -/
@@ -133,7 +137,8 @@ theorem pseudofunctor.fst.naturality.hom
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (psi : S ⟶ T) :
     ((pseudofunctor.fst C).naturality psi).hom =
-      (pseudofunctor.fstIso psi).hom := sorry
+      (pseudofunctor.fstIso psi).hom := by
+  rfl
 
 /-- The inverse naturality cell of the canonical first projection is the inverse comparison
 cell. -/
@@ -142,7 +147,8 @@ theorem pseudofunctor.fst.naturality.inv
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (psi : S ⟶ T) :
     ((pseudofunctor.fst C).naturality psi).inv =
-      (pseudofunctor.fstIso psi).inv := sorry
+      (pseudofunctor.fstIso psi).inv := by
+  rfl
 
 /-- The forward naturality component of the canonical first projection is the explicit
 objectwise first-projection comparison. -/
@@ -151,7 +157,8 @@ theorem pseudofunctor.fst.naturality.hom.app
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (psi : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     ((pseudofunctor.fst C).naturality psi).hom.toNatTrans.app P =
-      (map.fstComponent (Bicategory.Cospan.Hom.toBasedTransform psi) P).hom := sorry
+      (map.fstComponent (Bicategory.Cospan.Hom.toBasedTransform psi) P).hom := by
+  rfl
 
 /-- The inverse naturality component of the canonical first projection is the inverse
 objectwise first-projection comparison. -/
@@ -160,7 +167,8 @@ theorem pseudofunctor.fst.naturality.inv.app
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (psi : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     ((pseudofunctor.fst C).naturality psi).inv.toNatTrans.app P =
-      (map.fstComponent (Bicategory.Cospan.Hom.toBasedTransform psi) P).inv := sorry
+      (map.fstComponent (Bicategory.Cospan.Hom.toBasedTransform psi) P).inv := by
+  rfl
 
 /-- The object component of the canonical second-projection strong transformation is the
 explicit second projection. -/
@@ -168,7 +176,8 @@ explicit second projection. -/
 theorem pseudofunctor.snd.app
     (S : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)) :
     (pseudofunctor.snd C).app S =
-      _root_.CategoryTheory.BasedCategory.PseudoPullback.snd S.fst S.snd := sorry
+      _root_.CategoryTheory.BasedCategory.PseudoPullback.snd S.fst S.snd := by
+  rfl
 
 /-- The naturality isomorphism of the canonical second-projection strong transformation is
 the explicit second-projection comparison. -/
@@ -176,7 +185,8 @@ the explicit second-projection comparison. -/
 theorem pseudofunctor.snd.naturality
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (psi : S ⟶ T) :
-    (pseudofunctor.snd C).naturality psi = pseudofunctor.sndIso psi := sorry
+    (pseudofunctor.snd C).naturality psi = pseudofunctor.sndIso psi := by
+  rfl
 
 /-- The forward naturality cell of the canonical second projection is the forward comparison
 cell. -/
@@ -185,7 +195,8 @@ theorem pseudofunctor.snd.naturality.hom
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (psi : S ⟶ T) :
     ((pseudofunctor.snd C).naturality psi).hom =
-      (pseudofunctor.sndIso psi).hom := sorry
+      (pseudofunctor.sndIso psi).hom := by
+  rfl
 
 /-- The inverse naturality cell of the canonical second projection is the inverse comparison
 cell. -/
@@ -194,7 +205,8 @@ theorem pseudofunctor.snd.naturality.inv
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (psi : S ⟶ T) :
     ((pseudofunctor.snd C).naturality psi).inv =
-      (pseudofunctor.sndIso psi).inv := sorry
+      (pseudofunctor.sndIso psi).inv := by
+  rfl
 
 /-- The forward naturality component of the canonical second projection is the explicit
 objectwise second-projection comparison. -/
@@ -203,7 +215,8 @@ theorem pseudofunctor.snd.naturality.hom.app
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (psi : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     ((pseudofunctor.snd C).naturality psi).hom.toNatTrans.app P =
-      (map.sndComponent (Bicategory.Cospan.Hom.toBasedTransform psi) P).hom := sorry
+      (map.sndComponent (Bicategory.Cospan.Hom.toBasedTransform psi) P).hom := by
+  rfl
 
 /-- The inverse naturality component of the canonical second projection is the inverse
 objectwise second-projection comparison. -/
@@ -212,7 +225,8 @@ theorem pseudofunctor.snd.naturality.inv.app
     {S T : Bicategory.Cospan (BasedCategory.{max v vB, max w (max u (max v vB))} C)}
     (psi : S ⟶ T) (P : (PseudoPullback S.fst S.snd).obj) :
     ((pseudofunctor.snd C).naturality psi).inv.toNatTrans.app P =
-      (map.sndComponent (Bicategory.Cospan.Hom.toBasedTransform psi) P).inv := sorry
+      (map.sndComponent (Bicategory.Cospan.Hom.toBasedTransform psi) P).inv := by
+  rfl
 
 end
 

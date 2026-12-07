@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Prod
@@ -67,7 +61,10 @@ in `B`. -/
 theorem idealMap_le_comap (I : Ideal A) :
     Ideal.map (algebraMap A (integralClosure A B)) I ≤
       Ideal.comap (integralClosure A B).val.toRingHom
-        (Ideal.map (algebraMap A B) I) := sorry
+        (Ideal.map (algebraMap A B) I) := by
+  rw [Ideal.map_le_iff_le_comap]
+  intro x hx
+  simpa using Ideal.mem_map_of_mem (algebraMap A B) hx
 
 /-- The canonical `(A ⧸ I)`-algebra map from the reduction of `integralClosure A B` to the
 reduction of `B`. -/
@@ -77,10 +74,7 @@ noncomputable def quotientMap (I : Ideal A) :
       (B ⧸ Ideal.map (algebraMap A B) I) :=
   AlgHom.extendScalarsOfSurjective (Ideal.Quotient.mkₐ_surjective A I) <|
     Ideal.quotientMapₐ (Ideal.map (algebraMap A B) I) (integralClosure A B).val
-      (by
-        rw [Ideal.map_le_iff_le_comap]
-        intro x hx
-        simpa using Ideal.mem_map_of_mem (algebraMap A B) hx)
+      (idealMap_le_comap I)
 
 /-- The integral-closure quotient map sends the class of `x` to its class in the ambient
 quotient. -/
@@ -88,7 +82,7 @@ quotient. -/
 theorem quotientMap_mk (I : Ideal A) (x : integralClosure A B) :
     quotientMap (B := B) I
         (Ideal.Quotient.mk (Ideal.map (algebraMap A (integralClosure A B)) I) x) =
-      Ideal.Quotient.mk (Ideal.map (algebraMap A B) I) ((integralClosure A B).val x) := sorry
+      Ideal.Quotient.mk (Ideal.map (algebraMap A B) I) ((integralClosure A B).val x) := rfl
 
 end QuotientMap
 

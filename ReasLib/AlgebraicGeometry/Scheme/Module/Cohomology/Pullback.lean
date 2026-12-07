@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
@@ -65,8 +59,7 @@ def cohomologyPullback (f : X ⟶ Spec (CommRingCat.of R)) (π : Y ⟶ X)
     cohomology (π ≫ f) ((Modules.pullback π).obj L) p :=
   let pushed := (cohomologyMapOfUnit f π L p).hom ξ
   let forgotten :=
-    (eqToHom (cohomologyForget_obj_eq f
-      ((Modules.pushforward π).obj ((Modules.pullback π).obj L)) p)).hom pushed
+    ((cohomologyForgetIso f ((Modules.pushforward π).obj ((Modules.pullback π).obj L)) p).hom).hom pushed
   let compared :=
     (CategoryTheory.Sheaf.cohomologyMap
       (Modules.pushforwardToSheaf π ((Modules.pullback π).obj L)) p ⊤).hom forgotten
@@ -74,20 +67,19 @@ def cohomologyPullback (f : X ⟶ Spec (CommRingCat.of R)) (π : Y ⟶ X)
     (CategoryTheory.Sheaf.pushforwardCohomologyMap π.base
       ((SheafOfModules.toSheaf Y.ringCatSheaf).obj ((Modules.pullback π).obj L)) p ⊤).hom
       compared
-  (eqToHom (cohomologyForget_obj_eq (π ≫ f) ((Modules.pullback π).obj L) p).symm).hom onY
+  ((cohomologyForgetIso (π ≫ f) ((Modules.pullback π).obj L) p).inv).hom onY
 
 /-- Pullback applies the unit-induced map, forgets scalars, compares direct-image
 cohomology, and restores the affine-base scalar action. -/
 theorem cohomologyPullback_apply (f : X ⟶ Spec (CommRingCat.of R)) (π : Y ⟶ X)
     (L : X.Modules) (p : ℕ) (ξ : cohomology f L p) :
     cohomologyPullback f π L p ξ =
-      (eqToHom (cohomologyForget_obj_eq (π ≫ f) ((Modules.pullback π).obj L) p).symm).hom
+      ((cohomologyForgetIso (π ≫ f) ((Modules.pullback π).obj L) p).inv).hom
         ((CategoryTheory.Sheaf.pushforwardCohomologyMap π.base
           ((SheafOfModules.toSheaf Y.ringCatSheaf).obj ((Modules.pullback π).obj L)) p ⊤).hom
           ((CategoryTheory.Sheaf.cohomologyMap
             (Modules.pushforwardToSheaf π ((Modules.pullback π).obj L)) p ⊤).hom
-            ((eqToHom (cohomologyForget_obj_eq f
-              ((Modules.pushforward π).obj ((Modules.pullback π).obj L)) p)).hom
-              ((cohomologyMapOfUnit f π L p).hom ξ)))) := sorry
+            (((cohomologyForgetIso f ((Modules.pushforward π).obj ((Modules.pullback π).obj L)) p).hom).hom
+              ((cohomologyMapOfUnit f π L p).hom ξ)))) := rfl
 
 end AlgebraicGeometry.Scheme.Hom

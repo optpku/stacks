@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
@@ -50,11 +44,7 @@ variable [HasProducts.{0} (Sheaf X.smallEtaleTopology (Type (u + 1)))]
 pushforwards of finite constant sheaves with generically finite étale geometric models. -/
 theorem IsConstructibleEtaleSet.exists_mono_to_pi_pushforward_constantSheaf
     {F : Sheaf X.smallEtaleTopology (Type (u + 1))}
-    (hF : IsConstructibleEtaleSet
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstant G) F) :
+    (hF : IsConstructibleEtaleSet F) :
     ∃ (n : ℕ) (Y : Fin n → Scheme.{u}) (f : ∀ i, Y i ⟶ X) (E : Fin n → Type (u + 1)),
       (∀ i, IsFinite (f i)) ∧ (∀ i, Finite (E i)) ∧
           (∀ i, mapsOntoClosedFiniteEtaleOverOpen (f i)) ∧
@@ -73,11 +63,7 @@ variable [HasCoproducts.{0} (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})]
 finite coproduct of constant-sheaf pushforwards with generically finite étale models. -/
 theorem IsConstructibleEtaleAddCommGrp.exists_mono_to_coprod_pushforward_constantSheaf
     {F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}}
-    (hF : IsConstructibleEtaleAddCommGrp
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) F) :
+    (hF : IsConstructibleEtaleAddCommGrp F) :
     ∃ (n : ℕ) (Y : Fin n → Scheme.{u}) (f : ∀ i, Y i ⟶ X)
       (M : Fin n → AddCommGrpCat.{u + 1}),
       (∀ i, IsFinite (f i)) ∧ (∀ i, Finite (M i)) ∧
@@ -104,11 +90,7 @@ into a finite coproduct of constant-sheaf pushforwards with generically finite �
 models. -/
 theorem IsConstructibleEtaleModule.exists_mono_to_coprod_pushforward_constantSheaf
     {F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)}
-    (hF : IsConstructibleEtaleModule
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteTypeLocallyConstantModule G) F) :
+    (hF : IsConstructibleEtaleModule F) :
     ∃ (n : ℕ) (Y : Fin n → Scheme.{u}) (f : ∀ i, Y i ⟶ X)
       (M : Fin n → ModuleCat.{w} Λ),
       (∀ i, IsFinite (f i)) ∧ (∀ i, Module.Finite Λ (M i)) ∧
@@ -135,11 +117,7 @@ a finite product of pushforwards of finite constant sheaves along finite finitel
 morphisms. -/
 theorem IsConstructibleEtaleSet.exists_mono_to_pi_pushforward_constantSheaf_qcqs
     {F : Sheaf X.smallEtaleTopology (Type (u + 1))}
-    (hF : IsConstructibleEtaleSet
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstant G) F) :
+    (hF : IsConstructibleEtaleSet F) :
     ∃ (n : ℕ) (Y : Fin n → Scheme.{u}) (f : ∀ i, Y i ⟶ X) (E : Fin n → Type (u + 1)),
       (∀ i, IsFinite (f i)) ∧ (∀ i, LocallyOfFinitePresentation (f i)) ∧ (∀ i, Finite (E i)) ∧
         ∃ φ : F ⟶ ∏ᶜ fun i ↦ pushforwardConstantSheaf (f i) (E i), Mono φ :=
@@ -158,11 +136,7 @@ a finite coproduct of pushforwards of finite constant abelian sheaves along fini
 presented morphisms. -/
 theorem IsConstructibleEtaleAddCommGrp.exists_mono_to_coprod_pushforward_constantSheaf_qcqs
     {F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}}
-    (hF : IsConstructibleEtaleAddCommGrp
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) F) :
+    (hF : IsConstructibleEtaleAddCommGrp F) :
     ∃ (n : ℕ) (Y : Fin n → Scheme.{u}) (f : ∀ i, Y i ⟶ X)
       (M : Fin n → AddCommGrpCat.{u + 1}),
       (∀ i, IsFinite (f i)) ∧ (∀ i, LocallyOfFinitePresentation (f i)) ∧ (∀ i, Finite (M i)) ∧
@@ -188,11 +162,7 @@ quasi-compact quasi-separated scheme embeds into a finite coproduct of pushforwa
 finite-type constant module sheaves along finite finitely presented morphisms. -/
 theorem IsConstructibleEtaleModule.exists_mono_to_coprod_pushforward_constantSheaf_qcqs
     {F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)}
-    (hF : IsConstructibleEtaleModule
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteTypeLocallyConstantModule G) F) :
+    (hF : IsConstructibleEtaleModule F) :
     ∃ (n : ℕ) (Y : Fin n → Scheme.{u}) (f : ∀ i, Y i ⟶ X)
       (M : Fin n → ModuleCat.{w} Λ),
       (∀ i, IsFinite (f i)) ∧ (∀ i, LocallyOfFinitePresentation (f i)) ∧

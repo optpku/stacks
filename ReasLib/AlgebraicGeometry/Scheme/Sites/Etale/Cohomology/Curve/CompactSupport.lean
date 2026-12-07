@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
@@ -96,11 +90,7 @@ theorem etaleCohomologyCompactSupport_finite_of_constructible
     (h_dim : topologicalKrullDim X.left ≤ 1)
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
     (h_cons :
-      Sheaf.IsConstructibleEtaleModule
-        (fun {Y} f ↦
-          ((smallEtalePullback f).sheafPullback (ModuleCat.{u} Λ)
-            X.left.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+      Sheaf.IsConstructibleEtaleModule  F)
     (h_torsion :
       Sheaf.IsLocallyTorsion
         ((sheafCompose X.left.smallEtaleTopology
@@ -117,11 +107,7 @@ algebraically closed field give finite compactly supported étale cohomology mod
 instance instModuleFiniteEtaleCohomologyCompactSupport
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ))
     [Fact (topologicalKrullDim X.left ≤ 1)]
-    [Fact (Sheaf.IsConstructibleEtaleModule
-        (fun {Y} f ↦
-          ((smallEtalePullback f).sheafPullback (ModuleCat.{u} Λ)
-            X.left.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)]
+    [Fact (Sheaf.IsConstructibleEtaleModule  F)]
     [Fact (Sheaf.IsLocallyTorsion
         ((sheafCompose X.left.smallEtaleTopology
             (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).obj F))]

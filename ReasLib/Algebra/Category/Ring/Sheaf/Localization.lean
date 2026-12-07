@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Adjunctions
@@ -58,7 +52,12 @@ noncomputable def toSheafifiedLocalization :
 /-- The sheafification of the canonical localization map inverts the distinguished
 sections. -/
 theorem toSheafifiedLocalization_mapsToUnits :
-    S.MapsToUnits (S.toSheafifiedLocalization (J := J)) := sorry
+    S.MapsToUnits (S.toSheafifiedLocalization (J := J)) := by
+  change S.MapsToUnits (toSheafify J O ≫ sheafifyMap J S.toLocalizationPresheaf)
+  rw [← toSheafify_naturality]
+  intro U s
+  exact (IsLocalization.map_units (Localization (S.obj U)) s).map
+    ((toSheafify J S.localizationPresheaf).app U).hom
 
 namespace Sheafification
 
@@ -71,7 +70,8 @@ def Inverts {A : Sheaf J CommRingCat.{max u v}}
 
 /-- The canonical map between sheafifications inverts the chosen sections. -/
 theorem sheafificationMap_inverts :
-    Inverts S (S.sheafificationMap (J := J)) := sorry
+    Inverts S (S.sheafificationMap (J := J)) := by
+  exact S.toSheafifiedLocalization_mapsToUnits
 
 /-- The presheaf-level lift underlying a map from the sheafified localization. -/
 noncomputable def liftPresheaf {A : Sheaf J CommRingCat.{max u v}}
@@ -90,7 +90,15 @@ noncomputable def lift {A : Sheaf J CommRingCat.{max u v}}
 @[reassoc]
 theorem lift_fac {A : Sheaf J CommRingCat.{max u v}}
     (f : (presheafToSheaf J CommRingCat).obj O ⟶ A) (hf : Inverts S f) :
-    S.sheafificationMap ≫ lift S f hf = f := sorry
+    S.sheafificationMap ≫ lift S f hf = f := by
+  apply Sheaf.hom_ext
+  apply sheafify_hom_ext J _ _ A.property
+  change toSheafify J O ≫ sheafifyMap J S.toLocalizationPresheaf ≫
+    sheafifyLift J (liftPresheaf S f hf) A.property = _
+  rw [← Category.assoc, ← toSheafify_naturality, Category.assoc,
+    toSheafify_sheafifyLift]
+  ext U x
+  exact IsLocalization.lift_eq (S := Localization (S.obj U)) (fun s ↦ hf s) x
 
 /-- A morphism from the sheafified localization with the prescribed composite is the
 canonical lift. -/
@@ -98,14 +106,40 @@ theorem lift_unique {A : Sheaf J CommRingCat.{max u v}}
     (f : (presheafToSheaf J CommRingCat).obj O ⟶ A) (hf : Inverts S f)
     (g : S.localizationSheaf ⟶ A)
     (hg : S.sheafificationMap ≫ g = f) :
-    g = lift S f hf := sorry
+    g = lift S f hf := by
+  apply Sheaf.hom_ext
+  apply sheafifyLift_unique J _ A.property
+  have h : S.toLocalizationPresheaf ≫ (toSheafify J S.localizationPresheaf ≫ g.hom) =
+      toSheafify J O ≫ f.hom := by
+    rw [← Category.assoc, toSheafify_naturality, Category.assoc]
+    exact congrArg (fun k => toSheafify J O ≫ k.hom) hg
+  apply NatTrans.ext
+  funext U
+  apply CommRingCat.hom_ext
+  apply IsLocalization.ringHom_ext (S := Localization (S.obj U)) (S.obj U)
+  ext x
+  have hx := congrArg (fun k => (k.app U).hom x) h
+  change _ = (IsLocalization.lift (fun s ↦ hf s)) ((algebraMap _ (Localization (S.obj U))) x)
+  rw [IsLocalization.lift_eq]
+  exact hx
 
 /-- Morphisms from the sheafified localization agree when they agree after the
 canonical map between sheafifications. -/
 theorem hom_ext {A : Sheaf J CommRingCat.{max u v}}
     {f g : S.localizationSheaf ⟶ A}
     (h : S.sheafificationMap ≫ f = S.sheafificationMap ≫ g) :
-    f = g := sorry
+    f = g := by
+  apply Sheaf.hom_ext
+  apply sheafify_hom_ext J _ _ A.property
+  have h' : S.toLocalizationPresheaf ≫ (toSheafify J S.localizationPresheaf ≫ f.hom) =
+      S.toLocalizationPresheaf ≫ (toSheafify J S.localizationPresheaf ≫ g.hom) := by
+    simp only [toSheafify_naturality_assoc]
+    exact congrArg (fun k => toSheafify J O ≫ k.hom) h
+  apply NatTrans.ext
+  funext U
+  apply CommRingCat.hom_ext
+  apply IsLocalization.ringHom_ext (S := Localization (S.obj U)) (S.obj U)
+  exact congrArg (fun k => (k.app U).hom) h'
 
 /-- A morphism from the sheafification of a ring presheaf which inverts the chosen sections
 factors uniquely through the sheafified localization. -/
@@ -113,7 +147,8 @@ factors uniquely through the sheafified localization. -/
 theorem existsUnique_lift {A : Sheaf J CommRingCat.{max u v}}
     (f : (presheafToSheaf J CommRingCat).obj O ⟶ A) (hf : Inverts S f) :
     ∃! g : S.localizationSheaf ⟶ A,
-      S.sheafificationMap ≫ g = f := sorry
+      S.sheafificationMap ≫ g = f := by
+  exact ⟨lift S f hf, lift_fac S f hf, fun g hg ↦ lift_unique S f hf g hg⟩
 
 end Sheafification
 
@@ -136,7 +171,8 @@ def Inverts {A : Sheaf J CommRingCat.{max u v}} (f : O ⟶ A) : Prop :=
 
 /-- The canonical map to the localization sheaf inverts the chosen local sections. -/
 theorem toLocalizationSheaf_inverts :
-    S.Inverts S.toLocalizationSheaf := sorry
+    S.Inverts S.toLocalizationSheaf := by
+  exact S.toSheafifiedLocalization_mapsToUnits
 
 namespace LocalizationSheaf
 
@@ -157,7 +193,13 @@ noncomputable def lift {A : Sheaf J CommRingCat.{max u v}}
 @[reassoc]
 theorem lift_fac {A : Sheaf J CommRingCat.{max u v}}
     (f : O ⟶ A) (hf : S.Inverts f) :
-    S.toLocalizationSheaf ≫ lift S f hf = f := sorry
+    S.toLocalizationSheaf ≫ lift S f hf = f := by
+  apply Sheaf.hom_ext
+  change (toSheafify J O.obj ≫ sheafifyMap J S.toLocalizationPresheaf) ≫
+    sheafifyLift J (liftPresheaf S f hf) A.property = f.hom
+  rw [← toSheafify_naturality, Category.assoc, toSheafify_sheafifyLift]
+  ext U x
+  exact IsLocalization.lift_eq (S := Localization (S.obj U)) (fun s ↦ hf s) x
 
 /-- A morphism from the localization sheaf with the prescribed composite is the canonical
 lift. -/
@@ -165,13 +207,31 @@ theorem lift_unique {A : Sheaf J CommRingCat.{max u v}}
     (f : O ⟶ A) (hf : S.Inverts f)
     (g : S.localizationSheaf ⟶ A)
     (hg : S.toLocalizationSheaf ≫ g = f) :
-    g = lift S f hf := sorry
+    g = lift S f hf := by
+  apply Sheaf.hom_ext
+  apply sheafifyLift_unique J _ A.property
+  have h : S.toLocalizationPresheaf ≫ (toSheafify J S.localizationPresheaf ≫ g.hom) =
+      f.hom := by
+    rw [← Category.assoc, toSheafify_naturality]
+    exact congrArg (fun k => k.hom) hg
+  apply NatTrans.ext
+  funext U
+  apply CommRingCat.hom_ext
+  apply IsLocalization.ringHom_ext (S := Localization (S.obj U)) (S.obj U)
+  ext x
+  have hx := congrArg (fun k => (k.app U).hom x) h
+  change _ = (IsLocalization.lift (fun s ↦ hf s)) ((algebraMap _ (Localization (S.obj U))) x)
+  rw [IsLocalization.lift_eq]
+  exact hx
 
 /-- Morphisms from the localization sheaf agree when they agree after the canonical map. -/
 theorem hom_ext {A : Sheaf J CommRingCat.{max u v}}
     {f g : S.localizationSheaf ⟶ A}
     (h : S.toLocalizationSheaf ≫ f = S.toLocalizationSheaf ≫ g) :
-    f = g := sorry
+    f = g := by
+  apply Sheafification.hom_ext S
+  exact (cancel_epi (sheafificationIso O).hom).1 (by
+    simpa only [toLocalizationSheaf, Category.assoc] using h)
 
 /-- A map of sheaves of rings which inverts the chosen local sections factors uniquely through
 the localization sheaf. -/
@@ -179,7 +239,8 @@ the localization sheaf. -/
 theorem existsUnique_lift {A : Sheaf J CommRingCat.{max u v}}
     (f : O ⟶ A) (hf : S.Inverts f) :
     ∃! g : S.localizationSheaf ⟶ A,
-      S.toLocalizationSheaf ≫ g = f := sorry
+      S.toLocalizationSheaf ≫ g = f := by
+  exact ⟨lift S f hf, lift_fac S f hf, fun g hg ↦ lift_unique S f hf g hg⟩
 
 end LocalizationSheaf
 

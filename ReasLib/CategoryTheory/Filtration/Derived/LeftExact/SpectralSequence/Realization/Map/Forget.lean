@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Realization.Forget
@@ -27,7 +21,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence
 
 variable {A : Type u₁} {B : Type u₂}
   [Category.{v₁} A] [Category.{v₂} B]
@@ -38,7 +32,7 @@ functorial abutment square. -/
 @[stacks 015W "generic map with abutment of finite right-derived realizations"]
 noncomputable def Realization.Map.toWithAbutmentMap
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     FilteredComplex.SpectralSequence.Realization.WithAbutment.Map
       (Abutment.functor T) f S.toWithAbutment R.toWithAbutment where
@@ -53,7 +47,7 @@ This compatibility abbreviation keeps the older interface without duplicating ma
 @[stacks 015W "generic map of finite right-derived realizations"]
 noncomputable abbrev Realization.Map.toFilteredMap
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     FilteredComplex.SpectralSequence.Realization.Map
       S.toFilteredRealization R.toFilteredRealization :=
@@ -65,7 +59,7 @@ namespace Realization.Map.toWithAbutmentMap
 @[simp, stacks 015W "generic map with abutment of finite right-derived realizations"]
 theorem toRealizationMap
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     m.toWithAbutmentMap.toRealizationMap = m.toFilteredMap := sorry
 
@@ -73,7 +67,7 @@ theorem toRealizationMap
 @[simp, stacks 015W "filtered component of a generic realization map with abutment"]
 theorem filteredMap
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     m.toWithAbutmentMap.filteredMap = m.filteredMap := sorry
 
@@ -82,7 +76,7 @@ component. -/
 @[simp, stacks 015W "spectral-sequence component of a generic realization map with abutment"]
 theorem sequenceMap
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     m.toWithAbutmentMap.sequenceMap = m.sequenceMap := sorry
 
@@ -94,7 +88,7 @@ namespace Realization.Map.toFilteredMap
 @[simp, stacks 015W "filtered component of a generic finite realization map"]
 theorem filteredMap
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     m.toFilteredMap.filteredMap = m.filteredMap := sorry
 
@@ -102,7 +96,7 @@ theorem filteredMap
 @[simp, stacks 015W "spectral-sequence component of a generic finite realization map"]
 theorem sequenceMap
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     m.toFilteredMap.sequenceMap = m.sequenceMap := sorry
 
@@ -111,7 +105,7 @@ component as the finite association map. -/
 @[simp, stacks 015W "association component of a generic finite realization map"]
 theorem association_hom
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     m.toFilteredMap.toAssociationHom.hom = m.associationMap.hom := sorry
 
@@ -119,7 +113,7 @@ theorem association_hom
 @[simp, stacks 015W "association morphism under generic finite realization conversion"]
 theorem toAssociationHom
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     m.toFilteredMap.toAssociationHom = m.associationMap := sorry
 
@@ -132,7 +126,7 @@ association morphism. -/
 @[simp, stacks 015W "association morphism under abutment-preserving finite realization conversion"]
 theorem toAssociationHom
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Realization.Map f S R) :
     m.toWithAbutmentMap.toAssociationHom = m.associationMap := sorry
 
@@ -144,7 +138,7 @@ namespace Realization.Map.toFilteredMap
 @[stacks 015W "extensionality after generic finite realization conversion"]
 theorem eq_of_filteredMap_eq
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L}
     {m n : Realization.Map f S R} (h : m.filteredMap = n.filteredMap) :
     m.toFilteredMap = n.toFilteredMap := sorry
@@ -158,7 +152,7 @@ abutment comparison. -/
 @[simp, stacks 015W "identity under abutment-preserving finite realization conversion"]
 theorem id
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (S : Realization T K) :
     (Realization.Map.id S).toWithAbutmentMap =
       FilteredComplex.SpectralSequence.Realization.WithAbutment.Map.id
@@ -172,7 +166,7 @@ namespace Realization.Map.toFilteredMap
 @[simp, stacks 015W "identity map under generic finite realization conversion"]
 theorem id
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     (S : Realization T K) :
     (Realization.Map.id S).toFilteredMap =
       FilteredComplex.SpectralSequence.Realization.Map.id S.toFilteredRealization := sorry
@@ -181,7 +175,7 @@ theorem id
 @[simp, stacks 015W "composition under generic finite realization conversion"]
 theorem comp
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M}
     {S : Realization T K} {R : Realization T L} {U : Realization T M}
     (m : Realization.Map f S R) (n : Realization.Map g R U) :
@@ -198,7 +192,7 @@ abutment comparisons. -/
 @[simp, stacks 015W "composition under abutment-preserving finite realization conversion"]
 theorem comp
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L M : CochainComplex.Plus (FilteredObject.Finite.category A)}
+    {K L M : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)}
     {f : K ⟶ L} {g : L ⟶ M}
     {S : Realization T K} {R : Realization T L} {U : Realization T M}
     (m : Realization.Map f S R) (n : Realization.Map g R U) :
@@ -214,7 +208,7 @@ namespace Realization.Map.toFilteredMap
 @[simp, stacks 015W "reindexing under generic finite realization conversion"]
 theorem reindex
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g)
     (m : Realization.Map f S R) :
     (Realization.Map.reindex h m).toFilteredMap = m.toFilteredMap := sorry
@@ -228,7 +222,7 @@ comparison. -/
 @[simp, stacks 015W "reindexing under abutment-preserving finite realization conversion"]
 theorem reindex
     {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f g : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f g : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (h : f = g)
     (m : Realization.Map f S R) :
     (Realization.Map.reindex h m).toWithAbutmentMap =
@@ -237,4 +231,4 @@ theorem reindex
 
 end Realization.Map.toWithAbutmentMap
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence

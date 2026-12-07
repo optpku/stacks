@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Cohomology
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Cohomology.IdealPower
 public import ReasLib.CategoryTheory.InverseSystem.EventualRange
 public import ReasLib.CategoryTheory.InverseSystem.Positive.IdealPower.Family.Multiplication
 public import ReasLib.RingTheory.Ideal.AssociatedGraded.StageClass
@@ -148,7 +142,8 @@ theorem IsCanonicalAction.smul_of
           Ideal.AssociatedGraded.grade I d) : Ideal.AssociatedGraded.ring I)
           (DirectSum.of (fun n ↦ piece P q n) n x) =
         DirectSum.of (fun n ↦ piece P q n) (d + n)
-          ⟨cohomologyMap μ q d n (d + n) a y, hmem⟩ := sorry
+          ⟨cohomologyMap μ q d n (d + n) a y, hmem⟩ :=
+  h d n a x y hy
 
 /-- A canonical stable-image action carries homogeneous classes to the sum of their degrees. -/
 theorem IsCanonicalAction.smul_mem
@@ -161,7 +156,17 @@ theorem IsCanonicalAction.smul_mem
     {a : Ideal.AssociatedGraded.ring I} {x : directSum P q} :
     a ∈ Ideal.AssociatedGraded.grade I d →
       x ∈ grade P q n →
-        module.toSMul.smul a x ∈ grade P q (d +ᵥ n) := sorry
+        module.toSMul.smul a x ∈ grade P q (d +ᵥ n) := by
+  intro ha hx
+  obtain ⟨b, hb⟩ := Ideal.AssociatedGraded.stageClassLinear_surjective I d ⟨a, ha⟩
+  obtain ⟨x, rfl⟩ := hx
+  obtain ⟨y, hy⟩ := (mem_piece_iff P q n).mp x.2 (d + n) (Nat.le_add_left n d)
+  obtain ⟨hm, heq⟩ := h d n b x y hy
+  have hab : ((Ideal.AssociatedGraded.stageClassLinear I d b :
+      Ideal.AssociatedGraded.grade I d) : Ideal.AssociatedGraded.ring I) = a :=
+    congrArg Subtype.val hb
+  rw [← hab]
+  exact ⟨⟨_, hm⟩, heq.symm⟩
 
 /-- The canonical graded-module structure on exact-degree stable ideal-power cohomology.
 
@@ -197,7 +202,9 @@ theorem Action.smul_mem
     [Action P q] ⦃d n : ℕ⦄
     {a : Ideal.AssociatedGraded.ring I} {x : directSum P q} :
     a ∈ Ideal.AssociatedGraded.grade I d →
-      x ∈ grade P q n → a • x ∈ grade P q (d +ᵥ n) := sorry
+      x ∈ grade P q n → a • x ∈ grade P q (d +ᵥ n) :=
+  IsCanonicalAction.smul_mem _ (Action.isCanonical (P := P) (q := q))
+    (d := d) (n := n) (a := a) (x := x)
 
 /-- A canonical stable-image action supplies the homogeneous-action instance. -/
 instance Action.instGradedSMul
@@ -225,6 +232,149 @@ theorem Action.smul_of
           Ideal.AssociatedGraded.grade I d) : Ideal.AssociatedGraded.ring I) •
           DirectSum.of (fun n ↦ piece P q n) n x =
         DirectSum.of (fun n ↦ piece P q n) (d + n)
-          ⟨cohomologyMap (Action.mul (P := P) (q := q)) q d n (d + n) a y, hmem⟩ := sorry
+          ⟨cohomologyMap (Action.mul (P := P) (q := q)) q d n (d + n) a y, hmem⟩ :=
+  Action.isCanonical (P := P) (q := q) d n a x y hy
+
+section Construction
+
+/-- In mixed universes, obtain preservation from the two forgetful functors separately;
+mathlib's direct filtered-colimit instance for modules uses the ring's own universe. -/
+local instance moduleForget_preservesCoverColimits (X : C) :
+    CategoryTheory.Limits.PreservesColimitsOfShape (J.Cover X)ᵒᵖ
+      (forget (ModuleCat.{max u v w} A)) := by
+  letI : CategoryTheory.Limits.PreservesFilteredColimitsOfSize.{max u v, max u v}
+      (forget AddCommGrpCat.{max u v w}) :=
+    CategoryTheory.Limits.preservesFilteredColimitsOfSize_shrink _
+  change CategoryTheory.Limits.PreservesColimitsOfShape (J.Cover X)ᵒᵖ
+    (forget₂ (ModuleCat.{max u v w} A) AddCommGrpCat.{max u v w} ⋙
+      forget AddCommGrpCat.{max u v w})
+  infer_instance
+
+variable {I : Ideal A}
+variable {F : PNatInverseSystem (Sheaf J (ModuleCat.{max u v w} A))}
+
+omit [HasWeakSheafify J (ModuleCat.{max u v w} A)]
+  [HasSheafify J AddCommGrpCat.{max u v w}]
+  [HasExt (Sheaf J AddCommGrpCat.{max u v w})]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{max u v w} A) AddCommGrpCat.{max u v w})] in
+/-- The comparison of diagonal terms is an equality of the actual family objects. -/
+theorem diagonalTerm_eq (P : PNatInverseSystem.IdealPower.Family I F) (n : ℕ) :
+    terms P.diagonalPresentation n = (P.fixedTower n).obj (op n) := by
+  cases n with
+  | zero => exact (F.toSequential_obj 0).symm
+  | succ n => rfl
+
+/-- Transport the diagonal homogeneous product along the equality of the family objects.
+Both transports are cohomology of `eqToHom`; no inverse to a cohomology transition is selected. -/
+def diagonalProduct (P : PNatInverseSystem.IdealPower.Family I F) (q d n : ℕ) :
+    Ideal.AssociatedGraded.grade I d →+
+      (((cohomologyTower P q n).obj (op n) : Type (max u v w)) →+
+        ((cohomologyTower P q (d + n)).obj (op (d + n)) : Type (max u v w))) :=
+  AddMonoidHom.mk'
+    (fun a ↦
+      (((siteModuleCohomologyFunctor q).map (eqToHom (diagonalTerm_eq P (d + n)))).hom).comp
+        ((homogeneousProduct P.diagonalPresentation q d n a).comp
+          ((siteModuleCohomologyFunctor q).map (eqToHom (diagonalTerm_eq P n).symm)).hom))
+    (by
+      intro a b
+      apply AddMonoidHom.ext
+      intro x
+      let f := ((siteModuleCohomologyFunctor q).map
+        (eqToHom (diagonalTerm_eq P (d + n)))).hom
+      let g := ((siteModuleCohomologyFunctor q).map
+        (eqToHom (diagonalTerm_eq P n).symm)).hom
+      change f (homogeneousProduct P.diagonalPresentation q d n (a + b) (g x)) =
+        f (homogeneousProduct P.diagonalPresentation q d n a (g x)) +
+          f (homogeneousProduct P.diagonalPresentation q d n b (g x))
+      rw [(homogeneousProduct P.diagonalPresentation q d n).map_add a b]
+      exact f.map_add _ _)
+
+/-- The diagonal product preserves stable images.  One checks each later range using the
+family multiplication naturality square and a lift to that later stage. -/
+theorem diagonalProduct_mem_piece (P : PNatInverseSystem.IdealPower.Family I F)
+    (q d n : ℕ) (a : Ideal.AssociatedGraded.grade I d) (x : piece P q n) :
+    diagonalProduct P q d n a x.1 ∈ piece P q (d + n) := sorry
+
+/-- Restriction of the actual diagonal product to stable images.  The value is computed
+on the given class, without choosing a lift in cohomology. -/
+def homogeneousProduct (P : PNatInverseSystem.IdealPower.Family I F) (q d n : ℕ) :
+    Ideal.AssociatedGraded.grade I d →+ (piece P q n →+ piece P q (d + n)) where
+  toFun a :=
+    { toFun := fun x ↦ ⟨diagonalProduct P q d n a x.1,
+        diagonalProduct_mem_piece P q d n a x⟩
+      map_zero' := Subtype.ext ((diagonalProduct P q d n a).map_zero)
+      map_add' := fun x y ↦ Subtype.ext ((diagonalProduct P q d n a).map_add x.1 y.1) }
+  map_zero' := by
+    ext x
+    exact congrArg (fun f ↦ f x.1) (diagonalProduct P q d n).map_zero
+  map_add' := by
+    intro a b
+    ext x
+    exact congrArg (fun f ↦ f x.1) ((diagonalProduct P q d n).map_add a b)
+
+/-- Restriction agrees with lift-and-multiply for every lift, hence is independent of the lift.
+This identifies the explicit diagonal descent with the source's same-stage family maps. -/
+theorem homogeneousProduct_lift (P : PNatInverseSystem.IdealPower.Family I F)
+    (q d n : ℕ) (a : Ideal.AssociatedGraded.stage I A d)
+    (x : piece P q n) (y : (cohomologyTower P q n).obj (op (d + n)))
+    (hy : ((cohomologyTower P q n).transitionMap
+      (Nat.le_add_left n d)).hom y = x.1) :
+    (homogeneousProduct P q d n (Ideal.AssociatedGraded.stageClassLinear I d a) x).1 =
+      cohomologyMap P.multiplication q d n (d + n) a y := sorry
+
+/-- The stable-image product extended additively in both graded variables. -/
+def canonicalProduct (P : PNatInverseSystem.IdealPower.Family I F) (q : ℕ) :
+    Ideal.AssociatedGraded.ring I →+ (directSum P q →+ directSum P q) :=
+  extendHomogeneous (homogeneousProduct P q)
+
+/-- The stable-image product of homogeneous classes lies in degree `d + n`. -/
+@[simp] theorem canonicalProduct_of (P : PNatInverseSystem.IdealPower.Family I F)
+    (q d n : ℕ) (a : Ideal.AssociatedGraded.grade I d) (x : piece P q n) :
+    canonicalProduct P q (a : Ideal.AssociatedGraded.ring I)
+        (DirectSum.of (fun n ↦ piece P q n) n x) =
+      DirectSum.of (fun n ↦ piece P q n) (d + n) (homogeneousProduct P q d n a x) :=
+  extendHomogeneous_of (homogeneousProduct P q) d n a x
+
+/-- Associativity of the restricted homogeneous products and their direct-sum extension. -/
+theorem canonicalProduct_mul (P : PNatInverseSystem.IdealPower.Family I F) (q : ℕ)
+    (a b : Ideal.AssociatedGraded.ring I) (x : directSum P q) :
+    canonicalProduct P q (a * b) x =
+      canonicalProduct P q a (canonicalProduct P q b x) := sorry
+
+/-- The degree-zero unit acts identically on stable images. -/
+theorem canonicalProduct_one (P : PNatInverseSystem.IdealPower.Family I F) (q : ℕ)
+    (x : directSum P q) : canonicalProduct P q 1 x = x := sorry
+
+/-- The actual associated-graded module on stable images, at the unshifted degree `q`. -/
+@[reducible] def canonicalModule (P : PNatInverseSystem.IdealPower.Family I F) (q : ℕ) :
+    Module (Ideal.AssociatedGraded.ring I) (directSum P q) := by
+  letI : SMul (Ideal.AssociatedGraded.ring I) (directSum P q) :=
+    ⟨fun a x ↦ canonicalProduct P q a x⟩
+  exact Module.ofMinimalAxioms
+    (fun a x y ↦ (canonicalProduct P q a).map_add x y)
+    (fun a b x ↦ congrArg (fun f ↦ f x) ((canonicalProduct P q).map_add a b))
+    (canonicalProduct_mul P q) (canonicalProduct_one P q)
+
+/-- The constructed stable-image module satisfies the lift-and-multiply source formula. -/
+theorem canonicalModule_isCanonical (P : PNatInverseSystem.IdealPower.Family I F)
+    (q : ℕ) : IsCanonicalAction P P.multiplication q (canonicalModule P q) := by
+  intro d n a x y hy
+  let z := homogeneousProduct P q d n (Ideal.AssociatedGraded.stageClassLinear I d a) x
+  have hz : z.1 = cohomologyMap P.multiplication q d n (d + n) a y :=
+    homogeneousProduct_lift P q d n a x y hy
+  refine ⟨hz ▸ z.2, ?_⟩
+  change canonicalProduct P q _ _ = _
+  rw [canonicalProduct, extendHomogeneous_of]
+  congr 1
+  exact Subtype.ext hz
+
+/-- Canonical producer from the family alone, with no supplied action or module structure. -/
+instance (priority := 100) Action.canonical
+    (P : PNatInverseSystem.IdealPower.Family I F) (q : ℕ) : Action P q where
+  mul := P.multiplication
+  module := canonicalModule P q
+  isCanonical := canonicalModule_isCanonical P q
+
+end Construction
 
 end CategoryTheory.SiteModuleCohomology.IdealPower.Eventual

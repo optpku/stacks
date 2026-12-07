@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
@@ -14,7 +8,7 @@ public import Mathlib.Topology.KrullDimension
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Skyscraper
 public import ReasLib.AlgebraicGeometry.Scheme.Normalization.Curve.LocallyNoetherian
 public import ReasLib.AlgebraicGeometry.Scheme.Normalization.Stalk.Nagata
-public import ReasLib.AlgebraicGeometry.Scheme.Normalization.Stalk.Quotient
+public import ReasLib.AlgebraicGeometry.Scheme.Normalization.Stalk.Quotient.FiniteComponents
 public import ReasLib.AlgebraicGeometry.Scheme.Normalization.Structure
 public import ReasLib.RingTheory.Normalization.Basic
 
@@ -100,7 +94,9 @@ theorem existsEquivNormalization (hdim : topologicalKrullDim X = 1)
         Normalization.normalizationRing (X.presheaf.stalk x),
       e.toRingHom.comp (Normalization.Stalk.pushforwardMap X x) =
         algebraMap (X.presheaf.stalk x)
-          (Normalization.normalizationRing (X.presheaf.stalk x)) := sorry
+          (Normalization.normalizationRing (X.presheaf.stalk x)) := by
+  obtain ⟨e⟩ := Normalization.Stalk.pushforward_nonempty_algEquiv_normalizationRing X x
+  exact ⟨e.toRingEquiv, RingHom.ext fun r ↦ e.commutes r⟩
 
 /-- A normalization pushforward stalk at a closed point admits an embedding into the source
 total quotient ring under which it is the integral closure of the source stalk. -/
@@ -131,11 +127,13 @@ theorem lengthLtTop (hdim : topologicalKrullDim X = 1)
     (x : X) (hx : x ∈ closedPoints X) :
     Normalization.Stalk.pushforwardQuotientLength X x < ⊤ := sorry
 
-/-- The finite length of the normalization quotient is the local `δ`-invariant. -/
+/-- The extended length of the normalization quotient is the local `δ`-invariant.
+Finiteness under the curve hypotheses is stated separately in `lengthLtTop`. -/
 theorem lengthEqDeltaInvariant (hdim : topologicalKrullDim X = 1)
     (x : X) (hx : x ∈ closedPoints X) :
     Normalization.Stalk.pushforwardQuotientLength X x =
-      Normalization.deltaInvariant (X.presheaf.stalk x) := sorry
+      Normalization.deltaInvariant (X.presheaf.stalk x) :=
+  Normalization.Stalk.pushforwardQuotientLength_eq_deltaInvariant X x
 
 end Quotient
 

@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
+public import ReasLib.AlgebraicGeometry.ChernClass.Domain.Qcqs
 public import Mathlib.Topology.Clopen
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Category.Ring.Basic
@@ -57,9 +51,9 @@ theorem tautologicalPicardClass_eq {X P : Scheme.{u}} (p : P ⟶ X)
 
 /-- The geometric domain of Stacks 0FI4: qcqs schemes, closed under clopen restrictions,
 projective bundles, their base changes, and quotient inclusions (the three conditions preceding
-the five cohomology axioms). The Cartier property of a corank-one quotient is retained as a
-supplied geometric property until its scheme-level theorem has been proved. No cohomology
-ring or first Chern class is part of this domain. -/
+the five cohomology axioms). The Cartier property of a corank-one quotient follows from
+the scheme-level projective-bundle theorem. No cohomology ring or first Chern class is part
+of this domain. -/
 structure Domain
     {C : Type u} [Category.{v} C] (toScheme : C ⥤ Scheme.{w}) where
   /-- Every scheme in the source category is quasi-compact. -/
@@ -173,19 +167,26 @@ structure Domain
         (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules)}
       (q : E ⟶ F) (h_q : Epi q.hom),
     IsClosedImmersion (toScheme.map (projectiveBundleQuotient q h_q))
-  /-- The projective-bundle inclusion induced by a corank-one quotient is an effective Cartier
-  divisor. -/
-  quotient_isEffectiveCartier : ∀ (X : C)
-      (E F : ObjectProperty.FullSubcategory
-        (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules))
-      (r : ℕ) (h_E : Scheme.Modules.IsFiniteLocallyFreeOfRank (r + 1) E.obj)
-      (h_F : Scheme.Modules.IsFiniteLocallyFreeOfRank r F.obj)
-      (q : E ⟶ F) (h_q : Epi q.hom),
-    IsEffectiveCartierDivisor (toScheme.map (projectiveBundleQuotient q h_q))
 
 namespace Domain
 
 variable {C : Type u} [Category.{v} C] {toScheme : C ⥤ Scheme.{w}}
+
+/-- The corank-one quotient inclusion is an effective Cartier divisor, by the public
+scheme-level theorem applied to the actual quotient-class lift (Stacks 0FI4 (5)). -/
+theorem quotient_isEffectiveCartier (D : Domain toScheme) (X : C)
+    (E F : ObjectProperty.FullSubcategory
+      (SheafOfModules.IsFiniteLocallyFree : ObjectProperty (toScheme.obj X).Modules))
+    (r : ℕ) (h_E : Scheme.Modules.IsFiniteLocallyFreeOfRank (r + 1) E.obj)
+    (h_F : Scheme.Modules.IsFiniteLocallyFreeOfRank r F.obj)
+    (q : E ⟶ F) (h_q : Epi q.hom) :
+    IsEffectiveCartierDivisor (toScheme.map (D.projectiveBundleQuotient q h_q)) := by
+  rw [D.projectiveBundleQuotient_map q h_q]
+  exact Scheme.ProjectiveBundle.quotient_isEffectiveCartier
+    (toScheme.map (D.projectiveBundleProjection X E))
+    (toScheme.map (D.projectiveBundleProjection X F))
+    (D.projectiveBundleRepresentation X E) (D.projectiveBundleRepresentation X F)
+    r h_E h_F q.hom h_q
 
 /-- The actual class of O(P′) for the quotient divisor in Stacks 0FI4 (5). -/
 def quotientDivisorClass (D : Domain toScheme) (X : C)

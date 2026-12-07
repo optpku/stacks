@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.CompleteLocal.Derivation
@@ -18,6 +12,8 @@ and the tangent space `TF = F(k[ε])` is finite-dimensional over `k`.
 -/
 
 @[expose] public section
+
+open scoped Module.CommOpposite
 
 open CategoryTheory
 open CompleteLocalAlgCat

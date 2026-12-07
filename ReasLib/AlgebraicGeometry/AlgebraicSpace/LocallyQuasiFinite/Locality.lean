@@ -1,15 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale.Locality
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.LocallyQuasiFinite.BaseChange
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Immersion.BaseChange
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Pullback
 public import Mathlib.Data.List.TFAE
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.LocallyQuasiFinite
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FiniteType
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback.Over
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ZariskiCover.Basic
 
@@ -49,6 +47,18 @@ theorem quasiFiniteAt_iff {S : Scheme.{u}} {X Y : AlgebraicSpace S}
   Iff.rfl
 
 namespace LocallyQuasiFinite
+
+/-- Weak local quasi-finiteness is preserved by precomposition with an
+étale morphism. No local-finite-type assumption is needed. -/
+theorem precomp_etale {S : Scheme.{u}} {U X Y : AlgebraicSpace S}
+    {f : X ⟶ Y} (hf : LocallyQuasiFinite f) (a : U ⟶ X) [Etale a] :
+    LocallyQuasiFinite (a ≫ f) := by
+  constructor
+  intro V W b c h hb hc hw
+  exact hf.of_etale (b ≫ a) c h (Etale.of_etale b hb)
+    hc (by
+      ext T t
+      exact congrArg (fun k => k.app T t) hw)
 
 /-- Every base change along a morphism from a scheme is locally of finite
 type and locally quasi-finite. -/
@@ -139,5 +149,58 @@ theorem locallyQuasiFinite_tfae {S : Scheme.{u}} {X Y : AlgebraicSpace S}
       , LocallyQuasiFinite.existsEtaleSquare f
       , LocallyQuasiFinite.existsZariskiCover.{u, v} f ] :=
   sorry
+
+namespace QuasiFiniteAt
+
+/-- Forward transport of weak pointwise quasi-finiteness through a cartesian
+square, by pulling back its open-neighbourhood certificate. -/
+theorem of_isPullback {S : Scheme.{u}} {P X Z Y : AlgebraicSpace S}
+    {p : P ⟶ X} {q : P ⟶ Z} {f : X ⟶ Y} {g : Z ⟶ Y}
+    (sq : IsPullback p q f g) (w : Points P)
+    (hf : QuasiFiniteAt f (Points.map p w)) : QuasiFiniteAt q w := by
+  obtain ⟨X', i, hi, ⟨x', hx'⟩, hf'⟩ := hf
+  let j := Limits.pullback.fst p i
+  let a := Limits.pullback.snd p i
+  have hs : IsPullback a j i p := (IsPullback.of_hasPullback p i).flip
+  obtain ⟨w', hw', _⟩ := Points.exists_of_map_eq hs.flip w x' hx'.symm
+  exact ⟨Limits.pullback p i, j,
+    MorphismProperty.of_isPullback hs hi, ⟨w', hw'⟩,
+    LocallyQuasiFinite.of_isPullback (hs.paste_vert sq) hf'⟩
+
+/-- A weak pointwise certificate yields an étale scheme chart through the
+specified point, on which the whole composite is weakly locally quasi-finite.
+The chart factors through the certificate's open neighbourhood. -/
+theorem exists_etaleChart {S : Scheme.{u}} {X Y : AlgebraicSpace S}
+    {f : X ⟶ Y} {x : Points X} (hf : QuasiFiniteAt f x) :
+    ∃ (X' : AlgebraicSpace S) (i : X' ⟶ X) (U : Over S)
+      (a : ofOver U ⟶ X') (u : Points (ofOver U)),
+      IsOpenImmersion i ∧ (over (@AlgebraicGeometry.Etale)).presheaf a ∧
+        (over (@AlgebraicGeometry.Etale)).presheaf (a ≫ i) ∧
+          Points.map (a ≫ i) u = x ∧ LocallyQuasiFinite ((a ≫ i) ≫ f) := by
+  obtain ⟨X', i, hi, ⟨x', hx'⟩, hf'⟩ := hf
+  obtain ⟨U, a, u, ha, hu⟩ := Etale.exists_schemeChart_through X' x'
+  letI : Etale a := Etale.of_presheaf ha
+  refine ⟨X', i, U, a, u, hi, ha, Etale.chart_comp_openImmersion hi a ha, ?_, ?_⟩
+  · rw [Points.map_comp, hu, hx']
+  · simpa only [Category.assoc] using LocallyQuasiFinite.precomp_etale hf' a
+
+/-- Over a scheme target, the chart certificate gives an actual morphism
+of schemes with weakly locally quasi-finite top arrow. -/
+theorem exists_etaleChart_over_scheme {S : Scheme.{u}} {X : AlgebraicSpace S}
+    {V : Over S} {f : X ⟶ ofOver V} {x : Points X} (hf : QuasiFiniteAt f x) :
+    ∃ (U : Over S) (a : ofOver U ⟶ X) (u : Points (ofOver U)) (h : U ⟶ V),
+      (over (@AlgebraicGeometry.Etale)).presheaf a ∧ Points.map a u = x ∧
+        a ≫ f = ofOverMap h ∧ AlgebraicGeometry.LocallyQuasiFinite h.left := by
+  obtain ⟨X', i, U, a, u, _, _, hai, hu, hq⟩ := hf.exists_etaleChart
+  let h : U ⟶ V := Yoneda.fullyFaithful.preimage ((a ≫ i) ≫ f)
+  have hw : (a ≫ i) ≫ f = ofOverMap h := (Yoneda.fullyFaithful.map_preimage _).symm
+  refine ⟨U, a ≫ i, u, h, hai, hu, hw, ?_⟩
+  exact hq.of_etale (𝟙 _) (𝟙 _) h
+    (ofOver_id_presheaf_etale U) (ofOver_id_presheaf_etale V)
+    (by
+      ext T t
+      exact congrArg (fun k => k.app T t) hw)
+
+end QuasiFiniteAt
 
 end AlgebraicGeometry.AlgebraicSpace

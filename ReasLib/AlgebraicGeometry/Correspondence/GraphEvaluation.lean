@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Correspondence.Tensor
@@ -57,7 +51,7 @@ noncomputable def fundamental (X : Category k) (d : ℕ) :
   let hBase : IsLocallyNoetherian (Spec (CommRingCat.of k)) :=
     @UniversallyCatenary.toIsLocallyNoetherian _
       (@instUniversallyCatenarySpec k _
-        (@instUniversallyCatenaryRingOfField.{u, u} k _))
+        (@instUniversallyCatenaryRingOfField.{u} k _))
   let hX : IsLocallyNoetherian X.scheme.left :=
     @LocallyOfFiniteType.isLocallyNoetherian _ _ X.scheme.hom inferInstance hBase
   homologyEquiv X.scheme (-(d : ℤ))
@@ -75,7 +69,7 @@ theorem fundamental_def (X : Category k) (d : ℕ) :
       let hBase : IsLocallyNoetherian (Spec (CommRingCat.of k)) :=
         @UniversallyCatenary.toIsLocallyNoetherian _
           (@instUniversallyCatenarySpec k _
-            (@instUniversallyCatenaryRingOfField.{u, u} k _))
+            (@instUniversallyCatenaryRingOfField.{u} k _))
       let hX : IsLocallyNoetherian X.scheme.left :=
         @LocallyOfFiniteType.isLocallyNoetherian _ _ X.scheme.hom inferInstance hBase
       homologyEquiv X.scheme (-(d : ℤ))

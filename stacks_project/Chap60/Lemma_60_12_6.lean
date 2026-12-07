@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -30,7 +24,7 @@ universe u v w
     (s : S ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p))))
     (X : Scheme.{u}) (x₀ : X ⟶ I.subscheme)
     (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U)))
-    (Ω_XS : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p),
+    (Ω_XS : CrystallineDifferentials S I γ h_compatible X x₀),
     CrystallineModuleSheaf.IsLocallyQuasiCoherent Ω_XS.module)
 
 /- Lemma 60.12.6 (2) -/
@@ -46,7 +40,7 @@ universe u v w
     (s : S ⟶ Spec (.of (ULift.{u} (Int.LocalizationAtPrime p))))
     (X : Scheme.{u}) (x₀ : X ⟶ I.subscheme)
     (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U)))
-    (Ω_XS : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+    (Ω_XS : CrystallineDifferentials S I γ h_compatible X x₀)
     (T T' : smallCrystallineSite S I γ h_compatible X x₀)
     (φ : T ⟶ T')
     (h_closed : IsClosedImmersion φ.hom.thickening),

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.LinearMap.Defs
@@ -11,6 +5,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import ReasLib.AlgebraicGeometry.FormalDeformation.ArtinianLocal.SquareZeroFunctor
 public import ReasLib.AlgebraicGeometry.FormalDeformation.TangentSpace.Tensor
+public import ReasLib.AlgebraicGeometry.FormalDeformation.Schlessinger.Along
 public import ReasLib.AlgebraicGeometry.FormalDeformation.ArtinianLocal.ResidueChange.Properties
 public import ReasLib.AlgebraicGeometry.FormalDeformation.ArtinianLocal.ResidueChange.IsoClass
 
@@ -23,6 +18,8 @@ extension `k[l]`, and therefore supplies a canonical `l`-linear map
 -/
 
 @[expose] public section
+
+open scoped Module.CommOpposite
 
 noncomputable section
 
@@ -117,13 +114,13 @@ def residueChangeDualNumberIso :
 `residueChangeDualNumberIsoHom`. -/
 theorem residueChangeDualNumberIso_hom :
     (residueChangeDualNumberIso Λ k l).hom.hom = residueChangeDualNumberIsoHom Λ k l :=
-  sorry
+  rfl
 
 /-- The inverse morphism of `residueChangeDualNumberIso` is
 `residueChangeDualNumberIsoInvHom`. -/
 theorem residueChangeDualNumberIso_inv :
     (residueChangeDualNumberIso Λ k l).inv.hom = residueChangeDualNumberIsoInvHom Λ k l :=
-  sorry
+  rfl
 
 /-- `residueChangeDualNumberIsoHom` sends a matching pair to the corresponding
 square-zero element of `k[l]`. -/
@@ -133,19 +130,90 @@ theorem residueChangeDualNumberIsoHom_apply
       ⟨AlgHom.pullbackSnd (toResidue (dualNumber Λ l)).hom (IsScalarTower.toAlgHom Λ k l) z,
         (AlgHom.pullbackFst (toResidue (dualNumber Λ l)).hom
           (IsScalarTower.toAlgHom Λ k l) z).snd⟩ :=
-  sorry
+  rfl
 
 namespace residueChangeOver
 
 variable {F : Type v} [Category.{w} F] (p : F ⥤ ArtinianLocalAlgCat Λ k)
-variable [IsPredeformationCategory p] [HasSchlessingerH2 (fiberIsoClassFunctor p)]
+variable [IsPredeformationCategory p]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- If `fiberIsoClassFunctor p` satisfies Schlessinger's (H2), then so does the
 isomorphism-class functor of the residue-change reindexing `p_{l/k}`. -/
-instance instHasSchlessingerH2_fiberIsoClass :
-    HasSchlessingerH2 (fiberIsoClassFunctor (residueChangeOver Λ k l p)) :=
-  sorry
+instance instHasSchlessingerH2_fiberIsoClass
+    [HasSchlessingerH2 (fiberIsoClassFunctor p)] :
+    HasSchlessingerH2 (fiberIsoClassFunctor (residueChangeOver Λ k l p)) := by
+  let u := residueChangeFunctor Λ k l
+  let G := fiberIsoClassFunctor p
+  let H := fiberIsoClassFunctor (residueChangeOver Λ k l p)
+  let r := residueChangeResidueIso Λ k l
+  let e := residueChangeDualNumberIso Λ k l
+  have he : e.hom ≫ squareZeroToResidue Λ k l =
+      u.map (dualNumberToResidue Λ l) ≫ r.hom := hom_toResidue_eq _ _
+  have einj : Function.Injective (G.map e.hom) := by
+    intro a b hab
+    have h := congrArg (G.map e.inv) hab
+    simpa only [← G.map_comp_apply, Iso.hom_inv_id, G.map_id_apply] using h
+  constructor
+  intro A P f π1 π2 hP
+  let f' := u.map f ≫ r.hom
+  let π2' := u.map π2 ≫ e.hom
+  have hP' : IsPullback (u.map π1) π2' f' (squareZeroToResidue Λ k l) := by
+    apply (map_isPullback Λ k l hP).of_iso (Iso.refl _) (Iso.refl _) e r
+    · simp [u]
+    · simp [u, π2']
+    · simp [u, f']
+    · exact he.symm
+  have bijective := hasSchlessingerH2_squareZero G f' (u.map π1) π2' hP'
+  constructor
+  · intro x y hxy
+    apply (isoClassEquiv Λ k l p P).injective
+    apply bijective.injective
+    apply Subtype.ext
+    apply Prod.ext
+    · change G.map (u.map π1) (isoClassEquiv Λ k l p P x) =
+        G.map (u.map π1) (isoClassEquiv Λ k l p P y)
+      rw [← isoClassEquiv_natural, ← isoClassEquiv_natural]
+      exact congrArg (isoClassEquiv Λ k l p A) (congrArg (fun z => z.val.1) hxy)
+    · change G.map π2' (isoClassEquiv Λ k l p P x) =
+        G.map π2' (isoClassEquiv Λ k l p P y)
+      simp only [π2', G.map_comp_apply]
+      rw [← isoClassEquiv_natural, ← isoClassEquiv_natural]
+      exact congrArg (fun z => G.map e.hom
+        (isoClassEquiv Λ k l p (dualNumber Λ l) z)) (congrArg (fun z => z.val.2) hxy)
+  · rintro ⟨⟨a, b⟩, matching⟩
+    let a' := isoClassEquiv Λ k l p A a
+    let b' := isoClassEquiv Λ k l p (dualNumber Λ l) b
+    have matchBase : G.map (u.map f) a' = G.map (u.map (dualNumberToResidue Λ l)) b' := by
+      rw [← isoClassEquiv_natural, ← isoClassEquiv_natural]
+      exact congrArg (isoClassEquiv Λ k l p (residue Λ l)) matching
+    have matching' : G.map f' a' = G.map (squareZeroToResidue Λ k l) (G.map e.hom b') := by
+      calc
+        _ = G.map r.hom (G.map (u.map f) a') := G.map_comp_apply _ _ _
+        _ = G.map r.hom (G.map (u.map (dualNumberToResidue Λ l)) b') :=
+          congrArg (G.map r.hom) matchBase
+        _ = G.map (u.map (dualNumberToResidue Λ l) ≫ r.hom) b' :=
+          (G.map_comp_apply _ _ _).symm
+        _ = G.map (e.hom ≫ squareZeroToResidue Λ k l) b' :=
+          congrArg (fun t => G.map t b') he.symm
+        _ = _ := G.map_comp_apply _ _ _
+    obtain ⟨z, hz⟩ := bijective.surjective ⟨⟨a', G.map e.hom b'⟩, matching'⟩
+    refine ⟨(isoClassEquiv Λ k l p P).symm z, Subtype.ext (Prod.ext ?_ ?_)⟩
+    · change H.map π1 ((isoClassEquiv Λ k l p P).symm z) = a
+      apply (isoClassEquiv Λ k l p A).injective
+      rw [isoClassEquiv_natural, Equiv.apply_symm_apply]
+      exact congrArg (fun t => t.val.1) hz
+    · change H.map π2 ((isoClassEquiv Λ k l p P).symm z) = b
+      apply (isoClassEquiv Λ k l p (dualNumber Λ l)).injective
+      apply einj
+      rw [isoClassEquiv_natural, Equiv.apply_symm_apply]
+      change G.map e.hom (G.map (u.map π2) z) = G.map e.hom b'
+      have hz₂ : G.map π2' z = G.map e.hom b' := congrArg (fun t => t.val.2) hz
+      exact (G.map_comp_apply (u.map π2) e.hom z).symm.trans hz₂
 
+variable [HasSchlessingerH2 (fiberIsoClassFunctor p)]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Right `l`-module structure on `T p ⊗[k] l`, acting on the second factor. -/
 instance instModule_tangentSpaceTensor :
     Module l ((fiberIsoClassFunctor p).obj (dualNumber Λ k) ⊗[k] l) := by
@@ -156,7 +224,34 @@ instance instModule_tangentSpaceTensor :
       (∀ a b x, smul (a * b) x = smul a (smul b x)) ∧
       (∀ a, smul a 0 = 0) ∧ (∀ a x y, smul a (x + y) = smul a x + smul a y) ∧
       (∀ a b x, smul (a + b) x = smul a x + smul b x) ∧ (∀ x, smul 0 x = 0) := by
-    sorry
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro x
+      induction x using TensorProduct.induction_on with
+      | zero => simp only [smul, _root_.map_zero, add_zero]
+      | tmul x y => simp [smul, LinearMap.id_apply, LinearMap.zero_apply, TensorProduct.map_tmul]
+      | add x y hx hy => simpa only [smul, _root_.map_add] using congrArg₂ (· + ·) hx hy
+    · intro a b x
+      induction x using TensorProduct.induction_on with
+      | zero => simp only [smul, _root_.map_zero, add_zero]
+      | tmul x y => simp [smul, TensorProduct.map_tmul, LinearMap.id_apply, mul_assoc]
+      | add x y hx hy => simpa only [smul, _root_.map_add] using congrArg₂ (· + ·) hx hy
+    · intro a
+      exact map_zero _
+    · intro a x y
+      exact map_add _ x y
+    · intro a b x
+      induction x using TensorProduct.induction_on with
+      | zero => simp only [smul, _root_.map_zero, add_zero]
+      | tmul x y => simp [smul, TensorProduct.map_tmul, LinearMap.id_apply, add_mul, TensorProduct.tmul_add]
+      | add x y hx hy =>
+        simp only [smul, _root_.map_add] at hx hy ⊢
+        rw [hx, hy]
+        abel
+    · intro x
+      induction x using TensorProduct.induction_on with
+      | zero => simp only [smul, _root_.map_zero, add_zero]
+      | tmul x y => simp [smul, LinearMap.id_apply, LinearMap.zero_apply, TensorProduct.map_tmul]
+      | add x y hx hy => simpa only [smul, _root_.map_add, add_zero] using congrArg₂ (· + ·) hx hy
   exact
     { smul := smul
       one_smul := laws.1
@@ -189,7 +284,7 @@ theorem tangentSpaceTensor_spec
       (isoClassEquiv Λ k l p (dualNumber Λ l)).symm
         ((fiberIsoClassFunctor p).map (residueChangeDualNumberIso Λ k l).inv
           (fiberDualTangentTensor_of p l x)) :=
-  sorry
+  rfl
 
 /-- On pure tensors, `tangentSpaceTensor` applies the dual-number/square-zero
 comparison to `fiberDualTangentTensor_of` and transports along `isoClassEquiv`. -/
@@ -199,7 +294,7 @@ theorem tangentSpaceTensor_tmul
       (isoClassEquiv Λ k l p (dualNumber Λ l)).symm
         ((fiberIsoClassFunctor p).map (residueChangeDualNumberIso Λ k l).inv
           (fiberDualTangentTensor_of p l (x ⊗ₜ a))) :=
-  sorry
+  rfl
 
 /-- The canonical linear comparison from the scalar extension of a tangent space
 to the tangent space after finite residue-field change is bijective. -/

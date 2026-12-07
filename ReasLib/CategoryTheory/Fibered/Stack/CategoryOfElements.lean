@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.DiscreteFibration.PresheafEquivalence.Equivalence.QuasiInverse
@@ -42,7 +36,8 @@ theorem property_iff
     (J : GrothendieckTopology C) (F : Cᵒᵖ ⥤ Type (max w u)) :
     Presheaf.IsSheaf J F ↔
       IsStack.OnSite.Sets.objectProperty J
-        ((FiberedCategoryOver.Sets.PresheafEquivalence.ofEquivalence C).functor.obj F) := sorry
+        ((FiberedCategoryOver.Sets.PresheafEquivalence.ofEquivalence C).functor.obj F) :=
+  CategoryOfElements.isSheaf_iff_stackOnSite J F
 
 /-- Restriction of the discrete Grothendieck equivalence to sheaves and the direct
 full-subbicategory presentation of stacks in sets. -/
@@ -62,7 +57,7 @@ Grothendieck construction of the underlying presheaf. -/
 theorem functor.obj (J : GrothendieckTopology C)
     (F : Sheaf J (Type (max w u))) :
     ((directEquivalence J).functor.obj F).1 =
-      (FiberedCategoryOver.Sets.ofPresheaf C).obj F.1 := sorry
+      (FiberedCategoryOver.Sets.ofPresheaf C).obj F.1 := rfl
 
 /-- The ambient morphism selected by the forward direct equivalence is the canonical
 category-of-elements morphism of the underlying presheaf map. -/
@@ -70,7 +65,7 @@ category-of-elements morphism of the underlying presheaf map. -/
 theorem functor.map (J : GrothendieckTopology C)
     {F G : Sheaf J (Type (max w u))} (f : F ⟶ G) :
     ((directEquivalence J).functor.map f).hom =
-      (FiberedCategoryOver.Sets.ofPresheaf C).map f.hom := sorry
+      (FiberedCategoryOver.Sets.ofPresheaf C).map f.hom := rfl
 
 /-- The presheaf underlying the inverse direct equivalence is the specified straightening of the
 selected category fibred in sets. -/
@@ -78,7 +73,7 @@ selected category fibred in sets. -/
 theorem inverse.obj (J : GrothendieckTopology C)
     (X : (IsStack.OnSite.Sets.objectProperty J).FullSubbicategory) :
     ((directEquivalence J).inverse.obj X).1 =
-      (FiberedCategoryOver.Sets.toPresheaf C).obj X.1 := sorry
+      (FiberedCategoryOver.Sets.toPresheaf C).obj X.1 := rfl
 
 /-- The presheaf map underlying the inverse direct equivalence is the specified straightening of
 the ambient set-fibred morphism. -/
@@ -86,7 +81,7 @@ the ambient set-fibred morphism. -/
 theorem inverse.map (J : GrothendieckTopology C)
     {X Y : (IsStack.OnSite.Sets.objectProperty J).FullSubbicategory} (f : X ⟶ Y) :
     ((directEquivalence J).inverse.map f).hom =
-      (FiberedCategoryOver.Sets.toPresheaf C).map f.hom := sorry
+      (FiberedCategoryOver.Sets.toPresheaf C).map f.hom := rfl
 
 end directEquivalence
 
@@ -118,7 +113,7 @@ noncomputable abbrev toSheaf (J : GrothendieckTopology C) :
 arbitrary-universe `ofSheaf` construction. -/
 @[stacks 0430]
 theorem toStack_eq_ofSheaf (J : GrothendieckTopology C) :
-    toStack J = StackOver.Sets.ofSheaf J := sorry
+    toStack J = StackOver.Sets.ofSheaf J := rfl
 
 namespace toStack
 
@@ -128,21 +123,21 @@ construction of the underlying presheaf. -/
 theorem obj.toSets (J : GrothendieckTopology C)
     (F : Sheaf J (Type (max w u))) :
     ((toStack J).obj F).toSets =
-      (FiberedCategoryOver.Sets.ofPresheaf C).obj F.1 := sorry
+      (FiberedCategoryOver.Sets.ofPresheaf C).obj F.1 := rfl
 
 /-- The projection of the sheaf-to-stack image is the opposite category-of-elements projection
 of the underlying presheaf. -/
 @[simp, stacks 0430]
 theorem obj.p (J : GrothendieckTopology C)
     (F : Sheaf J (Type (max w u))) :
-    ((toStack J).obj F).p = (CategoryOfElements.π F.1).leftOp := sorry
+    ((toStack J).obj F).p = (CategoryOfElements.π F.1).leftOp := rfl
 
 /-- The total category of the sheaf-to-stack image is the opposite category of elements of the
 underlying presheaf. -/
 @[simp, stacks 0430]
 theorem obj.total (J : GrothendieckTopology C)
     (F : Sheaf J (Type (max w u))) :
-    ((toStack J).obj F).total = F.1.Elementsᵒᵖ := sorry
+    ((toStack J).obj F).total = F.1.Elementsᵒᵖ := rfl
 
 /-- The underlying set-fibred map of the sheaf-to-stack functor agrees with the canonical
 category-of-elements map after the object presentation equalities. -/
@@ -152,7 +147,7 @@ theorem map.naturality (J : GrothendieckTopology C)
     StackOver.Sets.Hom.toSetsMor ((toStack J).map f) ≫
         eqToHom (obj.toSets J G) =
       eqToHom (obj.toSets J F) ≫
-        (FiberedCategoryOver.Sets.ofPresheaf C).map f.hom := sorry
+        (FiberedCategoryOver.Sets.ofPresheaf C).map f.hom := rfl
 
 /-- The total functor underlying the sheaf-to-stack action on a sheaf morphism is the opposite
 canonical functor between categories of elements. -/
@@ -160,7 +155,7 @@ canonical functor between categories of elements. -/
 theorem map.toFunctor (J : GrothendieckTopology C)
     {F G : Sheaf J (Type (max w u))} (f : F ⟶ G) :
     StackOver.Sets.Hom.toFunctor ((toStack J).map f) =
-      (CategoryOfElements.map f.hom).op := sorry
+      (CategoryOfElements.map f.hom).op := rfl
 
 end toStack
 
@@ -172,7 +167,7 @@ underlying category fibred in sets. -/
 theorem obj.presheaf (J : GrothendieckTopology C)
     (X : StackOver.Sets.{u, v, max w u, v} J) :
     ((toSheaf J).obj X).1 =
-      (FiberedCategoryOver.Sets.toPresheaf C).obj X.toSets := sorry
+      (FiberedCategoryOver.Sets.toPresheaf C).obj X.toSets := rfl
 
 /-- The underlying presheaf map of the stack-to-sheaf functor is obtained by straightening the
 underlying set-fibred morphism. -/
@@ -181,7 +176,7 @@ theorem map.hom (J : GrothendieckTopology C)
     {X Y : StackOver.Sets.{u, v, max w u, v} J} (f : X ⟶ Y) :
     ((toSheaf J).map f).hom =
       (FiberedCategoryOver.Sets.toPresheaf C).map
-        (StackOver.Sets.Hom.toSetsMor f) := sorry
+        (StackOver.Sets.Hom.toSetsMor f) := rfl
 
 end toSheaf
 

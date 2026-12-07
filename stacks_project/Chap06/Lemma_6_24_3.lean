@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Stalk
+public import stacks_project.Chap06.Lemma_6_24_2
 import StacksCheckRecall
 
 @[expose] public section
@@ -38,5 +33,22 @@ presheaves of modules along `f` is left adjoint to direct image. -/
     ((PresheafOfModules.pullback (commRingPresheafPullbackUnit f 𝒪)).obj 𝒢 ⟶ ℱ) ≃
       (𝒢 ⟶ (PresheafOfModules.pushforward
         (commRingPresheafPullbackUnit f 𝒪)).obj ℱ))
+
+/-- Under the canonical comparison of 008T, the module Hom correspondence is the ordinary
+additive-presheaf Hom correspondence. Thus 008U concerns the concrete inverse image, with
+restriction of scalars along `i_𝒪`, rather than an unrelated abstract left adjoint. -/
+@[stacks 008U "compatibility with the additive-presheaf Hom correspondence"]
+theorem TopCat.Presheaf.modulePullbackHomEquiv_toPresheaf
+    (ψ : (PresheafOfModules.pullback (commRingPresheafPullbackUnit f 𝒪)).obj 𝒢 ⟶ ℱ) :
+    (pullbackPushforwardAdjunction AddCommGrpCat.{u} f).homEquiv 𝒢.presheaf ℱ.presheaf
+      ((modulePullbackToPresheafComparison f 𝒪).app 𝒢 ≫
+        (PresheafOfModules.toPresheaf _).map ψ) =
+      (PresheafOfModules.toPresheaf _).map
+        ((PresheafOfModules.pullbackPushforwardAdjunction
+          (commRingPresheafPullbackUnit f 𝒪)).homEquiv 𝒢 ℱ ψ) := by
+  rw [Adjunction.homEquiv_naturality_right,
+    modulePullbackToPresheafComparison_unit, Adjunction.homEquiv_unit,
+    Functor.map_comp]
+  rfl
 
 end

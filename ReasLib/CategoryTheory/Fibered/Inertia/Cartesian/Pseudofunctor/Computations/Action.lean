@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Inertia.Cartesian.Pseudofunctor.Projections
@@ -39,7 +33,7 @@ variable {X Y : FiberedCategoryOver.{u, v, w, vS} C}
 /-- The ordinary `1`-morphism action is the canonical bundled inertia map. -/
 @[simp]
 theorem pseudofunctor.map (F : X ⟶ Y) :
-    (pseudofunctor C).map F = map F := sorry
+    (pseudofunctor C).map F = map F := by rfl
 
 /-- The based functor underlying ordinary fibred inertia is the neutral
 inertia map. -/
@@ -47,13 +41,13 @@ inertia map. -/
 theorem pseudofunctor.map.toBasedFunctor (F : X ⟶ Y) :
     FiberedCategoryOver.toBasedFunctor ((pseudofunctor C).map F) =
       BasedCategory.Inertia.map
-        (FiberedCategoryOver.toBasedFunctor F) := sorry
+        (FiberedCategoryOver.toBasedFunctor F) := by rfl
 
 /-- Ordinary fibred inertia preserves identity `1`-morphisms on the nose. -/
 @[simp]
 theorem pseudofunctor.map_id
     (X : FiberedCategoryOver.{u, v, w, vS} C) :
-    (pseudofunctor C).map (𝟙 X) = 𝟙 ((pseudofunctor C).obj X) := sorry
+    (pseudofunctor C).map (𝟙 X) = 𝟙 ((pseudofunctor C).obj X) := by rfl
 
 /-- Ordinary fibred inertia preserves composition of `1`-morphisms on the
 nose. -/
@@ -62,13 +56,13 @@ theorem pseudofunctor.map_comp
     {Z : FiberedCategoryOver.{u, v, w, vS} C}
     (F : X ⟶ Y) (G : Y ⟶ Z) :
     (pseudofunctor C).map (F ≫ G) =
-      (pseudofunctor C).map F ≫ (pseudofunctor C).map G := sorry
+      (pseudofunctor C).map F ≫ (pseudofunctor C).map G := by rfl
 
 /-- The ordinary `2`-morphism action is the canonical fibred-inertia
 action. -/
 @[simp]
 theorem pseudofunctor.map₂ {F G : X ⟶ Y} (τ : F ⟶ G) :
-    (pseudofunctor C).map₂ τ = map₂ τ := sorry
+    (pseudofunctor C).map₂ τ = map₂ τ := by rfl
 
 /-- The semantic based-natural-transformation projection of ordinary
 fibred-inertia is the neutral inertia action. -/
@@ -76,20 +70,20 @@ fibred-inertia is the neutral inertia action. -/
 theorem pseudofunctor.map₂.toBasedNatTrans
     {F G : X ⟶ Y} (τ : F ⟶ G) :
     FiberedCategoryOver.toBasedNatTrans ((pseudofunctor C).map₂ τ) =
-      BasedCategory.Inertia.map₂ (FiberedCategoryOver.toBasedNatTrans τ) := sorry
+      BasedCategory.Inertia.map₂ (FiberedCategoryOver.toBasedNatTrans τ) := by rfl
 
 /-- The ordinary local action is the canonical fibred-inertia map functor. -/
 @[simp]
 theorem pseudofunctor.mapFunctor
     (X Y : FiberedCategoryOver.{u, v, w, vS} C) :
-    (pseudofunctor C).mapFunctor X Y = mapFunctor X Y := sorry
+    (pseudofunctor C).mapFunctor X Y = mapFunctor X Y := by rfl
 
 /-- Evaluating the ordinary local hom functor on a `1`-cell gives the
 canonical cartesian inertia map. -/
 @[simp]
 theorem pseudofunctor.mapFunctor.obj (F : X ⟶ Y) :
     ((pseudofunctor C).mapFunctor X Y).obj F =
-      FiberedCategoryOver.Inertia.map F := sorry
+      FiberedCategoryOver.Inertia.map F := by rfl
 
 /-- Evaluating the ordinary local hom functor on a `2`-cell gives the
 canonical cartesian inertia action. -/
@@ -97,7 +91,7 @@ canonical cartesian inertia action. -/
 theorem pseudofunctor.mapFunctor.map
     {F G : X ⟶ Y} (τ : F ⟶ G) :
     ((pseudofunctor C).mapFunctor X Y).map τ =
-      FiberedCategoryOver.Inertia.map₂ τ := sorry
+      FiberedCategoryOver.Inertia.map₂ τ := by rfl
 
 /-- Evaluating the ordinary local hom functor on a `1`-cell gives the neutral
 inertia map at the based level. -/
@@ -106,7 +100,7 @@ theorem pseudofunctor.mapFunctor.obj.toBasedFunctor (F : X ⟶ Y) :
     FiberedCategoryOver.toBasedFunctor
         ((pseudofunctor C).mapFunctor X Y |>.obj F) =
       BasedCategory.Inertia.map
-        (FiberedCategoryOver.toBasedFunctor F) := sorry
+        (FiberedCategoryOver.toBasedFunctor F) := by rfl
 
 /-- The semantic based-natural-transformation projection of the ordinary
 local action is the neutral inertia `2`-cell. -/
@@ -115,7 +109,7 @@ theorem pseudofunctor.mapFunctor.map.toBasedNatTrans
     {F G : X ⟶ Y} (τ : F ⟶ G) :
     FiberedCategoryOver.toBasedNatTrans
         ((pseudofunctor C).mapFunctor X Y |>.map τ) =
-      BasedCategory.Inertia.map₂ (FiberedCategoryOver.toBasedNatTrans τ) := sorry
+      BasedCategory.Inertia.map₂ (FiberedCategoryOver.toBasedNatTrans τ) := by rfl
 
 end FiberedCategoryOver.Inertia
 

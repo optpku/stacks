@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalScheme.IdealComparison
@@ -25,7 +19,7 @@ open AlgebraicGeometry AlgebraicGeometry.ChosenBigFppfSite
 namespace AlgebraicGeometry.FormalScheme
 
 /-- On a quasi-compact EGA formal scheme, existence of a fundamental system of ideals
-of definition is equivalent to a directed scheme-thickening colimit presentation of its
+of definition cut out on affines is equivalent to a directed scheme-thickening colimit presentation of its
 points sheaf, with all schemes bounded in the same chosen site. -/
 theorem sheafOfPoints_isDirectedColimit_iff_exists_fundamentalSystem
     {𝒮 : ChosenBigFppfSite.{u, v}} {S : 𝒮.carrier}
@@ -36,7 +30,7 @@ theorem sheafOfPoints_isDirectedColimit_iff_exists_fundamentalSystem
       (fun T : Scheme.{u} ↦ ∃ U : 𝒮.carrier, Nonempty (T ≅ 𝒮.toScheme.obj U)))
     (X : FormalScheme.{u}) [CompactSpace X.carrier]
     (hsize : ∃ T : 𝒮.carrier, X.size ≤ (𝒮.toScheme.obj T).size) :
-    Nonempty (FundamentalSystem X) ↔
+    (∃ S : FundamentalSystem X, ∀ i, (S.ideal i).IsCutOut) ↔
       ∃ (Λ : Type (max u v)) (_ : Preorder Λ) (_ : IsDirected Λ (· ≤ ·))
         (D : Λ ⥤ Sheaf (𝒮.bigTopology S) (Type (max u v))),
         IsDirectedAlgebraicSpaceThickeningColimit D

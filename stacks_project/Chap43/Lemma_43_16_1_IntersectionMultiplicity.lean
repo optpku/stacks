@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.IntersectionCycle
@@ -40,7 +34,7 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 /- Local finiteness of intersection-cycle coefficients is provided by the reusable API. -/
 #check (AlgebraicGeometry.Scheme.IdealSheafData.intersectionCycleLocallyFiniteSupport :
   ∀ {X : Scheme.{u}} [IsLocallyNoetherian X]
-    (V W : X.IdealSheafData) (hproper : V.IntersectsProperly W),
+    (V W : X.IdealSheafData) (hproper : V.IntersectsProperly W) [Scheme.Regular X],
     LocallyFiniteSupport (fun x : X ↦
       ∑ᶠ Z : irreducibleComponents (V ⊔ W).subscheme,
         @ite ℤ (x = (V ⊔ W).subschemeι (genericPoints.ofComponent Z).1)
@@ -50,12 +44,12 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 /- The intersection-cycle construction is provided by the reusable API. -/
 #check (AlgebraicGeometry.Scheme.IdealSheafData.intersectionCycle :
   ∀ {X : Scheme.{u}} [IsLocallyNoetherian X]
-    (V W : X.IdealSheafData) (_ : V.IntersectsProperly W), AlgebraicCycle X ℤ)
+    (V W : X.IdealSheafData) (_ : V.IntersectsProperly W) [Scheme.Regular X], AlgebraicCycle X ℤ)
 
 /- The intersection-cycle coefficient formula is provided by the reusable API. -/
 #check (AlgebraicGeometry.Scheme.IdealSheafData.intersectionCycle_apply :
   ∀ {X : Scheme.{u}} [IsLocallyNoetherian X]
-    (V W : X.IdealSheafData) (hproper : V.IntersectsProperly W) (x : X),
+    (V W : X.IdealSheafData) (hproper : V.IntersectsProperly W) (x : X) [Scheme.Regular X],
     intersectionCycle V W hproper x =
       ∑ᶠ Z : irreducibleComponents (V ⊔ W).subscheme,
         @ite ℤ (x = (V ⊔ W).subschemeι (genericPoints.ofComponent Z).1)

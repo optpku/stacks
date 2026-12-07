@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Derived.Pushforward
@@ -127,6 +121,7 @@ variable {S : Scheme.{u}}
 the ordinary right-derived functor of module pushforward. -/
 def moduleDerivedPushforwardPlus.singleHomologyIso {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     (i : ℕ) :
     DerivedCategory.Plus.singleFunctor (fppfModules X) 0 ⋙
         moduleDerivedPushforwardPlus f ⋙

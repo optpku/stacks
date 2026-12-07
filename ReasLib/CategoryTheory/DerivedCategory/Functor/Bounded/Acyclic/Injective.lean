@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Acyclic.Basic
@@ -43,13 +37,26 @@ functor of every additive functor. -/
 @[stacks 05TH]
 theorem RightAcyclic.Bounded.of_injective
     (I : 𝒜) [Injective I] :
-    RightAcyclic.Bounded F I := sorry
+    RightAcyclic.Bounded F I := by
+  let K := (CochainComplex.singleFunctor 𝒜 0).obj I
+  letI : ∀ n : ℤ, Injective (K.X n) := fun n ↦
+    inferInstanceAs (Injective (((HomologicalComplex.single 𝒜 (up ℤ) (0 : ℤ)).obj I).X n))
+  letI : CochainComplex.IsKInjective
+      (((HomotopyCategory.Plus.singleFunctor 𝒜 0).obj I).obj.as) := by
+    change K.IsKInjective
+    exact CochainComplex.isKInjective_of_injective K 0
+  exact RightDerived.IdentityDenominator.computesAt
+    (KInjective.Bounded.Localization.fullyFaithfulTo
+      ((HomotopyCategory.Plus.singleFunctor 𝒜 0).obj I))
 
 /-- If the source category has enough injectives, bounded-below right-acyclic objects for an
 additive functor admit monomorphic embeddings. -/
 @[stacks 05TH]
 instance RightAcyclic.Bounded.hasMonoEmbedding [EnoughInjectives 𝒜] :
-    ObjectProperty.HasMonoEmbedding (RightAcyclic.Bounded F) := sorry
+    ObjectProperty.HasMonoEmbedding (RightAcyclic.Bounded F) where
+  exists_mono X := by
+    obtain ⟨p⟩ := EnoughInjectives.presentation X
+    exact ⟨p.J, RightAcyclic.Bounded.of_injective F p.J, p.f, p.mono⟩
 
 end BoundedBelow
 
@@ -66,12 +73,22 @@ functor of every additive functor. -/
 @[stacks 05TH]
 theorem RightAcyclic.of_injective
     (I : 𝒜) [Injective I] :
-    RightAcyclic F I := sorry
+    RightAcyclic F I := by
+  let K := (CochainComplex.singleFunctor 𝒜 0).obj I
+  letI : ∀ n : ℤ, Injective (K.X n) := fun n ↦
+    inferInstanceAs (Injective (((HomologicalComplex.single 𝒜 (up ℤ) (0 : ℤ)).obj I).X n))
+  letI : K.IsKInjective := CochainComplex.isKInjective_of_injective K 0
+  exact RightDerived.IdentityDenominator.computesAt
+    (CochainComplex.IsKInjective.fullyFaithfulTo
+      (HomotopyCategory.quasiIso 𝒜 (up ℤ)).Q K)
 
 /-- If the source category has enough injectives, right-acyclic objects for an additive functor
 admit monomorphic embeddings. -/
 instance RightAcyclic.hasMonoEmbedding [EnoughInjectives 𝒜] :
-    ObjectProperty.HasMonoEmbedding (RightAcyclic F) := sorry
+    ObjectProperty.HasMonoEmbedding (RightAcyclic F) where
+  exists_mono X := by
+    obtain ⟨p⟩ := EnoughInjectives.presentation X
+    exact ⟨p.J, RightAcyclic.of_injective F p.J, p.f, p.mono⟩
 
 end Unbounded
 

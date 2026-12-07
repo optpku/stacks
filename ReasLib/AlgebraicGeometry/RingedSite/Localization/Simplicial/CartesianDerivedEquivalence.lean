@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module.Derived.Adjunction
+public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Simplicial.DerivedModuleDescent
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Bounded
 public import ReasLib.CategoryTheory.ObjectProperty.FullSubcategory.Restriction
 public import ReasLib.CategoryTheory.ObjectProperty.WeakSerre
@@ -160,7 +155,8 @@ def plusCartesianInverse_comp_ι :
 /-- The derived unit `E ⟶ Ra_* La^* E` is an isomorphism on bounded-below `O_C`-modules. -/
 theorem plusCartesianUnit_app_isIso
     (E : DerivedCategory.Plus (ModuleCat.{w} X)) :
-    IsIso ((ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).unit.app E.obj) := sorry
+    IsIso ((ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).unit.app E.obj) :=
+  derivedUnit_app_isIso K E.obj
 
 /-- The bounded-below lift of a canonical derived adjunction unit component. -/
 private def plusCartesianUnitComponent (E : DerivedCategory.Plus (ModuleCat.{w} X)) :
@@ -176,7 +172,9 @@ private theorem plusCartesianUnit_naturality
     (𝟭 (DerivedCategory.Plus (ModuleCat.{w} X))).map f ≫
         (plusCartesianUnitComponent K F).hom =
       (plusCartesianUnitComponent K E).hom ≫
-        (plusCartesianFunctor K ⋙ plusCartesianInverse K).map f := sorry
+        (plusCartesianFunctor K ⋙ plusCartesianInverse K).map f := by
+  apply (t.plus : ObjectProperty (Hom.ModuleDerived.{w} X)).ι.map_injective
+  exact (ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).unit.naturality f.hom
 
 /-- The unit isomorphism `𝟭 ≅ La^* ⋙ Ra_*` on `D⁺(O_C)`. -/
 def plusCartesianUnitIso :
@@ -203,7 +201,10 @@ private theorem plusCartesianCounit_naturality
     {G H : CartesianPlus K} (f : G ⟶ H) :
     (plusCartesianInverse K ⋙ plusCartesianFunctor K).map f ≫
         (plusCartesianCounitComponent K H).hom =
-      (plusCartesianCounitComponent K G).hom ≫ (𝟭 (CartesianPlus K)).map f := sorry
+      (plusCartesianCounitComponent K G).hom ≫ (𝟭 (CartesianPlus K)).map f := by
+  apply (cartesianPlusProperty K).ι.map_injective
+  apply (t.plus : ObjectProperty (Hom.ModuleDerived.{w} (site K.simplicial))).ι.map_injective
+  exact (ToposHom.moduleDerivedAdjunction (toAmbient K.simplicial)).counit.naturality f.hom.hom
 
 /-- The counit isomorphism `Ra_* ⋙ La^* ≅ 𝟭` on `D_A⁺(O)`. -/
 def plusCartesianCounitIso :
@@ -218,10 +219,10 @@ def plusCartesianEquivalence :
 
 /-- The forward functor of `plusCartesianEquivalence` is `La^*` corestricted to `D_A⁺`. -/
 theorem plusCartesianEquivalence_functor :
-    (plusCartesianEquivalence K).functor = plusCartesianFunctor K := sorry
+    (plusCartesianEquivalence K).functor = plusCartesianFunctor K := rfl
 
 /-- The inverse functor of `plusCartesianEquivalence` is `Ra_*` restricted from `D_A⁺`. -/
 theorem plusCartesianEquivalence_inverse :
-    (plusCartesianEquivalence K).inverse = plusCartesianInverse K := sorry
+    (plusCartesianEquivalence K).inverse = plusCartesianInverse K := rfl
 
 end RingedSite.Localization.AtSimplicialSR

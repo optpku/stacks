@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.Gysin.BaseChange
@@ -22,32 +16,6 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.BivariantClass
-
-/-- The Gysin class of an immersion-smooth factorization, formed from the rank-`r` canonical
-normal-bundle class and the flat pullback of relative dimension `t`. -/
-noncomputable def canonicalGysinClass
-    {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
-    {X Y : Over S} [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
-    (f : X ⟶ Y) [LocallyOfType RingHom.IsLocalCompleteIntersection f.left]
-    {P : Over S} [LocallyOfFiniteType P.hom]
-    (i : X ⟶ P) (h : P ⟶ Y) (hi : IsImmersion i.left)
-    [IsClosedImmersion i.left] (hh : Smooth h.left) (hfac : i ≫ h = f)
-    (V : Scheme.Hom.VirtualNormalBundle i.left)
-    (D : ClosedSpecialization δ X.hom P.hom i.left (Over.w i) V)
-    (r t : ℕ) [Scheme.Hom.RelativeDimension h.left t] :
-    BivariantClass δ f ((r : ℤ) + (-(t : ℤ))) :=
-  bivariantGysinClassOfFactorization δ X Y f P i h hi hh hfac
-    (overHom_eq_over i ▸
-      globalClassOfRank δ X.hom P.hom i.left (Over.w i) V D r)
-    (flatPullback δ h t)
-
-/-- Transport a homogeneous bivariant class along `Category.id_comp`. -/
-noncomputable def idCompCast
-    {S : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
-    {X Y : Over S} [LocallyOfFiniteType X.hom] [LocallyOfFiniteType Y.hom]
-    {f : X ⟶ Y} {p : ℤ} (c : BivariantClass δ (𝟙 X ≫ f) p) :
-    BivariantClass δ f p :=
-  Category.id_comp f ▸ c
 
 /- Lemma 42.59.10: for a cartesian square of schemes locally of finite type over the
 base of Situation 42.7.1, with both vertical maps lci and a Gysin map for the unprimed

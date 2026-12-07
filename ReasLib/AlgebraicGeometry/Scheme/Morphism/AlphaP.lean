@@ -1,16 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Cover.Open
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.Algebra.CharP.Algebra
 public import ReasLib.AlgebraicGeometry.Scheme.Characteristic.Prime
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiniteLocallyFree.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiniteLocallyFree.Operations
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.LocalAtTarget.FiniteLocallyFree
 
 @[expose] public section
 
@@ -33,7 +30,23 @@ noncomputable def adjoinRootAlphaPHom (R : Type u) [CommRing R] (c : R) :
 /-- Adjoining a `p`-th root of an element preserves characteristic `p`. -/
 instance instCharP_adjoinRootAlphaP (R : Type u) [CommRing R] [CharP R p] (c : R) :
     CharP (AdjoinRoot (Polynomial.X ^ p - Polynomial.C c)) p :=
-  sorry
+  let g : Polynomial R := Polynomial.X ^ p - Polynomial.C c
+  letI : Nontrivial R :=
+    CharP.nontrivial_of_char_ne_one (Nat.Prime.ne_one (Fact.out : Nat.Prime p))
+  have hg : g.Monic := Polynomial.monic_X_pow_sub_C c
+    (Nat.Prime.ne_zero (Fact.out : Nat.Prime p))
+  { cast_eq_zero_iff := fun n => by
+      rw [← CharP.cast_eq_zero_iff R p]
+      constructor
+      · intro h
+        have h' : AdjoinRoot.of g (n : R) = 0 := by
+          simpa only [map_natCast] using h
+        rw [AdjoinRoot.of, RingHom.comp_apply, AdjoinRoot.mk_eq_zero] at h'
+        by_contra hn
+        exact (hg.not_dvd_of_natDegree_lt (Polynomial.C_ne_zero.mpr hn) (by
+          simpa [g] using (Fact.out : Nat.Prime p).pos)) h'
+      · intro h
+        simpa only [map_natCast, map_zero] using congrArg (AdjoinRoot.of g) h }
 
 /-- The spectrum of `R[z] / (z^p - c)` is a scheme of characteristic `p`. -/
 instance instIsCharP_adjoinRootAlphaP_spec
@@ -70,7 +83,12 @@ theorem isAlphaPCover_iff {X Y : Scheme.{u}} [Scheme.IsCharP X p] [Scheme.IsChar
             Spec (.of (AdjoinRoot (Polynomial.X ^ p - Polynomial.C c))))
           (eTgt : 𝒰.openCover.X i ≅ Spec (.of R)),
           eSrc.hom ≫ adjoinRootAlphaPHom p R c =
-            𝒰.openCover.pullbackHom f i ≫ eTgt.hom := sorry
+            𝒰.openCover.pullbackHom f i ≫ eTgt.hom := by
+      constructor
+      · intro h
+        exact h.exists_adjoinRoot
+      · intro h
+        exact ⟨h⟩
 
 /-- An `α_p`-cover has characteristic `p` on source and target and admits
 local affine root-adjunction presentations. -/
@@ -84,7 +102,12 @@ theorem IsAlphaPCover.spec {X Y : Scheme.{u}} [Scheme.IsCharP X p]
               Spec (.of (AdjoinRoot (Polynomial.X ^ p - Polynomial.C c))))
             (eTgt : 𝒰.openCover.X i ≅ Spec (.of R)),
             eSrc.hom ≫ adjoinRootAlphaPHom p R c =
-              𝒰.openCover.pullbackHom f i ≫ eTgt.hom := sorry
+              𝒰.openCover.pullbackHom f i ≫ eTgt.hom := by
+  constructor
+  · intro h
+    exact ⟨inferInstance, inferInstance, h.exists_adjoinRoot⟩
+  · rintro ⟨_, _, h⟩
+    exact ⟨h⟩
 
 /-- An `α_p`-cover is finite locally free. -/
 theorem isFiniteLocallyFree_ofIsAlphaPCover {X Y : Scheme.{u}}
@@ -120,7 +143,7 @@ theorem IsFiniteCompositionOfAlphaPCover.of_isAlphaPCover {X Y : Scheme.{u}}
     [Scheme.IsCharP X p] [Scheme.IsCharP Y p] (f : X ⟶ Y)
     [hf : IsAlphaPCover p f] :
     IsFiniteCompositionOfAlphaPCover p f :=
-  sorry
+  IsFiniteCompositionOfAlphaPCover.ofAlphaP f hf
 
 /-- An iterated `α_p`-cover is a morphism which, locally on the target, is a
 finite composition of `α_p`-covers. -/
@@ -147,13 +170,50 @@ theorem IsIteratedAlphaPCover.spec {X Y : Scheme.{u}} [Scheme.IsCharP X p]
         ∃ (𝒰 : Y.AffineOpenCover.{u}),
           ∀ i : 𝒰.I₀, IsFiniteCompositionOfAlphaPCover p
             (𝒰.openCover.pullbackHom f i) :=
-  sorry
+  by
+    constructor
+    · intro h
+      exact ⟨inferInstance, inferInstance, h.exists_affineCover⟩
+    · rintro ⟨_, _, h⟩
+      exact ⟨h⟩
 
 /-- An iterated `α_p`-cover is finite locally free. -/
 theorem isFiniteLocallyFree_ofIsIteratedAlphaPCover {X Y : Scheme.{u}}
     [Scheme.IsCharP X p] [Scheme.IsCharP Y p] (f : X ⟶ Y)
     [IsIteratedAlphaPCover p f] : IsFiniteLocallyFree f :=
-  sorry
+  by
+    letI := IsFiniteLocallyFree.isLocalAtTargetFpqc
+    obtain ⟨𝒰, h𝒰⟩ := (inferInstance : IsIteratedAlphaPCover p f).exists_affineCover
+    let E : Scheme.fpqcPrecoverage.ZeroHypercover Y :=
+      { __ := 𝒰.openCover
+        mem₀ := Scheme.zariskiPrecoverage_le_fpqcPrecoverage Y 𝒰.openCover.mem₀ }
+    apply MorphismProperty.IsLocalAtTarget.of_zeroHypercover
+      (K := Scheme.fpqcPrecoverage) E
+    intro i
+    have identity_lff (Z : Scheme.{u}) : IsFiniteLocallyFree (𝟙 Z) := by
+      letI : Scheme.Modules.IsFiniteLocallyFree
+          ((𝟭 Z.Modules).obj (SheafOfModules.unit Z.ringCatSheaf)) := by
+        change Scheme.Modules.IsFiniteLocallyFree
+          (SheafOfModules.unit Z.ringCatSheaf)
+        exact Scheme.Modules.isFiniteLocallyFree_of_isFiniteLocallyFreeOfRank
+          1 (SheafOfModules.unit Z.ringCatSheaf)
+      have hr : Scheme.Modules.IsFiniteLocallyFree
+          (Scheme.Hom.pushforwardStructureModule (𝟙 Z)) :=
+        SheafOfModules.IsFiniteLocallyFree.of_iso
+          ((Scheme.Modules.pushforwardId Z).app
+            (SheafOfModules.unit Z.ringCatSheaf)).symm
+      exact { toIsAffineHom := inferInstance
+              pushforward_isFiniteLocallyFree := hr }
+    let aux : ∀ {A B : Scheme.{u}} (q : A ⟶ B),
+        IsFiniteCompositionOfAlphaPCover p q → IsFiniteLocallyFree q := by
+      intro A B q hq
+      induction hq with
+      | id => exact identity_lff _
+      | ofAlphaP q hq =>
+          exact isFiniteLocallyFree_ofIsAlphaPCover p q
+      | comp q r hq hr ihq ihr =>
+          exact IsFiniteLocallyFree.comp ihq ihr
+    exact aux _ (h𝒰 i)
 
 /-- An iterated `α_p`-cover induces a homeomorphism of underlying spaces. -/
 theorem IsIteratedAlphaPCover.isHomeomorph {X Y : Scheme.{u}}

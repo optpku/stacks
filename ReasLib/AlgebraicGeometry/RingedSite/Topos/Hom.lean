@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.StructureSheaf
@@ -165,7 +159,33 @@ noncomputable abbrev underlyingDirectImageMap (f : ToposHom X Y) :
 underlying inverse-image map. -/
 theorem underlyingDirectImageMap_eq_adjunct (f : ToposHom X Y) :
     f.underlyingDirectImageMap =
-      (f.toTopos.adjunction.homEquiv _ _) f.underlyingMap := sorry
+      (f.toTopos.adjunction.homEquiv _ _) f.underlyingMap  := by
+  unfold underlyingDirectImageMap directStructureMap underlyingMap
+    MorphismOfTopoiIn.ringAdjunction
+  erw [Adjunction.comp_homEquiv]
+  dsimp only [Equiv.trans_apply]
+  erw [Adjunction.comp_homEquiv]
+  erw [Equiv.trans_apply, Equiv.trans_apply]
+  simp only [MorphismOfTopoiIn.internalRingAdjunction,
+    Functor.mapRingOfFiniteProductsAdjunction, Functor.mapRingAdjunction]
+  erw [Adjunction.mkOfHomEquiv_homEquiv]
+  simp only [Adjunction.homEquiv_unit]
+  dsimp [CategoryTheory.Sheaf.InternalRing.equivalence,
+    MorphismOfTopoiIn.ringDirectImageForgetIso,
+    MorphismOfTopoiIn.ringInverseImageForgetIso]
+  change ((f.toTopos.adjunction.homEquiv _ _)
+      ((sheafCompose X.siteTopology (forget RingCat.{w})).map f.structureMap)) ≫
+      f.toTopos.pushforward.map (𝟙 _) =
+    (f.toTopos.adjunction.homEquiv _ _)
+      (f.toTopos.inverseImage.map (𝟙 _) ≫
+        (sheafCompose X.siteTopology (forget RingCat.{w})).map f.structureMap)
+  let h := (sheafCompose X.siteTopology (forget RingCat.{w})).map f.structureMap
+  exact (congrArg (fun t => ((f.toTopos.adjunction.homEquiv _ _) h) ≫ t)
+    (f.toTopos.pushforward.map_id _)).trans
+      ((Category.comp_id _).trans
+        (congrArg (fun t => (f.toTopos.adjunction.homEquiv _ _) t)
+          ((congrArg (fun t => t ≫ h) (f.toTopos.inverseImage.map_id _)).trans
+            (Category.id_comp _))).symm)
 
 /-- An arbitrary ringed-topos morphism is an equivalence when its underlying inverse image is an
 equivalence and its inverse-image structure-sheaf map is an isomorphism. -/
@@ -189,6 +209,58 @@ noncomputable abbrev comp (f : ToposHom X Y) (g : ToposHom Y Z) : ToposHom X Z w
     (@MorphismOfTopoiIn.ringInverseImageCompIso Z.carrier Z.carrier.str Y.carrier Y.carrier.str X.carrier X.carrier.str Z.siteTopology Y.siteTopology X.siteTopology g.toTopos f.toTopos inferInstance inferInstance inferInstance).hom.app
         Z.structureSheaf ≫
       (@MorphismOfTopoiIn.ringInverseImage Y.carrier Y.carrier.str X.carrier X.carrier.str Y.siteTopology X.siteTopology f.toTopos inferInstance inferInstance).map g.structureMap ≫ f.structureMap
+
+private theorem ringedSquare_forget_fromInternal_map {R T : Sheaf.InternalRing.RingObjects X.siteTopology}
+    (φ : R ⟶ T) :
+    (sheafCompose X.siteTopology (forget RingCat.{w})).map
+      (Sheaf.InternalRing.fromInternal.map φ) =
+        (Sheaf.InternalRing.RingObjects.forget X.siteTopology).map φ := by
+  rfl
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The underlying inverse-image structure map of a composite. -/
+theorem underlyingMap_comp (f : ToposHom X Y) (g : ToposHom Y Z) :
+    (comp f g).underlyingMap = f.toTopos.inverseImage.map g.underlyingMap ≫ f.underlyingMap := by
+  simp [underlyingMap, MorphismOfTopoiIn.ringInverseImageCompIso,
+    MorphismOfTopoiIn.ringInverseImageForgetIso,
+    MorphismOfTopoiIn.internalRingInverseImageCompIso,
+    Functor.mapRingOfFiniteProductsCompIso, Functor.mapRingBraidedIso,
+    Functor.mapRingCompIso, Functor.mapRingOfFiniteProductsNatIso,
+    Functor.mapRingNatIso, LeftExactAdjunction.compInverseImageIso,
+    ringedSquare_forget_fromInternal_map, Sheaf.InternalRing.RingObjects.forget,
+    Sheaf.InternalRing.toInternalForgetIso, Sheaf.InternalRing.fromInternalForgetIso,
+    MorphismOfTopoiIn.internalRingInverseImageForgetIso,
+    Functor.mapRingOfFiniteProductsForgetIso, Functor.mapRingNatTrans,
+    Functor.MapRing.natApp, Functor.MapRing.compAppIso, Functor.MapRing.compHom,
+    Sheaf.InternalRing.fromToIso, Sheaf.InternalRing.Comparison.fromToAppIso,
+    Sheaf.InternalRing.Comparison.fromToInv,
+    MorphismOfTopoiIn.ringInverseImage, MorphismOfTopoiIn.internalRingInverseImage,
+    Functor.mapRingOfFiniteProducts, Functor.mapRing, Functor.mapRingMap,
+    CategoryTheory.Functor.map_id]
+  all_goals dsimp only [Sheaf.InternalRing.RingObjects.hom]
+  all_goals
+    repeat first
+    | erw [CategoryTheory.Functor.map_id]
+    | erw [Category.id_comp]
+    | erw [Category.comp_id]
+  all_goals rfl
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The underlying direct-image structure map of a composite. -/
+theorem underlyingDirectImageMap_comp (f : ToposHom X Y) (g : ToposHom Y Z) :
+    (comp f g).underlyingDirectImageMap =
+      g.underlyingDirectImageMap ≫ g.toTopos.pushforward.map f.underlyingDirectImageMap := by
+  erw [underlyingDirectImageMap_eq_adjunct, underlyingMap_comp]
+  change ((g.toTopos.adjunction.comp f.toTopos.adjunction).homEquiv _ _) _ = _
+  erw [Adjunction.comp_homEquiv]
+  change (g.toTopos.adjunction.homEquiv _ _)
+    ((f.toTopos.adjunction.homEquiv _ _)
+      (f.toTopos.inverseImage.map g.underlyingMap ≫ f.underlyingMap)) = _
+  erw [f.toTopos.adjunction.homEquiv_naturality_left,
+    g.toTopos.adjunction.homEquiv_naturality_right,
+    ← underlyingDirectImageMap_eq_adjunct, ← underlyingDirectImageMap_eq_adjunct]
 
 -- Every non-Prop field is an explicit inverse-image map or a mate under the canonical
 -- internal-ring adjunction; no ring-valued direct-image choice remains in `ToposHom`.

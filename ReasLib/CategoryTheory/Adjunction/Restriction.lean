@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Adjunction.IsomorphismProperty
@@ -42,22 +36,32 @@ abbrev counitIsoSubcategory := adj.counitIsoProperty.FullSubcategory
 /-- The counit is invertible at the image of every unit-isomorphism object. -/
 @[stacks 0D7Q "counit isomorphism on the unit locus", stacks 0D7R]
 theorem counitIso_of_unitIso (X : adj.unitIsoSubcategory) :
-    adj.counitIsoProperty (F.obj X.obj) := sorry
+    adj.counitIsoProperty (F.obj X.obj) := by
+  letI : IsIso (adj.unit.app X.obj) := X.property
+  exact isIso_of_hom_comp_eq_id (F.map (adj.unit.app X.obj))
+    (adj.left_triangle_components X.obj)
 
 /-- The unit is invertible at the image of every counit-isomorphism object. -/
 @[stacks 0D7Q "unit isomorphism on the counit locus", stacks 0D7R]
 theorem unitIso_of_counitIso (Y : adj.counitIsoSubcategory) :
-    adj.unitIsoProperty (G.obj Y.obj) := sorry
+    adj.unitIsoProperty (G.obj Y.obj) := by
+  letI : IsIso (adj.counit.app Y.obj) := Y.property
+  exact isIso_of_comp_hom_eq_id (G.map (adj.counit.app Y.obj))
+    (adj.right_triangle_components Y.obj)
 
 /-- The left adjoint carries the unit-isomorphism locus into the counit-isomorphism locus. -/
 @[stacks 0D7Q "left adjoint preserves the unit-isomorphism locus"]
 theorem unitIsoProperty_le_counitIsoProperty_inverseImage :
-    adj.unitIsoProperty ≤ adj.counitIsoProperty.inverseImage F := sorry
+    adj.unitIsoProperty ≤ adj.counitIsoProperty.inverseImage F := by
+  intro X hX
+  exact adj.counitIso_of_unitIso ⟨X, hX⟩
 
 /-- The right adjoint carries the counit-isomorphism locus into the unit-isomorphism locus. -/
 @[stacks 0D7Q "right adjoint preserves the counit-isomorphism locus", stacks 0D7R]
 theorem counitIsoProperty_le_unitIsoProperty_inverseImage :
-    adj.counitIsoProperty ≤ adj.unitIsoProperty.inverseImage G := sorry
+    adj.counitIsoProperty ≤ adj.unitIsoProperty.inverseImage G := by
+  intro Y hY
+  exact adj.unitIso_of_counitIso ⟨Y, hY⟩
 
 /-- The left adjoint restricted to the unit-isomorphism and counit-isomorphism loci. -/
 @[stacks 0D7Q "restricted left adjoint"]
@@ -107,22 +111,30 @@ noncomputable def counitInv (Y : adj.counitIsoSubcategory) :
 /-- The unit followed by its inverse is the identity on the unit-locus object. -/
 @[stacks 0D7Q, simp]
 theorem unit_comp_unitInv (X : adj.unitIsoSubcategory) :
-    adj.unit.app X.obj ≫ adj.unitInv X = 𝟙 X.obj := sorry
+    adj.unit.app X.obj ≫ adj.unitInv X = 𝟙 X.obj := by
+  letI := X.property
+  exact IsIso.hom_inv_id (adj.unit.app X.obj)
 
 /-- The inverse of the unit followed by the unit is the identity on `G.obj (F.obj X)`. -/
 @[stacks 0D7Q, simp]
 theorem unitInv_comp_unit (X : adj.unitIsoSubcategory) :
-    adj.unitInv X ≫ adj.unit.app X.obj = 𝟙 (G.obj (F.obj X.obj)) := sorry
+    adj.unitInv X ≫ adj.unit.app X.obj = 𝟙 (G.obj (F.obj X.obj)) := by
+  letI := X.property
+  exact IsIso.inv_hom_id (adj.unit.app X.obj)
 
 /-- The counit followed by its inverse is the identity on `F.obj (G.obj Y)`. -/
 @[stacks 0D7R, simp]
 theorem counit_comp_counitInv (Y : adj.counitIsoSubcategory) :
-    adj.counit.app Y.obj ≫ adj.counitInv Y = 𝟙 (F.obj (G.obj Y.obj)) := sorry
+    adj.counit.app Y.obj ≫ adj.counitInv Y = 𝟙 (F.obj (G.obj Y.obj)) := by
+  letI := Y.property
+  exact IsIso.hom_inv_id (adj.counit.app Y.obj)
 
 /-- The inverse of the counit followed by the counit is the identity on the counit-locus object. -/
 @[stacks 0D7R, simp]
 theorem counitInv_comp_counit (Y : adj.counitIsoSubcategory) :
-    adj.counitInv Y ≫ adj.counit.app Y.obj = 𝟙 Y.obj := sorry
+    adj.counitInv Y ≫ adj.counit.app Y.obj = 𝟙 Y.obj := by
+  letI := Y.property
+  exact IsIso.inv_hom_id (adj.counit.app Y.obj)
 
 /-- The restricted left adjoint is fully faithful. -/
 @[stacks 0D7Q "restricted left adjoint is fully faithful"]
@@ -131,8 +143,31 @@ noncomputable def leftRestriction_fullyFaithful :
   { preimage := fun {X Y} f ↦
       ObjectProperty.homMk
         (adj.homEquiv X.obj (F.obj Y.obj) f.hom ≫ adj.unitInv Y)
-    map_preimage := sorry
-    preimage_map := sorry }
+    map_preimage := by
+      intro X Y f
+      apply ObjectProperty.hom_ext
+      change F.map (adj.homEquiv X.obj (F.obj Y.obj) f.hom ≫ adj.unitInv Y) = f.hom
+      have h : F.map (adj.unitInv Y) = adj.counit.app (F.obj Y.obj) := by
+        letI : IsIso (adj.unit.app Y.obj) := Y.property
+        change F.map (inv (adj.unit.app Y.obj)) = _
+        rw [F.map_inv, adj.inv_map_unit]
+      rw [Functor.map_comp, h]
+      exact (adj.homEquiv X.obj (F.obj Y.obj)).symm_apply_apply f.hom
+    preimage_map := by
+      intro X Y f
+      apply ObjectProperty.hom_ext
+      change adj.homEquiv X.obj (F.obj Y.obj) (F.map f.hom) ≫ adj.unitInv Y = f.hom
+      rw [adj.homEquiv_unit]
+      have h := adj.unit.naturality f.hom
+      change f.hom ≫ adj.unit.app Y.obj =
+        adj.unit.app X.obj ≫ G.map (F.map f.hom) at h
+      calc
+        _ = (f.hom ≫ adj.unit.app Y.obj) ≫ adj.unitInv Y :=
+          congrArg (fun k => k ≫ adj.unitInv Y) h.symm
+        _ = f.hom ≫ (adj.unit.app Y.obj ≫ adj.unitInv Y) := Category.assoc _ _ _
+        _ = f.hom ≫ 𝟙 Y.obj :=
+          congrArg (fun k => f.hom ≫ k) (adj.unit_comp_unitInv Y)
+        _ = f.hom := Category.comp_id f.hom }
 
 /-- The restricted right adjoint is fully faithful. -/
 @[stacks 0D7Q "restricted right adjoint is fully faithful", stacks 0D7R]
@@ -141,8 +176,34 @@ noncomputable def rightRestriction_fullyFaithful :
   { preimage := fun {X Y} f ↦
       ObjectProperty.homMk
         (adj.counitInv X ≫ (adj.homEquiv (G.obj X.obj) Y.obj).symm f.hom)
-    map_preimage := sorry
-    preimage_map := sorry }
+    map_preimage := by
+      intro X Y f
+      apply ObjectProperty.hom_ext
+      change G.map (adj.counitInv X ≫
+        (adj.homEquiv (G.obj X.obj) Y.obj).symm f.hom) = f.hom
+      have h : G.map (adj.counitInv X) = adj.unit.app (G.obj X.obj) := by
+        letI : IsIso (adj.counit.app X.obj) := X.property
+        change G.map (inv (adj.counit.app X.obj)) = _
+        rw [G.map_inv, adj.inv_counit_map]
+      rw [Functor.map_comp, h]
+      exact (adj.homEquiv (G.obj X.obj) Y.obj).apply_symm_apply f.hom
+    preimage_map := by
+      intro X Y f
+      apply ObjectProperty.hom_ext
+      change adj.counitInv X ≫
+        (adj.homEquiv (G.obj X.obj) Y.obj).symm (G.map f.hom) = f.hom
+      rw [adj.homEquiv_counit]
+      have h := adj.counit.naturality f.hom
+      change F.map (G.map f.hom) ≫ adj.counit.app Y.obj =
+        adj.counit.app X.obj ≫ f.hom at h
+      calc
+        _ = adj.counitInv X ≫ (adj.counit.app X.obj ≫ f.hom) :=
+          congrArg (fun k => adj.counitInv X ≫ k) h
+        _ = (adj.counitInv X ≫ adj.counit.app X.obj) ≫ f.hom :=
+          (Category.assoc _ _ _).symm
+        _ = 𝟙 X.obj ≫ f.hom :=
+          congrArg (fun k => k ≫ f.hom) (adj.counitInv_comp_counit X)
+        _ = f.hom := Category.id_comp f.hom }
 
 /-- The ambient left adjoint restricted to the unit locus is fully faithful. -/
 @[stacks 0D7Q "left adjoint on the unit locus is fully faithful"]
@@ -160,17 +221,15 @@ noncomputable def rightAdjoint_fullyFaithful :
 @[stacks 0D7Q "hom bijection for the restricted left adjoint"]
 theorem leftAdjoint_map_bijective (X Y : adj.unitIsoSubcategory) :
     Function.Bijective
-      (adj.leftAdjoint.map : (X ⟶ Y) → (F.obj X.obj ⟶ F.obj Y.obj)) := sorry
+      (adj.leftAdjoint.map : (X ⟶ Y) → (F.obj X.obj ⟶ F.obj Y.obj)) := by
+  exact adj.leftAdjoint_fullyFaithful.map_bijective X Y
 
 /-- The restricted right adjoint induces bijections on hom-sets. -/
 @[stacks 0D7Q "hom bijection for the restricted right adjoint", stacks 0D7R]
 theorem rightAdjoint_map_bijective (X Y : adj.counitIsoSubcategory) :
     Function.Bijective
-      (adj.rightAdjoint.map : (X ⟶ Y) → (G.obj X.obj ⟶ G.obj Y.obj)) := sorry
-
-/- `leftRestriction_fullyFaithful` and `rightRestriction_fullyFaithful` have explicit concrete
-   `preimage` fields.  Their remaining `sorryAx` dependencies, shown below, are confined to the
-   Prop-valued `map_preimage` and `preimage_map` laws. -/
+      (adj.rightAdjoint.map : (X ⟶ Y) → (G.obj X.obj ⟶ G.obj Y.obj)) := by
+  exact adj.rightAdjoint_fullyFaithful.map_bijective X Y
 
 end CategoryTheory.Adjunction
 

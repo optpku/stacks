@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ExactSequence
@@ -61,21 +55,19 @@ theorem exact_iff_maps_shortExact :
 
 /-- A finite-limit-preserving additive functor maps a short exact complex to an exact short
 complex. -/
-@[stacks 015D "finite-limit exactness on short exact complexes"]
 theorem exact_of_preservesFiniteLimits [F.Additive] [PreservesFiniteLimits F]
     {S : ShortComplex A} (hS : S.ShortExact) :
     (S.map F).Exact := sorry
 
 /-- A finite-limit-preserving additive functor maps the first morphism of a short exact complex
 to a monomorphism. -/
-@[stacks 015D "finite-limit preservation of the first monomorphism"]
 theorem mono_of_preservesFiniteLimits [F.Additive] [PreservesFiniteLimits F]
     {S : ShortComplex A} (hS : S.ShortExact) :
     Mono (F.map S.f) := sorry
 
 /-- A finite-limit-preserving additive functor maps a short exact complex to a short exact
 complex when the mapped second morphism is epic. -/
-@[stacks 015D "finite-limit short exactness criterion"]
+@[stacks 015D "short exactness criterion used by Lemma 13.16.5"]
 theorem shortExact_of_preservesFiniteLimits
     [F.Additive] [PreservesFiniteLimits F]
     {S : ShortComplex A} (hS : S.ShortExact) [Epi (F.map S.g)] :
@@ -84,21 +76,18 @@ theorem shortExact_of_preservesFiniteLimits
 
 /-- A finite-colimit-preserving additive functor maps a short exact complex to an exact short
 complex. -/
-@[stacks 015D "finite-colimit exactness on short exact complexes"]
 theorem exact_of_preservesFiniteColimits [F.Additive] [PreservesFiniteColimits F]
     {S : ShortComplex A} (hS : S.ShortExact) :
     (S.map F).Exact := sorry
 
 /-- A finite-colimit-preserving additive functor maps the second morphism of a short exact complex
 to an epimorphism. -/
-@[stacks 015D "finite-colimit preservation of the second epimorphism"]
 theorem epi_of_preservesFiniteColimits [F.Additive] [PreservesFiniteColimits F]
     {S : ShortComplex A} (hS : S.ShortExact) :
     Epi (F.map S.g) := sorry
 
 /-- A finite-colimit-preserving additive functor maps a short exact complex to a short exact
 complex when the mapped first morphism is monic. -/
-@[stacks 015D "finite-colimit short exactness criterion"]
 theorem shortExact_of_preservesFiniteColimits
     [F.Additive] [PreservesFiniteColimits F]
     {S : ShortComplex A} (hS : S.ShortExact) [Mono (F.map S.f)] :

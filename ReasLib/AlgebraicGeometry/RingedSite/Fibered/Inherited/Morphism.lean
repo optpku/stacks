@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Fibered.Inherited
+public import ReasLib.AlgebraicGeometry.RingedSite.Fibered.Inherited.Topos
 public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Morphism
 public import ReasLib.CategoryTheory.Sites.Topos.Morphism
 
@@ -30,6 +25,26 @@ universe u v
 namespace CategoryTheory
 
 namespace Functor
+
+section
+
+variable {D : RingedSite.{u, v, max u v}}
+variable {S₁ S₂ : Type u} [Category.{v} S₁] [Category.{v} S₂]
+variable {p₁ : S₁ ⥤ D.carrier} {p₂ : S₂ ⥤ D.carrier}
+
+/-- The morphism of inherited ringed topoi induced by a cartesian functor over `D`.
+
+The source is the inherited topos over `p₁` and the target is the inherited topos
+
+over `p₂`, matching the geometric direction in Stacks 08PA. -/
+@[stacks 08PA "inherited morphism of ringed topoi"]
+noncomputable def inheritedRingedSiteHom
+    (F : CartesianBasedFunctor p₁ p₂)
+    [p₁.IsFibered] [p₂.IsFibered] :
+    RingedSite.ToposHom p₁.inheritedRingedTopos p₂.inheritedRingedTopos :=
+  F.inheritedToposHom
+
+end
 
 section
 
@@ -62,10 +77,10 @@ def inheritedStructureSheafComparison
     D.siteTopology hSite.toIsContinuous hp hp'
   (e.symm.app D.structureSheaf).hom
 
-/-- The morphism of ringed sites induced by a strictly commuting triangle of
-functors into a common ringed site. -/
-@[stacks 08PA "inherited ringed-site morphism"]
-def inheritedRingedSiteHom
+/-- Legacy site-level comparison for a strictly commuting triangle.  Its `RingedSite.Hom`
+orientation is retained for compatibility; the source-facing geometric morphism is
+`inheritedRingedSiteHom` above. -/
+def inheritedRingedSiteHom_ofSites
     (u : S' ⥤ S) (hcomm : u ⋙ p = p')
     [hp' : p'.IsContinuous (p'.inheritedTopology D.siteTopology) D.siteTopology]
     [hp : p.IsContinuous (p.inheritedTopology D.siteTopology) D.siteTopology]
@@ -88,13 +103,13 @@ variable [IsMorphismOfSites
 
 /-- The base functor of the inherited-ringed-site morphism is `u`. -/
 @[simp] theorem inheritedRingedSiteHom_base :
-    (inheritedRingedSiteHom u hcomm).base = u := sorry
+    (inheritedRingedSiteHom_ofSites u hcomm).base = u := rfl
 
-/-- The structure-sheaf map of `inheritedRingedSiteHom u hcomm` is the
+/-- The structure-sheaf map of `inheritedRingedSiteHom_ofSites u hcomm` is the
 canonical comparison map. -/
 @[simp] theorem inheritedRingedSiteHom_structureSheafMap :
-    (inheritedRingedSiteHom u hcomm).structureSheafMap =
-      inheritedStructureSheafComparison u hcomm := sorry
+    (inheritedRingedSiteHom_ofSites u hcomm).structureSheafMap =
+      inheritedStructureSheafComparison u hcomm := rfl
 
 end
 
@@ -111,27 +126,29 @@ variable [IsMorphismOfSites
   (p.inheritedTopology D.siteTopology)
   u]
 
-/-- The ringed-site morphism of a strictly commuting triangle is compatible
-with the canonical projections to its common base ringed site. -/
-@[stacks 08PA "commutative triangle of inherited ringed sites"]
+/-- The auxiliary reverse ringed-site maps for a strictly commuting triangle
+form a commutative square. These maps go from the common base to the inherited
+ringed sites; the geometric projection triangle is
+`CartesianBasedFunctor.inheritedToposHom.projectionTriangle`. -/
 theorem inheritedRingedSiteHom_projection :
     @CommSq RingedSite.category.{u, v, max u v}
       (Cat.str RingedSite.category) D p.inheritedRingedSite
       p'.inheritedRingedSite p'.inheritedRingedSite
-      p.inheritedProjectionRingedSiteHom
-      p'.inheritedProjectionRingedSiteHom
-      (inheritedRingedSiteHom u hcomm)
+      p.inheritedProjectionRingedSiteHomOfSites
+      p'.inheritedProjectionRingedSiteHomOfSites
+      (inheritedRingedSiteHom_ofSites u hcomm)
       (RingedSite.Hom.id p'.inheritedRingedSite) := sorry
 
-/-- Projection compatibility of `inheritedRingedSiteHom u hcomm` as an
-equality of ringed-site morphisms. -/
-@[stacks 08PA "projection composition law", simp]
+/-- Compatibility with the auxiliary reverse site maps, as an equality of
+ringed-site morphisms. -/
+@[simp]
 theorem inheritedRingedSiteHom_projection_w :
-    RingedSite.Hom.comp p.inheritedProjectionRingedSiteHom (inheritedRingedSiteHom u hcomm) =
-      p'.inheritedProjectionRingedSiteHom := sorry
+    RingedSite.Hom.comp p.inheritedProjectionRingedSiteHomOfSites (inheritedRingedSiteHom_ofSites u hcomm) =
+      p'.inheritedProjectionRingedSiteHomOfSites := sorry
 
 end
 
+-- Retain the existing instance names for the auxiliary reverse site map.
 namespace inheritedProjectionRingedSiteHom
 
 section
@@ -140,17 +157,17 @@ variable {D : RingedSite.{u, v, max u v}} {S : Type u} [Category.{v} S]
 variable (p : S ⥤ D.carrier)
 variable [IsMorphismOfSites (p.inheritedTopology D.siteTopology) D.siteTopology p]
 
-/-- The localization of the inherited projection has the canonical continuous base functor.
+/-- Localization of the auxiliary reverse site map has the canonical continuous base functor.
 
 This instance is stated at the inherited-ringed-site level, where the displayed topologies are
 the ones used by downstream localized topos constructions. -/
 @[stacks 08P8 "inherited localization continuity"]
 instance localization_isContinuous (U : S) :
-    (p.inheritedProjectionRingedSiteHom.localization U).base.IsContinuous
+    (p.inheritedProjectionRingedSiteHomOfSites.localization U).base.IsContinuous
       (p.inheritedRingedSite.localization U).siteTopology
       (D.localization (p.obj U)).siteTopology := sorry
 
-/-- Finite-limit preservation for the localized inherited projection, transferred from the
+/-- Finite-limit preservation for the localized auxiliary reverse site map, transferred from the
 underlying slice projection. -/
 @[stacks 08P8 "inherited localization finite limits"]
 instance localization_preservesFiniteLimits (U : S)
@@ -160,7 +177,7 @@ instance localization_preservesFiniteLimits (U : S)
         ((p.inheritedTopology D.siteTopology).over U)
         (D.siteTopology.over (p.obj U)))] :
     PreservesFiniteLimits
-      ((p.inheritedProjectionRingedSiteHom.localization U).base.sheafPullback
+      ((p.inheritedProjectionRingedSiteHomOfSites.localization U).base.sheafPullback
         (Type (max u v))
         ((p.inheritedRingedSite.localization U).siteTopology)
         ((D.localization (p.obj U)).siteTopology)) := sorry
@@ -181,7 +198,8 @@ variable {p : S ⥤ D.carrier} {p' : S' ⥤ D.carrier}
 the common base. -/
 @[stacks 08PB "inherited comparison projection on objects"]
 theorem projection_obj (f : S' ⥤ S) (hcomm : f ⋙ p = p') (U : S') :
-    p.obj (f.obj U) = p'.obj U := sorry
+    p.obj (f.obj U) = p'.obj U :=
+  congrArg (fun q : S' ⥤ D.carrier => q.obj U) hcomm
 
 end
 
@@ -202,10 +220,10 @@ variable [IsMorphismOfSites
 localized inherited topologies. -/
 @[stacks 08PB "inherited comparison slice continuity"]
 instance overPost_isContinuous (U : S') :
-    (Over.post (Functor.inheritedRingedSiteHom f hcomm).base).IsContinuous
+    (Over.post (Functor.inheritedRingedSiteHom_ofSites f hcomm).base).IsContinuous
       (p'.inheritedRingedSite.localization U).siteTopology
       (p.inheritedRingedSite.localization
-        ((Functor.inheritedRingedSiteHom f hcomm).base.obj U)).siteTopology := sorry
+        ((Functor.inheritedRingedSiteHom_ofSites f hcomm).base.obj U)).siteTopology := sorry
 
 /-- Finite-limit preservation for the slice functor underlying an inherited-ringed-site
 comparison is transferred from the original comparison functor. -/
@@ -217,19 +235,19 @@ instance overPost_preservesFiniteLimits (U : S')
         ((p'.inheritedTopology D.siteTopology).over U)
         ((p.inheritedTopology D.siteTopology).over (f.obj U)))] :
     PreservesFiniteLimits
-      ((Over.post (Functor.inheritedRingedSiteHom f hcomm).base).sheafPullback
+      ((Over.post (Functor.inheritedRingedSiteHom_ofSites f hcomm).base).sheafPullback
         (Type (max u v))
         (p'.inheritedRingedSite.localization U).siteTopology
         (p.inheritedRingedSite.localization
-          ((Functor.inheritedRingedSiteHom f hcomm).base.obj U)).siteTopology) := sorry
+          ((Functor.inheritedRingedSiteHom_ofSites f hcomm).base.obj U)).siteTopology) := sorry
 
 /-- The localization of an inherited-ringed-site comparison is continuous. -/
 @[stacks 08PB "inherited comparison localization continuity"]
 instance localization_isContinuous (U : S') :
-    ((Functor.inheritedRingedSiteHom f hcomm).localization U).base.IsContinuous
+    ((Functor.inheritedRingedSiteHom_ofSites f hcomm).localization U).base.IsContinuous
       (p'.inheritedRingedSite.localization U).siteTopology
       (p.inheritedRingedSite.localization
-        ((Functor.inheritedRingedSiteHom f hcomm).base.obj U)).siteTopology := sorry
+        ((Functor.inheritedRingedSiteHom_ofSites f hcomm).base.obj U)).siteTopology := sorry
 
 /-- The localization of an inherited-ringed-site comparison preserves finite limits whenever
 the inverse image along the original slice comparison does. -/
@@ -241,11 +259,11 @@ instance localization_preservesFiniteLimits (U : S')
         ((p'.inheritedTopology D.siteTopology).over U)
         ((p.inheritedTopology D.siteTopology).over (f.obj U)))] :
     PreservesFiniteLimits
-      (((Functor.inheritedRingedSiteHom f hcomm).localization U).base.sheafPullback
+      (((Functor.inheritedRingedSiteHom_ofSites f hcomm).localization U).base.sheafPullback
         (Type (max u v))
         (p'.inheritedRingedSite.localization U).siteTopology
         (p.inheritedRingedSite.localization
-          ((Functor.inheritedRingedSiteHom f hcomm).base.obj U)).siteTopology) := sorry
+          ((Functor.inheritedRingedSiteHom_ofSites f hcomm).base.obj U)).siteTopology) := sorry
 
 end
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Quotient
@@ -38,13 +32,13 @@ complex. -/
 @[stacks 0BKI "projection to a filtered-complex quotient"]
 abbrev fromUnderlying (p : ℤ) :
     (underlyingFunctor : FilteredComplex A ⥤ CochainComplex A ℤ) ⟶ quotientFunctor p :=
-  NatTrans.mapHomologicalComplex (FilteredObject.Quotient.fromForget p) (ComplexShape.up ℤ)
+  NatTrans.mapHomologicalComplex (DecreasingFilteredObject.Quotient.fromForget p) (ComplexShape.up ℤ)
 
 /-- For `p ≤ q`, the natural transformation from quotient by `F^q` to quotient by `F^p`. -/
 @[stacks 0BKI "comparison between filtered-complex quotients"]
 abbrev mapOfLE {p q : ℤ} (hpq : p ≤ q) :
     (quotientFunctor q : FilteredComplex A ⥤ CochainComplex A ℤ) ⟶ quotientFunctor p :=
-  NatTrans.mapHomologicalComplex (FilteredObject.Quotient.mapOfLE hpq) (ComplexShape.up ℤ)
+  NatTrans.mapHomologicalComplex (DecreasingFilteredObject.Quotient.mapOfLE hpq) (ComplexShape.up ℤ)
 
 /-- The component of the natural quotient projection is `underlyingToQuotient`. -/
 @[simp, stacks 0BKI "component of the filtered-complex quotient projection"]
@@ -71,7 +65,7 @@ between filtered-object quotients. -/
 @[simp, stacks 0BKI "degreewise formula for filtered-complex quotient comparison"]
 theorem quotientComparison_f (K : FilteredComplex A) {p q : ℤ} (hpq : p ≤ q) (n : ℤ) :
     (K.quotientComparison hpq).f n =
-      FilteredObject.Quotient.comparison (K.X n) hpq := rfl
+      DecreasingFilteredObject.Quotient.comparison (K.X n) hpq := rfl
 
 /-- The comparison from a filtered-complex quotient to itself is the identity. -/
 @[simp, stacks 0BKI "identity comparison between filtered-complex quotients"]

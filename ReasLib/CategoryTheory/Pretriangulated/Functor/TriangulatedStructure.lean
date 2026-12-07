@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Adjunction
@@ -51,7 +45,7 @@ def HasTriangulatedStructure (F : C ⥤ D) : Prop :=
 functor class applied to its specified shift comparison. -/
 theorem isTriangulatedWith_iff (F : C ⥤ D) (h : F.CommShift ℤ) :
     F.IsTriangulatedWith h ↔
-      @Functor.IsTriangulated C D _ _ _ _ F h _ _ _ _ _ _ _ _ := sorry
+      @Functor.IsTriangulated C D _ _ _ _ F h _ _ _ _ _ _ _ _ := Iff.rfl
 
 section Precomposition
 

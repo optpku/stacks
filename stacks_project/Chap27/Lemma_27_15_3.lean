@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -40,8 +34,7 @@ variable (PSectionU'' : ProjTwistPresentation sectionGradingU'')
 restriction is the composite of the maps induced by successive restrictions. -/
 @[stacks 01NP] #check
   (AlgebraicGeometry.affineOpenSectionProj_map_comp
-      sectionGradingU sectionGradingU' sectionGradingU''
-      PSectionU PSectionU' PSectionU'' :
+      sectionGradingU sectionGradingU' sectionGradingU'' :
     ∀ (𝒜 : SheafOfModules.RingedSite.GradedAlgebraSheaf.{u, u} S.sheaf)
       (hqc : ∀ n : ℤ, (𝒜 n).IsQuasicoherent)
       (h : (U : S.Opens) ≤ (U' : S.Opens))
@@ -77,11 +70,11 @@ restriction is the composite of the maps induced by successive restrictions. -/
       (sectionProjDomainTopU''U' : projMapDomain sectionRestrictU''U' = ⊤)
       (sectionProjDomainTopU''U : projMapDomain sectionRestrictU''U = ⊤),
       projMapOnTarget sectionRestrictU''U
-          (projMap PSectionU'' PSectionU sectionRestrictU''U).map sectionProjDomainTopU''U =
+          (projMapMap sectionRestrictU''U) sectionProjDomainTopU''U =
         projMapOnTarget sectionRestrictU'U
-            (projMap PSectionU' PSectionU sectionRestrictU'U).map sectionProjDomainTopU'U ≫
+            (projMapMap sectionRestrictU'U) sectionProjDomainTopU'U ≫
           projMapOnTarget sectionRestrictU''U'
-            (projMap PSectionU'' PSectionU' sectionRestrictU''U').map
+            (projMapMap sectionRestrictU''U')
             sectionProjDomainTopU''U')
 
 /- The corresponding integral-twist comparison for direct restriction is the transported
@@ -139,7 +132,6 @@ pullback composite of the comparisons for the two successive restrictions. -/
               r ≫ r' :=
           affineOpenSectionProj_map_comp
             sectionGradingU sectionGradingU' sectionGradingU''
-            PSectionU PSectionU' PSectionU''
             𝒜 hqc h h'
             sectionGradingIsoU sectionGradingIsoU' sectionGradingIsoU''
             sectionRestrictU'U sectionRestrictU'U_spec

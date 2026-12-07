@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.LocallyInducedTwoFibreProduct.Basic
@@ -46,7 +40,10 @@ include projections detected in
 /-- The ambient swap map satisfies the selected hom property. -/
 @[stacks 02XQ "membership of the swap map in a locally induced two-fibre product"]
 theorem swap.mem (F : X ⟶ S) (G : Y ⟶ S) :
-    Q (apex F G) (apex G F) (BasedCategory.PseudoPullback.swap F.obj G.obj) := sorry
+    Q (apex F G) (apex G F) (BasedCategory.PseudoPullback.swap F.obj G.obj) := by
+  apply Projections.mem_of_comp_fst_snd G F
+  · simpa using Projections.snd_mem F G
+  · simpa using Projections.fst_mem F G
 /- Proof strategy: use projection detection together with the strict ambient projection
 formulas `BasedCategory.PseudoPullback.swap.fst` and
 `BasedCategory.PseudoPullback.swap.snd`. -/
@@ -60,19 +57,23 @@ def swap (F : X ⟶ S) (G : Y ⟶ S) : apex F G ⟶ apex G F :=
 /-- Forgetting the selected swap recovers the ordinary explicit pseudo-pullback swap. -/
 @[simp]
 theorem swap.obj (F : X ⟶ S) (G : Y ⟶ S) :
-    (swap F G).obj = BasedCategory.PseudoPullback.swap F.obj G.obj := sorry
+    (swap F G).obj = BasedCategory.PseudoPullback.swap F.obj G.obj := rfl
 
 /-- Swapping exchanges the first projection with the second. -/
 @[simp]
 theorem swap.fst (F : X ⟶ S) (G : Y ⟶ S) :
     swap F G ≫ CategoryTheory.LocallyInduced.TwoFibreProduct.fst G F =
-      CategoryTheory.LocallyInduced.TwoFibreProduct.snd F G := sorry
+      CategoryTheory.LocallyInduced.TwoFibreProduct.snd F G := by
+  apply ObjectProperty.FullSubcategory.ext
+  exact BasedCategory.PseudoPullback.swap.fst F.obj G.obj
 
 /-- Swapping exchanges the second projection with the first. -/
 @[simp]
 theorem swap.snd (F : X ⟶ S) (G : Y ⟶ S) :
     swap F G ≫ CategoryTheory.LocallyInduced.TwoFibreProduct.snd G F =
-      CategoryTheory.LocallyInduced.TwoFibreProduct.fst F G := sorry
+      CategoryTheory.LocallyInduced.TwoFibreProduct.fst F G := by
+  apply ObjectProperty.FullSubcategory.ext
+  exact BasedCategory.PseudoPullback.swap.snd F.obj G.obj
 
 section ProjectionComparison
 
@@ -87,13 +88,13 @@ noncomputable def swap.fstIso (F : X ⟶ S) (G : Y ⟶ S) :
 @[simp]
 theorem swap.fstIso.hom (F : X ⟶ S) (G : Y ⟶ S) :
     (swap.fstIso F G).hom.hom =
-      (BasedCategory.PseudoPullback.swap.fstIso F.obj G.obj).hom := sorry
+      (BasedCategory.PseudoPullback.swap.fstIso F.obj G.obj).hom := rfl
 
 /-- Forgetting the inverse first-projection comparison recovers the ambient comparison. -/
 @[simp]
 theorem swap.fstIso.inv (F : X ⟶ S) (G : Y ⟶ S) :
     (swap.fstIso F G).inv.hom =
-      (BasedCategory.PseudoPullback.swap.fstIso F.obj G.obj).inv := sorry
+      (BasedCategory.PseudoPullback.swap.fstIso F.obj G.obj).inv := rfl
 
 /-- Swapping identifies the new second projection with the original first projection. -/
 @[stacks 02XQ "second-projection comparison for the locally induced swap"]
@@ -106,13 +107,13 @@ noncomputable def swap.sndIso (F : X ⟶ S) (G : Y ⟶ S) :
 @[simp]
 theorem swap.sndIso.hom (F : X ⟶ S) (G : Y ⟶ S) :
     (swap.sndIso F G).hom.hom =
-      (BasedCategory.PseudoPullback.swap.sndIso F.obj G.obj).hom := sorry
+      (BasedCategory.PseudoPullback.swap.sndIso F.obj G.obj).hom := rfl
 
 /-- Forgetting the inverse second-projection comparison recovers the ambient comparison. -/
 @[simp]
 theorem swap.sndIso.inv (F : X ⟶ S) (G : Y ⟶ S) :
     (swap.sndIso F G).inv.hom =
-      (BasedCategory.PseudoPullback.swap.sndIso F.obj G.obj).inv := sorry
+      (BasedCategory.PseudoPullback.swap.sndIso F.obj G.obj).inv := rfl
 
 /-- The structural comparison of the swapped locally induced two-fibre product. -/
 @[stacks 02XQ "structural comparison for the locally induced swap"]
@@ -125,26 +126,32 @@ noncomputable def swap.comparisonIso (F : X ⟶ S) (G : Y ⟶ S) :
 @[simp]
 theorem swap.comparisonIso.hom (F : X ⟶ S) (G : Y ⟶ S) :
     (swap.comparisonIso F G).hom.hom =
-      (BasedCategory.PseudoPullback.swap.comparisonIso F.obj G.obj).hom := sorry
+      (BasedCategory.PseudoPullback.swap.comparisonIso F.obj G.obj).hom := rfl
 
 /-- Forgetting the inverse swapped comparison recovers the ambient swapped comparison. -/
 @[simp]
 theorem swap.comparisonIso.inv (F : X ⟶ S) (G : Y ⟶ S) :
     (swap.comparisonIso F G).inv.hom =
-      (BasedCategory.PseudoPullback.swap.comparisonIso F.obj G.obj).inv := sorry
+      (BasedCategory.PseudoPullback.swap.comparisonIso F.obj G.obj).inv := rfl
 
 /-- The locally induced lift of `BasedCategory.PseudoPullback.swap.comparisonIso.eq`. -/
 theorem swap.comparisonIso.eq (F : X ⟶ S) (G : Y ⟶ S) :
     swap.comparisonIso F G =
       Bicategory.whiskerRightIso (swap.fstIso F G) G ≪≫
         (CategoryTheory.LocallyInduced.TwoFibreProduct.comparisonIso F G).symm ≪≫
-          Bicategory.whiskerRightIso (swap.sndIso F G).symm F := sorry
+          Bicategory.whiskerRightIso (swap.sndIso F G).symm F := by
+  apply CategoryTheory.Iso.ext
+  apply ObjectProperty.hom_ext
+  exact congrArg (fun e ↦ e.hom)
+    (BasedCategory.PseudoPullback.swap.comparisonIso.eq F.obj G.obj)
 
 end ProjectionComparison
 
 /-- Swapping twice is the identity morphism. -/
 theorem swap.involution.eqId (F : X ⟶ S) (G : Y ⟶ S) :
-    swap F G ≫ swap G F = 𝟙 (apex F G) := sorry
+    swap F G ≫ swap G F = 𝟙 (apex F G) := by
+  apply ObjectProperty.FullSubcategory.ext
+  exact BasedCategory.PseudoPullback.swap.involution.eqId F.obj G.obj
 
 /-- Canonical isomorphism witnessing involutivity of the selected swap. -/
 @[stacks 02XQ "involutivity isomorphism for the locally induced swap"]
@@ -156,13 +163,13 @@ noncomputable def swap.involution.iso (F : X ⟶ S) (G : Y ⟶ S) :
 @[simp]
 theorem swap.involution.iso.hom (F : X ⟶ S) (G : Y ⟶ S) :
     (swap.involution.iso F G).hom.hom =
-      (BasedCategory.PseudoPullback.swap.involution.iso F.obj G.obj).hom := sorry
+      (BasedCategory.PseudoPullback.swap.involution.iso F.obj G.obj).hom := rfl
 
 /-- Forgetting the inverse involutivity cell recovers the ambient double-swap cell. -/
 @[simp]
 theorem swap.involution.iso.inv (F : X ⟶ S) (G : Y ⟶ S) :
     (swap.involution.iso F G).inv.hom =
-      (BasedCategory.PseudoPullback.swap.involution.iso F.obj G.obj).inv := sorry
+      (BasedCategory.PseudoPullback.swap.involution.iso F.obj G.obj).inv := rfl
 
 end TwoFibreProduct
 end LocallyInduced

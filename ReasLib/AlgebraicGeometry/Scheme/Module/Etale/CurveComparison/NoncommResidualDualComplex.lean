@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommResidualCharacterComparison
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommDerivedTensor
@@ -47,7 +41,8 @@ variable (K : NoncommCompactRepresentation.Cat Rᵐᵒᵖ Γ)
 
 /-- Use exactly the continuous-character injective resolution underlying the
 chosen compact projective resolution in the existing completed-tensor target. -/
-abbrev resolution := injectiveResolution (NoncommRepresentationDuality.inverseDiscrete R Γ K)
+abbrev resolution := NoncommDualResolution.functorialInjectiveResolution R Γ
+  (NoncommRepresentationDuality.inverseDiscrete R Γ K)
 
 def completedCharacterCochain :=
   (((NoncommCompletedAction.functor Rᵐᵒᵖ Q).mapHomologicalComplex (ComplexShape.down ℕ)).obj

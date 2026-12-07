@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Depth
@@ -22,10 +16,10 @@ and otherwise it is the supremum of the lengths of `M`-regular sequences contain
 
 In the local case, the depth of `M` is the depth with respect to the maximal ideal.
 
-Owner: `Ideal.depth`, `Ideal.regularSequenceLengths`, `moduleDepth` in
+Owner: `Ideal.regularSequenceDepth`, `Ideal.regularSequenceLengths`, `moduleDepth` in
 `ReasLib.RingTheory.Depth`. -/
 @[stacks 00LI]
-#check @Ideal.depth
+#check @Ideal.regularSequenceDepth
 @[stacks 00LI "regular-sequence lengths"]
 #check @Ideal.regularSequenceLengths
 @[stacks 00LI "local module depth"]

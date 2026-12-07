@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.HomologicalComplex.Representatives
@@ -36,7 +30,7 @@ namespace CategoryTheory
 namespace HomologicalComplex.Filtered
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+variable (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
 
 namespace Page.Representative
 
@@ -50,7 +44,7 @@ abbrev cycle (r : ℕ) (p : ℤ) : Subobject ((K.X PUnit.unit).obj) :=
 summand in degree `p + 1`. -/
 @[stacks 012C "strict finite-page cycle representative"]
 abbrev strictCycle (r : ℕ) (p : ℤ) : Subobject ((K.X PUnit.unit).obj) :=
-  FilteredObject.Hom.Page.strictCycle (differential K) r p
+  DecreasingFilteredObject.Hom.Page.strictCycle (differential K) r p
 
 /-- The page-`r` boundary representative of a filtered differential object in filtration degree
 `p`. -/
@@ -68,14 +62,14 @@ as `Zᵣ / (Bᵣ ⊓ Zᵣ)`. The theorem `boundary_le_cycle` identifies this wit
 `Zᵣ / Bᵣ` without making the object depend on an unfinished proof. -/
 @[stacks 012C "finite-page quotient representative"]
 noncomputable abbrev quotient (r : ℕ) (p : ℤ) : C :=
-  FilteredObject.Hom.Page.quotient (differential K) (differential K) r p
+  DecreasingFilteredObject.Hom.Page.quotient (differential K) (differential K) r p
 
 /-- The canonical quotient map from the cycle representative to
 `Page.Representative.quotient K r p`. -/
 @[stacks 012C "finite-page quotient projection"]
 noncomputable abbrev toQuotient (r : ℕ) (p : ℤ) :
     (cycle K r p : C) ⟶ quotient K r p :=
-  FilteredObject.Hom.Page.toQuotient (differential K) (differential K) r p
+  DecreasingFilteredObject.Hom.Page.toQuotient (differential K) (differential K) r p
 
 /-- The proof-free page representative is isomorphic to the textbook quotient `Zᵣ / Bᵣ`. -/
 @[stacks 012C "finite-page quotient comparison"]
@@ -96,14 +90,14 @@ pair quotients for the unique differential object. -/
 @[stacks 012C "strict-cycle representation of a finite-page differential"]
 def IsRepresented (r : ℕ) (p : ℤ)
     (δ : Page.Representative.quotient K r p ⟶ Page.Representative.quotient K r (p + r)) : Prop :=
-  FilteredObject.Hom.Page.Differential.IsRepresented
+  DecreasingFilteredObject.Hom.Page.Differential.IsRepresented
     (f0 := differential K) (f1 := differential K) (f2 := differential K) r p δ
 
 /-- The filtered differential factors from strict source cycles to strict target cycles at the
 shifted filtration degree. -/
 @[stacks 012C "strict finite-page differential cycle factorization"]
 theorem strictCycle_factors
-    (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+    (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
     (r : ℕ) (p : ℤ) :
     (Page.Representative.strictCycle K r (p + r)).Factors
       ((Page.Representative.strictCycle K r p).arrow ≫ (differential K).hom) := sorry
@@ -126,7 +120,7 @@ namespace Page.Differential.IsRepresented
 equal. -/
 @[stacks 012C "uniqueness of a strict-cycle represented finite-page differential"]
 theorem unique
-    {K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     {r : ℕ} {p : ℤ}
     {δ ε : Page.Representative.quotient K r p ⟶ Page.Representative.quotient K r (p + r)}
     (hδ : Page.Differential.IsRepresented K r p δ)
@@ -138,7 +132,7 @@ representation. This proposition-level interface does not choose non-Prop data f
 factorization proofs. -/
 @[stacks 012C "existence of a strict-cycle represented finite-page differential"]
 theorem existsMap
-    (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+    (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
     (r : ℕ) (p : ℤ) :
     ∃ δ : Page.Representative.quotient K r p ⟶ Page.Representative.quotient K r (p + r),
       Page.Differential.IsRepresented K r p δ := sorry
@@ -146,7 +140,7 @@ theorem existsMap
 /-- The strict-cycle represented finite-page differential is unique. -/
 @[stacks 012C "unique existence of a strict-cycle represented finite-page differential"]
 theorem existsUniqueMap
-    (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+    (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
     (r : ℕ) (p : ℤ) :
     ∃! δ : Page.Representative.quotient K r p ⟶ Page.Representative.quotient K r (p + r),
       Page.Differential.IsRepresented K r p δ := sorry
@@ -158,10 +152,10 @@ differential objects when its unique component induces the corresponding generic
 composable filtered pair. -/
 @[stacks 012C "finite-page morphism inducedness"]
 def Page.Map.IsInduced
-    {K L : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K L : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     (α : K ⟶ L) (r : ℕ) (p : ℤ)
     (γ : Page.Representative.quotient K r p ⟶ Page.Representative.quotient L r p) : Prop :=
-  FilteredObject.Hom.Page.Map.IsInduced
+  DecreasingFilteredObject.Hom.Page.Map.IsInduced
     (f0 := differential K) (f1 := differential K)
     (g0 := differential L) (g1 := differential L)
     (α.f PUnit.unit) r p γ
@@ -172,7 +166,7 @@ namespace Page.Map
 target page-cycle representatives. -/
 @[stacks 012C "filtered differential morphism cycle factorization"]
 theorem cycle_factors
-    {K L : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K L : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     (α : K ⟶ L) (r : ℕ) (p : ℤ) :
     (Page.Representative.cycle L r p).Factors
       ((Page.Representative.cycle K r p).arrow ≫ (α.f PUnit.unit).hom) := sorry
@@ -181,7 +175,7 @@ theorem cycle_factors
 target boundary-cycle intersections. -/
 @[stacks 012C "filtered differential morphism intersection factorization"]
 theorem intersection_factors
-    {K L : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K L : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     (α : K ⟶ L) (r : ℕ) (p : ℤ) :
     (Page.Representative.boundary L r p ⊓ Page.Representative.cycle L r p).Factors
       ((Page.Representative.boundary K r p ⊓
@@ -195,7 +189,7 @@ namespace Page.Map.IsInduced
 differential morphism. -/
 @[stacks 012C "identity map of explicit page representatives"]
 theorem id
-    (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+    (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
     (r : ℕ) (p : ℤ) :
     Page.Map.IsInduced (𝟙 K) r p (𝟙 (Page.Representative.quotient K r p)) := sorry
 
@@ -203,7 +197,7 @@ theorem id
 under composition. -/
 @[stacks 012C "composition of explicit page representative maps"]
 theorem comp
-    {K L M : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K L M : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     {α : K ⟶ L} {β : L ⟶ M} {r : ℕ} {p : ℤ}
     {γ : Page.Representative.quotient K r p ⟶ Page.Representative.quotient L r p}
     {δ : Page.Representative.quotient L r p ⟶ Page.Representative.quotient M r p}
@@ -214,7 +208,7 @@ theorem comp
 equal. -/
 @[stacks 012C "uniqueness of finite-page quotient maps of filtered differential morphisms"]
 theorem unique
-    {K L : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K L : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     {α : K ⟶ L} {r : ℕ} {p : ℤ}
     {γ δ : Page.Representative.quotient K r p ⟶ Page.Representative.quotient L r p}
     (hγ : Page.Map.IsInduced α r p γ) (hδ : Page.Map.IsInduced α r p δ) :
@@ -225,7 +219,7 @@ explicit finite-page representatives. This statement avoids selecting morphism d
 deferred factorization proofs. -/
 @[stacks 012C "existence of finite-page quotient maps of filtered differential morphisms"]
 theorem existsMap
-    {K L : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K L : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     (α : K ⟶ L) (r : ℕ) (p : ℤ) :
     ∃ γ : Page.Representative.quotient K r p ⟶ Page.Representative.quotient L r p,
       Page.Map.IsInduced α r p γ := sorry
@@ -234,7 +228,7 @@ theorem existsMap
 unique. -/
 @[stacks 012C "unique existence of finite-page quotient maps of filtered differential morphisms"]
 theorem existsUniqueMap
-    {K L : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K L : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     (α : K ⟶ L) (r : ℕ) (p : ℤ) :
     ∃! γ : Page.Representative.quotient K r p ⟶ Page.Representative.quotient L r p,
       Page.Map.IsInduced α r p γ := sorry
@@ -274,7 +268,7 @@ def Page.HasPresentation
 representative presentation. -/
 @[stacks 012C "successor strict cycles lie in the current cycle representative"]
 theorem Page.Representative.successor_strictCycle_le_cycle
-    (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+    (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
     (r : ℕ) (p : ℤ) :
     Page.Representative.strictCycle K (r + 1) p ≤
       Page.Representative.cycle K r p := sorry
@@ -283,7 +277,7 @@ theorem Page.Representative.successor_strictCycle_le_cycle
 representative presentation. -/
 @[stacks 012C "successor cycle class in the current page"]
 noncomputable def Page.Presentation.successorCycleToPage
-    {K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     {E : SpectralSequence C (fun r ↦ ComplexShape.up' (r : ℤ)) 0}
     (A : Page.Presentation K E) (r : ℕ) (p : ℤ) :
     (Page.Representative.strictCycle K (r + 1) p : C) ⟶ (E.page r).X p :=
@@ -293,7 +287,7 @@ noncomputable def Page.Presentation.successorCycleToPage
 /-- Strict successor-page cycles give cycles of the current-page differential. -/
 @[stacks 012C "successor representative classes are current-page cycles"]
 theorem Page.Presentation.successorCycleToPage_comp_d
-    {K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     {E : SpectralSequence C (fun r ↦ ComplexShape.up' (r : ℤ)) 0}
     (A : Page.Presentation K E) (r : ℕ) (p : ℤ) :
     A.successorCycleToPage r p ≫ (E.page r).d p (p + r) = 0 := sorry
@@ -301,7 +295,7 @@ theorem Page.Presentation.successorCycleToPage_comp_d
 /-- The homology class on page `r` of a strict `(r+1)`-cycle. -/
 @[stacks 012C "successor cycle class in page homology"]
 noncomputable def Page.Presentation.successorCycleToHomology
-    {K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     {E : SpectralSequence C (fun r ↦ ComplexShape.up' (r : ℤ)) 0}
     (A : Page.Presentation K E) (r : ℕ) (p : ℤ) :
     (Page.Representative.strictCycle K (r + 1) p : C) ⟶ (E.page r).homology p :=
@@ -325,14 +319,14 @@ noncomputable def Page.Zero.complex : HomologicalComplex C (ComplexShape.up' (0 
 /-- The filtration stage in degree zero is contained in the zeroth-page cycle
 representative. -/
 @[stacks 012C "zeroth-page stage is a cycle representative"]
-theorem Page.Zero.stage_le_cycle (K : HomologicalComplex (FilteredObject C)
+theorem Page.Zero.stage_le_cycle (K : HomologicalComplex (DecreasingFilteredObject C)
     (ComplexShape.refl PUnit.{1})) (p : ℤ) :
     (K.X PUnit.unit).filtration.stage p ≤ Page.Representative.cycle K 0 p := sorry
 
 /-- The next filtration stage maps to zero in the zeroth-page quotient. -/
 @[stacks 012C "zeroth-page successor stage vanishes in the quotient"]
 theorem Page.Zero.succInclusion_comp_eq_zero
-    (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})) (p : ℤ) :
+    (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})) (p : ℤ) :
     (K.X PUnit.unit).filtration.succInclusion p ≫
         Subobject.ofLE ((K.X PUnit.unit).filtration.stage p)
           (Page.Representative.cycle K 0 p)
@@ -342,7 +336,7 @@ theorem Page.Zero.succInclusion_comp_eq_zero
 /-- The canonical map from the associated graded object to the explicit zeroth-page quotient. -/
 @[stacks 012C "zeroth-page graded-piece comparison"]
 noncomputable def Page.Zero.gradedPieceToQuotient
-    (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})) (p : ℤ) :
+    (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})) (p : ℤ) :
     (gradedPiece K p).X PUnit.unit ⟶ Page.Representative.quotient K 0 p :=
   cokernel.desc ((K.X PUnit.unit).filtration.succInclusion p)
     (Subobject.ofLE ((K.X PUnit.unit).filtration.stage p)
@@ -410,7 +404,7 @@ structure Association
     toPresentation.successorCycleToHomology r p ≫
         (E.iso (r : ℤ) ((r + 1 : ℕ) : ℤ) p).hom ≫
         (toPresentation.pageIso (r + 1) p).hom =
-      FilteredObject.Hom.Page.strictCycleToQuotient
+      DecreasingFilteredObject.Hom.Page.strictCycleToQuotient
         (differential K) (differential K) (r + 1) p
 
 attribute [stacks 012D] Association.pageOne_d_eq_boundaryMap
@@ -434,7 +428,7 @@ theorem Association.IsAssociated.hasPagePresentation
 object. -/
 @[stacks 012C "first-page identification with graded homology"]
 noncomputable def Association.PageOne.iso
-    {K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+    {K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
     (A : Association K E) (p : ℤ) :
     (E.page 1).X p ≅ (gradedPiece K p).homology PUnit.unit :=
   Page.One.iso K A.pageZeroIso p

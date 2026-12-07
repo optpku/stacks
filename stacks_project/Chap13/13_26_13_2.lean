@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Filtration.Derived.LeftExact
@@ -18,7 +12,7 @@ The right derived functor and its factorization unit are owned independently fro
 source, so later statements may reuse either layer without reconstructing the composite.
 -/
 
-open CategoryTheory.FilteredObject.FiniteDerived.Plus.LeftExact
+open CategoryTheory.DecreasingFilteredObject.FiniteDerived.Plus.LeftExact
 
 /- Equation 13.26.13.2 (`015S`): the bounded-below filtered right derived functor of a left-exact
 functor. -/

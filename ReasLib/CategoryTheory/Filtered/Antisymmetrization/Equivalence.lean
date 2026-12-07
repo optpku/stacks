@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtered.Antisymmetrization.Basic
@@ -39,7 +33,7 @@ def ofAntisymmetrizationFunctor (I : Type u) [Preorder I] :
 @[simp]
 theorem ofAntisymmetrizationFunctor.obj
     (a : Antisymmetrization I (· ≤ ·)) :
-    (ofAntisymmetrizationFunctor I).obj a = ofAntisymmetrization (· ≤ ·) a := sorry
+    (ofAntisymmetrizationFunctor I).obj a = ofAntisymmetrization (· ≤ ·) a := rfl
 
 /-- The chosen-representative functor sends an order morphism to the morphism induced by the
 corresponding representative inequality. -/
@@ -47,7 +41,7 @@ corresponding representative inequality. -/
 theorem ofAntisymmetrizationFunctor.map
     {a b : Antisymmetrization I (· ≤ ·)} (f : a ⟶ b) :
     (ofAntisymmetrizationFunctor I).map f =
-      homOfLE ((OrderEmbedding.ofAntisymmetrization I).monotone f.le) := sorry
+      homOfLE ((OrderEmbedding.ofAntisymmetrization I).monotone f.le) := rfl
 
 namespace toAntisymmetrizationEquivalence
 
@@ -56,11 +50,13 @@ def unitApp (I : Type u) [Preorder I] (i : I) :
     i ≅ ofAntisymmetrization (· ≤ ·) (toAntisymmetrization (· ≤ ·) i) :=
   iso_of_both_ways
     (LE.le.hom
-      (Antisymmetrization.ofAntisymmetrization_toAntisymmetrization_rel
-        (r := (· ≤ ·)) i).2)
+      (Quotient.exact'
+        (toAntisymmetrization_ofAntisymmetrization (· ≤ ·)
+          (toAntisymmetrization (· ≤ ·) i))).2)
     (LE.le.hom
-      (Antisymmetrization.ofAntisymmetrization_toAntisymmetrization_rel
-        (r := (· ≤ ·)) i).1)
+      (Quotient.exact'
+        (toAntisymmetrization_ofAntisymmetrization (· ≤ ·)
+          (toAntisymmetrization (· ≤ ·) i))).1)
 
 /-- The counit component identifies the quotient of a chosen representative with its class. -/
 def counitApp (I : Type u) [Preorder I]
@@ -75,7 +71,8 @@ theorem unitApp.naturality (I : Type u) [Preorder I]
       (unitApp I i).hom ≫
         ((toAntisymmetrization_mono.functor :
           I ⥤ Antisymmetrization I (· ≤ ·)) ⋙
-            ofAntisymmetrizationFunctor I).map f := sorry
+            ofAntisymmetrizationFunctor I).map f := by
+  apply Subsingleton.elim
 
 /-- The chosen counit components are natural. -/
 theorem counitApp.naturality (I : Type u) [Preorder I]
@@ -83,7 +80,8 @@ theorem counitApp.naturality (I : Type u) [Preorder I]
     ((ofAntisymmetrizationFunctor I ⋙
       (toAntisymmetrization_mono.functor :
         I ⥤ Antisymmetrization I (· ≤ ·))).map f) ≫ (counitApp I b).hom =
-      (counitApp I a).hom ≫ (𝟭 (Antisymmetrization I (· ≤ ·))).map f := sorry
+      (counitApp I a).hom ≫ (𝟭 (Antisymmetrization I (· ≤ ·))).map f := by
+  apply Subsingleton.elim
 
 /-- The natural unit built from the mutual-comparability representative specification. -/
 def chosenUnitIso (I : Type u) [Preorder I] :
@@ -108,7 +106,8 @@ theorem triangle (I : Type u) [Preorder I] (i : I) :
         ((toAntisymmetrization_mono.functor :
           I ⥤ Antisymmetrization I (· ≤ ·)).obj i) =
         𝟙 ((toAntisymmetrization_mono.functor :
-          I ⥤ Antisymmetrization I (· ≤ ·)).obj i) := sorry
+          I ⥤ Antisymmetrization I (· ≤ ·)).obj i) := by
+  apply Subsingleton.elim
 
 /-- The explicit equivalence from a preorder to its antisymmetrization.
 
@@ -130,25 +129,25 @@ end toAntisymmetrizationEquivalence
 theorem toAntisymmetrizationEquivalence.functor (I : Type u) [Preorder I] :
     (toAntisymmetrizationEquivalence I).functor =
       (toAntisymmetrization_mono.functor :
-        I ⥤ Antisymmetrization I (· ≤ ·)) := sorry
+        I ⥤ Antisymmetrization I (· ≤ ·)) := rfl
 
 /-- The forward functor maps an index to its antisymmetrization class. -/
 @[simp]
 theorem toAntisymmetrizationEquivalence.functor.obj (i : I) :
     (toAntisymmetrizationEquivalence I).functor.obj i =
-      toAntisymmetrization (· ≤ ·) i := sorry
+      toAntisymmetrization (· ≤ ·) i := rfl
 
 /-- The inverse functor of the explicit equivalence is the chosen-representative functor. -/
 @[simp]
 theorem toAntisymmetrizationEquivalence.inverse (I : Type u) [Preorder I] :
-    (toAntisymmetrizationEquivalence I).inverse = ofAntisymmetrizationFunctor I := sorry
+    (toAntisymmetrizationEquivalence I).inverse = ofAntisymmetrizationFunctor I := rfl
 
 /-- The inverse functor selects mathlib's `ofAntisymmetrization` representative. -/
 @[simp]
 theorem toAntisymmetrizationEquivalence.inverse.obj
     (a : Antisymmetrization I (· ≤ ·)) :
     (toAntisymmetrizationEquivalence I).inverse.obj a =
-      ofAntisymmetrization (· ≤ ·) a := sorry
+      ofAntisymmetrization (· ≤ ·) a := rfl
 
 /-- The hom of the unit component is the forward comparison supplied by mutual comparability. -/
 @[simp]
@@ -156,7 +155,7 @@ theorem toAntisymmetrizationEquivalence.unitIso.hom.app (i : I) :
     (toAntisymmetrizationEquivalence I).unitIso.hom.app i =
       LE.le.hom
         (Antisymmetrization.ofAntisymmetrization_toAntisymmetrization_rel
-          (r := (· ≤ ·)) i).2 := sorry
+          (r := (· ≤ ·)) i).2 := rfl
 
 /-- The inverse of the unit component is the reverse comparison supplied by mutual
 comparability. -/
@@ -165,28 +164,28 @@ theorem toAntisymmetrizationEquivalence.unitIso.inv.app (i : I) :
     (toAntisymmetrizationEquivalence I).unitIso.inv.app i =
       LE.le.hom
         (Antisymmetrization.ofAntisymmetrization_toAntisymmetrization_rel
-          (r := (· ≤ ·)) i).1 := sorry
+          (r := (· ≤ ·)) i).1 := rfl
 
 /-- The hom of the counit component is induced by the quotient-section equality. -/
 @[simp]
 theorem toAntisymmetrizationEquivalence.counitIso.hom.app
     (a : Antisymmetrization I (· ≤ ·)) :
     (toAntisymmetrizationEquivalence I).counitIso.hom.app a =
-      eqToHom (toAntisymmetrization_ofAntisymmetrization (· ≤ ·) a) := sorry
+      eqToHom (toAntisymmetrization_ofAntisymmetrization (· ≤ ·) a) := rfl
 
 /-- The inverse of the counit component is induced by the symmetric quotient-section equality. -/
 @[simp]
 theorem toAntisymmetrizationEquivalence.counitIso.inv.app
     (a : Antisymmetrization I (· ≤ ·)) :
     (toAntisymmetrizationEquivalence I).counitIso.inv.app a =
-      eqToHom (toAntisymmetrization_ofAntisymmetrization (· ≤ ·) a).symm := sorry
+      eqToHom (toAntisymmetrization_ofAntisymmetrization (· ≤ ·) a).symm := rfl
 
 /-- On opposite objects, the forward equivalence still applies the quotient projection before
 opposition. -/
 @[simp]
 theorem toAntisymmetrizationEquivalence.op.functor.obj (i : Iᵒᵖ) :
     ((toAntisymmetrizationEquivalence I).op.functor.obj i).unop =
-      toAntisymmetrization (· ≤ ·) i.unop := sorry
+      toAntisymmetrization (· ≤ ·) i.unop := rfl
 
 /-- On opposite objects, the inverse equivalence selects the chosen representative before
 opposition. -/
@@ -194,7 +193,7 @@ opposition. -/
 theorem toAntisymmetrizationEquivalence.op.inverse.obj
     (a : (Antisymmetrization I (· ≤ ·))ᵒᵖ) :
     ((toAntisymmetrizationEquivalence I).op.inverse.obj a).unop =
-      ofAntisymmetrization (· ≤ ·) a.unop := sorry
+      ofAntisymmetrization (· ≤ ·) a.unop := rfl
 
 variable {C : Type v} [Category.{w} C]
 

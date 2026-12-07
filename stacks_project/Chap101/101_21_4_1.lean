@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.AlgebraicStack.InvariantSpectrum
@@ -74,6 +68,6 @@ and its established presentation equivalence to Z. -/
   IsIso
     (P.toPreRelation.kernelPairLift
       (GroupoidScheme.invariantSpectrumQuotient P tSharp eU eR h_source h_target)
-      (GroupoidScheme.invariantSpectrumQuotientMap_equalizes P tSharp eU
+      (GroupoidScheme.invariantSpectrumQuotientMap_equalizes P tSharp eU eR h_source h_target
         (GroupoidScheme.invariantSpectrumMap_effectiveEpi P tSharp eU eR h_source h_target)
         (GroupoidScheme.invariantSpectrumMap_respectsBase P tSharp eU eR h_source h_target))))

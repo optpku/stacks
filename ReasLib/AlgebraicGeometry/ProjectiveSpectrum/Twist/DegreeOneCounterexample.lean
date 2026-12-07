@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basic
@@ -120,7 +114,12 @@ def symmetricQuotientMap (k : Type u) [Field k] :
 /-- The relation `ūX + v̄Y` is homogeneous for the standard total-degree grading. -/
 theorem symmetricRelation_isHomogeneous (k : Type u) [Field k] :
     SetLike.IsHomogeneousElem
-      (MvPolynomial.standardGrading (Fin 2) (BaseRing k)) (symmetricRelation k) := sorry
+      (MvPolynomial.standardGrading (Fin 2) (BaseRing k)) (symmetricRelation k) := by
+  refine ⟨1, ?_⟩
+  change MvPolynomial.IsHomogeneous (symmetricRelation k) 1
+  dsimp [symmetricRelation]
+  exact (MvPolynomial.isHomogeneous_C_mul_X _ _).add
+    (MvPolynomial.isHomogeneous_C_mul_X _ _)
 
 /-- The quotient grading induced by the standard total-degree grading on `A[X, Y]`. -/
 noncomputable def grading (k : Type u) [Field k] :
@@ -150,11 +149,18 @@ def witnessPolynomial (k : Type u) [Field k] : PolynomialRing k :=
 
 /-- The polynomial representing the witness is homogeneous of degree one. -/
 theorem witnessPolynomial_mem_homogeneousSubmodule (k : Type u) [Field k] :
-    witnessPolynomial k ∈ MvPolynomial.standardGrading (Fin 2) (BaseRing k) 1 := sorry
+    witnessPolynomial k ∈ MvPolynomial.standardGrading (Fin 2) (BaseRing k) 1 := by
+  change MvPolynomial.IsHomogeneous (witnessPolynomial k) 1
+  dsimp [witnessPolynomial]
+  exact (MvPolynomial.isHomogeneous_C_mul_X _ _).add
+    (MvPolynomial.isHomogeneous_C_mul_X _ _)
 
 /-- The quotient class of the witness polynomial belongs to the degree-one quotient piece. -/
 theorem witnessDegreeOneClass_mem (k : Type u) [Field k] :
-    symmetricQuotientMap k (witnessPolynomial k) ∈ grading k 1 := sorry
+    symmetricQuotientMap k (witnessPolynomial k) ∈ grading k 1 := by
+  exact GradedAlgebra.Quotient.mk_mem_grading
+    (MvPolynomial.standardGrading (Fin 2) (BaseRing k)) (symmetricIdeal k)
+    (witnessPolynomial_mem_homogeneousSubmodule k)
 
 /-- The degree-one quotient class represented by `ūs̄1X + v̄t̄2Y`. -/
 def witnessDegreeOneClass (k : Type u) [Field k] : grading k 1 :=
@@ -173,13 +179,23 @@ def linearPolynomial (k : Type u) [Field k] (z : FreeModule k) : PolynomialRing 
 /-- Every linear polynomial attached to the free presentation is homogeneous of degree one. -/
 theorem linearPolynomial_mem_homogeneousSubmodule
     (k : Type u) [Field k] (z : FreeModule k) :
-    linearPolynomial k z ∈ MvPolynomial.standardGrading (Fin 2) (BaseRing k) 1 := sorry
+    linearPolynomial k z ∈ MvPolynomial.standardGrading (Fin 2) (BaseRing k) 1 := by
+  change MvPolynomial.IsHomogeneous (linearPolynomial k z) 1
+  dsimp [linearPolynomial]
+  rcases z with ⟨a, b⟩
+  simp only [LinearMap.coprod_apply, LinearMap.comp_apply, LinearMap.mulRight_apply,
+    Algebra.linearMap_apply]
+  exact (MvPolynomial.isHomogeneous_C_mul_X _ _).add
+    (MvPolynomial.isHomogeneous_C_mul_X _ _)
 
 /-- The quotient class of an attached linear polynomial belongs to the degree-one quotient
 piece. -/
 theorem linearPolynomialClass_mem_grading
     (k : Type u) [Field k] (z : FreeModule k) :
-    symmetricQuotientMap k (linearPolynomial k z) ∈ grading k 1 := sorry
+    symmetricQuotientMap k (linearPolynomial k z) ∈ grading k 1 := by
+  exact GradedAlgebra.Quotient.mk_mem_grading
+    (MvPolynomial.standardGrading (Fin 2) (BaseRing k)) (symmetricIdeal k)
+    (linearPolynomial_mem_homogeneousSubmodule k z)
 
 /-- The linear map from the free presentation to the degree-one quotient piece. -/
 noncomputable def freeToDegreeOne (k : Type u) [Field k] :
@@ -197,7 +213,16 @@ noncomputable def freeToDegreeOne (k : Type u) [Field k] :
 
 /-- The relation submodule is contained in the kernel of the free degree-one map. -/
 theorem relationSubmodule_le_ker_freeToDegreeOne (k : Type u) [Field k] :
-    relationSubmodule k ≤ LinearMap.ker (freeToDegreeOne k) := sorry
+    relationSubmodule k ≤ LinearMap.ker (freeToDegreeOne k) := by
+  refine Submodule.span_le.2 ?_
+  intro z hz
+  rw [Set.mem_singleton_iff] at hz
+  subst z
+  apply LinearMap.mem_ker.mpr
+  apply Subtype.ext
+  change symmetricQuotientMap k (symmetricRelation k) = 0
+  change Ideal.Quotient.mk (symmetricIdeal k) (symmetricRelation k) = 0
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)
 
 /-- The canonical linear map from the presented module to the degree-one quotient piece. -/
 noncomputable def moduleToDegreeOne (k : Type u) [Field k] :
@@ -213,11 +238,12 @@ noncomputable def moduleToPresentation (k : Type u) [Field k] :
 /-- The canonical module map exhibits the polynomial quotient as the symmetric algebra of the
 presented module. -/
 theorem moduleToPresentation_isSymmetricAlgebra (k : Type u) [Field k] :
-    IsSymmetricAlgebra (moduleToPresentation k) := sorry
+    IsSymmetricAlgebra (moduleToPresentation k) :=  sorry
 
 /-- The canonical degree-one map sends the module witness to its explicit polynomial class. -/
 theorem moduleToDegreeOne_witness (k : Type u) [Field k] :
-    moduleToDegreeOne k (witness k) = witnessDegreeOneClass k := sorry
+    moduleToDegreeOne k (witness k) = witnessDegreeOneClass k := by
+  rfl
 
 /-- The shifted grading whose degree `n` piece is the degree `n + 1` piece of the symmetric
 presentation. -/
@@ -228,7 +254,11 @@ noncomputable def shiftOneGrading (k : Type u) [Field k] :
 /-- Multiplication by the symmetric presentation respects its grading shifted by one. -/
 noncomputable instance instGradedSMulShiftOne (k : Type u) [Field k] :
     SetLike.GradedSMul (grading k) (shiftOneGrading k) where
-  smul_mem := sorry
+  smul_mem := by
+    intro i j a b ha hb
+    change a * b ∈ grading k (i + j + 1)
+    rw [shiftOneGrading] at hb
+    simpa [Nat.add_assoc] using (SetLike.mul_mem_graded ha hb)
 
 /-- The quotient class of the first polynomial variable. -/
 def xClass (k : Type u) [Field k] : SymmetricPresentation k :=
@@ -244,15 +274,25 @@ def xyClass (k : Type u) [Field k] : SymmetricPresentation k :=
 
 /-- The first distinguished quotient class has degree one. -/
 theorem xClass_mem_grading (k : Type u) [Field k] :
-    xClass k ∈ grading k 1 := sorry
+    xClass k ∈ grading k 1 := by
+  change symmetricQuotientMap k (MvPolynomial.X (0 : Fin 2)) ∈ grading k 1
+  exact GradedAlgebra.Quotient.mk_mem_grading
+    (MvPolynomial.standardGrading (Fin 2) (BaseRing k)) (symmetricIdeal k)
+    (MvPolynomial.isHomogeneous_X (BaseRing k) (0 : Fin 2))
 
 /-- The second distinguished quotient class has degree one. -/
 theorem yClass_mem_grading (k : Type u) [Field k] :
-    yClass k ∈ grading k 1 := sorry
+    yClass k ∈ grading k 1 := by
+  change symmetricQuotientMap k (MvPolynomial.X (1 : Fin 2)) ∈ grading k 1
+  exact GradedAlgebra.Quotient.mk_mem_grading
+    (MvPolynomial.standardGrading (Fin 2) (BaseRing k)) (symmetricIdeal k)
+    (MvPolynomial.isHomogeneous_X (BaseRing k) (1 : Fin 2))
 
 /-- The product of the distinguished quotient classes has degree two. -/
 theorem xyClass_mem_grading (k : Type u) [Field k] :
-    xyClass k ∈ grading k 2 := sorry
+    xyClass k ∈ grading k 2 := by
+  change xClass k * yClass k ∈ grading k 2
+  exact SetLike.mul_mem_graded (xClass_mem_grading k) (yClass_mem_grading k)
 
 /-- Degree-one twist sections on the projective basic open defined by the first variable. -/
 noncomputable abbrev XChartDegreeOneSections (k : Type u) [Field k] :=
@@ -273,12 +313,16 @@ noncomputable abbrev XYChartDegreeOneSections (k : Type u) [Field k] :=
 /-- The projective basic open defined by the product lies in the basic open defined by the first
 factor. -/
 theorem basicOpen_xy_le_x (k : Type u) [Field k] :
-    Proj.basicOpen (grading k) (xyClass k) ≤ Proj.basicOpen (grading k) (xClass k) := sorry
+    Proj.basicOpen (grading k) (xyClass k) ≤ Proj.basicOpen (grading k) (xClass k) := by
+  change Proj.basicOpen (grading k) (xClass k * yClass k) ≤ Proj.basicOpen (grading k) (xClass k)
+  exact ProjectiveSpectrum.basicOpen_mul_le_left (grading k) (xClass k) (yClass k)
 
 /-- The projective basic open defined by the product lies in the basic open defined by the second
 factor. -/
 theorem basicOpen_xy_le_y (k : Type u) [Field k] :
-    Proj.basicOpen (grading k) (xyClass k) ≤ Proj.basicOpen (grading k) (yClass k) := sorry
+    Proj.basicOpen (grading k) (xyClass k) ≤ Proj.basicOpen (grading k) (yClass k) := by
+  change Proj.basicOpen (grading k) (xClass k * yClass k) ≤ Proj.basicOpen (grading k) (yClass k)
+  exact ProjectiveSpectrum.basicOpen_mul_le_right (grading k) (xClass k) (yClass k)
 
 /-- Restriction of a degree-one section from the first chart to the intersection chart. -/
 noncomputable def restrictXToXY (k : Type u) [Field k] :
@@ -339,7 +383,7 @@ theorem restrictXToXY_degreeOneToXChart (k : Type u) [Field k]
           ⟨xyClass k, xyClass_mem_grading k⟩ 0 z,
         HomogeneousLocalization.Away.Module.mk_mem_degreeZeroPart
           (grading k) (shiftOneGrading k) ⟨xyClass k, xyClass_mem_grading k⟩
-          (n := 0) (by simpa [shiftOneGrading] using z.2)⟩ := sorry
+          (n := 0) (by simpa [shiftOneGrading] using z.2)⟩ :=  sorry
 
 /-- Restricting a degree-one class from the second chart agrees with its standard fraction on the
 intersection chart. -/
@@ -350,7 +394,7 @@ theorem restrictYToXY_degreeOneToYChart (k : Type u) [Field k]
           ⟨xyClass k, xyClass_mem_grading k⟩ 0 z,
         HomogeneousLocalization.Away.Module.mk_mem_degreeZeroPart
           (grading k) (shiftOneGrading k) ⟨xyClass k, xyClass_mem_grading k⟩
-          (n := 0) (by simpa [shiftOneGrading] using z.2)⟩ := sorry
+          (n := 0) (by simpa [shiftOneGrading] using z.2)⟩ :=  sorry
 
 set_option synthInstance.maxHeartbeats 200000 in
 /-- The Čech differential is the difference of the two restrictions to the intersection chart. -/
@@ -372,12 +416,16 @@ intersection. -/
 theorem degreeOneGlobalSections_spec (k : Type u) [Field k]
     (z : XChartDegreeOneSections k × YChartDegreeOneSections k) :
     z ∈ (degreeOneCechDifferential k).ker ↔
-      restrictXToXY k z.1 = restrictYToXY k z.2 := sorry
+      restrictXToXY k z.1 = restrictYToXY k z.2 := by
+  change degreeOneCechDifferential k z = 0 ↔ _
+  simpa [degreeOneCechDifferential] using
+    (sub_eq_zero : restrictXToXY k z.1 - restrictYToXY k z.2 = 0 ↔
+      restrictXToXY k z.1 = restrictYToXY k z.2)
 
 set_option synthInstance.maxHeartbeats 200000 in
 /-- The two chart sections attached to a degree-one class agree on their intersection. -/
 theorem degreeOneSection_compatible (k : Type u) [Field k] (z : grading k 1) :
-    degreeOneCechDifferential k (degreeOneToXChart k z, degreeOneToYChart k z) = 0 := sorry
+    degreeOneCechDifferential k (degreeOneToXChart k z, degreeOneToYChart k z) = 0 :=  sorry
 
 set_option synthInstance.maxHeartbeats 200000 in
 /-- The canonical degree-one homogeneous class viewed as a compatible pair of chart sections. -/
@@ -396,11 +444,48 @@ standard sections on the distinguished charts. -/
 theorem degreeOneSection_apply (k : Type u) [Field k] (z : grading k 1) :
     (degreeOneSection k z :
       XChartDegreeOneSections k × YChartDegreeOneSections k) =
-        (degreeOneToXChart k z, degreeOneToYChart k z) := sorry
+        (degreeOneToXChart k z, degreeOneToYChart k z) := by
+  rfl
 
 /-- The two distinguished projective basic opens cover the projective spectrum. -/
 theorem basicOpen_x_sup_y (k : Type u) [Field k] :
-    Proj.basicOpen (grading k) (xClass k) ⊔ Proj.basicOpen (grading k) (yClass k) = ⊤ := sorry
+    Proj.basicOpen (grading k) (xClass k) ⊔ Proj.basicOpen (grading k) (yClass k) = ⊤ := by
+  let f : Fin 2 → SymmetricPresentation k := fun i ↦
+    symmetricQuotientMap k (MvPolynomial.X i)
+  have hf : ∀ i, ∃ n, f i ∈ grading k n := by
+    intro i
+    refine ⟨1, ?_⟩
+    exact GradedAlgebra.Quotient.mk_mem_grading
+      (MvPolynomial.standardGrading (Fin 2) (BaseRing k)) (symmetricIdeal k)
+      (MvPolynomial.isHomogeneous_X (BaseRing k) i)
+  have hgen : Algebra.adjoin (grading k 0) (Set.range f) = ⊤ := by
+    apply top_unique
+    intro z hz
+    clear hz
+    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective z
+    change symmetricQuotientMap k p ∈ Algebra.adjoin (grading k 0) (Set.range f)
+    induction p using MvPolynomial.induction_on with
+    | C r =>
+      have hr : symmetricQuotientMap k (MvPolynomial.C r) ∈ grading k 0 :=
+        GradedAlgebra.Quotient.mk_mem_grading
+          (MvPolynomial.standardGrading (Fin 2) (BaseRing k)) (symmetricIdeal k)
+          (@MvPolynomial.isHomogeneous_C (Fin 2) (BaseRing k) _ r)
+      exact (Algebra.adjoin (grading k 0) (Set.range f)).algebraMap_mem
+        ⟨symmetricQuotientMap k (MvPolynomial.C r), hr⟩
+    | add p q hp hq =>
+      simpa only [map_add] using (Algebra.adjoin (grading k 0) (Set.range f)).add_mem hp hq
+    | mul_X p i hp =>
+      simpa only [map_mul] using (Algebra.adjoin (grading k 0) (Set.range f)).mul_mem hp
+        (Algebra.subset_adjoin ⟨i, rfl⟩)
+  have hcov := Proj.iSup_basicOpen_eq_top' (grading k) f hf hgen
+  apply top_unique
+  rw [← hcov]
+  apply iSup_le
+  intro i
+  have hi : i = 0 ∨ i = 1 := by omega
+  rcases hi with rfl | rfl
+  · exact le_sup_left
+  · exact le_sup_right
 
 set_option synthInstance.maxHeartbeats 200000 in
 /-- The canonical map from the presented module to compatible degree-one chart sections. -/
@@ -412,21 +497,108 @@ set_option synthInstance.maxHeartbeats 200000 in
 /-- The section map is the degree-one module map followed by passage to compatible chart
 sections. -/
 theorem sectionMap_apply (k : Type u) [Field k] (m : PresentedModule k) :
-    sectionMap k m = degreeOneSection k (moduleToDegreeOne k m) := sorry
+    sectionMap k m = degreeOneSection k (moduleToDegreeOne k m) := by
+  rfl
+
+/-- The two polynomial identities from the counterexample kill the witness after multiplying
+by either distinguished variable. -/
+private theorem witnessPolynomial_mul_X_mem (k : Type u) [Field k] (i : Fin 2) :
+    witnessPolynomial k * MvPolynomial.X i ∈ symmetricIdeal k := by
+  let φ : MvPolynomial Coordinate k →+* PolynomialRing k :=
+    MvPolynomial.C.comp (Ideal.Quotient.mk (baseIdeal k))
+  let c : Coordinate → PolynomialRing k := fun j ↦ φ (MvPolynomial.X j)
+  have hrel (p : MvPolynomial Coordinate k) (hp : p ∈ baseIdeal k) : φ p = 0 := by
+    change MvPolynomial.C (Ideal.Quotient.mk (baseIdeal k) p) = 0
+    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hp, map_zero]
+  have h1 : -(c .u * c .s1) + c .v * c .t1 + c .u * c .t2 = 0 := by
+    have h := hrel (-(MvPolynomial.X .u * MvPolynomial.X .s1) +
+      MvPolynomial.X .v * MvPolynomial.X .t1 +
+      MvPolynomial.X .u * MvPolynomial.X .t2) (Ideal.subset_span (by simp))
+    simp only [map_add φ, map_neg φ, map_mul φ] at h
+    exact h
+  have h2 : c .v * c .s1 + c .u * c .s2 - c .v * c .t2 = 0 := by
+    have h := hrel (MvPolynomial.X .v * MvPolynomial.X .s1 +
+      MvPolynomial.X .u * MvPolynomial.X .s2 -
+      MvPolynomial.X .v * MvPolynomial.X .t2) (Ideal.subset_span (by simp))
+    simp only [map_add φ, map_sub φ, map_mul φ] at h
+    exact h
+  have h3 : c .v * c .s2 = 0 := by
+    have h := hrel (MvPolynomial.X .v * MvPolynomial.X .s2)
+      (Ideal.subset_span (by simp))
+    rw [map_mul] at h
+    exact h
+  have h4 : c .u * c .t1 = 0 := by
+    have h := hrel (MvPolynomial.X .u * MvPolynomial.X .t1)
+      (Ideal.subset_span (by simp))
+    rw [map_mul] at h
+    exact h
+  have hi : i = 0 ∨ i = 1 := by omega
+  rcases hi with rfl | rfl
+  · have heq : witnessPolynomial k * MvPolynomial.X (0 : Fin 2) =
+        (c .s1 * MvPolynomial.X 0 + c .s2 * MvPolynomial.X 1) *
+          symmetricRelation k := by
+      dsimp [witnessPolynomial, symmetricRelation]
+      simp only [MvPolynomial.C_mul]
+      change (c .u * c .s1 * MvPolynomial.X 0 +
+        c .v * c .t2 * MvPolynomial.X 1) * MvPolynomial.X 0 = _
+      linear_combination -(MvPolynomial.X 0 * MvPolynomial.X 1) * h2 -
+        MvPolynomial.X 1 ^ 2 * h3
+    rw [heq]
+    exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
+  · have heq : witnessPolynomial k * MvPolynomial.X (1 : Fin 2) =
+        (c .t1 * MvPolynomial.X 0 + c .t2 * MvPolynomial.X 1) *
+          symmetricRelation k := by
+      dsimp [witnessPolynomial, symmetricRelation]
+      simp only [MvPolynomial.C_mul]
+      change (c .u * c .s1 * MvPolynomial.X 0 +
+        c .v * c .t2 * MvPolynomial.X 1) * MvPolynomial.X 1 = _
+      linear_combination -(MvPolynomial.X 0 * MvPolynomial.X 1) * h1 -
+        MvPolynomial.X 0 ^ 2 * h4
+    rw [heq]
+    exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
 
 /-- The explicit degree-one witness restricts to zero on the first distinguished chart. -/
 theorem witnessDegreeOneClass_mapsToZeroOnX (k : Type u) [Field k] :
-    degreeOneToXChart k (witnessDegreeOneClass k) = 0 := sorry
+    degreeOneToXChart k (witnessDegreeOneClass k) = 0 := by
+  apply Subtype.ext
+  change LocalizedModule.mkLinearMap (Submonoid.powers (xClass k))
+    (SymmetricPresentation k) (symmetricQuotientMap k (witnessPolynomial k)) = 0
+  apply (IsLocalizedModule.eq_zero_iff (Submonoid.powers (xClass k))
+    (LocalizedModule.mkLinearMap _ _)).mpr
+  refine ⟨⟨xClass k, Submonoid.mem_powers _⟩, ?_⟩
+  change xClass k * symmetricQuotientMap k (witnessPolynomial k) = 0
+  rw [mul_comm]
+  change symmetricQuotientMap k (witnessPolynomial k) *
+    symmetricQuotientMap k (MvPolynomial.X (0 : Fin 2)) = 0
+  rw [← map_mul]
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr (witnessPolynomial_mul_X_mem k 0)
 
 /-- The explicit degree-one witness restricts to zero on the second distinguished chart. -/
 theorem witnessDegreeOneClass_mapsToZeroOnY (k : Type u) [Field k] :
-    degreeOneToYChart k (witnessDegreeOneClass k) = 0 := sorry
+    degreeOneToYChart k (witnessDegreeOneClass k) = 0 := by
+  apply Subtype.ext
+  change LocalizedModule.mkLinearMap (Submonoid.powers (yClass k))
+    (SymmetricPresentation k) (symmetricQuotientMap k (witnessPolynomial k)) = 0
+  apply (IsLocalizedModule.eq_zero_iff (Submonoid.powers (yClass k))
+    (LocalizedModule.mkLinearMap _ _)).mpr
+  refine ⟨⟨yClass k, Submonoid.mem_powers _⟩, ?_⟩
+  change yClass k * symmetricQuotientMap k (witnessPolynomial k) = 0
+  rw [mul_comm]
+  change symmetricQuotientMap k (witnessPolynomial k) *
+    symmetricQuotientMap k (MvPolynomial.X (1 : Fin 2)) = 0
+  rw [← map_mul]
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr (witnessPolynomial_mul_X_mem k 1)
 
 set_option synthInstance.maxHeartbeats 200000 in
 /-- The explicit module witness maps to zero in the two-chart model of global degree-one
 sections. -/
 theorem witness_mapsToZero (k : Type u) [Field k] :
-    sectionMap k (witness k) = 0 := sorry
+    sectionMap k (witness k) = 0 := by
+  apply Subtype.ext
+  change (degreeOneToXChart k (moduleToDegreeOne k (witness k)),
+    degreeOneToYChart k (moduleToDegreeOne k (witness k))) = (0, 0)
+  rw [moduleToDegreeOne_witness, witnessDegreeOneClass_mapsToZeroOnX,
+    witnessDegreeOneClass_mapsToZeroOnY]
 
 /-- The explicit class of `(ūs̄1, v̄t̄2)` is nonzero in the presented module. -/
 theorem witness_ne_zero (k : Type u) [Field k] :
@@ -436,6 +608,8 @@ set_option synthInstance.maxHeartbeats 200000 in
 /-- The canonical degree-one map from the presented module to compatible chart sections is not
 injective. -/
 theorem sectionMap_not_injective (k : Type u) [Field k] :
-    ¬ Function.Injective (sectionMap k) := sorry
+    ¬ Function.Injective (sectionMap k) := by
+  intro h
+  exact witness_ne_zero k (h ((witness_mapsToZero k).trans (map_zero (sectionMap k)).symm))
 
 end AlgebraicGeometry.Proj.DegreeOneCounterexample

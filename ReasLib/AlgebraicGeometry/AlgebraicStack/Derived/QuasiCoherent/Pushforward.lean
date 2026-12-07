@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Derived.QuasiCoherent.Plus
@@ -100,7 +94,12 @@ instance derivedPushforwardPlusLQCohFbc.instCommShift {X Y : GroupoidsOver S}
 instance derivedPushforwardPlusLQCohFbc.instIsTriangulated
     {X Y : GroupoidsOver S} [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] :
-    (derivedPushforwardPlusLQCohFbc f).IsTriangulated := sorry
+    (derivedPushforwardPlusLQCohFbc f).IsTriangulated := by
+  letI := moduleDerivedPushforwardPlus.instCommShift f
+  letI := moduleDerivedPushforwardPlus.instIsTriangulated f
+  letI := Functor.CommShift.ofComp_compatibility (derivedPushforwardPlusLQCohFbc_comp_inclusion f) ℤ
+  exact (Functor.isTriangulated_iff_comp_right
+    (derivedPushforwardPlusLQCohFbc_comp_inclusion f)).2 inferInstance
 
 /-- Bounded-below `Rf_*` preserves `D⁺_{Parasitic ∩ LQCoh^{fbc}}`. -/
 theorem mapsTo_plus_parasitic {X Y : GroupoidsOver S}
@@ -172,7 +171,12 @@ instance derivedPushforwardPlusParasitic.instCommShift {X Y : GroupoidsOver S}
 instance derivedPushforwardPlusParasitic.instIsTriangulated
     {X Y : GroupoidsOver S} [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] :
-    (derivedPushforwardPlusParasitic f).IsTriangulated := sorry
+    (derivedPushforwardPlusParasitic f).IsTriangulated := by
+  letI := moduleDerivedPushforwardPlus.instCommShift f
+  letI := moduleDerivedPushforwardPlus.instIsTriangulated f
+  letI := Functor.CommShift.ofComp_compatibility (derivedPushforwardPlusParasitic_comp_ι f) ℤ
+  exact (Functor.isTriangulated_iff_comp_right
+    (derivedPushforwardPlusParasitic_comp_ι f)).2 inferInstance
 
 /-- Restricted `Rf_*` on `D⁺_{LQCoh^{fbc}}` sends parasitic plus objects to
 parasitic plus objects. -/
@@ -181,7 +185,9 @@ theorem derivedPushforwardPlusLQCohFbc_maps_parasitic {X Y : GroupoidsOver S}
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] :
     derivedParasiticPlus X ≤
       (derivedParasiticPlus Y).inverseImage
-        (derivedPushforwardPlusLQCohFbc f) := sorry
+        (derivedPushforwardPlusLQCohFbc f) := by
+  intro E hE
+  exact mapsTo_plus_parasitic f E.obj hE
 
 /-- A single object in `D⁺(𝒪_X)` built from an fppf `LQCoh^{fbc}` module has
 cohomology in `lqcohFbc`. -/
@@ -189,7 +195,23 @@ theorem singleFunctor_maps_lqcohFbc (X : GroupoidsOver S)
     [AlgebraicStack X] (n : ℤ) :
     FppfModules.lqcohFbc X ≤
       (Plus.cohomologyIn (FppfModules.lqcohFbc X)).inverseImage
-        (DerivedCategory.Plus.singleFunctor (fppfModules X) n) := sorry
+        (DerivedCategory.Plus.singleFunctor (fppfModules X) n) := by
+  intro M hM i
+  by_cases hi : i = n
+  · subst i
+    exact (FppfModules.lqcohFbc X).prop_of_iso
+      ((Functor.isoWhiskerRight
+        (Plus.singleFunctorιIso (fppfModules X) n)
+        (DerivedCategory.homologyFunctor (fppfModules X) n) ≪≫
+          DerivedCategory.singleFunctorCompHomologyFunctorIso
+            (fppfModules X) n).app M).symm hM
+  · let e := (Plus.singleFunctorιIso (fppfModules X) n).app M ≪≫
+        (DerivedCategory.singleFunctorIsoCompQ (fppfModules X) n).app M
+    exact (FppfModules.lqcohFbc X).prop_of_isZero
+      ((HomologicalComplex.isZero_single_obj_homology
+        (ComplexShape.up ℤ) n M i hi).of_iso
+          ((DerivedCategory.homologyFunctor (fppfModules X) i).mapIso e ≪≫
+            (DerivedCategory.homologyFunctorFactors (fppfModules X) i).app _))
 
 /-- Degree-`n` single-object functor into `D⁺_{LQCoh^{fbc}}(𝒪_X)`. -/
 def DerivedLQCohFbc.Plus.singleFunctor (X : GroupoidsOver S)
@@ -228,7 +250,14 @@ system. -/
 theorem pushforwardToPlus_inverts {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] :
-    (derivedParasiticPlus X).trW.IsInvertedBy (pushforwardToPlus f) := sorry
+    (derivedParasiticPlus X).trW.IsInvertedBy (pushforwardToPlus f) := by
+  intro E E' s hs
+  apply Localization.inverts (DerivedQCoh.Plus.quotientFunctor Y)
+    (derivedParasiticPlus Y).trW
+  exact (derivedParasiticPlus Y).inverseImage_trW_iff
+    (derivedPushforwardPlusLQCohFbc f) s |>.1
+      (ObjectProperty.trW_monotone
+        (derivedPushforwardPlusLQCohFbc_maps_parasitic f) s hs)
 
 /-- `pushforwardToPlus` commutes with shifts. -/
 instance pushforwardToPlus.instCommShift {X Y : GroupoidsOver S}
@@ -247,7 +276,12 @@ instance pushforwardToPlus.instIsTriangulated {X Y : GroupoidsOver S}
       inferInstance inferInstance inferInstance inferInstance
       inferInstance
       (fun n => VerdierQuotient.shiftAdditive (derivedParasiticPlus Y) n)
-      inferInstance inferInstance := sorry
+      inferInstance inferInstance := by
+  letI : ∀ n : ℤ, (shiftFunctor (DerivedQCoh.Plus Y) n).Additive :=
+    fun n => VerdierQuotient.shiftAdditive (derivedParasiticPlus Y) n
+  exact inferInstanceAs
+    ((derivedPushforwardPlusLQCohFbc f ⋙
+      DerivedQCoh.Plus.quotientFunctor Y).IsTriangulated)
 
 /-- Derived quasi-coherent pushforward
 `Rf_{QCoh,*} : D⁺_QCoh(𝒪_X) ⥤ D⁺_QCoh(𝒪_Y)`. -/
@@ -283,7 +317,9 @@ theorem pushforward_fac {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] :
     DerivedQCoh.Plus.quotientFunctor X ⋙ pushforward f =
-      pushforwardToPlus f := sorry
+      pushforwardToPlus f := by
+  exact Localization.Construction.fac (pushforwardToPlus f)
+    (pushforwardToPlus_inverts f)
 
 /-- `Rf_{QCoh,*}` commutes with shifts. -/
 instance pushforward.instCommShift {X Y : GroupoidsOver S}
@@ -457,6 +493,7 @@ private def homology_underlying_singleInclusion {X Y : GroupoidsOver S}
 `R^i f_*`. -/
 private def homology_underlying_rightDerived {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] (i : ℕ) :
     QCoh.toFppfLQCohFbc X ⋙ FppfModules.inclusion X ⋙
         DerivedCategory.Plus.singleFunctor (fppfModules X) 0 ⋙
@@ -472,6 +509,7 @@ degree-zero object to ordinary fppf `R^i f_*`. -/
 private def homology_fppfModuleDerivedPushforward_single_underlying
     {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] (i : ℕ) :
     QCoh.toFppfLQCohFbc X ⋙ DerivedLQCohFbc.Plus.singleFunctor X 0 ⋙
         derivedPushforwardPlusLQCohFbc f ⋙ DerivedLQCohFbc.Plus.toUnbounded Y ⋙
@@ -491,6 +529,7 @@ target. -/
 private def homology_fppfModuleDerivedPushforward_single_lqcoh
     {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] (i : ℕ) :
     QCoh.toFppfLQCohFbc X ⋙ DerivedLQCohFbc.Plus.singleFunctor X 0 ⋙
         derivedPushforwardPlusLQCohFbc f ⋙ DerivedLQCohFbc.Plus.toUnbounded Y ⋙
@@ -510,6 +549,7 @@ private def homology_fppfModuleDerivedPushforward_single_lqcoh
 ordinary fppf `R^i f_*` after `toQCoh`. -/
 private def homology_fppfModuleDerivedPushforward_single {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] (i : ℕ) :
     QCoh.toFppfLQCohFbc X ⋙ DerivedLQCohFbc.Plus.singleFunctor X 0 ⋙
         derivedPushforwardPlusLQCohFbc f ⋙ DerivedLQCohFbc.Plus.toUnbounded Y ⋙
@@ -522,6 +562,7 @@ private def homology_fppfModuleDerivedPushforward_single {X Y : GroupoidsOver S}
 placed in degree zero is quasi-coherent higher direct image. -/
 def cohomology_pushforward_single_iso {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f] (i : ℕ) :
     singlePlus X ⋙ pushforward f ⋙ Plus.inclusion Y ⋙
         cohomologyFunctor Y (i : ℤ) ≅ QCoh.higherDirectImageFunctor f i :=

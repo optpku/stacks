@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
-public import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
+public import ReasLib.CategoryTheory.Limits.Over.Products
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.ChosenPresentation
 
 /-!
@@ -46,9 +40,8 @@ theorem sliceHasPullbacks : Limits.HasPullbacks (Over S) := sorry
 
 /-- The slice over an object of a chosen big-site carrier has binary products,
 constructed from pullbacks in the carrier. -/
-@[implicit_reducible]
-def sliceHasBinaryProducts : Limits.HasBinaryProducts (Over S) :=
-  @Over.ConstructProducts.over_binaryProduct_of_pullback 𝒮.carrier _ 𝒮.hasPullbacks S
+theorem sliceHasBinaryProducts : Limits.HasBinaryProducts (Over S) :=
+  @Over.instHasBinaryProductsOfHasPullbacks 𝒮.carrier _ 𝒮.hasPullbacks S
 
 /-- The functor from a chosen big-site slice to schemes preserves pullbacks. -/
 theorem sliceToSchemePreservesPullbacks :

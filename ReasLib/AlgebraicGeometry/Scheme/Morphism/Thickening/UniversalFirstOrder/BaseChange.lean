@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Thickening.UniversalFirstOrder.Comparison
@@ -45,6 +39,43 @@ instance comparison_flat {X Y : Scheme.{u}} (g : X ⟶ Y)
     (sq : IsPullback f T.left.hom U.left.hom g) [Flat g] :
     Flat (comparison g T U f sq.toCommSq).right.left := sorry
 
+/-- The canonical comparison identifies the closed part with the pullback of the target
+closed immersion. This uses universality of both first-order thickenings. -/
+theorem comparison_isPullback {X Y : Scheme.{u}} (g : X ⟶ Y)
+    (T : Thickening.Over X) (U : Thickening.Over Y)
+    [FormallyUnramified U.left.hom]
+    [IsUniversalFirstOrder T] [IsUniversalFirstOrder U]
+    (f : T.left.left ⟶ U.left.left)
+    (sq : IsPullback f T.left.hom U.left.hom g) :
+    IsPullback f T.hom.left U.hom.left
+      (comparison g T U f sq.toCommSq).right.left := sorry
+
+/-- Flat base change identifies the conormal sheaves of the defining closed immersions of
+universal first-order thickenings. These are the conormal sheaves of the formally unramified
+morphisms; no immersion hypothesis on the morphisms to the bases is required. -/
+theorem comparison_conormalMap_isIso {X Y : Scheme.{u}} (g : X ⟶ Y)
+    (T : Thickening.Over X) (U : Thickening.Over Y)
+    [FormallyUnramified U.left.hom]
+    [IsUniversalFirstOrder T] [IsUniversalFirstOrder U]
+    (f : T.left.left ⟶ U.left.left)
+    (sq : IsPullback f T.left.hom U.left.hom g) [Flat g] :
+    IsIso (Scheme.Hom.Conormal.map
+      (⟨comparison_comm g T U f sq.toCommSq⟩ :
+        CommSq f T.hom.left U.hom.left
+          (comparison g T U f sq.toCommSq).right.left)) := by
+  letI : IsClosedImmersion T.hom.left := T.prop.toIsClosedImmersion
+  letI : IsClosedImmersion U.hom.left := U.prop.toIsClosedImmersion
+  let hT : IsImmersion T.hom.left :=
+    { isLocallyClosed_range := T.hom.left.isClosedEmbedding.2.isLocallyClosed }
+  let hU : IsImmersion U.hom.left :=
+    { isLocallyClosed_range := U.hom.left.isClosedEmbedding.2.isLocallyClosed }
+  let hflat : Flat (comparison g T U f sq.toCommSq).right.left := comparison_flat g T U f sq
+  exact @Scheme.Hom.Conormal.map_isIso_of_isPullback_of_flat
+    (Z := T.left.left) (X := T.right.left) (Z' := U.left.left) (X' := U.right.left)
+    (f := f) (i := T.hom.left) (i' := U.hom.left)
+    (g := (comparison g T U f sq.toCommSq).right.left)
+    hT hU hflat (comparison_isPullback g T U f sq)
+
 variable {X Y : Scheme.{u}} (g : X ⟶ Y)
   (T : Thickening.Over X) (U : Thickening.Over Y)
   (k : (Thickening.Over.map g).obj T ⟶ U)
@@ -53,10 +84,19 @@ variable {X Y : Scheme.{u}} (g : X ⟶ Y)
   [h_unramified : FormallyUnramified U.left.hom]
   [h_universal : IsUniversalFirstOrder U]
 
-include rightSq h_unramified h_universal
+include leftSq rightSq h_unramified h_universal
 
 /-- For a cartesian base change of a universal first-order thickening along a formally
-unramified closed part, the canonical conormal comparison is an epimorphism. -/
-theorem conormalMap_epi : Epi (Scheme.Hom.Conormal.map leftSq.toCommSq) := sorry
+unramified closed part, the conormal comparison induced by the morphism of thickenings is an
+epimorphism. -/
+theorem conormalMap_epi :
+    Epi (Scheme.Hom.Conormal.map
+      (⟨by
+        have hw := congrArg
+          (fun a : ((Thickening.Over.map g).obj T).left ⟶ U.right ↦ a.left)
+          (MorphismProperty.Arrow.w k)
+        change k.left.left ≫ U.hom.left = T.hom.left ≫ k.right.left at hw
+        exact hw⟩ :
+        CommSq k.left.left T.hom.left U.hom.left k.right.left)) := sorry
 
 end AlgebraicGeometry.Thickening.IsUniversalFirstOrder

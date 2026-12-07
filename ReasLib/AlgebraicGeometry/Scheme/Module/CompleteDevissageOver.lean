@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Free.Basic
@@ -168,7 +162,9 @@ def ofComponents {S : Scheme.{u}} {s : S}
 /-- Rebuilding a stage from all of its components returns the original chosen stage. -/
 theorem ofComponents_self {S : Scheme.{u}} {s : S} (D : Stage S s) :
     ofComponents D.Z D.Y D.π D.G D.rank D.α D.ξ D.isGeneric D.uniqueGeneric
-      D.fiberBijective = D := sorry
+      D.fiberBijective = D := by
+  cases D
+  rfl
 
 /-- The canonical residue-field fibre map induced by the comparison map of a stage. -/
 def genericFiberMap {S : Scheme.{u}} {s : S} (D : Stage S s) :=
@@ -215,6 +211,50 @@ structure CompleteDevissageOver {S X : Scheme.{u}} (f : X ⟶ S) (F : X.Modules)
   terminal : IsZero (cokernel (stage (Fin.last last)).α)
 
 namespace CompleteDevissageOver
+
+/-- A complete dévissage allowing the empty diagram for a zero module.
+
+The existing `CompleteDevissageOver` records a nonempty diagram, including a generic point
+at every stage. Such a diagram cannot represent a module with empty fibre support: the
+first model would have dimension `⊥` and also contain a point. The empty case records actual
+vanishing of the source module, rather than requiring a fictitious first stage. In étale
+cover existence statements one can shrink away from the closed support of a finite-type
+module, so this case also covers points outside its support. This makes explicit the
+zero-module boundary in Stacks, Tags 05HH and 05HU.
+-/
+inductive WithZero {S X : Scheme.{u}} (f : X ⟶ S) (F : X.Modules)
+    [LocallyOfFiniteType f] [F.IsQuasicoherent] [F.IsFiniteType] (s : S) where
+  /-- The empty diagram, available when the source module is zero. -/
+  | empty (isZero : IsZero F) : WithZero f F s
+  /-- Retain all the data of an existing nonempty complete dévissage. -/
+  | ofNonempty (diagram : CompleteDevissageOver f F s) : WithZero f F s
+
+namespace WithZero
+
+/-- The number of stages, including zero for the empty diagram. -/
+def length {S X : Scheme.{u}} {f : X ⟶ S} {F : X.Modules}
+    [LocallyOfFiniteType f] [F.IsQuasicoherent] [F.IsFiniteType] {s : S} :
+    WithZero f F s → ℕ
+  | .empty _ => 0
+  | .ofNonempty D => D.last + 1
+
+/-- Allowing the empty diagram adds exactly the zero-module case to existence. -/
+theorem nonempty_iff {S X : Scheme.{u}} {f : X ⟶ S} {F : X.Modules}
+    [LocallyOfFiniteType f] [F.IsQuasicoherent] [F.IsFiniteType] {s : S} :
+    Nonempty (WithZero f F s) ↔ IsZero F ∨ Nonempty (CompleteDevissageOver f F s) := by
+  constructor
+  · rintro ⟨D⟩
+    cases D with
+    | empty h => exact Or.inl h
+    | ofNonempty D => exact Or.inr ⟨D⟩
+  · intro h
+    cases h with
+    | inl h => exact ⟨.empty h⟩
+    | inr h =>
+      cases h with
+      | intro D => exact ⟨.ofNonempty D⟩
+
+end WithZero
 
 /-- Assemble a complete dévissage from its explicit finite family of stages, immersions, and
 one-step and terminal conditions. -/

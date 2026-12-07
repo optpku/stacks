@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Gluing.TwoOpen
@@ -20,8 +14,9 @@ namespace Scheme
 namespace Hom
 namespace NormalizedDualizingComplexOnCover
 
-/-- Every finite separated open cover equipped with exceptional inverse-image transition data
-admits a normalized dualizing complex. -/
+/-- A finite separated cover admits local descent data normalized to the specified geometric
+upper-shriek assignment. The local functors and transitions are constructed, not prescribed
+arbitrarily by the caller. This existence statement is never used to select library data. -/
 theorem nonempty {S X : Scheme.{u}} [IsNoetherian S]
     (f : X ⟶ S) [FiniteType f]
     [MonoidalCategory (RingedSpace.ModuleDerived S.toRingedSpace)]
@@ -29,8 +24,13 @@ theorem nonempty {S X : Scheme.{u}} [IsNoetherian S]
     [MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace)]
     (HX : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace))
     (ωS : RingedSpace.ModuleDerived S.toRingedSpace) (hωS : ωS.IsDualizingComplex HS)
-    (cover : FiniteSeparatedOpenCover f) (duality : ExceptionalInverseImageSetup f cover) :
-    Nonempty (NormalizedDualizingComplexOnCover f HS HX ωS hωS cover duality) := sorry
+    (cover : FiniteSeparatedOpenCover f) (E : UpperShriekAssignment S)
+    (hE : ∀ {U V : FiniteTypeSeparatedOver S} (g : U ⟶ V),
+      (E.comparisonSystem g).IsCanonical)
+    (B : DerivedQCoh.Plus S) (eB : B.obj.obj ≅ ωS) :
+    ∃ duality : ExceptionalInverseImageSetup f cover,
+      ∃ K : NormalizedDualizingComplexOnCover f HS HX ωS hωS cover duality,
+        K.upperShriek = E ∧ K.basePlus = B := sorry
 
 end NormalizedDualizingComplexOnCover
 end Hom

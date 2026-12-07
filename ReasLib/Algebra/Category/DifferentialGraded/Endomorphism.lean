@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded
@@ -41,14 +35,16 @@ abbrev homComponent (x y : C) (n : ℤ) : ModuleCat.{w} R :=
 def homDifferential (x y : C) (n : ℤ) :
     homComponent x y n →ₗ[R] homComponent x y (n + 1) where
   toFun := D.d n
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' := D.d_add n
+  map_smul' := D.d_smul n
 
 /-- The differential on graded homs squares to zero. -/
 @[stacks 09LE "square-zero law for the graded hom differential"]
 theorem homDifferential_sq (x y : C) (n : ℤ) :
     ModuleCat.ofHom (homDifferential x y n) ≫
-      ModuleCat.ofHom (homDifferential x y (n + 1)) = 0 := sorry
+      ModuleCat.ofHom (homDifferential x y (n + 1)) = 0 := by
+  ext f
+  exact D.d_sq n f
 
 /-- The cochain complex of graded morphisms from `x` to `y`. -/
 @[stacks 09LE "graded hom cochain complex"]
@@ -60,12 +56,13 @@ def homComplex (x y : C) : CochainComplex (ModuleCat.{w} R) ℤ :=
 module. -/
 @[stacks 09LE "graded hom complex component", simp]
 theorem homComplex_X (x y : C) (n : ℤ) :
-    (homComplex x y).X n = homComponent x y n := sorry
+    (homComplex x y).X n = homComponent x y n := rfl
 
 /-- The differential of the graded hom complex is the differential of the DG category. -/
 @[stacks 09LE "graded hom complex differential", simp]
 theorem homComplex_d (x y : C) (n : ℤ) :
-    ((homComplex x y).d n (n + 1)).hom = homDifferential x y n := sorry
+    ((homComplex x y).d n (n + 1)).hom = homDifferential x y n := by
+  simp [homComplex]
 
 /-- The value of homogeneous multiplication in the endomorphism DGA. -/
 @[stacks 09LE "homogeneous endomorphism multiplication"]

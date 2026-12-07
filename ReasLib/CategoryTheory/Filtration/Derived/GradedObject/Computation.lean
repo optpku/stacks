@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.GradedObject
@@ -24,7 +18,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived.Graded.Computation
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived.Graded.Computation
 
 variable (C : Type u) [Category.{v} C] [Abelian C]
 variable [HasDerivedCategory C] [HasDerivedCategory (GradedObject ℤ C)]
@@ -61,4 +55,4 @@ theorem canonicalEvalIso_inv_app (p : ℤ) (X : Quotient.Category C) :
       (GradedObject.Derived.Evaluation.compEval C p).inv.app
         ((AssociatedGraded.canonicalLift C).obj X) := sorry
 
-end CategoryTheory.FilteredObject.FiniteDerived.Graded.Computation
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived.Graded.Computation

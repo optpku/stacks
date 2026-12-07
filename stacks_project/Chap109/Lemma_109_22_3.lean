@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Variety.Curve.Stable
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Curve.Stable
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Curve.StableDeligneMumford
 import StacksCheckRecall
 
 @[expose] public section
@@ -24,7 +20,21 @@ open scoped AlgebraicGeometry
 
 universe u
 
-/- Lemma 109.22.3: a proper scheme of dimension at most one over a field is a stable
+/- Lemma 109.22.3 (1): the stable locus is an open substack of the stack of
+curves. Membership in this full substack expresses factorization of the
+classifying morphism, and is equivalent to being a stable family. -/
+@[stacks 0E76] #check (AlgebraicGeometry.AlgebraicSpace.Spaces.Curves.instIsOpenDMSubstack_stable :
+  ∀ (S : Scheme.{u}),
+    AlgebraicGeometry.AlgebraicSpace.Spaces.Curves.IsOpenDMSubstack
+      (AlgebraicGeometry.AlgebraicSpace.Spaces.Curves.stable S))
+
+@[stacks 0E76] #check (AlgebraicGeometry.AlgebraicSpace.Spaces.Curves.stable_iff :
+  ∀ {S : Scheme.{u}} (P : AlgebraicGeometry.AlgebraicSpace.Spaces.Curves.Obj S),
+    AlgebraicGeometry.AlgebraicSpace.Spaces.Curves.stable S P ↔
+      AlgebraicGeometry.AlgebraicSpace.IsStableFamily
+        (AlgebraicGeometry.AlgebraicSpace.Spaces.Curves.hom P))
+
+/- Lemma 109.22.3 (2): a proper scheme of dimension at most one over a field is a stable
 curve if and only if it is at-worst-nodal of dimension one, has constant global
 functions, and has ample canonical dualizing module. -/
 @[stacks 0E76] #check (AlgebraicGeometry.SchemeOverField.isStableCurve_iff_curveDualizingModule_isAmple :
@@ -35,7 +45,7 @@ functions, and has ample canonical dualizing module. -/
         Function.Bijective (Scheme.Hom.globalSectionsMap X.hom) ∧
         Scheme.Modules.isAmpleObject (curveDualizingModule X.hom))
 
-#check (AlgebraicGeometry.SchemeOverField.isStableCurve_iff :
+@[stacks 0E76] #check (AlgebraicGeometry.SchemeOverField.isStableCurve_iff :
   ∀ {k : Type u} [Field k] (X : SchemeOverField k) [IsProper X.hom]
     (hdim : topologicalKrullDim X.left ≤ 1),
     isStableCurve X ↔

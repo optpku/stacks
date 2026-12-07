@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Localization.Exact
@@ -38,6 +32,14 @@ theorem localizedRestrictionComplex_isKInjective
     (I : CochainComplex (ModuleCat.{z} X) ℤ)
     [I.IsKInjective] :
     CochainComplex.IsKInjective
-      ((localizedRestrictionComplex.{z} X U).obj I) := sorry
+      ((localizedRestrictionComplex.{z} X U).obj I) := by
+  -- Use the adjunction of the `HasLowerShriek` hypothesis: the global presheaf-pullback instance
+  -- `restrictionIsRightAdjoint` is universe-generic and leaves the module universe unsolved here.
+  haveI : (SheafOfModules.Localization.restriction X.structureSheaf U :
+      SheafOfModules.{z} X.structureSheaf ⥤ SheafOfModules.{z} (X.structureSheaf.over U)).IsRightAdjoint :=
+    SheafOfModules.Localization.HasLowerShriek.isRightAdjoint (R := X.structureSheaf) U
+  exact CochainComplex.IsKInjective.mapHomologicalComplex_of_exactLeftAdjoint I
+    (SheafOfModules.Localization.lowerShriekRestrictionAdj X.structureSheaf U)
+    (SheafOfModules.Localization.lowerShriek.exactOfIsRightAdjoint X.structureSheaf U)
 
 end RingedSite.Hom

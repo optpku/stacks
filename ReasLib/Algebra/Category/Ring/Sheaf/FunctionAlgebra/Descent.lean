@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Ring.Sheaf.FunctionAlgebra
@@ -30,20 +24,34 @@ variable (F : Sheaf J (Type (max w r))) (O : Sheaf J CommRingCat.{r})
 
 /-- Restrict a natural function to the actual slice objects over `U`. -/
 def restrict (U : C) : FunctionAlgebra F O →+* FunctionAlgebra (F.over U) (O.over U) where
-  toFun a := ⟨fun j ↦ eval F O a ((Over.forget U).op.obj j.1) j.2, by sorry⟩
+  toFun a := ⟨fun j ↦ eval F O a ((Over.forget U).op.obj j.1) j.2, by
+    letI := categoryOfElements F.obj
+    intro j j' f
+    let ff := CategoryOfElements.homMk
+      (F.obj.elementsMk ((Over.forget U).op.obj j.1) j.2)
+      (F.obj.elementsMk ((Over.forget U).op.obj j'.1) j'.2)
+      ((Over.forget U).op.map f.val) f.property
+    exact a.property ff⟩
   map_zero' := rfl
   map_one' := rfl
-  map_add' := sorry
-  map_mul' := sorry
+  map_add' := by intros; ext j <;> rfl
+  map_mul' := by intros; ext j <;> rfl
 
 /-- Restriction between two slices retains the original section on each composite chart. -/
 def restrictAlong {U V : C} (f : V ⟶ U) :
     FunctionAlgebra (F.over U) (O.over U) →+* FunctionAlgebra (F.over V) (O.over V) where
-  toFun a := ⟨fun j ↦ eval (F.over U) (O.over U) a ((Over.map f).op.obj j.1) j.2, by sorry⟩
+  toFun a := ⟨fun j ↦ eval (F.over U) (O.over U) a ((Over.map f).op.obj j.1) j.2, by
+    letI := categoryOfElements (F.over U).obj
+    intro j j' g
+    let gg := CategoryOfElements.homMk
+      ((F.over U).obj.elementsMk ((Over.map f).op.obj j.1) j.2)
+      ((F.over U).obj.elementsMk ((Over.map f).op.obj j'.1) j'.2)
+      ((Over.map f).op.map g.val) g.property
+    exact a.property gg⟩
   map_zero' := rfl
   map_one' := rfl
-  map_add' := sorry
-  map_mul' := sorry
+  map_add' := by intros; ext j <;> rfl
+  map_mul' := by intros; ext j <;> rfl
 
 /-- Global restriction evaluates at the same ambient object and element. -/
 @[simp]
@@ -65,13 +73,45 @@ def iteratedSliceEquiv {U : C} (f : Over U) :
     FunctionAlgebra (F.over f.left) (O.over f.left) ≃+*
       FunctionAlgebra ((F.over U).over f) ((O.over U).over f) where
   toFun a := ⟨fun j ↦ eval (F.over f.left) (O.over f.left) a
-    ((Over.iteratedSliceForward f).op.obj j.1) j.2, by sorry⟩
+    ((Over.iteratedSliceForward f).op.obj j.1) j.2, by
+      letI := categoryOfElements (F.over f.left).obj
+      intro j j' g
+      let gg := CategoryOfElements.homMk
+        ((F.over f.left).obj.elementsMk ((Over.iteratedSliceForward f).op.obj j.1) j.2)
+        ((F.over f.left).obj.elementsMk ((Over.iteratedSliceForward f).op.obj j'.1) j'.2)
+        ((Over.iteratedSliceForward f).op.map g.val) g.property
+      exact a.property gg⟩
   invFun a := ⟨fun j ↦ eval ((F.over U).over f) ((O.over U).over f) a
-    ((Over.iteratedSliceBackward f).op.obj j.1) j.2, by sorry⟩
-  left_inv := sorry
-  right_inv := sorry
-  map_add' := sorry
-  map_mul' := sorry
+    ((Over.iteratedSliceBackward f).op.obj j.1) j.2, by
+      letI := categoryOfElements ((F.over U).over f).obj
+      intro j j' g
+      let gg := CategoryOfElements.homMk
+        (((F.over U).over f).obj.elementsMk ((Over.iteratedSliceBackward f).op.obj j.1) j.2)
+        (((F.over U).over f).obj.elementsMk ((Over.iteratedSliceBackward f).op.obj j'.1) j'.2)
+        ((Over.iteratedSliceBackward f).op.map g.val) g.property
+      exact a.property gg⟩
+  left_inv := by intro a; ext j; rfl
+  right_inv := by
+    intro a
+    ext j
+    change a.val (((F.over U).over f).obj.elementsMk
+      ((Over.iteratedSliceBackward f).op.obj ((Over.iteratedSliceForward f).op.obj j.1)) j.2) =
+      a.val j
+    let ff := CategoryOfElements.homMk
+      (((F.over U).over f).obj.elementsMk
+        ((Over.iteratedSliceBackward f).op.obj ((Over.iteratedSliceForward f).op.obj j.1)) j.2)
+      j ((Over.iteratedSliceEquiv f).unitIso.hom.app j.1.unop).op (by
+        change F.obj.map (𝟙 _) j.2 = j.2
+        simp)
+    have h := a.property ff
+    change O.obj.map (𝟙 _)
+      (a.val (((F.over U).over f).obj.elementsMk
+        ((Over.iteratedSliceBackward f).op.obj ((Over.iteratedSliceForward f).op.obj j.1)) j.2)) =
+      a.val j at h
+    set_option backward.isDefEq.respectTransparency false in
+      simpa [eval] using h
+  map_add' := by intros; ext j <;> rfl
+  map_mul' := by intros; ext j <;> rfl
 
 /-- Forward iterated-slice transport evaluates on the native collapsed slice object. -/
 @[simp]
@@ -106,7 +146,11 @@ def homFamily (a : ∀ j, FunctionAlgebra (F.over (X j)) (O.over (X j))) :
 theorem homFamily_compatible
     (a : ∀ j, FunctionAlgebra (F.over (X j)) (O.over (X j)))
     (ha : Compatible F O X a) :
-    (homFamily F O X a).IsCompatible := sorry
+    (homFamily F O X a).IsCompatible := by
+  intro Y j k f g
+  change homEquiv (F := F.over Y) (O := O.over Y) (restrictAlong F O f (a j)) =
+    homEquiv (F := F.over Y) (O := O.over Y) (restrictAlong F O g (a k))
+  exact congrArg (homEquiv (F := F.over Y) (O := O.over Y)) (ha j k f g)
 
 /-- Glue compatible local natural functions using the native Hom sheaf's actual amalgamation. -/
 def glue (hcover : J.CoversTop X)
@@ -121,17 +165,39 @@ def glue (hcover : J.CoversTop X)
 theorem restrict_glue (hcover : J.CoversTop X)
     (a : ∀ j, FunctionAlgebra (F.over (X j)) (O.over (X j)))
     (ha : Compatible F O X a) (j : I) :
-    restrict F O (X j) (glue F O X hcover a ha) = a j := sorry
+    restrict F O (X j) (glue F O X hcover a ha) = a j := by
+  let H := sheafHom F (coefficients O)
+  let s := (homFamily_compatible F O X a ha).section_ hcover H.property
+  have hs := (homFamily_compatible F O X a ha).section_apply hcover H.property j
+  have he : (sheafHomSectionsEquiv F (coefficients O)).symm
+      (homEquiv (F := F) (O := O) (glue F O X hcover a ha)) = s := by
+    simp only [glue, Equiv.apply_symm_apply, Equiv.symm_apply_apply]
+    rfl
+  apply (homEquiv (F := F.over (X j)) (O := O.over (X j))).injective
+  change _ = homFamily F O X a j
+  rw [← hs]
+  exact congrArg (fun t ↦ t.val (op (X j))) he
 
 /-- All restrictions of one global function agree on every common test object. -/
 theorem restrict_compatible (a : FunctionAlgebra F O) :
-    Compatible F O X (fun j ↦ restrict F O (X j) a) := sorry
+    Compatible F O X (fun j ↦ restrict F O (X j) a) := by
+  intro j k Y f g
+  ext W
+  rfl
 
 /-- A global function is uniquely determined by its restrictions to a covering family. -/
 theorem glue_unique (hcover : J.CoversTop X)
     (a : ∀ j, FunctionAlgebra (F.over (X j)) (O.over (X j)))
     (ha : Compatible F O X a) (b : FunctionAlgebra F O)
     (hb : ∀ j, restrict F O (X j) b = a j) :
-    b = glue F O X hcover a ha := sorry
+    b = glue F O X hcover a ha := by
+  apply (homEquiv (F := F) (O := O)).injective
+  apply (sheafHomSectionsEquiv F (coefficients O)).symm.injective
+  apply hcover.sections_ext (sheafHom F (coefficients O))
+  intro j
+  change homEquiv (F := F.over (X j)) (O := O.over (X j)) (restrict F O (X j) b) =
+    homEquiv (F := F.over (X j)) (O := O.over (X j))
+      (restrict F O (X j) (glue F O X hcover a ha))
+  rw [hb, restrict_glue]
 
 end CategoryTheory.Sheaf.FunctionAlgebra

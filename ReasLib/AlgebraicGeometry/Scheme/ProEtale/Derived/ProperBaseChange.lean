@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
@@ -178,6 +172,11 @@ variable [RingedSite.ToposHom.HasModuleDerivedAdjunction (ofConstantCoefficient 
 variable [RingedSite.ToposHom.HasModuleDerivedAdjunction (ofConstantCoefficient f' Λ)]
 variable [RingedSite.ToposHom.HasModuleDerivedAdjunction (ofConstantCoefficient g Λ)]
 
+local instance (I : Ideal Λ) (n : ℕ)
+    [HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ n))] :
+    HasWeakSheafify (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ n)) :=
+  HasSheafify.isRightAdjoint
+
 /-- The completed derived base-change morphism
 `Lg_comp^* Rf_* K ⟶ Rf'_* L(g')_comp^* K` of a cartesian square, using supplied completion reflectors. -/
 def completedDerivedBaseChangeHomWithReflectors (h_cart : IsPullback g' f' f g) (I : Ideal Λ)
@@ -270,7 +269,7 @@ theorem completedDerivedBaseChange_isIso_of_isProper_withReflectors
       (derivedCompleteObjectProperty (coefficientIdeal Y' Λ I)))
     (h_torsion : AddMonoid.IsTorsion (Λ ⧸ I))
     (h_perf : ∀ n, ModuleCat.IsPerfect (ModuleCat.of Λ (Λ ⧸ I ^ n)))
-    (K : ProetaleDerived X Λ)
+    (K : ProetaleDerived.{u, u + 1, 0} X Λ)
     (hK : IsDerivedCompleteWithRespectTo K I)
     [(coefficientIdeal X Λ I :
         SheafOfModules.RingedSite.ringedSiteModuleCategory
@@ -286,9 +285,9 @@ theorem completedDerivedBaseChange_isIso_of_isProper_withReflectors
     [∀ n : ℕ, HasSheafify (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ n))]
     [∀ n : ℕ,
       HasDerivedCategory (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} (Λ ⧸ I ^ n)))]
-    [∀ n : ℕ, (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X).Additive]
+    [∀ n : ℕ, (proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk (I ^ n)) X).Additive]
     [∀ n : ℕ, (Functor.Homotopy.toDerived
-        (proEtModuleExtendScalars (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
+        (proEtModuleExtendScalars.{u, u + 1, 0} (Ideal.Quotient.mk (I ^ n)) X)).HasLeftDerivedFunctor
       (HomotopyCategory.quasiIso
         (Sheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ)) (ComplexShape.up ℤ))]
     [∀ n : ℕ, HasSheafify X.smallEtaleTopology (ModuleCat.{u + 1} (Λ ⧸ I ^ n))]
@@ -296,9 +295,9 @@ theorem completedDerivedBaseChange_isIso_of_isProper_withReflectors
       HasDerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u + 1} (Λ ⧸ I ^ n)))]
     [∀ (n : ℕ) (F : X.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} (Λ ⧸ I ^ n)),
       (etaleToProEt X).op.HasLeftKanExtension F]
-    (h_bdd : ∀ n : ℕ, IsBoundedBelow (proEtReduction I n K))
+    (h_bdd : ∀ n : ℕ, IsBoundedBelow (proEtReduction.{u, u + 1, 0} I n K))
     (h_etale : ∀ n : ℕ,
-      cohomologyIn (etaleToProEtModuleEssImage X (Λ ⧸ I ^ n)) (proEtReduction I n K)) :
+      cohomologyIn (etaleToProEtModuleEssImage X (Λ ⧸ I ^ n)) (proEtReduction.{u, u + 1, 0} I n K)) :
     IsIso
       (completedDerivedBaseChangeHomWithReflectors f g f' g' h_cart I RX RY
         (toConstantComplete Λ I K hK)) := sorry

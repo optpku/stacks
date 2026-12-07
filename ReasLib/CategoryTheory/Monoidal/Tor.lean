@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Tor
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
+public import ReasLib.Algebra.Category.ModuleCat.Tor.Balance
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -109,3 +105,20 @@ noncomputable def torFlipRightIso (i : ℕ) (M : C) :
     exact (torFlipIso C i).inv_hom_id_app_app X M
 
 end CategoryTheory
+
+namespace ModuleCat
+
+/-- The canonical symmetry of the ordinary `Tor` bifunctor.
+
+`torFlipIso` compares the public (second-variable derived) convention with the
+first-variable convention `Tor'`.  The balancing comparison identifies these
+conventions, and flipping its inverse transports the comparison back to the
+same `Tor` bifunctor.
+-/
+@[stacks 00M3 "symmetry of Tor"]
+noncomputable def torSymmIso (R : Type u) [CommRing R] (i : ℕ) :
+    Tor (ModuleCat R) i ≅ (Tor (ModuleCat R) i).flip :=
+  torFlipIso (ModuleCat R) i ≪≫
+    Functor.flipping.functor.mapIso (torBalancingIso R i).symm
+
+end ModuleCat

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Copower.DeltaOne.Endpoint
@@ -135,14 +129,23 @@ namespace ofCombinatorial.family
 theorem zero (H : SimplicialObject.Homotopy a b) (n : ℕ) :
     ofCombinatorial.family H ⦋n⦌
         (SSet.stdSimplex.objMk₁ (Fin.last (n + 1))) =
-      a.app (op ⦋n⦌) := sorry
+      a.app (op ⦋n⦌) := by
+  cases n with
+  | zero =>
+      change SSet.stdSimplex.objMk₁Cases
+          (a.app (op ⦋0⦌)) (b.app (op ⦋0⦌))
+          (fun j : Fin 0 ↦ Fin.elim0 j)
+          (SSet.stdSimplex.objMk₁ (Fin.last 1)) = _
+      exact SSet.stdSimplex.objMk₁Cases.zero _ _ _
+  | succ n => simp [ofCombinatorial.family]
 
 /-- The constant-one simplex selects the one endpoint of the reconstructed cylinder family. -/
 @[simp, stacks 019L "one endpoint of the reconstructed cylinder family"]
 theorem one (H : SimplicialObject.Homotopy a b) (n : ℕ) :
     ofCombinatorial.family H ⦋n⦌
         (SSet.stdSimplex.objMk₁ (0 : Fin (n + 2))) =
-      b.app (op ⦋n⦌) := sorry
+      b.app (op ⦋n⦌) := by
+  cases n <;> simp [ofCombinatorial.family]
 
 /-- An interior simplex selects the corresponding face followed by the combinatorial homotopy
 component. -/
@@ -150,7 +153,12 @@ component. -/
 theorem interior (H : SimplicialObject.Homotopy a b) {n : ℕ} (i : Fin (n + 1)) :
     ofCombinatorial.family H ⦋n + 1⦌
         (SSet.stdSimplex.objMk₁ i.succ.castSucc) =
-      X.δ i.castSucc ≫ H.h i := sorry
+      X.δ i.castSucc ≫ H.h i := by
+  change SSet.stdSimplex.objMk₁Cases
+      (a.app (op ⦋n + 1⦌)) (b.app (op ⦋n + 1⦌))
+      (fun l ↦ X.δ l.castSucc ≫ H.h l)
+      (SSet.stdSimplex.objMk₁ i.succ.castSucc) = _
+  exact SSet.stdSimplex.objMk₁Cases.interior _ _ _ i
 
 end ofCombinatorial.family
 
@@ -165,7 +173,7 @@ component. -/
 @[simp, stacks 019L "reconstructed cylinder Hom-family formula"]
 theorem ofCombinatorial.homFamily.apply (H : SimplicialObject.Homotopy a b)
     (Δ : SimplexCategoryᵒᵖ) (i : (Δ[1] : SSet.{w}).obj Δ) :
-    ofCombinatorial.homFamily H Δ i = ofCombinatorial.family H Δ.unop i := sorry
+    ofCombinatorial.homFamily H Δ i = ofCombinatorial.family H Δ.unop i := rfl
 
 /-- The reconstructed cylinder family satisfies simplicial compatibility. -/
 @[stacks 019L "compatibility of the reconstructed cylinder family"]
@@ -183,14 +191,56 @@ noncomputable def ofCombinatorial.compatible (H : SimplicialObject.Homotopy a b)
 theorem ofCombinatorial.zero (H : SimplicialObject.Homotopy a b) :
     endpointZero X ≫
         Functor.indexedCoprod.HomFamily.toHom (ofCombinatorial.compatible H) =
-      a := sorry
+      a := by
+  apply NatTrans.ext
+  funext Δ
+  change Sigma.ι (fun _ : (Δ[1] : SSet.{w}).obj Δ ↦ X.obj Δ)
+      (SSet.deltaOne.endpoint (0 : Fin 2) Δ) ≫
+      (Functor.indexedCoprod.HomFamily.toHom (ofCombinatorial.compatible H)).app Δ =
+    a.app Δ
+  rw [Functor.indexedCoprod.HomFamily.toHom.app_ι]
+  change ofCombinatorial.family H Δ.unop
+      (SSet.deltaOne.endpoint (0 : Fin 2) Δ) = a.app Δ
+  cases Δ with
+  | op n =>
+    cases n with
+    | mk n =>
+      have hpoint : SSet.deltaOne.endpoint (0 : Fin 2) (op ⦋n⦌) =
+          SSet.stdSimplex.objMk₁ (Fin.last (n + 1)) := by
+        apply SSet.stdSimplex.ext
+        intro j
+        simp [SSet.deltaOne.endpoint, SSet.stdSimplex.const,
+          SSet.stdSimplex.objMk₁_apply]
+      rw [hpoint]
+      exact ofCombinatorial.family.zero H n
 
 /-- The cylinder map assembled from a combinatorial homotopy restricts to its one endpoint. -/
 @[stacks 019L "one endpoint law for the reconstructed cylinder map"]
 theorem ofCombinatorial.one (H : SimplicialObject.Homotopy a b) :
     endpointOne X ≫
         Functor.indexedCoprod.HomFamily.toHom (ofCombinatorial.compatible H) =
-      b := sorry
+      b := by
+  apply NatTrans.ext
+  funext Δ
+  change Sigma.ι (fun _ : (Δ[1] : SSet.{w}).obj Δ ↦ X.obj Δ)
+      (SSet.deltaOne.endpoint (1 : Fin 2) Δ) ≫
+      (Functor.indexedCoprod.HomFamily.toHom (ofCombinatorial.compatible H)).app Δ =
+    b.app Δ
+  rw [Functor.indexedCoprod.HomFamily.toHom.app_ι]
+  change ofCombinatorial.family H Δ.unop
+      (SSet.deltaOne.endpoint (1 : Fin 2) Δ) = b.app Δ
+  cases Δ with
+  | op n =>
+    cases n with
+    | mk n =>
+      have hpoint : SSet.deltaOne.endpoint (1 : Fin 2) (op ⦋n⦌) =
+          SSet.stdSimplex.objMk₁ (0 : Fin (n + 2)) := by
+        apply SSet.stdSimplex.ext
+        intro j
+        simp [SSet.deltaOne.endpoint, SSet.stdSimplex.const,
+          SSet.stdSimplex.objMk₁_apply]
+      rw [hpoint]
+      exact ofCombinatorial.family.one H n
 
 /-- Assemble a canonical combinatorial homotopy into a cylinder morphism with endpoint laws. -/
 @[stacks 019L "combinatorial-to-cylinder homotopy"]
@@ -211,7 +261,15 @@ theorem left_inv (H : Homotopy a b) :
 combinatorial homotopy. -/
 @[stacks 019L "combinatorial homotopy reconstruction inverse law"]
 theorem right_inv (H : SimplicialObject.Homotopy a b) :
-    (ofCombinatorial H).toCombinatorial = H := sorry
+    (ofCombinatorial H).toCombinatorial = H := by
+  ext n i
+  dsimp [toCombinatorial, ofCombinatorial, component]
+  rw [Sigma.ι_desc]
+  change X.σ i ≫
+      ofCombinatorial.family H ⦋n + 1⦌
+        (SSet.stdSimplex.objMk₁ i.succ.castSucc) = H.h i
+  rw [ofCombinatorial.family.interior]
+  rw [← Category.assoc, X.δ_comp_σ_self, Category.id_comp]
 
 end equiv
 
@@ -226,25 +284,46 @@ noncomputable def equiv (a b : X ⟶ Y) : Homotopy a b ≃ SimplicialObject.Homo
 /-- Applying the cylinder/combinatorial equivalence extracts the combinatorial components. -/
 @[simp, stacks 019L "cylinder-to-combinatorial equivalence formula"]
 theorem equiv.apply (H : Homotopy a b) :
-    equiv a b H = H.toCombinatorial := sorry
+    equiv a b H = H.toCombinatorial := rfl
 
 /-- Applying the inverse cylinder/combinatorial equivalence reconstructs the cylinder map. -/
 @[simp, stacks 019L "combinatorial-to-cylinder equivalence formula"]
 theorem equiv.symm_apply (H : SimplicialObject.Homotopy a b) :
-    (equiv a b).symm H = ofCombinatorial H := sorry
+    (equiv a b).symm H = ofCombinatorial H := rfl
 
 /-- Existence of a cylinder homotopy is equivalent to the canonical directed-homotopy
 relation. -/
 @[stacks 019K "directed cylinder homotopy bridge"]
 theorem nonempty_iff (a b : X ⟶ Y) :
-    Nonempty (Homotopy a b) ↔ SimplicialObject.DirectedHomotopy a b := sorry
+    Nonempty (Homotopy a b) ↔ SimplicialObject.DirectedHomotopy a b := by
+  exact Equiv.nonempty_congr (equiv a b)
 
 /-- The zigzag relation generated by cylinder homotopies is the canonical simplicial-homotopy
 relation. -/
 @[stacks 019K "cylinder zigzag homotopy bridge"]
 theorem homotopic_iff (a b : X ⟶ Y) :
     Relation.EqvGen (fun f g : X ⟶ Y ↦ Nonempty (Homotopy f g)) a b ↔
-      SimplicialObject.Homotopic a b := sorry
+      SimplicialObject.Homotopic a b := by
+  change Relation.EqvGen (fun f g : X ⟶ Y ↦ Nonempty (Homotopy f g)) a b ↔
+    Relation.EqvGen (fun f g : X ⟶ Y ↦
+      Nonempty (SimplicialObject.Homotopy f g)) a b
+  constructor
+  · intro h
+    induction h with
+    | rel x y hxy =>
+        exact Relation.EqvGen.rel _ _ ((nonempty_iff x y).mp hxy)
+    | refl x => exact Relation.EqvGen.refl _
+    | symm x y hxy ih => exact ih.symm
+    | trans x y z hxy hyz ihxy ihyz =>
+        exact Relation.EqvGen.trans _ _ _ ihxy ihyz
+  · intro h
+    induction h with
+    | rel x y hxy =>
+        exact Relation.EqvGen.rel _ _ ((nonempty_iff x y).mpr hxy)
+    | refl x => exact Relation.EqvGen.refl _
+    | symm x y hxy ih => exact ih.symm
+    | trans x y z hxy hyz ihxy ihyz =>
+        exact Relation.EqvGen.trans _ _ _ ihxy ihyz
 
 end Homotopy
 

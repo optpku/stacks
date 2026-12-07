@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -189,7 +183,7 @@ degree-zero identification, and symmetric-power isomorphisms of a vector bundle.
           HEq (E.pushforwardGrading.mul U n 0 a (E.pushforwardGrading.one U)) a) ∧
         (∃ degreeZeroIso : E.pushforwardGrading.degreePiece 0 ≅
             SheafOfModules.unit S.ringCatSheaf,
-          degreeZeroIso = E.pushforwardGrading.degreeZeroIso) ∧
+          degreeZeroIso = E.cone.degreeZero.iso) ∧
         (∀ n : ℕ,
           E.pushforwardGrading.degreePieceToUnderlying n ≫
               E.pushforwardGrading.underlyingToDegreePiece n =
@@ -197,17 +191,17 @@ degree-zero identification, and symmetric-power isomorphisms of a vector bundle.
         (∀ {n m : ℕ}, n ≠ m →
           E.pushforwardGrading.degreePieceToUnderlying n ≫
             E.pushforwardGrading.underlyingToDegreePiece m = 0) ∧
-        (∀ (U : (Opens S)ᵒᵖ)
-          (a : (AlgebraicGeometry.Scheme.QcAlgebraUnder.underlyingModule S
-            E.pushforwardGrading.algebra).val.obj U),
-          ∃ s : Finset ℕ,
-            a = Finset.sum s fun n ↦
-              (((E.pushforwardGrading.degreePieceToUnderlying n).val.app U).hom)
-                ((((E.pushforwardGrading.underlyingToDegreePiece n).val.app U).hom) a)) ∧
+        (AlgebraicGeometry.Scheme.LocallyFiniteComponentSupport
+          S
+          (AlgebraicGeometry.Scheme.QcAlgebraUnder.underlyingModule S
+            E.pushforwardGrading.algebra)
+          E.pushforwardGrading.degreePiece
+          E.pushforwardGrading.degreePieceToUnderlying
+          E.pushforwardGrading.underlyingToDegreePiece) ∧
         AlgebraicGeometry.Scheme.GradedQcAlgebra.algebraRespectsGradingProp
           S E.pushforwardGrading ∧
         AlgebraicGeometry.Scheme.GradedQcAlgebra.degreeZeroUnitCompatibleProp
-          S E.pushforwardGrading ∧
+          S E.pushforwardGrading E.cone.degreeZero.iso ∧
         AlgebraicGeometry.Scheme.GradedQcAlgebra.IsSymmetricPowerComparison
           E.pushforwardGrading E.symmetricPowerToDegree ∧
         (∀ n : ℕ, IsIso (E.symmetricPowerToDegree n)) ∧

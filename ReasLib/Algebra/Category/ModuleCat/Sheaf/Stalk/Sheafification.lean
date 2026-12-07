@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sheaves.Sheafify
@@ -91,7 +85,15 @@ theorem moduleSheafificationToSkyscraper_unit
         (𝟙 (ringSheafOfComm R).obj)).unit.app F) ≫
         (moduleSheafificationToSkyscraper R F x).val =
       PresheafOfModules.Skyscraper.toHom R.presheaf x
-        (𝟙 (PresheafOfModules.stalkModuleCatOfCommRing F x)) := sorry
+        (𝟙 (PresheafOfModules.stalkModuleCatOfCommRing F x)) := by
+  have h := ((PresheafOfModules.sheafificationAdjunction
+      (𝟙 (ringSheafOfComm R).obj)).homEquiv F
+        (PresheafOfModules.Skyscraper.sheafAtPoint R x
+          (PresheafOfModules.stalkModuleCatOfCommRing F x))).apply_symm_apply
+    (PresheafOfModules.Skyscraper.toHom R.presheaf x
+      (𝟙 (PresheafOfModules.stalkModuleCatOfCommRing F x)))
+  rw [Adjunction.homEquiv_apply] at h
+  exact h
 
 /-- The module-sheafification stalk comparison sends a section germ to the germ of its image
 under the sheafification unit. -/
@@ -105,8 +107,13 @@ theorem moduleSheafificationStalkComparison_germ
         ((PresheafOfModules.sheafification
           (𝟙 (ringSheafOfComm R).obj)).obj F).val.presheaf U x hx
         (((PresheafOfModules.sheafificationAdjunction
-          (𝟙 (ringSheafOfComm R).obj)).unit.app F).app (Opposite.op U) m) := sorry
+          (𝟙 (ringSheafOfComm R).obj)).unit.app F).app (Opposite.op U) m) := by
+  exact TopCat.Presheaf.stalkFunctor_map_germ_apply U x hx
+    ((PresheafOfModules.toPresheaf _).map
+      ((PresheafOfModules.sheafificationAdjunction
+        (𝟙 (ringSheafOfComm R).obj)).unit.app F)) m
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The inverse sheafification-stalk comparison sends the germ of the sheafification image of a
 section back to its original germ. -/
 @[stacks 0D09 "inverse module sheafification stalk comparison on germs"]
@@ -119,21 +126,76 @@ theorem moduleSheafificationStalkComparisonInv_germ
             (𝟙 (ringSheafOfComm R).obj)).obj F).val.presheaf U x hx
           (((PresheafOfModules.sheafificationAdjunction
             (𝟙 (ringSheafOfComm R).obj)).unit.app F).app (Opposite.op U) m)) =
-      TopCat.Presheaf.germ F.presheaf U x hx m := sorry
+      TopCat.Presheaf.germ F.presheaf U x hx m := by
+  let S := (PresheafOfModules.sheafification (𝟙 (ringSheafOfComm R).obj)).obj F
+  let η := (PresheafOfModules.sheafificationAdjunction
+    (𝟙 (ringSheafOfComm R).obj)).unit.app F
+  let g := moduleSheafificationToSkyscraper R F x
+  have hunit : g.val.app (Opposite.op U) (η.app (Opposite.op U) m) =
+      (PresheafOfModules.Skyscraper.toHom R.presheaf x
+        (𝟙 (PresheafOfModules.stalkModuleCatOfCommRing F x))).app
+          (Opposite.op U) m :=
+    congrArg (fun f => f.app (Opposite.op U) m)
+      (moduleSheafificationToSkyscraper_unit R F x)
+  have hdesc : TopCat.Presheaf.germ S.val.presheaf U x hx ≫
+      PresheafOfModules.Skyscraper.addMap R.presheaf x g.val =
+        PresheafOfModules.Skyscraper.leg R.presheaf x g.val
+          (Opposite.op (⟨U, hx⟩ : OpenNhds x)) :=
+    CategoryTheory.Limits.colimit.ι_desc
+      (PresheafOfModules.Skyscraper.cocone R.presheaf x g.val)
+      (Opposite.op (⟨U, hx⟩ : OpenNhds x))
+  change (TopCat.Presheaf.germ S.val.presheaf U x hx ≫
+    PresheafOfModules.Skyscraper.addMap R.presheaf x g.val)
+      (η.app (Opposite.op U) m) = _
+  rw [hdesc]
+  let e : PresheafOfModules.Skyscraper.obj R.presheaf x
+        (PresheafOfModules.stalkModuleCatOfCommRing F x) (Opposite.op U) =
+      (ModuleCat.restrictScalars (R.presheaf.germ U x hx).hom).obj
+        (PresheafOfModules.stalkModuleCatOfCommRing F x) := dif_pos hx
+  change (g.val.app (Opposite.op U) ≫ eqToHom e)
+    (η.app (Opposite.op U) m) = _
+  rw [ModuleCat.comp_apply, hunit]
+  dsimp only [PresheafOfModules.Skyscraper.toHom,
+    PresheafOfModules.Skyscraper.toApp]
+  rw [dif_pos hx]
+  erw [← ConcreteCategory.comp_apply, Category.assoc, eqToHom_trans, eqToHom_refl,
+    Category.comp_id]
+  · rfl
+  · exact e.symm
 
 /-- The sheafification-stalk comparison followed by its explicit inverse is the identity. -/
 @[simp, stacks 0D09 "module sheafification stalk forward-inverse law"]
 theorem moduleSheafificationStalkComparison_hom_inv_id
     (F : PresheafOfModules (ringSheafOfComm R).obj) (x : X) :
     moduleSheafificationStalkComparison R F x ≫
-      moduleSheafificationStalkComparisonInv R F x = 𝟙 _ := sorry
+      moduleSheafificationStalkComparisonInv R F x = 𝟙 _ := by
+  ext m
+  obtain ⟨U, hx, s, rfl⟩ := TopCat.Presheaf.exists_germ_eq F.presheaf m
+  change moduleSheafificationStalkComparisonInv R F x
+    (moduleSheafificationStalkComparison R F x
+      (TopCat.Presheaf.germ F.presheaf U x hx s)) = _
+  rw [moduleSheafificationStalkComparison_germ,
+    moduleSheafificationStalkComparisonInv_germ]
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The explicit inverse followed by the sheafification-stalk comparison is the identity. -/
 @[simp, stacks 0D09 "module sheafification stalk inverse-forward law"]
 theorem moduleSheafificationStalkComparison_inv_hom_id
     (F : PresheafOfModules (ringSheafOfComm R).obj) (x : X) :
     moduleSheafificationStalkComparisonInv R F x ≫
-      moduleSheafificationStalkComparison R F x = 𝟙 _ := sorry
+      moduleSheafificationStalkComparison R F x = 𝟙 _ := by
+  letI : IsIso ((forget₂ (ModuleCat.{u} (R.presheaf.stalk x)) AddCommGrpCat.{u}).map
+      (moduleSheafificationStalkComparison R F x)) := by
+    change IsIso ((TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x).map
+      (CategoryTheory.toSheafify (Opens.grothendieckTopology X) F.presheaf))
+    exact TopCat.Presheaf.stalkFunctor_map_unit_toSheafify_isIso x AddCommGrpCat F.presheaf
+  haveI : Epi (moduleSheafificationStalkComparison R F x) :=
+    Functor.epi_of_epi_map
+      (forget₂ (ModuleCat.{u} (R.presheaf.stalk x)) AddCommGrpCat.{u}) inferInstance
+  apply (cancel_epi (moduleSheafificationStalkComparison R F x)).1
+  erw [← Category.assoc, moduleSheafificationStalkComparison_hom_inv_id]
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The canonical isomorphism from the stalk of a module presheaf to the stalk of its
 sheafification, with both morphisms explicitly owned by this API. -/
@@ -208,13 +270,19 @@ noncomputable def moduleSheafificationStalkInvNatTrans (x : X) :
 @[simp, stacks 0D09 "module sheafification stalk natural forward-inverse law"]
 theorem moduleSheafificationStalkNatTrans_hom_inv_id (x : X) :
     moduleSheafificationStalkNatTrans R x ≫
-      moduleSheafificationStalkInvNatTrans R x = 𝟙 _ := sorry
+      moduleSheafificationStalkInvNatTrans R x = 𝟙 _ := by
+  apply NatTrans.ext
+  funext F
+  exact moduleSheafificationStalkComparison_hom_inv_id R F x
 
 /-- The inverse and forward module-sheafification stalk transformations compose to the identity. -/
 @[simp, stacks 0D09 "module sheafification stalk natural inverse-forward law"]
 theorem moduleSheafificationStalkNatTrans_inv_hom_id (x : X) :
     moduleSheafificationStalkInvNatTrans R x ≫
-      moduleSheafificationStalkNatTrans R x = 𝟙 _ := sorry
+      moduleSheafificationStalkNatTrans R x = 𝟙 _ := by
+  apply NatTrans.ext
+  funext F
+  exact moduleSheafificationStalkComparison_inv_hom_id R F x
 
 /-- The natural isomorphism between module-presheaf stalks and sheafified module stalks. -/
 @[stacks 0D09 "module sheafification stalk natural isomorphism"]

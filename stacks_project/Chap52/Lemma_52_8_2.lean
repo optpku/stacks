@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -30,15 +24,16 @@ annihilated by a power of `J₀ * I`.
 
 The canonical support map runs from support in `V(J₀)` to support in `V(J')`;
 its asserted bijectivity recovers the inverse direction displayed in the source. -/
+-- The printed Stacks statement is false for d < 0: take the semilocal line A = ℚ[x] at (x), (x - 1), M = A, I = (x(x - 1)), J = (x), s = 1, d = -1.
 @[stacks 0EFI] #check (Ideal.LocalCohomology.exists_stabilizingIdeal :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I J : Ideal A) (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
-    (s d : ℤ)
+    (s d : ℤ) (hd : 0 ≤ d)
     (h_dimension : ∀ p : PrimeSpectrum A,
       p ∉ PrimeSpectrum.zeroLocus (I : Set A) →
         p ∈ PrimeSpectrum.associatedSubset I J →

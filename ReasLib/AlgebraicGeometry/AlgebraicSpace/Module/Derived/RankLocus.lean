@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.TorAmplitude
@@ -39,7 +33,6 @@ base change. Lowest cohomology commutes with pullback from this locus. If every 
 fiber Betti number is at most `r`, the locus is closed and a single pullback tests
 factorization; when `r = 1`, monicity of scalar action also tests factorization. -/
 theorem exists_rankLocus {S : Scheme.{u}} {X : AlgebraicSpace S}
-    [DerivedCategory.DerivedTensor.Right.Has (C := X.Modules)]
     (E : ModuleDerived X) (a b : ℤ) (r : ℕ)
     (hE : IsPerfect E) (hTor : HasTorAmplitudeIn E a b) :
     ∃ (Z : AlgebraicSpace S) (j : Z ⟶ X),

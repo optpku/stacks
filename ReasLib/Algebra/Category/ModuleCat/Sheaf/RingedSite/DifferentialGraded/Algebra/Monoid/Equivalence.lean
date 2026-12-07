@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Algebra.Monoid
@@ -316,10 +310,9 @@ theorem toMonUnitHom_comm_one (A : DGA(𝒪)) :
     A.one ≫ (𝟙 A.toComplex : A.toComplex ⟶ A.toComplex).f 0 =
       (ofMon A.toMon).one := by
   have h : HomologicalComplex.Monoidal.unitHomComponent (oneHom A) = A.one := by
-    dsimp only [HomologicalComplex.Monoidal.unitHomComponent, oneHom]
-    simp [HomologicalComplex.tensorUnitIso,
-      CategoryTheory.GradedObject.Monoidal.oneHom, HomologicalComplex.singleObjXSelf,
-      Category.assoc]
+    change (HomologicalComplex.singleObjXSelf (up ℤ) 0 (𝟙_ ModO)).inv ≫
+      ((HomologicalComplex.singleObjXSelf (up ℤ) 0 (𝟙_ ModO)).hom ≫ A.one) = A.one
+    rw [← Category.assoc, Iso.inv_hom_id, Category.id_comp]
   change A.one ≫ 𝟙 (A.toComplex.X 0) =
     HomologicalComplex.Monoidal.unitHomComponent (oneHom A)
   exact (Category.comp_id A.one).trans h.symm
@@ -424,10 +417,10 @@ theorem toMonCounit_one (A : Mon CpxO) :
   change ((HomologicalComplex.tensorUnitIso ModO (up ℤ)).inv 0 ≫
     CategoryTheory.GradedObject.Monoidal.oneHom A.X.X (ofMonOne A) 0) ≫
       𝟙 (A.X.X 0) = A.mon.one.f 0
-  simp [HomologicalComplex.tensorUnitIso,
-    CategoryTheory.GradedObject.Monoidal.oneHom, ofMonOne,
-    HomologicalComplex.Monoidal.unitHomComponent, HomologicalComplex.singleObjXSelf,
-    Category.assoc]
+  change ((HomologicalComplex.singleObjXSelf (up ℤ) 0 (𝟙_ ModO)).hom ≫
+    ((HomologicalComplex.singleObjXSelf (up ℤ) 0 (𝟙_ ModO)).inv ≫ A.mon.one.f 0)) ≫
+      𝟙 _ = A.mon.one.f 0
+  rw [← Category.assoc, Iso.hom_inv_id, Category.id_comp, Category.comp_id]
 
 /-- The identity carrier map preserves multiplication in the comparison from a recovered monoid. -/
 theorem toMonCounit_mul (A : Mon CpxO) :

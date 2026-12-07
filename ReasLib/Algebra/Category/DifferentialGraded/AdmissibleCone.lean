@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.Admissible
@@ -203,3 +197,24 @@ end ConeSystem
 end AdmissibleBoundary
 
 end DifferentialGradedCategory
+
+namespace DifferentialGradedCategory.CompBoundaryAssignment
+
+variable {R : Type u} [CommRing R]
+variable {A : Type v} [DifferentialGradedCategory.{u, v, w} R A]
+variable [HasShift (Comp R A) ℤ] [ShiftCompatibility R A]
+
+/-- A supplied boundary assignment is canonical when it is the connecting morphism `π d(s)`.
+This is a compatibility law for the boundary data, independent of any cone-existence or
+triangulation conclusion. Arbitrary boundary assignments and their cones remain available. -/
+class IsCanonical (B : CompBoundaryAssignment R A) : Prop where
+  /-- Identify every supplied boundary with the actual DG connecting morphism. -/
+  boundary_eq {S : ShortComplex (Comp R A)} (σ : S.GradedSplitting) :
+    B.boundary σ = AdmissibleBoundary.boundary σ
+
+/-- The assignment constructed from `π d(s)` satisfies the compatibility law by definition. -/
+instance canonical_isCanonical :
+    (AdmissibleBoundary.assignment (R := R) (A := A)).IsCanonical where
+  boundary_eq _ := rfl
+
+end DifferentialGradedCategory.CompBoundaryAssignment

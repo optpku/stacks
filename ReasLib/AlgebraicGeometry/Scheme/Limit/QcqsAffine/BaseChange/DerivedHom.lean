@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.HomDiagram
@@ -111,7 +105,14 @@ private theorem stagePullback_comp_eq
     RingedSpace.modulePullbackDerived
         ((stageTransition s x₀ f).left.toLRSHom.toShHom ≫
           (stageProjection s x₀ j).toLRSHom.toShHom) =
-      s.stagePullback x₀ k := sorry
+      s.stagePullback x₀ k := by
+  change RingedSpace.modulePullbackDerived
+      ((stageTransition s x₀ f).left.toLRSHom.toShHom ≫
+        (stageProjection s x₀ j).toLRSHom.toShHom) =
+    RingedSpace.modulePullbackDerived (stageProjection s x₀ k).toLRSHom.toShHom
+  convert congrArg (fun q : (stageOver s x₀ k).left ⟶ X₀ ↦
+      RingedSpace.modulePullbackDerived q.toLRSHom.toShHom)
+      (Over.w (stageTransition s x₀ f)) using 1 <;> rfl
 
 /-- Derived pullback along the limit transition followed by the stage projection agrees with
 direct pullback from `X₀` to the base-changed limit. -/
@@ -122,7 +123,14 @@ private theorem limitPullback_comp_eq
     RingedSpace.modulePullbackDerived
         ((limitTransition s x₀ j).left.toLRSHom.toShHom ≫
           (stageProjection s x₀ j).toLRSHom.toShHom) =
-      s.limitPullback x₀ := sorry
+      s.limitPullback x₀ := by
+  change RingedSpace.modulePullbackDerived
+      ((limitTransition s x₀ j).left.toLRSHom.toShHom ≫
+        (stageProjection s x₀ j).toLRSHom.toShHom) =
+    RingedSpace.modulePullbackDerived (limitProjection s x₀).toLRSHom.toShHom
+  convert congrArg (fun q : (limitOver s x₀).left ⟶ X₀ ↦
+      RingedSpace.modulePullbackDerived q.toLRSHom.toShHom)
+      (Over.w (limitTransition s x₀ j)) using 1 <;> rfl
 
 /-- Canonical comparison between iterated pullback along a stage transition and direct
 pullback from `X₀` to the later stage. -/
@@ -174,15 +182,6 @@ noncomputable def stageHomMap
         (stageTransition s x₀ f).left.toLRSHom.toShHom).map β ≫
       (stagePullbackCompIso s x₀ f).hom.app L₀
 
-/-- The stage Hom transition associated to an identity is the identity function. -/
-theorem stageHomMap_id
-    (s : Scheme.Limit.QcqsAffineLimit D) {X₀ : Scheme.{u}}
-    (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
-    (K₀ L₀ : RingedSpace.ModuleDerived X₀.toRingedSpace)
-    (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
-    s.stageHomMap x₀ K₀ L₀ (𝟙 j) =
-      𝟙 ((s.stagePullback x₀ j).obj K₀ ⟶ (s.stagePullback x₀ j).obj L₀) := sorry
-
 /-- Stage Hom transitions respect composition. -/
 theorem stageHomMap_comp
     (s : Scheme.Limit.QcqsAffineLimit D) {X₀ : Scheme.{u}}
@@ -193,13 +192,88 @@ theorem stageHomMap_comp
     s.stageHomMap x₀ K₀ L₀ (f ≫ g) =
       Function.comp (s.stageHomMap x₀ K₀ L₀ g) (s.stageHomMap x₀ K₀ L₀ f) := sorry
 
+/-- Conjugating by specified isomorphisms is injective on morphisms. -/
+private theorem isoConjugation_injective {C : Type*} [Category C]
+    {A B A' B' : C} (a : A ≅ A') (b : B ≅ B') :
+    Function.Injective (fun f : A ⟶ B ↦ a.inv ≫ f ≫ b.hom) := by
+  intro f g h
+  have hh := congrArg (fun t ↦ a.hom ≫ t ≫ b.inv) h
+  simpa [Category.assoc] using hh
+
+/-- Identity pullback reflects equality, using its exact underived inverse. -/
+private theorem identityPullback_map_injective (X : RingedSpace.{u})
+    {K L : RingedSpace.ModuleDerived X} {α β : K ⟶ L}
+    (h : (RingedSpace.modulePullbackDerived (𝟙 X)).map α =
+      (RingedSpace.modulePullbackDerived (𝟙 X)).map β) : α = β := by
+  letI : PreservesFiniteLimits (RingedSpace.Hom.pullback (𝟙 X)) :=
+    preservesFiniteLimits_of_natIso (RingedSpace.Hom.pullbackIdIso X).symm
+  letI : PreservesFiniteColimits (RingedSpace.Hom.pullback (𝟙 X)) :=
+    preservesFiniteColimits_of_natIso (RingedSpace.Hom.pullbackIdIso X).symm
+  letI : (RingedSpace.modulePullbackDerived (𝟙 X)).Additive :=
+    Functor.additive_of_iso (RingedSpace.modulePullbackDerivedExactIso (𝟙 X))
+  apply sub_eq_zero.mp
+  apply RingedSpace.modulePullbackDerived_map_eq_zero_of_inverse
+    (𝟙 X) (𝟙 X) (by simp)
+  rw [Functor.map_sub, h, sub_self]
+
+private theorem stageTransition_toShHom_id
+    (s : Scheme.Limit.QcqsAffineLimit D) {X₀ : Scheme.{u}}
+    (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
+    (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
+    (stageTransition s x₀ (𝟙 j)).left.toLRSHom.toShHom =
+      𝟙 ((stageOver s x₀ j).left.toRingedSpace) := by
+  have hi : stageTransition s x₀ (𝟙 j) = 𝟙 (stageOver s x₀ j) :=
+    (Over.post D ⋙ Over.pullback x₀).map_id j.unop
+  rw [hi]
+  rfl
+
+set_option maxHeartbeats 400000 in
+private theorem stageHomMap_id_injective
+    (s : Scheme.Limit.QcqsAffineLimit D) {X₀ : Scheme.{u}}
+    (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
+    (K₀ L₀ : RingedSpace.ModuleDerived X₀.toRingedSpace)
+    (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
+    Function.Injective (s.stageHomMap x₀ K₀ L₀ (𝟙 j)) := by
+  intro α β h
+  have hmap :
+      (RingedSpace.modulePullbackDerived
+        (stageTransition s x₀ (𝟙 j)).left.toLRSHom.toShHom).map α =
+      (RingedSpace.modulePullbackDerived
+        (stageTransition s x₀ (𝟙 j)).left.toLRSHom.toShHom).map β :=
+    isoConjugation_injective
+      ((stagePullbackCompIso s x₀ (𝟙 j)).app K₀)
+      ((stagePullbackCompIso s x₀ (𝟙 j)).app L₀) h
+  rw [stageTransition_toShHom_id] at hmap
+  exact identityPullback_map_injective _ hmap
+
+private theorem injective_idempotent_eq_id {T : Type*} (P : T → T)
+    (hi : Function.Injective P) (hc : P = Function.comp P P) : P = id := by
+  funext x
+  apply hi
+  exact (congrFun hc x).symm
+
+set_option maxHeartbeats 400000 in
+/-- The stage Hom transition associated to an identity is the identity function. -/
+theorem stageHomMap_id
+    (s : Scheme.Limit.QcqsAffineLimit D) {X₀ : Scheme.{u}}
+    (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
+    (K₀ L₀ : RingedSpace.ModuleDerived X₀.toRingedSpace)
+    (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
+    s.stageHomMap x₀ K₀ L₀ (𝟙 j) =
+      𝟙 ((s.stagePullback x₀ j).obj K₀ ⟶ (s.stagePullback x₀ j).obj L₀) := by
+  apply injective_idempotent_eq_id _ (stageHomMap_id_injective s x₀ K₀ L₀ j)
+  exact (congrArg (s.stageHomMap x₀ K₀ L₀ (j := j) (k := j))
+    (Category.id_comp (𝟙 j))).symm.trans
+      (s.stageHomMap_comp x₀ K₀ L₀ (𝟙 j) (𝟙 j))
+
 /-- The identity law in the categorical `Type` morphism wrapper. -/
 theorem stageHomMap_id_cat
     (s : Scheme.Limit.QcqsAffineLimit D) {X₀ : Scheme.{u}}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : RingedSpace.ModuleDerived X₀.toRingedSpace)
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
-    TypeCat.ofHom (s.stageHomMap x₀ K₀ L₀ (𝟙 j)) = 𝟙 _ := sorry
+    TypeCat.ofHom (s.stageHomMap x₀ K₀ L₀ (𝟙 j)) = 𝟙 _ := by
+  simpa using congrArg TypeCat.ofHom (s.stageHomMap_id x₀ K₀ L₀ j)
 
 /-- The composition law in the categorical `Type` morphism wrapper. -/
 theorem stageHomMap_comp_cat
@@ -210,7 +284,8 @@ theorem stageHomMap_comp_cat
     (f : j ⟶ k) (g : k ⟶ l) :
     TypeCat.ofHom (s.stageHomMap x₀ K₀ L₀ (f ≫ g)) =
       TypeCat.ofHom
-        (Function.comp (s.stageHomMap x₀ K₀ L₀ g) (s.stageHomMap x₀ K₀ L₀ f)) := sorry
+        (Function.comp (s.stageHomMap x₀ K₀ L₀ g) (s.stageHomMap x₀ K₀ L₀ f)) := by
+  simpa using congrArg TypeCat.ofHom (s.stageHomMap_comp x₀ K₀ L₀ f g)
 
 /-- The concrete functor of Hom types between the stage derived pullbacks. -/
 @[expose]
@@ -231,7 +306,8 @@ theorem stageHomFunctor_obj
     (K₀ L₀ : RingedSpace.ModuleDerived X₀.toRingedSpace)
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     (s.stageHomFunctor x₀ K₀ L₀).obj j =
-      ((s.stagePullback x₀ j).obj K₀ ⟶ (s.stagePullback x₀ j).obj L₀) := sorry
+      ((s.stagePullback x₀ j).obj K₀ ⟶ (s.stagePullback x₀ j).obj L₀) := by
+  rfl
 
 /-- The map of the stage Hom functor is the canonical pullback transition. -/
 theorem stageHomFunctor_map
@@ -240,7 +316,8 @@ theorem stageHomFunctor_map
     (K₀ L₀ : RingedSpace.ModuleDerived X₀.toRingedSpace)
     {j k : (Over (OrderDual.toDual s.base))ᵒᵖ} (f : j ⟶ k) :
     (s.stageHomFunctor x₀ K₀ L₀).map f =
-      TypeCat.ofHom (s.stageHomMap x₀ K₀ L₀ f) := sorry
+      TypeCat.ofHom (s.stageHomMap x₀ K₀ L₀ f) := by
+  rfl
 
 /-- Pull a stage morphism to the base-changed limit along its cone projection. -/
 noncomputable def stageToLimitHom
@@ -274,7 +351,9 @@ private theorem homDiagram_natural
     ∀ ⦃j k : (Over (OrderDual.toDual s.base))ᵒᵖ⦄ (f : j ⟶ k)
       (β : (s.stageHomFunctor x₀ K₀ L₀).obj j),
       s.stageToLimitHom x₀ K₀ L₀ k ((s.stageHomFunctor x₀ K₀ L₀).map f β) =
-        s.stageToLimitHom x₀ K₀ L₀ j β := sorry
+        s.stageToLimitHom x₀ K₀ L₀ j β := by
+  intro j k f β
+  exact s.stageToLimitHom_natural x₀ K₀ L₀ f β
 
 /-- The canonical filtered Hom diagram for the base-changed tail and its limit. -/
 noncomputable def homDiagram
@@ -293,6 +372,7 @@ theorem homDiagram_ι
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : RingedSpace.ModuleDerived X₀.toRingedSpace)
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
-    (s.homDiagram x₀ K₀ L₀).ι j = s.stageToLimitHom x₀ K₀ L₀ j := sorry
+    (s.homDiagram x₀ K₀ L₀).ι j = s.stageToLimitHom x₀ K₀ L₀ j := by
+  rfl
 
 end AlgebraicGeometry.Scheme.Limit.QcqsAffineLimit

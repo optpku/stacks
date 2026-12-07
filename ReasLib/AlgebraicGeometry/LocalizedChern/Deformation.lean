@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.LocalizedChern.GraphClass
@@ -49,10 +43,11 @@ def infinityCenterRestriction
     (Q : RingedSpace.ModuleDerived W.toRingedSpace) :
     RingedSpace.ModuleDerived ((pullback (BivariantClass.GysinAtInfinity.infinityToX X b)
       (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X))).left.toRingedSpace :=
-  (RingedSpace.modulePullbackDerived
+  (@RingedSpace.modulePullbackDerived _ _
     ((pullback.fst (BivariantClass.GysinAtInfinity.infinityToX X b)
       (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X)).left ≫
-        (BivariantClass.GysinAtInfinity.infinityInclusion X b).left).toShHom).obj Q
+        (BivariantClass.GysinAtInfinity.infinityInclusion X b).left).toShHom
+    _ _ _ (RingedSpace.modulePullbackToDerived_hasLeftDerivedFunctor _)).obj Q
 
 /-- `infinityCenterRestriction` is the pullback of the deformation complex to the
 canonical infinity center. -/
@@ -61,10 +56,11 @@ theorem infinityCenterRestriction_def
     (i : Z ⟶ X.left) (b : W ⟶ ProjectiveLineFamily.space X)
     (Q : RingedSpace.ModuleDerived W.toRingedSpace) :
     infinityCenterRestriction i b Q =
-      (RingedSpace.modulePullbackDerived
+      (@RingedSpace.modulePullbackDerived _ _
         ((pullback.fst (BivariantClass.GysinAtInfinity.infinityToX X b)
           (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X)).left ≫
-            (BivariantClass.GysinAtInfinity.infinityInclusion X b).left).toShHom).obj Q := rfl
+            (BivariantClass.GysinAtInfinity.infinityInclusion X b).left).toShHom
+        _ _ _ (RingedSpace.modulePullbackToDerived_hasLeftDerivedFunctor _)).obj Q := rfl
 
 /-- Projection from the inverse image of the affine-line part of a compactification to `X`. -/
 def affineDeformationProjection

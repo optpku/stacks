@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
@@ -67,7 +61,11 @@ theorem Cleavage.liftCompatibility {p : S ⥤ D} (χ : p.Cleavage) (u : C ⥤ D)
     {x : u ⊡ p} {V : C} (f : V ⟶ x.fst) :
     u.map f ≫ x.iso.hom =
       (Cleavage.liftSource χ u f).iso.hom ≫
-        p.map (χ.lift (Cleavage.liftBaseMap u p f)).hom := sorry
+        p.map (χ.lift (Cleavage.liftBaseMap u p f)).hom := by
+  letI := (χ.lift (Cleavage.liftBaseMap u p f)).isStronglyCartesian
+  simpa [Cleavage.liftSource, Cleavage.liftBaseMap] using
+    IsHomLift.fac p (Cleavage.liftBaseMap u p f)
+      (χ.lift (Cleavage.liftBaseMap u p f)).hom
 
 /-- The categorical-pullback arrow underlying the lift induced from a cleavage on the right
 leg. -/
@@ -79,13 +77,70 @@ def Cleavage.liftHom {p : S ⥤ D} (χ : p.Cleavage) (u : C ⥤ D)
   snd := (χ.lift (Cleavage.liftBaseMap u p f)).hom
   w := Cleavage.liftCompatibility χ u f
 
+/-- A strongly cartesian arrow is strongly cartesian over its actual image in the base. -/
+theorem stronglyCartesian_over_map {p : S ⥤ D} {R T : D} {x y : S}
+    (f : R ⟶ T) (φ : x ⟶ y) (h : p.IsStronglyCartesian f φ) :
+    p.IsStronglyCartesian (p.map φ) φ := by
+  letI := h
+  subst_hom_lift p f φ
+  infer_instance
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A pullback morphism whose right component is strongly cartesian is strongly cartesian
+for the first projection. -/
+theorem stronglyCartesian_of_snd (u : C ⥤ D) (p : S ⥤ D)
+    {x y : u ⊡ p} (φ : x ⟶ y)
+    (hφ : p.IsStronglyCartesian (p.map φ.snd) φ.snd) :
+    (π₁ u p).IsStronglyCartesian φ.fst φ := by
+  letI := hφ
+  refine { toIsHomLift := IsHomLift.map (π₁ u p) φ, universal_property' := ?_ }
+  intro z g τ hτ
+  change z.fst ⟶ x.fst at g
+  letI : (π₁ u p).IsHomLift (g ≫ φ.fst) τ := hτ
+  have hτfst : g ≫ φ.fst = τ.fst :=
+    IsHomLift.eq_of_isHomLift (π₁ u p) (g ≫ φ.fst) τ
+  let k := z.iso.inv ≫ u.map g ≫ x.iso.hom
+  have hk : p.map τ.snd = k ≫ p.map φ.snd := by
+    dsimp [k]
+    simp only [Category.assoc]
+    rw [← φ.w, ← Functor.map_comp_assoc, hτfst, τ.w]
+    simp
+  let ψ := IsStronglyCartesian.map p (p.map φ.snd) φ.snd hk τ.snd
+  have hψ : u.map g ≫ x.iso.hom = z.iso.hom ≫ p.map ψ := by
+    have hp : k = p.map ψ := IsHomLift.eq_of_isHomLift p k ψ
+    rw [← hp]
+    simp [k]
+  let ψ' : z ⟶ x := ⟨g, ψ, hψ⟩
+  have hfac : ψ' ≫ φ = τ := by
+    apply CategoricalPullback.hom_ext
+    · exact hτfst
+    · exact IsStronglyCartesian.fac p (p.map φ.snd) φ.snd hk τ.snd
+  refine ⟨ψ', ⟨IsHomLift.map (π₁ u p) ψ', hfac⟩, ?_⟩
+  intro γ hγ
+  have hγfst : g = γ.fst := by
+    letI := hγ.1
+    exact IsHomLift.eq_of_isHomLift (π₁ u p) g γ
+  apply CategoricalPullback.hom_ext
+  · exact hγfst.symm
+  · haveI : p.IsHomLift k γ.snd := by
+      have heq : k = p.map γ.snd := by
+        dsimp [k]
+        rw [hγfst, γ.w, Iso.inv_hom_id_assoc]
+      rw [heq]
+      infer_instance
+    exact IsStronglyCartesian.map_uniq p (p.map φ.snd) φ.snd hk τ.snd γ.snd
+      (congrArg CategoricalPullback.Hom.snd hγ.2)
+
 /-- The induced lift is strongly cartesian for the first projection of the categorical
 pullback. -/
 @[stacks 04WB "cartesianness of the induced categorical-pullback lift"]
 theorem Cleavage.liftHom.isStronglyCartesian
     {p : S ⥤ D} (χ : p.Cleavage) (u : C ⥤ D)
     {x : u ⊡ p} {V : C} (f : V ⟶ x.fst) :
-    (π₁ u p).IsStronglyCartesian f (Cleavage.liftHom χ u f) := sorry
+    (π₁ u p).IsStronglyCartesian f (Cleavage.liftHom χ u f) := by
+  apply stronglyCartesian_of_snd u p (Cleavage.liftHom χ u f)
+  let l := χ.lift (Cleavage.liftBaseMap u p f)
+  exact stronglyCartesian_over_map (Cleavage.liftBaseMap u p f) l.hom l.isStronglyCartesian
 
 /-- The strongly cartesian lift for the first projection induced by a cleavage on the right
 leg. -/
@@ -102,7 +157,7 @@ def Cleavage.lift {p : S ⥤ D} (χ : p.Cleavage) (u : C ⥤ D)
 theorem Cleavage.liftSource.fst
     {p : S ⥤ D} (χ : p.Cleavage) (u : C ⥤ D)
     {x : u ⊡ p} {V : C} (f : V ⟶ x.fst) :
-    (Cleavage.liftSource χ u f).fst = V := sorry
+    (Cleavage.liftSource χ u f).fst = V := rfl
 
 /-- The second component of the source of an induced lift is the source selected by the original
 cleavage. -/
@@ -111,14 +166,14 @@ theorem Cleavage.liftSource.snd
     {p : S ⥤ D} (χ : p.Cleavage) (u : C ⥤ D)
     {x : u ⊡ p} {V : C} (f : V ⟶ x.fst) :
     (Cleavage.liftSource χ u f).snd =
-      (χ.lift (Cleavage.liftBaseMap u p f)).source := sorry
+      (χ.lift (Cleavage.liftBaseMap u p f)).source := rfl
 
 /-- The first component of an induced cartesian arrow is the original base arrow. -/
 @[simp, stacks 04WB "induced lift arrow first-component readout"]
 theorem Cleavage.liftHom.fst
     {p : S ⥤ D} (χ : p.Cleavage) (u : C ⥤ D)
     {x : u ⊡ p} {V : C} (f : V ⟶ x.fst) :
-    (Cleavage.liftHom χ u f).fst = f := sorry
+    (Cleavage.liftHom χ u f).fst = f := rfl
 
 /-- The second component of an induced cartesian arrow is the selected cartesian arrow for the
 right leg. -/
@@ -127,7 +182,7 @@ theorem Cleavage.liftHom.snd
     {p : S ⥤ D} (χ : p.Cleavage) (u : C ⥤ D)
     {x : u ⊡ p} {V : C} (f : V ⟶ x.fst) :
     (Cleavage.liftHom χ u f).snd =
-      (χ.lift (Cleavage.liftBaseMap u p f)).hom := sorry
+      (χ.lift (Cleavage.liftBaseMap u p f)).hom := rfl
 
 end Limits.CategoricalPullback
 
@@ -148,7 +203,8 @@ categorical pullback as fibred. -/
 @[stacks 04WB "fibredness from an explicit right-leg cleavage"]
 theorem ofRight.isFibered
     {p : S ⥤ D} (χ : p.Cleavage) (u : C ⥤ D) :
-    (π₁ u p).IsFibered := sorry
+    (π₁ u p).IsFibered := by
+  exact (χ.ofRight u).isFibered
 
 end Functor.Cleavage
 
@@ -209,7 +265,7 @@ theorem Cleavage.chosen.reindex.obj
     (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered]
     {U V : C} (f : V ⟶ U) (X : (π₁ u p).Fiber U) :
     (Cleavage.chosen.reindex u p f).obj X =
-      Cleavage.chosen.reindexObj u p f X := sorry
+      Cleavage.chosen.reindexObj u p f X := rfl
 
 /-- Morphismwise computation for reindexing by the induced selected pullback cleavage. -/
 @[simp, stacks 04WB "chosen pullback reindexing map readout"]
@@ -218,7 +274,7 @@ theorem Cleavage.chosen.reindex.map
     {U V : C} (f : V ⟶ U) {X Y : (π₁ u p).Fiber U}
     (φ : X ⟶ Y) :
     (Cleavage.chosen.reindex u p f).map φ =
-      Cleavage.chosen.reindexMap u p f φ := sorry
+      Cleavage.chosen.reindexMap u p f φ := rfl
 
 /-- The selected induced reindexing map is characterized by cartesian factorization. -/
 @[reassoc, stacks 04WB "chosen pullback reindexing factorization"]
@@ -228,7 +284,8 @@ theorem Cleavage.chosen.reindexMap.fac
     (φ : X ⟶ Y) :
     (Cleavage.chosen.reindexMap u p f φ).1 ≫
         Cleavage.chosen.cartesianHom u p f Y =
-      Cleavage.chosen.cartesianHom u p f X ≫ φ.1 := sorry
+      Cleavage.chosen.cartesianHom u p f X ≫ φ.1 := by
+  exact Functor.Cleavage.reindexMap.fac (Cleavage.chosen u p) f φ
 
 /-- The selected cartesian arrow is strongly cartesian for the first pullback projection. -/
 @[stacks 04WB "chosen pullback reindexing cartesianness"]
@@ -236,7 +293,8 @@ instance Cleavage.chosen.cartesianHom.isStronglyCartesian
     (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered]
     {U V : C} (f : V ⟶ U) (X : (π₁ u p).Fiber U) :
     (π₁ u p).IsStronglyCartesian f
-      (Cleavage.chosen.cartesianHom u p f X) := sorry
+      (Cleavage.chosen.cartesianHom u p f X) := by
+  exact ((Cleavage.chosen u p).reindexLift f X).isStronglyCartesian
 
 namespace Left
 
@@ -244,7 +302,8 @@ namespace Left
 again fibred.  This is the canonical, cleavage-independent owner used by downstream code. -/
 @[stacks 04WB]
 instance isFibered (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered] :
-    (π₁ u p).IsFibered := sorry
+    (π₁ u p).IsFibered := by
+  exact (Cleavage.chosen u p).isFibered
 
 end Left
 

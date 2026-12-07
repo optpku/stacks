@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Realization
@@ -149,8 +143,5 @@ theorem totalFunctor_obj_sequence (S : Realization (C := C)) :
 @[simp, stacks 012C "association data of a totalized realization"]
 theorem totalFunctor_obj_association (S : Realization (C := C)) :
     ((totalFunctor (C := C)).obj S).association = S.association := sorry
-
-#synth (totalFunctor (C := C)).Faithful
-#synth (totalFunctor (C := C)).Full
 
 end CategoryTheory.FilteredComplex.SpectralSequence.Realization

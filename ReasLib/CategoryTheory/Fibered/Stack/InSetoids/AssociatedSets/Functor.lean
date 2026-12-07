@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.InSetoids.AssociatedSets.Basic
@@ -98,10 +92,13 @@ theorem functor.comp_toSets (J : GrothendieckTopology C) :
     functor J ⋙ StackOver.Sets.toSets.functor J = fiberedFunctor J := sorry
 
 /-- The associated-sets functor is an equivalence after passing from setoid stacks to their
-homotopy `1`-category. -/
+homotopy `1`-category. In the generated source type
+`StackOver.Setoids.{uC, vC, max uC vC, max vS vC}`, the final carrier universe is
+explicitly raised to contain the target set universe, while the total-category Hom universe
+already contains the base Hom universe. -/
 @[stacks 0432 "associated-stacks equivalence on homotopy categories"]
 instance functor.isEquivalence (J : GrothendieckTopology C) :
-    (functor J).IsEquivalence := sorry
+    (functor.{uC, vC, max vS vC} J).IsEquivalence := sorry
 
 end associatedSets
 

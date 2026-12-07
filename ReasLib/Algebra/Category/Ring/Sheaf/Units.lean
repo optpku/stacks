@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Ring.Sheaf
+public import Mathlib.Algebra.Category.Ring.Adjunctions
 public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
@@ -44,7 +39,9 @@ private noncomputable abbrev unitsPresheaf
 /-- The units presheaf of a commutative ring sheaf satisfies the sheaf condition. -/
 private theorem unitsPresheaf_isSheaf
     (𝒪 : Sheaf J CommRingCat.{w}) :
-    Presheaf.IsSheaf J (unitsPresheaf 𝒪) := sorry
+    Presheaf.IsSheaf J (unitsPresheaf 𝒪) := by
+  exact Presheaf.isSheaf_comp_of_isSheaf J _ CommMonCat.units
+    (Presheaf.isSheaf_comp_of_isSheaf J _ (forget₂ CommRingCat CommMonCat) 𝒪.property)
 
 end UnitsInternal
 
@@ -55,15 +52,19 @@ public noncomputable def unitsSheaf
     Sheaf J CommGrpCat.{w} :=
   ⟨UnitsInternal.unitsPresheaf 𝒪, UnitsInternal.unitsPresheaf_isSheaf 𝒪⟩
 
+private theorem unitsSheaf_obj_impl (𝒪 : Sheaf J CommRingCat.{w}) (U : Cᵒᵖ) :
+    (unitsSheaf 𝒪).1.obj U = CommGrpCat.of (𝒪.1.obj U)ˣ := rfl
+
 /-- The sections of the units sheaf are the units of the section ring. -/
 public theorem unitsSheaf_obj (𝒪 : Sheaf J CommRingCat.{w}) (U : Cᵒᵖ) :
-    (unitsSheaf 𝒪).1.obj U = CommGrpCat.of (𝒪.1.obj U)ˣ := sorry
+    (unitsSheaf 𝒪).1.obj U = CommGrpCat.of (𝒪.1.obj U)ˣ :=
+  unitsSheaf_obj_impl 𝒪 U
 
 /-- Restriction in the units sheaf is the homomorphism on units induced by ring restriction. -/
 public theorem unitsSheaf_map (𝒪 : Sheaf J CommRingCat.{w})
     {U V : Cᵒᵖ} (f : U ⟶ V) :
     HEq ((unitsSheaf 𝒪).1.map f)
-      (CommGrpCat.ofHom (Units.map (𝒪.1.map f).hom.toMonoidHom)) := sorry
+      (CommGrpCat.ofHom (Units.map (𝒪.1.map f).hom.toMonoidHom)) := HEq.rfl
 
 section UnderlyingTypes
 
@@ -88,7 +89,8 @@ private local instance underlyingCommRingSheaf_commRing
 private theorem unitsSubfunctor_map
     (𝒪 : Sheaf J CommRingCat.{max u v}) {U V : Cᵒᵖ}
     (f : U ⟶ V) {x : (underlyingCommRingSheaf 𝒪).1.obj U} (hx : IsUnit x) :
-    IsUnit ((underlyingCommRingSheaf 𝒪).1.map f x) := sorry
+    IsUnit ((underlyingCommRingSheaf 𝒪).1.map f x) := by
+  exact hx.map (𝒪.1.map f).hom
 
 /-- The objectwise units form a subfunctor of the underlying ring-sections presheaf. -/
 private noncomputable def unitsSubfunctor
@@ -96,11 +98,6 @@ private noncomputable def unitsSubfunctor
     Subfunctor (underlyingCommRingSheaf 𝒪).1 where
   obj _ := { x | IsUnit x }
   map f := fun _ hx ↦ unitsSubfunctor_map 𝒪 f hx
-
-/-- The objectwise units subfunctor of a commutative ring sheaf is a sheaf. -/
-private theorem unitsSubfunctor_isSheaf
-    (𝒪 : Sheaf J CommRingCat.{max u v}) :
-    Presheaf.IsSheaf J (unitsSubfunctor 𝒪).toFunctor := sorry
 
 /-- The objectwise map from a unit to the corresponding element of the units subfunctor. -/
 private noncomputable def unitsToSubfunctorApp
@@ -121,14 +118,23 @@ private theorem unitsToSubfunctor_naturality
     (𝒪 : Sheaf J CommRingCat.{max u v}) {U V : Cᵒᵖ} (f : U ⟶ V) :
       (unitsPresheaf 𝒪 ⋙ CategoryTheory.forget CommGrpCat.{max u v}).map f ≫
         unitsToSubfunctorApp 𝒪 V =
-      unitsToSubfunctorApp 𝒪 U ≫ (unitsSubfunctor 𝒪).toFunctor.map f := sorry
+      unitsToSubfunctorApp 𝒪 U ≫ (unitsSubfunctor 𝒪).toFunctor.map f := by
+  apply ConcreteCategory.hom_ext
+  intro x
+  rfl
 
 /-- The objectwise map from the units subfunctor to units is natural. -/
 private theorem unitsFromSubfunctor_naturality
     (𝒪 : Sheaf J CommRingCat.{max u v}) {U V : Cᵒᵖ} (f : U ⟶ V) :
     (unitsSubfunctor 𝒪).toFunctor.map f ≫ unitsFromSubfunctorApp 𝒪 V =
       unitsFromSubfunctorApp 𝒪 U ≫
-        (unitsPresheaf 𝒪 ⋙ CategoryTheory.forget CommGrpCat.{max u v}).map f := sorry
+        (unitsPresheaf 𝒪 ⋙ CategoryTheory.forget CommGrpCat.{max u v}).map f := by
+  apply ConcreteCategory.hom_ext
+  intro x
+  apply Units.ext
+  change (IsUnit.unit _).val = _
+  rw [IsUnit.unit_spec]
+  exact congrArg (𝒪.1.map f) x.2.unit_spec.symm
 
 /-- The natural transformation from the underlying units presheaf to its units subfunctor. -/
 private noncomputable def unitsToSubfunctor
@@ -150,13 +156,25 @@ private noncomputable def unitsFromSubfunctor
 private theorem unitsToFromSubfunctor_id
     (𝒪 : Sheaf J CommRingCat.{max u v}) :
     unitsToSubfunctor 𝒪 ≫ unitsFromSubfunctor 𝒪 =
-      𝟙 (unitsPresheaf 𝒪 ⋙ CategoryTheory.forget CommGrpCat.{max u v}) := sorry
+      𝟙 (unitsPresheaf 𝒪 ⋙ CategoryTheory.forget CommGrpCat.{max u v}) := by
+  apply NatTrans.ext
+  funext U
+  apply ConcreteCategory.hom_ext
+  intro u
+  apply Units.ext
+  exact u.isUnit.unit_spec
 
 /-- The map from the units subfunctor to units and its inverse compose to the identity. -/
 private theorem unitsFromToSubfunctor_id
     (𝒪 : Sheaf J CommRingCat.{max u v}) :
     unitsFromSubfunctor 𝒪 ≫ unitsToSubfunctor 𝒪 =
-      𝟙 (unitsSubfunctor 𝒪).toFunctor := sorry
+      𝟙 (unitsSubfunctor 𝒪).toFunctor := by
+  apply NatTrans.ext
+  funext U
+  apply ConcreteCategory.hom_ext
+  intro s
+  apply Subtype.ext
+  exact s.2.unit_spec
 
 /-- The underlying units presheaf is naturally isomorphic to the units subfunctor. -/
 private noncomputable def unitsPresheafForgetIsoSubfunctor
@@ -167,6 +185,15 @@ private noncomputable def unitsPresheafForgetIsoSubfunctor
   inv := unitsFromSubfunctor 𝒪
   hom_inv_id := unitsToFromSubfunctor_id 𝒪
   inv_hom_id := unitsFromToSubfunctor_id 𝒪
+
+/-- The objectwise units subfunctor of a commutative ring sheaf is a sheaf. -/
+private theorem unitsSubfunctor_isSheaf
+    (𝒪 : Sheaf J CommRingCat.{max u v}) :
+    Presheaf.IsSheaf J (unitsSubfunctor 𝒪).toFunctor := by
+  apply (Presheaf.isSheaf_of_iso_iff (J := J)
+    (unitsPresheafForgetIsoSubfunctor 𝒪)).mp
+  exact Presheaf.isSheaf_comp_of_isSheaf J _ (CategoryTheory.forget CommGrpCat)
+    (unitsPresheaf_isSheaf 𝒪)
 
 end UnitsInternal
 
@@ -209,13 +236,17 @@ private theorem unitsSheafUnderlying_hom_inv_id
     (𝒪 : Sheaf J CommRingCat.{max u v}) :
     unitsSheafUnderlyingHom 𝒪 ≫ unitsSheafUnderlyingInv 𝒪 =
       𝟙 ((sheafCompose J (CategoryTheory.forget CommGrpCat.{max u v})).obj
-        (unitsSheaf 𝒪)) := sorry
+        (unitsSheaf 𝒪)) := by
+  apply Sheaf.hom_ext
+  exact unitsToFromSubfunctor_id 𝒪
 
 /-- The two units-sheaf comparison morphisms compose to the identity on the target. -/
 private theorem unitsSheafUnderlying_inv_hom_id
     (𝒪 : Sheaf J CommRingCat.{max u v}) :
     unitsSheafUnderlyingInv 𝒪 ≫ unitsSheafUnderlyingHom 𝒪 =
-      𝟙 (unitsSubsheaf 𝒪) := sorry
+      𝟙 (unitsSubsheaf 𝒪) := by
+  apply Sheaf.hom_ext
+  exact unitsFromToSubfunctor_id 𝒪
 
 end UnitsInternal
 
@@ -237,7 +268,11 @@ namespace UnitsInternal
 /-- Forgetting the multiplicative group structure on the units sheaf yields an additive sheaf. -/
 private theorem unitsAddPresheaf_isSheaf
     (𝒪 : Sheaf J CommRingCat.{max u v}) :
-    Presheaf.IsSheaf J ((unitsSheaf 𝒪).1 ⋙ CommGrpCat.toAddCommGrp) := sorry
+    Presheaf.IsSheaf J ((unitsSheaf 𝒪).1 ⋙ CommGrpCat.toAddCommGrp) := by
+  letI : CommGrpCat.toAddCommGrp.{max u v}.IsEquivalence :=
+    commGroupAddCommGroupEquivalence.isEquivalence_functor
+  exact Presheaf.isSheaf_comp_of_isSheaf J _ CommGrpCat.toAddCommGrp
+    (unitsSheaf 𝒪).property
 
 end UnitsInternal
 

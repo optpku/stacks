@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.KanExtension.Adjunction
@@ -50,7 +44,10 @@ theorem ofEqualizers
     [PreservesLimitsOfShape WalkingCospan u]
     [PreservesLimitsOfShape WalkingParallelPair u] :
     PreservesFiniteConnectedLimits
-      (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := sorry
+      (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := by
+  letI := HasFiniteConnectedLimits.Pullbacks.ofEqualizers C
+  letI := PreservesFiniteConnectedLimits.Pullbacks.ofEqualizers u
+  infer_instance
 
 /-- The pullback/equalizer criterion projected to an arbitrary finite connected shape. -/
 theorem preservesLimitsOfShape
@@ -58,7 +55,10 @@ theorem preservesLimitsOfShape
     [PreservesLimitsOfShape WalkingCospan u]
     [PreservesLimitsOfShape WalkingParallelPair u]
     (I : Type w) [SmallCategory I] [FinCategory I] [IsConnected I] :
-    PreservesLimitsOfShape I (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := sorry
+    PreservesLimitsOfShape I (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := by
+  letI : PreservesFiniteConnectedLimits
+      (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := ofEqualizers u
+  infer_instance
 
 /-- The pullback/equalizer criterion specialized to pullbacks. -/
 theorem preservesPullbacks
@@ -66,7 +66,10 @@ theorem preservesPullbacks
     [PreservesLimitsOfShape WalkingCospan u]
     [PreservesLimitsOfShape WalkingParallelPair u] :
     PreservesLimitsOfShape WalkingCospan
-      (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := sorry
+      (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := by
+  letI : PreservesFiniteConnectedLimits
+      (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := ofEqualizers u
+  infer_instance
 
 /-- The pullback/equalizer criterion specialized to equalizers. -/
 theorem preservesEqualizers
@@ -74,7 +77,10 @@ theorem preservesEqualizers
     [PreservesLimitsOfShape WalkingCospan u]
     [PreservesLimitsOfShape WalkingParallelPair u] :
     PreservesLimitsOfShape WalkingParallelPair
-      (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := sorry
+      (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := by
+  letI : PreservesFiniteConnectedLimits
+      (u.op.lan : (Cᵒᵖ ⥤ Type t) ⥤ Dᵒᵖ ⥤ Type t) := ofEqualizers u
+  infer_instance
 
 end Pullbacks
 

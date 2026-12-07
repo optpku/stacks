@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Morphism.PageRepresentatives
@@ -25,10 +19,10 @@ noncomputable section
 universe u v
 
 namespace CategoryTheory
-namespace FilteredObject.Hom
+namespace DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable {X Y : FilteredObject C}
+variable {X Y : DecreasingFilteredObject C}
 
 /-- Explicit eventual boundary and cycle representatives of a filtered morphism, together with
 their universal extremal properties.  Cycles live in the source and boundaries live in the
@@ -134,5 +128,5 @@ end Canonical
 
 end LimitRepresentatives
 
-end FilteredObject.Hom
+end DecreasingFilteredObject.Hom
 end CategoryTheory

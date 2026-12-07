@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.AtPrime
@@ -21,13 +15,16 @@ universe u
 
 namespace CategoryTheory.DerivedCategory.IsDualizingComplex
 
-/-- For a dualizing complex over a Noetherian commutative ring, localization of its
-cohomology at a minimal prime is nontrivial in exactly one integer degree. -/
+/-- For a canonical dualizing complex over a Noetherian commutative ring, localization of its
+cohomology at a minimal prime is nontrivial in exactly one integer degree.
+
+The explicit canonical closed presentation identifies the selected internal Hom with standard
+module `RHom` in both variables and the tensor unit with the regular degree-zero object. -/
 theorem existsUnique_localizedCohomology_nontrivial
     {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsDualizingComplex H)
+    (C : CanonicalClosedPresentation (A := A))
+    (ω : DerivedCategory (ModuleCat.{u} A)) (hω : ω.IsCanonicalDualizingComplex C)
     (p : PrimeSpectrum A) (hp : p.asIdeal ∈ minimalPrimes A) :
     ∃! i : ℤ,
       Nontrivial

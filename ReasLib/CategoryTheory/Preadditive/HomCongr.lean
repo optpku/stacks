@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.HomCongr
+public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Basic
 
 @[expose] public section
@@ -29,16 +24,67 @@ universe v u
 theorem homCongr_add
     {C : Type u} [Category.{v} C] [Preadditive C] {X Y X₁ Y₁ : C}
     (eX : X ≅ X₁) (eY : Y ≅ Y₁) (f g : X ⟶ Y) :
-    eX.homCongr eY (f + g) = eX.homCongr eY f + eX.homCongr eY g := sorry
+    eX.homCongr eY (f + g) = eX.homCongr eY f + eX.homCongr eY g := by
+  simpa [Linear.homCongr, Iso.homCongr, LinearMap.coe_comp, Function.comp_def,
+    Category.assoc] using (Linear.homCongr ℤ eX eY).map_add f g
 
 /-- Isomorphisms on source and target induce an additive equivalence on the corresponding Hom
 groups. -/
-noncomputable def homCongrAddEquiv
+noncomputable abbrev homCongrAddEquiv
     {C : Type u} [Category.{v} C] [Preadditive C] {X Y X₁ Y₁ : C}
     (eX : X ≅ X₁) (eY : Y ≅ Y₁) :
     (X ⟶ Y) ≃+ (X₁ ⟶ Y₁) :=
-  { toEquiv := eX.homCongr eY
-    map_add' := homCongr_add eX eY }
+  (Linear.homCongr ℤ eX eY).toAddEquiv
+
+@[simp]
+theorem homCongrAddEquiv_apply
+    {C : Type u} [Category.{v} C] [Preadditive C] {X Y X₁ Y₁ : C}
+    (eX : X ≅ X₁) (eY : Y ≅ Y₁) (f : X ⟶ Y) :
+    homCongrAddEquiv eX eY f = eX.homCongr eY f := by
+  simp [homCongrAddEquiv, Linear.homCongr, Iso.homCongr,
+    LinearMap.coe_comp, Function.comp_def, Category.assoc]
+
+@[simp]
+theorem linear_homCongr_int_apply
+    {C : Type u} [Category.{v} C] [Preadditive C] {X Y X₁ Y₁ : C}
+    (eX : X ≅ X₁) (eY : Y ≅ Y₁) (f : X ⟶ Y) :
+    (Linear.homCongr ℤ eX eY) f = eX.homCongr eY f := by
+  simp [Linear.homCongr, Iso.homCongr, LinearMap.coe_comp,
+    Function.comp_def, Category.assoc]
+
+@[simp]
+theorem linear_homCongr_int_symm_apply
+    {C : Type u} [Category.{v} C] [Preadditive C] {X Y X₁ Y₁ : C}
+    (eX : X ≅ X₁) (eY : Y ≅ Y₁) (f : X₁ ⟶ Y₁) :
+    (Linear.homCongr ℤ eX eY).symm f = (eX.homCongr eY).symm f := by
+  simp [Linear.homCongr, Iso.homCongr, LinearMap.coe_comp,
+    Function.comp_def, Category.assoc]
+
+@[simp]
+theorem linear_homCongr_int_toAddEquiv_apply
+    {C : Type u} [Category.{v} C] [Preadditive C] {X Y X₁ Y₁ : C}
+    (eX : X ≅ X₁) (eY : Y ≅ Y₁) (f : X ⟶ Y) :
+    (Linear.homCongr ℤ eX eY).toAddEquiv f = eX.homCongr eY f := by
+  exact homCongrAddEquiv_apply eX eY f
+
+@[simp]
+theorem linear_homCongr_int_toAddEquiv_symm_apply
+    {C : Type u} [Category.{v} C] [Preadditive C] {X Y X₁ Y₁ : C}
+    (eX : X ≅ X₁) (eY : Y ≅ Y₁) (f : X₁ ⟶ Y₁) :
+    ((Linear.homCongr ℤ eX eY).toAddEquiv).symm f =
+      (eX.homCongr eY).symm f := by
+  simp [Linear.homCongr, Iso.homCongr, LinearMap.coe_comp,
+    Function.comp_def, Category.assoc]
+
+theorem homCongrAddEquiv_eq_old
+    {C : Type u} [Category.{v} C] [Preadditive C] {X Y X₁ Y₁ : C}
+    (eX : X ≅ X₁) (eY : Y ≅ Y₁) :
+    homCongrAddEquiv eX eY =
+      { toEquiv := eX.homCongr eY
+        map_add' := homCongr_add eX eY } := by
+  ext f
+  exact homCongrAddEquiv_apply eX eY f
+
 
 end Iso
 

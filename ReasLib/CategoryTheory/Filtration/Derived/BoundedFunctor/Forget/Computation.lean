@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedFunctor
@@ -28,12 +22,12 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 variable [HasDerivedCategory C] [HasDerivedCategory (GradedObject ℤ C)]
 variable (h_derived :
-  _root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.Inverts C)
+  _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.Inverts C)
 
 namespace Plus.Forget.Computation
 
@@ -41,7 +35,7 @@ namespace Plus.Forget.Computation
 @[reassoc (attr := simp), stacks 05S6 "bounded-below forgetful computation"]
 theorem facIso_hom_naturality
     (h : Plus.Forget.Inverts C)
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.Forget.lift C h_derived h).map
         ((Plus.Quotient.functor C h_derived).map f) ≫
       (Plus.Forget.facIso C h_derived h).hom.app L =
@@ -52,7 +46,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S6 "bounded-below forgetful computation"]
 theorem facIso_inv_naturality
     (h : Plus.Forget.Inverts C)
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.Forget.homotopy C).map f ≫
         (Plus.Forget.facIso C h_derived h).inv.app L =
       (Plus.Forget.facIso C h_derived h).inv.app K ≫
@@ -62,7 +56,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the forward canonical bounded-below forgetful comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-below forgetful computation"]
 theorem canonicalFacIso_hom_naturality
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.Forget.canonicalLift C).map
         ((Plus.Quotient.canonicalFunctor C).map f) ≫
       (Plus.Forget.canonicalFacIso C).hom.app L =
@@ -72,7 +66,7 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the inverse canonical bounded-below forgetful comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-below forgetful computation"]
 theorem canonicalFacIso_inv_naturality
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.Forget.homotopy C).map f ≫
         (Plus.Forget.canonicalFacIso C).inv.app L =
       (Plus.Forget.canonicalFacIso C).inv.app K ≫
@@ -87,7 +81,7 @@ namespace Minus.Forget.Computation
 @[reassoc (attr := simp), stacks 05S6 "bounded-above forgetful computation"]
 theorem facIso_hom_naturality
     (h : Minus.Forget.Inverts C)
-    {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.Forget.lift C h_derived h).map
         ((Minus.Quotient.functor C h_derived).map f) ≫
       (Minus.Forget.facIso C h_derived h).hom.app L =
@@ -98,7 +92,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S6 "bounded-above forgetful computation"]
 theorem facIso_inv_naturality
     (h : Minus.Forget.Inverts C)
-    {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.Forget.homotopy C).map f ≫
         (Minus.Forget.facIso C h_derived h).inv.app L =
       (Minus.Forget.facIso C h_derived h).inv.app K ≫
@@ -108,7 +102,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the forward canonical bounded-above forgetful comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-above forgetful computation"]
 theorem canonicalFacIso_hom_naturality
-    {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.Forget.canonicalLift C).map
         ((Minus.Quotient.canonicalFunctor C).map f) ≫
       (Minus.Forget.canonicalFacIso C).hom.app L =
@@ -118,7 +112,7 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the inverse canonical bounded-above forgetful comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-above forgetful computation"]
 theorem canonicalFacIso_inv_naturality
-    {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.Forget.homotopy C).map f ≫
         (Minus.Forget.canonicalFacIso C).inv.app L =
       (Minus.Forget.canonicalFacIso C).inv.app K ≫
@@ -133,7 +127,7 @@ namespace Bounded.Forget.Computation
 @[reassoc (attr := simp), stacks 05S6 "bounded forgetful computation"]
 theorem facIso_hom_naturality
     (h : Bounded.Forget.Inverts C)
-    {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.Forget.lift C h_derived h).map
         ((Bounded.Quotient.functor C h_derived).map f) ≫
       (Bounded.Forget.facIso C h_derived h).hom.app L =
@@ -144,7 +138,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S6 "bounded forgetful computation"]
 theorem facIso_inv_naturality
     (h : Bounded.Forget.Inverts C)
-    {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.Forget.homotopy C).map f ≫
         (Bounded.Forget.facIso C h_derived h).inv.app L =
       (Bounded.Forget.facIso C h_derived h).inv.app K ≫
@@ -154,7 +148,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the forward canonical bounded forgetful comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded forgetful computation"]
 theorem canonicalFacIso_hom_naturality
-    {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.Forget.canonicalLift C).map
         ((Bounded.Quotient.canonicalFunctor C).map f) ≫
       (Bounded.Forget.canonicalFacIso C).hom.app L =
@@ -164,7 +158,7 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the inverse canonical bounded forgetful comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded forgetful computation"]
 theorem canonicalFacIso_inv_naturality
-    {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.Forget.homotopy C).map f ≫
         (Bounded.Forget.canonicalFacIso C).inv.app L =
       (Bounded.Forget.canonicalFacIso C).inv.app K ≫
@@ -173,4 +167,4 @@ theorem canonicalFacIso_inv_naturality
 
 end Bounded.Forget.Computation
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

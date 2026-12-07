@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommResidualInvariants
 
@@ -47,26 +41,47 @@ def descend : (coinv R G Γ Q φ ψ hexact hsurj M).obj.V.toModule →ₗ[Rᵐ�
       (show _ →L[Rᵐᵒᵖ] _ from restriction R G Γ Q φ ψ hexact hsurj M).toLinearMap
       (relations_le_kernel R G Γ Q φ ψ hexact hsurj M)
 
+/-- The quotient comparison is character restriction on every representative. -/
+@[simp] theorem descend_mkQ (χ : (dual R Γ M).obj.V.toModule) :
+    descend R G Γ Q φ ψ hexact hsurj M
+      ((NoncommCompactTensor.relations Rᵐᵒᵖ G
+        (NoncommResidualCoinvariants.restrict Rᵐᵒᵖ G Γ φ (dual R Γ M))).mkQ χ) =
+    (show _ →L[Rᵐᵒᵖ] _ from restriction R G Γ Q φ ψ hexact hsurj M) χ := rfl
+
 theorem descend_continuous : Continuous (descend R G Γ Q φ ψ hexact hsurj M) := by sorry
 
-/-- Pontryagin duality identifies this quotient with characters of invariants.
-This is NOT an infinite algebraic bidual claim. -/
-theorem descend_bijective : Function.Bijective (descend R G Γ Q φ ψ hexact hsurj M) := by sorry
+/-- The specified quotient/restriction comparison as a compact-module morphism. -/
+def descendHom : (coinv R G Γ Q φ ψ hexact hsurj M).obj.V ⟶
+    (NoncommRepresentationDuality.dual R Q (inv R G Γ Q φ ψ hexact hsurj M)).obj.V :=
+  { toLinearMap := descend R G Γ Q φ ψ hexact hsurj M
+    cont := descend_continuous R G Γ Q φ ψ hexact hsurj M }
 
-def linearEquiv := LinearEquiv.ofBijective (descend R G Γ Q φ ψ hexact hsurj M)
-  (descend_bijective R G Γ Q φ ψ hexact hsurj M)
-
-theorem inverse_continuous : Continuous (linearEquiv R G Γ Q φ ψ hexact hsurj M).symm := by sorry
+/-- Pontryagin duality for this closed quotient and character restriction.
+D1 proof debt: only the unique inverse of this specified morphism is extracted. -/
+theorem descend_isIso : IsIso (descendHom R G Γ Q φ ψ hexact hsurj M) := by sorry
 
 /-- The actual compact quotient/restriction comparison and its continuous inverse. -/
 def moduleIso : (coinv R G Γ Q φ ψ hexact hsurj M).obj.V ≅
-    (NoncommRepresentationDuality.dual R Q (inv R G Γ Q φ ψ hexact hsurj M)).obj.V where
-  hom := { toLinearMap := descend R G Γ Q φ ψ hexact hsurj M
-           cont := descend_continuous R G Γ Q φ ψ hexact hsurj M }
-  inv := { toLinearMap := (linearEquiv R G Γ Q φ ψ hexact hsurj M).symm.toLinearMap
-           cont := inverse_continuous R G Γ Q φ ψ hexact hsurj M }
-  hom_inv_id := by sorry
-  inv_hom_id := by sorry
+    (NoncommRepresentationDuality.dual R Q (inv R G Γ Q φ ψ hexact hsurj M)).obj.V := by
+  letI := descend_isIso R G Γ Q φ ψ hexact hsurj M
+  exact asIso (descendHom R G Γ Q φ ψ hexact hsurj M)
+
+@[simp] theorem moduleIso_hom :
+    (moduleIso R G Γ Q φ ψ hexact hsurj M).hom =
+      descendHom R G Γ Q φ ψ hexact hsurj M := rfl
+
+/-- Forgetting topology keeps the same restriction-induced comparison. -/
+def linearEquiv : (coinv R G Γ Q φ ψ hexact hsurj M).obj.V.toModule ≃ₗ[Rᵐᵒᵖ]
+    (NoncommRepresentationDuality.dual R Q (inv R G Γ Q φ ψ hexact hsurj M)).obj.V.toModule :=
+  ((NoncommCompactModule.forget Rᵐᵒᵖ).mapIso
+    (moduleIso R G Γ Q φ ψ hexact hsurj M)).toLinearEquiv
+
+/-- The closed quotient comparison is bijective, using continuous characters. -/
+theorem descend_bijective : Function.Bijective (descend R G Γ Q φ ψ hexact hsurj M) :=
+  (linearEquiv R G Γ Q φ ψ hexact hsurj M).bijective
+
+theorem inverse_continuous : Continuous (linearEquiv R G Γ Q φ ψ hexact hsurj M).symm :=
+  (show _ →L[Rᵐᵒᵖ] _ from (moduleIso R G Γ Q φ ψ hexact hsurj M).inv).continuous
 
 /-- Residual action is retained through the original arithmetic translations. -/
 def iso : coinv R G Γ Q φ ψ hexact hsurj M ≅

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Homology.ChainShift
@@ -149,12 +143,59 @@ noncomputable def selfEquivShiftHom {A B : ChainComplex C ℤ} (a : A ⟶ B) :
     ((CochainComplex.Homotopy.selfEquivShiftHom ((chainToCochain C).map a)).trans
       (ChainCochain.Shift.homEquiv A B 1))
 
-/-- Homotopies between two chain maps are either empty or form a principal homogeneous space
-under the group of maps into the `1`-shifted target. -/
-@[stacks 011C]
-theorem isEmpty_or_nonempty_addTorsor {A B : ChainComplex C ℤ} (a b : A ⟶ B) :
-    IsEmpty (Homotopy a b) ∨
-      Nonempty (AddTorsor (A ⟶ B⟦(1 : ℤ)⟧) (Homotopy a b)) := sorry
+/-- Reindexing and the shift comparison preserve addition of morphisms. -/
+theorem shiftHomEquiv_add {A B : ChainComplex C ℤ} (k : ℤ)
+    (f g : ((chainToCochain C).obj A : CochainComplex C ℤ) ⟶
+      (shiftFunctor (CochainComplex C ℤ) (-k)).obj ((chainToCochain C).obj B)) :
+    ChainCochain.Shift.homEquiv A B k (f + g) =
+      ChainCochain.Shift.homEquiv A B k f + ChainCochain.Shift.homEquiv A B k g := by
+  have hadd (φ ψ : A ⟶ B⟦k⟧) :
+      (chainCochainEquiv C).functor.map (φ + ψ) =
+        (chainCochainEquiv C).functor.map φ + (chainCochainEquiv C).functor.map ψ := rfl
+  apply (ChainCochain.Shift.homEquiv A B k).symm.injective
+  simp [ChainCochain.Shift.homEquiv, Iso.homCongr, hadd, Preadditive.add_comp]
+
+/-- The canonical self-homotopy identification preserves addition of components. -/
+theorem selfEquivShiftHom_trans {A B : ChainComplex C ℤ} (a : A ⟶ B)
+    (h k : Homotopy a a) :
+    selfEquivShiftHom a (h.trans k) = selfEquivShiftHom a h + selfEquivShiftHom a k := by
+  have ht : ChainCochain.Homotopy.toCochain (h.trans k) =
+      (ChainCochain.Homotopy.toCochain h).trans (ChainCochain.Homotopy.toCochain k) := by
+    ext i j
+    rfl
+  simp only [selfEquivShiftHom, Equiv.trans_apply, ChainCochain.Homotopy.equiv,
+    Equiv.coe_fn_mk, ht, CochainComplex.Homotopy.selfEquivShiftHom_trans]
+  exact shiftHomEquiv_add 1 _ _
+
+/-- Shifted maps act by adding the corresponding self-homotopy. -/
+noncomputable instance instVAdd {A B : ChainComplex C ℤ} (a b : A ⟶ B) :
+    VAdd (A ⟶ B⟦(1 : ℤ)⟧) (Homotopy a b) where
+  vadd k h := ((selfEquivShiftHom a).symm k).trans h
+
+/-- Computation rule for the canonical action. -/
+@[simp] theorem vadd_eq {A B : ChainComplex C ℤ} {a b : A ⟶ B}
+    (k : A ⟶ B⟦(1 : ℤ)⟧) (h : Homotopy a b) :
+    k +ᵥ h = ((selfEquivShiftHom a).symm k).trans h := rfl
+
+/-- In each degree the action adds the corresponding self-homotopy component. -/
+theorem vadd_hom {A B : ChainComplex C ℤ} {a b : A ⟶ B}
+    (k : A ⟶ B⟦(1 : ℤ)⟧) (h : Homotopy a b) (i j : ℤ) :
+    (k +ᵥ h).hom i j = ((selfEquivShiftHom a).symm k).hom i j + h.hom i j := rfl
+
+/-- When inhabited, homotopies form the torsor with the canonical translation action.
+Subtraction sends `h₁ - h₂` to the shifted map associated to `h₁.trans h₂.symm`. -/
+@[stacks 011C, reducible]
+noncomputable def canonicalAddTorsor {A B : ChainComplex C ℤ} (a b : A ⟶ B)
+    [Nonempty (Homotopy a b)] : AddTorsor (A ⟶ B⟦(1 : ℤ)⟧) (Homotopy a b) :=
+  _root_.Homotopy.addTorsorOfSelfEquiv (selfEquivShiftHom a) (selfEquivShiftHom_trans a)
+
+@[simp] theorem canonicalAddTorsor_vadd {A B : ChainComplex C ℤ} (a b : A ⟶ B)
+    [Nonempty (Homotopy a b)] (k : A ⟶ B⟦(1 : ℤ)⟧) (h : Homotopy a b) :
+    (canonicalAddTorsor a b).vadd k h = k +ᵥ h := rfl
+
+@[simp] theorem canonicalAddTorsor_vsub {A B : ChainComplex C ℤ} (a b : A ⟶ B)
+    [Nonempty (Homotopy a b)] (h₁ h₂ : Homotopy a b) :
+    (canonicalAddTorsor a b).vsub h₁ h₂ = selfEquivShiftHom a (h₁.trans h₂.symm) := rfl
 
 end Homotopy
 

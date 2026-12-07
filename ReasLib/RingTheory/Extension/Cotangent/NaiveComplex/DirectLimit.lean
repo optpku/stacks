@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Extension.Cotangent.NaiveComplex.ExtendScalars
@@ -511,7 +505,7 @@ theorem comparison_isIso
     IsIso (comparison (ρ := ρ) (σ := σ) hcomm) := sorry
 
 /-- The canonical isomorphism from the direct-limit model to the naive cotangent complex of the
-direct-limit algebra map. -/
+direct-limit algebra map, from an explicit isomorphism instance for the comparison map. -/
 @[stacks 07BQ "direct-limit naive cotangent isomorphism"]
 noncomputable def comparisonIso
     [Nonempty I] [IsDirectedOrder I]
@@ -520,7 +514,8 @@ noncomputable def comparisonIso
     (hcomm :
       ∀ ⦃i j : I⦄ (h : i ≤ j),
         (algebraMap (R j) (S j)).comp (ρ i j h) =
-          (σ i j h).comp (algebraMap (R i) (S i))) :
+          (σ i j h).comp (algebraMap (R i) (S i)))
+    [IsIso (comparison (ρ := ρ) (σ := σ) hcomm)] :
     Model.complex (R := R) (S := S) (ρ := ρ) (σ := σ) hcomm ≅
       targetComplex (ρ := ρ) (σ := σ) hcomm :=
   asIso (comparison (ρ := ρ) (σ := σ) hcomm)
@@ -536,7 +531,7 @@ theorem comparisonIso_hom
         (algebraMap (R j) (S j)).comp (ρ i j h) =
           (σ i j h).comp (algebraMap (R i) (S i))) :
     (comparisonIso (ρ := ρ) (σ := σ) hcomm).hom =
-      comparison (ρ := ρ) (σ := σ) hcomm := sorry
+      comparison (ρ := ρ) (σ := σ) hcomm := rfl
 
 /-- The inverse map of `comparisonIso` is the categorical inverse of the canonical comparison. -/
 @[simp, stacks 07BQ "direct-limit comparison isomorphism inverse map"]
@@ -549,7 +544,7 @@ theorem comparisonIso_inv
         (algebraMap (R j) (S j)).comp (ρ i j h) =
           (σ i j h).comp (algebraMap (R i) (S i))) :
     (comparisonIso (ρ := ρ) (σ := σ) hcomm).inv =
-      inv (comparison (ρ := ρ) (σ := σ) hcomm) := sorry
+      inv (comparison (ρ := ρ) (σ := σ) hcomm) := rfl
 
 /-- The first cotangent homology of the direct-limit algebra map, with its
 canonical algebra structure kept internal to this owner. -/

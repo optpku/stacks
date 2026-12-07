@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.EssentiallyConstant
@@ -24,77 +18,16 @@ variable {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
 /- Lemma 59.71.8 (1): on a quasi-compact quasi-separated scheme, a filtered colimit of
 constructible étale sheaves of sets that is itself constructible has essentially constant
 ind-object, with value the colimit sheaf. -/
-@[stacks 095P] #check
-  (CategoryTheory.Sheaf.IsConstructibleEtaleSet.indObject_isEssentiallyConstant :
-    ∀ {I : Type (u + 1)} [SmallCategory I] [IsFiltered I]
-      (F : I ⥤ Sheaf X.smallEtaleTopology (Type (u + 1))) [HasColimit F],
-      (∀ i,
-        IsConstructibleEtaleSet
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} (G : Sheaf Y.smallEtaleTopology (Type (u + 1))) ↦
-            IsFiniteLocallyConstant G) (F.obj i)) →
-      IsConstructibleEtaleSet
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology (Type (u + 1))) ↦
-          IsFiniteLocallyConstant G) (colimit F) →
-      IsFiltered.IsEssentiallyConstant F ∧
-        Nonempty (Ind.yoneda.obj (colimit F) ≅ (Ind.lim I).obj F))
+@[stacks 095P] #check @CategoryTheory.Sheaf.IsConstructibleEtaleSet.indObject_isEssentiallyConstant
 
 /- Lemma 59.71.8 (2): on a quasi-compact quasi-separated scheme, a filtered colimit of
 constructible étale abelian sheaves that is itself constructible has essentially constant
 ind-object, with value the colimit sheaf. -/
-@[stacks 095P] #check
-  (CategoryTheory.Sheaf.IsConstructibleEtaleAddCommGrp.indObject_isEssentiallyConstant :
-    ∀ {I : Type (u + 1)} [SmallCategory I] [IsFiltered I]
-      (F : I ⥤ Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}) [HasColimit F],
-      (∀ i,
-        IsConstructibleEtaleAddCommGrp
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} (G : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1}) ↦
-            IsFiniteLocallyConstantAddCommGrp G) (F.obj i)) →
-      IsConstructibleEtaleAddCommGrp
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1}) ↦
-          IsFiniteLocallyConstantAddCommGrp G) (colimit F) →
-      IsFiltered.IsEssentiallyConstant F ∧
-        Nonempty (Ind.yoneda.obj (colimit F) ≅ (Ind.lim I).obj F))
+@[stacks 095P] #check @CategoryTheory.Sheaf.IsConstructibleEtaleAddCommGrp.indObject_isEssentiallyConstant
 
 /- Lemma 59.71.8 (3): on a quasi-compact quasi-separated scheme, for a Noetherian ring `Λ`,
 a filtered colimit of constructible étale sheaves of `Λ`-modules that is itself constructible
 has essentially constant ind-object, with value the colimit sheaf. -/
-@[stacks 095P] #check
-  (CategoryTheory.Sheaf.IsConstructibleEtaleModule.indObject_isEssentiallyConstant :
-    ∀ {Λ : Type w} [Ring Λ] [IsNoetherianRing Λ]
-      [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{w} Λ)]
-      [∀ (Y : Scheme.{u}) (U : Y.Etale),
-        HasWeakSheafify (Y.smallEtaleTopology.over U) (ModuleCat.{w} Λ)]
-      [∀ (Y Z : Scheme.{u}) (f : Y ⟶ Z)
-        (P : Z.Etaleᵒᵖ ⥤ ModuleCat.{w} Λ),
-        (Scheme.smallEtalePullback f).op.HasLeftKanExtension P]
-      {I : Type (max (u + 1) w)} [SmallCategory I] [IsFiltered I]
-      (F : I ⥤ Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)) [HasColimit F],
-      (∀ i,
-        IsConstructibleEtaleModule
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ)) ↦
-            IsFiniteTypeLocallyConstantModule G) (F.obj i)) →
-      IsConstructibleEtaleModule
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{w} Λ)) ↦
-          IsFiniteTypeLocallyConstantModule G) (colimit F) →
-      IsFiltered.IsEssentiallyConstant F ∧
-        Nonempty (Ind.yoneda.obj (colimit F) ≅ (Ind.lim I).obj F))
+@[stacks 095P] #check @CategoryTheory.Sheaf.IsConstructibleEtaleModule.indObject_isEssentiallyConstant
 
 end CategoryTheory.Sheaf

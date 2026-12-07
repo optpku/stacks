@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.InternalHom.Derived.Cohomology
@@ -71,7 +65,9 @@ theorem Resolution.iso_hom (T : DifferentialGradedBimodule.{u, v, w, v} A B)
           ((DifferentialGradedModule.toK A).obj
             (DifferentialGradedBimodule.internalHom T I.obj)) ≫
         (DifferentialGradedModule.Derived.homologyFunctor A n).map
-          (InternalHom.Derived.Resolution.modelIso T I).hom := sorry
+          (InternalHom.Derived.Resolution.modelIso T I).hom := by
+  simp only [Resolution.iso, Iso.trans_hom, Iso.symm_hom, Iso.app_hom,
+    Functor.mapIso_hom, Category.assoc]
 
 /-- The inverse cohomology-model comparison first applies derived homology to the inverse
 resolution-model isomorphism and then removes the localization factorization. -/
@@ -86,7 +82,10 @@ theorem Resolution.iso_inv (T : DifferentialGradedBimodule.{u, v, w, v} A B)
           ((DifferentialGradedModule.toK A).obj
             (DifferentialGradedBimodule.internalHom T I.obj)) ≫
         (DifferentialGradedModule.Homotopy.homologyIso A
-          (DifferentialGradedBimodule.internalHom T I.obj) n).hom := sorry
+          (DifferentialGradedBimodule.internalHom T I.obj) n).hom := by
+  simp only [Resolution.iso, Iso.trans_inv, Iso.symm_inv, Iso.app_inv,
+    Functor.mapIso_inv, Category.assoc]
+  rfl
 
 section Representability
 
@@ -120,7 +119,8 @@ theorem Resolution.linearEquiv_apply
       DifferentialGradedBimodule.InternalHom.Derived.Cohomology.linearEquiv T
         ((DifferentialGradedModule.Derived.Q B).obj
           ((DifferentialGradedModule.toK B).obj M)) n
-        (ModuleCat.Hom.hom (Resolution.iso.{u, v, v} T I n).hom x) := sorry
+        (ModuleCat.Hom.hom (Resolution.iso.{u, v, v} T I n).hom x) := by
+  rfl
 
 /-- The inverse comparison first uses representability and then transports the resulting
 derived cohomology class back to the strict property-(I) model. -/
@@ -137,7 +137,8 @@ theorem Resolution.linearEquiv_symm_apply
       ModuleCat.Hom.hom (Resolution.iso.{u, v, v} T I n).inv
         ((DifferentialGradedBimodule.InternalHom.Derived.Cohomology.linearEquiv T
           ((DifferentialGradedModule.Derived.Q B).obj
-            ((DifferentialGradedModule.toK B).obj M)) n).symm f) := sorry
+            ((DifferentialGradedModule.toK B).obj M)) n).symm f) := by
+  rfl
 
 /-- The abstract-derived and direct K-injective constructions of the resolution comparison
 agree. -/
@@ -153,6 +154,27 @@ end Representability
 
 namespace Resolution
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The strict-to-derived homology transport is natural in strict DG-module maps. -/
+private theorem homologyTransport_naturality
+    {P Q : DifferentialGradedModule.{u, v} A} (g : P ⟶ Q) (n : ℤ) :
+    (DifferentialGradedModule.homologyFunctor A n).map g ≫
+        (DifferentialGradedModule.Homotopy.homologyIso A Q n).inv ≫
+        (DifferentialGradedModule.Derived.homologyFunctorFactors A n).inv.app
+          ((DifferentialGradedModule.toK A).obj Q) =
+      (DifferentialGradedModule.Homotopy.homologyIso A P n).inv ≫
+        (DifferentialGradedModule.Derived.homologyFunctorFactors A n).inv.app
+          ((DifferentialGradedModule.toK A).obj P) ≫
+        (DifferentialGradedModule.Derived.homologyFunctor A n).map
+          ((DifferentialGradedModule.Derived.Q A).map
+            ((DifferentialGradedModule.toK A).map g)) := by
+  rw [← Category.assoc,
+    ← DifferentialGradedModule.Homotopy.homologyIso_inv_naturality A g n]
+  rw [Category.assoc,
+    (DifferentialGradedModule.Derived.homologyFunctorFactors A n).inv.naturality]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The cohomology comparison is contravariantly natural in the bimodule source. -/
 @[reassoc, stacks 0CS5 "source naturality of property-I resolution cohomology"]
 theorem iso_hom_naturality_source
@@ -165,8 +187,20 @@ theorem iso_hom_naturality_source
         (DifferentialGradedModule.Derived.homologyFunctor A n).map
           ((InternalHom.derivedNatTrans f).app
             ((DifferentialGradedModule.Derived.Q B).obj
-              ((DifferentialGradedModule.toK B).obj M))) := sorry
+              ((DifferentialGradedModule.toK B).obj M))) := by
+  have hm := InternalHom.Derived.Resolution.modelIso_hom_naturality_source f I
+  change (DifferentialGradedModule.Derived.Q A).map
+      ((DifferentialGradedModule.toK A).map (InternalHom.precomp f I.obj)) ≫
+        (InternalHom.Derived.Resolution.modelIso T I).hom = _ at hm
+  have ht := homologyTransport_naturality (InternalHom.precomp f I.obj) n
+  change InternalHom.Cohomology.sourceMap f I.obj n ≫ _ = _ at ht
+  simp only [← Category.assoc] at ht
+  simp only [iso_hom, ← Category.assoc]
+  rw [ht]
+  simp only [Category.assoc]
+  rw [← Functor.map_comp, hm, Functor.map_comp]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The cohomology comparison is covariantly natural in compatible maps of property-(I)
 resolutions. -/
 @[reassoc, stacks 0CS5 "target naturality of property-I resolution cohomology"]
@@ -182,7 +216,20 @@ theorem iso_hom_naturality_target
         (DifferentialGradedModule.Derived.homologyFunctor A n).map
           ((InternalHom.derivedFunctor T).map
             ((DifferentialGradedModule.Derived.Q B).map
-              ((DifferentialGradedModule.toK B).map f))) := sorry
+              ((DifferentialGradedModule.toK B).map f))) := by
+  have hm := InternalHom.Derived.Resolution.modelIso_hom_naturality_target T m
+  change (DifferentialGradedModule.Derived.Q A).map
+      ((DifferentialGradedBimodule.internalHomDgFunctor T).mapK.map
+        ((DifferentialGradedModule.toK B).map m.hom)) ≫
+          (InternalHom.Derived.Resolution.modelIso T J).hom = _ at hm
+  have ht := homologyTransport_naturality (InternalHom.postcomp T m.hom) n
+  change InternalHom.Cohomology.targetMap T m.hom n ≫ _ = _ at ht
+  rw [InternalHom.postcomp_toK] at ht
+  simp only [← Category.assoc] at ht
+  simp only [iso_hom, ← Category.assoc]
+  rw [ht]
+  simp only [Category.assoc]
+  rw [← Functor.map_comp, hm, Functor.map_comp]
 
 section Representability
 
@@ -201,7 +248,12 @@ theorem linearEquiv_naturality_source
       (DifferentialGradedModule.Derived.Q B).map
           ((DifferentialGradedModule.toK B).map
             (DifferentialGradedBimodule.Hom.toRightHom f)) ≫
-        linearEquiv T' I n x := sorry
+        linearEquiv T' I n x := by
+  rw [linearEquiv_eq_direct, linearEquiv_eq_direct]
+  exact InternalHom.Cohomology.derivedLinearEquiv_naturality_source f M I.obj I.ι
+    I.quasiIso_ι
+    (DifferentialGradedModule.HasPropertyI.kInjective
+      (DifferentialGradedModule.PropertyI.Resolution.propertyI_obj B I)) n x
 
 /-- The resolution-independent linear comparison is covariantly natural in compatible maps
 of property-(I) resolutions. -/
@@ -217,7 +269,15 @@ theorem linearEquiv_naturality_target
         (InternalHom.Cohomology.targetMap T m.hom n x) =
       linearEquiv T I n x ≫
         ((DifferentialGradedModule.Derived.Q B).map
-          ((DifferentialGradedModule.toK B).map f))⟦n⟧' := sorry
+          ((DifferentialGradedModule.toK B).map f))⟦n⟧' := by
+  rw [linearEquiv_eq_direct, linearEquiv_eq_direct]
+  exact InternalHom.Cohomology.derivedLinearEquiv_naturality_target T I.ι J.ι
+    I.quasiIso_ι J.quasiIso_ι
+    (DifferentialGradedModule.HasPropertyI.kInjective
+      (DifferentialGradedModule.PropertyI.Resolution.propertyI_obj B I))
+    (DifferentialGradedModule.HasPropertyI.kInjective
+      (DifferentialGradedModule.PropertyI.Resolution.propertyI_obj B J))
+    f m.hom m.ι_naturality n x
 
 /-- The canonical cohomology comparison between two property-(I) resolutions of the same
 target. -/
@@ -236,7 +296,8 @@ theorem comparisonIso_hom (T : DifferentialGradedBimodule.{u, v, v, v} A B)
     {M : DifferentialGradedModule.{u, v} B}
     (I J : DifferentialGradedModule.PropertyI.Resolution B M) (n : ℤ) :
     (comparisonIso T I J n).hom =
-      (iso.{u, v, v} T I n).hom ≫ (iso.{u, v, v} T J n).inv := sorry
+      (iso.{u, v, v} T I n).hom ≫ (iso.{u, v, v} T J n).inv := by
+  rfl
 
 /-- The inverse cohomological change-of-resolution map factors through abstract derived
 internal-Hom cohomology. -/
@@ -245,21 +306,26 @@ theorem comparisonIso_inv (T : DifferentialGradedBimodule.{u, v, v, v} A B)
     {M : DifferentialGradedModule.{u, v} B}
     (I J : DifferentialGradedModule.PropertyI.Resolution B M) (n : ℤ) :
     (comparisonIso T I J n).inv =
-      (iso.{u, v, v} T J n).hom ≫ (iso.{u, v, v} T I n).inv := sorry
+      (iso.{u, v, v} T J n).hom ≫ (iso.{u, v, v} T I n).inv := by
+  rfl
 
 /-- The cohomological change from a resolution to itself is the identity. -/
 @[simp, stacks 0CS5 "identity change-of-resolution cohomology comparison"]
 theorem comparisonIso_refl (T : DifferentialGradedBimodule.{u, v, v, v} A B)
     {M : DifferentialGradedModule.{u, v} B}
     (I : DifferentialGradedModule.PropertyI.Resolution B M) (n : ℤ) :
-    comparisonIso T I I n = Iso.refl _ := sorry
+    comparisonIso T I I n = Iso.refl _ := by
+  apply Iso.ext
+  simp only [comparisonIso, Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id, Iso.refl_hom]
 
 /-- Reversing the cohomological change of resolution gives its inverse. -/
 @[simp, stacks 0CS5 "inverse change-of-resolution cohomology comparison"]
 theorem comparisonIso_symm (T : DifferentialGradedBimodule.{u, v, v, v} A B)
     {M : DifferentialGradedModule.{u, v} B}
     (I J : DifferentialGradedModule.PropertyI.Resolution B M) (n : ℤ) :
-    (comparisonIso T I J n).symm = comparisonIso T J I n := sorry
+    (comparisonIso T I J n).symm = comparisonIso T J I n := by
+  apply Iso.ext
+  rfl
 
 /-- Cohomological change-of-resolution comparisons compose transitively. -/
 @[simp, stacks 0CS5 "transitivity of change-of-resolution cohomology comparisons"]
@@ -267,7 +333,10 @@ theorem comparisonIso_trans (T : DifferentialGradedBimodule.{u, v, v, v} A B)
     {M : DifferentialGradedModule.{u, v} B}
     (I J K : DifferentialGradedModule.PropertyI.Resolution B M) (n : ℤ) :
     comparisonIso T I J n ≪≫ comparisonIso T J K n =
-      comparisonIso T I K n := sorry
+      comparisonIso T I K n := by
+  apply Iso.ext
+  simp only [comparisonIso, Iso.trans_hom, Iso.symm_hom, Category.assoc,
+    Iso.inv_hom_id_assoc]
 
 /-- The elementwise linear equivalence underlying canonical cohomological change of
 resolution. -/
@@ -289,7 +358,11 @@ theorem linearEquiv_comparison
     (I J : DifferentialGradedModule.PropertyI.Resolution B M) (n : ℤ)
     (x : (DifferentialGradedBimodule.internalHom T I.obj).homology n) :
     linearEquiv T J n (comparisonLinearEquiv T I J n x) =
-      linearEquiv T I n x := sorry
+      linearEquiv T I n x := by
+  simp only [Resolution.linearEquiv, comparisonLinearEquiv, comparisonIso,
+    LinearEquiv.trans_apply, CategoryTheory.Iso.toLinearEquiv_apply,
+    Iso.trans_hom, Iso.symm_hom]
+  exact congrArg _ ((iso T J n).toLinearEquiv.apply_symm_apply ((iso T I n).hom x))
 
 end Representability
 

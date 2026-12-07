@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.GeometricPoint
@@ -55,7 +49,11 @@ theorem point_hom (u : Fiber j xbar) : u.point.hom = u.lift := sorry
 theorem point_comp (u : Fiber j xbar) : u.point.hom ≫ j = xbar.hom := sorry
 
 /-- Two lifts of the same geometric point with equal scheme morphisms are equal. -/
-theorem ext {x y : Fiber j xbar} (h : x.lift = y.lift) : x = y := sorry
+theorem ext {x y : Fiber j xbar} (h : x.lift = y.lift) : x = y := by
+  cases x
+  cases y
+  cases h
+  rfl
 
 end Fiber
 

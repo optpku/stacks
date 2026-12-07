@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Submodule
@@ -138,7 +132,7 @@ theorem awayToAtPrime_apply {d : ℕ} (f : 𝒜 d)
 corresponding prime of `Spec(S_(f))`. -/
 @[stacks 00JR]
 theorem awayToAtPrime_isLocalizedModule {d : ℕ} (f : 𝒜 d) (hd : 0 < d)
-    (x : AlgebraicGeometry.Proj.basicOpen 𝒜 (f : S)) :
+    (x : AlgebraicGeometry.Proj.basicOpen 𝒜 (f : S)) (hℳ : iSupIndep ℳ) :
     IsLocalizedModule
       (((ProjectiveSpectrum.Proj.toSpec 𝒜 (f : S)).base x).asIdeal.primeCompl)
       (awayToAtPrime 𝒜 ℳ f x) := sorry

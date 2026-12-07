@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.DedekindDomain.Different
+public import ReasLib.LinearAlgebra.Trace.Projective
 
 @[expose] public section
 
@@ -23,19 +18,26 @@ variable [towerAKL : IsScalarTower A K L] [towerABL : IsScalarTower A B L]
 include algAB algAL towerAKL towerABL
 
 /-- The complementary `B`-submodule in `L` defined by the trace pairing over `K`:
-`x` belongs precisely when `Algebra.trace K L (b * x)` comes from `A` for every `b : B`. -/
+`x` belongs precisely when `Algebra.FiniteProjective.traceOrZero K L (b * x)` comes from `A` for every `b : B`. -/
 noncomputable def Submodule.dedekindComplementary : Submodule B L where
   carrier := {x | ∀ b : B,
-    Algebra.trace K L (algebraMap B L b * x) ∈ (algebraMap A K).range}
-  zero_mem' := sorry
-  add_mem' := sorry
-  smul_mem' := sorry
+    Algebra.FiniteProjective.traceOrZero K L (algebraMap B L b * x) ∈ (algebraMap A K).range}
+  zero_mem' := by
+    intro b
+    exact ⟨0, by simp⟩
+  add_mem' := by
+    intro x y hx hy b
+    simpa only [mul_add, map_add] using
+      (algebraMap A K).range.add_mem (hx b) (hy b)
+  smul_mem' := by
+    intro a x hx b
+    simpa only [Algebra.smul_def, map_mul, mul_assoc] using hx (b * a)
 
 /-- Membership in the complementary module is exactly the trace-integrality condition. -/
 theorem Submodule.mem_dedekindComplementary_iff (x : L) :
     x ∈ Submodule.dedekindComplementary A K B L ↔
-      ∀ b : B, Algebra.trace K L (algebraMap B L b * x) ∈
-        (algebraMap A K).range := sorry
+      ∀ b : B, Algebra.FiniteProjective.traceOrZero K L (algebraMap B L b * x) ∈
+        (algebraMap A K).range := Iff.rfl
 
 /-- The Dedekind different is the quotient of the canonical copy of `B` by its
 complementary module, viewed as a `B`-submodule of `L`. -/

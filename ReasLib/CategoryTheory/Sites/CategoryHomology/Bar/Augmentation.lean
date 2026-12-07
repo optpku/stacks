@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.CategoryHomology.Bar
@@ -60,14 +54,14 @@ noncomputable def simplicialObjectFunctor :
 @[simp, stacks 08PG "simplicial bar functor object formula"]
 theorem simplicialObjectFunctor_obj (F : Cᵒᵖ ⥤ AddCommGrpCat.{w}) :
     (simplicialObjectFunctor (C := C)).obj F =
-      CategoryHomology.simplicialObject F := sorry
+      CategoryHomology.simplicialObject F := rfl
 
 /-- Evaluation of the simplicial bar functor on a coefficient morphism. -/
 @[simp, stacks 08PG "simplicial bar functor map formula"]
 theorem simplicialObjectFunctor_map
     {F G : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (f : F ⟶ G) :
     (simplicialObjectFunctor (C := C)).map f =
-      CategoryHomology.simplicialMap (𝟭 C) f := sorry
+      CategoryHomology.simplicialMap (𝟭 C) f := rfl
 
 section Colimit
 
@@ -135,13 +129,33 @@ def augmentedMap {F G : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (t : F ⟶ G) :
 /-- The augmented bar map attached to an identity is the identity. -/
 @[stacks 08PG "augmented category-homology bar identity law"]
 theorem augmentedMap_id (F : Cᵒᵖ ⥤ AddCommGrpCat.{w}) :
-    augmentedMap (𝟙 F) = 𝟙 _ := sorry
+    augmentedMap (𝟙 F) = 𝟙 _ := by
+  apply SimplicialObject.Augmented.hom_ext
+  · dsimp [augmentedMap]
+    change CategoryHomology.simplicialMap (𝟭 C) (𝟙 F) =
+      𝟙 (CategoryHomology.simplicialObject F)
+    exact simplicialMap_id_coeff (C := C) F
+  · dsimp [augmentedMap]
+    change (colim : (Cᵒᵖ ⥤ AddCommGrpCat.{w}) ⥤ AddCommGrpCat.{w}).map (𝟙 F) =
+      𝟙 ((colim : (Cᵒᵖ ⥤ AddCommGrpCat.{w}) ⥤ AddCommGrpCat.{w}).obj F)
+    exact (colim : (Cᵒᵖ ⥤ AddCommGrpCat.{w}) ⥤ AddCommGrpCat.{w}).map_id F
 
 /-- Augmented bar maps preserve composition. -/
 @[stacks 08PG "augmented category-homology bar composition law"]
 theorem augmentedMap_comp
     {F G H : Cᵒᵖ ⥤ AddCommGrpCat.{w}} (f : F ⟶ G) (g : G ⟶ H) :
-    augmentedMap (f ≫ g) = augmentedMap f ≫ augmentedMap g := sorry
+    augmentedMap (f ≫ g) = augmentedMap f ≫ augmentedMap g := by
+  apply SimplicialObject.Augmented.hom_ext
+  · dsimp [augmentedMap]
+    change CategoryHomology.simplicialMap (𝟭 C) (f ≫ g) =
+      CategoryHomology.simplicialMap (𝟭 C) f ≫
+        CategoryHomology.simplicialMap (𝟭 C) g
+    exact simplicialMap_comp_coeff (C := C) f g
+  · dsimp [augmentedMap]
+    change (colim : (Cᵒᵖ ⥤ AddCommGrpCat.{w}) ⥤ AddCommGrpCat.{w}).map (f ≫ g) =
+      (colim : (Cᵒᵖ ⥤ AddCommGrpCat.{w}) ⥤ AddCommGrpCat.{w}).map f ≫
+        (colim : (Cᵒᵖ ⥤ AddCommGrpCat.{w}) ⥤ AddCommGrpCat.{w}).map g
+    exact (colim : (Cᵒᵖ ⥤ AddCommGrpCat.{w}) ⥤ AddCommGrpCat.{w}).map_comp f g
 
 /-- The augmented category-homology bar construction, functorial in coefficients. -/
 @[stacks 08PG "functorial augmented category-homology bar construction"]
@@ -156,13 +170,15 @@ def augmentedFunctor :
 @[simp, stacks 08PG "augmented bar underlying simplicial functor"]
 theorem augmentedFunctor_comp_drop :
     augmentedFunctor (C := C) ⋙ SimplicialObject.Augmented.drop =
-      simplicialObjectFunctor (C := C) := sorry
+      simplicialObjectFunctor (C := C) := by
+  rfl
 
 /-- Taking augmentation points recovers the presheaf colimit functor. -/
 @[simp, stacks 08PG "augmented bar point functor"]
 theorem augmentedFunctor_comp_point :
     augmentedFunctor (C := C) ⋙ SimplicialObject.Augmented.point =
-      (colim : (Cᵒᵖ ⥤ AddCommGrpCat.{w}) ⥤ AddCommGrpCat.{w}) := sorry
+      (colim : (Cᵒᵖ ⥤ AddCommGrpCat.{w}) ⥤ AddCommGrpCat.{w}) := by
+  rfl
 
 /-- The canonical chain augmentation from the bar complex to the presheaf colimit concentrated
 in degree zero. -/
@@ -269,12 +285,12 @@ def zeroIso :
 /-- The forward component of `zeroIso` is induced by the chain augmentation. -/
 @[simp, stacks 08PG "zeroth bar homology comparison forward component"]
 theorem zeroIso_hom_app (F : Cᵒᵖ ⥤ AddCommGrpCat.{w}) :
-    (zeroIso (C := C)).hom.app F = zeroMap F := sorry
+    (zeroIso (C := C)).hom.app F = zeroMap F := rfl
 
 /-- The inverse component of `zeroIso` is induced by the explicit degree-zero cocone. -/
 @[simp, stacks 08PG "zeroth bar homology comparison inverse component"]
 theorem zeroIso_inv_app (F : Cᵒᵖ ⥤ AddCommGrpCat.{w}) :
-    (zeroIso (C := C)).inv.app F = zeroInverse F := sorry
+    (zeroIso (C := C)).inv.app F = zeroInverse F := rfl
 
 end Colimit
 

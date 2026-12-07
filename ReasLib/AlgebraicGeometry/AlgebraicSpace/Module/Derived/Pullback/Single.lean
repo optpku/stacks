@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Pullback.Basic
@@ -72,7 +66,7 @@ theorem singlePullbackHomologyComparison_eq {S : Scheme.{u}} {Y X : AlgebraicSpa
       (DerivedCategory.homologyFunctor (Modules Y) i).map (singlePullbackComparison g M i) ≫
         (DerivedCategory.singleFunctorCompHomologyFunctorIso (Modules Y) i).hom.app
           ((Modules.pullback g).obj M) :=
-  sorry
+  rfl
 
 namespace SinglePullback
 
@@ -95,8 +89,10 @@ def sectionCell (M : X.Modules) (i : ℤ) (U : (smallEtaleSite X)ᵒᵖ)
   x := ((SheafOfModules.forget (structureSheaf X)).map
     (HomologicalComplex.singleObjXSelf (up ℤ) i M).inv).app U x
   y := 0
-  dx := sorry
-  dy := sorry
+  dx := by
+    change 0 = _
+    simp
+  dy := by simp
 
 /-- Restriction of a section is restriction of its displayed stage-one cell. -/
 def sectionCells (M : X.Modules) (i : ℤ) :
@@ -104,7 +100,17 @@ def sectionCells (M : X.Modules) (i : ℤ) :
       PresheafOfModules.CellReplacement.cells
         (PresheafOfModules.CellReplacement.seed (presheafInput M i)).augmentation i where
   app U := ↾sectionCell M i U
-  naturality := sorry
+  naturality := by
+    intro U V h
+    ext x
+    change sectionCell M i V (M.val.map h x) =
+      PresheafOfModules.CellReplacement.restrictCell _ i h (sectionCell M i U x)
+    dsimp only [sectionCell, PresheafOfModules.CellReplacement.restrictCell]
+    congr 1
+    · exact ConcreteCategory.congr_hom
+        (((SheafOfModules.forget (structureSheaf X)).map
+          (HomologicalComplex.singleObjXSelf (up ℤ) i M).inv).naturality h) x
+    · simp; rfl
 
 /-- Put the actual local free generators in the new summand of stage one, then include that
 stage into the displayed cell colimit. -/
@@ -123,17 +129,106 @@ def cellGeneratorMap (M : X.Modules) (i : ℤ) :
   (PresheafOfModules.sheafification.{u} (𝟙 (structureSheaf X).obj)).map
     (presheafGeneratorMap M i)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The first-stage generators are cycles: their prescribed boundary coordinate is zero. -/
 theorem cellGeneratorMap_cycle (M : X.Modules) (i : ℤ) :
     cellGeneratorMap M i ≫
-      (SheafOfModules.CellReplacement.model (input M i)).d i (i + 1) = 0 := sorry
+      (SheafOfModules.CellReplacement.model (input M i)).d i (i + 1) = 0 := by
+  let K := presheafInput M i
+  let L := PresheafOfModules.sheafification.{u} (𝟙 (structureSheaf X).obj)
+  have hstage :
+      (PresheafOfModules.free (structureSheaf X).obj).map (sectionCells M i) ≫
+        biprod.inr ≫ ((PresheafOfModules.CellReplacement.diagram K).obj 1).d i (i + 1) = 0 := by
+    dsimp only [PresheafOfModules.CellReplacement.diagram, Functor.ofSequence,
+      PresheafOfModules.CellReplacement.stage,
+      PresheafOfModules.CellReplacement.Stage.next,
+      PresheafOfModules.CellReplacement.nextComplex]
+    rw [CochainComplex.of_d]
+    rw [PresheafOfModules.CellReplacement.nextDifferential, biprod.inr_desc]
+    have hz : (PresheafOfModules.free (structureSheaf X).obj).map (sectionCells M i) ≫
+        PresheafOfModules.CellReplacement.evaluateY
+          (PresheafOfModules.CellReplacement.seed K).augmentation i = 0 := by
+      ext U : 1
+      apply ModuleCat.free_hom_ext
+      intro x
+      change ModuleCat.freeDesc _
+        ((ModuleCat.free ((structureSheaf X).obj.obj U)).map
+          ((sectionCells M i).app U) (ModuleCat.freeMk x)) = 0
+      simp only [ModuleCat.free_map_apply, ModuleCat.freeDesc_apply]
+      rfl
+    rw [← Category.assoc, hz, zero_comp]
+  have hp : presheafGeneratorMap M i ≫
+      (SheafOfModules.CellReplacement.presheafModel (input M i)).d i (i + 1) = 0 := by
+    change (PresheafOfModules.free (structureSheaf X).obj).map (sectionCells M i) ≫
+      biprod.inr ≫ (colimit.ι (PresheafOfModules.CellReplacement.diagram K) 1).f i ≫
+        (colimit (PresheafOfModules.CellReplacement.diagram K)).d i (i + 1) = 0
+    rw [(colimit.ι (PresheafOfModules.CellReplacement.diagram K) 1).comm i (i + 1)]
+    simpa only [Category.assoc, zero_comp] using
+      congrArg (fun a => a ≫
+        (colimit.ι (PresheafOfModules.CellReplacement.diagram K) 1).f (i + 1)) hstage
+  dsimp only [cellGeneratorMap, SheafOfModules.CellReplacement.model]
+  rw [CochainComplex.of_d]
+  change L.map (presheafGeneratorMap M i) ≫
+    L.map ((SheafOfModules.CellReplacement.presheafModel (input M i)).d i (i + 1)) = 0
+  rw [← Functor.map_comp, hp, Functor.map_zero]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Augmentation evaluates these generators at the original sections of the single sheaf. -/
 theorem cellGeneratorMap_augmentation (M : X.Modules) (i : ℤ) :
     cellGeneratorMap M i ≫
       (SheafOfModules.CellReplacement.augmentation (input M i)).f i =
     SheafOfModules.LocalPresentation.coverπ M ≫
-      (HomologicalComplex.singleObjXSelf (up ℤ) i M).inv := sorry
+      (HomologicalComplex.singleObjXSelf (up ℤ) i M).inv := by
+  let K := presheafInput M i
+  let A := PresheafOfModules.sheafificationAdjunction.{u} (𝟙 (structureSheaf X).obj)
+  let e := HomologicalComplex.singleObjXSelf (up ℤ) i M
+  have hp : presheafGeneratorMap M i ≫
+      (SheafOfModules.CellReplacement.presheafAugmentation (input M i)).f i =
+        (PresheafOfModules.freeAdjunction (structureSheaf X).obj).counit.app M.val ≫
+          (SheafOfModules.forget (structureSheaf X)).map e.inv := by
+    change (PresheafOfModules.free (structureSheaf X).obj).map (sectionCells M i) ≫
+      biprod.inr ≫ (colimit.ι (PresheafOfModules.CellReplacement.diagram K) 1).f i ≫
+        (PresheafOfModules.CellReplacement.augmentation K).f i = _
+    have h := congrArg (fun a => a.f i)
+      (PresheafOfModules.CellReplacement.stage_augmentation K 1)
+    change (colimit.ι (PresheafOfModules.CellReplacement.diagram K) 1).f i ≫
+      (PresheafOfModules.CellReplacement.augmentation K).f i =
+        (PresheafOfModules.CellReplacement.stage K 1).augmentation.f i at h
+    rw [h]
+    change _ ≫ biprod.inr ≫
+      biprod.desc _ (PresheafOfModules.CellReplacement.evaluateX
+        (PresheafOfModules.CellReplacement.seed K).augmentation i) = _
+    rw [biprod.inr_desc]
+    ext U : 1
+    apply ModuleCat.free_hom_ext
+    intro x
+    change ModuleCat.freeDesc _
+      ((ModuleCat.free ((structureSheaf X).obj.obj U)).map
+        ((sectionCells M i).app U) (ModuleCat.freeMk x)) = _
+    simp only [ModuleCat.free_map_apply, ModuleCat.freeDesc_apply]
+    change _ = ((SheafOfModules.forget (structureSheaf X)).map e.inv).app U
+      (ModuleCat.freeDesc (𝟙 _) (ModuleCat.freeMk x))
+    rw [ModuleCat.freeDesc_apply]
+    rfl
+  apply (A.homEquiv _ _).injective
+  rw [show cellGeneratorMap M i =
+    (PresheafOfModules.sheafification.{u} (𝟙 (structureSheaf X).obj)).map
+      (presheafGeneratorMap M i) from rfl,
+    A.homEquiv_naturality_left]
+  rw [show (SheafOfModules.CellReplacement.augmentation (input M i)).f i =
+    (A.homEquiv _ _).symm
+      ((SheafOfModules.CellReplacement.presheafAugmentation (input M i)).f i) from rfl,
+    Equiv.apply_symm_apply, hp]
+  rw [A.homEquiv_naturality_right]
+  have hc : (A.homEquiv _ M) (SheafOfModules.LocalPresentation.coverπ M) =
+      (PresheafOfModules.freeAdjunction (structureSheaf X).obj).counit.app M.val := by
+    dsimp only [SheafOfModules.LocalPresentation.coverπ,
+      SheafOfModules.LocalPresentation.coverAdjunction]
+    rw [Adjunction.comp_counit_app, A.homEquiv_naturality_left,
+      ← A.homEquiv_symm_id M, Equiv.apply_symm_apply, Category.comp_id]
+    rfl
+  rw [hc]
+  rfl
 
 /-- Ordinary pullback of the specified cell replacement of the single cochain input. -/
 def pulledModel (g : Y ⟶ X) (M : X.Modules) (i : ℤ) : CochainComplex Y.Modules ℤ :=
@@ -143,7 +238,10 @@ def pulledModel (g : Y ⟶ X) (M : X.Modules) (i : ℤ) : CochainComplex Y.Modul
 /-- Pullback carries the actual first-stage cycle equation to the target complex. -/
 theorem pulledGenerator_cycle (g : Y ⟶ X) (M : X.Modules) (i : ℤ) :
     (Modules.pullback g).map (cellGeneratorMap M i) ≫
-      (pulledModel g M i).d i (i + 1) = 0 := sorry
+      (pulledModel g M i).d i (i + 1) = 0 := by
+  change (Modules.pullback g).map (cellGeneratorMap M i) ≫
+    (Modules.pullback g).map ((SheafOfModules.CellReplacement.model (input M i)).d i (i + 1)) = 0
+  rw [← Functor.map_comp, cellGeneratorMap_cycle, Functor.map_zero]
 
 /-- Send each pulled-back generator to its actual class in the canonical cell model. -/
 def generatorClass (g : Y ⟶ X) (M : X.Modules) (i : ℤ) :
@@ -278,6 +376,6 @@ theorem cohomologyPullbackComparison_eq {S : Scheme.{u}} {Y X : AlgebraicSpace S
           ((DerivedCategory.homologyFunctor (Modules X) a).obj E) a) ≫
         (DerivedCategory.homologyFunctor (Modules Y) a).map
           ((pullback g).map (lowerCohomologyInclusion E a hE)) :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.AlgebraicSpace.ModuleDerived

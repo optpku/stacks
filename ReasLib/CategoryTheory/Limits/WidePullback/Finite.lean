@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Constructions.FiniteProductsOfBinaryProducts
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
 public import Mathlib.CategoryTheory.Limits.Shapes.FiniteLimits
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Pullbacks
+public import ReasLib.CategoryTheory.Limits.Over.Products
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -47,7 +42,12 @@ noncomputable def limitCone (h : HasWidePullback B objs arrows) :
 condition. -/
 theorem opCoconeCondition (h : HasWidePullback B objs arrows) (j : J) :
     (arrows j).op ≫ ((limitCone h).cone.π.app (some j)).op =
-      ((limitCone h).cone.π.app none).op := sorry
+      ((limitCone h).cone.π.app none).op := by
+  apply Quiver.Hom.unop_inj
+  change (limitCone h).cone.π.app (some j) ≫ arrows j = (limitCone h).cone.π.app none
+  have hw := (limitCone h).cone.π.naturality (WidePullbackShape.Hom.term j)
+  change 𝟙 (limitCone h).cone.pt ≫ (limitCone h).cone.π.app none = (limitCone h).cone.π.app (some j) ≫ arrows j at hw
+  exact hw.symm.trans (Category.id_comp _)
 
 /-- The explicit wide-pushout cocone in `Cᵒᵖ` obtained by opposing a chosen wide-pullback
 cone in `C`. -/
@@ -64,7 +64,12 @@ wide-pullback compatibility condition. -/
 theorem coneOfOpCoconeCondition
     (s : Cocone (WidePushoutShape.wideSpan (Opposite.op B)
       (fun j ↦ Opposite.op (objs j)) (fun j ↦ (arrows j).op))) (j : J) :
-    (s.ι.app (some j)).unop ≫ arrows j = (s.ι.app none).unop := sorry
+    (s.ι.app (some j)).unop ≫ arrows j = (s.ι.app none).unop := by
+  apply Quiver.Hom.op_inj
+  change (arrows j).op ≫ s.ι.app (some j) = s.ι.app none
+  have hw := s.ι.naturality (WidePushoutShape.Hom.init j)
+  change (arrows j).op ≫ s.ι.app (some j) = s.ι.app none ≫ 𝟙 s.pt at hw
+  exact hw.trans (Category.comp_id _)
 
 /-- A cocone over the opposite wide span gives a cone over the original wide cospan. -/
 noncomputable def coneOfOpCocone
@@ -86,7 +91,15 @@ theorem opDescFac (h : HasWidePullback B objs arrows)
     (s : Cocone (WidePushoutShape.wideSpan (Opposite.op B)
       (fun j ↦ Opposite.op (objs j)) (fun j ↦ (arrows j).op)))
     (j : WidePushoutShape J) :
-    (opCocone h).ι.app j ≫ opDesc h s = s.ι.app j := sorry
+    (opCocone h).ι.app j ≫ opDesc h s = s.ι.app j := by
+  apply Quiver.Hom.unop_inj
+  cases j with
+  | none =>
+    change (limitCone h).isLimit.lift (coneOfOpCocone s) ≫ (limitCone h).cone.π.app none = (s.ι.app none).unop
+    exact (limitCone h).isLimit.fac (coneOfOpCocone s) none
+  | some j =>
+    change (limitCone h).isLimit.lift (coneOfOpCocone s) ≫ (limitCone h).cone.π.app (some j) = (s.ι.app (some j)).unop
+    exact (limitCone h).isLimit.fac (coneOfOpCocone s) (some j)
 
 /-- The opposite descent map is uniquely determined by its composites with the cocone legs. -/
 theorem opDescUniq (h : HasWidePullback B objs arrows)
@@ -94,7 +107,19 @@ theorem opDescUniq (h : HasWidePullback B objs arrows)
       (fun j ↦ Opposite.op (objs j)) (fun j ↦ (arrows j).op)))
     (m : (opCocone h).pt ⟶ s.pt)
     (hm : ∀ j, (opCocone h).ι.app j ≫ m = s.ι.app j) :
-    m = opDesc h s := sorry
+    m = opDesc h s := by
+  apply Quiver.Hom.unop_inj
+  change m.unop = (limitCone h).isLimit.lift (coneOfOpCocone s)
+  refine (limitCone h).isLimit.uniq (coneOfOpCocone s) m.unop ?_
+  intro j
+  have hj := congrArg Quiver.Hom.unop (hm j)
+  cases j with
+  | none =>
+    change m.unop ≫ (limitCone h).cone.π.app none = (s.ι.app none).unop at hj ⊢
+    exact hj
+  | some j =>
+    change m.unop ≫ (limitCone h).cone.π.app (some j) = (s.ι.app (some j)).unop at hj ⊢
+    exact hj
 
 /-- The cocone obtained by opposing a limiting wide-pullback cone is colimiting. -/
 noncomputable def opCoconeIsColimit (h : HasWidePullback B objs arrows) :
@@ -105,7 +130,7 @@ noncomputable def opCoconeIsColimit (h : HasWidePullback B objs arrows) :
 
 /-- Opposing explicit wide-pullback existence data gives explicit wide-pushout existence data. -/
 @[stacks 019Z "opposite wide-pullback existence bridge"]
-noncomputable def op (h : HasWidePullback B objs arrows) :
+theorem op (h : HasWidePullback B objs arrows) :
     HasWidePushout (Opposite.op B)
       (fun j ↦ Opposite.op (objs j)) (fun j ↦ (arrows j).op) :=
   HasColimit.mk { cocone := opCocone h, isColimit := opCoconeIsColimit h }
@@ -118,7 +143,12 @@ variable {B : Cᵒᵖ} {objs : J → Cᵒᵖ} {arrows : ∀ j, objs j ⟶ B}
 condition. -/
 theorem unopCoconeCondition (h : HasWidePullback B objs arrows) (j : J) :
     (arrows j).unop ≫ ((limitCone h).cone.π.app (some j)).unop =
-      ((limitCone h).cone.π.app none).unop := sorry
+      ((limitCone h).cone.π.app none).unop := by
+  apply Quiver.Hom.op_inj
+  change (limitCone h).cone.π.app (some j) ≫ arrows j = (limitCone h).cone.π.app none
+  have hw := (limitCone h).cone.π.naturality (WidePullbackShape.Hom.term j)
+  change 𝟙 (limitCone h).cone.pt ≫ (limitCone h).cone.π.app none = (limitCone h).cone.π.app (some j) ≫ arrows j at hw
+  exact hw.symm.trans (Category.id_comp _)
 
 /-- The explicit wide-pushout cocone in `C` obtained by unopposing a chosen wide-pullback cone
 in `Cᵒᵖ`. -/
@@ -135,7 +165,12 @@ wide-pullback compatibility condition. -/
 theorem coneOfUnopCoconeCondition
     (s : Cocone (WidePushoutShape.wideSpan (Opposite.unop B)
       (fun j ↦ Opposite.unop (objs j)) (fun j ↦ (arrows j).unop))) (j : J) :
-    (s.ι.app (some j)).op ≫ arrows j = (s.ι.app none).op := sorry
+    (s.ι.app (some j)).op ≫ arrows j = (s.ι.app none).op := by
+  apply Quiver.Hom.unop_inj
+  change (arrows j).unop ≫ s.ι.app (some j) = s.ι.app none
+  have hw := s.ι.naturality (WidePushoutShape.Hom.init j)
+  change (arrows j).unop ≫ s.ι.app (some j) = s.ι.app none ≫ 𝟙 s.pt at hw
+  exact hw.trans (Category.comp_id _)
 
 /-- A cocone over the unopposite wide span gives a cone over the original wide cospan. -/
 noncomputable def coneOfUnopCocone
@@ -157,7 +192,15 @@ theorem unopDescFac (h : HasWidePullback B objs arrows)
     (s : Cocone (WidePushoutShape.wideSpan (Opposite.unop B)
       (fun j ↦ Opposite.unop (objs j)) (fun j ↦ (arrows j).unop)))
     (j : WidePushoutShape J) :
-    (unopCocone h).ι.app j ≫ unopDesc h s = s.ι.app j := sorry
+    (unopCocone h).ι.app j ≫ unopDesc h s = s.ι.app j := by
+  apply Quiver.Hom.op_inj
+  cases j with
+  | none =>
+    change (limitCone h).isLimit.lift (coneOfUnopCocone s) ≫ (limitCone h).cone.π.app none = (s.ι.app none).op
+    exact (limitCone h).isLimit.fac (coneOfUnopCocone s) none
+  | some j =>
+    change (limitCone h).isLimit.lift (coneOfUnopCocone s) ≫ (limitCone h).cone.π.app (some j) = (s.ι.app (some j)).op
+    exact (limitCone h).isLimit.fac (coneOfUnopCocone s) (some j)
 
 /-- The unopposite descent map is uniquely determined by its composites with the cocone legs. -/
 theorem unopDescUniq (h : HasWidePullback B objs arrows)
@@ -165,7 +208,19 @@ theorem unopDescUniq (h : HasWidePullback B objs arrows)
       (fun j ↦ Opposite.unop (objs j)) (fun j ↦ (arrows j).unop)))
     (m : (unopCocone h).pt ⟶ s.pt)
     (hm : ∀ j, (unopCocone h).ι.app j ≫ m = s.ι.app j) :
-    m = unopDesc h s := sorry
+    m = unopDesc h s := by
+  apply Quiver.Hom.op_inj
+  change m.op = (limitCone h).isLimit.lift (coneOfUnopCocone s)
+  refine (limitCone h).isLimit.uniq (coneOfUnopCocone s) m.op ?_
+  intro j
+  have hj := congrArg Quiver.Hom.op (hm j)
+  cases j with
+  | none =>
+    change m.op ≫ (limitCone h).cone.π.app none = (s.ι.app none).op at hj ⊢
+    exact hj
+  | some j =>
+    change m.op ≫ (limitCone h).cone.π.app (some j) = (s.ι.app (some j)).op at hj ⊢
+    exact hj
 
 /-- The cocone obtained by unopposing a limiting wide-pullback cone is colimiting. -/
 noncomputable def unopCoconeIsColimit (h : HasWidePullback B objs arrows) :
@@ -176,7 +231,7 @@ noncomputable def unopCoconeIsColimit (h : HasWidePullback B objs arrows) :
 
 /-- Unopposing explicit wide-pullback existence data gives explicit wide-pushout existence data. -/
 @[stacks 019Z "unopposite wide-pullback existence bridge"]
-noncomputable def unop (h : HasWidePullback B objs arrows) :
+theorem unop (h : HasWidePullback B objs arrows) :
     HasWidePushout (Opposite.unop B)
       (fun j ↦ Opposite.unop (objs j)) (fun j ↦ (arrows j).unop) :=
   HasColimit.mk { cocone := unopCocone h, isColimit := unopCoconeIsColimit h }
@@ -198,7 +253,12 @@ noncomputable def colimitCocone (h : HasWidePushout B objs arrows) :
 condition. -/
 theorem opConeCondition (h : HasWidePushout B objs arrows) (j : J) :
     ((colimitCocone h).cocone.ι.app (some j)).op ≫ (arrows j).op =
-      ((colimitCocone h).cocone.ι.app none).op := sorry
+      ((colimitCocone h).cocone.ι.app none).op := by
+  apply Quiver.Hom.unop_inj
+  change arrows j ≫ (colimitCocone h).cocone.ι.app (some j) = (colimitCocone h).cocone.ι.app none
+  have hw := (colimitCocone h).cocone.ι.naturality (WidePushoutShape.Hom.init j)
+  change arrows j ≫ (colimitCocone h).cocone.ι.app (some j) = (colimitCocone h).cocone.ι.app none ≫ 𝟙 (colimitCocone h).cocone.pt at hw
+  exact hw.trans (Category.comp_id _)
 
 /-- The explicit wide-pullback cone in `Cᵒᵖ` obtained by opposing a chosen wide-pushout
 cocone in `C`. -/
@@ -215,7 +275,12 @@ wide-pushout compatibility condition. -/
 theorem coconeOfOpConeCondition
     (s : Cone (WidePullbackShape.wideCospan (Opposite.op B)
       (fun j ↦ Opposite.op (objs j)) (fun j ↦ (arrows j).op))) (j : J) :
-    arrows j ≫ (s.π.app (some j)).unop = (s.π.app none).unop := sorry
+    arrows j ≫ (s.π.app (some j)).unop = (s.π.app none).unop := by
+  apply Quiver.Hom.op_inj
+  change s.π.app (some j) ≫ (arrows j).op = s.π.app none
+  have hw := s.π.naturality (WidePullbackShape.Hom.term j)
+  change 𝟙 s.pt ≫ s.π.app none = s.π.app (some j) ≫ (arrows j).op at hw
+  exact hw.symm.trans (Category.id_comp _)
 
 /-- A cone over the opposite wide cospan gives a cocone over the original wide span. -/
 noncomputable def coconeOfOpCone
@@ -237,7 +302,15 @@ theorem opLiftFac (h : HasWidePushout B objs arrows)
     (s : Cone (WidePullbackShape.wideCospan (Opposite.op B)
       (fun j ↦ Opposite.op (objs j)) (fun j ↦ (arrows j).op)))
     (j : WidePullbackShape J) :
-    opLift h s ≫ (opCone h).π.app j = s.π.app j := sorry
+    opLift h s ≫ (opCone h).π.app j = s.π.app j := by
+  apply Quiver.Hom.unop_inj
+  cases j with
+  | none =>
+    change (colimitCocone h).cocone.ι.app none ≫ (colimitCocone h).isColimit.desc (coconeOfOpCone s) = (s.π.app none).unop
+    exact (colimitCocone h).isColimit.fac (coconeOfOpCone s) none
+  | some j =>
+    change (colimitCocone h).cocone.ι.app (some j) ≫ (colimitCocone h).isColimit.desc (coconeOfOpCone s) = (s.π.app (some j)).unop
+    exact (colimitCocone h).isColimit.fac (coconeOfOpCone s) (some j)
 
 /-- The opposite lift is uniquely determined by its composites with the cone legs. -/
 theorem opLiftUniq (h : HasWidePushout B objs arrows)
@@ -245,7 +318,19 @@ theorem opLiftUniq (h : HasWidePushout B objs arrows)
       (fun j ↦ Opposite.op (objs j)) (fun j ↦ (arrows j).op)))
     (m : s.pt ⟶ (opCone h).pt)
     (hm : ∀ j, m ≫ (opCone h).π.app j = s.π.app j) :
-    m = opLift h s := sorry
+    m = opLift h s := by
+  apply Quiver.Hom.unop_inj
+  change m.unop = (colimitCocone h).isColimit.desc (coconeOfOpCone s)
+  refine (colimitCocone h).isColimit.uniq (coconeOfOpCone s) m.unop ?_
+  intro j
+  have hj := congrArg Quiver.Hom.unop (hm j)
+  cases j with
+  | none =>
+    change (colimitCocone h).cocone.ι.app none ≫ m.unop = (s.π.app none).unop at hj ⊢
+    exact hj
+  | some j =>
+    change (colimitCocone h).cocone.ι.app (some j) ≫ m.unop = (s.π.app (some j)).unop at hj ⊢
+    exact hj
 
 /-- The cone obtained by opposing a colimiting wide-pushout cocone is limiting. -/
 noncomputable def opConeIsLimit (h : HasWidePushout B objs arrows) :
@@ -256,7 +341,7 @@ noncomputable def opConeIsLimit (h : HasWidePushout B objs arrows) :
 
 /-- Opposing explicit wide-pushout existence data gives explicit wide-pullback existence data. -/
 @[stacks 019Z "opposite wide-pushout existence bridge"]
-noncomputable def op (h : HasWidePushout B objs arrows) :
+theorem op (h : HasWidePushout B objs arrows) :
     HasWidePullback (Opposite.op B)
       (fun j ↦ Opposite.op (objs j)) (fun j ↦ (arrows j).op) :=
   HasLimit.mk { cone := opCone h, isLimit := opConeIsLimit h }
@@ -269,7 +354,12 @@ variable {B : Cᵒᵖ} {objs : J → Cᵒᵖ} {arrows : ∀ j, B ⟶ objs j}
 condition. -/
 theorem unopConeCondition (h : HasWidePushout B objs arrows) (j : J) :
     ((colimitCocone h).cocone.ι.app (some j)).unop ≫ (arrows j).unop =
-      ((colimitCocone h).cocone.ι.app none).unop := sorry
+      ((colimitCocone h).cocone.ι.app none).unop := by
+  apply Quiver.Hom.op_inj
+  change arrows j ≫ (colimitCocone h).cocone.ι.app (some j) = (colimitCocone h).cocone.ι.app none
+  have hw := (colimitCocone h).cocone.ι.naturality (WidePushoutShape.Hom.init j)
+  change arrows j ≫ (colimitCocone h).cocone.ι.app (some j) = (colimitCocone h).cocone.ι.app none ≫ 𝟙 (colimitCocone h).cocone.pt at hw
+  exact hw.trans (Category.comp_id _)
 
 /-- The explicit wide-pullback cone in `C` obtained by unopposing a chosen wide-pushout cocone
 in `Cᵒᵖ`. -/
@@ -286,7 +376,12 @@ wide-pushout compatibility condition. -/
 theorem coconeOfUnopConeCondition
     (s : Cone (WidePullbackShape.wideCospan (Opposite.unop B)
       (fun j ↦ Opposite.unop (objs j)) (fun j ↦ (arrows j).unop))) (j : J) :
-    arrows j ≫ (s.π.app (some j)).op = (s.π.app none).op := sorry
+    arrows j ≫ (s.π.app (some j)).op = (s.π.app none).op := by
+  apply Quiver.Hom.unop_inj
+  change s.π.app (some j) ≫ (arrows j).unop = s.π.app none
+  have hw := s.π.naturality (WidePullbackShape.Hom.term j)
+  change 𝟙 s.pt ≫ s.π.app none = s.π.app (some j) ≫ (arrows j).unop at hw
+  exact hw.symm.trans (Category.id_comp _)
 
 /-- A cone over the unopposite wide cospan gives a cocone over the original wide span. -/
 noncomputable def coconeOfUnopCone
@@ -308,7 +403,15 @@ theorem unopLiftFac (h : HasWidePushout B objs arrows)
     (s : Cone (WidePullbackShape.wideCospan (Opposite.unop B)
       (fun j ↦ Opposite.unop (objs j)) (fun j ↦ (arrows j).unop)))
     (j : WidePullbackShape J) :
-    unopLift h s ≫ (unopCone h).π.app j = s.π.app j := sorry
+    unopLift h s ≫ (unopCone h).π.app j = s.π.app j := by
+  apply Quiver.Hom.op_inj
+  cases j with
+  | none =>
+    change (colimitCocone h).cocone.ι.app none ≫ (colimitCocone h).isColimit.desc (coconeOfUnopCone s) = (s.π.app none).op
+    exact (colimitCocone h).isColimit.fac (coconeOfUnopCone s) none
+  | some j =>
+    change (colimitCocone h).cocone.ι.app (some j) ≫ (colimitCocone h).isColimit.desc (coconeOfUnopCone s) = (s.π.app (some j)).op
+    exact (colimitCocone h).isColimit.fac (coconeOfUnopCone s) (some j)
 
 /-- The unopposite lift is uniquely determined by its composites with the cone legs. -/
 theorem unopLiftUniq (h : HasWidePushout B objs arrows)
@@ -316,7 +419,19 @@ theorem unopLiftUniq (h : HasWidePushout B objs arrows)
       (fun j ↦ Opposite.unop (objs j)) (fun j ↦ (arrows j).unop)))
     (m : s.pt ⟶ (unopCone h).pt)
     (hm : ∀ j, m ≫ (unopCone h).π.app j = s.π.app j) :
-    m = unopLift h s := sorry
+    m = unopLift h s := by
+  apply Quiver.Hom.op_inj
+  change m.op = (colimitCocone h).isColimit.desc (coconeOfUnopCone s)
+  refine (colimitCocone h).isColimit.uniq (coconeOfUnopCone s) m.op ?_
+  intro j
+  have hj := congrArg Quiver.Hom.op (hm j)
+  cases j with
+  | none =>
+    change (colimitCocone h).cocone.ι.app none ≫ m.op = (s.π.app none).op at hj ⊢
+    exact hj
+  | some j =>
+    change (colimitCocone h).cocone.ι.app (some j) ≫ m.op = (s.π.app (some j)).op at hj ⊢
+    exact hj
 
 /-- The cone obtained by unopposing a colimiting wide-pushout cocone is limiting. -/
 noncomputable def unopConeIsLimit (h : HasWidePushout B objs arrows) :
@@ -327,7 +442,7 @@ noncomputable def unopConeIsLimit (h : HasWidePushout B objs arrows) :
 
 /-- Unopposing explicit wide-pushout existence data gives explicit wide-pullback existence data. -/
 @[stacks 019Z "unopposite wide-pushout existence bridge"]
-noncomputable def unop (h : HasWidePushout B objs arrows) :
+theorem unop (h : HasWidePushout B objs arrows) :
     HasWidePullback (Opposite.unop B)
       (fun j ↦ Opposite.unop (objs j)) (fun j ↦ (arrows j).unop) :=
   HasLimit.mk { cone := unopCone h, isLimit := unopConeIsLimit h }
@@ -340,22 +455,6 @@ namespace HasPullbacks
 
 namespace WidePullback
 
-/-- Pullbacks give binary products in every slice, and the identity over the base gives the
-terminal object, hence every slice has finite products. -/
-@[stacks 018I "finite products in a slice from pullbacks"]
-def overFiniteProducts (B : C) [HasPullbacks C] : HasFiniteProducts (Over B) :=
-  @CategoryTheory.hasFiniteProducts_of_has_binary_and_terminal
-    (Over B) _
-    (Over.ConstructProducts.over_binaryProduct_of_pullback (C := C) (B := B))
-    (Over.over_hasTerminal B)
-
-/-- The finite-product existence data in a slice, specialized to an arbitrary finite indexing
-type. -/
-@[stacks 018I "finite products of arbitrary finite shape in a slice"]
-def overFiniteShape (B : C) [HasPullbacks C] [Finite J] :
-    HasLimitsOfShape (Discrete J) (Over B) :=
-  @hasLimitsOfShape_discrete (Over B) _ (overFiniteProducts B) J _
-
 /-- The discrete diagram in the slice whose objects are the spokes of a wide-pullback-shaped
 diagram. -/
 @[stacks 018I "slice diagram of wide-pullback spokes"]
@@ -366,7 +465,8 @@ def spokes (F : WidePullbackShape J ⥤ C) : Discrete J ⥤ Over (F.obj none) :=
 noncomputable def productCone [HasPullbacks C] [Finite J]
     (F : WidePullbackShape J ⥤ C) : LimitCone (spokes F) :=
   Classical.choice
-    ((overFiniteShape (J := J) (F.obj none)).has_limit (spokes F)).exists_limit
+    ((inferInstance : HasLimitsOfShape (Discrete J) (Over (F.obj none))).has_limit
+      (spokes F)).exists_limit
 
 /-- The finite-product cone on the spokes, regarded as a cone on the normalized wide cospan. -/
 noncomputable def normalizedCone [HasPullbacks C] [Finite J]
@@ -424,7 +524,7 @@ namespace WidePushout
 
 /-- Finite wide-pullback limits in the opposite category, reindexed by the wide-shape duality. -/
 @[stacks 016N "opposite finite wide-pullback limits for wide pushouts"]
-def oppositeLimits [HasPushouts C] [Finite J] :
+theorem oppositeLimits [HasPushouts C] [Finite J] :
     HasLimitsOfShape (WidePushoutShape J)ᵒᵖ Cᵒᵖ :=
   hasLimitsOfShape_of_equivalence (widePushoutShapeOpEquiv J).symm
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -26,12 +20,10 @@ abbrev affineOpenSectionProjMap
     [CommRing A] [SetLike sigma A] [AddSubgroupClass sigma A]
     [CommRing A'] [SetLike tau A'] [AddSubgroupClass tau A']
     {calA : ℕ → sigma} {calA' : ℕ → tau} [GradedRing calA] [GradedRing calA']
-    (PcalA' : ProjTwistPresentation calA')
-    (PcalA : ProjTwistPresentation calA)
     (sectionRestrict : calA' →+*ᵍ calA)
     (hTop : projMapDomain sectionRestrict = ⊤) :
     Proj calA ⟶ Proj calA' :=
-  projMapOnTarget sectionRestrict (projMap PcalA' PcalA sectionRestrict).map hTop
+  projMapOnTarget sectionRestrict (projMapMap sectionRestrict) hTop
 
 /-- The integral-twist comparison transported along a graded restriction map whose natural
 projective-spectrum domain is the whole target. -/
@@ -46,7 +38,7 @@ abbrev affineOpenSectionProjTheta
     (hTop : projMapDomain sectionRestrict = ⊤)
     (n : ℤ) :
     (Scheme.Modules.pullback
-      (affineOpenSectionProjMap PcalA' PcalA sectionRestrict hTop)).obj
+      (affineOpenSectionProjMap sectionRestrict hTop)).obj
         (PcalA'.actualTwist n) ⟶ PcalA.actualTwist n :=
   projMapThetaOnTarget sectionRestrict
     (PcalA'.actualTwist n) (PcalA.actualTwist n)
@@ -78,8 +70,6 @@ quasi-coherent section-ring models form a cartesian square over those opens. -/
         calA 𝒜 U model)
       (hModel' : AlgebraicGeometry.AffineOpenSectionProj.IsAffineOpenSectionModel
         calA' 𝒜 U' model')
-      (PcalA : AlgebraicGeometry.ProjTwistPresentation calA)
-      (PcalA' : AlgebraicGeometry.ProjTwistPresentation calA')
       (sectionRestrict : calA' →+*ᵍ calA)
       (sectionRestrict_spec :
         ∀ d : ℕ, ∀ x : calA' d,
@@ -91,7 +81,7 @@ quasi-coherent section-ring models form a cartesian square over those opens. -/
         calA calA' h 𝒜 hqc model model' hModel hModel' sectionRestrict sectionRestrict_spec
       CategoryTheory.IsPullback
         (AlgebraicGeometry.projMapOnTarget sectionRestrict
-          (AlgebraicGeometry.projMap PcalA' PcalA sectionRestrict).map hTop)
+          (AlgebraicGeometry.projMapMap sectionRestrict) hTop)
         (AlgebraicGeometry.AffineOpenSectionProj.toAffineOpen calA 𝒜 U model hModel)
         (AlgebraicGeometry.AffineOpenSectionProj.toAffineOpen calA' 𝒜 U' model' hModel')
         (S.homOfLE h))

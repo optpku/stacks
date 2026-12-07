@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.Adjunction.Derived.Pointwise
+import ReasLib.CategoryTheory.Functor.Derived.Adjunction.Restriction
 import ReasLib.CategoryTheory.Adjunction.HomotopyCategory
 import StacksCheckRecall
 
@@ -35,3 +30,12 @@ left-derived variable wherever both values are defined. -/
 right-derived variable wherever both values are defined. -/
 @[stacks 0FND]
 #check @CategoryTheory.Adjunction.Pointwise.HomEquiv.naturality_right
+
+/- The source-defined total owner and its structure-map compatibility are available to geometric
+   consumers without manufacturing a `HasPair` instance from bare existence certificates. -/
+@[stacks 09T5]
+#check @CategoryTheory.Adjunction.TotalDerived.fromEverywhereDefined
+@[stacks 09T5]
+#check @CategoryTheory.Adjunction.TotalDerived.fromEverywhereDefined_unit_fac_app
+@[stacks 09T5]
+#check @CategoryTheory.Adjunction.TotalDerived.fromEverywhereDefined_counit_fac_app

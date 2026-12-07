@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialSet.Subcomplex.AdjoinSimplex
@@ -38,25 +32,33 @@ def extensionRel (V : SSet.{u}) : SetRel V.Subcomplex V.Subcomplex :=
 
 /-- A single-simplex attachment witnesses the associated extension relation. -/
 theorem Attachment.toRel {U W : V.Subcomplex} (A : Attachment U W) :
-    (U, W) ∈ extensionRel V := sorry
+    (U, W) ∈ extensionRel V := ⟨A⟩
 
 /-- The extension relation can be constructed directly from a missing nondegenerate simplex,
 its boundary condition, and the resulting join equality. -/
 theorem extensionRel.ofSimplex {U W : V.Subcomplex} (x : U.N)
     (boundary : x.boundaryRangeLE)
     (adjoin_eq : U ⊔ Subcomplex.ofSimplex x.simplex = W) :
-    (U, W) ∈ extensionRel V := sorry
+    (U, W) ∈ extensionRel V :=
+  (Attachment.ofSimplex x boundary adjoin_eq).toRel
 
 /-- The extension relation has the original existential characterization by a missing
 nondegenerate simplex. -/
 theorem mem_extensionRel {U W : V.Subcomplex} :
     (U, W) ∈ extensionRel V ↔
       ∃ x : U.N, x.boundaryRangeLE ∧
-        U ⊔ Subcomplex.ofSimplex x.simplex = W := sorry
+        U ⊔ Subcomplex.ofSimplex x.simplex = W := by
+  constructor
+  · rintro ⟨A⟩
+    exact ⟨A.simplex, A.boundary, A.adjoin_eq⟩
+  · rintro ⟨x, boundary, adjoin_eq⟩
+    exact extensionRel.ofSimplex x boundary adjoin_eq
 
 /-- Eliminate an extension-relation witness into a proposition using its attachment data. -/
 theorem extensionRel.elim {U W : V.Subcomplex} (h : (U, W) ∈ extensionRel V)
-    {P : Prop} (f : Attachment U W → P) : P := sorry
+    {P : Prop} (f : Attachment U W → P) : P := by
+  obtain ⟨A⟩ := h
+  exact f A
 
 /-- A finite filtration of subcomplexes in which every adjacent pair carries explicit
 single-simplex attachment data. -/
@@ -100,32 +102,34 @@ def cons (F : Filtration V) {U : V.Subcomplex} (A : Attachment U F.head) :
 /-- The head of a one-stage filtration is its unique stage. -/
 @[simp, stacks 018S "head of a one-stage filtration"]
 theorem singleton_head (U : V.Subcomplex) :
-    (singleton U).head = U := sorry
+    (singleton U).head = U := rfl
 
 /-- The last stage of a one-stage filtration is its unique stage. -/
 @[simp, stacks 018S "last stage of a one-stage filtration"]
 theorem singleton_last (U : V.Subcomplex) :
-    (singleton U).last = U := sorry
+    (singleton U).last = U := rfl
 
 /-- Prepending an attachment makes its source the head of the filtration. -/
 @[simp, stacks 018S "head after prepending an attachment"]
 theorem cons_head (F : Filtration V) {U : V.Subcomplex} (A : Attachment U F.head) :
-    (F.cons A).head = U := sorry
+    (F.cons A).head = U := rfl
 
 /-- Prepending an attachment does not change the last stage of the filtration. -/
 @[simp, stacks 018S "last stage after prepending an attachment"]
 theorem cons_last (F : Filtration V) {U : V.Subcomplex} (A : Attachment U F.head) :
-    (F.cons A).last = F.last := sorry
+    (F.cons A).last = F.last := rfl
 
 /-- Each filtration stage is contained in the immediately following stage. -/
 @[stacks 018S "monotonicity of one filtration step"]
 theorem stage_le_succ (F : Filtration V) (i : Fin F.length) :
-    F.stage (Fin.castSucc i) ≤ F.stage i.succ := sorry
+    F.stage (Fin.castSucc i) ≤ F.stage i.succ :=
+  le_sup_left.trans (F.attachment i).adjoin_eq.le
 
 /-- The stages of an attachment-valued filtration are monotone. -/
 @[stacks 018S "monotonicity of filtration stages"]
 theorem monotone_stage (F : Filtration V) :
-    Monotone F.stage := sorry
+    Monotone F.stage :=
+  Fin.monotone_iff_le_succ.mpr F.stage_le_succ
 
 /-- Forget the chosen attachment data and retain only the associated relation series. -/
 @[stacks 018S "forgetful relation series of an attachment-valued filtration"]
@@ -137,23 +141,27 @@ def toRelSeries (F : Filtration V) : RelSeries (extensionRel V) where
 /-- Forgetting attachment data preserves the initial subcomplex. -/
 @[simp, stacks 018S "filtration forgetful map preserves the head"]
 theorem toRelSeries_head (F : Filtration V) :
-    F.toRelSeries.head = F.head := sorry
+    F.toRelSeries.head = F.head := rfl
 
 /-- Forgetting attachment data preserves the final subcomplex. -/
 @[simp, stacks 018S "filtration forgetful map preserves the last stage"]
 theorem toRelSeries_last (F : Filtration V) :
-    F.toRelSeries.last = F.last := sorry
+    F.toRelSeries.last = F.last := rfl
 
 /-- The forgetful relation series of a one-stage filtration is the canonical singleton series. -/
 @[simp, stacks 018S "forgetful relation series of a one-stage filtration"]
 theorem toRelSeries_singleton (U : V.Subcomplex) :
-    (singleton U).toRelSeries = RelSeries.singleton (extensionRel V) U := sorry
+    (singleton U).toRelSeries = RelSeries.singleton (extensionRel V) U := rfl
 
 /-- Forgetting attachment data commutes with prepending an attachment. -/
 @[simp, stacks 018S "forgetful relation series after prepending an attachment"]
 theorem toRelSeries_cons (F : Filtration V) {U : V.Subcomplex}
     (A : Attachment U F.head) :
-    (F.cons A).toRelSeries = F.toRelSeries.cons U A.toRel := sorry
+    (F.cons A).toRelSeries = F.toRelSeries.cons U A.toRel := by
+  apply _root_.RelSeries.toList_injective
+  rw [_root_.RelSeries.toList_cons]
+  change List.ofFn (Fin.cases U F.stage) = U :: List.ofFn F.stage
+  exact List.ofFn_succ
 
 /-- Prove a property of the final stage of an attachment-valued filtration by propagating it
 across each explicit attachment. -/
@@ -161,7 +169,13 @@ across each explicit attachment. -/
 theorem inductionOn (F : Filtration V) {P : V.Subcomplex → Prop}
     (head : P F.head)
     (step : ∀ {U W : V.Subcomplex}, Attachment U W → P U → P W) :
-    P F.last := sorry
+    P F.last := by
+  have hstage : ∀ i : Fin (F.length + 1), P (F.stage i) := by
+    intro i
+    induction i using Fin.induction with
+    | zero => exact head
+    | succ i ih => exact step (F.attachment i) ih
+  exact hstage ⟨F.length, Nat.lt_succ_self F.length⟩
 
 end Filtration
 
@@ -171,7 +185,13 @@ head and showing that every explicit attachment preserves it. -/
 theorem RelSeries.inductionLast (s : RelSeries (extensionRel V))
     {P : V.Subcomplex → Prop} (head : P s.head)
     (step : ∀ {U W : V.Subcomplex}, Attachment U W → P U → P W) :
-    P s.last := sorry
+    P s.last := by
+  have hstage : ∀ i : Fin (s.length + 1), P (s i) := by
+    intro i
+    induction i using Fin.induction with
+    | zero => exact head
+    | succ i ih => exact extensionRel.elim (s.step i) (fun A => step A ih)
+  exact hstage (Fin.last s.length)
 
 end singleSimplex
 

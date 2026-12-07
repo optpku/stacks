@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.FinitePresentation
@@ -36,17 +30,6 @@ theorem of_tensorProduct_of_faithfullyFlat
     [Module.FaithfullyFlat R S]
     [Module.FinitePresentation S (S ⊗[R] M)] :
     Module.FinitePresentation R M := sorry
-
-/-- Compatibility entry for the former long theorem name.  New code should use
-`Module.FinitePresentation.of_tensorProduct_of_faithfullyFlat`. -/
-theorem of_finitePresentation_tensorProduct_of_faithfullyFlat
-    [Module.FaithfullyFlat R S]
-    [Module.FinitePresentation S (S ⊗[R] M)] :
-    Module.FinitePresentation R M := sorry
-
-attribute [deprecated Module.FinitePresentation.of_tensorProduct_of_faithfullyFlat
-    (since := "2026-08-07")]
-  of_finitePresentation_tensorProduct_of_faithfullyFlat
 
 end Module.FinitePresentation
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CohStack.Category
@@ -46,7 +40,7 @@ def fiberToTotal (f : X ⟶ B) (σ : SchemesOver B) : fiber f σ ⟶ X :=
 
 /-- The map `fiberToTotal f σ` is `pullback.fst f σ.hom`. -/
 theorem fiberToTotal_eq (f : X ⟶ B) (σ : SchemesOver B) :
-    fiberToTotal f σ = pullback.fst f σ.hom := sorry
+    fiberToTotal f σ = pullback.fst f σ.hom := rfl
 
 /-- The derived pullback `E_T = L(X_T ⟶ X)^* E` of a derived `𝒪_X`-module to the
 fibre of an object of `CohStack f`. -/
@@ -57,7 +51,7 @@ def Obj.derivedPullback {f : X ⟶ B} [FinitePresentation f] (x : Obj f)
 /-- `derivedPullback` is derived pullback along `fiberToTotal`. -/
 theorem Obj.derivedPullback_eq {f : X ⟶ B} [FinitePresentation f] (x : Obj f)
     (E : ModuleDerived X) :
-    x.derivedPullback E = (ModuleDerived.pullback (fiberToTotal f x.σ)).obj E := sorry
+    x.derivedPullback E = (ModuleDerived.pullback (fiberToTotal f x.σ)).obj E := rfl
 
 /-- Derived tensor of a derived module with an `𝒪`-module placed in degree 0. -/
 def tensorSingle {Y : AlgebraicSpace S} (K : ModuleDerived Y) (F : Y.Modules) :
@@ -67,7 +61,7 @@ def tensorSingle {Y : AlgebraicSpace S} (K : ModuleDerived Y) (F : Y.Modules) :
 /-- `tensorSingle` is derived tensor with the degree-zero single complex. -/
 theorem tensorSingle_eq {Y : AlgebraicSpace S} (K : ModuleDerived Y) (F : Y.Modules) :
     tensorSingle K F =
-      Right.obj K ((DerivedCategory.singleFunctor Y.Modules (0 : ℤ)).obj F) := sorry
+      Right.obj K ((DerivedCategory.singleFunctor Y.Modules (0 : ℤ)).obj F) := rfl
 
 /-- The object `K = Rf_{T,*}(E_T ⊗ᴸ F[0])` of `D(𝒪_T)` associated to an object of
 `CohStack f` and a derived `𝒪_X`-module `E`. -/
@@ -82,7 +76,7 @@ theorem Obj.numericalPushforward_eq {f : X ⟶ B} [FinitePresentation f]
     (x : Obj f) (E : ModuleDerived X) :
     x.numericalPushforward E =
       (Modules.moduleDerivedPushforward (fiberToBase f x.σ)).obj
-        (tensorSingle (x.derivedPullback E) x.module) := sorry
+        (tensorSingle (x.derivedPullback E) x.module) := rfl
 
 /-- The Euler characteristic `χ_E` of `numericalPushforward x E`, as a function on
 the algebraic-space points of the test scheme `T`. -/
@@ -94,7 +88,7 @@ def Obj.eulerChar {f : X ⟶ B} [FinitePresentation f] (x : Obj f)
 `numericalPushforward`. -/
 theorem Obj.eulerChar_apply {f : X ⟶ B} [FinitePresentation f] (x : Obj f)
     (E : ModuleDerived X) (t : Points (ofOver x.σ.left)) :
-    x.eulerChar E t = ModuleDerived.fiberEulerChar (x.numericalPushforward E) t := sorry
+    x.eulerChar E t = ModuleDerived.fiberEulerChar (x.numericalPushforward E) t := rfl
 
 /-- The Euler characteristic as a function on the underlying scheme `|T|`, via
 `ofOver.pointsEquiv`. -/
@@ -105,7 +99,7 @@ def Obj.eulerChar_scheme {f : X ⟶ B} [FinitePresentation f] (x : Obj f)
 /-- `eulerChar_scheme` is `eulerChar` transported along `ofOver.pointsEquiv`. -/
 theorem Obj.eulerChar_scheme_apply {f : X ⟶ B} [FinitePresentation f] (x : Obj f)
     (E : ModuleDerived X) (t : x.σ.left.left) :
-    x.eulerChar_scheme E t = x.eulerChar E (ofOver.pointsEquiv x.σ.left t) := sorry
+    x.eulerChar_scheme E t = x.eulerChar E (ofOver.pointsEquiv x.σ.left t) := rfl
 
 /-- If `E` is perfect, then `K = Rf_{T,*}(E_T ⊗ᴸ F[0])` is perfect. -/
 theorem Obj.numericalPushforward_isPerfect {f : X ⟶ B} [FinitePresentation f] [Separated f]
@@ -128,7 +122,7 @@ theorem Obj.fibreTensor_eq {f : X ⟶ B} [FinitePresentation f] (x : Obj f)
       tensorSingle
         ((ModuleDerived.pullback (pullback.fst (fiberToBase f x.σ) t.hom)).obj
           (x.derivedPullback E))
-        ((Modules.pullback (pullback.fst (fiberToBase f x.σ) t.hom)).obj x.module) := sorry
+        ((Modules.pullback (pullback.fst (fiberToBase f x.σ) t.hom)).obj x.module) := rfl
 
 /-- Derived pushforward of `E_t ⊗ᴸ F_t` to `Spec(κ(t))`. -/
 def Obj.fibreTensorPushforward {f : X ⟶ B} [FinitePresentation f] (x : Obj f)
@@ -141,7 +135,7 @@ theorem Obj.fibreTensorPushforward_eq {f : X ⟶ B} [FinitePresentation f]
     (x : Obj f) (E : ModuleDerived X) (t : FieldValuedPoint (ofOver x.σ.left)) :
     x.fibreTensorPushforward E t =
       (Modules.moduleDerivedPushforward (pullback.snd (fiberToBase f x.σ) t.hom)).obj
-        (x.fibreTensor E t) := sorry
+        (x.fibreTensor E t) := rfl
 
 /-- Pullback of the tensor defining a numerical invariant maps canonically to the
  tensor of the derived pullback and the ordinary pullback of the family module. -/
@@ -217,6 +211,8 @@ theorem Obj.eulerChar_eq_fibreTensor {f : X ⟶ B} [FinitePresentation f]
 /-- If `E` is perfect, then `eulerChar x E` is locally constant on `Points T`. -/
 theorem Obj.eulerChar_isLocallyConstant {f : X ⟶ B} [FinitePresentation f] [Separated f]
     (x : Obj f) {E : ModuleDerived X} (hE : ModuleDerived.IsPerfect E) :
-    IsLocallyConstant (x.eulerChar E) := sorry
+    IsLocallyConstant (x.eulerChar E) := by
+  exact ModuleDerived.fiberEulerChar_isLocallyConstant _
+    (x.numericalPushforward_isPerfect hE)
 
 end AlgebraicGeometry.AlgebraicSpace.CohStack

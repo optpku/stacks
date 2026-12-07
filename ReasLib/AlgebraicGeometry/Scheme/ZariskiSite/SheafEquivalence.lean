@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ZariskiSite.Basic
@@ -48,13 +42,15 @@ def smallZariskiRangeMap {U V : S.smallZariskiSite} (f : U ⟶ V) :
 
 /-- The open-range map associated to an identity morphism is the identity inclusion. -/
 theorem smallZariskiRangeMap_id (U : S.smallZariskiSite) :
-    smallZariskiRangeMap S (𝟙 U) = 𝟙 _ := sorry
+    smallZariskiRangeMap S (𝟙 U) = 𝟙 _ := by
+  apply Subsingleton.elim
 
 /-- The open-range map associated to a composite is the composite of the open-range maps. -/
 theorem smallZariskiRangeMap_comp {U V W : S.smallZariskiSite}
     (f : U ⟶ V) (g : V ⟶ W) :
     smallZariskiRangeMap S (f ≫ g) =
-      smallZariskiRangeMap S f ≫ smallZariskiRangeMap S g := sorry
+      smallZariskiRangeMap S f ≫ smallZariskiRangeMap S g := by
+  apply Subsingleton.elim
 
 /-- The functor from the small Zariski site of `S` to its category of open subsets, sending an
 open immersion to its open range. -/
@@ -75,7 +71,8 @@ def smallZariskiOpenUnitIsoApp (U : S.Opens) :
 theorem smallZariskiOpenUnitIso_naturality {U V : S.Opens} (f : U ⟶ V) :
     f ≫ (smallZariskiOpenUnitIsoApp S V).hom =
       (smallZariskiOpenUnitIsoApp S U).hom ≫
-        (smallZariskiOpenFunctor S ⋙ smallZariskiRangeFunctor S).map f := sorry
+        (smallZariskiOpenFunctor S ⋙ smallZariskiRangeFunctor S).map f := by
+  apply Subsingleton.elim
 
 /-- The identity functor on the opens of `S` is naturally isomorphic to restriction followed by
 open range. -/

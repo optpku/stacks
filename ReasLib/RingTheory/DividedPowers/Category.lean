@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Basic
@@ -49,14 +43,14 @@ namespace DividedPowers.DPMorphism
 theorem id_comp {A B : Type*} [CommSemiring A] [CommSemiring B]
     {I : Ideal A} {J : Ideal B} {γ : DividedPowers I} {δ : DividedPowers J}
     (f : DPMorphism γ δ) :
-    DPMorphism.comp f (DPMorphism.id γ) = f := sorry
+    DPMorphism.comp f (DPMorphism.id γ) = f := by ext; rfl
 
 /-- Composing a divided power morphism on the target side with the identity does not change it. -/
 @[simp]
 theorem comp_id {A B : Type*} [CommSemiring A] [CommSemiring B]
     {I : Ideal A} {J : Ideal B} {γ : DividedPowers I} {δ : DividedPowers J}
     (f : DPMorphism γ δ) :
-    DPMorphism.comp (DPMorphism.id δ) f = f := sorry
+    DPMorphism.comp (DPMorphism.id δ) f = f := by ext; rfl
 
 /-- Composition of divided power morphisms is associative. -/
 @[simp]
@@ -66,7 +60,7 @@ theorem comp_assoc {A B C D : Type*}
     {γ : DividedPowers I} {δ : DividedPowers J}
     {ε : DividedPowers K} {ζ : DividedPowers L}
     (f : DPMorphism γ δ) (g : DPMorphism δ ε) (h : DPMorphism ε ζ) :
-    DPMorphism.comp h (DPMorphism.comp g f) = DPMorphism.comp (DPMorphism.comp h g) f := sorry
+    DPMorphism.comp h (DPMorphism.comp g f) = DPMorphism.comp (DPMorphism.comp h g) f := by ext; rfl
 
 end DividedPowers.DPMorphism
 
@@ -92,21 +86,21 @@ namespace Implementation
 theorem concreteHomOfHom {A B : DividedPowerRing}
     (f : DPMorphism A.dividedPowers B.dividedPowers) :
     (fun g : A ⟶ B ↦ (g : DPMorphism A.dividedPowers B.dividedPowers))
-      ((fun g : DPMorphism A.dividedPowers B.dividedPowers ↦ (g : A ⟶ B)) f) = f := sorry
+      ((fun g : DPMorphism A.dividedPowers B.dividedPowers ↦ (g : A ⟶ B)) f) = f := by rfl
 
 /-- Converting a categorical divided power morphism to a bundled morphism and back is the
 identity. -/
 theorem concreteOfHomHom {A B : DividedPowerRing} (f : A ⟶ B) :
     (fun g : DPMorphism A.dividedPowers B.dividedPowers ↦ (g : A ⟶ B))
-      ((fun g : A ⟶ B ↦ (g : DPMorphism A.dividedPowers B.dividedPowers)) f) = f := sorry
+      ((fun g : A ⟶ B ↦ (g : DPMorphism A.dividedPowers B.dividedPowers)) f) = f := by rfl
 
 /-- The categorical identity morphism acts as the identity function on the carrier. -/
 theorem concreteIdApply {A : DividedPowerRing} (x : A) :
-    DPMorphism.id A.dividedPowers x = x := sorry
+    DPMorphism.id A.dividedPowers x = x := by rfl
 
 /-- Categorical composition of divided power morphisms acts by function composition. -/
 theorem concreteCompApply {A B C : DividedPowerRing} (f : A ⟶ B) (g : B ⟶ C)
-    (x : A) : (DPMorphism.comp g f).toRingHom x = g.toRingHom (f.toRingHom x) := sorry
+    (x : A) : (DPMorphism.comp g f).toRingHom x = g.toRingHom (f.toRingHom x) := by rfl
 
 end Implementation
 
@@ -131,12 +125,12 @@ namespace Implementation
 /-- The underlying ring map of an identity divided power morphism is the identity. -/
 theorem forgetCommRingMapId (A : DividedPowerRing) :
     CommRingCat.ofHom (DPMorphism.id A.dividedPowers).toRingHom =
-      𝟙 (CommRingCat.of A) := sorry
+      𝟙 (CommRingCat.of A) := by rfl
 
 /-- The underlying ring map preserves composition of divided power morphisms. -/
 theorem forgetCommRingMapComp {A B C : DividedPowerRing} (f : A ⟶ B) (g : B ⟶ C) :
     CommRingCat.ofHom (DPMorphism.comp g f).toRingHom =
-      CommRingCat.ofHom f.toRingHom ≫ CommRingCat.ofHom g.toRingHom := sorry
+      CommRingCat.ofHom f.toRingHom ≫ CommRingCat.ofHom g.toRingHom := by rfl
 
 end Implementation
 
@@ -151,18 +145,18 @@ def forgetCommRing : DividedPowerRing ⥤ CommRingCat where
 /-- The named forgetful functor agrees with the canonical forgetful functor on objects. -/
 @[simp]
 theorem forgetCommRing_obj (A : DividedPowerRing) :
-    forgetCommRing.obj A = CommRingCat.of A := sorry
+    forgetCommRing.obj A = CommRingCat.of A := by rfl
 
 /-- The named forgetful functor sends a divided power morphism to its underlying ring map. -/
 @[simp]
 theorem forgetCommRing_map {A B : DividedPowerRing} (f : A ⟶ B) :
-    forgetCommRing.map f = CommRingCat.ofHom f.toRingHom := sorry
+    forgetCommRing.map f = CommRingCat.ofHom f.toRingHom := by rfl
 
 namespace Implementation
 
 /-- Forgetting a divided power ring to rings and then to types is the ordinary carrier functor. -/
 theorem forgetCommRingCompForget :
-    forgetCommRing ⋙ forget CommRingCat = forget DividedPowerRing := sorry
+    forgetCommRing ⋙ forget CommRingCat = forget DividedPowerRing := by rfl
 
 end Implementation
 
@@ -175,11 +169,11 @@ instance hasForgetToCommRingCat : HasForget₂ DividedPowerRing CommRingCat wher
 /-- The canonical forgetful functor to commutative rings acts on objects as `forgetCommRing`. -/
 @[simp]
 theorem forget₂_commRingCat_obj (A : DividedPowerRing) :
-    (forget₂ DividedPowerRing CommRingCat).obj A = CommRingCat.of A := sorry
+    (forget₂ DividedPowerRing CommRingCat).obj A = CommRingCat.of A := by rfl
 
 /-- The canonical forgetful functor to commutative rings uses the underlying ring map. -/
 @[simp]
 theorem forget₂_commRingCat_map {A B : DividedPowerRing} (f : A ⟶ B) :
-    (forget₂ DividedPowerRing CommRingCat).map f = CommRingCat.ofHom f.toRingHom := sorry
+    (forget₂ DividedPowerRing CommRingCat).map f = CommRingCat.ofHom f.toRingHom := by rfl
 
 end DividedPowerRing

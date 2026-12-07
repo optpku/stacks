@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainDGAlgebra.Concentrated
@@ -59,7 +53,8 @@ abbrev bimoduleObjectFor {A B : CochainDGAlgebra.{u, v} R}
 
 /-- The arbitrary-localization form of the DG Morita realization theorem. It produces a
 bimodule representing the image of the regular module in any chosen localizations compatible
-with the triangulated and `R`-linear structures. -/
+with the triangulated and `R`-linear structures. No coproduct-existence assumption at the Hom
+universe is needed, so the canonical derived localizations are included. -/
 @[stacks 09SA "DG Morita realization for chosen localizations"]
 theorem exists_bimodule_of_localizations
     (A B : CochainDGAlgebra.{u, v} R)
@@ -69,7 +64,6 @@ theorem exists_bimodule_of_localizations
     [HasZeroObject DA] [HasZeroObject DB]
     [Preadditive DA] [Preadditive DB]
     [Linear R DA] [Linear R DB]
-    [HasCoproducts.{vDA} DA] [HasCoproducts.{vDB} DB]
     [HasShift DA ℤ] [HasShift DB ℤ]
     [∀ n : ℤ, (shiftFunctor DA n).Additive]
     [∀ n : ℤ, (shiftFunctor DB n).Additive]
@@ -104,6 +98,11 @@ theorem exists_bimodule
     ∃ (N : DifferentialGradedBimodule.{u, v, v, v} A B)
       (_ : e.functor.obj (DifferentialGradedModule.Derived.regularObject A) ≅
         N.rightDerivedObject),
-      N.IsMoritaKernel := sorry
+      N.IsMoritaKernel := by
+  obtain ⟨N, hN, hKernel⟩ := exists_bimodule_of_localizations A B hA hB
+    (DifferentialGradedModule.Derived.Q A) (DifferentialGradedModule.Derived.Q B) e
+  refine ⟨N, ?_, hKernel⟩
+  exact e.functor.mapIso ((DifferentialGradedModule.Derived.Q A).mapIso
+    (DifferentialGradedModule.Derived.regularZeroIso A)) ≪≫ hN
 
 end CochainDGAlgebra.DerivedMorita

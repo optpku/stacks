@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GeneralLinear.Determinant
@@ -33,14 +27,14 @@ namespace AlgebraicGeometry.AlgebraicSpace.GeneralLinear.Determinant
 `GLₙ,S ⟶ 𝔾ₘ[S]`. -/
 def ofSchemeMap (S : Scheme.{u}) (n : ℕ) [NeZero n] :
     ofScheme S n ⟶ MultiplicativeGroup.ofScheme S :=
-  AlgebraicGeometry.AlgebraicSpace.SchemeRealization.ofOverMap
+  AlgebraicGeometry.AlgebraicSpace.ofOverMap
     (AlgebraicGeometry.GeneralLinear.Determinant.baseChange S (ULift.{u} (Fin n))).hom.hom
 
 /-- `ofSchemeMap S n` is `ofOverMap` of the underlying morphism of the scheme-level
 determinant over `S`. -/
 theorem ofSchemeMap_eq (S : Scheme.{u}) (n : ℕ) [NeZero n] :
     ofSchemeMap S n =
-      AlgebraicGeometry.AlgebraicSpace.SchemeRealization.ofOverMap
+      AlgebraicGeometry.AlgebraicSpace.ofOverMap
         (AlgebraicGeometry.GeneralLinear.Determinant.baseChange S
           (ULift.{u} (Fin n))).hom.hom :=
   sorry

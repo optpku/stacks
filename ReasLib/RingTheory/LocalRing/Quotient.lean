@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.LocalRing.Quotient
@@ -100,6 +94,16 @@ instance isArtinian [IsNoetherianRing R] (n : ℕ+) :
   change Ideal.map (Ideal.Quotient.mk (maximalIdeal R ^ (n : ℕ)))
       (maximalIdeal R ^ (n : ℕ)) = ⊥
   rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
+
+/-- Typeclass bridge for successor exponents, reusing the positive-power owner. -/
+instance isLocal_succ (n : ℕ) :
+    IsLocalRing (R ⧸ maximalIdeal R ^ (n + 1)) :=
+  isLocal (R := R) ⟨n + 1, Nat.succ_pos n⟩
+
+/-- Typeclass bridge for successor exponents, reusing the positive-power owner. -/
+instance isArtinian_succ [IsNoetherianRing R] (n : ℕ) :
+    IsArtinianRing (R ⧸ maximalIdeal R ^ (n + 1)) :=
+  isArtinian (R := R) ⟨n + 1, Nat.succ_pos n⟩
 
 end MaximalIdealQuotient
 

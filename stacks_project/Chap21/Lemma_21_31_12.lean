@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Category.LCCat.SmallToSlice.Cohomology
@@ -24,16 +18,16 @@ noncomputable section
 namespace LCCat.SmallToSlice
 
 /- Lemma 21.31.12 (1), source tag `09X4`. -/
-@[stacks 09X4 "(1), qc cohomology view"]
 #check @LCCat.SmallToSlice.qcCohomology
 
+@[stacks 09X4 "(1)"]
 #check @LCCat.SmallToSlice.cohomology_isomorphic_qcPullback
 
 /- Lemma 21.31.12 (2), source tag `09X4`. -/
-@[stacks 09X4 "(2), small/qc hypercohomology views"]
 #check @LCCat.SmallToSlice.smallHypercohomology
 #check @LCCat.SmallToSlice.qcHypercohomology
 
+@[stacks 09X4 "(2)"]
 #check @LCCat.SmallToSlice.hypercohomology_isomorphic_qcPullback
 
 /- Lemma 21.31.12, constant-sheaf example, source tag `09X4`. -/

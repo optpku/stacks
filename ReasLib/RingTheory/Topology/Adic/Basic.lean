@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
@@ -27,21 +21,27 @@ variable {R : Type u} [CommRing R] [TopologicalSpace R]
 
 namespace Ideal
 
-/-- An ideal of definition is open and its powers are cofinal among neighborhoods of zero. -/
+/-- An ideal of definition in a linearly topologized topological ring is open and its powers
+are cofinal among neighborhoods of zero. -/
 @[stacks 07E8 "(4), ideal of definition"]
 def IsIdealOfDefinition (I : Ideal R) : Prop :=
-  IsOpen (I : Set R) ∧ ∀ U ∈ 𝓝 (0 : R), ∃ n : ℕ, ((I ^ n : Ideal R) : Set R) ⊆ U
+  IsOpen (I : Set R) ∧
+    (∀ U ∈ 𝓝 (0 : R), ∃ n : ℕ, ((I ^ n : Ideal R) : Set R) ⊆ U) ∧
+      IsTopologicalRing R ∧ IsLinearTopology R R
 
-/-- An ideal is an ideal of definition exactly when it is open and its powers are cofinal at
-zero. -/
+/-- Unfold the open, cofinal, topological-ring and linear-topology conditions. -/
 theorem isIdealOfDefinition_iff (I : Ideal R) :
     IsIdealOfDefinition I ↔
       IsOpen (I : Set R) ∧
-        ∀ U ∈ 𝓝 (0 : R), ∃ n : ℕ, ((I ^ n : Ideal R) : Set R) ⊆ U := Iff.rfl
+        (∀ U ∈ 𝓝 (0 : R), ∃ n : ℕ, ((I ^ n : Ideal R) : Set R) ⊆ U) ∧
+          IsTopologicalRing R ∧ IsLinearTopology R R := Iff.rfl
 
 /-- An ideal inducing the ambient adic topology is an ideal of definition. -/
 theorem isIdealOfDefinition_of_isAdic [IsTopologicalRing R] {I : Ideal R} (hI : IsAdic I) :
-    IsIdealOfDefinition I := sorry
+    IsIdealOfDefinition I := by
+  have hlinear : IsLinearTopology R R := hI ▸ I.isLinearTopology
+  exact ⟨by simpa only [pow_one] using (isAdic_iff.mp hI).1 1,
+    (isAdic_iff.mp hI).2, inferInstance, hlinear⟩
 
 namespace IsIdealOfDefinition
 

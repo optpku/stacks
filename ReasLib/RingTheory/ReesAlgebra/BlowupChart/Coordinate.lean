@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -15,8 +9,8 @@ public import ReasLib.RingTheory.MvPolynomial.Coordinate
 
 This leaf specializes the relation-level presentation of an affine blowup chart to
 the coordinate ideal of a polynomial algebra.  The relation, quotient, and
-evaluation map are inherited from `AffineBlowupChart.Presentation`; the only
-coordinate-specific assertion is the injectivity of the resulting map.
+evaluation map are inherited from `AffineBlowupChart.Presentation`.  The inverse
+is constructed by dehomogenizing monomials in a homogeneous Rees numerator.
 -/
 
 @[expose] public section
@@ -101,24 +95,85 @@ noncomputable abbrev map (n : ℕ) [NeZero n] :
   AffineBlowupChart.Presentation.map (parameter (R := R) n)
     (numerator (R := R) n)
 
+/-- Dehomogenize a coefficient polynomial of a degree-`d` Rees numerator.
+For a monomial `t^e` of total degree at least `d`, substitute
+`tᵢ = t₀ xᵢ` and cancel `t₀^d`.  Membership in the `d`-th power of the
+coordinate ideal ensures this degree bound when the function is used below. -/
+def dehomogenize (n : ℕ) [NeZero n] (d : ℕ) (p : base (R := R) n) :
+    quotient (R := R) n :=
+  Ideal.Quotient.mk _ ((AddMonoidAlgebra.coeff p).sum fun e r =>
+    C (C r * X (0 : Fin n) ^ (e.sum (fun _ k => k) - d)) *
+      ∏ i : Fin (n - 1), X i ^ e (index n i))
+
+/-- The inverse presentation formula on a homogeneous fraction representative.
+Its denominator is a power of `t₀ T`; since numerator and denominator have
+the same Rees degree, the coefficient of the numerator in that degree is
+precisely the polynomial to dehomogenize. -/
+def inverseRepresentative (n : ℕ) [NeZero n]
+    (p : HomogeneousLocalization.NumDenSameDeg
+      (ReesAlgebra.Grading.grade (center (R := R) n))
+      (Submonoid.powers (ReesAlgebra.Grading.degreeOne _ (parameter (R := R) n)))) :
+    quotient (R := R) n :=
+  dehomogenize n p.deg (p.num.val.val.coeff p.deg)
+
+/-- The explicit dehomogenization formula respects equality of homogeneous fractions. -/
+theorem inverseRepresentative_eq_of_rel (n : ℕ) [NeZero n]
+    (p q : HomogeneousLocalization.NumDenSameDeg
+      (ReesAlgebra.Grading.grade (center (R := R) n))
+      (Submonoid.powers (ReesAlgebra.Grading.degreeOne _ (parameter (R := R) n))))
+    (h : HomogeneousLocalization.NumDenSameDeg.embedding _ _ p =
+      HomogeneousLocalization.NumDenSameDeg.embedding _ _ q) :
+    inverseRepresentative n p = inverseRepresentative n q := sorry
+
+/-- The inverse of the coordinate presentation, obtained by descending the explicit
+monomial formula through the defining quotient of homogeneous localization. -/
+def inverse (n : ℕ) [NeZero n] : chart (R := R) n → quotient (R := R) n :=
+  Quotient.lift (inverseRepresentative n) (inverseRepresentative_eq_of_rel n)
+
+/-- The inverse evaluates a homogeneous fraction representative by its monomial formula. -/
+@[simp]
+theorem inverse_mk (n : ℕ) [NeZero n]
+    (p : HomogeneousLocalization.NumDenSameDeg
+      (ReesAlgebra.Grading.grade (center (R := R) n))
+      (Submonoid.powers (ReesAlgebra.Grading.degreeOne _ (parameter (R := R) n)))) :
+    inverse n (HomogeneousLocalization.mk p) = inverseRepresentative n p := rfl
+
+/-- Dehomogenization recovers a class in the coordinate presentation quotient. -/
+theorem inverse_map (n : ℕ) [NeZero n] (z : quotient (R := R) n) :
+    inverse n (map n z) = z := sorry
+
+/-- Evaluating a dehomogenized homogeneous fraction recovers the chart element. -/
+theorem map_inverse (n : ℕ) [NeZero n] (z : chart (R := R) n) :
+    map n (inverse n z) = z := sorry
+
 /-- The coordinate presentation map is surjective because the variables generate the center. -/
 @[stacks 0G8R "coordinate affine blowup presentation surjectivity"]
-theorem map_surjective (n : ℕ) [NeZero n] : Function.Surjective (map (R := R) n) := sorry
+theorem map_surjective (n : ℕ) [NeZero n] : Function.Surjective (map (R := R) n) :=
+  fun z => ⟨inverse n z, map_inverse n z⟩
 
 /-- The coordinate presentation map is injective. -/
 @[stacks 0G8R "coordinate affine blowup presentation injectivity"]
-theorem map_injective (n : ℕ) [NeZero n] : Function.Injective (map (R := R) n) := sorry
+theorem map_injective (n : ℕ) [NeZero n] : Function.Injective (map (R := R) n) :=
+  Function.LeftInverse.injective (inverse_map (R := R) n)
 
 /-- The coordinate presentation map is bijective. -/
 @[stacks 0G8R "coordinate affine blowup presentation bijectivity"]
-theorem map_bijective (n : ℕ) [NeZero n] : Function.Bijective (map (R := R) n) := sorry
+theorem map_bijective (n : ℕ) [NeZero n] : Function.Bijective (map (R := R) n) :=
+  ⟨map_injective n, map_surjective n⟩
 
 /-- Example 10.70.5 (0G8R): the coordinate quotient is canonically isomorphic to the affine
 blowup chart. -/
 @[stacks 0G8R "coordinate affine blowup quotient equivalence"]
 noncomputable def equiv (n : ℕ) [NeZero n] :
     quotient (R := R) n ≃ₐ[base (R := R) n] chart (R := R) n :=
-  AlgEquiv.ofBijective (map (R := R) n) (map_bijective (R := R) n)
+  { map (R := R) n with
+    invFun := inverse n
+    left_inv := inverse_map n
+    right_inv := map_inverse n }
+
+/-- The reverse coordinate equivalence is the explicit dehomogenization map. -/
+theorem equiv_symm_apply (n : ℕ) [NeZero n] (z : chart (R := R) n) :
+    (equiv n).symm z = inverse n z := rfl
 
 /-- Example 10.70.5 (0G8R): the coordinate equivalence evaluates the `i`-th quotient variable at
 the fraction `tᵢ₊₁ / t₀`. -/
@@ -130,7 +185,8 @@ theorem equiv_apply_variable (n : ℕ) [NeZero n] (i : Fin (n - 1)) :
             (parameter (R := R) n) (numerator (R := R) n))
           (X i : MvPolynomial (Fin (n - 1)) (base (R := R) n))) =
       AffineBlowupChart.basicFraction (center (R := R) n) (parameter (R := R) n)
-        (numerator (R := R) n i) := sorry
+        (numerator (R := R) n i) :=
+  AffineBlowupChart.Presentation.map_X _ _ i
 
 /-! ## Successor-indexed coordinate chart -/
 
@@ -202,22 +258,25 @@ noncomputable abbrev map (n : ℕ) :
 
 /-- The successor-indexed coordinate presentation map is surjective. -/
 @[stacks 0G8R "successor-indexed coordinate affine blowup presentation surjectivity"]
-theorem map_surjective (n : ℕ) : Function.Surjective (map (R := R) n) := sorry
+theorem map_surjective (n : ℕ) : Function.Surjective (map (R := R) n) :=
+  Coordinate.map_surjective (n + 1)
 
 /-- The successor-indexed coordinate presentation map is injective. -/
 @[stacks 0G8R "successor-indexed coordinate affine blowup presentation injectivity"]
-theorem map_injective (n : ℕ) : Function.Injective (map (R := R) n) := sorry
+theorem map_injective (n : ℕ) : Function.Injective (map (R := R) n) :=
+  Coordinate.map_injective (n + 1)
 
 /-- The successor-indexed coordinate presentation map is bijective. -/
 @[stacks 0G8R "successor-indexed coordinate affine blowup presentation bijectivity"]
-theorem map_bijective (n : ℕ) : Function.Bijective (map (R := R) n) := sorry
+theorem map_bijective (n : ℕ) : Function.Bijective (map (R := R) n) :=
+  ⟨map_injective n, map_surjective n⟩
 
 /-- Example 10.70.5 (0G8R): the successor-indexed coordinate quotient is canonically
 isomorphic to its affine blowup chart. -/
 @[stacks 0G8R "successor-indexed coordinate affine blowup quotient equivalence"]
 noncomputable def equiv (n : ℕ) :
     quotient (R := R) n ≃ₐ[base (R := R) n] chart (R := R) n :=
-  AlgEquiv.ofBijective (map (R := R) n) (map_bijective (R := R) n)
+  Coordinate.equiv (R := R) (n + 1)
 
 /-- Example 10.70.5 (0G8R): the successor-indexed coordinate equivalence sends the `i`-th
 quotient variable to the fraction `tᵢ₊₁ / t₀`. -/
@@ -229,7 +288,8 @@ theorem equiv_apply_variable (n : ℕ) (i : Fin n) :
             (parameter (R := R) n) (numerator (R := R) n))
           (X i : MvPolynomial (Fin n) (base (R := R) n))) =
       AffineBlowupChart.basicFraction (center (R := R) n) (parameter (R := R) n)
-        (numerator (R := R) n i) := sorry
+        (numerator (R := R) n i) :=
+  AffineBlowupChart.Presentation.map_X _ _ i
 
 end Succ
 

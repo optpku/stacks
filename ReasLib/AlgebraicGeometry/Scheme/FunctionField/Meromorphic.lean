@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.LocallyRingedSpace.MeromorphicFunction
@@ -135,7 +129,7 @@ private theorem stalk_skyscraper_map_comp_stalkIso
   simp
 
 /-- The stalk of a constant presheaf is canonically its constant value. -/
-private noncomputable def constantPresheafStalkIso
+noncomputable def constantPresheafStalkIso
     (Y : TopCat.{u}) (C : Type v) [Category.{u} C]
     [CategoryTheory.Limits.HasColimits C] (A : C) (x : Y) :
     TopCat.Presheaf.stalk ((Functor.const (Opens Y)ᵒᵖ).obj A) x ≅ A := by
@@ -170,7 +164,7 @@ private noncomputable def constantPresheafStalkIso
 
 /-- Specialization between stalks of a constant presheaf is the identity after the canonical
 identifications with its value. -/
-private theorem constantPresheaf_stalkSpecializes_comp_stalkIso
+theorem constantPresheaf_stalkSpecializes_comp_stalkIso
     (Y : TopCat.{u}) (C : Type v) [Category.{u} C]
     [CategoryTheory.Limits.HasColimits C] (A : C) (y x : Y)
     (h : Specializes y x) :
@@ -659,7 +653,7 @@ private theorem meromorphicSectionStalkUnit_apply (ℱ : X.Modules) (x : X)
 set_option maxHeartbeats 2000000 in
 /-- The stalk unit for meromorphic scalar extension localizes the original module stalk. -/
 private theorem meromorphicSectionStalkUnit_isLocalizedModule
-    (ℱ : X.Modules) [ℱ.IsQuasicoherent] (x : X) :
+    (ℱ : X.Modules) (x : X) :
     IsLocalizedModule (nonZeroDivisors (X.presheaf.stalk x))
       (meromorphicSectionStalkUnit ℱ x).hom := by
   let p := X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom
@@ -697,18 +691,75 @@ private theorem meromorphicSectionStalkUnit_isLocalizedModule
   exact IsLocalizedModule.of_linearEquiv
     (S := nonZeroDivisors (X.presheaf.stalk x)) a.hom eb
 
-set_option maxHeartbeats 2000000 in
-/-- For a quasicoherent module on an integral scheme, the underlying additive sheaf of
-meromorphic sections is isomorphic to the constant sheaf with value its generic stalk. -/
-theorem meromorphicSectionSheaf_underlying_isIsomorphic_constantGenericStalk
+/-- Extension to meromorphic sections is injective on the generic stalk of any module.
+At the generic point the denominators are nonzero elements of the function field, so they
+already act invertibly. No quasicoherence or invertibility of the module is needed. -/
+theorem meromorphicSectionStalkMap_generic_injective_of_isIntegral
+    (ℱ : X.Modules) :
+    Function.Injective
+      (X.toLocallyRingedSpace.meromorphicSectionStalkMap ℱ (genericPoint X)) := by
+  let M := RingedSpace.stalkModuleCat ℱ (genericPoint X)
+  letI : Module X.functionField M := M.isModule
+  let uη := meromorphicSectionStalkUnit ℱ (genericPoint X)
+  letI : IsLocalizedModule (nonZeroDivisors X.functionField) uη.hom :=
+    meromorphicSectionStalkUnit_isLocalizedModule ℱ (genericPoint X)
+  intro m n hmn
+  change M at m n
+  have hu : uη.hom m = uη.hom n := by
+    change meromorphicSectionStalkUnit ℱ (genericPoint X) m =
+      meromorphicSectionStalkUnit ℱ (genericPoint X) n
+    rw [meromorphicSectionStalkUnit_apply, meromorphicSectionStalkUnit_apply]
+    exact hmn
+  obtain ⟨c, hc⟩ :=
+    (IsLocalizedModule.eq_iff_exists (nonZeroDivisors X.functionField) uη.hom).mp hu
+  have hc0 : (c : X.functionField) ≠ 0 :=
+    mem_nonZeroDivisors_iff_ne_zero.mp c.property
+  change (c : X.functionField) • m = (c : X.functionField) • n at hc
+  change (m : M) = n
+  simpa only [smul_smul, inv_mul_cancel₀ hc0, one_smul] using
+    congrArg (fun z : M ↦ (c : X.functionField)⁻¹ • z) hc
+
+/-- The canonical comparison sends a meromorphic section to its generic germ, identified
+with the original generic module stalk by localization. -/
+private noncomputable def meromorphicSectionSheafToGenericSkyscraper
     (ℱ : X.Modules) [ℱ.IsQuasicoherent] :
-    IsIsomorphic
-      ((SheafOfModules.toSheaf
-        (SheafOfModules.RingedSite.ringSheaf
-          (Opens.grothendieckTopology X.toTopCat) X.meromorphicFunctionSheaf)).obj
-            (X.meromorphicSectionSheaf ℱ))
-      ((constantSheaf (Opens.grothendieckTopology X.toTopCat) AddCommGrpCat).obj
-        (AddCommGrpCat.of (RingedSpace.stalkModuleCat ℱ (genericPoint X)))) := by
+    ((SheafOfModules.toSheaf
+      (SheafOfModules.RingedSite.ringSheaf
+        (Opens.grothendieckTopology X.toTopCat) X.meromorphicFunctionSheaf)).obj
+          (X.meromorphicSectionSheaf ℱ)) ⟶
+      TopCat.Sheaf.Skyscraper.atPoint (genericPoint X)
+        (AddCommGrpCat.of (RingedSpace.stalkModuleCat ℱ (genericPoint X))) := by
+  classical
+  let η := genericPoint X
+  let G := X.meromorphicSectionSheaf ℱ
+  let F : X.toTopCat.Sheaf AddCommGrpCat := (SheafOfModules.toSheaf
+    (SheafOfModules.RingedSite.ringSheaf
+      (Opens.grothendieckTopology X.toTopCat) X.meromorphicFunctionSheaf)).obj G
+  let uη := meromorphicSectionStalkUnit ℱ η
+  let tη := Scheme.Modules.stalkToFunctionField ℱ η
+  -- Local instance justification (proof-local temporary data): localize the generic-stalk unit.
+  letI huη : IsLocalizedModule (nonZeroDivisors X.functionField) uη.hom :=
+    meromorphicSectionStalkUnit_isLocalizedModule ℱ η
+  -- Local instance justification (proof-local temporary data): localize the generic-stalk target map.
+  letI htη : IsLocalizedModule (nonZeroDivisors X.functionField) tη.hom :=
+    Scheme.Modules.isLocalizedModule_stalkToFunctionField ℱ η
+  let eη := IsLocalizedModule.linearEquiv
+    (nonZeroDivisors X.functionField) uη.hom tη.hom
+  let fη : F.presheaf.stalk η ⟶
+      AddCommGrpCat.of (RingedSpace.stalkModuleCat ℱ η) :=
+    AddCommGrpCat.ofHom eη.toLinearMap.toAddMonoidHom
+  let φ : F ⟶ TopCat.Sheaf.Skyscraper.atPoint η
+      (AddCommGrpCat.of (RingedSpace.stalkModuleCat ℱ η)) :=
+    (TopCat.Sheaf.Skyscraper.stalkAdjunction η).unit.app F ≫
+      (TopCat.Sheaf.Skyscraper.functor η).map fη
+  exact φ
+
+set_option maxHeartbeats 2000000 in
+/-- The canonical generic-germ comparison is an isomorphism: its stalk maps compare two
+localizations of the same module stalk. -/
+private theorem meromorphicSectionSheafToGenericSkyscraper_isIso
+    (ℱ : X.Modules) [ℱ.IsQuasicoherent] :
+    IsIso (meromorphicSectionSheafToGenericSkyscraper ℱ) := by
   classical
   let η := genericPoint X
   let p := X.toLocallyRingedSpace.toMeromorphicFunctionSheafHom
@@ -910,16 +961,32 @@ theorem meromorphicSectionSheaf_underlying_isIsomorphic_constantGenericStalk
       ((TopCat.Presheaf.stalkFunctor AddCommGrpCat x).map φ.hom) := hφ_stalk x
   -- Local instance justification (proof-local temporary data): package the stalkwise result.
   letI hφ : IsIso φ := TopCat.Presheaf.isIso_of_stalkFunctor_map_iso φ
+  exact hφ
+
+set_option maxHeartbeats 2000000 in
+/-- For a quasicoherent module on an integral scheme, the underlying additive sheaf of
+meromorphic sections is isomorphic to the constant sheaf with value its generic stalk. -/
+theorem meromorphicSectionSheaf_underlying_isIsomorphic_constantGenericStalk
+    (ℱ : X.Modules) [ℱ.IsQuasicoherent] :
+    IsIsomorphic
+      ((SheafOfModules.toSheaf
+        (SheafOfModules.RingedSite.ringSheaf
+          (Opens.grothendieckTopology X.toTopCat) X.meromorphicFunctionSheaf)).obj
+            (X.meromorphicSectionSheaf ℱ))
+      ((constantSheaf (Opens.grothendieckTopology X.toTopCat) AddCommGrpCat).obj
+        (AddCommGrpCat.of (RingedSpace.stalkModuleCat ℱ (genericPoint X)))) := by
+  let η := genericPoint X
+  letI := meromorphicSectionSheafToGenericSkyscraper_isIso ℱ
   obtain ⟨e⟩ := skyscraper_isIsomorphic_constantSheaf_of_specializes
     X.toTopCat AddCommGrpCat
       (AddCommGrpCat.of (RingedSpace.stalkModuleCat ℱ η)) η
         (fun x ↦ (genericPoint_spec X).specializes trivial)
-  exact ⟨(@asIso _ _ _ _ φ hφ) ≪≫ e⟩
+  exact ⟨asIso (meromorphicSectionSheafToGenericSkyscraper ℱ) ≪≫ e⟩
 
 set_option backward.isDefEq.respectTransparency false in
 /-- The generic germ of the underlying additive meromorphic-section sheaf is bijective.
-This follows from its constant-sheaf description and the skyscraper description of a
-constant sheaf at a point specializing to every point. -/
+This follows by naturality of germs from the canonical comparison to the generic-point
+skyscraper, whose stalk maps are proved to be isomorphisms. -/
 theorem meromorphicSectionSheaf_genericGerm_bijective
     (ℱ : X.Modules) [ℱ.IsQuasicoherent] :
     Function.Bijective (TopCat.Presheaf.Γgerm
@@ -932,11 +999,8 @@ theorem meromorphicSectionSheaf_genericGerm_bijective
         (X.meromorphicSectionSheaf ℱ)
   let A := AddCommGrpCat.of (RingedSpace.stalkModuleCat ℱ η)
   let G := TopCat.Sheaf.Skyscraper.atPoint η A
-  obtain ⟨eF⟩ := meromorphicSectionSheaf_underlying_isIsomorphic_constantGenericStalk ℱ
-  obtain ⟨eG⟩ := skyscraper_isIsomorphic_constantSheaf_of_specializes
-    X.toTopCat AddCommGrpCat A η
-      (fun x ↦ (genericPoint_spec X).specializes trivial)
-  let e : F ≅ G := eF ≪≫ eG.symm
+  letI := meromorphicSectionSheafToGenericSkyscraper_isIso ℱ
+  let e : F ≅ G := asIso (meromorphicSectionSheafToGenericSkyscraper ℱ)
   let eP := (TopCat.Sheaf.forget AddCommGrpCat X.toTopCat).mapIso e
   letI : IsIso e.hom.hom := eP.isIso_hom
   letI : IsIso (e.hom.hom.app (op ⊤)) := (eP.app (op ⊤)).isIso_hom

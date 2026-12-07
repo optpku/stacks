@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.BoundedBelowReplacement.Predicate
@@ -72,23 +66,23 @@ def toResolution (h : Bounded.QuasiIso P a K I α) :
 model. -/
 @[simp]
 theorem toResolution_model (h : Bounded.QuasiIso P a K I α) :
-    h.toResolution.model = h.toStrictlyGE := sorry
+    h.toResolution.model = h.toStrictlyGE := rfl
 
 /-- The canonical resolution associated to source-facing data retains its target complex. -/
 @[simp]
 theorem toResolution_complex (h : Bounded.QuasiIso P a K I α) :
-    h.toResolution.complex = I := sorry
+    h.toResolution.complex = I := rfl
 
 /-- The canonical resolution associated to source-facing data retains its comparison. -/
 @[simp]
 theorem toResolution_comparison (h : Bounded.QuasiIso P a K I α) :
-    h.toResolution.comparison = α := sorry
+    h.toResolution.comparison = α := rfl
 
 /-- Converting source-facing bounded quasi-isomorphism data to a resolution and back recovers
 the original predicate. -/
 @[simp]
 theorem toResolution_toBoundedQuasiIso (h : Bounded.QuasiIso P a K I α) :
-    h.toResolution.toBoundedQuasiIso = h := sorry
+    h.toResolution.toBoundedQuasiIso = h := Subsingleton.elim _ _
 
 end Bounded.QuasiIso
 
@@ -106,24 +100,24 @@ def toResolution (h : Bounded.QuasiIso.Mono P a K I α) :
 /-- The canonical monomorphic resolution retains its bundled fixed-bound model. -/
 @[simp]
 theorem toResolution_model (h : Bounded.QuasiIso.Mono P a K I α) :
-    h.toResolution.model = h.toStrictlyGE := sorry
+    h.toResolution.model = h.toStrictlyGE := rfl
 
 /-- The canonical monomorphic resolution retains the target complex. -/
 @[simp]
 theorem toResolution_complex (h : Bounded.QuasiIso.Mono P a K I α) :
-    h.toResolution.complex = I := sorry
+    h.toResolution.complex = I := rfl
 
 /-- The canonical monomorphic resolution retains the comparison. -/
 @[simp]
 theorem toResolution_comparison (h : Bounded.QuasiIso.Mono P a K I α) :
-    h.toResolution.comparison = α := sorry
+    h.toResolution.comparison = α := rfl
 
 /-- Converting source-facing monomorphic replacement data to a resolution and back recovers
 the original predicate. -/
 @[simp]
 theorem toResolution_toBoundedQuasiIso [HasPullbacks A]
     (h : Bounded.QuasiIso.Mono P a K I α) :
-    h.toResolution.toBoundedQuasiIso = h := sorry
+    h.toResolution.toBoundedQuasiIso = h := Subsingleton.elim _ _
 
 end Bounded.QuasiIso.Mono
 
@@ -133,13 +127,23 @@ namespace Resolution
 quasi-isomorphism data. -/
 theorem nonempty_iff :
     Nonempty (CochainComplex.StrictlyGE.TermsIn.QuasiIsoTo P a K) ↔
-      ∃ (I : CochainComplex A ℤ) (α : K ⟶ I), Bounded.QuasiIso P a K I α := sorry
+      ∃ (I : CochainComplex A ℤ) (α : K ⟶ I), Bounded.QuasiIso P a K I α := by
+  constructor
+  · rintro ⟨R⟩
+    exact ⟨R.complex, R.comparison, R.toBoundedQuasiIso⟩
+  · rintro ⟨I, α, h⟩
+    exact ⟨h.toResolution⟩
 
 /-- With pullbacks, canonical monomorphic fixed-lower-bound right resolutions are equivalent
 to the source-facing termwise-monomorphic data. -/
 theorem nonempty_mono_iff [HasPullbacks A] :
     Nonempty (CochainComplex.StrictlyGE.TermsIn.QuasiIsoTo.Mono P a K) ↔
-      ∃ (I : CochainComplex A ℤ) (α : K ⟶ I), Bounded.QuasiIso.Mono P a K I α := sorry
+      ∃ (I : CochainComplex A ℤ) (α : K ⟶ I), Bounded.QuasiIso.Mono P a K I α := by
+  constructor
+  · rintro ⟨R⟩
+    exact ⟨R.complex, R.comparison, R.toBoundedQuasiIso⟩
+  · rintro ⟨I, α, h⟩
+    exact ⟨h.toResolution⟩
 
 end Resolution
 
@@ -154,7 +158,7 @@ variable {P : ObjectProperty A} {a : ℤ} {K : CochainComplex A ℤ}
 original resolution. -/
 @[simp]
 theorem toBoundedQuasiIso_toResolution (R : QuasiIsoTo P a K) :
-    R.toBoundedQuasiIso.toResolution = R := sorry
+    R.toBoundedQuasiIso.toResolution = R := rfl
 
 namespace Mono
 
@@ -162,7 +166,7 @@ namespace Mono
 recovers the original resolution. -/
 @[simp]
 theorem toBoundedQuasiIso_toResolution [HasPullbacks A] (R : QuasiIsoTo.Mono P a K) :
-    R.toBoundedQuasiIso.toResolution = R := sorry
+    R.toBoundedQuasiIso.toResolution = R := rfl
 
 end Mono
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Module.Coherent.FilteredColimit
@@ -18,10 +12,12 @@ open GroupoidsOver
 universe u
 
 /- Lemma 103.18.1: let `X` be a Noetherian algebraic stack.
-Every quasi-coherent `𝒪_X`-module is the filtered colimit of its coherent submodules. -/
+Every quasi-coherent `𝒪_X`-module is the filtered colimit of its coherent submodules.
+The subobjects are internal to `QCoh X`; the displayed colimit cocone is their image in
+big-fppf module sheaves, whose components need not be ambient monomorphisms. -/
 @[stacks 0GRF] #check
-  (AlgebraicGeometry.AlgebraicStack.coherentSubobjects_isFilteredColimit :
+  (AlgebraicGeometry.AlgebraicStack.coherentSubobjects_isFilteredColimit_inModules :
     ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X] [IsNoetherian X]
-      (F : SheafOfModules.{u} (structureSheaf X)) [F.IsQuasicoherent],
+      (F : QCoh X),
       CategoryTheory.IsFiltered (coherentSubobjects F) ∧
-        Nonempty (CategoryTheory.Limits.IsColimit (coherentSubobjectsCocone F)))
+        Nonempty (CategoryTheory.Limits.IsColimit (coherentSubobjectsCoconeInModules F)))

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.InverseSystem.Positive.IdealPower.Presentation
@@ -89,7 +83,10 @@ theorem Family.fixedTower_succ
 theorem Family.mono_fixedι_app
     {I : Ideal A} {F : PNatInverseSystem C} (P : Family I F)
     (n m : ℕ) :
-    Mono ((P.fixedι n).app (op m)) := sorry
+    Mono ((P.fixedι n).app (op m)) := by
+  cases n with
+  | zero => exact inferInstanceAs (Mono (𝟙 (F.toSequential.obj (op m))))
+  | succ n => exact (P.isSMulSubobject (Nat.succPNat n) m).1
 
 /-- The short exact row `I ^ n • F (m + 1) ⟶ F (m + 1) ⟶ F n`. -/
 @[stacks 0GYL "fixed-right ideal-power row", stacks 0GYN "fixed-right ideal-power row"]

@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Free.Generated
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.UniverseLift
 
 /-!
 # Presentations of Free Sheaves of Modules
@@ -247,6 +242,151 @@ theorem relationMap_comp_eq_zero_iff (P : ℱ.Presentation)
       ιFree i ≫ (0 : free (R := 𝒪) P.relations.I ⟶ M)
     rw [comp_zero, ← Category.assoc]
     exact h i
+
+/-! Local finite expressions are stated with their covering sieve.  In particular, this API keeps
+the local nature of an epimorphism visible and does not assert that the map on global sections is
+surjective. -/
+
+def LocalFiniteLinearExpression (P : ℱ.Presentation) : Prop :=
+  ∀ {V : C} (x : ℱ.val.obj (Opposite.op V)),
+    ∃ s : Sieve V, s ∈ J V ∧
+      ∀ (W : C) (f : W ⟶ V), s.arrows f →
+        ∃ (t : Finset P.generators.I),
+          ∃ (a : P.generators.I → 𝒪.obj.obj (Opposite.op W)),
+            (ℱ.val.map f.op).hom x =
+              t.sum (fun i ↦
+                ((ℱ.val.obj (Opposite.op W)).smul (a i)).hom
+                  ((P.generators.s i).1 (Opposite.op W)))
+
+/-! The same local statement for an arbitrary map out of a free sheaf.  This is the form used by
+the extension owner, where the map is the actual extension generator map. -/
+
+def LocalFiniteExpressionOf {I : Type w} {𝒢 : SheafOfModules.{w} 𝒪}
+    (g : 𝒢 ⟶ ℱ) (b : I → 𝒢.sections) : Prop :=
+  ∀ {V : C} (x : ℱ.val.obj (Opposite.op V)),
+    ∃ s : Sieve V, s ∈ J V ∧
+      ∀ (W : C) (f : W ⟶ V), s.arrows f →
+        ∃ (t : Finset I),
+          ∃ (a : I → 𝒪.obj.obj (Opposite.op W)),
+            (ℱ.val.map f.op).hom x =
+              t.sum (fun i ↦
+                ((ℱ.val.obj (Opposite.op W)).smul (a i)).hom
+                  ((SheafOfModules.sectionsMap g (b i)).1 (Opposite.op W)))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A section lifts locally through the presentation map and then through the sheafification
+of the pointwise free module. Composition of these locally surjective maps refines the covering
+sieves; finite support is taken only after this local lift. -/
+theorem localFiniteLinearExpression (P : ℱ.Presentation) :
+    LocalFiniteLinearExpression P := by
+  classical
+  let T : Cᵒᵖ ⥤ Type w := (Functor.const Cᵒᵖ).obj P.generators.I
+  let Q := PresheafOfModules.freeObj (R := 𝒪.obj) T
+  let e : T ⟶ (free (R := 𝒪) P.generators.I).val.presheaf ⋙ CategoryTheory.forget AddCommGrpCat :=
+    { app U := ↾fun i ↦ (freeSection (R := 𝒪) i).val U
+      naturality U V f := by
+        ext i
+        exact ((freeSection (R := 𝒪) i).property f).symm }
+  let q : Q ⟶ (free (R := 𝒪) P.generators.I).val := PresheafOfModules.freeObjDesc e
+  have hq (U : Cᵒᵖ) (i : P.generators.I) :
+      (q.app U).hom (ModuleCat.freeMk i) = (freeSection (R := 𝒪) i).val U := by
+    change ModuleCat.freeDesc (e.app U) (ModuleCat.freeMk i) = _
+    exact ModuleCat.freeDesc_apply _ _
+  let a := PresheafOfModules.sheafificationAdjunction (𝟙 𝒪.obj)
+  let h : (PresheafOfModules.sheafification (𝟙 𝒪.obj)).obj Q ⟶
+      free (R := 𝒪) P.generators.I := (a.homEquiv _ _).symm q
+  have hah : a.homEquiv _ _ h = q := (a.homEquiv _ _).apply_symm_apply q
+  haveI : Epi h := by
+    constructor
+    intro N f g hh
+    have hh' := congrArg (a.homEquiv Q N) hh
+    simp only [a.homEquiv_naturality_right, hah] at hh'
+    change q ≫ f.val = q ≫ g.val at hh'
+    apply N.freeHomEquiv.injective
+    funext i
+    rw [freeHomEquiv_apply, freeHomEquiv_apply]
+    ext U
+    have hh'' := congrArg (fun k : Q ⟶ N.val ↦ (k.app U).hom (ModuleCat.freeMk i)) hh'
+    change (f.val.app U).hom ((q.app U).hom _) =
+      (g.val.app U).hom ((q.app U).hom _) at hh''
+    simp only [hq] at hh''
+    exact hh''
+  haveI : PresheafOfModules.IsLocallySurjective J h.val :=
+    UniverseLift.FixedCoefficients.isLocallySurjective_of_epi 𝒪 h
+  have hfac : (PresheafOfModules.toPresheaf 𝒪.obj).map q =
+      toSheafify J Q.presheaf ≫ (PresheafOfModules.toPresheaf 𝒪.obj).map h.val := by
+    calc
+      _ = (PresheafOfModules.toPresheaf 𝒪.obj).map (a.homEquiv _ _ h) :=
+        congrArg (PresheafOfModules.toPresheaf 𝒪.obj).map hah.symm
+      _ = _ := PresheafOfModules.toPresheaf_map_sheafificationHomEquiv_def (𝟙 𝒪.obj) h
+  haveI : PresheafOfModules.IsLocallySurjective J q := by
+    change Presheaf.IsLocallySurjective J ((PresheafOfModules.toPresheaf 𝒪.obj).map q)
+    rw [hfac]
+    haveI : Presheaf.IsLocallySurjective J (toSheafify J Q.presheaf) := inferInstance
+    infer_instance
+  haveI : PresheafOfModules.IsLocallySurjective J P.generators.π.val :=
+    UniverseLift.FixedCoefficients.isLocallySurjective_of_epi 𝒪 P.generators.π
+  let p : Q ⟶ ℱ.val := q ≫ P.generators.π.val
+  haveI : PresheafOfModules.IsLocallySurjective J p := by
+    change Presheaf.IsLocallySurjective J
+      ((PresheafOfModules.toPresheaf 𝒪.obj).map q ≫
+        (PresheafOfModules.toPresheaf 𝒪.obj).map P.generators.π.val)
+    infer_instance
+  have hp (U : Cᵒᵖ) (i : P.generators.I) :
+      (p.app U).hom (ModuleCat.freeMk i) = (P.generators.s i).val U := by
+    change (P.generators.π.val.app U).hom ((q.app U).hom _) = _
+    rw [hq]
+    exact congrArg (fun s : ℱ.sections ↦ s.val U)
+      (sectionsMap_freeHomEquiv_symm_freeSection P.generators.s i)
+  intro V x
+  refine ⟨Presheaf.imageSieve ((PresheafOfModules.toPresheaf 𝒪.obj).map p) x,
+    Presheaf.imageSieve_mem J ((PresheafOfModules.toPresheaf 𝒪.obj).map p)
+      (U := Opposite.op V) x, ?_⟩
+  intro W f hf
+  obtain ⟨c, hc⟩ := hf
+  let b : P.generators.I →₀ 𝒪.obj.obj (Opposite.op W) := c
+  refine ⟨b.support, fun i ↦ b i, ?_⟩
+  change (ℱ.val.map f.op).hom x = _
+  change (p.app (Opposite.op W)).hom c = (ℱ.val.map f.op).hom x at hc
+  rw [← hc]
+  change (p.app (Opposite.op W)).hom b = _
+  conv_lhs => rw [← Finsupp.sum_single b]
+  simp only [Finsupp.sum, map_sum]
+  apply Finset.sum_congr rfl
+  intro i hi
+  have hsingle : Finsupp.single i (b i) = b i • ModuleCat.freeMk (R := 𝒪.obj.obj (Opposite.op W)) i := by
+    exact (Finsupp.smul_single_one i (b i)).symm
+  rw [hsingle, (p.app (Opposite.op W)).hom.map_smul, hp]
+  rfl
+
+theorem localFiniteExpressionOf_generators (P : ℱ.Presentation) :
+    LocalFiniteExpressionOf P.generators.π SheafOfModules.freeSection := by
+  intro V x
+  simpa only [GeneratingSections.π, sectionsMap_freeHomEquiv_symm_freeSection]
+    using (P.localFiniteLinearExpression (V := V) x)
+
+@[simp]
+theorem localFiniteLinearExpression_restrict (P : ℱ.Presentation)
+    {V W : C} (f : W ⟶ V) (t : Finset P.generators.I)
+    (a : P.generators.I → 𝒪.obj.obj (Opposite.op V)) :
+    (ℱ.val.map f.op).hom
+        (t.sum (fun i ↦
+          ((ℱ.val.obj (Opposite.op V)).smul (a i)).hom
+            ((P.generators.s i).1 (Opposite.op V)))) =
+      t.sum (fun i ↦
+        ((ℱ.val.obj (Opposite.op W)).smul ((𝒪.obj.map f.op).hom (a i))).hom
+          ((P.generators.s i).1 (Opposite.op W))) := by
+  classical
+  rw [map_sum]
+  apply Finset.sum_congr rfl
+  intro i hi
+  dsimp
+  erw [ℱ.val.map_smul f.op (a i) ((P.generators.s i).1 (Opposite.op V))]
+  have h := (P.generators.s i).property f.op
+  change (ℱ.val.map f.op).hom ((P.generators.s i).1 (Opposite.op V)) =
+    (P.generators.s i).1 (Opposite.op W) at h
+  rw [h]
+  rfl
 
 end Presentation
 

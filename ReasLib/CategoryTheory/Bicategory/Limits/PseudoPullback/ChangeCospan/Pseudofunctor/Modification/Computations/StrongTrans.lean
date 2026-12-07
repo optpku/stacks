@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.PseudoPullback.ChangeCospan.Pseudofunctor.Modification.Construction.StrongTrans
+public import ReasLib.CategoryTheory.Bicategory.Limits.PseudoPullback.ChangeCospan.Pseudofunctor.Modification.Computations.Action
+public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.Naturality.StrongTrans.Category
 
 /-!
 # Strong-transformation computations for readable change-of-cospan modifications
@@ -73,29 +69,44 @@ theorem changeCospan.modification.strongTrans.id.app
     (changeCospan.modification.strongTrans (𝟙 ψ)).app S =
       𝟙 (S.changeCospan ψ) := sorry
 
-/-- Readable modification strong transformations reverse vertical
-composition.
--/
-@[simp]
-theorem changeCospan.modification.strongTrans.comp
-    {ψ φ χ : CospanTransform f g f' g'}
-    (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ) :
-    changeCospan.modification.strongTrans (Γ ≫ Δ) =
-      Pseudofunctor.StrongTrans.vcomp
-        (changeCospan.modification.strongTrans Δ)
-        (changeCospan.modification.strongTrans Γ) := sorry
-
-/-- Object components display reversed vertical composition as ordinary
-composition of readable cone morphisms.
--/
-@[simp]
-theorem changeCospan.modification.strongTrans.comp.app
+/-- Object components reverse vertical composition up to the canonical
+unitor comparison of readable cone morphisms. -/
+abbrev changeCospan.modification.strongTrans.comp.app
     {ψ φ χ : CospanTransform f g f' g'}
     (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ)
     (S : PseudoPullbackCone f g) :
-    (changeCospan.modification.strongTrans (Γ ≫ Δ)).app S =
+    (changeCospan.modification.strongTrans (Γ ≫ Δ)).app S ≅
       (changeCospan.modification.strongTrans Δ).app S ≫
-        (changeCospan.modification.strongTrans Γ).app S := sorry
+        (changeCospan.modification.strongTrans Γ).app S :=
+  changeCospan.modification.map.comp Γ Δ S
+
+/-- Naturality of the readable composition comparison. -/
+theorem changeCospan.modification.strongTrans.comp.naturality
+    {ψ φ χ : CospanTransform f g f' g'}
+    (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ)
+    {S T : PseudoPullbackCone f g} (u : S ⟶ T) :
+    (changeCospan.pseudofunctor χ).map u ◁
+          (changeCospan.modification.strongTrans.comp.app Γ Δ T).hom ≫
+        ((Pseudofunctor.StrongTrans.vcomp
+          (changeCospan.modification.strongTrans Δ)
+          (changeCospan.modification.strongTrans Γ)).naturality u).hom =
+      ((changeCospan.modification.strongTrans (Γ ≫ Δ)).naturality u).hom ≫
+        (changeCospan.modification.strongTrans.comp.app Γ Δ S).hom ▷
+          (changeCospan.pseudofunctor ψ).map u := sorry
+
+/-- Readable modification strong transformations reverse vertical composition
+up to an invertible modification with the explicit pointwise unitor comparison. -/
+def changeCospan.modification.strongTrans.comp
+    {ψ φ χ : CospanTransform f g f' g'}
+    (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ) :
+    @Iso _ Pseudofunctor.StrongTrans.homCategoryOwner
+      (changeCospan.modification.strongTrans (Γ ≫ Δ))
+      (Pseudofunctor.StrongTrans.vcomp
+        (changeCospan.modification.strongTrans Δ)
+        (changeCospan.modification.strongTrans Γ)) :=
+  Pseudofunctor.StrongTrans.isoMk
+    (changeCospan.modification.strongTrans.comp.app Γ Δ)
+    (changeCospan.modification.strongTrans.comp.naturality Γ Δ)
 
 end Bicategory.PseudoPullbackCone
 

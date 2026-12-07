@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -103,6 +97,9 @@ namespace CategoryTheory.Grothendieck
 variable (F : SimplicialObject Cat.{v, u}) (J : ∀ n, Precoverage (F.obj n))
 variable [IsFiberwiseSite F J]
 variable (O : Sheaf (topology F J) RingCat.{w})
+variable [∀ n : SimplexCategory,
+  (Cocontinuous.moduleInverseImage (ι F (op n)) O :
+    SheafOfModules.{w} O ⥤ SheafOfModules.{w} (fiberComponentRingSheaf F J O n)).IsRightAdjoint]
 
 variable [UnivLE.{max u v, w}]
 variable [(topology F J).HasSheafCompose (CategoryTheory.forget RingCat.{w})]

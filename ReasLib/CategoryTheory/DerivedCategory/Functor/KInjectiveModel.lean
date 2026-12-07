@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.KInjective.Construction
@@ -280,6 +274,22 @@ def isoOfModel (G : DerivedCategory C ⥤ DerivedCategory D)
   Functor.rightDerivedUnique (RF := derived F) (RF' := G) (α := unit F) (α'₂ := β)
     (W := HomologicalComplex.quasiIso C (ComplexShape.up ℤ))
 
+/-- An isomorphism of additive functors acts on the same specified source resolution.
+Both directions are the original degreewise maps, descended through localization. -/
+def mapIso {G : C ⥤ D} [G.Additive] (e : F ≅ G) : derived F ≅ derived G := by
+  letI : Localization.Lifting (DerivedCategory.Q (C := C))
+      (HomologicalComplex.quasiIso C (ComplexShape.up ℤ)) (cochain F) (derived F) :=
+    ⟨fac F⟩
+  letI : Localization.Lifting (DerivedCategory.Q (C := C))
+      (HomologicalComplex.quasiIso C (ComplexShape.up ℤ)) (cochain G) (derived G) :=
+    ⟨fac G⟩
+  exact Localization.liftNatIso (DerivedCategory.Q (C := C))
+    (HomologicalComplex.quasiIso C (ComplexShape.up ℤ))
+    (cochain F) (cochain G) (derived F) (derived G)
+    (isoWhiskerLeft (CochainComplex.KInjectiveResolution.Construction.replacement.{w} C)
+      (isoWhiskerRight (NatIso.mapHomologicalComplex e (ComplexShape.up ℤ))
+        DerivedCategory.Q))
+
 section ExactPostcomposition
 
 universe uE vE wE
@@ -306,7 +316,30 @@ theorem postcomposeOnInput_naturality {A B : CochainComplex C ℤ} (a : A ⟶ B)
     (DerivedCategory.Q ⋙ derived F ⋙ G.mapDerivedCategory).map a ≫
         (postcomposeOnInput F G B).hom =
       (postcomposeOnInput F G A).hom ≫
-        (DerivedCategory.Q ⋙ derived (F ⋙ G)).map a := sorry
+        (DerivedCategory.Q ⋙ derived (F ⋙ G)).map a := by
+  let R := CochainComplex.KInjectiveResolution.Construction.replacement.{w} C
+  let e : DerivedCategory.Q ⋙ derived F ⋙ G.mapDerivedCategory ≅
+      DerivedCategory.Q ⋙ derived (F ⋙ G) :=
+    (Functor.associator _ _ _).symm ≪≫
+      isoWhiskerRight (fac F) G.mapDerivedCategory ≪≫
+      Functor.associator R (ordinaryCochain F) G.mapDerivedCategory ≪≫
+      isoWhiskerLeft R
+        (Functor.associator _ _ _ ≪≫
+          isoWhiskerLeft (F.mapHomologicalComplex (ComplexShape.up ℤ))
+            G.mapDerivedCategoryFactors ≪≫
+          (Functor.associator _ _ _).symm ≪≫
+          isoWhiskerRight
+            (Functor.mapHomologicalComplexCompIso (Iso.refl (F ⋙ G))
+              (ComplexShape.up ℤ)) DerivedCategory.Q) ≪≫
+      (fac (F ⋙ G)).symm
+  have h := e.hom.naturality a
+  simp only [e, postcomposeOnInput, Iso.trans_hom, Iso.symm_hom,
+    NatTrans.comp_app, isoWhiskerLeft_hom, isoWhiskerRight_hom,
+    Functor.whiskerLeft_app, Functor.whiskerRight_app,
+    Functor.associator_hom_app, Functor.associator_inv_app,
+    Iso.app_hom, Iso.app_inv, Functor.mapIso_hom] at h ⊢
+  dsimp only [R, cochain, ordinaryCochain, Functor.comp_obj, Functor.comp_map] at h ⊢
+  simpa only [Category.id_comp, Category.comp_id, Category.assoc] using h
 
 /-- The actual comparison on cochains precedes descent through quasi-isomorphisms. -/
 def postcomposeOnCochains :

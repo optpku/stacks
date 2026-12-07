@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Category.LCCat.SmallToSlice.Comparison
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.Exact.Bounded.Square
 public import ReasLib.CategoryTheory.Sites.TopologyComparison.Consequences
 public import ReasLib.CategoryTheory.Sites.TopologyComparison.HigherDirectImage
 public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Additive
@@ -35,6 +30,63 @@ noncomputable section
 universe u
 
 namespace LCCat.SmallToSlice
+
+section ZariskiProperComparison
+
+variable {X Y : LCCat.{u}}
+
+/-- The small open site is essentially small in the coefficient universe used by the slice. -/
+noncomputable instance smallOpen_isGrothendieckAbelian_large (Z : LCCat.{u}) :
+    IsGrothendieckAbelian.{u + 1}
+      (Sheaf (Opens.grothendieckTopology Z.obj) AddCommGrpCat.{u + 1}) :=
+  Sheaf.isGrothendieckAbelian_of_essentiallySmall.{u + 1}
+    (Opens.grothendieckTopology Z.obj) AddCommGrpCat.{u + 1}
+
+/-- Enough injectives at the same coefficient universe, from the standard Grothendieck owner. -/
+noncomputable instance smallOpen_enoughInjectives_large (Z : LCCat.{u}) :
+    EnoughInjectives (Sheaf (Opens.grothendieckTopology Z.obj) AddCommGrpCat.{u + 1}) :=
+  IsGrothendieckAbelian.enoughInjectives
+
+/-- The small-site abelian direct image. -/
+abbrev smallAbPushforward (f : X ⟶ Y) :=
+  (Opens.map f.hom).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+    (Opens.grothendieckTopology Y.obj) (Opens.grothendieckTopology X.obj)
+
+/-- The bounded-below square induced by the canonical abelian inverse-image square. -/
+noncomputable def zarAbPullbackPlusIso (f : X ⟶ Y) :
+    ExactFunctor.Derived.Plus.functor (smallPullbackExact f) ⋙ abPullbackPlus X ≅
+      abPullbackPlus Y ⋙
+        ExactFunctor.Derived.Plus.functor (zarTopology.overMapPullbackExact f) :=
+  ExactFunctor.Derived.Plus.squareIso
+    (smallPullbackExact f) (ExactFunctor.of (abPullback X))
+    (ExactFunctor.of (abPullback Y)) (zarTopology.overMapPullbackExact f)
+    (ObjectProperty.isoMk _ (zarAbPullbackIso f))
+
+/-- The canonical map `π_Y⁻¹ Rf_* ⟶ Rf_{Zar,*} π_X⁻¹`, as the right mate of the
+bounded-below inverse-image square. All four vertices are the actual small/slice categories. -/
+@[stacks 0DCU "(7b), canonical comparison"]
+noncomputable def zarDerivedPushforwardComparison (f : X ⟶ Y) :
+    Functor.RightDerived.Bounded.functor (smallAbPushforward f) ⋙ abPullbackPlus Y ⟶
+      abPullbackPlus X ⋙
+        Functor.RightDerived.Bounded.functor
+          (zarTopology.overMapPushforward AddCommGrpCat.{u + 1} f) :=
+  DerivedBaseChange.map
+    (Adjunction.Derived.Plus.adjunction (smallPullbackExact f) (smallAbPushforward f)
+      (Functor.sheafPullbackConstruction.sheafAdjunctionContinuous
+        (Opens.map f.hom) AddCommGrpCat.{u + 1}
+        (Opens.grothendieckTopology Y.obj) (Opens.grothendieckTopology X.obj)))
+    (Adjunction.Derived.Plus.adjunction (zarTopology.overMapPullbackExact f)
+      (zarTopology.overMapPushforward AddCommGrpCat.{u + 1} f)
+      (zarTopology.overMapPushforwardAdjunction AddCommGrpCat.{u + 1} f))
+    (zarAbPullbackPlusIso f).symm
+
+/-- Lemma 21.31.7 (7b): the canonical comparison with the LC-Zariski slice is invertible
+for proper `f`. The map itself is defined for every morphism. -/
+@[stacks 0DCU "(7b)"]
+theorem zarDerivedPushforwardComparison_isIso_of_proper (f : X ⟶ Y)
+    (hf : IsProperMap f.hom) : IsIso (zarDerivedPushforwardComparison f) := sorry
+
+end ZariskiProperComparison
 
 section Comparison
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Presentation
@@ -49,7 +43,13 @@ variable {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
 @[ext]
 theorem ext {sq sq' : EtaleSquare f} (hleft : sq.left = sq'.left)
     (hright : sq.right = sq'.right) (hmap : HEq sq.map sq'.map) : sq = sq' :=
-  sorry
+  by
+  cases sq
+  cases sq'
+  cases hleft
+  cases hright
+  cases hmap
+  rfl
 
 /-- Construct the geometric square from charts in the representably étale site. The chart
 comparison changes only the étaleness proof and preserves the schemes and their map. -/
@@ -108,19 +108,19 @@ def ofSchemeMap (U : smallEtaleSite X) (V : smallEtaleSite Y) (g : U.left ⟶ V.
 @[simp]
 theorem ofSchemeMap_left (U : smallEtaleSite X) (V : smallEtaleSite Y) (g : U.left ⟶ V.left)
     (w : U.hom ≫ f = ofOverMap g ≫ V.hom) : (ofSchemeMap U V g w).left = U :=
-  sorry
+  rfl
 
 /-- The right object of `ofSchemeMap U V g w` is `V`. -/
 @[simp]
 theorem ofSchemeMap_right (U : smallEtaleSite X) (V : smallEtaleSite Y) (g : U.left ⟶ V.left)
     (w : U.hom ≫ f = ofOverMap g ≫ V.hom) : (ofSchemeMap U V g w).right = V :=
-  sorry
+  rfl
 
 /-- The underlying scheme morphism of `ofSchemeMap U V g w` is `g`. -/
 @[simp]
 theorem ofSchemeMap_map (U : smallEtaleSite X) (V : smallEtaleSite Y) (g : U.left ⟶ V.left)
     (w : U.hom ≫ f = ofOverMap g ≫ V.hom) : (ofSchemeMap U V g w).map = g :=
-  sorry
+  rfl
 
 /-- `ofSchemeMap U V g w` has charts `U`, `V`, scheme morphism `g`, and commutes over `f`. -/
 theorem ofSchemeMap_spec (U : smallEtaleSite X) (V : smallEtaleSite Y) (g : U.left ⟶ V.left)
@@ -129,14 +129,30 @@ theorem ofSchemeMap_spec (U : smallEtaleSite X) (V : smallEtaleSite Y) (g : U.le
       (ofSchemeMap U V g w).map = g ∧
         (ofSchemeMap U V g w).left.hom ≫ f =
           ofOverMap (ofSchemeMap U V g w).map ≫ (ofSchemeMap U V g w).right.hom :=
-  sorry
+  ⟨rfl, rfl, rfl, w⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The restricted square over `f` obtained from an extended étale diagram still commutes. -/
 theorem restrict_w {U' : smallEtaleSite X} {V' : smallEtaleSite Y} (sq : EtaleSquare f)
     (i : U' ⟶ sq.left) (j : V' ⟶ sq.right) (g' : U'.left ⟶ V'.left)
     (hij : i.left ≫ sq.map = g' ≫ j.left) :
     U'.hom ≫ f = ofOverMap g' ≫ V'.hom :=
-  sorry
+  by
+  have hi : yoneda.map i.left ≫ sq.left.hom = U'.hom := smallEtaleSite.w i
+  have hj : yoneda.map j.left ≫ sq.right.hom = V'.hom := smallEtaleSite.w j
+  have h₁ := congrArg (fun k => k ≫ f) hi.symm
+  have h₂ := Category.assoc (yoneda.map i.left) sq.left.hom f
+  have h₃ := congrArg (fun k => yoneda.map i.left ≫ k) sq.w
+  have h₄ := (Category.assoc (yoneda.map i.left) (yoneda.map sq.map) sq.right.hom).symm
+  have h₅ := congrArg (fun (k : ofOver U'.left ⟶ ofOver sq.right.left) => k ≫ sq.right.hom)
+    (yoneda.map_comp i.left sq.map).symm
+  have h₆ := congrArg (fun k => yoneda.map k ≫ sq.right.hom) hij
+  have h₇ := congrArg (fun (k : ofOver U'.left ⟶ ofOver sq.right.left) => k ≫ sq.right.hom)
+    (yoneda.map_comp g' j.left)
+  have h₈ := Category.assoc (yoneda.map g') (yoneda.map j.left) sq.right.hom
+  have h₉ := congrArg (fun k => yoneda.map g' ≫ k) hj
+  exact h₁.trans (h₂.trans (h₃.trans (h₄.trans (h₅.trans (h₆.trans (h₇.trans
+    (h₈.trans h₉)))))))
 
 /-- The `f`-square obtained by restricting along morphisms `U' ⟶ U` and `V' ⟶ V` in the small
 étale sites, using a compatible scheme morphism `g' : U' ⟶ V'`. -/
@@ -150,26 +166,26 @@ def restrict {U' : smallEtaleSite X} {V' : smallEtaleSite Y} (sq : EtaleSquare f
 theorem restrict_left {U' : smallEtaleSite X} {V' : smallEtaleSite Y} (sq : EtaleSquare f)
     (i : U' ⟶ sq.left) (j : V' ⟶ sq.right) (g' : U'.left ⟶ V'.left)
     (hij : i.left ≫ sq.map = g' ≫ j.left) : (sq.restrict i j g' hij).left = U' :=
-  sorry
+  rfl
 
 /-- The right object of a restricted square is the source of the restriction morphism into `V`. -/
 @[simp]
 theorem restrict_right {U' : smallEtaleSite X} {V' : smallEtaleSite Y} (sq : EtaleSquare f)
     (i : U' ⟶ sq.left) (j : V' ⟶ sq.right) (g' : U'.left ⟶ V'.left)
     (hij : i.left ≫ sq.map = g' ≫ j.left) : (sq.restrict i j g' hij).right = V' :=
-  sorry
+  rfl
 
 /-- The scheme morphism of a restricted square is the given compatible map `g'`. -/
 @[simp]
 theorem restrict_map {U' : smallEtaleSite X} {V' : smallEtaleSite Y} (sq : EtaleSquare f)
     (i : U' ⟶ sq.left) (j : V' ⟶ sq.right) (g' : U'.left ⟶ V'.left)
     (hij : i.left ≫ sq.map = g' ≫ j.left) : (sq.restrict i j g' hij).map = g' :=
-  sorry
+  rfl
 
 /-- For a square over the identity of `X`, the scheme morphism `U ⟶ V` is a triangle over `X`. -/
 theorem homMk_w {X : AlgebraicSpace S} (sq : EtaleSquare (𝟙 X)) :
     ofOverMap sq.map ≫ sq.right.hom = sq.left.hom :=
-  sorry
+  sq.w.symm.trans (Category.comp_id sq.left.hom)
 
 /-- The morphism in `smallEtaleSite X` from the left object of an identity square to the right
 object, with underlying scheme map `sq.map`. -/
@@ -180,7 +196,7 @@ def homMk {X : AlgebraicSpace S} (sq : EtaleSquare (𝟙 X)) : sq.left ⟶ sq.ri
 @[simp]
 theorem homMk_left {X : AlgebraicSpace S} (sq : EtaleSquare (𝟙 X)) :
     (homMk sq).left = sq.map :=
-  sorry
+  rfl
 
 end EtaleSquare
 

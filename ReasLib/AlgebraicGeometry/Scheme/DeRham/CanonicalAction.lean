@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.DGCup
@@ -11,6 +5,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.DeRham.PushforwardTensor
 @[expose] public section
 open AlgebraicGeometry CategoryTheory CategoryTheory.MonoidalCategory ComplexShape
 open RingedSite.Hom
+open scoped TensorProduct
 -- Local instance justification (defeq pin): the unit and tensor-wedge maps use the canonical derived category of the coefficient sheaf presentation.
 attribute [local instance] SheafOfModules.RingedSite.moduleCategoryHasDerivedCategory
 noncomputable section
@@ -46,19 +41,41 @@ abbrev map (n : ℤ) (ξ : cohomology p n) :
     ShiftedHom (DerivedPushforward.derivedComplex p) (DerivedPushforward.derivedComplex p) n :=
   ClassAction.map p n ξ
 
-/-- The canonical cohomology cup is the Yoneda product on regular right-DG-module lifts. -/
+/-- The canonical K-flat cohomology cup, evaluated on a pure tensor. -/
 abbrev cup (n m : ℤ) (ξ : cohomology p n) (η : cohomology p m) : cohomology p (n + m) :=
-  ClassAction.yonedaCup p n m ξ η
+  (cohomologyCupProduct p n m).hom (ξ ⊗ₜ η)
 
-/-- The morphism induced on cohomology by the canonical action. -/
-abbrev onCohomology (n m : ℤ) (ξ : cohomology p n) :
+/-- Left multiplication by a class for the canonical K-flat cup product.
+Its comparison with the shifted DG action is `onCohomology_eq_classAction`. -/
+def onCohomology (n m : ℤ) (ξ : cohomology p n) :
     cohomology p m ⟶ cohomology p (n + m) :=
-  ClassAction.onCohomology p n m ξ
+  ModuleCat.ofHom
+    ((cohomologyCupProduct p n m).hom.comp
+      (TensorProduct.mk (coefficientRing p) (cohomology p n) (cohomology p m) ξ))
 
-/-- The canonical action induces cup multiplication on cohomology. -/
+/-- Pure-tensor evaluation of canonical cup multiplication. -/
 theorem onCohomology_apply (n m : ℤ) (ξ : cohomology p n) (η : cohomology p m) :
-    (onCohomology p n m ξ).hom η = cup p n m ξ η :=
-  ClassAction.onCohomology_apply_yonedaCup p n m ξ η
+    (onCohomology p n m ξ).hom η = cup p n m ξ η := rfl
+
+/-- The canonical K-flat cup action is the cohomology shift map of `ClassAction.globalMap`,
+using the specified `globalCommShift`. Thus it is induced by the regular right-DG-module lift,
+rather than merely being a separately defined cup multiplication. -/
+theorem onCohomology_eq_classAction (n m : ℤ) (ξ : cohomology p n) :
+    onCohomology p n m ξ = ClassAction.onCohomology p n m ξ := sorry
+
+/-- The actual shifted DG class action sends `η` to the canonical cup of `ξ` and `η`. -/
+theorem classAction_onCohomology_apply_eq_cup (n m : ℤ)
+    (ξ : cohomology p n) (η : cohomology p m) :
+    (ClassAction.onCohomology p n m ξ).hom η =
+      (cohomologyCupProduct p n m).hom (ξ ⊗ₜ η) := by
+  rw [← onCohomology_eq_classAction]
+  exact onCohomology_apply p n m ξ η
+
+/-- Composition of the regular DG-module lifts computes the canonical K-flat cup. -/
+theorem yonedaCup_eq_cup (n m : ℤ) (ξ : cohomology p n) (η : cohomology p m) :
+    ClassAction.yonedaCup p n m ξ η = cup p n m ξ η :=
+  (ClassAction.onCohomology_apply_yonedaCup p n m ξ η).symm.trans
+    (classAction_onCohomology_apply_eq_cup p n m ξ η)
 
 -- Local instance justification (defeq pin): every tensor occurrence uses the coefficient-sheaf total-left-derived bifunctor constructed in CanonicalTensor.
 attribute [local instance] CanonicalTensor.hasCoefficientDerivedTensor
@@ -91,10 +108,28 @@ def unitMap : unitObject p ⟶ DerivedPushforward.derivedComplex p :=
 factor: the unit complex is K-flat. This assertion concerns only the unit, not arbitrary complexes. -/
 theorem unitTensorCounit_isIso : IsIso
     (DerivedCategory.DerivedTensor.Bifunctor.counitAppOfComplex
-      (unitComplex p) (extendedDeRhamComplex p)) := sorry
+      (unitComplex p) (extendedDeRhamComplex p)) :=
+  CanonicalTensor.unitCounit_isIso p (extendedDeRhamComplex p)
 
 -- Local instance justification (defeq pin): only the counit with the K-flat coefficient unit is inverted.
 attribute [local instance] unitTensorCounit_isIso
+
+/-- The fixed unit-input counit, packaged as the canonical isomorphism whose inverse is used
+by the left-unit map.  Its forward map is definitionally the specified derived-tensor counit. -/
+noncomputable def unitTensorCounitIso :
+    (CanonicalTensor.tensor p).obj (unitObject p, DerivedPushforward.derivedComplex p) ≅
+      (DerivedCategory.Q : CochainComplex (RingedSpace.DeRham.Modules
+        p.toLRSHom.toShHom) ℤ ⥤ ModuleDerived.{u}
+          (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom)).obj
+        (unitComplex p ⊗ extendedDeRhamComplex p) :=
+  asIso (DerivedCategory.DerivedTensor.Bifunctor.counitAppOfComplex
+    (unitComplex p) (extendedDeRhamComplex p))
+
+@[simp]
+theorem unitTensorCounitIso_hom :
+    (unitTensorCounitIso p).hom =
+      DerivedCategory.DerivedTensor.Bifunctor.counitAppOfComplex
+        (unitComplex p) (extendedDeRhamComplex p) := rfl
 
 /-- The inverse left-unit map obtained from the ordinary unitor and the unit-specific derived
 tensor counit. The de Rham complex is not assumed K-flat. -/
@@ -103,8 +138,7 @@ def leftUnitInverse : DerivedPushforward.derivedComplex p ⟶
   (DerivedCategory.quotientCompQhIso
     (RingedSpace.DeRham.Modules p.toLRSHom.toShHom)).hom.app (extendedDeRhamComplex p) ≫
   DerivedCategory.Q.map (λ_ (extendedDeRhamComplex p)).inv ≫
-  inv (DerivedCategory.DerivedTensor.Bifunctor.counitAppOfComplex
-    (unitComplex p) (extendedDeRhamComplex p))
+  (unitTensorCounitIso p).inv
 
 /-- Insert the constant-one class in the first factor of derived de Rham tensor. -/
 def unitInsertion : DerivedPushforward.derivedComplex p ⟶
@@ -165,34 +199,26 @@ def rgammaWedgeCup (n m : ℤ) (ξ : cohomology p n) (η : cohomology p m) :
       (RingedSpace.DeRham.coefficientSite p.toLRSHom.toShHom)).shiftedHomMap
         (Iso.refl _) (Iso.refl _) n (wedgeMap p n ξ)) m (n + m) rfl).hom η
 
-/-- The regular-DG Yoneda cup agrees with the actual derived-global-sections tensor-wedge cup. -/
+/-- The K-flat cup agrees with the actual derived-global-sections tensor-wedge action,
+via the comparison with the shifted DG class action. -/
 theorem cup_eq_rgammaWedgeCup (n m : ℤ) (ξ : cohomology p n) (η : cohomology p m) :
     cup p n m ξ η = rgammaWedgeCup p n m ξ η := by
   rw [rgammaWedgeCup, wedgeMap_eq_map]
-  exact (onCohomology_apply p n m ξ η).symm
+  exact (classAction_onCohomology_apply_eq_cup p n m ξ η).symm
 
-/-- Bilinearity of the Yoneda cup product over the global coefficient ring. -/
+/-- The canonical K-flat cup as a bilinear map, obtained by the tensor universal property.
+The DG Yoneda interpretation is supplied separately by `yonedaCup_eq_cup`. -/
 def cupBilinear (n m : ℤ) :
     cohomology p n →ₗ[coefficientRing p] cohomology p m →ₗ[coefficientRing p]
       cohomology p (n + m) :=
-  let h :
-      (∀ ξ η₁ η₂, cup p n m ξ (η₁ + η₂) = cup p n m ξ η₁ + cup p n m ξ η₂) ∧
-        (∀ ξ a η, cup p n m ξ (a • η) = a • cup p n m ξ η) ∧
-        (∀ ξ₁ ξ₂ η, cup p n m (ξ₁ + ξ₂) η = cup p n m ξ₁ η + cup p n m ξ₂ η) ∧
-        (∀ a ξ η, cup p n m (a • ξ) η = a • cup p n m ξ η) := sorry
-  { toFun := fun ξ =>
-      { toFun := cup p n m ξ
-        map_add' := fun η₁ η₂ => h.1 ξ η₁ η₂
-        map_smul' := fun a η => h.2.1 ξ a η }
-    map_add' := fun ξ₁ ξ₂ => LinearMap.ext fun η => h.2.2.1 ξ₁ ξ₂ η
-    map_smul' := fun a ξ => LinearMap.ext fun η => h.2.2.2 a ξ η }
+  TensorProduct.curry (cohomologyCupProduct p n m).hom
 
-/-- The canonical hypercohomology cup morphism obtained from the bilinear DG Yoneda product. -/
+/-- The canonical K-flat hypercohomology cup morphism. -/
 def cupMorphism (n m : ℤ) :
     cohomology p n ⊗ cohomology p m ⟶ cohomology p (n + m) :=
-  ModuleCat.ofHom (TensorProduct.lift (cupBilinear p n m))
+  cohomologyCupProduct p n m
 
-/-- Evaluating the cup morphism on a pure tensor gives the DG Yoneda cup operation. -/
+/-- Pure-tensor evaluation of the canonical cup morphism. -/
 theorem cupMorphism_apply (n m : ℤ) (ξ : cohomology p n) (η : cohomology p m) :
     (cupMorphism p n m).hom (ξ ⊗ₜ η) = cup p n m ξ η := rfl
 

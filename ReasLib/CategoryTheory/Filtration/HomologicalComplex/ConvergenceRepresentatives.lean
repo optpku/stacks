@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.HomologicalComplex.Convergence
@@ -29,7 +23,7 @@ namespace CategoryTheory
 namespace HomologicalComplex.Filtered
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+variable (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
 
 namespace Homology.Filtration
 
@@ -71,7 +65,7 @@ object.  This is the complete-lattice specialization of the explicit-representat
 @[stacks 012J "canonical representative criterion for weak convergence"]
 def IsWeak : Prop :=
   Homology.Convergence.IsWeakAlong K
-    (FilteredObject.Hom.LimitRepresentatives.canonical (differential K))
+    (DecreasingFilteredObject.Hom.LimitRepresentatives.canonical (differential K))
 
 namespace IsWeak
 

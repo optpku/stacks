@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Cover.Fpqc
@@ -32,4 +26,4 @@ open CategoryTheory AlgebraicGeometry AlgebraicGeometry.AlgebraicSpace
         ∀ {Z : Over S}, IsAffine Z.left → ∀ (h : ofOver Z ⟶ X),
           ∃ 𝒰 : StandardFpqcCover Z.left,
             SemiRepresentableFamily.Over.Refines (ofStandardFpqcCover 𝒰)
-              { index := ι, obj := pullbackFamily family h })
+              { I := ι, obj := pullbackFamily family h })

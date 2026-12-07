@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Completeness.SpectralSequence.Filtered
@@ -25,12 +19,12 @@ noncomputable section
 
 open CategoryTheory
 
-universe u
+universe u v
 
 namespace DerivedCategory.DerivedCompletion
 
 variable {A : Type u} [CommRing A]
-variable [LocallySmall.{0} (ModuleCat A)] [WellPowered.{0} (ModuleCat A)]
+variable [LocallySmall.{v} (ModuleCat.{v} A)] [WellPowered.{v} (ModuleCat.{v} A)]
 
 /-- The bounded cohomology spectral sequence for the derived completion of `K`. -/
 @[stacks 0BKE "derived-completion cohomology spectral sequence"]

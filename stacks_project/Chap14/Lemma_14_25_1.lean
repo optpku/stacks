@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.CosimplicialObject.DoldKan.AlternatingCofaceMapComplex
@@ -20,7 +14,7 @@ import StacksCheckRecall
 
 # Source-facing bridge for Lemma 14.25.1
 
-The quotient-defined normalized cochain complex, its degenerate splitting, exactness, and the
+The first-coface normalized cochain complex, its actual-kernel splitting, exactness, and the
 cosimplicial Dold--Kan equivalence are owned by the neutral ReasLib Dold--Kan leaves.
 -/
 
@@ -40,7 +34,7 @@ variable {A : Type u} [Category.{v} A] [Abelian A]
 variable (U : CosimplicialObject A)
 
 /- The canonical degenerate summand is the opposite/unop image of `QInfty`; the older
-   `degenerateCochainComplex` declarations below remain source-facing compatibility checks. -/
+   `degenerateCochainComplex` declarations below remain historical transported compatibility checks. -/
 #check (DoldKan.degenerate.functor (A := A) :
   CosimplicialObject A ⥤ CochainComplex A ℕ)
 #check (DoldKan.degenerate.obj U : CochainComplex A ℕ)
@@ -70,7 +64,7 @@ variable (U : CosimplicialObject A)
 #check (AlgebraicTopology.alternatingCofaceMapComplex.preservesFiniteColimits (A := A) :
   PreservesFiniteColimits (alternatingCofaceMapComplex A))
 
-/- Lemma 14.25.1 (2): the canonical image quotient maps `s(U) ⟶ Q(U)` form a natural
+/- Lemma 14.25.1 (2): the source quotient maps `s(U) ⟶ Q(U)` form a natural
    transformation. The older quotient owner is retained below as a compatibility check. -/
 @[stacks 019I]
 #check (DoldKan.degenerate.normalized.π.natTrans (A := A) :
@@ -80,7 +74,7 @@ variable (U : CosimplicialObject A)
 #check (DoldKan.degenerate.normalized.π U :
   (alternatingCofaceMapComplex A).obj U ⟶ DoldKan.degenerate.normalized.obj U)
 
-/- The canonical image quotient is itself the reusable Dold--Kan equivalence and exact functor. -/
+/- The source quotient is itself the reusable Dold--Kan equivalence and exact functor. -/
 #check (DoldKan.degenerate.normalized.equivalence (A := A) :
   CosimplicialObject A ≌ CochainComplex A ℕ)
 #check (DoldKan.degenerate.normalized.exactFunctor (A := A) :
@@ -91,59 +85,61 @@ variable (U : CosimplicialObject A)
 #check (DoldKan.degenerate.normalized.π.quasiIso U :
   QuasiIso (DoldKan.degenerate.normalized.π U))
 
-/- The source-facing degreewise-span degenerate model is canonically identified with the
+/- The historical transported degreewise-span degenerate model is canonically identified with the
    projector-image model through the shared comparison natural isomorphism. -/
 #check (DoldKan.degenerate.comparison.iso U :
   degenerateCochainComplex U ≅ DoldKan.degenerate.obj U)
 #check (DoldKan.degenerate.comparison.natIso (A := A) :
   degenerateCochainComplex.functor (A := A) ≅ DoldKan.degenerate.functor)
 
-/- Compatibility owner for the source-facing degreewise-span quotient. -/
-@[stacks 019I "Lemma 14.25.1 (2): source quotient presentation"]
+/- Compatibility owner for the historical transported degreewise-span quotient. -/
+@[stacks 019I "Lemma 14.25.1 (2): historical transported quotient presentation"]
 #check (normalizedCochainComplex.π.natTrans (A := A) :
   alternatingCofaceMapComplex A ⟶ normalizedCochainComplex.functor)
 
-/- The source quotient and canonical image quotient are compared objectwise and naturally, with
-both quotient-map coordinates exposed by the shared owner. -/
+/- The actual source quotient compares to the historical transported quotient through their
+sections. The coordinate formulas include the distinct projectors. -/
 #check (DoldKan.degenerate.normalized.comparison.iso U :
-  normalizedCochainComplex U ≅ DoldKan.degenerate.normalized.obj U)
+  DoldKan.degenerate.normalized.obj U ≅ DoldKan.degenerate.normalized.transported.obj U)
 #check (DoldKan.degenerate.normalized.comparison.natIso (A := A) :
-  normalizedCochainComplex.functor (A := A) ≅
-    DoldKan.degenerate.normalized.functor)
-#check DoldKan.degenerate.normalized.comparison.π_comp_iso
-#check DoldKan.degenerate.normalized.comparison.π_comp_iso_inv
+  DoldKan.degenerate.normalized.functor (A := A) ≅
+    DoldKan.degenerate.normalized.transported.functor)
+#check DoldKan.degenerate.normalized.comparison.source_π_comp_hom
+#check DoldKan.degenerate.normalized.comparison.transported_π_comp_inv
+#check DoldKan.degenerate.normalized.projector_f_one U
+#check DoldKan.degenerate.normalized.ι.splitMono (A := A)
 
 /- Lemma 14.25.1 (3): `s` splits functorially as the degenerate--normalized biproduct. -/
 @[stacks 019I]
 #check (DoldKan.degenerate.decomposition.splitting (A := A) :
   alternatingCofaceMapComplex A ≅
-    (DoldKan.degenerate.functor (A := A)) ⊞
+    (DoldKan.sourceNormalized.summand.functor (A := A)) ⊞
       DoldKan.degenerate.normalized.functor (A := A))
 
-/- Compatibility owner for the source-facing degreewise-span splitting. -/
+/- Compatibility owner for the historical transported degreewise-span splitting. -/
 @[stacks 019I "Lemma 14.25.1 (3): source degenerate-normalized splitting"]
 #check (normalizedCochainComplex.splitting (A := A) :
   alternatingCofaceMapComplex A ≅
     (degenerateCochainComplex.functor (A := A)) ⊞ normalizedCochainComplex.functor)
 
 /- The bundled exact functor is the reusable owner for clause (4). -/
-#check (normalizedCochainComplex.exactFunctor (A := A) :
+#check (DoldKan.degenerate.normalized.exactFunctor (A := A) :
   CosimplicialObject A ⥤ₑ CochainComplex A ℕ)
 
 /- Lemma 14.25.1 (4): the normalized cochain complex functor is exact. -/
 @[stacks 019I]
-#check ((normalizedCochainComplex.exactFunctor (A := A)).property :
+#check ((DoldKan.degenerate.normalized.exactFunctor (A := A)).property :
   exactFunctor (CosimplicialObject A) (CochainComplex A ℕ)
-    normalizedCochainComplex.functor)
+    DoldKan.degenerate.normalized.functor)
 
 /- Lemma 14.25.1 (5): the quotient map `s(U) ⟶ Q(U)` is a quasi-isomorphism. -/
 @[stacks 019I]
-#check (normalizedCochainComplex.π.quasiIso U :
-  QuasiIso (normalizedCochainComplex.π U))
+#check (DoldKan.degenerate.normalized.π.quasiIso U :
+  QuasiIso (DoldKan.degenerate.normalized.π U))
 
 /- Lemma 14.25.1 (6): normalized cochains give the cosimplicial Dold--Kan equivalence. -/
 @[stacks 019I]
-#check (normalizedCochainComplex.equivalence (A := A) :
+#check (DoldKan.degenerate.normalized.equivalence (A := A) :
   CosimplicialObject A ≌ CochainComplex A ℕ)
 
 end CategoryTheory.CosimplicialObject

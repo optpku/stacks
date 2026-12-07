@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Graded
 public import ReasLib.AlgebraicGeometry.Correspondence.Chow
+public import ReasLib.AlgebraicGeometry.Correspondence.Category
 public import ReasLib.AlgebraicGeometry.Correspondence.Graph
 
 @[expose] public section
@@ -23,9 +18,10 @@ namespace AlgebraicGeometry.Correspondence
 
 variable {k : Type u} [Field k]
 
-/-- Smooth projective schemes over a field, viewed as objects of a graded correspondence category. -/
-def Graded (k : Type u) [Field k] : Type (u + 1) :=
-  {X : SchemeOverField k // Smooth X.hom ∧ Projective X.hom}
+/-- A type synonym of the canonical smooth projective objects, carrying total
+correspondences rather than only degree-zero morphisms. The synonym keeps the two
+category structures separately named while sharing the geometric object owner. -/
+def Graded (k : Type u) [Field k] : Type (u + 1) := Category k
 
 namespace Graded
 

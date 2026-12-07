@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Exactness.Additive
@@ -27,7 +21,6 @@ namespace CategoryTheory.ExactFunctor
 variable (C : Type u) [Category.{v} C]
 
 /-- The identity functor, bundled as an exact functor. -/
-@[stacks 015F "identity exact functor"]
 noncomputable abbrev id : C ⥤ₑ C :=
   ExactFunctor.of (𝟭 C)
 

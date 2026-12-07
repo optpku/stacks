@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.CanonicalClass
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.CanonicalClass.Punctual
 import StacksCheckRecall
 
 @[expose] public section
@@ -42,3 +36,6 @@ canonically gives each bounded-above derived module its degree-two obstruction. 
       [DerivedTensor.Bifunctor.Has (C := ringedSiteModuleCategory.{u, v, w, w} J 𝒪₀)]
       (K₀ : RingedSiteDerived.{u, v, w, w} J 𝒪₀) (hK : K₀.IsBoundedAbove),
       K₀ ⟶ tensorKernelShift π h_sq K₀)
+
+-- On a punctual ringed site, this is the canonical class of the corresponding ring extension.
+#check @RingedSite.Hom.ModuleDerived.canonicalClass_punctual

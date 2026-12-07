@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.BivariantClass.Additive
 public import ReasLib.AlgebraicGeometry.BivariantClass.Intersection
 public import ReasLib.AlgebraicGeometry.BivariantClass.Nonnegative.Rational
 public import Mathlib.Algebra.Algebra.Bilinear
@@ -76,40 +71,21 @@ private def selfIntersectionMulLinear (p q : ℕ) :=
   let A := BivariantClass δ f (p : ℤ)
   let B := BivariantClass δ f (q : ℤ)
   let C := BivariantClass δ f ((p + q : ℕ) : ℤ)
-  let GA := pointwiseAddCommGroup δ f (p : ℤ)
-  let GB := pointwiseAddCommGroup δ f (q : ℤ)
-  let GC := pointwiseAddCommGroup δ f ((p + q : ℕ) : ℤ)
-  let L := @LinearMap ℤ ℤ inferInstance inferInstance (RingHom.id ℤ) B C
-    GB.toAddCommMonoid GC.toAddCommMonoid
-    (@AddCommGroup.toIntModule B GB) (@AddCommGroup.toIntModule C GC)
-  let inner : A → L := fun c ↦
-    @AddMonoidHom.toIntLinearMap B C GB GC
-      (@AddMonoidHom.mk' B C GC.toAddGroup GB.toAddZeroClass
-        (selfIntersectionMul δ i c) (selfIntersectionMul_add_right δ i c))
-  @AddMonoidHom.toIntLinearMap A L GA inferInstance
-    (@AddMonoidHom.mk' A L inferInstance GA.toAddZeroClass inner (by
-      intro c c'
-      apply LinearMap.ext
-      intro d
-      exact selfIntersectionMul_add_left δ i c c' d))
+  let inner : A → (B →ₗ[ℤ] C) := fun c ↦
+    (AddMonoidHom.mk' (selfIntersectionMul δ i c)
+      (selfIntersectionMul_add_right δ i c)).toIntLinearMap
+  (AddMonoidHom.mk' inner (by
+    intro c c'
+    apply LinearMap.ext
+    intro d
+    exact selfIntersectionMul_add_left δ i c c' d)).toIntLinearMap
 
 /-- Rational homogeneous self-intersection of two bivariant degrees. -/
 def intersectionConvolutionHomogeneous (p q : ℕ)
     (x : Degree δ (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X) p)
     (y : Degree δ (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X) q) :
     Degree δ (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X) (p + q) :=
-  let f := (Over.homMk i : Over.mk (i ≫ X.hom) ⟶ X)
-  @TensorProduct.map₂ ℤ ℤ ℤ inferInstance inferInstance inferInstance
-    (RingHom.id ℤ) (RingHom.id ℤ)
-    (BivariantClass δ f (p : ℤ)) ℚ
-    (BivariantClass δ f (q : ℤ)) (BivariantClass δ f ((p + q : ℕ) : ℤ)) ℚ ℚ
-    (pointwiseAddCommGroup δ f (p : ℤ)).toAddCommMonoid inferInstance
-    (pointwiseAddCommGroup δ f (q : ℤ)).toAddCommMonoid inferInstance
-    (pointwiseAddCommGroup δ f ((p + q : ℕ) : ℤ)).toAddCommMonoid inferInstance
-    (@AddCommGroup.toIntModule _ (pointwiseAddCommGroup δ f (p : ℤ))) inferInstance
-    (@AddCommGroup.toIntModule _ (pointwiseAddCommGroup δ f (q : ℤ))) inferInstance
-    (@AddCommGroup.toIntModule _ (pointwiseAddCommGroup δ f ((p + q : ℕ) : ℤ))) inferInstance
-    (selfIntersectionMulLinear δ i p q) (LinearMap.mul ℤ ℚ) x y
+  TensorProduct.map₂ (selfIntersectionMulLinear δ i p q) (LinearMap.mul ℤ ℚ) x y
 
 /-- Homogeneous self-intersection of pure tensors multiplies the integral classes and the
 rational scalars. -/

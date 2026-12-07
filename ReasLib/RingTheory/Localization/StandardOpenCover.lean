@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Localization.BasicOpen
@@ -53,7 +47,10 @@ theorem StandardOpenCoverOf.cover_eq_iSup_of_span_eq_top
       Ideal.span
         (Set.range fun i : ι ↦
           algebraMap R (Localization.Away f) (generator i)) = ⊤) :
-    basicOpen f = ⨆ i, basicOpen (generator i) := sorry
+    basicOpen f = ⨆ i, basicOpen (generator i) := by
+  exact le_antisymm
+    ((basicOpen_le_iSup_basicOpen_iff_span_eq_top f generator).mpr span_eq_top)
+    (iSup_le le)
 
 /-- Construct a standard open cover from a finite family contained in `D(f)` whose localized
 generators span the unit ideal. -/
@@ -81,17 +78,21 @@ def StandardOpenCoverOf.opens {f : R} (U : StandardOpenCoverOf f) :
 @[simp, stacks 01HT "standard-open cover family evaluation"]
 theorem StandardOpenCoverOf.opens_apply {f : R} (U : StandardOpenCoverOf f)
     (i : U.index) :
-    U.opens i = basicOpen (U.generator i) := sorry
+    U.opens i = basicOpen (U.generator i) := by
+  rfl
 
 /-- The principal opens in a standard open cover have supremum `D(f)`. -/
 @[stacks 01HT "standard-open cover supremum"]
 theorem StandardOpenCoverOf.iSup_eq {f : R} (U : StandardOpenCoverOf f) :
-    (⨆ i, U.opens i) = basicOpen f := sorry
+    (⨆ i, U.opens i) = basicOpen f := by
+  exact U.cover.symm
 
 /-- Each member of a standard open cover of `D(f)` is contained in `D(f)`. -/
 @[stacks 01HT "standard-open cover containment"]
 theorem StandardOpenCoverOf.le {f : R} (U : StandardOpenCoverOf f) (i : U.index) :
-    U.opens i ≤ basicOpen f := sorry
+    U.opens i ≤ basicOpen f := by
+  rw [← U.iSup_eq]
+  exact le_iSup U.opens i
 
 /-- The restriction `R`-algebra homomorphism between localizations attached to
 a member of a standard open cover. -/
@@ -115,7 +116,8 @@ of its algebra-hom owner. -/
 @[simp, stacks 01HT "standard-open restriction ring bridge"]
 theorem StandardOpenCoverOf.restrictionAlgHom_toRingHom {f : R}
     (U : StandardOpenCoverOf f) (i : U.index) :
-    (U.restrictionAlgHom i).toRingHom = U.restrictionRingHom i := sorry
+    (U.restrictionAlgHom i).toRingHom = U.restrictionRingHom i := by
+  rfl
 
 /-- A standard-cover restriction algebra map commutes with the maps from the
 ambient semiring. -/
@@ -123,7 +125,8 @@ ambient semiring. -/
 theorem StandardOpenCoverOf.restrictionAlgHom_algebraMap {f : R}
     (U : StandardOpenCoverOf f) (i : U.index) (r : R) :
     U.restrictionAlgHom i (algebraMap R (Localization.Away f) r) =
-      algebraMap R (Localization.Away (U.generator i)) r := sorry
+      algebraMap R (Localization.Away (U.generator i)) r := by
+  exact (U.restrictionAlgHom i).commutes r
 
 /-- The restriction homomorphism of a standard open cover commutes with the
 ambient maps from `R`. -/
@@ -131,7 +134,8 @@ ambient maps from `R`. -/
 theorem StandardOpenCoverOf.restrictionRingHom_algebraMap {f : R}
     (U : StandardOpenCoverOf f) (i : U.index) (r : R) :
     U.restrictionRingHom i (algebraMap R (Localization.Away f) r) =
-      algebraMap R (Localization.Away (U.generator i)) r := sorry
+      algebraMap R (Localization.Away (U.generator i)) r := by
+  exact U.restrictionAlgHom_algebraMap i r
 
 section ModuleMap
 
@@ -154,7 +158,8 @@ theorem StandardOpenCoverOf.restrictionModuleMap_mkLinearMap {f : R}
     (i : U.index) (m : M) :
     U.restrictionModuleMap M i
         (LocalizedModule.mkLinearMap (Submonoid.powers f) M m) =
-      LocalizedModule.mkLinearMap (Submonoid.powers (U.generator i)) M m := sorry
+      LocalizedModule.mkLinearMap (Submonoid.powers (U.generator i)) M m := by
+  exact awayToAwayModuleMap_mkLinearMap M f (U.generator i) _ m
 
 end ModuleMap
 
@@ -164,7 +169,8 @@ localizing away from the covered principal open. -/
 theorem StandardOpenCoverOf.span_eq_top_localization {f : R}
     (U : StandardOpenCoverOf f) :
     Ideal.span
-        (Set.range fun i : U.index ↦ algebraMap R (Localization.Away f) (U.generator i)) = ⊤ := sorry
+        (Set.range fun i : U.index ↦ algebraMap R (Localization.Away f) (U.generator i)) = ⊤ := by
+  exact (basicOpen_le_iSup_basicOpen_iff_span_eq_top f U.generator).mp U.cover.le
 
 /-- A standard open cover simultaneously records its covering equality and its
 localized unit-ideal spanning criterion. -/
@@ -172,7 +178,8 @@ localized unit-ideal spanning criterion. -/
 theorem StandardOpenCoverOf.spec {f : R} (U : StandardOpenCoverOf f) :
     (⨆ i, U.opens i) = basicOpen f ∧
       Ideal.span
-          (Set.range fun i : U.index ↦ algebraMap R (Localization.Away f) (U.generator i)) = ⊤ := sorry
+          (Set.range fun i : U.index ↦ algebraMap R (Localization.Away f) (U.generator i)) = ⊤ := by
+  exact ⟨U.iSup_eq, U.span_eq_top_localization⟩
 
 /-- Every open cover of `D(f)` admits a refinement by a principal-open family packaged as a
 `StandardOpenCoverOf f`; the finiteness witness for the resulting index type is the explicit
@@ -182,7 +189,22 @@ theorem StandardOpenCoverOf.exists_refinement_of_open_cover
     {f : R} {ι : Type w} (V : ι → TopologicalSpace.Opens (PrimeSpectrum R))
     (hV : basicOpen f ≤ ⨆ i, V i) :
     ∃ U : StandardOpenCoverOf.{u, v} f,
-      ∀ i : U.index, ∃ j : ι, U.opens i ≤ V j := sorry
+      ∀ i : U.index, ∃ j : ι, U.opens i ≤ V j := by
+  classical
+  obtain ⟨s, hs, href⟩ := basicOpen_has_finset_refinement_of_open_cover f V hV
+  let generator : ULift.{v} (Fin s.card) → R :=
+    fun i ↦ (s.equivFin.symm i.down).1
+  have hcover : basicOpen f = ⨆ i, basicOpen (generator i) := by
+    rw [hs]
+    apply le_antisymm
+    · refine iSup_le fun g ↦ iSup_le fun hg ↦ ?_
+      exact le_iSup_of_le ⟨s.equivFin ⟨g, hg⟩⟩ (by simp [generator])
+    · refine iSup_le fun i ↦ ?_
+      exact le_iSup_of_le (s.equivFin.symm i.down).1
+        (le_iSup_of_le (s.equivFin.symm i.down).2 le_rfl)
+  refine ⟨⟨ULift.{v} (Fin s.card), inferInstance, generator, hcover⟩, ?_⟩
+  intro i
+  exact href _ (s.equivFin.symm i.down).2
 
 /-- A standard open cover of `Spec(R)` is a standard open cover of `D(1)`;
 for a cover `U`, its index type is `U.index` and its explicit finiteness
@@ -196,7 +218,9 @@ a standard open cover of `Spec(R)`. -/
 theorem StandardOpenCover.cover_eq_iSup_of_span_eq_top
     {ι : Type v} (generator : ι → R)
     (span_eq_top : (Ideal.span (Set.range generator) : Ideal R) = ⊤) :
-    basicOpen (1 : R) = ⨆ i, basicOpen (generator i) := sorry
+    basicOpen (1 : R) = ⨆ i, basicOpen (generator i) := by
+  rw [basicOpen_one]
+  exact (iSup_basicOpen_eq_top_iff.mpr span_eq_top).symm
 
 /-- Construct a standard open cover of `Spec(R)` directly from a finite family
 whose generators span the unit ideal. -/
@@ -214,19 +238,22 @@ def StandardOpenCover.ofGenerator
 `⊤`. -/
 @[stacks 01HT "standard-open spectrum cover supremum"]
 theorem StandardOpenCover.iSup_eq_top (U : StandardOpenCover) :
-    (⨆ i, U.opens i) = (⊤ : TopologicalSpace.Opens (PrimeSpectrum R)) := sorry
+    (⨆ i, U.opens i) = (⊤ : TopologicalSpace.Opens (PrimeSpectrum R)) := by
+  rw [U.iSup_eq, basicOpen_one]
 
 /-- The generators of a standard open cover of `Spec(R)` span the unit ideal. -/
 @[stacks 01HT "standard-open spectrum span criterion"]
 theorem StandardOpenCover.span_eq_top (U : StandardOpenCover) :
-    (Ideal.span (Set.range U.generator) : Ideal R) = ⊤ := sorry
+    (Ideal.span (Set.range U.generator) : Ideal R) = ⊤ := by
+  exact iSup_basicOpen_eq_top_iff.mp U.iSup_eq_top
 
 /-- A standard open cover of `Spec(R)` simultaneously records its covering
 equality and its unit-ideal spanning criterion. -/
 @[stacks 01HT "standard-open spectrum cover specification"]
 theorem StandardOpenCover.spec (U : StandardOpenCover) :
     (⨆ i, U.opens i) = (⊤ : TopologicalSpace.Opens (PrimeSpectrum R)) ∧
-      (Ideal.span (Set.range U.generator) : Ideal R) = ⊤ := sorry
+      (Ideal.span (Set.range U.generator) : Ideal R) = ⊤ := by
+  exact ⟨U.iSup_eq_top, U.span_eq_top⟩
 
 end
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
@@ -16,6 +10,7 @@ public import Mathlib.RingTheory.Extension.Presentation.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import ReasLib.RingTheory.CotangentComplex.NaiveComparison.Explicit
 public import ReasLib.RingTheory.MvPolynomial.Biderivation
+public import ReasLib.LinearAlgebra.TensorProduct.Annihilated
 
 /-!
 # Lichtenbaum–Schlessinger complexes of polynomial presentations
@@ -34,7 +29,7 @@ open Opposite
 open AlgebraicTopology
 open Algebra.Presentation
 open ZeroObject
-open scoped Simplicial ZeroObject TensorProduct
+open scoped Simplicial ZeroObject TensorProduct ChangeOfRings
 
 noncomputable section
 
@@ -62,12 +57,47 @@ def trivialRel : Submodule P.Ring (free P) :=
   Submodule.span P.Ring (Set.range (Function.uncurry (trivialRelGen P)))
 
 /-- Every trivial relation is a relation among the defining polynomials. -/
-theorem trivialRel_le_rel : trivialRel P ≤ rel P := sorry
+theorem trivialRel_le_rel : trivialRel P ≤ rel P := by
+  apply Submodule.span_le.mpr
+  rintro _ ⟨⟨i, j⟩, rfl⟩
+  simp [rel, trivialRelGen, mul_comm]
 
 /-- Multiplication by an element of the presentation kernel makes any relation trivial. -/
 theorem ker_smul_mem_trivialRel :
     ∀ (scalar : P.Ring), scalar ∈ P.ker →
-      ∀ relation : rel P, scalar • (relation : free P) ∈ trivialRel P := sorry
+      ∀ relation : rel P, scalar • (relation : free P) ∈ trivialRel P := by
+  classical
+  intro scalar hscalar
+  rw [← P.span_range_relation_eq_ker] at hscalar
+  induction hscalar using Submodule.span_induction with
+  | mem scalar hscalar =>
+      obtain ⟨i, rfl⟩ := hscalar
+      intro x
+      have h (y : free P) :
+          Finsupp.linearCombination P.Ring (trivialRelGen P i) y =
+            P.relation i • y -
+              Finsupp.linearCombination P.Ring P.relation y • Finsupp.single i 1 := by
+        induction y using Finsupp.induction_linear with
+        | zero => simp
+        | add y z hy hz =>
+            simp only [map_add, hy, hz, smul_add, add_smul]
+            abel
+        | single j a =>
+            simp [trivialRelGen, smul_sub, smul_smul, mul_comm]
+      have hx : Finsupp.linearCombination P.Ring P.relation (x : free P) = 0 := x.property
+      have hx' := h (x : free P)
+      rw [hx, zero_smul, sub_zero] at hx'
+      rw [← hx']
+      apply Submodule.span_mono (s := Set.range (trivialRelGen P i))
+        (by rintro _ ⟨j, rfl⟩; exact ⟨(i, j), rfl⟩)
+      exact (Finsupp.range_linearCombination P.Ring).le ⟨_, rfl⟩
+  | zero => intro x; simpa using (trivialRel P).zero_mem
+  | add a b _ _ ha hb =>
+      intro x
+      simpa only [add_smul] using (trivialRel P).add_mem (ha x) (hb x)
+  | smul a b _ hb =>
+      intro x
+      simpa only [smul_smul, smul_eq_mul] using (trivialRel P).smul_mem a (hb x)
 
 /-- The module of relations modulo the trivial relations of a presentation. -/
 abbrev relModTrivial :=
@@ -75,7 +105,29 @@ abbrev relModTrivial :=
 
 /-- The tensor-unit map identifies the relation quotient with its scalar extension to `S`. -/
 theorem relModTrivial_baseChange_bijective :
-    Function.Bijective (TensorProduct.mk P.Ring S (relModTrivial P) 1) := sorry
+    Function.Bijective (TensorProduct.mk P.Ring S (relModTrivial P) 1) := by
+  have hI : ∀ r ∈ P.ker, ∀ m : relModTrivial P, r • m = 0 := by
+    intro r hr m
+    refine Submodule.Quotient.induction_on _ m ?_
+    intro x
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+    exact ker_smul_mem_trivialRel P r hr x
+  let e : (S ⊗[P.Ring] relModTrivial P) ≃ₗ[P.Ring] relModTrivial P :=
+    (P.quotientEquiv.toLinearEquiv.rTensor (relModTrivial P)).symm.trans
+      (TensorProduct.quotientTensorEquivOfAnnihilated P.ker hI)
+  have he (x : relModTrivial P) : e (1 ⊗ₜ[P.Ring] x) = x := by
+    change TensorProduct.quotientTensorEquivOfAnnihilated P.ker hI
+      (P.quotientEquiv.symm (1 : S) ⊗ₜ[P.Ring] x) = x
+    rw [map_one]
+    change TensorProduct.quotientTensorEquivOfAnnihilated P.ker hI
+      (Ideal.Quotient.mk P.ker 1 ⊗ₜ[P.Ring] x) = x
+    rw [TensorProduct.quotientTensorEquivOfAnnihilated_mk_tmul, one_smul]
+  constructor
+  · intro x y h
+    change (1 : S) ⊗ₜ[P.Ring] x = 1 ⊗ₜ[P.Ring] y at h
+    simpa only [he] using congrArg e h
+  · intro z
+    exact ⟨e z, e.injective (he (e z))⟩
 
 /-- The linear map sending a relation to its tensor with the unit of `S`. -/
 def relToTensor : rel P →ₗ[P.Ring] S ⊗[P.Ring] free P :=
@@ -83,7 +135,18 @@ def relToTensor : rel P →ₗ[P.Ring] S ⊗[P.Ring] free P :=
 
 /-- Trivial relations vanish under scalar extension to `S`. -/
 theorem relToTensor_le_ker :
-    (trivialRel P).comap (rel P).subtype ≤ LinearMap.ker (relToTensor P) := sorry
+    (trivialRel P).comap (rel P).subtype ≤ LinearMap.ker (relToTensor P) := by
+  have h : trivialRel P ≤ LinearMap.ker (TensorProduct.mk P.Ring S (free P) 1) := by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨⟨i, j⟩, rfl⟩
+    have hi : algebraMap P.Ring S (P.relation i) = 0 := by simp
+    have hj : algebraMap P.Ring S (P.relation j) = 0 := by simp
+    change 1 ⊗ₜ[P.Ring] trivialRelGen P i j = 0
+    rw [trivialRelGen, TensorProduct.tmul_sub, ← TensorProduct.smul_tmul,
+      ← TensorProduct.smul_tmul]
+    simp only [Algebra.smul_def, hi, hj, zero_mul, TensorProduct.zero_tmul, sub_self]
+  intro x hx
+  exact h hx
 
 /-- The linear map from the relation quotient to the scalar-extended free module. -/
 def toFree : relModTrivial P →ₗ[P.Ring] S ⊗[P.Ring] free P :=
@@ -95,11 +158,13 @@ def toFreeTensor : S ⊗[P.Ring] relModTrivial P →ₗ[S] S ⊗[P.Ring] free P 
 
 /-- The map from the relation quotient sends a relation class to its tensor with the unit. -/
 theorem toFree_mk (x : rel P) :
-    toFree P (Submodule.Quotient.mk x) = 1 ⊗ₜ[P.Ring] (x : free P) := sorry
+    toFree P (Submodule.Quotient.mk x) = 1 ⊗ₜ[P.Ring] (x : free P) := rfl
 
 /-- The scalar-extended first differential sends a tensor of a relation class to that relation. -/
 theorem toFreeTensor_tmul_mk (s : S) (x : rel P) :
-    toFreeTensor P (s ⊗ₜ[P.Ring] Submodule.Quotient.mk x) = s ⊗ₜ[P.Ring] (x : free P) := sorry
+    toFreeTensor P (s ⊗ₜ[P.Ring] Submodule.Quotient.mk x) = s ⊗ₜ[P.Ring] (x : free P) := by
+  simp [toFreeTensor, LinearMap.liftBaseChange_tmul, toFree_mk,
+    TensorProduct.smul_tmul', smul_eq_mul]
 
 /-- The linear map sending each relation-index basis vector to the differential of its polynomial. -/
 def toKaehler : free P →ₗ[P.Ring] Ω[P.Ring⁄R] :=
@@ -112,15 +177,53 @@ def toCotangentSpace : S ⊗[P.Ring] free P →ₗ[S] P.toExtension.CotangentSpa
 /-- The second differential sends a tensor of a basis vector to the differential of its polynomial. -/
 theorem toCotangentSpace_tmul_single (s : S) (t : σ) :
     toCotangentSpace P (s ⊗ₜ[P.Ring] Finsupp.single t (1 : P.Ring)) =
-      s ⊗ₜ[P.Ring] KaehlerDifferential.D R P.Ring (P.relation t) := sorry
+      s ⊗ₜ[P.Ring] KaehlerDifferential.D R P.Ring (P.relation t) := by
+  change s ⊗ₜ[P.Ring] toKaehler P (Finsupp.single t 1) = _
+  rw [toKaehler, Finsupp.linearCombination_single, one_smul]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The two Lichtenbaum–Schlessinger differentials compose to zero. -/
 theorem toCotangentSpace_comp_toFreeTensor :
-    (toCotangentSpace P).comp (toFreeTensor P) = 0 := sorry
+    (toCotangentSpace P).comp (toFreeTensor P) = 0 := by
+  have h (y : free P) :
+      (1 : S) ⊗ₜ[P.Ring]
+          KaehlerDifferential.D R P.Ring (Finsupp.linearCombination P.Ring P.relation y) =
+        toCotangentSpace P (1 ⊗ₜ[P.Ring] y) := by
+    induction y using Finsupp.induction_linear with
+    | zero => simp
+    | add y z hy hz => simp [map_add, TensorProduct.tmul_add, hy, hz]
+    | single i a =>
+        change (1 : S) ⊗ₜ[P.Ring]
+            KaehlerDifferential.D R P.Ring
+              (Finsupp.linearCombination P.Ring P.relation (Finsupp.single i a)) =
+          (1 : S) ⊗ₜ[P.Ring] toKaehler P (Finsupp.single i a)
+        simp only [Finsupp.linearCombination_single, smul_eq_mul,
+          Derivation.leibniz, TensorProduct.tmul_add, toKaehler]
+        rw [← TensorProduct.smul_tmul, ← TensorProduct.smul_tmul]
+        simp [Algebra.smul_def]
+  apply LinearMap.ext
+  intro z
+  refine _root_.TensorProduct.induction_on z ?_ (fun s x => ?_) ?_
+  · simp
+  ·
+    refine Submodule.Quotient.induction_on _ x ?_
+    intro x
+    change toCotangentSpace P (toFreeTensor P (s ⊗ₜ[P.Ring] Submodule.Quotient.mk x)) = 0
+    rw [toFreeTensor_tmul_mk]
+    have hx : Finsupp.linearCombination P.Ring P.relation (x : free P) = 0 := x.property
+    have hz : toCotangentSpace P (1 ⊗ₜ[P.Ring] (x : free P)) = 0 := by
+      rw [← h, hx, map_zero, TensorProduct.tmul_zero]
+    have hs := congrArg (fun z => s • z) hz
+    rw [← (toCotangentSpace P).map_smul s, TensorProduct.smul_tmul',
+      smul_eq_mul, mul_one, smul_zero] at hs
+    exact hs
+  · intro x y hx hy
+    simpa only [map_add, hx, hy, add_zero] using (show (0 : P.toExtension.CotangentSpace) = 0 from rfl)
 
 /-- The Lichtenbaum–Schlessinger differentials compose to zero as morphisms of `S`-modules. -/
 theorem toCotangentSpace_comp_toFreeTensor_hom :
-    ModuleCat.ofHom (toFreeTensor P) ≫ ModuleCat.ofHom (toCotangentSpace P) = 0 := sorry
+    ModuleCat.ofHom (toFreeTensor P) ≫ ModuleCat.ofHom (toCotangentSpace P) = 0 := by
+  exact congrArg ModuleCat.ofHom (toCotangentSpace_comp_toFreeTensor P)
 
 /-- The three-term Lichtenbaum–Schlessinger chain complex in degrees 0, 1, and 2. -/
 def chainComplex : ChainComplex (ModuleCat.{u} S) ℕ :=
@@ -132,11 +235,13 @@ def chainComplex : ChainComplex (ModuleCat.{u} S) ℕ :=
 
 /-- The degree-one chain differential is the scalar-extended differentiation map. -/
 theorem chainComplex_d_one_zero :
-    (chainComplex P).d 1 0 = ModuleCat.ofHom (toCotangentSpace P) := sorry
+    (chainComplex P).d 1 0 = ModuleCat.ofHom (toCotangentSpace P) := by
+  exact ChainComplex.mk_d_1_0 ..
 
 /-- The degree-two chain differential is the scalar-extended relation-quotient map. -/
 theorem chainComplex_d_two_one :
-    (chainComplex P).d 2 1 = ModuleCat.ofHom (toFreeTensor P) := sorry
+    (chainComplex P).d 2 1 = ModuleCat.ofHom (toFreeTensor P) := by
+  exact ChainComplex.mk_d_2_1 ..
 
 /-- The Lichtenbaum–Schlessinger cochain complex, with its three terms in degrees −2, −1, and 0. -/
 def complex : CochainComplex (ModuleCat.{u} S) ℤ :=
@@ -158,17 +263,27 @@ def complex_X_negTwo : (complex P).X (-2) ≅ ModuleCat.of S (S ⊗[P.Ring] relM
   extendXIso (chainComplex P) ComplexShape.embeddingDownNat
     (rfl : ComplexShape.embeddingDownNat.f 2 = -2)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The differential from degree −1 to degree 0 is the scalar-extended differentiation map. -/
 theorem complex_d_negOne_zero :
     (complex P).d (-1) 0 =
       (complex_X_negOne P).hom ≫
-        ModuleCat.ofHom (toCotangentSpace P) ≫ (complex_X_zero P).inv := sorry
+        ModuleCat.ofHom (toCotangentSpace P) ≫ (complex_X_zero P).inv := by
+  simpa only [complex, complex_X_negOne, complex_X_zero, chainComplex_d_one_zero]
+    using (chainComplex P).extend_d_eq ComplexShape.embeddingDownNat (i' := -1) (j' := 0)
+      (rfl : ComplexShape.embeddingDownNat.f 1 = -1)
+      (rfl : ComplexShape.embeddingDownNat.f 0 = 0)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The differential from degree −2 to degree −1 is the scalar-extended relation-quotient map. -/
 theorem complex_d_negTwo_negOne :
     (complex P).d (-2) (-1) =
       (complex_X_negTwo P).hom ≫
-        ModuleCat.ofHom (toFreeTensor P) ≫ (complex_X_negOne P).inv := sorry
+        ModuleCat.ofHom (toFreeTensor P) ≫ (complex_X_negOne P).inv := by
+  simpa only [complex, complex_X_negTwo, complex_X_negOne, chainComplex_d_two_one]
+    using (chainComplex P).extend_d_eq ComplexShape.embeddingDownNat (i' := -2) (j' := -1)
+      (rfl : ComplexShape.embeddingDownNat.f 2 = -2)
+      (rfl : ComplexShape.embeddingDownNat.f 1 = -1)
 
 end Algebra.Presentation.LichtenbaumSchlessinger
 
@@ -186,7 +301,7 @@ def under (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] :
 
 /-- Unfolding of `under` as the under-object of `algebraMap A B`. -/
 theorem under_eq (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] :
-    under A B = Under.mk (CommRingCat.ofHom (algebraMap A B)) := sorry
+    under A B = Under.mk (CommRingCat.ofHom (algebraMap A B)) := rfl
 
 /-- The object of `Under A` associated to the polynomial ring of a presentation. -/
 def underPoly (P : Presentation A B ι σ) : Under (CommRingCat.of A) :=
@@ -194,7 +309,7 @@ def underPoly (P : Presentation A B ι σ) : Under (CommRingCat.of A) :=
 
 /-- Unfolding of `underPoly` as the under-object of `algebraMap A P.Ring`. -/
 theorem underPoly_eq (P : Presentation A B ι σ) :
-    underPoly P = Under.mk (CommRingCat.ofHom (algebraMap A P.Ring)) := sorry
+    underPoly P = Under.mk (CommRingCat.ofHom (algebraMap A P.Ring)) := rfl
 
 /-- The canonical `A`-algebra map `ψ : P₀ ⟶ P.Ring` induced by the section `P.σ`. -/
 def toPolynomial (P : Presentation A B ι σ) :
@@ -205,12 +320,31 @@ def toPolynomial (P : Presentation A B ι σ) :
 theorem toPolynomial_eq (P : Presentation A B ι σ) :
     toPolynomial P =
       ((adjunction (CommRingCat.of A)).homEquiv B (underPoly P)).symm (TypeCat.ofHom P.σ) :=
-  sorry
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The lift `ψ` is compatible with the augmentations `P₀ ⟶ B` and `P.Ring ⟶ B`. -/
 theorem toPolynomial_comp_algebraMap (P : Presentation A B ι σ) :
     (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋0⦌)).hom =
-      (algebraMap P.Ring B).comp (toPolynomial P).right.hom := sorry
+      (algebraMap P.Ring B).comp (toPolynomial P).right.hom := by
+  let f : underPoly P ⟶ under A B :=
+    Under.homMk (CommRingCat.ofHom (algebraMap P.Ring B)) (by
+      ext a
+      exact (IsScalarTower.algebraMap_apply A P.Ring B a).symm)
+  have hf : toPolynomial P ≫ f = (adjunction (CommRingCat.of A)).counit.app (under A B) := by
+    apply ((adjunction (CommRingCat.of A)).homEquiv B (under A B)).injective
+    rw [Adjunction.homEquiv_naturality_right]
+    simp only [toPolynomial, Equiv.apply_symm_apply, ← Adjunction.homEquiv_symm_id]
+    change TypeCat.ofHom P.σ ≫
+        (CommRingCat.Under.FreeAlgebra.carrier (CommRingCat.of A)).map f =
+      ((adjunction (CommRingCat.of A)).homEquiv B (under A B))
+        (((adjunction (CommRingCat.of A)).homEquiv B (under A B)).symm (𝟙 B))
+    rw [Equiv.apply_symm_apply]
+    ext b
+    change algebraMap P.Ring B (P.σ b) = b
+    rw [P.algebraMap_apply, P.aeval_val_σ]
+  exact congrArg (fun g : standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌) ⟶
+      under A B => g.right.hom) hf.symm
 
 /-- The `P.Ring`-linear combination map `F ⟶ I` on the relation generators. -/
 def relationCombination (P : Presentation A B ι σ) : free P →ₗ[P.Ring] P.ker :=
@@ -230,11 +364,15 @@ theorem relationCombination_eq (P : Presentation A B ι σ) :
           P.ker
           ((Finsupp.range_linearCombination P.Ring).trans
             P.span_range_relation_eq_ker)).toLinearMap.comp
-        (Finsupp.linearCombination P.Ring P.relation).rangeRestrict := sorry
+        (Finsupp.linearCombination P.Ring P.relation).rangeRestrict := rfl
 
 /-- Evaluation on the relation generators is surjective onto `P.ker`. -/
 theorem relationCombination_surjective (P : Presentation A B ι σ) :
-    Function.Surjective (relationCombination P) := sorry
+    Function.Surjective (relationCombination P) := by
+  unfold relationCombination
+  exact (LinearEquiv.ofEq _ _ ((Finsupp.range_linearCombination P.Ring).trans
+    P.span_range_relation_eq_ker)).surjective.comp
+    (LinearMap.surjective_rangeRestrict (Finsupp.linearCombination P.Ring P.relation))
 
 /-- A chosen set-theoretic section of `F ⟶ I`. -/
 def relationSection (P : Presentation A B ι σ) : P.ker → free P :=
@@ -250,22 +388,45 @@ def relationSection (P : Presentation A B ι σ) : P.ker → free P :=
 
 /-- The chosen section of `F ⟶ I` is a right inverse of `relationCombination`. -/
 theorem relationSection_spec (P : Presentation A B ι σ) (x : P.ker) :
-    relationCombination P (relationSection P x) = x := sorry
+    relationCombination P (relationSection P x) = x := by
+  unfold relationCombination relationSection
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Function.surjInv_eq, LinearEquiv.apply_symm_apply]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The image of `ψ(d₀ x - d₁ x)` in the kernel `I = ker(P.Ring ⟶ B)`. -/
 def toKer (P : Presentation A B ι σ)
     (x : (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).right) :
     P.ker :=
   ⟨(toPolynomial P).right
       (faceSub (CommRingCat.of A) (under A B) x),
-    sorry⟩
+    by
+      have h (i : Fin 2) :
+          (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋0⦌)).hom
+              ((standardFace (CommRingCat.of A) (under A B) i).right x) =
+            (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom x := by
+        have hn := (((CommRingCat.Under.PolynomialResolution.evaluation
+          (CommRingCat.of A)).obj (under A B)).hom.naturality (SimplexCategory.δ i).op)
+        change standardFace (CommRingCat.of A) (under A B) i ≫
+            (((CommRingCat.Under.PolynomialResolution.evaluation
+              (CommRingCat.of A)).obj (under A B)).hom.app (op ⦋0⦌)) =
+          (((CommRingCat.Under.PolynomialResolution.evaluation
+              (CommRingCat.of A)).obj (under A B)).hom.app (op ⦋1⦌)) ≫ 𝟙 _ at hn
+        rw [Category.comp_id] at hn
+        exact congrArg (fun g : standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌) ⟶
+          under A B => g.right x) hn
+      change ((algebraMap P.Ring B).comp (toPolynomial P).right.hom)
+        (faceSub (CommRingCat.of A) (under A B) x) = 0
+      rw [← toPolynomial_comp_algebraMap]
+      simp only [faceSub, map_sub]
+      exact sub_eq_zero.mpr ((h 0).trans (h 1).symm)⟩
 
 /-- Unfolding of `toKer` as the subtype of `ψ(d₀ x - d₁ x)`. -/
 theorem toKer_eq (P : Presentation A B ι σ)
     (x : (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).right) :
     (toKer P x : P.Ring) =
       (toPolynomial P).right (faceSub (CommRingCat.of A) (under A B) x) :=
-  sorry
+  rfl
 
 /-- Assigned generator values of the polynomial model of `P₁`, obtained by lifting
 `ψ(d₀ X_s - d₁ X_s)` along `F ⟶ I`. -/
@@ -278,7 +439,7 @@ def generatorValue (P : Presentation A B ι σ)
 theorem generatorValue_eq (P : Presentation A B ι σ)
     (s : (standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right) :
     generatorValue P s =
-      relationSection P (toKer P (generator (CommRingCat.of A) s)) := sorry
+      relationSection P (toKer P (generator (CommRingCat.of A) s)) := rfl
 
 /-- The left structure map `ψ ∘ d₀` on the polynomial model of `P₁`. -/
 def leftHom (P : Presentation A B ι σ) :
@@ -299,7 +460,7 @@ theorem leftHom_eq (P : Presentation A B ι σ) :
           (toPolynomial P).right
             ((standardFace (CommRingCat.of A) (under A B) (0 : Fin 2)).right
               (generator (CommRingCat.of A) s))) :=
-  sorry
+  rfl
 
 /-- The right structure map `ψ ∘ d₁` on the polynomial model of `P₁`. -/
 def rightHom (P : Presentation A B ι σ) :
@@ -319,7 +480,7 @@ theorem rightHom_eq (P : Presentation A B ι σ) :
         (fun s ↦
           (toPolynomial P).right
             ((standardFace (CommRingCat.of A) (under A B) (1 : Fin 2)).right
-              (generator (CommRingCat.of A) s))) := sorry
+              (generator (CommRingCat.of A) s))) := rfl
 
 /-- The left `P₁`-module structure on `F` via `ψ ∘ d₀`. -/
 @[reducible]
@@ -347,25 +508,251 @@ def polynomialLift (P : Presentation A B ι σ) :
   @MvPolynomial.mkBiderivationₗ A _ _ (free P) _ _
     (leftModule P) (rightModule P) (generatorValue P)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The linear lift takes each variable to its assigned coefficient vector. -/
 theorem polynomialLift_X (P : Presentation A B ι σ)
     (s : (standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right) :
-    polynomialLift P (MvPolynomial.X s) = generatorValue P s := sorry
+    polynomialLift P (MvPolynomial.X s) = generatorValue P s := by
+  classical
+  simp [polynomialLift, MvPolynomial.mkBiderivationₗ, MvPolynomial.X,
+    Finsupp.toMultiset_single, MvPolynomial.mkBiderivationₗ.word]
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The explicit word lift vanishes on constant polynomials. -/
+theorem polynomialLift_C (P : Presentation A B ι σ) (a : A) :
+    polynomialLift P (MvPolynomial.C a) = 0 := by
+  classical
+  rw [MvPolynomial.C_apply]
+  simp [polynomialLift, MvPolynomial.mkBiderivationₗ, MvPolynomial.monomial,
+    MvPolynomial.mkBiderivationₗ.word]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Evaluation of the linear lift is the difference of the two structure maps. -/
 theorem polynomialLift_evaluation (P : Presentation A B ι σ)
     (f : MvPolynomial
       ((standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right) A) :
     Finsupp.linearCombination P.Ring P.relation (polynomialLift P f) =
-      leftHom P f - rightHom P f := sorry
+      leftHom P f - rightHom P f := by
+  classical
+  let V := (standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right
+  let word := @MvPolynomial.mkBiderivationₗ.word A _ V (free P) _
+    (leftModule P) (rightModule P) (generatorValue P)
+  have hgen (s : V) :
+      Finsupp.linearCombination P.Ring P.relation (generatorValue P s) =
+        leftHom P (MvPolynomial.X s) - rightHom P (MvPolynomial.X s) := by
+    have h := congrArg (fun x : P.ker => (x : P.Ring))
+      (relationSection_spec P (toKer P (generator (CommRingCat.of A) s)))
+    simpa [relationCombination, generatorValue, toKer_eq, faceSub, leftHom, rightHom]
+      using h
+  have hword (xs : List V) :
+      Finsupp.linearCombination P.Ring P.relation (word xs) =
+        leftHom P (xs.map (fun s => MvPolynomial.X s)).prod -
+          rightHom P (xs.map (fun s => MvPolynomial.X s)).prod := by
+    induction xs with
+    | nil => simp [word, MvPolynomial.mkBiderivationₗ.word]
+    | cons s xs ih =>
+      simp only [word, MvPolynomial.mkBiderivationₗ.word]
+      change Finsupp.linearCombination P.Ring P.relation
+        (MulOpposite.op (rightHom P (xs.map (fun s => MvPolynomial.X s)).prod) • generatorValue P s +
+          leftHom P (MvPolynomial.X s) • word xs) = _
+      rw [op_smul_eq_smul, map_add, map_smul, map_smul, hgen, ih]
+      simp only [List.map_cons, List.prod_cons, map_mul, smul_eq_mul]
+      ring
+  have hprod (xs : Multiset V) :
+      (xs.map (fun s => (MvPolynomial.X s : MvPolynomial V A))).prod =
+        MvPolynomial.monomial xs.toFinsupp (1 : A) := by
+    induction xs using Multiset.induction_on with
+    | empty => simp [Multiset.toFinsupp_zero]
+    | cons s xs ih =>
+      rw [Multiset.map_cons, Multiset.prod_cons, ih]
+      rw [← Multiset.singleton_add, map_add, Multiset.toFinsupp_singleton]
+      simpa only [MvPolynomial.X, mul_one] using
+        (MvPolynomial.monomial_mul (s := Finsupp.single s 1)
+          (s' := xs.toFinsupp) (a := (1 : A)) (b := (1 : A)))
+  induction f using MvPolynomial.induction_on' with
+  | add f g hf hg => simp only [map_add, hf, hg]; ring
+  | monomial d a =>
+    have hp : (d.toMultiset.toList.map (fun s => (MvPolynomial.X s : MvPolynomial V A))).prod =
+        MvPolynomial.monomial d (1 : A) := by
+      simpa only [← Multiset.prod_coe, ← Multiset.map_coe, Multiset.coe_toList,
+        Finsupp.toMultiset_toFinsupp, V] using hprod d.toMultiset
+    have hw := hword d.toMultiset.toList
+    rw [hp] at hw
+    have hm : polynomialLift P (MvPolynomial.monomial d a) =
+        a • word d.toMultiset.toList := by
+      simp [polynomialLift, MvPolynomial.mkBiderivationₗ, MvPolynomial.monomial, word]
+    rw [hm, LinearMap.map_smul_of_tower, hw]
+    simp only [Algebra.smul_def, mul_sub]
+    simp [leftHom, rightHom, MvPolynomial.eval₂_monomial]
 
+/-- The cross product of any two coefficient vectors is a sum of Koszul relations. -/
+theorem linearCombination_cross_mem_trivialRel (P : Presentation A B ι σ) (v w : free P) :
+    Finsupp.linearCombination P.Ring P.relation v • w -
+      Finsupp.linearCombination P.Ring P.relation w • v ∈ trivialRel P := by
+  classical
+  let q := (trivialRel P).mkQ
+  let lc := Finsupp.linearCombination P.Ring P.relation
+  apply (Submodule.Quotient.mk_eq_zero _).mp
+  change q (lc v • w - lc w • v) = 0
+  induction v using Finsupp.induction_linear with
+  | zero => simp [lc]
+  | add v v' hv hv' =>
+      have he : lc (v + v') • w - lc w • (v + v') =
+          (lc v • w - lc w • v) + (lc v' • w - lc w • v') := by
+        simp only [map_add, add_smul, smul_add]
+        abel
+      rw [he, map_add, hv, hv', add_zero]
+  | single i a =>
+      induction w using Finsupp.induction_linear with
+      | zero => simp [lc]
+      | add w w' hw hw' =>
+          have he : lc (Finsupp.single i a) • (w + w') -
+              lc (w + w') • Finsupp.single i a =
+              (lc (Finsupp.single i a) • w - lc w • Finsupp.single i a) +
+                (lc (Finsupp.single i a) • w' - lc w' • Finsupp.single i a) := by
+            simp only [map_add, add_smul, smul_add]
+            abel
+          rw [he, map_add, hw, hw', add_zero]
+      | single j b =>
+          have he : lc (Finsupp.single i a) • Finsupp.single j b -
+              lc (Finsupp.single j b) • Finsupp.single i a =
+              (a * b) • trivialRelGen P i j := by
+            simp [lc, trivialRelGen, smul_sub, Finsupp.smul_single,
+              mul_comm, mul_left_comm, mul_assoc]
+          rw [he]
+          exact (Submodule.Quotient.mk_eq_zero _).mpr
+            ((trivialRel P).smul_mem _ (Submodule.subset_span ⟨(i, j), rfl⟩))
+
+set_option maxHeartbeats 800000 in
+set_option backward.isDefEq.respectTransparency false in
 /-- The Leibniz defect of the linear lift is a trivial relation. -/
 theorem polynomialLift_leibniz_mod_trivialRel (P : Presentation A B ι σ)
     (f g : MvPolynomial
       ((standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right) A) :
     polynomialLift P (f * g) -
       (leftHom P f • polynomialLift P g + rightHom P g • polynomialLift P f) ∈
-        trivialRel P := sorry
+        trivialRel P := by
+  classical
+  let V := (standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right
+  let q := (trivialRel P).mkQ
+  let lc := Finsupp.linearCombination P.Ring P.relation
+  let L := leftHom P
+  let R := rightHom P
+  let m := generatorValue P
+  have hcross (v w : free P) : q (lc v • w - lc w • v) = 0 :=
+    (Submodule.Quotient.mk_eq_zero _).mpr
+      (linearCombination_cross_mem_trivialRel P v w)
+  have hgen (s : V) : lc (m s) = L (MvPolynomial.X s) - R (MvPolynomial.X s) := by
+    simpa only [lc, m, ← polynomialLift_X] using
+      polynomialLift_evaluation P (MvPolynomial.X s)
+  have hcompat (s t : V) :
+      L (MvPolynomial.X s) • q (m t) + R (MvPolynomial.X t) • q (m s) =
+        L (MvPolynomial.X t) • q (m s) + R (MvPolynomial.X s) • q (m t) := by
+    have h := hcross (m s) (m t)
+    rw [hgen, hgen] at h
+    simp only [map_sub, map_smul, sub_smul] at h
+    apply sub_eq_zero.mp
+    convert h using 1
+    abel
+  let word := @MvPolynomial.mkBiderivationₗ.word A _ V (free P) _
+    (leftModule P) (rightModule P) m
+  let w := fun xs : List V => q (word xs)
+  let prod := fun xs : List V => (xs.map (fun s => (MvPolynomial.X s : MvPolynomial V A))).prod
+  have hnil : w [] = 0 := by simp [w, word, MvPolynomial.mkBiderivationₗ.word]
+  have hcons (s : V) (xs : List V) :
+      w (s :: xs) = R (prod xs) • q (m s) + L (MvPolynomial.X s) • w xs := by
+    change q (MulOpposite.op (R (prod xs)) • m s +
+      L (MvPolynomial.X s) • word xs) = _
+    rw [op_smul_eq_smul, map_add, map_smul, map_smul]
+  have hprod_cons (s : V) (xs : List V) :
+      prod (s :: xs) = MvPolynomial.X s * prod xs := by
+    simp only [prod, List.map_cons, List.prod_cons]
+  have hprod_append (xs ys : List V) : prod (xs ++ ys) = prod xs * prod ys := by
+    simp only [prod, List.map_append, List.prod_append]
+  have hprod_perm {xs ys : List V} (h : xs.Perm ys) : prod xs = prod ys :=
+    (h.map _).prod_eq
+  have hperm {xs ys : List V} (h : xs.Perm ys) : w xs = w ys := by
+    induction h with
+    | nil => rfl
+    | cons s h ih => rw [hcons, hcons, ih, hprod_perm h]
+    | swap s t xs =>
+        have hs := congrArg (fun z => R (prod xs) • z) (hcompat t s)
+        simp only [smul_add, smul_smul] at hs
+        simp only [hcons, hprod_cons, map_mul, smul_add, smul_smul]
+        rw [mul_comm (R (prod xs)) (L (MvPolynomial.X t)),
+          mul_comm (R (prod xs)) (R (MvPolynomial.X s)),
+          mul_comm (R (prod xs)) (L (MvPolynomial.X s)),
+          mul_comm (R (prod xs)) (R (MvPolynomial.X t))] at hs
+        rw [mul_comm (L (MvPolynomial.X t)) (L (MvPolynomial.X s))]
+        convert congrArg (fun z => z +
+          (L (MvPolynomial.X s) * L (MvPolynomial.X t)) • w xs) hs using 1 <;> abel
+    | trans _ _ ih ih' => exact ih.trans ih'
+  have happend (xs ys : List V) :
+      w (xs ++ ys) = L (prod xs) • w ys + R (prod ys) • w xs := by
+    induction xs with
+    | nil => simp [prod, hnil]
+    | cons s xs ih =>
+        simp only [List.cons_append, hcons, ih, hprod_cons, hprod_append,
+          map_mul, smul_add, smul_smul]
+        rw [mul_comm (R (prod xs)) (R (prod ys)),
+          mul_comm (L (MvPolynomial.X s)) (R (prod ys))]
+        abel
+  have hprod (xs : Multiset V) :
+      (xs.map (fun s => (MvPolynomial.X s : MvPolynomial V A))).prod =
+        MvPolynomial.monomial xs.toFinsupp (1 : A) := by
+    induction xs using Multiset.induction_on with
+    | empty => simp [Multiset.toFinsupp_zero]
+    | cons s xs ih =>
+        rw [Multiset.map_cons, Multiset.prod_cons, ih]
+        rw [← Multiset.singleton_add, map_add, Multiset.toFinsupp_singleton]
+        simpa only [MvPolynomial.X, mul_one] using
+          (MvPolynomial.monomial_mul (s := Finsupp.single s 1)
+            (s' := xs.toFinsupp) (a := (1 : A)) (b := (1 : A)))
+  have hprod' (d : V →₀ ℕ) : prod d.toMultiset.toList = MvPolynomial.monomial d (1 : A) := by
+    simpa only [prod, ← Multiset.prod_coe, ← Multiset.map_coe, Multiset.coe_toList,
+      Finsupp.toMultiset_toFinsupp] using hprod d.toMultiset
+  have hmono (d : V →₀ ℕ) (a : A) :
+      q (polynomialLift P (MvPolynomial.monomial d a)) =
+        algebraMap A P.Ring a • w d.toMultiset.toList := by
+    have hm : polynomialLift P (MvPolynomial.monomial d a) =
+        a • word d.toMultiset.toList := by
+      simp [polynomialLift, MvPolynomial.mkBiderivationₗ, MvPolynomial.monomial, word, m]
+      rfl
+    rw [hm, ← IsScalarTower.algebraMap_smul P.Ring a, map_smul]
+  have hcoeff (φ : MvPolynomial V A →+* P.Ring)
+      (hφ : ∀ a, φ (MvPolynomial.C a) = algebraMap A P.Ring a) (d : V →₀ ℕ) (a : A) :
+      φ (MvPolynomial.monomial d a) =
+        algebraMap A P.Ring a * φ (MvPolynomial.monomial d 1) := by
+    calc
+      _ = φ (MvPolynomial.C a * MvPolynomial.monomial d 1) := by
+        rw [MvPolynomial.C_mul_monomial, mul_one]
+      _ = _ := by rw [map_mul, hφ]
+  have hmul (f g : MvPolynomial V A) :
+      q (polynomialLift P (f * g)) =
+        L f • q (polynomialLift P g) + R g • q (polynomialLift P f) := by
+    induction f using MvPolynomial.induction_on' with
+    | add f f' hf hf' =>
+        simp only [add_mul, map_add, hf, hf', add_smul, smul_add]
+        abel
+    | monomial d a =>
+        induction g using MvPolynomial.induction_on' with
+        | add g g' hg hg' =>
+            simp only [mul_add, map_add, hg, hg', add_smul, smul_add]
+            abel
+        | monomial e b =>
+            have hp : (d + e).toMultiset.toList.Perm
+                (d.toMultiset.toList ++ e.toMultiset.toList) := by
+              apply Multiset.coe_eq_coe.mp
+              simp only [← Multiset.coe_add, Multiset.coe_toList, Finsupp.toMultiset_add]
+            rw [MvPolynomial.monomial_mul, hmono, hperm hp, happend, hprod', hprod',
+              hmono, hmono]
+            rw [hcoeff L (fun _ => MvPolynomial.eval₂Hom_C _ _ _) d a,
+              hcoeff R (fun _ => MvPolynomial.eval₂Hom_C _ _ _) e b]
+            simp only [smul_add, smul_smul, map_mul]
+            congr 1 <;> congr 1 <;> ring
+  apply (Submodule.Quotient.mk_eq_zero _).mp
+  change q _ = 0
+  rw [map_sub, map_add, map_smul, map_smul, hmul, sub_self]
 
 /-- The polynomial representative of an element of `P₁`, the forward map of
 `polynomialIso`. -/
@@ -382,12 +769,77 @@ theorem toPolynomialModel_eq
     toPolynomialModel x =
       (polynomialIso (CommRingCat.of A)
           ((standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right)).hom.right x :=
-  sorry
+  rfl
 
 /-- The polynomial comparison sends the universal generator `X_s` to the variable `X s`. -/
 theorem toPolynomialModel_generator
     (s : (standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right) :
-    toPolynomialModel (generator (CommRingCat.of A) s) = MvPolynomial.X s := sorry
+    toPolynomialModel (generator (CommRingCat.of A) s) = MvPolynomial.X s := by
+  exact CommRingCat.Under.FreeAlgebra.toPolynomial_generator _ _ _
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Evaluation in the polynomial model recovers each face followed by `ψ`. -/
+theorem polynomialModel_face (P : Presentation A B ι σ) (i : Fin 2)
+    (x : (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).right) :
+    MvPolynomial.eval₂Hom (algebraMap A P.Ring)
+      (fun s => (toPolynomial P).right
+        ((standardFace (CommRingCat.of A) (under A B) i).right
+          (generator (CommRingCat.of A) s))) (toPolynomialModel x) =
+      (toPolynomial P).right
+        ((standardFace (CommRingCat.of A) (under A B) i).right x) := by
+  let V := (standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right
+  let e := polynomialIso (CommRingCat.of A) V
+  let f := standardFace (CommRingCat.of A) (under A B) i ≫ toPolynomial P
+  have he : MvPolynomial.eval₂Hom (algebraMap A P.Ring)
+      (fun s => (toPolynomial P).right
+        ((standardFace (CommRingCat.of A) (under A B) i).right
+          (generator (CommRingCat.of A) s))) = (e.inv ≫ f).right.hom := by
+    apply MvPolynomial.ringHom_ext
+    · intro a
+      rw [MvPolynomial.eval₂Hom_C]
+      have h := congrArg (fun g : CommRingCat.of A ⟶ CommRingCat.of P.Ring => g a)
+        (e.inv ≫ f).w
+      change (e.inv ≫ f).right (MvPolynomial.C a) = algebraMap A P.Ring a at h
+      exact h.symm
+    · intro s
+      simp only [MvPolynomial.eval₂Hom_X', Under.comp_right,
+        CommRingCat.hom_comp]
+      change f.right (generator (CommRingCat.of A) s) =
+        f.right (e.inv.right (MvPolynomial.X s))
+      rw [show e.inv.right (MvPolynomial.X s) = generator (CommRingCat.of A) s from
+        CommRingCat.Under.FreeAlgebra.fromPolynomial_generator _ _ _]
+  have hx : e.inv.right (toPolynomialModel x) = x := by
+    exact congrArg (fun g => g.right x) e.hom_inv_id
+  have h := DFunLike.congr_fun he (toPolynomialModel x)
+  rw [Under.comp_right, CommRingCat.hom_comp] at h
+  change _ = f.right (e.inv.right (toPolynomialModel x)) at h
+  rw [hx] at h
+  exact h
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Both face evaluations induce the given augmentation after passing to `B`. -/
+theorem polynomialModel_face_augmentation (P : Presentation A B ι σ) (i : Fin 2)
+    (x : (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).right) :
+    algebraMap P.Ring B
+      (MvPolynomial.eval₂Hom (algebraMap A P.Ring)
+        (fun s => (toPolynomial P).right
+          ((standardFace (CommRingCat.of A) (under A B) i).right
+            (generator (CommRingCat.of A) s))) (toPolynomialModel x)) =
+      (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom x := by
+  rw [polynomialModel_face]
+  have hn := (((CommRingCat.Under.PolynomialResolution.evaluation
+    (CommRingCat.of A)).obj (under A B)).hom.naturality (SimplexCategory.δ i).op)
+  change standardFace (CommRingCat.of A) (under A B) i ≫
+      (((CommRingCat.Under.PolynomialResolution.evaluation
+        (CommRingCat.of A)).obj (under A B)).hom.app (op ⦋0⦌)) =
+    (((CommRingCat.Under.PolynomialResolution.evaluation
+        (CommRingCat.of A)).obj (under A B)).hom.app (op ⦋1⦌)) ≫ 𝟙 _ at hn
+  rw [Category.comp_id] at hn
+  rw [← show (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋0⦌)).hom
+      ((standardFace (CommRingCat.of A) (under A B) i).right x) =
+      (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom x from
+    congrArg (fun f => f.right x) hn]
+  exact (DFunLike.congr_fun (toPolynomial_comp_algebraMap P) _).symm
 
 /-- The transported A-linear lift from the degree-one resolution ring to the free relation module. -/
 def linearLiftApply (P : Presentation A B ι σ)
@@ -398,13 +850,30 @@ def linearLiftApply (P : Presentation A B ι σ)
 /-- Unfolding of `linearLiftApply` as the transported polynomial lift. -/
 theorem linearLiftApply_eq (P : Presentation A B ι σ)
     (x : (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).right) :
-    linearLiftApply P x = polynomialLift P (toPolynomialModel x) := sorry
+    linearLiftApply P x = polynomialLift P (toPolynomialModel x) := rfl
 
 /-- On universal generators, the transported lift recovers the assigned section. -/
 theorem linearLiftApply_generator (P : Presentation A B ι σ)
     (s : (standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right) :
-    linearLiftApply P (generator (CommRingCat.of A) s) = generatorValue P s := sorry
+    linearLiftApply P (generator (CommRingCat.of A) s) = generatorValue P s := by
+  rw [linearLiftApply, toPolynomialModel_generator, polynomialLift_X]
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The transported lift vanishes on the image of the base ring. -/
+theorem linearLiftApply_base (P : Presentation A B ι σ) (a : A) :
+    linearLiftApply P
+      ((standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom a) = 0 := by
+  have hw := congrArg (fun f : CommRingCat.of A ⟶
+      CommRingCat.of (MvPolynomial
+        ((standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right) A) => f a)
+    (CommRingCat.Under.FreeAlgebra.toPolynomial (CommRingCat.of A)
+      ((standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right)).w
+  change toPolynomialModel
+      ((standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom a) =
+    MvPolynomial.C a at hw
+  rw [linearLiftApply, hw, polynomialLift_C]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The ordinary `A`-derivation `P₀ ⟶ Ω_{P/A} ⊗_P B` sending `x` to `1 ⊗ D(ψ x)`. -/
 def toDifferentialsDerivation (P : Presentation A B ι σ) :
     ((ModuleCat.restrictScalars
@@ -416,14 +885,45 @@ def toDifferentialsDerivation (P : Presentation A B ι σ) :
     (fun x ↦
       (1 : B) ⊗ₜ[P.toExtension.Ring]
         (_root_.KaehlerDifferential.D A P.toExtension.Ring ((toPolynomial P).right x)))
-    (fun _ _ ↦ sorry) (fun _ _ ↦ sorry) (fun _ ↦ sorry)
+    (fun x y ↦ by simp only [map_add, TensorProduct.tmul_add])
+    (fun x y ↦ by
+      change (1 : B) ⊗ₜ[P.Ring]
+          (_root_.KaehlerDifferential.D A P.Ring ((toPolynomial P).right (x * y))) =
+        HSMul.hSMul (α := B) (β := B ⊗[P.Ring] Ω[P.Ring⁄A])
+            ((standardAugmentation (CommRingCat.of A) (under A B) (op ⦋0⦌)).hom x)
+            ((1 : B) ⊗ₜ[P.Ring] _root_.KaehlerDifferential.D A P.Ring ((toPolynomial P).right y)) +
+          HSMul.hSMul (α := B) (β := B ⊗[P.Ring] Ω[P.Ring⁄A])
+            ((standardAugmentation (CommRingCat.of A) (under A B) (op ⦋0⦌)).hom y)
+            ((1 : B) ⊗ₜ[P.Ring] _root_.KaehlerDifferential.D A P.Ring ((toPolynomial P).right x))
+      rw [map_mul, Derivation.leibniz, TensorProduct.tmul_add,
+        ← TensorProduct.smul_tmul, ← TensorProduct.smul_tmul]
+      simp only [TensorProduct.smul_tmul', Algebra.smul_def, mul_one]
+      exact congrArg₂ (· + ·)
+        (congrArg (fun b : B => b ⊗ₜ[P.Ring]
+          _root_.KaehlerDifferential.D A P.Ring ((toPolynomial P).right y))
+          (DFunLike.congr_fun (toPolynomial_comp_algebraMap P) x).symm)
+        (congrArg (fun b : B => b ⊗ₜ[P.Ring]
+          _root_.KaehlerDifferential.D A P.Ring ((toPolynomial P).right x))
+          (DFunLike.congr_fun (toPolynomial_comp_algebraMap P) y).symm))
+    (fun a ↦ by
+      have hw := congrArg (fun f : CommRingCat.of A ⟶ CommRingCat.of P.Ring => f a)
+        (toPolynomial P).w
+      change (toPolynomial P).right
+        ((standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).hom a) =
+          algebraMap A P.Ring a at hw
+      change (1 : B) ⊗ₜ[P.Ring]
+        (_root_.KaehlerDifferential.D A P.Ring
+          ((toPolynomial P).right
+            ((standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).hom a))) = 0
+      rw [hw, (_root_.KaehlerDifferential.D A P.Ring).map_algebraMap a,
+        TensorProduct.tmul_zero])
 
 /-- The derivation `toDifferentialsDerivation` sends `x` to `1 ⊗ D(ψ x)`. -/
 theorem toDifferentialsDerivation_apply (P : Presentation A B ι σ)
     (x : (standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right) :
     (toDifferentialsDerivation P).d x =
       (1 : B) ⊗ₜ[P.toExtension.Ring]
-        (_root_.KaehlerDifferential.D A P.toExtension.Ring ((toPolynomial P).right x)) := sorry
+        (_root_.KaehlerDifferential.D A P.toExtension.Ring ((toPolynomial P).right x)) := rfl
 
 /-- Degree-`0` comparison `Ω_{P₀/A} ⊗_{P₀} B ⟶ Ω_{P/A} ⊗_P B`. -/
 def toDifferentials (P : Presentation A B ι σ) :
@@ -440,8 +940,9 @@ theorem toDifferentials_eq (P : Presentation A B ι σ) :
       ((ModuleCat.extendRestrictScalarsAdj
             (standardAugmentation (CommRingCat.of A) (under A B)
               (op ⦋0⦌)).hom).homEquiv _ _).symm
-        (toDifferentialsDerivation P).desc := sorry
+        (toDifferentialsDerivation P).desc := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The ordinary `A`-derivation `P₁ ⟶ F ⊗ B` associated to `λ`. -/
 def toFreeDerivation (P : Presentation A B ι σ) :
     ((ModuleCat.restrictScalars
@@ -451,12 +952,38 @@ def toFreeDerivation (P : Presentation A B ι σ) :
       (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom :=
   ModuleCat.Derivation.mk
     (fun x ↦ (1 : B) ⊗ₜ[P.Ring] linearLiftApply P x)
-    (fun _ _ ↦ sorry) (fun _ _ ↦ sorry) (fun _ ↦ sorry)
+    (fun x y ↦ by
+      simp [linearLiftApply, toPolynomialModel, map_add, TensorProduct.tmul_add])
+    (fun x y ↦ by
+      have hm := polynomialLift_leibniz_mod_trivialRel P
+        (toPolynomialModel x) (toPolynomialModel y)
+      have hz := relToTensor_le_ker P
+        (x := ⟨_, trivialRel_le_rel P hm⟩) hm
+      change (1 : B) ⊗ₜ[P.Ring]
+        (polynomialLift P (toPolynomialModel x * toPolynomialModel y) -
+          (leftHom P (toPolynomialModel x) • polynomialLift P (toPolynomialModel y) +
+            rightHom P (toPolynomialModel y) • polynomialLift P (toPolynomialModel x))) = 0 at hz
+      rw [TensorProduct.tmul_sub, TensorProduct.tmul_add,
+        ← TensorProduct.smul_tmul, ← TensorProduct.smul_tmul,
+        Algebra.smul_def, Algebra.smul_def, mul_one, mul_one,
+        leftHom, rightHom] at hz
+      erw [polynomialModel_face_augmentation P 0 x,
+        polynomialModel_face_augmentation P 1 y, sub_eq_zero] at hz
+      change (1 : B) ⊗ₜ[P.Ring] linearLiftApply P (x * y) =
+        HSMul.hSMul (α := B) (β := B ⊗[P.Ring] free P)
+            ((standardAugmentation (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom x)
+            ((1 : B) ⊗ₜ[P.Ring] linearLiftApply P y) +
+          HSMul.hSMul (α := B) (β := B ⊗[P.Ring] free P)
+            ((standardAugmentation (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom y)
+            ((1 : B) ⊗ₜ[P.Ring] linearLiftApply P x)
+      simpa only [linearLiftApply, toPolynomialModel, map_mul,
+        TensorProduct.smul_tmul', smul_eq_mul, mul_one] using hz)
+    (fun a ↦ by rw [linearLiftApply_base, TensorProduct.tmul_zero])
 
 /-- The derivation `toFreeDerivation` sends `x` to `1 ⊗ λ(x)`. -/
 theorem toFreeDerivation_apply (P : Presentation A B ι σ)
     (x : (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).right) :
-    (toFreeDerivation P).d x = (1 : B) ⊗ₜ[P.Ring] linearLiftApply P x := sorry
+    (toFreeDerivation P).d x = (1 : B) ⊗ₜ[P.Ring] linearLiftApply P x := rfl
 
 /-- Degree-`-1` comparison `Ω_{P₁/A} ⊗_{P₁} B ⟶ F ⊗_P B`. -/
 def toFreeMap (P : Presentation A B ι σ) :
@@ -473,7 +1000,7 @@ theorem toFreeMap_eq (P : Presentation A B ι σ) :
       ((ModuleCat.extendRestrictScalarsAdj
             (standardAugmentation (CommRingCat.of A) (under A B)
               (op ⦋1⦌)).hom).homEquiv _ _).symm
-        (toFreeDerivation P).desc := sorry
+        (toFreeDerivation P).desc := rfl
 
 /-- The alternating face combination `d₀ g - d₁ g + d₂ g` on `P₂`. -/
 def faceAlt
@@ -490,19 +1017,48 @@ theorem faceAlt_eq
       (standardFace (CommRingCat.of A) (under A B) (0 : Fin 3)).right g -
         (standardFace (CommRingCat.of A) (under A B) (1 : Fin 3)).right g +
           (standardFace (CommRingCat.of A) (under A B) (2 : Fin 3)).right g :=
-  sorry
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The image of `λ(d₀ g - d₁ g + d₂ g)` in `Rel`. -/
 def toRel (P : Presentation A B ι σ)
     (g : (standardTerm (CommRingCat.of A) (under A B) (op ⦋2⦌)).right) :
     rel P :=
-  ⟨linearLiftApply P (faceAlt g), sorry⟩
+  ⟨linearLiftApply P (faceAlt g), by
+    have hface (i j : Fin 2) (h : i ≤ j) :
+        (standardFace (CommRingCat.of A) (under A B) i).right
+            ((standardFace (CommRingCat.of A) (under A B) j.succ).right g) =
+          (standardFace (CommRingCat.of A) (under A B) j).right
+            ((standardFace (CommRingCat.of A) (under A B) i.castSucc).right g) := by
+      exact congrArg (fun f => f.right g)
+        ((((CommRingCat.Under.PolynomialResolution.evaluation
+          (CommRingCat.of A)).obj (under A B)).left).δ_comp_δ h)
+    change Finsupp.linearCombination P.Ring P.relation
+      (polynomialLift P (toPolynomialModel (faceAlt g))) = 0
+    rw [polynomialLift_evaluation]
+    unfold leftHom rightHom
+    erw [polynomialModel_face P 0, polynomialModel_face P 1]
+    simp only [faceAlt, map_add, map_sub]
+    erw [← hface 0 0 (by decide), hface 0 1 (by decide), hface 1 1 (by decide)]
+    let a : P.Ring := (toPolynomial P).right
+      ((standardFace (CommRingCat.of A) (under A B) (0 : Fin 2)).right
+        ((standardFace (CommRingCat.of A) (under A B) (1 : Fin 3)).right g))
+    let b : P.Ring := (toPolynomial P).right
+      ((standardFace (CommRingCat.of A) (under A B) (1 : Fin 2)).right
+        ((standardFace (CommRingCat.of A) (under A B) (0 : Fin 3)).right g))
+    let c : P.Ring := (toPolynomial P).right
+      ((standardFace (CommRingCat.of A) (under A B) (1 : Fin 2)).right
+        ((standardFace (CommRingCat.of A) (under A B) (1 : Fin 3)).right g))
+    change a - a + b - (b - c + c) = 0
+    abel⟩
 
 /-- Unfolding of `toRel` as the subtype of `λ(d₀ g - d₁ g + d₂ g)`. -/
 theorem toRel_eq (P : Presentation A B ι σ)
     (g : (standardTerm (CommRingCat.of A) (under A B) (op ⦋2⦌)).right) :
-    (toRel P g : free P) = linearLiftApply P (faceAlt g) := sorry
+    (toRel P g : free P) = linearLiftApply P (faceAlt g) := rfl
 
+set_option maxHeartbeats 800000 in
+set_option backward.isDefEq.respectTransparency false in
 /-- The ordinary `A`-derivation `P₂ ⟶ Rel/TrivRel ⊗ B` sending `g` to the class of
 `λ(d₀ g - d₁ g + d₂ g)`. -/
 def toRelDerivation (P : Presentation A B ι σ) :
@@ -513,13 +1069,128 @@ def toRelDerivation (P : Presentation A B ι σ) :
       (standardTerm (CommRingCat.of A) (under A B) (op ⦋2⦌)).hom :=
   ModuleCat.Derivation.mk
     (fun g ↦ (1 : B) ⊗ₜ[P.Ring] (Submodule.Quotient.mk (toRel P g)))
-    (fun _ _ ↦ sorry) (fun _ _ ↦ sorry) (fun _ ↦ sorry)
+    (fun g h ↦ by
+      have hadd : toRel P (g + h) = toRel P g + toRel P h := by
+        apply Subtype.ext
+        simp only [toRel_eq, Submodule.coe_add, linearLiftApply, toPolynomialModel,
+          faceAlt, map_add, map_sub]
+        abel
+      simp only [hadd, Submodule.Quotient.mk_add, TensorProduct.tmul_add])
+    (fun g h ↦ by
+      let T₁ := (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).right
+      let T₂ := (standardTerm (CommRingCat.of A) (under A B) (op ⦋2⦌)).right
+      let d (i : Fin 3) := (standardFace (CommRingCat.of A) (under A B) i).right.hom
+      let e (i : Fin 2) := (standardFace (CommRingCat.of A) (under A B) i).right.hom
+      let ψ : ((standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right) →+* P.Ring :=
+        (toPolynomial P).right.hom
+      let aug : T₂ →+* B :=
+        (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋2⦌)).hom
+      let lam := linearLiftApply P
+      let a (x : T₂) := ψ (e 0 (d 0 x))
+      let b (x : T₂) := ψ (e 1 (d 0 x))
+      let c (x : T₂) := ψ (e 1 (d 1 x))
+      have hface (i j : Fin 2) (hij : i ≤ j) (x : T₂) :
+          e i (d j.succ x) = e j (d i.castSucc x) :=
+        congrArg (fun f => f.right x)
+          ((((CommRingCat.Under.PolynomialResolution.evaluation
+            (CommRingCat.of A)).obj (under A B)).left).δ_comp_δ hij)
+      have h10 (x : T₂) : ψ (e 0 (d 1 x)) = a x :=
+        congrArg ψ (hface 0 0 (by decide) x)
+      have h20 (x : T₂) : ψ (e 0 (d 2 x)) = b x :=
+        congrArg ψ (hface 0 1 (by decide) x)
+      have h21 (x : T₂) : ψ (e 1 (d 2 x)) = c x :=
+        congrArg ψ (hface 1 1 (by decide) x)
+      have hleib (x y : T₁) :
+          lam (x * y) - (ψ (e 0 x) • lam y + ψ (e 1 y) • lam x) ∈ trivialRel P := by
+        have hp := polynomialLift_leibniz_mod_trivialRel P
+          (toPolynomialModel x) (toPolynomialModel y)
+        unfold leftHom rightHom at hp
+        erw [polynomialModel_face P 0 x, polynomialModel_face P 1 y] at hp
+        convert hp using 1 <;>
+          simp only [lam, linearLiftApply, toPolynomialModel, map_mul, ψ, e] <;> rfl
+      have heval (x : T₁) :
+          Finsupp.linearCombination P.Ring P.relation (lam x) = ψ (e 0 x) - ψ (e 1 x) := by
+        have hp := polynomialLift_evaluation P (toPolynomialModel x)
+        unfold leftHom rightHom at hp
+        erw [polynomialModel_face P 0 x, polynomialModel_face P 1 x] at hp
+        exact hp
+      have halt (x : T₂) : lam (faceAlt x) = lam (d 0 x) - lam (d 1 x) + lam (d 2 x) := by
+        simp only [lam, linearLiftApply, faceAlt, toPolynomialModel, d, map_add, map_sub]
+      have hdmul (i : Fin 3) (x y : T₂) : d i (x * y) = d i x * d i y := map_mul _ _ _
+      have hz : toRel P (g * h) - (a g • toRel P h + c h • toRel P g) ∈
+          (trivialRel P).comap (rel P).subtype := by
+        have h0 := hleib (d 0 g) (d 0 h)
+        have h1 := hleib (d 1 g) (d 1 h)
+        have h2 := hleib (d 2 g) (d 2 h)
+        rw [h10] at h1
+        rw [h20, h21] at h2
+        have hc := linearCombination_cross_mem_trivialRel P (lam (d 2 h)) (lam (d 0 g))
+        rw [heval, heval, h20, h21] at hc
+        have ht := (trivialRel P).add_mem ((trivialRel P).sub_mem h0 h1) h2
+        have ht' := (trivialRel P).add_mem ht hc
+        change ((toRel P (g * h) - (a g • toRel P h + c h • toRel P g) : rel P) : free P) ∈ trivialRel P
+        convert ht' using 1
+        simp only [Submodule.coe_sub, Submodule.coe_add, Submodule.coe_smul, toRel_eq]
+        change lam (faceAlt (g * h)) -
+          (a g • lam (faceAlt h) + c h • lam (faceAlt g)) = _
+        simp only [halt, hdmul, a, b, c, sub_smul, smul_sub, smul_add]
+        abel
+      have hq : (Submodule.Quotient.mk (toRel P (g * h)) : relModTrivial P) =
+          a g • Submodule.Quotient.mk (toRel P h) +
+            c h • Submodule.Quotient.mk (toRel P g) := by
+        have he : (Submodule.Quotient.mk
+            (toRel P (g * h) - (a g • toRel P h + c h • toRel P g)) : relModTrivial P) = 0 :=
+          (Submodule.Quotient.mk_eq_zero _).mpr hz
+        simpa only [Submodule.Quotient.mk_sub, Submodule.Quotient.mk_add,
+          Submodule.Quotient.mk_smul, sub_eq_zero] using he
+      have haug (i : Fin 2) (j : Fin 3) (x : T₂) :
+          algebraMap P.Ring B (ψ (e i (d j x))) = aug x := by
+        calc
+          _ = (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom (d j x) := by
+            have hp := polynomialModel_face_augmentation P i (d j x)
+            rw [polynomialModel_face] at hp
+            exact hp
+          _ = _ := by
+            have hn := (((CommRingCat.Under.PolynomialResolution.evaluation
+              (CommRingCat.of A)).obj (under A B)).hom.naturality (SimplexCategory.δ j).op)
+            change standardFace (CommRingCat.of A) (under A B) j ≫
+                (((CommRingCat.Under.PolynomialResolution.evaluation
+                  (CommRingCat.of A)).obj (under A B)).hom.app (op ⦋1⦌)) =
+              (((CommRingCat.Under.PolynomialResolution.evaluation
+                  (CommRingCat.of A)).obj (under A B)).hom.app (op ⦋2⦌)) ≫ 𝟙 _ at hn
+            rw [Category.comp_id] at hn
+            exact congrArg (fun f => f.right x) hn
+      change (1 : B) ⊗ₜ[P.Ring] (Submodule.Quotient.mk (toRel P (g * h))) =
+        HSMul.hSMul (α := B) (β := B ⊗[P.Ring] relModTrivial P)
+            (aug g)
+            ((1 : B) ⊗ₜ[P.Ring] Submodule.Quotient.mk (toRel P h)) +
+          HSMul.hSMul (α := B) (β := B ⊗[P.Ring] relModTrivial P)
+            (aug h)
+            ((1 : B) ⊗ₜ[P.Ring] Submodule.Quotient.mk (toRel P g))
+      rw [hq, TensorProduct.tmul_add, ← TensorProduct.smul_tmul, ← TensorProduct.smul_tmul]
+      simp only [Algebra.smul_def, mul_one]
+      rw [haug 0 0 g, haug 1 1 h]
+      simp only [TensorProduct.smul_tmul', smul_eq_mul, mul_one])
+    (fun a ↦ by
+      have hface (i : Fin 3) :
+          (standardFace (CommRingCat.of A) (under A B) i).right
+              ((standardTerm (CommRingCat.of A) (under A B) (op ⦋2⦌)).hom a) =
+            (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom a :=
+        congrArg (fun f : CommRingCat.of A ⟶
+          (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).right => f a)
+          (standardFace (CommRingCat.of A) (under A B) i).w
+      have hz : toRel P
+          ((standardTerm (CommRingCat.of A) (under A B) (op ⦋2⦌)).hom a) = 0 := by
+        apply Subtype.ext
+        simp only [toRel_eq, faceAlt, hface, sub_self, zero_add, Submodule.coe_zero]
+        exact linearLiftApply_base P a
+      rw [hz, Submodule.Quotient.mk_zero, TensorProduct.tmul_zero])
 
 /-- The derivation `toRelDerivation` sends `g` to the class of `λ(d₀ g - d₁ g + d₂ g)`. -/
 theorem toRelDerivation_apply (P : Presentation A B ι σ)
     (g : (standardTerm (CommRingCat.of A) (under A B) (op ⦋2⦌)).right) :
     (toRelDerivation P).d g =
-      (1 : B) ⊗ₜ[P.Ring] (Submodule.Quotient.mk (toRel P g)) := sorry
+      (1 : B) ⊗ₜ[P.Ring] (Submodule.Quotient.mk (toRel P g)) := rfl
 
 /-- Degree-`-2` comparison `Ω_{P₂/A} ⊗_{P₂} B ⟶ Rel/TrivRel ⊗_P B`. -/
 def toRelMap (P : Presentation A B ι σ) :
@@ -536,7 +1207,7 @@ theorem toRelMap_eq (P : Presentation A B ι σ) :
       ((ModuleCat.extendRestrictScalarsAdj
             (standardAugmentation (CommRingCat.of A) (under A B)
               (op ⦋2⦌)).hom).homEquiv _ _).symm
-        (toRelDerivation P).desc := sorry
+        (toRelDerivation P).desc := rfl
 
 /-- Components of the cochain comparison `L_{B/A} ⟶ LS(P)`. -/
 def toComplex_f (P : Presentation A B ι σ) :
@@ -554,41 +1225,355 @@ def toComplex_f (P : Presentation A B ι σ) :
   | Int.negSucc (_n + 2) => 0
   | Int.ofNat (_n + 1) => 0
 
+set_option backward.isDefEq.respectTransparency false in
+/-- A map out of a scalar-extended module of differentials is determined on `1 ⊗ dx`. -/
+theorem comparison_hom_ext (n : ℕ) {M : ModuleCat.{u} B}
+    {f g : (simplicialModule (CommRingCat.of A) (under A B)).obj (op ⦋n⦌) ⟶ M}
+    (h : ∀ x, f ((1 : B) ⊗ₜ[_,(standardAugmentation (CommRingCat.of A) (under A B) (op ⦋n⦌)).hom]
+        CommRingCat.KaehlerDifferential.d x) =
+      g ((1 : B) ⊗ₜ[_,(standardAugmentation (CommRingCat.of A) (under A B) (op ⦋n⦌)).hom]
+          CommRingCat.KaehlerDifferential.d x)) : f = g := by
+  apply ((ModuleCat.extendRestrictScalarsAdj
+    (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋n⦌)).hom).homEquiv _ _).injective
+  apply CommRingCat.KaehlerDifferential.ext
+  exact h
+
+set_option backward.isDefEq.respectTransparency false in
+/-- On a universal differential, a simplicial module map applies the corresponding ring map. -/
+theorem comparison_face_d (R : CommRingCat.{u}) (S : Under R)
+    {n m : SimplexCategoryᵒᵖ} (φ : n ⟶ m) (x : (standardTerm R S n).right) :
+    simplicialModuleMap R S φ
+      ((1 : S.right) ⊗ₜ[_,(standardAugmentation R S n).hom]
+        CommRingCat.KaehlerDifferential.d x) =
+    ((1 : S.right) ⊗ₜ[_,(standardAugmentation R S m).hom]
+      CommRingCat.KaehlerDifferential.d ((standardMap R S φ).right x)) := by
+  change ((ModuleCat.extendRestrictScalarsAdj (standardAugmentation R S n).hom).homEquiv _ _
+    (simplicialModuleMap R S φ)) (CommRingCat.KaehlerDifferential.d x) = _
+  rw [simplicialModuleMap, Equiv.apply_symm_apply]
+  simp only [ModuleCat.comp_apply, simplicialDifferentialsMap,
+    CommRingCat.KaehlerDifferential.map_d]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The alternating boundary on a universal differential is the alternating sum of its faces. -/
+theorem comparison_boundary_d (R : CommRingCat.{u}) (S : Under R) (n : ℕ)
+    (x : (standardTerm R S (op ⦋n + 1⦌)).right) :
+    AlternatingFaceMapComplex.objD (simplicialModule R S) n
+      ((1 : S.right) ⊗ₜ[_,(standardAugmentation R S (op ⦋n + 1⦌)).hom]
+        CommRingCat.KaehlerDifferential.d x) =
+    ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
+      ((1 : S.right) ⊗ₜ[_,(standardAugmentation R S (op ⦋n⦌)).hom]
+        CommRingCat.KaehlerDifferential.d ((standardFace R S i).right x)) := by
+  simp [AlternatingFaceMapComplex.objD, simplicialModule, SimplicialObject.δ,
+    comparison_face_d, standardFace_eq]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A derivation evaluates an alternating boundary by the alternating sum of its values. -/
+theorem comparison_boundary_derivation (R : CommRingCat.{u}) (S : Under R) (n : ℕ)
+    {M : ModuleCat.{u} S.right}
+    (D : ((ModuleCat.restrictScalars (standardAugmentation R S (op ⦋n⦌)).hom).obj M).Derivation
+      (standardTerm R S (op ⦋n⦌)).hom)
+    (x : (standardTerm R S (op ⦋n + 1⦌)).right) :
+    (AlternatingFaceMapComplex.objD (simplicialModule R S) n ≫
+      ((ModuleCat.extendRestrictScalarsAdj
+        (standardAugmentation R S (op ⦋n⦌)).hom).homEquiv _ _).symm D.desc)
+      ((1 : S.right) ⊗ₜ[_,(standardAugmentation R S (op ⦋n + 1⦌)).hom]
+        CommRingCat.KaehlerDifferential.d x) =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • D.d ((standardFace R S i).right x) := by
+  let f := ((ModuleCat.extendRestrictScalarsAdj
+    (standardAugmentation R S (op ⦋n⦌)).hom).homEquiv _ _).symm D.desc
+  have hf (y : (standardTerm R S (op ⦋n⦌)).right) :
+      f ((1 : S.right) ⊗ₜ[_,(standardAugmentation R S (op ⦋n⦌)).hom]
+        CommRingCat.KaehlerDifferential.d y) = D.d y := by
+    change ((ModuleCat.extendRestrictScalarsAdj
+      (standardAugmentation R S (op ⦋n⦌)).hom).homEquiv _ _ f)
+        (CommRingCat.KaehlerDifferential.d y) = _
+    dsimp only [f]
+    rw [Equiv.apply_symm_apply, ModuleCat.Derivation.desc_d]
+  rw [ModuleCat.comp_apply, comparison_boundary_d]
+  change f _ = _
+  simp only [map_sum, map_zsmul, hf]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The degree-zero comparison on a universal differential. -/
+theorem toDifferentials_one_tmul_d (P : Presentation A B ι σ)
+    (x : (standardTerm (CommRingCat.of A) (under A B) (op ⦋0⦌)).right) :
+    toDifferentials P
+      ((1 : B) ⊗ₜ[_,(standardAugmentation (CommRingCat.of A) (under A B) (op ⦋0⦌)).hom]
+        CommRingCat.KaehlerDifferential.d x) = (toDifferentialsDerivation P).d x := by
+  change ((ModuleCat.extendRestrictScalarsAdj
+    (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋0⦌)).hom).homEquiv _ _
+      (toDifferentials P)) (CommRingCat.KaehlerDifferential.d x) = _
+  rw [toDifferentials, Equiv.apply_symm_apply, ModuleCat.Derivation.desc_d]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The degree-minus-one comparison on a universal differential. -/
+theorem toFreeMap_one_tmul_d (P : Presentation A B ι σ)
+    (x : (standardTerm (CommRingCat.of A) (under A B) (op ⦋1⦌)).right) :
+    toFreeMap P
+      ((1 : B) ⊗ₜ[_,(standardAugmentation (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom]
+        CommRingCat.KaehlerDifferential.d x) = (toFreeDerivation P).d x := by
+  change ((ModuleCat.extendRestrictScalarsAdj
+    (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋1⦌)).hom).homEquiv _ _
+      (toFreeMap P)) (CommRingCat.KaehlerDifferential.d x) = _
+  rw [toFreeMap, Equiv.apply_symm_apply, ModuleCat.Derivation.desc_d]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The degree-minus-two comparison on a universal differential. -/
+theorem toRelMap_one_tmul_d (P : Presentation A B ι σ)
+    (x : (standardTerm (CommRingCat.of A) (under A B) (op ⦋2⦌)).right) :
+    toRelMap P
+      ((1 : B) ⊗ₜ[_,(standardAugmentation (CommRingCat.of A) (under A B) (op ⦋2⦌)).hom]
+        CommRingCat.KaehlerDifferential.d x) = (toRelDerivation P).d x := by
+  change ((ModuleCat.extendRestrictScalarsAdj
+    (standardAugmentation (CommRingCat.of A) (under A B) (op ⦋2⦌)).hom).homEquiv _ _
+      (toRelMap P)) (CommRingCat.KaehlerDifferential.d x) = _
+  rw [toRelMap, Equiv.apply_symm_apply, ModuleCat.Derivation.desc_d]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Differentiating a linear combination of relations after scalar extension. -/
+theorem toCotangentSpace_one_tmul (P : Presentation A B ι σ) (y : free P) :
+    toCotangentSpace P ((1 : B) ⊗ₜ[P.Ring] y) =
+      (1 : B) ⊗ₜ[P.Ring]
+        KaehlerDifferential.D A P.Ring (Finsupp.linearCombination P.Ring P.relation y) := by
+  induction y using Finsupp.induction_linear with
+  | zero => simp
+  | add y z hy hz => simp [map_add, TensorProduct.tmul_add, hy, hz]
+  | single i a =>
+      change (1 : B) ⊗ₜ[P.Ring] toKaehler P (Finsupp.single i a) = _
+      simp only [Finsupp.linearCombination_single, smul_eq_mul, Derivation.leibniz,
+        TensorProduct.tmul_add, toKaehler]
+      rw [← TensorProduct.smul_tmul, ← TensorProduct.smul_tmul]
+      simp [Algebra.smul_def]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The two successive alternating face combinations on a simplicial ring vanish. -/
+theorem comparison_faces_squared (R : CommRingCat.{u}) (X : SimplicialObject (Under R))
+    (x : (X.obj (op ⦋3⦌)).right) :
+    let d (i : Fin 4) := (X.δ i).right
+    let e (i : Fin 3) := (X.δ i).right
+    (e 0 (d 0 x) - e 1 (d 0 x) + e 2 (d 0 x)) -
+      (e 0 (d 1 x) - e 1 (d 1 x) + e 2 (d 1 x)) +
+      (e 0 (d 2 x) - e 1 (d 2 x) + e 2 (d 2 x)) -
+      (e 0 (d 3 x) - e 1 (d 3 x) + e 2 (d 3 x)) = 0 := by
+  dsimp only
+  have hface (i j : Fin 3) (h : i ≤ j) :
+      (X.δ i).right ((X.δ j.succ).right x) =
+        (X.δ j).right ((X.δ i.castSucc).right x) :=
+    congrArg (fun f => f.right x) (X.δ_comp_δ h)
+  erw [hface 0 0 (by decide), hface 0 1 (by decide), hface 0 2 (by decide),
+    hface 1 1 (by decide), hface 1 2 (by decide), hface 2 2 (by decide)]
+  let a := (X.δ (0 : Fin 3)).right ((X.δ (0 : Fin 4)).right x)
+  let b := (X.δ (1 : Fin 3)).right ((X.δ (0 : Fin 4)).right x)
+  let c := (X.δ (2 : Fin 3)).right ((X.δ (0 : Fin 4)).right x)
+  let d := (X.δ (1 : Fin 3)).right ((X.δ (1 : Fin 4)).right x)
+  let e := (X.δ (2 : Fin 3)).right ((X.δ (1 : Fin 4)).right x)
+  let f := (X.δ (2 : Fin 3)).right ((X.δ (2 : Fin 4)).right x)
+  change a - b + c - (a - d + e) + (b - d + f) - (c - e + f) = 0
+  abel
+
+set_option maxHeartbeats 800000 in
+set_option backward.isDefEq.respectTransparency false in
+/-- The degree-one square of the comparison commutes. -/
+theorem comparison_square_one (P : Presentation A B ι σ) :
+    toFreeMap P ≫ ModuleCat.ofHom (toCotangentSpace P) =
+      AlternatingFaceMapComplex.objD
+        (simplicialModule (CommRingCat.of A) (under A B)) 0 ≫ toDifferentials P := by
+  apply comparison_hom_ext 1
+  intro x
+  have hb := comparison_boundary_derivation (CommRingCat.of A) (under A B) 0
+    (toDifferentialsDerivation P) x
+  erw [ModuleCat.comp_apply (toFreeMap P) (ModuleCat.ofHom (toCotangentSpace P)),
+    ModuleCat.ofHom_apply, toFreeMap_one_tmul_d, toFreeDerivation_apply,
+    toCotangentSpace_one_tmul, hb]
+  have heval : Finsupp.linearCombination P.Ring P.relation (linearLiftApply P x) =
+      (toPolynomial P).right (faceSub (CommRingCat.of A) (under A B) x) := by
+    rw [linearLiftApply, polynomialLift_evaluation]
+    unfold leftHom rightHom
+    erw [polynomialModel_face P 0, polynomialModel_face P 1]
+    simp [faceSub]
+  rw [heval]
+  simp only [Fin.sum_univ_succ, Fin.val_zero, Fin.val_succ, pow_zero, pow_one,
+    Finset.univ_eq_empty, Finset.sum_empty, one_smul, neg_smul, zero_add, add_zero]
+  simp [toDifferentialsDerivation_apply, faceSub, TensorProduct.tmul_add,
+    TensorProduct.tmul_neg, sub_eq_add_neg]
+  rfl
+
+set_option maxHeartbeats 800000 in
+set_option backward.isDefEq.respectTransparency false in
+/-- The degree-two square of the comparison commutes. -/
+theorem comparison_square_two (P : Presentation A B ι σ) :
+    toRelMap P ≫ ModuleCat.ofHom (toFreeTensor P) =
+      AlternatingFaceMapComplex.objD
+        (simplicialModule (CommRingCat.of A) (under A B)) 1 ≫ toFreeMap P := by
+  apply comparison_hom_ext 2
+  intro x
+  have hb := comparison_boundary_derivation (CommRingCat.of A) (under A B) 1
+    (toFreeDerivation P) x
+  erw [ModuleCat.comp_apply (toRelMap P) (ModuleCat.ofHom (toFreeTensor P)),
+    ModuleCat.ofHom_apply, toRelMap_one_tmul_d, toRelDerivation_apply,
+    toFreeTensor_tmul_mk, hb]
+  simp [Fin.sum_univ_succ, toFreeDerivation_apply, toRel_eq, faceAlt, linearLiftApply,
+    toPolynomialModel, TensorProduct.tmul_add, TensorProduct.tmul_neg,
+    sub_eq_add_neg, add_assoc]
+
+set_option maxHeartbeats 1200000 in
+set_option backward.isDefEq.respectTransparency false in
+/-- The degree-three boundary is killed by the relation comparison. -/
+theorem comparison_square_three (P : Presentation A B ι σ) :
+    AlternatingFaceMapComplex.objD
+      (simplicialModule (CommRingCat.of A) (under A B)) 2 ≫ toRelMap P = 0 := by
+  apply comparison_hom_ext 3
+  intro x
+  have hb := comparison_boundary_derivation (CommRingCat.of A) (under A B) 2
+    (toRelDerivation P) x
+  erw [hb]
+  let d (i : Fin 4) := (standardFace (CommRingCat.of A) (under A B) i).right
+  have hboundary : faceAlt (d 0 x) - faceAlt (d 1 x) + faceAlt (d 2 x) - faceAlt (d 3 x) = 0 :=
+    comparison_faces_squared (CommRingCat.of A)
+      (((CommRingCat.Under.PolynomialResolution.evaluation
+        (CommRingCat.of A)).obj (under A B)).left) x
+  have halt : toRel P (d 0 x) - toRel P (d 1 x) + toRel P (d 2 x) - toRel P (d 3 x) = 0 := by
+    apply Subtype.ext
+    simp only [Submodule.coe_sub, Submodule.coe_add, Submodule.coe_zero, toRel_eq]
+    have hadd (y z) : linearLiftApply P (y + z) = linearLiftApply P y + linearLiftApply P z := by
+      simp [linearLiftApply, toPolynomialModel]
+    have hsub (y z) : linearLiftApply P (y - z) = linearLiftApply P y - linearLiftApply P z := by
+      simp [linearLiftApply, toPolynomialModel]
+    rw [← hsub, ← hadd, ← hsub, hboundary]
+    simp [linearLiftApply, toPolynomialModel]
+  have hq := congrArg (fun y : rel P =>
+    (1 : B) ⊗ₜ[P.Ring] (Submodule.Quotient.mk y : relModTrivial P)) halt
+  simp only [Submodule.Quotient.mk_sub, Submodule.Quotient.mk_add,
+    Submodule.Quotient.mk_zero, TensorProduct.tmul_sub, TensorProduct.tmul_add,
+    TensorProduct.tmul_zero] at hq
+  simpa [Fin.sum_univ_succ, toRelDerivation_apply, d, sub_eq_add_neg, add_assoc] using hq
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The differential of the cotangent complex in the standard-resolution coordinates. -/
+theorem comparison_obj_d (n : ℕ) :
+    (Algebra.cotangentComplex A B).d (-(n + 1 : ℕ)) (-n) =
+      (objXIso (CommRingCat.of A) (under A B) (n + 1)).hom ≫
+        AlternatingFaceMapComplex.objD
+          (simplicialModule (CommRingCat.of A) (under A B)) n ≫
+          (objXIso (CommRingCat.of A) (under A B) n).inv := by
+  exact (((alternatingFaceMapComplex (ModuleCat.{u} B)).obj
+    (simplicialModule (CommRingCat.of A) (under A B))).extend_d_eq
+      ComplexShape.embeddingDownNat rfl rfl).trans (by
+        rw [alternatingFaceMapComplex_obj_d]; rfl)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The comparison components commute with the cochain differentials. -/
+theorem toComplex_comm (P : Presentation A B ι σ) :
+    ∀ i j : ℤ, (ComplexShape.up ℤ).Rel i j →
+      toComplex_f P i ≫ (complex P).d i j =
+        (Algebra.cotangentComplex A B).d i j ≫ toComplex_f P j := by
+  intro i j hij
+  change i + 1 = j at hij
+  subst j
+  cases i with
+  | ofNat n =>
+      apply IsZero.eq_of_tgt
+      exact (chainComplex P).isZero_extend_X ComplexShape.embeddingDownNat
+        ((n : ℤ) + 1) (fun k h => by change -(k : ℤ) = (n : ℤ) + 1 at h; omega)
+  | negSucc n =>
+      cases n with
+      | zero =>
+          change ((objXIso (CommRingCat.of A) (under A B) 1).hom ≫
+            toFreeMap P ≫ (complex_X_negOne P).inv) ≫ (complex P).d (-1) 0 =
+            (Algebra.cotangentComplex A B).d (-1) 0 ≫
+              (objXIso (CommRingCat.of A) (under A B) 0).hom ≫
+                toDifferentials P ≫ (complex_X_zero P).inv
+          have hd := comparison_obj_d (A := A) (B := B) 0
+          change (Algebra.cotangentComplex A B).d (-1) 0 = _ at hd
+          rw [complex_d_negOne_zero, hd]
+          simpa only [Category.assoc, Iso.inv_hom_id_assoc] using
+            congrArg (fun f => (objXIso (CommRingCat.of A) (under A B) 1).hom ≫
+              f ≫ (complex_X_zero P).inv) (comparison_square_one P)
+      | succ n =>
+          cases n with
+          | zero =>
+              change ((objXIso (CommRingCat.of A) (under A B) 2).hom ≫
+                toRelMap P ≫ (complex_X_negTwo P).inv) ≫ (complex P).d (-2) (-1) =
+                (Algebra.cotangentComplex A B).d (-2) (-1) ≫
+                  (objXIso (CommRingCat.of A) (under A B) 1).hom ≫
+                    toFreeMap P ≫ (complex_X_negOne P).inv
+              have hd := comparison_obj_d (A := A) (B := B) 1
+              change (Algebra.cotangentComplex A B).d (-2) (-1) = _ at hd
+              rw [complex_d_negTwo_negOne, hd]
+              simpa only [Category.assoc, Iso.inv_hom_id_assoc] using
+                congrArg (fun f => (objXIso (CommRingCat.of A) (under A B) 2).hom ≫
+                  f ≫ (complex_X_negOne P).inv) (comparison_square_two P)
+          | succ n =>
+              cases n with
+              | zero =>
+                  change (0 : _ ⟶ (complex P).X (-3)) ≫ (complex P).d (-3) (-2) =
+                    (Algebra.cotangentComplex A B).d (-3) (-2) ≫
+                      (objXIso (CommRingCat.of A) (under A B) 2).hom ≫
+                        toRelMap P ≫ (complex_X_negTwo P).inv
+                  have hd := comparison_obj_d (A := A) (B := B) 2
+                  change (Algebra.cotangentComplex A B).d (-3) (-2) = _ at hd
+                  rw [zero_comp, hd]
+                  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+                  rw [← Category.assoc (AlternatingFaceMapComplex.objD _ 2),
+                    comparison_square_three, zero_comp, comp_zero]
+              | succ n =>
+                  have hz : IsZero ((chainComplex P).X (n + 3)) := by
+                    change IsZero (0 : ModuleCat B)
+                    exact isZero_zero _
+                  exact (hz.of_iso ((chainComplex P).extendXIso ComplexShape.embeddingDownNat
+                    (show ComplexShape.embeddingDownNat.f (n + 3) =
+                      Int.negSucc (n + 1 + 1 + 1) + 1 by
+                        change -((n + 3 : ℕ) : ℤ) = _; omega))).eq_of_tgt _ _
+
 /-- The canonical cochain map `L_{B/A} ⟶ LS(P)` of a polynomial presentation. -/
 def toComplex (P : Presentation A B ι σ) :
     Algebra.cotangentComplex A B ⟶ complex P where
   f := toComplex_f P
-  comm' := sorry
+  comm' := toComplex_comm P
 
 /-- Unfolding of the components of `toComplex`. -/
 theorem toComplex_f_eq (P : Presentation A B ι σ) (i : ℤ) :
-    (toComplex P).f i = toComplex_f P i := sorry
+    (toComplex P).f i = toComplex_f P i := rfl
 
 /-- Degree `0` of `toComplex` is the Kähler map of `ψ`. -/
 theorem toComplex_f_zero (P : Presentation A B ι σ) :
     (toComplex P).f 0 =
       (objXIso (CommRingCat.of A) (under A B) 0).hom ≫
-        toDifferentials P ≫ (complex_X_zero P).inv := sorry
+        toDifferentials P ≫ (complex_X_zero P).inv := rfl
 
 /-- Degree `-1` of `toComplex` is the ordinary derivation associated to `λ`. -/
 theorem toComplex_f_negOne (P : Presentation A B ι σ) :
     (toComplex P).f (-1) =
       (objXIso (CommRingCat.of A) (under A B) 1).hom ≫
-        toFreeMap P ≫ (complex_X_negOne P).inv := sorry
+        toFreeMap P ≫ (complex_X_negOne P).inv := rfl
 
 /-- Degree `-2` of `toComplex` sends `dg` to the class of `λ(d₀ g - d₁ g + d₂ g)`. -/
 theorem toComplex_f_negTwo (P : Presentation A B ι σ) :
     (toComplex P).f (-2) =
       (objXIso (CommRingCat.of A) (under A B) 2).hom ≫
-        toRelMap P ≫ (complex_X_negTwo P).inv := sorry
+        toRelMap P ≫ (complex_X_negTwo P).inv := rfl
 
 /-- The Lichtenbaum–Schlessinger complex is strictly concentrated in degrees `≥ -2`. -/
 instance complex_isStrictlyGE_negTwo (P : Presentation A B ι σ) :
-    (complex P).IsStrictlyGE (-2) := sorry
+    (complex P).IsStrictlyGE (-2) := by
+  rw [CochainComplex.isStrictlyGE_iff]
+  intro i hi
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, i = -(n + 3 : ℕ) := by
+    cases i with
+    | ofNat n => change (n : ℤ) < -2 at hi; omega
+    | negSucc n =>
+        change -((n : ℤ) + 1) < -2 at hi
+        exact ⟨n - 2, by omega⟩
+  have hz : IsZero ((chainComplex P).X (n + 3)) := by
+    change IsZero (0 : ModuleCat B)
+    exact isZero_zero _
+  exact hz.of_iso ((chainComplex P).extendXIso ComplexShape.embeddingDownNat
+    (rfl : ComplexShape.embeddingDownNat.f (n + 3) = -(n + 3 : ℕ)))
 
 /-- The Lichtenbaum–Schlessinger complex is concentrated in degrees `≥ -2`. -/
 instance complex_isGE_negTwo (P : Presentation A B ι σ) :
-    (complex P).IsGE (-2) := sorry
+    (complex P).IsGE (-2) := by infer_instance
 
 /-- After `τ_{≥ -2}`, the comparison `L_{B/A} ⟶ LS(P)` is a quasi-isomorphism. -/
 instance toComplex_truncGE_quasiIso (P : Presentation A B ι σ) :
@@ -596,7 +1581,9 @@ instance toComplex_truncGE_quasiIso (P : Presentation A B ι σ) :
 
 /-- The truncated comparison is a quasi-isomorphism in every degree `i ≥ -2`. -/
 theorem toComplex_quasiIsoAt (P : Presentation A B ι σ) (i : ℤ) (hi : -2 ≤ i) :
-    QuasiIsoAt (toComplex P) i := sorry
+    QuasiIsoAt (toComplex P) i :=
+  (CochainComplex.quasiIso_truncGEMap_iff (toComplex P) (-2)).mp
+    (toComplex_truncGE_quasiIso P) i hi
 
 
 end Algebra.Presentation.LichtenbaumSchlessinger

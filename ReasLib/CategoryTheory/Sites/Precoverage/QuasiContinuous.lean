@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.AlgebraicSheaf
 public import ReasLib.CategoryTheory.Sites.Family.Covering
 public import ReasLib.CategoryTheory.Sites.MorphismOfSites.Criteria
 public import ReasLib.CategoryTheory.Sites.PrecoverageStability
+public import ReasLib.CategoryTheory.Sites.Precoverage.Tautological
 
 /-!
 # Quasi-continuous functors of selected-cover sites
@@ -33,7 +28,7 @@ variable {D : Type u₂} [Category.{v₂} D]
 /-- The componentwise image of a fixed-target family along a functor. -/
 def imageFamily (u : C ⥤ D) {V : C} (S : SemiRepresentableFamily.Over V) :
     SemiRepresentableFamily.Over (u.obj V) where
-  index := S.index
+  I := S.index
   obj := fun i ↦ (Over.post u).obj (S.obj i)
 
 /-- Remark 7.13.6 (00WZ): a functor is quasi-continuous for selected
@@ -68,9 +63,11 @@ theorem pullbackComparison_isIso
     IsIso (pullbackComparison u f i) := sorry
 
 /-- The image of a selected covering presieve is selected-covering under a
-quasi-continuous functor. -/
+quasi-continuous functor if the target precoverage is tautologically closed.
+Without this extra hypothesis, 00WZ only gives a tautologically equivalent cover. -/
 theorem map_mem {u : C ⥤ D} {P : _root_.CategoryTheory.Precoverage C}
-    {Q : _root_.CategoryTheory.Precoverage D} (h : IsQuasiContinuous u P Q)
+    {Q : _root_.CategoryTheory.Precoverage D} [Q.IsTautologicallyClosed]
+    (h : IsQuasiContinuous u P Q)
     {V : C} {R : Presieve V} (hR : R ∈ P V) : R.map u ∈ Q (u.obj V) := sorry
 
 /-- Quasi-continuity preserves a pullback along a member of a selected
@@ -81,10 +78,11 @@ theorem preservesPullback {u : C ⥤ D} {P : _root_.CategoryTheory.Precoverage C
     {T : C} (f : T ⟶ V) [HasPullback f i] [HasPullback (u.map f) (u.map i)] :
     PreservesLimit (cospan f i) u := sorry
 
-/-- A quasi-continuous functor is continuous for the same selected precoverages. -/
+/-- A quasi-continuous functor is continuous for the same selected precoverages
+when the target precoverage is tautologically closed. -/
 theorem toIsContinuous {u : C ⥤ D}
     {P : _root_.CategoryTheory.Precoverage C} {Q : _root_.CategoryTheory.Precoverage D}
-    [HasPullbacks D] (h : IsQuasiContinuous u P Q) :
+    [Q.IsTautologicallyClosed] [HasPullbacks D] (h : IsQuasiContinuous u P Q) :
     IsContinuous u P Q := sorry
 
 /-- Under the literal Stacks-site axioms, quasi-continuity induces continuity

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Bilimit.Lift
@@ -61,14 +55,15 @@ noncomputable def lift.hom (S T : PseudoPullbackCone f g) [T.IsBilimit] : S ⟶ 
 /-- The apex map of the canonical universal cone morphism is the chosen universal lift. -/
 @[simp]
 theorem lift.hom.map (S T : PseudoPullbackCone f g) [T.IsBilimit] :
-    PseudoPullbackCone.map (lift.hom S T) = lift S T := sorry
+    PseudoPullbackCone.map (lift.hom S T) = lift S T := rfl
 
 /-- The comparison modification of the canonical universal cone morphism is the forward
 universal comparison. -/
 @[simp]
 theorem lift.hom.fac (S T : PseudoPullbackCone f g) [T.IsBilimit] :
     PseudoPullbackCone.fac (lift.hom S T) =
-      (lift.comparisonIso S T).hom := sorry
+      (lift.comparisonIso S T).hom := by
+  exact ColaxCostructuredArrow.homMk_fac _ _
 
 /-- The chosen universal map followed by the left leg of the bilimit cone is canonically
 isomorphic to the left leg of the source cone. -/
@@ -83,7 +78,7 @@ modification. -/
 theorem lift.fstIso.hom (S T : PseudoPullbackCone f g) [T.IsBilimit] :
     (lift.fstIso S T).hom =
       (lift.comparisonIso S T).hom.as.app
-        (LocallyDiscrete.mk Limits.WalkingCospan.left) := sorry
+        (LocallyDiscrete.mk Limits.WalkingCospan.left) := rfl
 
 /-- The inverse map of `lift.fstIso` is the left-vertex component of the inverse universal
 comparison modification. -/
@@ -91,7 +86,7 @@ comparison modification. -/
 theorem lift.fstIso.inv (S T : PseudoPullbackCone f g) [T.IsBilimit] :
     (lift.fstIso S T).inv =
       (lift.comparisonIso S T).inv.as.app
-        (LocallyDiscrete.mk Limits.WalkingCospan.left) := sorry
+        (LocallyDiscrete.mk Limits.WalkingCospan.left) := rfl
 
 /-- The chosen universal map followed by the right leg of the bilimit cone is canonically
 isomorphic to the right leg of the source cone. -/
@@ -106,7 +101,7 @@ modification. -/
 theorem lift.sndIso.hom (S T : PseudoPullbackCone f g) [T.IsBilimit] :
     (lift.sndIso S T).hom =
       (lift.comparisonIso S T).hom.as.app
-        (LocallyDiscrete.mk Limits.WalkingCospan.right) := sorry
+        (LocallyDiscrete.mk Limits.WalkingCospan.right) := rfl
 
 /-- The inverse map of `lift.sndIso` is the right-vertex component of the inverse universal
 comparison modification. -/
@@ -114,7 +109,7 @@ comparison modification. -/
 theorem lift.sndIso.inv (S T : PseudoPullbackCone f g) [T.IsBilimit] :
     (lift.sndIso S T).inv =
       (lift.comparisonIso S T).inv.as.app
-        (LocallyDiscrete.mk Limits.WalkingCospan.right) := sorry
+        (LocallyDiscrete.mk Limits.WalkingCospan.right) := rfl
 
 /-- The chosen universal map followed by the central leg of the bilimit cone is canonically
 isomorphic to the central leg of the source cone. -/
@@ -129,7 +124,7 @@ modification. -/
 theorem lift.baseIso.hom (S T : PseudoPullbackCone f g) [T.IsBilimit] :
     (lift.baseIso S T).hom =
       (lift.comparisonIso S T).hom.as.app
-        (LocallyDiscrete.mk Limits.WalkingCospan.one) := sorry
+        (LocallyDiscrete.mk Limits.WalkingCospan.one) := rfl
 
 /-- The inverse map of `lift.baseIso` is the central component of the inverse universal
 comparison modification. -/
@@ -137,46 +132,64 @@ comparison modification. -/
 theorem lift.baseIso.inv (S T : PseudoPullbackCone f g) [T.IsBilimit] :
     (lift.baseIso S T).inv =
       (lift.comparisonIso S T).inv.as.app
-        (LocallyDiscrete.mk Limits.WalkingCospan.one) := sorry
+        (LocallyDiscrete.mk Limits.WalkingCospan.one) := rfl
 
 /-- The first-leg cell of the canonical universal cone morphism is the forward universal
 first-projection comparison. -/
 @[simp]
 theorem lift.hom.fstFac (S T : PseudoPullbackCone f g) [T.IsBilimit] :
-    fstFac (lift.hom S T) = (lift.fstIso S T).hom := sorry
+    fstFac (lift.hom S T) = (lift.fstIso S T).hom := by
+  change (PseudoPullbackCone.fac (lift.hom S T)).as.app
+    (LocallyDiscrete.mk Limits.WalkingCospan.left) = _
+  rw [lift.hom.fac]
+  rfl
 
 /-- The second-leg cell of the canonical universal cone morphism is the forward universal
 second-projection comparison. -/
 @[simp]
 theorem lift.hom.sndFac (S T : PseudoPullbackCone f g) [T.IsBilimit] :
-    sndFac (lift.hom S T) = (lift.sndIso S T).hom := sorry
+    sndFac (lift.hom S T) = (lift.sndIso S T).hom := by
+  change (PseudoPullbackCone.fac (lift.hom S T)).as.app
+    (LocallyDiscrete.mk Limits.WalkingCospan.right) = _
+  rw [lift.hom.fac]
+  rfl
 
 /-- The central cell of the canonical universal cone morphism is the forward universal
 central-leg comparison. -/
 @[simp]
 theorem lift.hom.baseFac (S T : PseudoPullbackCone f g) [T.IsBilimit] :
-    baseFac (lift.hom S T) = (lift.baseIso S T).hom := sorry
+    baseFac (lift.hom S T) = (lift.baseIso S T).hom := by
+  change (PseudoPullbackCone.fac (lift.hom S T)).as.app
+    (LocallyDiscrete.mk Limits.WalkingCospan.one) = _
+  rw [lift.hom.fac]
+  rfl
 
 /-- In a locally groupoidal bicategory, the first-leg isomorphism of the canonical universal cone
 morphism is the chosen universal first-projection comparison. -/
 @[simp]
 theorem lift.hom.fstIso [IsLocallyGroupoid B]
     (S T : PseudoPullbackCone f g) [T.IsBilimit] :
-    PseudoPullbackCone.fstIso (lift.hom S T) = lift.fstIso S T := sorry
+    PseudoPullbackCone.fstIso (lift.hom S T) = lift.fstIso S T := by
+  apply Iso.ext
+  exact lift.hom.fstFac S T
 
 /-- In a locally groupoidal bicategory, the second-leg isomorphism of the canonical universal cone
 morphism is the chosen universal second-projection comparison. -/
 @[simp]
 theorem lift.hom.sndIso [IsLocallyGroupoid B]
     (S T : PseudoPullbackCone f g) [T.IsBilimit] :
-    PseudoPullbackCone.sndIso (lift.hom S T) = lift.sndIso S T := sorry
+    PseudoPullbackCone.sndIso (lift.hom S T) = lift.sndIso S T := by
+  apply Iso.ext
+  exact lift.hom.sndFac S T
 
 /-- In a locally groupoidal bicategory, the central isomorphism of the canonical universal cone
 morphism is the chosen universal central-leg comparison. -/
 @[simp]
 theorem lift.hom.baseIso [IsLocallyGroupoid B]
     (S T : PseudoPullbackCone f g) [T.IsBilimit] :
-    PseudoPullbackCone.baseIso (lift.hom S T) = lift.baseIso S T := sorry
+    PseudoPullbackCone.baseIso (lift.hom S T) = lift.baseIso S T := by
+  apply Iso.ext
+  exact lift.hom.baseFac S T
 
 /-- Any other apex map whose comparison presents `S` is canonically isomorphic to `lift S T`.
 This makes downstream arguments independent of the noncomputable preimage choice. -/
@@ -193,7 +206,9 @@ theorem lift.uniqueIso.map_hom (S T : PseudoPullbackCone f g) [T.IsBilimit]
     (l : S.pt ⟶ T.pt)
     (e : (T.toPseudoCone.comparison S.pt).obj l ≅ S.toPseudoCone.π) :
     (T.toPseudoCone.comparison S.pt).map (lift.uniqueIso S T l e).hom =
-      (e ≪≫ (lift.comparisonIso S T).symm).hom := sorry
+      (e ≪≫ (lift.comparisonIso S T).symm).hom := by
+  exact (T.toPseudoCone.comparison S.pt).map_preimage
+    (e ≪≫ (lift.comparisonIso S T).symm).hom
 
 /-- Mapping the inverse cell of `lift.uniqueIso` through the universal comparison recovers the
 inverse of the specified comparison composite. -/
@@ -202,7 +217,9 @@ theorem lift.uniqueIso.map_inv (S T : PseudoPullbackCone f g) [T.IsBilimit]
     (l : S.pt ⟶ T.pt)
     (e : (T.toPseudoCone.comparison S.pt).obj l ≅ S.toPseudoCone.π) :
     (T.toPseudoCone.comparison S.pt).map (lift.uniqueIso S T l e).inv =
-      (e ≪≫ (lift.comparisonIso S T).symm).inv := sorry
+      (e ≪≫ (lift.comparisonIso S T).symm).inv := by
+  exact (T.toPseudoCone.comparison S.pt).map_preimage
+    (e ≪≫ (lift.comparisonIso S T).symm).inv
 
 /- Data audit (mathlib 4.32): the chosen lift, comparison, and uniqueness isomorphism are direct
 walking-cospan specializations of the single shape-independent `PseudoCone` quasi-inverse owner.

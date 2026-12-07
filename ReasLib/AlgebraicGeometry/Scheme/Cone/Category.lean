@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Cat
@@ -89,7 +83,7 @@ private theorem coneGradedHom_comp {A B C : GradedQcAlgebra S}
         rw [hf.2.2.1 n]
       _ = GradedQcAlgebra.degreeMap S f n ≫ GradedQcAlgebra.degreeMap S g n := by
         simp only [GradedQcAlgebra.degreeMap, Category.assoc]
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro U
     rw [hd]
     change (((GradedQcAlgebra.degreeMap S g 0).val.app U).hom)
@@ -134,22 +128,21 @@ private theorem coneGradedHom_comp {A B C : GradedQcAlgebra S}
         Category.assoc _ _ _
       _ = QcAlgebraUnder.underlyingModuleMap S f ≫
           (B.underlyingToDegreePiece n ≫ GradedQcAlgebra.degreeMap S g n) := by
-        rw [hg.2.2.2.1 n]
+        rw [hg.2.2.2 n]
       _ = (QcAlgebraUnder.underlyingModuleMap S f ≫ B.underlyingToDegreePiece n) ≫
           GradedQcAlgebra.degreeMap S g n := (Category.assoc _ _ _).symm
       _ = (A.underlyingToDegreePiece n ≫ GradedQcAlgebra.degreeMap S f n) ≫
           GradedQcAlgebra.degreeMap S g n := by
-        rw [hf.2.2.2.1 n]
+        rw [hf.2.2.2 n]
       _ = A.underlyingToDegreePiece n ≫
           (GradedQcAlgebra.degreeMap S f n ≫ GradedQcAlgebra.degreeMap S g n) :=
         Category.assoc _ _ _
-  · rw [hd, Category.assoc, hg.2.2.2.2, hf.2.2.2.2]
 
 private theorem coneGradedHom_id (A : GradedQcAlgebra S) : GradedQcAlgebra.IsGradedHom S (𝟙 A.algebra) := by
   have hd (n : ℕ) : GradedQcAlgebra.degreeMap S (𝟙 A.algebra) n = 𝟙 (A.degreePiece n) := by
     change A.degreePieceToUnderlying n ≫ 𝟙 _ ≫ A.underlyingToDegreePiece n = 𝟙 _
     simpa using A.degreePiece_split n
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro U
     rw [hd]
     rfl
@@ -164,8 +157,6 @@ private theorem coneGradedHom_id (A : GradedQcAlgebra S) : GradedQcAlgebra.IsGra
     rw [hd]
     change 𝟙 _ ≫ A.underlyingToDegreePiece n = A.underlyingToDegreePiece n ≫ 𝟙 _
     simp
-  · rw [hd]
-    exact Category.id_comp _
 
 namespace ConeHom
 

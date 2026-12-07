@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.Derived.RightDerived
@@ -18,7 +12,10 @@ public import Mathlib.Tactic.CrossRefAttribute
 # Derived Internal Hom from a Differential Graded Bimodule
 
 This file owns the total right-derived functor of the concrete fixed-source internal-Hom DG
-functor.  It is the right-derived counterpart of `DifferentialGradedBimodule.Tensor.derivedFunctor`.
+functor.  The right algebra must be small in the module-carrier universe, so that the property-(I)
+resolutions of Stacks 09KU remain in the source module category.  No size condition on the left
+algebra is needed: its action on the given bimodule induces the action on internal Hom.
+It is the right-derived counterpart of `DifferentialGradedBimodule.Tensor.derivedFunctor`.
 -/
 
 @[expose] public section
@@ -52,23 +49,27 @@ abbrev HasDerivedFunctor (T : DifferentialGradedBimodule.{u, v, w, x} A B) : Pro
     (DifferentialGradedModule.quasiIso B)
 
 /-- Property-(I) resolutions give fixed-source internal Hom a canonical total right-derived
-functor for every differential graded bimodule. -/
+functor when the right algebra is small in the module-carrier universe.  This size condition
+keeps the property-(I) resolution inside the source category. -/
 @[stacks 09LI "property-I definedness of derived internal Hom"]
-instance hasDerivedFunctor (T : DifferentialGradedBimodule.{u, v, w, x} A B) :
+instance hasDerivedFunctor (T : DifferentialGradedBimodule.{u, v, w, x} A B)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     HasDerivedFunctor T := sorry
 
 /-- Fixed-source internal Hom has a total right-derived functor in Mathlib's canonical sense.
 This direct endpoint keeps downstream typeclass search from unfolding the pointwise-definedness
 bridge each time it constructs the total derived functor. -/
 @[stacks 09LI "existence of total derived internal Hom"]
-instance hasRightDerivedFunctor (T : DifferentialGradedBimodule.{u, v, w, x} A B) :
+instance hasRightDerivedFunctor (T : DifferentialGradedBimodule.{u, v, w, x} A B)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     (derivedSourceFunctor T).HasRightDerivedFunctor
       (DifferentialGradedModule.quasiIso B) := sorry
 
 /-- The total right-derived fixed-source internal-Hom functor. -/
 @[stacks 09LI "derived internal Hom functor of a differential graded bimodule",
   stacks 0FTP "derived internal Hom"]
-noncomputable def derivedFunctor (T : DifferentialGradedBimodule.{u, v, w, x} A B) :
+noncomputable abbrev derivedFunctor (T : DifferentialGradedBimodule.{u, v, w, x} A B)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     DifferentialGradedModule.Derived.Category.{u, v} B ⥤
       DifferentialGradedModule.Derived.Category.{u, v} A :=
   (derivedSourceFunctor T).totalRightDerived
@@ -78,12 +79,15 @@ noncomputable def derivedFunctor (T : DifferentialGradedBimodule.{u, v, w, x} A 
 /-- The canonical comparison from underived internal Hom on the homotopy category to its total
 right-derived functor. -/
 @[stacks 0FTP "unit of derived internal Hom"]
-noncomputable def derivedUnit (T : DifferentialGradedBimodule.{u, v, w, x} A B) :
+noncomputable abbrev derivedUnit (T : DifferentialGradedBimodule.{u, v, w, x} A B)
+    [∀ n : ℤ, Small.{v} (B.X n)] :
     derivedSourceFunctor T ⟶
       DifferentialGradedModule.Derived.Q B ⋙ derivedFunctor T :=
   (derivedSourceFunctor T).totalRightDerivedUnit
     (DifferentialGradedModule.Derived.Q B)
     (DifferentialGradedModule.quasiIso B)
+
+variable [∀ n : ℤ, Small.{v} (B.X n)]
 
 /-- Derived fixed-source internal Hom is `R`-linear. -/
 @[stacks 09LI "linearity of derived internal Hom"]

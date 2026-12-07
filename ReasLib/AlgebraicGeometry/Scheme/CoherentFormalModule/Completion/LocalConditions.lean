@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.CoherentFormalModule.Completion.Inequalities
@@ -29,7 +23,8 @@ cohomological dimension one satisfies the `(2, 3)`-inequalities if `I` and `(f)`
 equal radicals, its completed stalks are finite locally free away from the completed
 ideal, and either `A_f` satisfies `(S₂)` with dimension at least four for components
 not contained in `V(I)`, or the primewise depth-plus-quotient-dimension bound outside
-`V(f)` holds. -/
+`V(f)` holds. The dualizing hypothesis uses a presentation identifying the internal
+Hom with canonical module `RHom` and the tensor unit with `A[0]`. -/
 theorem satisfiesInequalities_of_local_conditions
     {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
@@ -37,10 +32,10 @@ theorem satisfiesInequalities_of_local_conditions
     (f : A)
     -- Source context: f is not introduced in the Stacks statement; Lemma lemma-equivalence-better applies it with I = (f), and the proof needs V(f) = V(I).
     (h_I_radical : S.I.radical = (Ideal.span ({f} : Set A)).radical)
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_a : S.a = IsLocalRing.maximalIdeal A)
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (hcd : Ideal.LocalCohomology.dimension S.I S.I.fg_of_isNoetherianRing = 1)
     (F : CoherentFormalModules S.U.toScheme
       ((Scheme.idealSheafDataOfIdealOnSpec S.I).comap S.U.ι))

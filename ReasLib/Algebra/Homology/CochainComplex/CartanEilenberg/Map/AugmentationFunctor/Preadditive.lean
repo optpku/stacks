@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.CartanEilenberg.Map.AugmentationFunctor
@@ -34,35 +28,44 @@ namespace Total
 /-- The raw augmentation source-complex functor is additive. -/
 @[stacks 015J "additivity of the raw augmentation source functor"]
 noncomputable instance sourceComplex_additive :
-    (sourceComplex : Bundled A ⥤ CochainComplex A ℤ).Additive := sorry
+    (sourceComplex : Bundled A ⥤ CochainComplex A ℤ).Additive where
+  map_add := by
+    intro X Y f g
+    rfl
 
 /-- The raw augmentation source functor preserves zero maps. -/
 @[simp]
 theorem sourceComplex_map_zero {X Y : Bundled A} :
-    sourceComplex.map (0 : X ⟶ Y) = 0 := sorry
+    sourceComplex.map (0 : X ⟶ Y) = 0 := by
+  rfl
 
 /-- The raw augmentation source functor preserves sums of maps. -/
 @[simp]
 theorem sourceComplex_map_add {X Y : Bundled A} (f g : X ⟶ Y) :
-    sourceComplex.map (f + g) = sourceComplex.map f + sourceComplex.map g := sorry
+    sourceComplex.map (f + g) = sourceComplex.map f + sourceComplex.map g := by
+  rfl
 
 /-- The raw augmentation source functor preserves additive inverses. -/
 @[simp]
 theorem sourceComplex_map_neg {X Y : Bundled A} (f : X ⟶ Y) :
-    sourceComplex.map (-f) = -sourceComplex.map f := sorry
+    sourceComplex.map (-f) = -sourceComplex.map f := by
+  rfl
 
 /-- The raw augmentation source functor preserves subtraction. -/
 @[simp]
 theorem sourceComplex_map_sub {X Y : Bundled A} (f g : X ⟶ Y) :
-    sourceComplex.map (f - g) = sourceComplex.map f - sourceComplex.map g := sorry
+    sourceComplex.map (f - g) = sourceComplex.map f - sourceComplex.map g := by
+  rfl
 
 /-- The raw augmentation source functor preserves natural-number scalar multiplication. -/
 theorem sourceComplex_map_nsmul {X Y : Bundled A} (n : ℕ) (f : X ⟶ Y) :
-    sourceComplex.map (n • f) = n • sourceComplex.map f := sorry
+    sourceComplex.map (n • f) = n • sourceComplex.map f := by
+  rfl
 
 /-- The raw augmentation source functor preserves integer scalar multiplication. -/
 theorem sourceComplex_map_zsmul {X Y : Bundled A} (n : ℤ) (f : X ⟶ Y) :
-    sourceComplex.map (n • f) = n • sourceComplex.map f := sorry
+    sourceComplex.map (n • f) = n • sourceComplex.map f := by
+  rfl
 
 end Total
 
@@ -73,42 +76,71 @@ variable {B : Type u₂} [Category.{v₂} B] [Abelian B]
 /-- The mapped augmentation source-complex functor is additive. -/
 @[stacks 015J "additivity of the mapped augmentation source functor"]
 noncomputable instance sourceComplex_additive (F : A ⥤ B) [F.Additive] :
-    (sourceComplex F).Additive := sorry
+    (sourceComplex F).Additive where
+  map_add := by
+    intro X Y f g
+    ext i
+    change F.map (f.base.hom.f i + g.base.hom.f i) = _
+    rw [F.map_add]
+    rfl
 
 /-- The mapped augmentation source functor preserves zero maps. -/
 @[simp]
 theorem sourceComplex_map_zero (F : A ⥤ B) [F.Additive] {X Y : Bundled A} :
-    (sourceComplex F).map (0 : X ⟶ Y) = 0 := sorry
+    (sourceComplex F).map (0 : X ⟶ Y) = 0 := by
+  ext i
+  change F.map 0 = _
+  exact F.map_zero _ _
 
 /-- The mapped augmentation source functor preserves sums of maps. -/
 @[simp]
 theorem sourceComplex_map_add (F : A ⥤ B) [F.Additive]
     {X Y : Bundled A} (f g : X ⟶ Y) :
     (sourceComplex F).map (f + g) =
-      (sourceComplex F).map f + (sourceComplex F).map g := sorry
+      (sourceComplex F).map f + (sourceComplex F).map g := by
+  ext i
+  change F.map (f.base.hom.f i + g.base.hom.f i) = _
+  rw [F.map_add]
+  rfl
 
 /-- The mapped augmentation source functor preserves additive inverses. -/
 @[simp]
 theorem sourceComplex_map_neg (F : A ⥤ B) [F.Additive]
     {X Y : Bundled A} (f : X ⟶ Y) :
-    (sourceComplex F).map (-f) = -(sourceComplex F).map f := sorry
+    (sourceComplex F).map (-f) = -(sourceComplex F).map f := by
+  ext i
+  change F.map (-f.base.hom.f i) = _
+  rw [F.map_neg]
+  rfl
 
 /-- The mapped augmentation source functor preserves subtraction. -/
 @[simp]
 theorem sourceComplex_map_sub (F : A ⥤ B) [F.Additive]
     {X Y : Bundled A} (f g : X ⟶ Y) :
     (sourceComplex F).map (f - g) =
-      (sourceComplex F).map f - (sourceComplex F).map g := sorry
+      (sourceComplex F).map f - (sourceComplex F).map g := by
+  ext i
+  change F.map (f.base.hom.f i - g.base.hom.f i) = _
+  rw [F.map_sub]
+  rfl
 
 /-- The mapped augmentation source functor preserves natural-number scalar multiplication. -/
 theorem sourceComplex_map_nsmul (F : A ⥤ B) [F.Additive]
     {X Y : Bundled A} (n : ℕ) (f : X ⟶ Y) :
-    (sourceComplex F).map (n • f) = n • (sourceComplex F).map f := sorry
+    (sourceComplex F).map (n • f) = n • (sourceComplex F).map f := by
+  ext i
+  change F.map (n • f.base.hom.f i) = _
+  rw [F.map_nsmul]
+  rfl
 
 /-- The mapped augmentation source functor preserves integer scalar multiplication. -/
 theorem sourceComplex_map_zsmul (F : A ⥤ B) [F.Additive]
     {X Y : Bundled A} (n : ℤ) (f : X ⟶ Y) :
-    (sourceComplex F).map (n • f) = n • (sourceComplex F).map f := sorry
+    (sourceComplex F).map (n • f) = n • (sourceComplex F).map f := by
+  ext i
+  change F.map (n • f.base.hom.f i) = _
+  rw [F.map_zsmul]
+  rfl
 
 end MappedTotal
 

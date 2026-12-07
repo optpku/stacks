@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
@@ -37,11 +31,36 @@ variable {R : Type t} [Ring R]
 variable {C : Type u} [Category.{v} C] [Abelian C]
 variable [CategoryTheory.Linear R C] [HasDerivedCategory.{w} C]
 
+/-- The homology map of a scalar multiple is the scalar multiple of the homology map.
+This is the cycle/coboundary universal characterization, before localization. -/
+theorem complex_homologyMap_smul
+    {K L : CochainComplex C ℤ} (r : R) (φ : K ⟶ L) (i : ℤ) :
+    HomologicalComplex.homologyMap (r • φ) i =
+      r • HomologicalComplex.homologyMap φ i := by
+  apply (cancel_epi (K.homologyπ i)).mp
+  rw [HomologicalComplex.homologyπ_naturality, Linear.comp_smul,
+    HomologicalComplex.homologyπ_naturality, ← Linear.smul_comp]
+  congr 1
+  apply (cancel_mono (L.iCycles i)).mp
+  simp only [HomologicalComplex.cyclesMap_i, Linear.smul_comp,
+    HomologicalComplex.smul_f_apply, Linear.comp_smul]
+
 /-- Homology of derived objects is linear over every scalar ring acting linearly
 on the underlying abelian category. -/
 @[stacks 0H84 "derived homology functor is linear"]
 instance homologyFunctor_linear (i : ℤ) :
-    Functor.Linear R (DerivedCategory.homologyFunctor C i) := sorry
+    Functor.Linear R (DerivedCategory.homologyFunctor C i) := by
+  letI : Functor.Linear R (HomologicalComplex.homologyFunctor C (.up ℤ) i) :=
+    ⟨fun φ r => complex_homologyMap_smul r φ i⟩
+  letI : Localization.Lifting DerivedCategory.Q
+      (HomologicalComplex.quasiIso C (.up ℤ))
+      (HomologicalComplex.homologyFunctor C (.up ℤ) i)
+      (DerivedCategory.homologyFunctor C i) :=
+    ⟨DerivedCategory.homologyFunctorFactors C i⟩
+  exact (Localization.functor_linear_iff DerivedCategory.Q
+    (HomologicalComplex.quasiIso C (.up ℤ)) R
+    (HomologicalComplex.homologyFunctor C (.up ℤ) i)
+    (DerivedCategory.homologyFunctor C i)).mp inferInstance
 
 namespace SmulTriangle
 

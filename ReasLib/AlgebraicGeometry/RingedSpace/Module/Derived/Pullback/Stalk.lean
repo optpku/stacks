@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Stalk.Exact
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Composition
+public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.Adjunction
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Sections
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.PullbackStalk
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.Composition
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.TorDimension.Stalk
@@ -114,5 +110,83 @@ noncomputable def iso :
         (ComplexShape.up ℤ) ⥤ DerivedCategory (ModuleCat (Y.presheaf.stalk y))))
 
 end AlgebraicGeometry.RingedSpace.modulePullbackDerived.Stalk
+
+
+namespace AlgebraicGeometry.RingedSpace.ModuleDerived.Stalk
+
+open TopologicalSpace
+
+variable {X : RingedSpace.{u}}
+
+/-- The ordinary module germ, with its section-ring scalar structure retained. -/
+def sectionsGerm (U : Opens X.carrier) (x : X) (hx : x ∈ U) :
+    moduleSectionsEvaluationFunctor X U ⟶
+      stalkModuleFunctor x ⋙ ModuleCat.restrictScalars (X.presheaf.germ U x hx).hom where
+  app M := PresheafOfModules.germToStalk M.val x U hx
+  naturality {M N} f := by
+    ext m
+    exact (SheafOfModules.stalkFunctorOfCommRing_map_germ f U x hx m).symm
+
+/-- Apply the module germ degreewise and use the exact stalk and scalar-restriction
+localization comparisons. This fixes the cochain map before invoking the derived universal
+property. -/
+def sectionsGermCochain (U : Opens X.carrier) (x : X) (hx : x ∈ U) :
+    moduleSectionsAtOpenToDerived X U ⟶
+      DerivedCategory.Q ⋙
+        (functor x ⋙ ModuleCat.derivedRestrictionOfScalars
+          (X.presheaf.germ U x hx).hom) :=
+  Functor.whiskerRight
+      (NatTrans.mapHomologicalComplex (sectionsGerm U x hx) (ComplexShape.up ℤ))
+      DerivedCategory.Q ≫
+    (Functor.isoWhiskerRight
+      (Functor.mapHomologicalComplexCompIso
+        (F := stalkModuleFunctor x)
+        (G := ModuleCat.restrictScalars (X.presheaf.germ U x hx).hom)
+        (Iso.refl _) (ComplexShape.up ℤ)).symm DerivedCategory.Q).hom ≫
+    (Functor.associator _ _ _).hom ≫
+    Functor.whiskerLeft _
+      (ModuleCat.restrictScalars (X.presheaf.germ U x hx).hom).mapDerivedCategoryFactors.inv ≫
+    (Functor.associator _ _ _).inv ≫
+    Functor.whiskerRight (stalkModuleFunctor x).mapDerivedCategoryFactors.inv _ ≫
+    (Functor.associator _ _ _).hom
+
+/-- The canonical derived germ, still viewed over the section ring. -/
+def sectionsGermDerived (U : Opens X.carrier) (x : X) (hx : x ∈ U) :
+    moduleDerivedSectionsAtOpen X U ⟶
+      functor x ⋙ ModuleCat.derivedRestrictionOfScalars (X.presheaf.germ U x hx).hom :=
+  (moduleDerivedSectionsAtOpen X U).rightDerivedDesc
+    (moduleSectionsAtOpenDerivedUnit X U)
+    (HomologicalComplex.quasiIso X.Modules (ComplexShape.up ℤ))
+    _ (sectionsGermCochain U x hx)
+
+/-- The derived germ is the unique extension of the specified degreewise germ. -/
+theorem sectionsGermDerived_fac (U : Opens X.carrier) (x : X) (hx : x ∈ U) :
+    moduleSectionsAtOpenDerivedUnit X U ≫
+      Functor.whiskerLeft DerivedCategory.Q (sectionsGermDerived U x hx) =
+        sectionsGermCochain U x hx := by
+  apply Functor.rightDerived_fac
+
+/-- The canonical localization-to-stalk map is adjoint to the derived germ.
+No representative object or unspecified isomorphism is selected. -/
+def localizationMap (U : Opens X.carrier) (x : X) (hx : x ∈ U)
+    (K : ModuleDerived X) :
+    (ModuleCat.derivedExtensionOfScalars (X.presheaf.germ U x hx).hom).obj
+        ((moduleDerivedSectionsAtOpen X U).obj K) ⟶ obj K x :=
+  (ModuleCat.derivedExtensionRestrictionAdjunction (X.presheaf.germ U x hx).hom).homEquiv
+    _ _ |>.symm ((sectionsGermDerived U x hx).app K)
+
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Naturality of the canonical localization-to-stalk comparison. -/
+theorem localizationMap_naturality (U : Opens X.carrier) (x : X) (hx : x ∈ U)
+    {K L : ModuleDerived X} (a : K ⟶ L) :
+    (ModuleCat.derivedExtensionOfScalars (X.presheaf.germ U x hx).hom).map
+        ((moduleDerivedSectionsAtOpen X U).map a) ≫ localizationMap U x hx L =
+      localizationMap U x hx K ≫ (functor x).map a := by
+  apply (ModuleCat.derivedExtensionRestrictionAdjunction
+    (X.presheaf.germ U x hx).hom).homEquiv_naturality_right_square
+  exact (sectionsGermDerived U x hx).naturality a
+
+end AlgebraicGeometry.RingedSpace.ModuleDerived.Stalk
 
 end

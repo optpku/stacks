@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.LocallyFinite
@@ -47,7 +41,21 @@ in a Weil divisor form a locally finite family on `|X|`. -/
 theorem genericPointTermsLocallyFinite (D : WeilDivisor X) :
     LocallyFinite fun Z : PrimeDivisor X ↦
       (@Function.locallyFinsuppWithin.single (Points X) _ ℤ (Classical.decEq _) _
-        Z.genericPoint (D.coeff Z)).support := sorry
+        Z.genericPoint (D.coeff Z)).support := by
+  classical
+  apply D.locallyFinite_supportFamily.subset
+  intro Z x hx
+  have hx' : (if x = Z.genericPoint then D.coeff Z else 0) ≠ 0 := by
+    simpa only [Function.mem_support, Function.locallyFinsuppWithin.single_apply] using hx
+  by_cases h : D.coeff Z = 0
+  · simp [h] at hx'
+  · have heq : x = Z.genericPoint := by
+      by_contra hn
+      simp [hn] at hx'
+    subst x
+    change Z.genericPoint ∈ if D.coeff Z = 0 then ∅ else Z.pointsSet
+    rw [if_neg h, Z.pointsSet_eq_support]
+    exact (Z.support.isIrreducible.isGenericPoint_genericPoint Z.support.isClosed).mem
 
 /-- Regard a Weil divisor as the locally finite cycle carrying its coefficient
 at the generic point of each prime divisor. -/
@@ -65,7 +73,8 @@ theorem toCycle_apply (D : WeilDivisor X) (x : Points X) :
     toCycle D x =
       ∑ᶠ Z : PrimeDivisor X,
         (@Function.locallyFinsuppWithin.single (Points X) _ ℤ (Classical.decEq _) _
-          Z.genericPoint (D.coeff Z)) x := sorry
+          Z.genericPoint (D.coeff Z)) x := by
+  rfl
 
 /-- The cycle of a Weil divisor is the locally finite sum of its prime-divisor
 singleton cycles. -/
@@ -75,11 +84,31 @@ theorem toCycle_eq_finsum_single (D : WeilDivisor X) :
         (fun Z : PrimeDivisor X ↦
           @Function.locallyFinsuppWithin.single (Points X) _ ℤ (Classical.decEq _) _
             Z.genericPoint (D.coeff Z))
-        (genericPointTermsLocallyFinite D) := sorry
+        (genericPointTermsLocallyFinite D) := by
+  rfl
 
 /-- Conversion of Weil divisors to cycles is additive. -/
 theorem toCycle_add (D E : WeilDivisor X) :
-    toCycle (D + E) = toCycle D + toCycle E := sorry
+    toCycle (D + E) = toCycle D + toCycle E := by
+  classical
+  apply Function.locallyFinsuppWithin.ext
+  intro x
+  change toCycle (D + E) x = toCycle D x + toCycle E x
+  rw [toCycle_apply, toCycle_apply, toCycle_apply]
+  have hD := (genericPointTermsLocallyFinite D).point_finite x
+  have hE := (genericPointTermsLocallyFinite E).point_finite x
+  have hterm : ∀ Z : PrimeDivisor X,
+      (@Function.locallyFinsuppWithin.single (Points X) _ ℤ (Classical.decEq _) _
+        Z.genericPoint ((D + E).coeff Z)) x =
+      (@Function.locallyFinsuppWithin.single (Points X) _ ℤ (Classical.decEq _) _
+        Z.genericPoint (D.coeff Z)) x +
+      (@Function.locallyFinsuppWithin.single (Points X) _ ℤ (Classical.decEq _) _
+        Z.genericPoint (E.coeff Z)) x := by
+    intro Z
+    simp only [coeff_add, Function.locallyFinsuppWithin.single_apply]
+    split_ifs <;> simp
+  simp_rw [hterm]
+  exact finsum_add_distrib hD hE
 
 end WeilDivisor
 
@@ -94,7 +123,8 @@ theorem toCycle_ofRationalUnit (φ : (RationalFunction X)ˣ) (x : Points X) :
     toCycle (principalWeilDivisor X φ) x =
       ∑ᶠ Z : PrimeDivisor X,
         (@Function.locallyFinsuppWithin.single (Points X) _ ℤ (Classical.decEq _) _
-          Z.genericPoint (Z.ord φ)) x := sorry
+          Z.genericPoint (Z.ord φ)) x := by
+  exact toCycle_apply (principalWeilDivisor X φ) x
 
 end WeilDivisor
 
@@ -110,7 +140,22 @@ variable [IsIntegral X]
 `(n-1)`-cycle, where `n = dim_δ(X)`. -/
 theorem toCycle_mem_cycleGroup (D : WeilDivisor X) :
     WeilDivisor.toCycle D ∈
-      cycleGroup f δ (deltaDimension f δ (univIrreducibleClosed X) - 1) := sorry
+      cycleGroup f δ (deltaDimension f δ (univIrreducibleClosed X) - 1) := by
+  classical
+  apply (mem_cycleGroup f δ _ _).2
+  intro x hx
+  have hex : ∃ Z : PrimeDivisor X, x = Z.genericPoint := by
+    by_contra hn
+    push_neg at hn
+    apply hx
+    rw [WeilDivisor.toCycle_apply]
+    apply finsum_eq_zero_of_forall_eq_zero
+    intro Z
+    simp [Function.locallyFinsuppWithin.single_apply, hn Z]
+  obtain ⟨Z, rfl⟩ := hex
+  rw [← deltaDimension_eq_of_isGenericPoint f δ Z.support Z.genericPoint
+    (Z.support.isIrreducible.isGenericPoint_genericPoint Z.support.isClosed)]
+  exact Z.deltaDimension_eq_sub_one f δ
 
 /-- The `(n-1)`-cycle `div_L(s)` associated to a nonzero meromorphic section of
 an invertible module, obtained by converting its Weil divisor. The dimension function `δ` records the ambient
@@ -136,7 +181,8 @@ theorem meromorphicSectionDivisorCycle_def {L : X.Modules}
       WeilDivisor.toCycle
         (@nonzeroMeromorphicSectionWeilDivisor S X
           (LocallyOfFiniteType.isLocallyNoetherian f) inferInstance L inferInstance
-          s hs) := sorry
+          s hs) := by
+  rfl
 
 /-- Coefficients of `div_L(s)` are the locally finite sum of `ord_{Z, L}(s)` at
 generic points of prime divisors. -/
@@ -147,14 +193,20 @@ theorem meromorphicSectionDivisorCycle_apply {L : X.Modules}
       ∑ᶠ Z : PrimeDivisor X,
         (@Function.locallyFinsuppWithin.single (Points X) _ ℤ (Classical.decEq _) _
           Z.genericPoint
-          (MeromorphicSection.ord s hs Z)) x := sorry
+          (MeromorphicSection.ord s hs Z)) x := by
+  exact WeilDivisor.toCycle_apply
+    (@nonzeroMeromorphicSectionWeilDivisor S X
+      (LocallyOfFiniteType.isLocallyNoetherian f) inferInstance L inferInstance s hs) x
 
 /-- The divisor cycle of a nonzero meromorphic section is an `(n-1)`-cycle. -/
 theorem meromorphicSectionDivisorCycle_mem {L : X.Modules}
     [isInvertibleObject L] (s : meromorphicSections X L)
     (hs : IsRegularMeromorphicSection X L s) :
     meromorphicSectionDivisorCycle f δ s hs ∈
-      cycleGroup f δ (deltaDimension f δ (univIrreducibleClosed X) - 1) := sorry
+      cycleGroup f δ (deltaDimension f δ (univIrreducibleClosed X) - 1) := by
+  exact toCycle_mem_cycleGroup f δ
+    (@nonzeroMeromorphicSectionWeilDivisor S X
+      (LocallyOfFiniteType.isLocallyNoetherian f) inferInstance L inferInstance s hs)
 
 end Hom
 

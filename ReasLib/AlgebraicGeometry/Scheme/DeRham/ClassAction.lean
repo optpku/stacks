@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.DeRham.DifferentialGradedAlgebra
@@ -336,25 +330,35 @@ noncomputable def degreeZeroEvaluation :
   app := degreeZeroEvaluationApp p
   naturality := fun {_ _} f ↦ degreeZeroEvaluation_naturality p f
 
-/-- The proof-independent inverse function to canonical degree-zero unit evaluation. -/
+/-- Evaluation on the specified regular-module unit represents degree-zero hypercohomology.
+This is the representability obligation for the fixed natural transformation, not a choice
+of a representing object or of an arbitrary isomorphism. -/
+theorem degreeZeroEvaluation_isIso : IsIso (degreeZeroEvaluation p) := sorry
+
+-- Local instance justification: invert only the specified unit-evaluation transformation.
+attribute [local instance] degreeZeroEvaluation_isIso
+
+/-- The unique inverse of the fixed additive unit-evaluation transformation. -/
 noncomputable def degreeZeroActionFunction
     (M : SheafOfModules.RingedSite.DifferentialGradedModule.DerivedCategory.{u, u}
       (deRhamDGA p)) :
     (hypercohomology p 0).obj M → (dgObject p ⟶ M) :=
-  Function.invFun (degreeZeroEvaluationFunction p M)
+  ((inv (degreeZeroEvaluation p)).app M).hom
 
 /-- The inverse unit-action function preserves zero. -/
 theorem degreeZeroActionFunction_zero
     (M : SheafOfModules.RingedSite.DifferentialGradedModule.DerivedCategory.{u, u}
       (deRhamDGA p)) :
-    degreeZeroActionFunction p M 0 = 0 := sorry
+    degreeZeroActionFunction p M 0 = 0 := by
+  exact map_zero ((inv (degreeZeroEvaluation p)).app M).hom
 
 /-- The inverse unit-action function preserves addition. -/
 theorem degreeZeroActionFunction_add
     (M : SheafOfModules.RingedSite.DifferentialGradedModule.DerivedCategory.{u, u}
       (deRhamDGA p)) (x y : (hypercohomology p 0).obj M) :
     degreeZeroActionFunction p M (x + y) =
-      degreeZeroActionFunction p M x + degreeZeroActionFunction p M y := sorry
+      degreeZeroActionFunction p M x + degreeZeroActionFunction p M y := by
+  exact map_add ((inv (degreeZeroEvaluation p)).app M).hom x y
 
 /-- The derived action induced by a degree-zero hypercohomology class, as an additive-group
 morphism. -/
@@ -363,10 +367,7 @@ noncomputable def degreeZeroActionApp
       (deRhamDGA p)) :
     (hypercohomology p 0).obj M ⟶
       (preadditiveCoyoneda.obj (Opposite.op (dgObject p))).obj M :=
-  AddCommGrpCat.ofHom
-    { toFun := degreeZeroActionFunction p M
-      map_zero' := degreeZeroActionFunction_zero p M
-      map_add' := degreeZeroActionFunction_add p M }
+  (inv (degreeZeroEvaluation p)).app M
 
 /-- The action induced by a degree-zero class is natural in the target DG module. -/
 theorem degreeZeroAction_naturality
@@ -374,23 +375,25 @@ theorem degreeZeroAction_naturality
       (deRhamDGA p)} (f : M ⟶ N) :
     (hypercohomology p 0).map f ≫ degreeZeroActionApp p N =
       degreeZeroActionApp p M ≫
-        (preadditiveCoyoneda.obj (Opposite.op (dgObject p))).map f := sorry
+        (preadditiveCoyoneda.obj (Opposite.op (dgObject p))).map f := by
+  exact (inv (degreeZeroEvaluation p)).naturality f
 
 /-- The natural action transformation inverse to evaluation on the regular unit. -/
 noncomputable def degreeZeroAction :
     hypercohomology p 0 ⟶
-      preadditiveCoyoneda.obj (Opposite.op (dgObject p)) where
-  app := degreeZeroActionApp p
-  naturality := fun {_ _} f ↦ degreeZeroAction_naturality p f
+      preadditiveCoyoneda.obj (Opposite.op (dgObject p)) :=
+  inv (degreeZeroEvaluation p)
 
 /-- Acting by a degree-zero class and then evaluating on the unit is the identity. -/
 theorem degreeZeroAction_evaluation :
-    degreeZeroAction p ≫ degreeZeroEvaluation p = 𝟙 (hypercohomology p 0) := sorry
+    degreeZeroAction p ≫ degreeZeroEvaluation p = 𝟙 (hypercohomology p 0) := by
+  exact IsIso.inv_hom_id (degreeZeroEvaluation p)
 
 /-- Evaluating a regular-module morphism on the unit and acting by the result is the identity. -/
 theorem degreeZeroEvaluation_action :
     degreeZeroEvaluation p ≫ degreeZeroAction p =
-      𝟙 (preadditiveCoyoneda.obj (Opposite.op (dgObject p))) := sorry
+      𝟙 (preadditiveCoyoneda.obj (Opposite.op (dgObject p))) := by
+  exact IsIso.hom_inv_id (degreeZeroEvaluation p)
 
 /-- The canonical degree-zero representability equivalence. Its inverse is explicit evaluation
 on the de Rham unit, and its forward map is the corresponding `UnitSection.action`. -/
@@ -406,7 +409,7 @@ unit class. -/
 theorem degreeZeroEquiv_inv_app
     (M : SheafOfModules.RingedSite.DifferentialGradedModule.DerivedCategory.{u, u}
       (deRhamDGA p)) (f : dgObject p ⟶ M) :
-    ((degreeZeroEquiv p).inv.app M).hom f = degreeZeroEvaluationFunction p M f := sorry
+    ((degreeZeroEquiv p).inv.app M).hom f = degreeZeroEvaluationFunction p M f := rfl
 
 /-- The forward degree-zero representability map is characterized by evaluation on the regular
 unit, and hence agrees with the derived form of `UnitSection.action`. -/

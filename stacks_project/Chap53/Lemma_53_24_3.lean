@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -16,9 +10,9 @@ open AlgebraicGeometry.SchemeOverField
 
 universe u
 
-/- Lemma 53.24.3: for a proper one-dimensional scheme with constant global functions and
-at-worst-nodal singularities, every rational bridge becomes a finite disjoint union of rational
-bridges after base change along any field extension. -/
+/- Lemma 53.24.3, corrected: the base-changed bridge is a finite scheme-theoretic union
+of rational bridges, which may intersect. -/
+-- The printed Stacks statement is false: V(T₀² + T₁²) over ℝ splits into two intersecting lines over ℂ.
 @[stacks 0E65] #check (AlgebraicGeometry.RationalBridge.baseChange_decomposition :
   ∀ {k : Type u} [Field k] (K : Type u) [Field K] [Algebra k K]
     (X : SchemeOverField k) [IsProper X.hom]

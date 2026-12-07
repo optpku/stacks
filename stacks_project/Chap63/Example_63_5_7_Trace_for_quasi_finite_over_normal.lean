@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -151,9 +145,10 @@ end
 
 #check
   (AlgebraicGeometry.Scheme.Hom.IsWeighting.of_isPullback :
-    ∀ {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} [LocallyQuasiFinite f]
+    ∀ {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} [LocallyOfFiniteType f]
+      [LocallyQuasiFinite f]
       {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X} {w : X → ℤ},
-      f.IsWeighting w → ∀ [LocallyQuasiFinite f'],
+      f.IsWeighting w → ∀ [LocallyOfFiniteType f'] [LocallyQuasiFinite f'],
         IsPullback g' f' f g → f'.IsWeighting (fun x' ↦ w (g' x')))
 
 end

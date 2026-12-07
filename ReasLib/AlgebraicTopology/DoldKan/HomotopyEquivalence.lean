@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicTopology.DoldKan.HomotopyEquivalence
@@ -11,13 +5,12 @@ public import ReasLib.AlgebraicTopology.DoldKan.AlternatingFaceMapComplex
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
-# Short owner for the normalized--alternating homotopy equivalence
+# Compatibility alias for the normalized--alternating homotopy equivalence
 
-The Mathlib construction has a historical long name.  This leaf places the same canonical
-equivalence under the Dold--Kan namespace, so downstream code can import a semantic owner without
-depending on that implementation-level spelling.
+Use Mathlib's `AlgebraicTopology.DoldKan.homotopyEquivNormalizedMooreComplexAlternatingFaceMapComplex`
+for the canonical equivalence. This module retains the deprecated short name for compatibility.
 
-@stack 0197
+@stack 019C
 -/
 
 @[expose] public section
@@ -34,9 +27,11 @@ namespace AlgebraicTopology.DoldKan
 variable {A : Type u} [Category.{v} A] [Abelian A]
 
 /-- The canonical homotopy equivalence from the normalized Moore complex to the alternating-face
-complex of a simplicial object. -/
-@[stacks 0197 "normalized Moore to alternating-face homotopy equivalence"]
-noncomputable def mooreEquiv {Y : SimplicialObject A} :
+complex of a simplicial object. Deprecated compatibility alias for Mathlib's canonical definition. -/
+@[stacks 019C "normalized Moore to alternating-face homotopy equivalence",
+  deprecated homotopyEquivNormalizedMooreComplexAlternatingFaceMapComplex
+    (since := "2026-11-14")]
+noncomputable abbrev mooreEquiv {Y : SimplicialObject A} :
     HomotopyEquiv ((normalizedMooreComplex A).obj Y)
       ((alternatingFaceMapComplex A).obj Y) :=
   homotopyEquivNormalizedMooreComplexAlternatingFaceMapComplex

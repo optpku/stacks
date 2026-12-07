@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -97,7 +91,7 @@ theorem exists_systemOfParameters_iff_ringKrullDim_eq (d : ℕ) :
   classical
   constructor
   · rintro ⟨x, hx⟩
-    exact hx.1
+    exact hx.2.1
   · intro hdim
     obtain ⟨s, hs, hcard⟩ :=
       (maximalIdeal R).exists_finset_card_eq_height_of_isNoetherianRing
@@ -118,7 +112,7 @@ theorem exists_systemOfParameters_iff_ringKrullDim_eq (d : ℕ) :
         exact (e.symm i).property
       · intro hr
         exact ⟨e ⟨r, hr⟩, by simp [x]⟩
-    refine ⟨x, hdim, ?_⟩
+    refine ⟨x, inferInstance, hdim, ?_⟩
     change (parameterIdeal x).radical = maximalIdeal R
     rw [hx, Ideal.radical_eq_sInf]
     apply le_antisymm
@@ -143,7 +137,7 @@ theorem exists_parameterIdeal_of_ringKrullDim_eq {d : ℕ}
     ∃ x : Fin d → maximalIdeal R,
       (parameterIdeal x).IsIdealOfDefinition := by
   obtain ⟨x, hx⟩ := exists_systemOfParameters_of_ringKrullDim_eq hdim
-  exact ⟨x, hx.2⟩
+  exact ⟨x, hx.2.2⟩
 
 /-- No family shorter than the Krull dimension can generate an ideal of
 definition. -/
@@ -260,6 +254,6 @@ theorem hilbertSamuelDegree_eq_length {d : ℕ}
     {x : Fin d → maximalIdeal R}
     (hx : IsSystemOfParameters x) :
     Ideal.HilbertSamuel.degree R R = d := by
-  exact (Ideal.HilbertSamuel.degree_eq_iff_ringKrullDim_eq d).mpr hx.1
+  exact (Ideal.HilbertSamuel.degree_eq_iff_ringKrullDim_eq d).mpr hx.2.1
 
 end IsLocalRing.IsSystemOfParameters

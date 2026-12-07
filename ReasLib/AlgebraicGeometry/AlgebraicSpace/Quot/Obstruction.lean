@@ -1,16 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Quot.Thickening
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Quot.FinitePresentation
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.DirectTensorComparison
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.IdealQuotient
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.ClosedImmersion
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.FinitePresentation.FirstOrderThickening
+public import ReasLib.CategoryTheory.Abelian.Extension.PullPush
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 
@@ -114,7 +110,10 @@ theorem isIso_counit_fiberMap (f : X ⟶ B) {σ σ' : SchemeOver B} (h : σ ⟶ 
     [AlgebraicGeometry.IsFirstOrderThickening h.left.left]
     (G : (fiber f σ).Modules) :
     IsIso ((Modules.pullbackPushforwardAdjunction (fiberMap f h)).counit.app G) :=
-  sorry
+  by
+    letI : IsClosedImmersion (fiberMap f h) := inferInstance
+    letI := IsClosedImmersion.isIso_modulesAdjunction_counit (fiberMap f h)
+    infer_instance
 
 /-- Inclusion `i_*(F_T ⊗ f_T^* J) ⟶ F_{T'}` from the braiding, `tensorIdeal_comparison`
 for `F_T` only, and `Modules.action` of `Hom.idealSheafSubobject (fiberMap)` on
@@ -171,7 +170,10 @@ theorem unitSequence_spec (f : X ⟶ B) (F : X.Modules) {σ σ' : SchemeOver B}
 /-- Tensoring the kernel inclusion and quotient map with the base ideal gives zero composite. -/
 theorem tensorKernelSequence_zero (f : X ⟶ B) (F : X.Modules) {σ σ' : SchemeOver B}
     (h : σ ⟶ σ') (Q : Point f F σ) :
-    tensorIdeal_map f h (kernel.ι Q.map) ≫ tensorIdeal_map f h Q.map = 0 := sorry
+    tensorIdeal_map f h (kernel.ι Q.map) ≫ tensorIdeal_map f h Q.map = 0 := by
+  change (kernel.ι Q.map ⊗ₘ (𝟙 _)) ≫ (Q.map ⊗ₘ (𝟙 _)) = 0
+  rw [tensorHom_comp_tensorHom]
+  simp [kernel.condition]
 
 /-- The kernel sequence of a quotient tensored with the pulled-back base ideal. -/
 def tensorKernelSequence (f : X ⟶ B) (F : X.Modules) {σ σ' : SchemeOver B}
@@ -217,7 +219,17 @@ theorem preimageSequence_shortExact (f : X ⟶ B) (F : X.Modules) {σ σ' : Sche
     (hF : Modules.flatOver F f)
     [tensorComparison : IsIso (tensorIdeal_comparison f h (fiberF f F σ))]
     [adjunctComparison : IsIso (idealTensor_to_pushforwardTensorIdeal f F h hF)] (Q : Point f F σ) :
-    (preimageSequence f F h hF Q).ShortExact := sorry
+    (preimageSequence f F h hF Q).ShortExact := by
+  let E : CategoryTheory.Extension
+      ((Modules.pushforward (fiberMap f h)).obj (tensorIdeal f h (fiberF f F σ)))
+      ((Modules.pushforward (fiberMap f h)).obj (fiberF f F σ)) :=
+    { E := fiberF f F σ'
+      f := unitInclusion f F h hF
+      g := unitToPushforward f F h
+      zero := unitInclusion_comp_unitToPushforward f F h hF
+      shortExact := unitSequence_shortExact f F h hF }
+  exact CategoryTheory.Extension.pullbackShortExact
+    ((Modules.pushforward (fiberMap f h)).map (kernel.ι Q.map)) E
 
 /-- Pushing the inverse-image sequence out along the tensor quotient map gives the mixed-scalar
 canonical sequence. -/
@@ -245,8 +257,19 @@ theorem mixedCanonicalSequence_shortExact (f : X ⟶ B) (F : X.Modules) {σ σ' 
     (hF : Modules.flatOver F f)
     [tensorComparison : IsIso (tensorIdeal_comparison f h (fiberF f F σ))]
     [adjunctComparison : IsIso (idealTensor_to_pushforwardTensorIdeal f F h hF)] (Q : Point f F σ) :
-    (mixedCanonicalSequence f F h hF Q).ShortExact := sorry
+    (mixedCanonicalSequence f F h hF Q).ShortExact := by
+  let E : CategoryTheory.Extension
+      ((Modules.pushforward (fiberMap f h)).obj (tensorIdeal f h (fiberF f F σ)))
+      ((Modules.pushforward (fiberMap f h)).obj (kernel Q.map)) :=
+    { E := (preimageSequence f F h hF Q).X₂
+      f := (preimageSequence f F h hF Q).f
+      g := (preimageSequence f F h hF Q).g
+      zero := (preimageSequence f F h hF Q).zero
+      shortExact := preimageSequence_shortExact f F h hF Q }
+  exact CategoryTheory.Extension.pushoutShortExact
+    ((Modules.pushforward (fiberMap f h)).map (tensorIdeal_map f h Q.map)) E
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The scalar-changed canonical maps have zero composite. -/
 theorem canonicalSequence_zero (f : X ⟶ B) (F : X.Modules) {σ σ' : SchemeOver B}
     (h : σ ⟶ σ') [AlgebraicGeometry.IsFirstOrderThickening h.left.left]
@@ -258,7 +281,12 @@ theorem canonicalSequence_zero (f : X ⟶ B) (F : X.Modules) {σ σ' : SchemeOve
         (tensorIdeal f h Q.module)) ≫
       (Modules.pullback (fiberMap f h)).map (mixedCanonicalSequence f F h hF Q).f) ≫
     ((Modules.pullback (fiberMap f h)).map (mixedCanonicalSequence f F h hF Q).g ≫
-      (Modules.pullbackPushforwardAdjunction (fiberMap f h)).counit.app (kernel Q.map)) = 0 := sorry
+      (Modules.pullbackPushforwardAdjunction (fiberMap f h)).counit.app (kernel Q.map)) = 0 := by
+  rw [Category.assoc,
+    ← Category.assoc ((Modules.pullback (fiberMap f h)).map
+      (mixedCanonicalSequence f F h hF Q).f),
+    ← Functor.map_comp, (mixedCanonicalSequence f F h hF Q).zero,
+    Functor.map_zero, zero_comp, comp_zero]
 
 /-- The canonical sequence of the quotient kernel by its base-ideal tensor, obtained by scalar
 change and the adjunction counit from the mixed-scalar sequence. -/
@@ -325,8 +353,13 @@ theorem lifts_iff_functor_map (f : X ⟶ B) (F : X.Modules) [F.IsQuasicoherent]
       ∃ x' : Point f F σ',
         (functor f F).map (op h)
             (Quotient.mk (quotientSetoid f F σ') x') =
-          Quotient.mk (quotientSetoid f F σ) x :=
-  sorry
+          Quotient.mk (quotientSetoid f F σ) x := by
+  constructor
+  · rintro ⟨x', hx⟩
+    exact ⟨x', Quotient.sound hx⟩
+  · rintro ⟨x', hx⟩
+    refine ⟨x', ?_⟩
+    exact @Quotient.exact _ (quotientSetoid f F σ) _ _ hx
 
 /-- The Ext-one class of the canonical short exact sequence obstructing a flat quotient lift. -/
 noncomputable def obstruction (f : X ⟶ B) (F : X.Modules) [F.IsQuasicoherent]
@@ -382,6 +415,7 @@ theorem obstruction_eq_zero_iff (f : X ⟶ B) (F : X.Modules) [F.IsQuasicoherent
     obstruction f F h hF x = 0 ↔ lifts h x :=
   sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Every lift of a finitely presented quotient across a first-order thickening is finitely presented. -/
 @[stacks 0CZU]
 theorem lift_isFinitePresentation (f : X ⟶ B) (F : X.Modules) [F.IsQuasicoherent]
@@ -389,7 +423,30 @@ theorem lift_isFinitePresentation (f : X ⟶ B) (F : X.Modules) [F.IsQuasicohere
     [AlgebraicGeometry.IsFirstOrderThickening h.left.left]
     (hF : Modules.flatOver F f) (x : FpPoint f F σ) (x' : Point f F σ')
     (hx : Rel (x'.pullback h) x.point) :
-    x'.module.IsFinitePresentation :=
-  sorry
+    x'.module.IsFinitePresentation := by
+  have hcart : IsPullback (fiberMap f h) (pullback.snd f σ.hom)
+      (pullback.snd f σ'.hom) ((ofOverFunctor S).map h.left) := by
+    apply IsPullback.of_right (h₁₂ := pullback.fst f σ'.hom)
+      (h₂₂ := σ'.hom) (v₁₃ := f)
+    · rw [fiberMap_fst, CostructuredArrow.w h]
+      exact IsPullback.of_hasPullback f σ.hom
+    · exact fiberMap_snd f h
+    · exact IsPullback.of_hasPullback f σ'.hom
+  apply (Modules.isFinitePresentation_iff_pullback (fiberMap f h)
+    (pullback.snd f σ.hom) (pullback.snd f σ'.hom)
+    ((ofOverFunctor S).map h.left) hcart x'.module x'.isFlat).2
+  -- Use the actual atlas-based slice sheafification to transport finite presentations.
+  letI : ∀ V : smallEtaleSite (fiber f σ),
+      HasSheafify ((smallEtaleTopology (fiber f σ)).over V) AddCommGrpCat.{u} := fun V ↦ by
+    let U := AtlasInput.scheme (fiber f σ)
+    let a := AtlasInput.map (fiber f σ)
+    letI : Etale a := AtlasInput.etale (fiber f σ)
+    let G := CostructuredArrow.toOver (PullbackFactory.SmallAtlas.inclusion U a) V
+    let K := (smallEtaleTopology (fiber f σ)).over V
+    letI : G.IsCoverDense K := PullbackFactory.SmallAtlas.over_coverDense U a
+      (AtlasInput.locallySurjective (fiber f σ)) V
+    exact (CategoryTheory.additiveSheafification_of_small_coverDense G K).1
+  exact (SheafOfModules.isFinitePresentation (structureSheaf (fiber f σ))).prop_of_iso
+    (Point.relIso hx).symm x.isFinitePresentation
 
 end AlgebraicGeometry.AlgebraicSpace.Quot

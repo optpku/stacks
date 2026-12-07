@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Groupoid.Grpd.Basic
@@ -97,39 +91,39 @@ def discrete {S : Scheme.{u}} (U : Over S) : GroupoidScheme S where
   c := pullback.fst (𝟙 U) (𝟙 U)
   e := 𝟙 U
   i := 𝟙 U
-  comp_source := sorry
-  comp_target := sorry
-  identity_source := sorry
-  identity_target := sorry
-  inverse_source := sorry
-  inverse_target := sorry
-  associativity := sorry
-  right_identity := sorry
-  left_identity := sorry
-  inverse_comp := sorry
-  comp_inverse := sorry
+  comp_source := by simpa using (pullback.condition (f := 𝟙 U) (g := 𝟙 U))
+  comp_target := by simp
+  identity_source := by simp
+  identity_target := by simp
+  inverse_source := by simp
+  inverse_target := by simp
+  associativity := by intros; simp [pullback.lift_fst]
+  right_identity := by intros; simp [pullback.lift_fst]
+  left_identity := by intros; simp [pullback.lift_fst]
+  inverse_comp := by intros; simp [pullback.lift_fst]
+  comp_inverse := by intros; simp [pullback.lift_fst]
 
 /-- The object scheme of the discrete groupoid scheme is `U`. -/
-theorem discrete_U {S : Scheme.{u}} (U : Over S) : (discrete U).U = U := sorry
+theorem discrete_U {S : Scheme.{u}} (U : Over S) : (discrete U).U = U := rfl
 
 /-- The arrow scheme of the discrete groupoid scheme is `U`. -/
-theorem discrete_R {S : Scheme.{u}} (U : Over S) : (discrete U).R = U := sorry
+theorem discrete_R {S : Scheme.{u}} (U : Over S) : (discrete U).R = U := rfl
 
 /-- The source map of the discrete groupoid scheme is the identity. -/
-theorem discrete_s {S : Scheme.{u}} (U : Over S) : (discrete U).s = 𝟙 U := sorry
+theorem discrete_s {S : Scheme.{u}} (U : Over S) : (discrete U).s = 𝟙 U := rfl
 
 /-- The target map of the discrete groupoid scheme is the identity. -/
-theorem discrete_t {S : Scheme.{u}} (U : Over S) : (discrete U).t = 𝟙 U := sorry
+theorem discrete_t {S : Scheme.{u}} (U : Over S) : (discrete U).t = 𝟙 U := rfl
 
 /-- The composition map of the discrete groupoid scheme is the first pullback projection. -/
 theorem discrete_c {S : Scheme.{u}} (U : Over S) :
-    (discrete U).c = pullback.fst (𝟙 U) (𝟙 U) := sorry
+    (discrete U).c = pullback.fst (𝟙 U) (𝟙 U) := rfl
 
 /-- The identity map of the discrete groupoid scheme is the identity. -/
-theorem discrete_e {S : Scheme.{u}} (U : Over S) : (discrete U).e = 𝟙 U := sorry
+theorem discrete_e {S : Scheme.{u}} (U : Over S) : (discrete U).e = 𝟙 U := rfl
 
 /-- The inverse map of the discrete groupoid scheme is the identity. -/
-theorem discrete_i {S : Scheme.{u}} (U : Over S) : (discrete U).i = 𝟙 U := sorry
+theorem discrete_i {S : Scheme.{u}} (U : Over S) : (discrete U).i = 𝟙 U := rfl
 
 /-- Compose two `T`-valued arrows whose source and target agree. -/
 def compose {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
@@ -139,22 +133,26 @@ def compose {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
 /-- The source of a pointwise composite is the source of its earlier arrow. -/
 theorem compose_source {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
     (a b : T ⟶ G.R) (h : a ≫ G.s = b ≫ G.t) :
-    G.compose a b h ≫ G.s = b ≫ G.s := sorry
+    G.compose a b h ≫ G.s = b ≫ G.s := by
+  simp [compose, Category.assoc, G.comp_source, pullback.lift_snd_assoc]
 
 /-- The target of a pointwise composite is the target of its later arrow. -/
 theorem compose_target {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
     (a b : T ⟶ G.R) (h : a ≫ G.s = b ≫ G.t) :
-    G.compose a b h ≫ G.t = a ≫ G.t := sorry
+    G.compose a b h ≫ G.t = a ≫ G.t := by
+  simp [compose, Category.assoc, G.comp_target, pullback.lift_fst_assoc]
 
 /-- Composing an arrow with the identity at its source leaves the arrow unchanged. -/
 theorem compose_right_identity {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
     (a : T ⟶ G.R) (h : a ≫ G.s = ((a ≫ G.s) ≫ G.e) ≫ G.t) :
-    G.compose a ((a ≫ G.s) ≫ G.e) h = a := sorry
+    G.compose a ((a ≫ G.s) ≫ G.e) h = a := by
+  exact G.right_identity a h
 
 /-- Composing the identity at an arrow's target with the arrow leaves it unchanged. -/
 theorem compose_left_identity {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
     (a : T ⟶ G.R) (h : ((a ≫ G.t) ≫ G.e) ≫ G.s = a ≫ G.t) :
-    G.compose ((a ≫ G.t) ≫ G.e) a h = a := sorry
+    G.compose ((a ≫ G.t) ≫ G.e) a h = a := by
+  exact G.left_identity a h
 
 /-- Pointwise composition of three composable arrows is associative. -/
 theorem compose_assoc {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
@@ -162,17 +160,20 @@ theorem compose_assoc {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
     (h_ab_d : G.compose a b h_ab ≫ G.s = d ≫ G.t)
     (h_a_bd : a ≫ G.s = G.compose b d h_bd ≫ G.t) :
     G.compose (G.compose a b h_ab) d h_ab_d =
-      G.compose a (G.compose b d h_bd) h_a_bd := sorry
+      G.compose a (G.compose b d h_bd) h_a_bd := by
+  exact G.associativity a b d h_ab h_bd h_ab_d h_a_bd
 
 /-- Composing an arrow with its inverse gives the identity at its target. -/
 theorem compose_inverse {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
     (a : T ⟶ G.R) (h : a ≫ G.s = (a ≫ G.i) ≫ G.t) :
-    G.compose a (a ≫ G.i) h = (a ≫ G.t) ≫ G.e := sorry
+    G.compose a (a ≫ G.i) h = (a ≫ G.t) ≫ G.e := by
+  exact G.inverse_comp a h
 
 /-- Composing the inverse of an arrow with the arrow gives the identity at its source. -/
 theorem inverse_compose {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
     (a : T ⟶ G.R) (h : (a ≫ G.i) ≫ G.s = a ≫ G.t) :
-    G.compose (a ≫ G.i) a h = (a ≫ G.s) ≫ G.e := sorry
+    G.compose (a ≫ G.i) a h = (a ≫ G.s) ≫ G.e := by
+  exact G.comp_inverse a h
 
 /-- Forget a groupoid scheme to its underlying pre-relation, with defining map `(t, s)`. -/
 def toPreRelation {S : Scheme.{u}} (G : GroupoidScheme S) : Scheme.PreRelation G.U :=
@@ -180,11 +181,13 @@ def toPreRelation {S : Scheme.{u}} (G : GroupoidScheme S) : Scheme.PreRelation G
 
 /-- The target projection of the underlying pre-relation is the target map. -/
 theorem toPreRelation_t {S : Scheme.{u}} (G : GroupoidScheme S) :
-    G.toPreRelation.t = G.t := sorry
+    G.toPreRelation.t = G.t := by
+  exact prod.lift_fst G.t G.s
 
 /-- The source projection of the underlying pre-relation is the source map. -/
 theorem toPreRelation_s {S : Scheme.{u}} (G : GroupoidScheme S) :
-    G.toPreRelation.s = G.s := sorry
+    G.toPreRelation.s = G.s := by
+  exact prod.lift_snd G.t G.s
 
 /-- A morphism between two `T`-valued objects of a groupoid scheme. -/
 structure PointHom {S : Scheme.{u}} (G : GroupoidScheme S) {T : Over S}
@@ -219,6 +222,14 @@ theorem ext {S : Scheme.{u}} {G : GroupoidScheme S} {T : Over S}
     | mk g gs gt =>
       cases h
       rfl
+
+/-- Pointwise arrows with equal endpoints and underlying arrows are heterogeneously equal. -/
+theorem hext {S : Scheme.{u}} {G : GroupoidScheme S} {T : Over S}
+    {x y x' y' : T ⟶ G.U} (hx : x = x') (hy : y = y')
+    {f : G.PointHom x y} {g : G.PointHom x' y'} (h : f.arrow = g.arrow) : HEq f g := by
+  cases hx
+  cases hy
+  exact heq_of_eq (ext h)
 
 end PointHom
 
@@ -295,27 +306,27 @@ def groupoidPoints {S : Scheme.{u}} (G : GroupoidScheme S) (T : Over S) : Grpd.{
 
 /-- The objects of `groupoidPoints G T` are the morphisms `T ⟶ G.U`. -/
 theorem groupoidPoints_obj {S : Scheme.{u}} (G : GroupoidScheme S) (T : Over S) :
-    (G.groupoidPoints T : Type u) = (T ⟶ G.U) := sorry
+    (G.groupoidPoints T : Type u) = (T ⟶ G.U) := rfl
 
 /-- The bundled point groupoid carries the explicitly defined groupoid structure. -/
 theorem groupoidPoints_str {S : Scheme.{u}} (G : GroupoidScheme S) (T : Over S) :
-    (G.groupoidPoints T).str = G.pointGroupoid T := sorry
+    (G.groupoidPoints T).str = G.pointGroupoid T := rfl
 
 /-- The underlying arrow of an identity in the point groupoid is induced by `G.e`. -/
 theorem groupoidPoints_id_arrow {S : Scheme.{u}} (G : GroupoidScheme S) (T : Over S)
     (x : G.groupoidPoints T) :
-    ((𝟙 x : x ⟶ x)).arrow = x ≫ G.e := sorry
+    ((𝟙 x : x ⟶ x)).arrow = x ≫ G.e := rfl
 
 /-- The underlying arrow of a composite in the point groupoid is given by `G.compose`. -/
 theorem groupoidPoints_comp_arrow {S : Scheme.{u}} (G : GroupoidScheme S) (T : Over S)
     {x y z : G.groupoidPoints T} (f : x ⟶ y) (g : y ⟶ z) :
     (f ≫ g).arrow =
-      G.compose g.arrow f.arrow (g.source.trans f.target.symm) := sorry
+      G.compose g.arrow f.arrow (g.source.trans f.target.symm) := rfl
 
 /-- The underlying arrow of an inverse in the point groupoid is induced by `G.i`. -/
 theorem groupoidPoints_inv_arrow {S : Scheme.{u}} (G : GroupoidScheme S) (T : Over S)
     {x y : G.groupoidPoints T} (f : x ⟶ y) :
-    (CategoryTheory.Groupoid.inv f).arrow = f.arrow ≫ G.i := sorry
+    (CategoryTheory.Groupoid.inv f).arrow = f.arrow ≫ G.i := rfl
 
 /-- The functor of points of a groupoid scheme, valued in bundled groupoids. -/
 def points {S : Scheme.{u}} (G : GroupoidScheme S) : (Over S)ᵒᵖ ⥤ Grpd.{u, u} where
@@ -324,26 +335,58 @@ def points {S : Scheme.{u}} (G : GroupoidScheme S) : (Over S)ᵒᵖ ⥤ Grpd.{u,
     { obj := fun x ↦ f.unop ≫ x
       map := fun p ↦
         { arrow := f.unop ≫ p.arrow
-          source := sorry
-          target := sorry }
-      map_id := sorry
-      map_comp := sorry }
-  map_id := sorry
-  map_comp := sorry
+          source := by simp [Category.assoc, p.source]
+          target := by simp [Category.assoc, p.target] }
+      map_id := by
+        intro x
+        apply PointHom.ext
+        change f.unop ≫ (x ≫ G.e) = (f.unop ≫ x) ≫ G.e
+        simp [Category.assoc]
+      map_comp := by
+        intro x y z p q
+        apply PointHom.ext
+        change f.unop ≫ G.compose q.arrow p.arrow _ =
+          G.compose (f.unop ≫ q.arrow) (f.unop ≫ p.arrow) _
+        unfold compose
+        rw [← Category.assoc]
+        congr 1
+        apply pullback.hom_ext <;>
+          simp [Category.assoc, pullback.lift_fst, pullback.lift_snd] }
+  map_id := by
+    intro T
+    apply Functor.hext
+    · intro x
+      change (𝟙 T.unop) ≫ x = x
+      simp
+    · intro x y p
+      apply PointHom.hext (by simp [Grpd.id_eq_id]) (by simp [Grpd.id_eq_id])
+      change (𝟙 T.unop) ≫ p.arrow = p.arrow
+      simp
+  map_comp := by
+    intro T T' T'' f g
+    apply Functor.hext
+    · intro x
+      change (f ≫ g).unop ≫ x = g.unop ≫ (f.unop ≫ x)
+      simp [Category.assoc]
+    · intro x y p
+      apply PointHom.hext (by simp [Grpd.comp_eq_comp, Category.assoc])
+        (by simp [Grpd.comp_eq_comp, Category.assoc])
+      change (f ≫ g).unop ≫ p.arrow = g.unop ≫ (f.unop ≫ p.arrow)
+      simp [Category.assoc]
 
 /-- The objects of the point groupoid over `T` are the morphisms `T ⟶ G.U`. -/
 theorem points_obj {S : Scheme.{u}} (G : GroupoidScheme S) (T : Over S) :
-    (G.points.obj (Opposite.op T) : Type u) = (T ⟶ G.U) := sorry
+    (G.points.obj (Opposite.op T) : Type u) = (T ⟶ G.U) := rfl
 
 /-- Pullback of points along a morphism is given by precomposition. -/
 theorem points_map_obj {S : Scheme.{u}} (G : GroupoidScheme S) {T T' : (Over S)ᵒᵖ}
     (f : T ⟶ T') (x : T.unop ⟶ G.U) :
-    (G.points.map f).obj x = f.unop ≫ x := sorry
+    (G.points.map f).obj x = f.unop ≫ x := rfl
 
 /-- Pullback of a pointwise arrow along a base morphism is given by precomposition. -/
 theorem points_map_arrow {S : Scheme.{u}} (G : GroupoidScheme S) {T T' : (Over S)ᵒᵖ}
     (f : T ⟶ T') {x y : T.unop ⟶ G.U} (p : G.PointHom x y) :
-    ((G.points.map f).map p).arrow = f.unop ≫ p.arrow := sorry
+    ((G.points.map f).map p).arrow = f.unop ≫ p.arrow := rfl
 
 /-- The canonical map between composable-arrow pullbacks induced by maps of objects and arrows. -/
 def composableMap {S : Scheme.{u}} {G H : GroupoidScheme S}
@@ -357,14 +400,16 @@ theorem composableMap_fst {S : Scheme.{u}} {G H : GroupoidScheme S}
     (obj : G.U ⟶ H.U) (arrow : G.R ⟶ H.R)
     (map_s : G.s ≫ obj = arrow ≫ H.s) (map_t : G.t ≫ obj = arrow ≫ H.t) :
     composableMap obj arrow map_s map_t ≫ pullback.fst H.s H.t =
-      pullback.fst G.s G.t ≫ arrow := sorry
+      pullback.fst G.s G.t ≫ arrow := by
+  apply pullback.lift_fst
 
 /-- The second projection of `composableMap` is the arrow map after the second projection. -/
 theorem composableMap_snd {S : Scheme.{u}} {G H : GroupoidScheme S}
     (obj : G.U ⟶ H.U) (arrow : G.R ⟶ H.R)
     (map_s : G.s ≫ obj = arrow ≫ H.s) (map_t : G.t ≫ obj = arrow ≫ H.t) :
     composableMap obj arrow map_s map_t ≫ pullback.snd H.s H.t =
-      pullback.snd G.s G.t ≫ arrow := sorry
+      pullback.snd G.s G.t ≫ arrow := by
+  apply pullback.lift_snd
 
 /-- A morphism of groupoid schemes consists of compatible maps on objects and arrows. -/
 structure Hom {S : Scheme.{u}} (G H : GroupoidScheme S) where
@@ -385,40 +430,101 @@ namespace Hom
 def id {S : Scheme.{u}} (G : GroupoidScheme S) : Hom G G where
   obj := 𝟙 G.U
   arrow := 𝟙 G.R
-  map_s := sorry
-  map_t := sorry
-  map_c := sorry
+  map_s := by simp
+  map_t := by simp
+  map_c := by
+    simp [composableMap]
 
 /-- The object component of the identity morphism is the identity. -/
-theorem id_obj {S : Scheme.{u}} (G : GroupoidScheme S) : (id G).obj = 𝟙 G.U := sorry
+theorem id_obj {S : Scheme.{u}} (G : GroupoidScheme S) : (id G).obj = 𝟙 G.U := rfl
 
 /-- The arrow component of the identity morphism is the identity. -/
-theorem id_arrow {S : Scheme.{u}} (G : GroupoidScheme S) : (id G).arrow = 𝟙 G.R := sorry
+theorem id_arrow {S : Scheme.{u}} (G : GroupoidScheme S) : (id G).arrow = 𝟙 G.R := rfl
 
 /-- Composition of morphisms of groupoid schemes. -/
 def comp {S : Scheme.{u}} {G H K : GroupoidScheme S} (f : Hom G H) (g : Hom H K) :
     Hom G K where
   obj := f.obj ≫ g.obj
   arrow := f.arrow ≫ g.arrow
-  map_s := sorry
-  map_t := sorry
-  map_c := sorry
+  map_s := by rw [← Category.assoc, f.map_s, Category.assoc, g.map_s, Category.assoc]
+  map_t := by rw [← Category.assoc, f.map_t, Category.assoc, g.map_t, Category.assoc]
+  map_c := by
+    rw [← Category.assoc, f.map_c, Category.assoc, g.map_c, ← Category.assoc]
+    congr 1
+    apply pullback.hom_ext <;>
+      simp [composableMap, pullback.map, Category.assoc, pullback.lift_fst,
+        pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc]
 
 /-- The object component of a composite is the composite of the object components. -/
 theorem comp_obj {S : Scheme.{u}} {G H K : GroupoidScheme S}
-    (f : Hom G H) (g : Hom H K) : (comp f g).obj = f.obj ≫ g.obj := sorry
+    (f : Hom G H) (g : Hom H K) : (comp f g).obj = f.obj ≫ g.obj := rfl
 
 /-- The arrow component of a composite is the composite of the arrow components. -/
 theorem comp_arrow {S : Scheme.{u}} {G H K : GroupoidScheme S}
-    (f : Hom G H) (g : Hom H K) : (comp f g).arrow = f.arrow ≫ g.arrow := sorry
+    (f : Hom G H) (g : Hom H K) : (comp f g).arrow = f.arrow ≫ g.arrow := rfl
+
+/-- A groupoid-scheme morphism preserves composition of scheme-valued arrows. -/
+theorem map_compose_arrow {S : Scheme.{u}} {G H : GroupoidScheme S} (f : Hom G H)
+    {T : Over S} (a b : T ⟶ G.R) (h : a ≫ G.s = b ≫ G.t)
+    (h' : (a ≫ f.arrow) ≫ H.s = (b ≫ f.arrow) ≫ H.t) :
+    G.compose a b h ≫ f.arrow = H.compose (a ≫ f.arrow) (b ≫ f.arrow) h' := by
+  unfold compose
+  rw [Category.assoc, f.map_c, ← Category.assoc]
+  congr 1
+  apply pullback.hom_ext <;>
+    simp [GroupoidScheme.composableMap, pullback.map, Category.assoc, pullback.lift_fst,
+      pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc]
 
 /-- A groupoid-scheme morphism preserves identity arrows. -/
 theorem map_e {S : Scheme.{u}} {G H : GroupoidScheme S} (f : Hom G H) :
-    G.e ≫ f.arrow = f.obj ≫ H.e := sorry
+    G.e ≫ f.arrow = f.obj ≫ H.e := by
+  let x : H.groupoidPoints G.U := f.obj
+  let q : x ⟶ x :=
+    { arrow := G.e ≫ f.arrow
+      source := by
+        change (G.e ≫ f.arrow) ≫ H.s = f.obj
+        rw [Category.assoc, ← f.map_s, ← Category.assoc, G.identity_source, Category.id_comp]
+      target := by
+        change (G.e ≫ f.arrow) ≫ H.t = f.obj
+        rw [Category.assoc, ← f.map_t, ← Category.assoc, G.identity_target, Category.id_comp] }
+  have h : G.e ≫ G.s = ((G.e ≫ G.s) ≫ G.e) ≫ G.t := by
+    simp [G.identity_source, G.identity_target]
+  have hq : q ≫ q = q := by
+    apply PointHom.ext
+    change H.compose (G.e ≫ f.arrow) (G.e ≫ f.arrow) _ = G.e ≫ f.arrow
+    have he : G.compose G.e G.e (by simp [G.identity_source, G.identity_target]) = G.e := by
+      simpa [G.identity_source] using G.compose_right_identity G.e h
+    rw [← f.map_compose_arrow G.e G.e (by simp [G.identity_source, G.identity_target]), he]
+  have he : q = 𝟙 x := (cancel_mono q).1 (by simpa using hq)
+  exact congrArg PointHom.arrow he
 
 /-- A groupoid-scheme morphism preserves inverse arrows. -/
 theorem map_i {S : Scheme.{u}} {G H : GroupoidScheme S} (f : Hom G H) :
-    G.i ≫ f.arrow = f.arrow ≫ H.i := sorry
+    G.i ≫ f.arrow = f.arrow ≫ H.i := by
+  let x : H.groupoidPoints G.R := G.s ≫ f.obj
+  let y : H.groupoidPoints G.R := G.t ≫ f.obj
+  let p : x ⟶ y :=
+    { arrow := f.arrow
+      source := f.map_s.symm
+      target := f.map_t.symm }
+  let q : y ⟶ x :=
+    { arrow := G.i ≫ f.arrow
+      source := by rw [Category.assoc, ← f.map_s, ← Category.assoc, G.inverse_source]
+      target := by rw [Category.assoc, ← f.map_t, ← Category.assoc, G.inverse_target] }
+  have hq : q ≫ p = 𝟙 y := by
+    apply PointHom.ext
+    change H.compose f.arrow (G.i ≫ f.arrow) _ = (G.t ≫ f.obj) ≫ H.e
+    have h : (𝟙 G.R) ≫ G.s = ((𝟙 G.R) ≫ G.i) ≫ G.t := by
+      simp [G.inverse_target]
+    have hc : G.compose (𝟙 G.R) G.i (by simp [G.inverse_target]) = G.t ≫ G.e := by
+      simpa using G.compose_inverse (𝟙 G.R) h
+    simpa [Category.assoc, hc, f.map_e] using
+      (f.map_compose_arrow (𝟙 G.R) G.i (by simp [G.inverse_target])
+        (by rw [Category.id_comp, Category.assoc, ← f.map_t,
+                ← Category.assoc, G.inverse_target, f.map_s])).symm
+  have hi : q = CategoryTheory.Groupoid.inv p :=
+    (cancel_mono p).1 (by rw [hq, CategoryTheory.Groupoid.inv_comp])
+  exact congrArg PointHom.arrow hi
 
 /-- The induced map on pullbacks of the source and target maps. -/
 def composableMap {S : Scheme.{u}} {G H : GroupoidScheme S} (f : Hom G H) :
@@ -442,21 +548,40 @@ def mapPoints {S : Scheme.{u}} {G H : GroupoidScheme S} (f : Hom G H) :
     { obj := fun x ↦ x ≫ f.obj
       map := fun p ↦
         { arrow := p.arrow ≫ f.arrow
-          source := sorry
-          target := sorry }
-      map_id := sorry
-      map_comp := sorry }
-  naturality := sorry
+          source := by rw [Category.assoc, ← f.map_s, ← Category.assoc, p.source]
+          target := by rw [Category.assoc, ← f.map_t, ← Category.assoc, p.target] }
+      map_id := by
+        intro x
+        apply PointHom.ext
+        change (x ≫ G.e) ≫ f.arrow = (x ≫ f.obj) ≫ H.e
+        rw [Category.assoc, f.map_e, Category.assoc]
+      map_comp := by
+        intro x y z p q
+        apply PointHom.ext
+        change G.compose q.arrow p.arrow _ ≫ f.arrow =
+          H.compose (q.arrow ≫ f.arrow) (p.arrow ≫ f.arrow) _
+        exact f.map_compose_arrow q.arrow p.arrow _ _ }
+  naturality := by
+    intro T T' k
+    apply Functor.hext
+    · intro x
+      change (k.unop ≫ x) ≫ f.obj = k.unop ≫ (x ≫ f.obj)
+      simp [Category.assoc]
+    · intro x y p
+      apply PointHom.hext (by simp [Grpd.comp_eq_comp, points, Category.assoc])
+        (by simp [Grpd.comp_eq_comp, points, Category.assoc])
+      change (k.unop ≫ p.arrow) ≫ f.arrow = k.unop ≫ (p.arrow ≫ f.arrow)
+      simp [Category.assoc]
 
 /-- On objects, the induced functor on points is postcomposition with the object map. -/
 theorem mapPoints_app_obj {S : Scheme.{u}} {G H : GroupoidScheme S} (f : Hom G H)
     (T : (Over S)ᵒᵖ) (x : T.unop ⟶ G.U) :
-    (f.mapPoints.app T).obj x = x ≫ f.obj := sorry
+    (f.mapPoints.app T).obj x = x ≫ f.obj := rfl
 
 /-- On arrows, the induced functor on points is postcomposition with the arrow map. -/
 theorem mapPoints_app_map_arrow {S : Scheme.{u}} {G H : GroupoidScheme S} (f : Hom G H)
     (T : (Over S)ᵒᵖ) {x y : T.unop ⟶ G.U} (p : G.PointHom x y) :
-    ((f.mapPoints.app T).map p).arrow = p.arrow ≫ f.arrow := sorry
+    ((f.mapPoints.app T).map p).arrow = p.arrow ≫ f.arrow := rfl
 
 end Hom
 

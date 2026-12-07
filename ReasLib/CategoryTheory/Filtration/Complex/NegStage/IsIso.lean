@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.NegStage
@@ -41,9 +35,5 @@ when the original map is an isomorphism. -/
 @[stacks 0D8Z]
 noncomputable instance map_isIso (f : K ⟶ L) [IsIso f] :
     IsIso (map f) := sorry
-
-variable (f : K ⟶ L) [IsIso f]
-#synth IsIso ((map f).app 0)
-#synth IsIso (map f)
 
 end CategoryTheory.FilteredComplex.NegStage

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Monoidal.KFlat
@@ -15,8 +9,8 @@ public import Mathlib.CategoryTheory.Localization.Predicate
 
 A selected functorial K-flat resolution gives a concrete functor from the homotopy category to
 the derived category.  Its comparison with `DerivedCategory.Qh` is explicit natural-transformation
-data; the comparison isomorphism below selects its components directly from the ambient
-localization, leaving only naturality as proof data.
+data; the comparison isomorphism below takes its components directly from the ambient
+localization and inherits naturality from the given resolution counit.
 -/
 
 @[expose] public section
@@ -65,7 +59,9 @@ instead of rebuilding a proof-local `IsIso`. -/
 instance resolutionCounit_isIso
     (P : HomotopyCategory.KFlat.ResolutionFunctor C)
     (K : HomotopyCategory C (up ℤ)) :
-    IsIso (resolutionCounitApp P K) := sorry
+    IsIso (resolutionCounitApp P K) :=
+  Localization.inverts DerivedCategory.Qh
+    (HomotopyCategory.quasiIso C (up ℤ)) (P.counit.app K) (P.quasiIso_app K)
 
 /-- Stacks 0FPB: the object-level comparison for a selected K-flat resolution.  This owner exposes
 the localized morphism directly and does not depend on the naturality proof packaged in
@@ -85,11 +81,11 @@ noncomputable def resolutionObjIso
 theorem resolutionObjIso_hom
     (P : HomotopyCategory.KFlat.ResolutionFunctor C)
     (K : HomotopyCategory C (up ℤ)) :
-    (resolutionObjIso P K).hom = resolutionCounitApp P K := sorry
+    (resolutionObjIso P K).hom = resolutionCounitApp P K := rfl
 
 /-- Stacks 0FPB: the selected K-flat resolution is naturally isomorphic to the canonical derived
 localization.  Each component is the localization isomorphism induced by the concrete
-quasi-isomorphism in `P.counit`; only naturality remains proof debt. -/
+quasi-isomorphism in `P.counit`, and naturality follows from that counit. -/
 @[stacks 0FPB "functorial K-flat resolution isomorphism"]
 noncomputable def resolutionIso
     (P : HomotopyCategory.KFlat.ResolutionFunctor C) :
@@ -97,7 +93,12 @@ noncomputable def resolutionIso
       (DerivedCategory.Qh : HomotopyCategory C (up ℤ) ⥤ DerivedCategory C) :=
   NatIso.ofComponents
     (fun K => resolutionObjIso P K)
-    (fun f => sorry)
+    (fun {K L} f => by
+      change DerivedCategory.Qh.map (P.toFunctor.map f).hom ≫
+          DerivedCategory.Qh.map (P.counit.app L) =
+        DerivedCategory.Qh.map (P.counit.app K) ≫ DerivedCategory.Qh.map f
+      rw [← Functor.map_comp, ← Functor.map_comp]
+      exact congrArg DerivedCategory.Qh.map (P.counit.naturality f))
 
 /-- Stacks 0FPB: the component of `resolutionIso` has the selected resolution counit as its
 underlying localized morphism. -/
@@ -105,7 +106,7 @@ underlying localized morphism. -/
 theorem resolutionIso_hom_app
     (P : HomotopyCategory.KFlat.ResolutionFunctor C)
     (K : HomotopyCategory C (up ℤ)) :
-    (resolutionIso P).hom.app K = resolutionCounitApp P K := sorry
+    (resolutionIso P).hom.app K = resolutionCounitApp P K := rfl
 
 /-- Stacks 0FPB: expose the inverse component of the selected K-flat resolution comparison. -/
 @[stacks 0FPB "inverse resolution isomorphism component"]
@@ -122,6 +123,7 @@ functor are isomorphic, without selecting a proof-dependent natural isomorphism.
 theorem resolvedLocalization_isIsomorphic
     (P : HomotopyCategory.KFlat.ResolutionFunctor C) :
     IsIsomorphic (resolvedLocalization P)
-      (DerivedCategory.Qh : HomotopyCategory C (up ℤ) ⥤ DerivedCategory C) := sorry
+      (DerivedCategory.Qh : HomotopyCategory C (up ℤ) ⥤ DerivedCategory C) :=
+  ⟨resolutionIso P⟩
 
 end CategoryTheory.DerivedCategory.KFlat

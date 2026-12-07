@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
@@ -47,6 +41,7 @@ sequence of length `r` whose cotangent classes generate the summand. -/
 theorem exists_regularSequence_lifting_of_rank
     {r : ℕ} {F : Submodule (R ⧸ I) I.Cotangent}
     (hpd : projectiveDimension (ModuleCat.of R I) ≠ ⊤)
+    (hI : I ≠ ⊤)
     (hFcompl : IsComplemented F)
     [Module.FiniteLocallyFreeOfRank (R ⧸ I) F r] :
     ∃ x : Fin r → I,
@@ -59,6 +54,7 @@ free module of rank `r` lifts to a regular sequence whose cotangent classes gene
 theorem exists_regularSequence_lifting
     {r : ℕ} {F : Submodule (R ⧸ I) I.Cotangent}
     (hpd : projectiveDimension (ModuleCat.of R I) ≠ ⊤)
+    (hI : I ≠ ⊤)
     (hFcompl : IsComplemented F)
     (hF : Nonempty (F ≃ₗ[R ⧸ I] (Fin r → R ⧸ I))) :
     ∃ x : Fin r → I,

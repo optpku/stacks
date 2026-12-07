@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
@@ -15,6 +9,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.CategoryTheory.Sites.Continuous
 public import Mathlib.CategoryTheory.Sites.Pullback
+public import Mathlib.RingTheory.Etale.Field
+public import Mathlib.RingTheory.FinitePresentation
+import Mathlib.Tactic.FinCases
 public import ReasLib.AlgebraicGeometry.Scheme.DescentData.Effectivity
 public import ReasLib.AlgebraicGeometry.Scheme.Gluing.DoubleAlong.AffineSpace
 public import ReasLib.CategoryTheory.Limits.ChosenPullback.Canonical
@@ -54,8 +51,20 @@ theorem affineLineHom_eq (k' : Type u) [Field k'] :
           (CommRingCat.ofHom (Polynomial.toMvPolynomial (ULift.up (0 : Fin 1))).toRingHom) :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The comparison from relative affine 1-space to `Spec(k'[x])` is an isomorphism. -/
-theorem isIso_affineLineHom (k' : Type u) [Field k'] : IsIso (affineLineHom k') := sorry
+theorem isIso_affineLineHom (k' : Type u) [Field k'] : IsIso (affineLineHom k') := by
+  have h : (Polynomial.toMvPolynomial (ULift.up (0 : Fin 1))).toRingHom =
+      (MvPolynomial.uniqueAlgEquiv k' (ULift.{u} (Fin 1))).symm.toRingEquiv.toRingHom := by
+    apply Polynomial.ringHom_ext
+    · intro a
+      simp [MvPolynomial.uniqueAlgEquiv]
+    · simp [MvPolynomial.uniqueAlgEquiv] <;> exact Subsingleton.elim _ _
+  unfold affineLineHom
+  rw [h]
+  change IsIso ((PuncturedAffineSpace.coordinateModelIso (ULift.{u} (Fin 1)) k').hom ≫
+    Spec.map (MvPolynomial.uniqueAlgEquiv k' (ULift.{u} (Fin 1))).symm.toRingEquiv.toCommRingCatIso.hom)
+  infer_instance
 
 /-- Affine 1-space with doubled origin, as a scheme over `U = Spec(k'[x])`. -/
 @[expose] def doubledOriginOver (k k' : Type u) [Field k] [Field k'] [Algebra k k'] :
@@ -109,17 +118,26 @@ theorem groundCover_eq (k k' : Type u) [Field k] [Field k'] [Algebra k k'] :
 /-- `Spec(k') → Spec(k)` is étale. -/
 theorem etale_groundCover (k k' : Type u) [Field k] [Field k'] [Algebra k k']
     [IsGalois k k'] (hdeg : Module.finrank k k' = 2) :
-    Etale (groundCover k k') := sorry
+    Etale (groundCover k k') := by
+  letI : FiniteDimensional k k' := FiniteDimensional.of_finrank_eq_succ hdeg
+  letI : Algebra.FormallyEtale k k' := Algebra.FormallyEtale.of_isSeparable k k'
+  letI : Algebra.FinitePresentation k k' := Algebra.FinitePresentation.of_finiteType.mp inferInstance
+  letI : Algebra.Etale k k' := ⟨inferInstance, inferInstance⟩
+  exact (HasRingHomProperty.Spec_iff (P := @Etale)).mpr
+    (RingHom.etale_algebraMap.mpr inferInstance)
 
 /-- `Spec(k') → Spec(k)` is finite. -/
 theorem isFinite_groundCover (k k' : Type u) [Field k] [Field k'] [Algebra k k']
     [IsGalois k k'] (hdeg : Module.finrank k k' = 2) :
-    IsFinite (groundCover k k') := sorry
+    IsFinite (groundCover k k') := by
+  letI : FiniteDimensional k k' := FiniteDimensional.of_finrank_eq_succ hdeg
+  exact IsFinite.SpecMap_iff _ |>.mpr (RingHom.finite_algebraMap.mpr inferInstance)
 
 /-- `Spec(k') → Spec(k)` is surjective. -/
 theorem surjective_groundCover (k k' : Type u) [Field k] [Field k'] [Algebra k k']
     [IsGalois k k'] (hdeg : Module.finrank k k' = 2) :
-    Surjective (groundCover k k') := sorry
+    Surjective (groundCover k k') := by
+  exact inferInstanceAs (Surjective (Spec.map (CommRingCat.ofHom (algebraMap k k'))))
 
 /-- Affine 1-space with doubled origin, as a scheme over `Spec(k')`. -/
 @[expose] def descentObject (k k' : Type u) [Field k] [Field k'] [Algebra k k'] :
@@ -177,7 +195,13 @@ theorem galBaseAut_eq (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGal
 private theorem galComponent_w (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
     (hdeg : Module.finrank k k' = 2) :
     𝟙 (Spec (CommRingCat.of k')) ≫ groundCover k k' =
-      galBaseAut k k' hdeg ≫ groundCover k k' := sorry
+      galBaseAut k k' hdeg ≫ groundCover k k' := by
+  rw [Category.id_comp]
+  unfold galBaseAut groundCover
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 2
+  ext a
+  exact ((galConj k k' hdeg).commutes a).symm
 
 /-- The non-identity component of `Spec(k') ×_k Spec(k')`, as the graph of `galConj`. -/
 private def galComponent (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
@@ -215,7 +239,12 @@ private def groundTripleThird (k k' : Type u) [Field k] [Field k'] [Algebra k k'
 /-- The first and third triple-overlap projections agree over `Spec(k)`. -/
 private theorem groundTripleLift_w (k k' : Type u) [Field k] [Field k'] [Algebra k k'] :
     groundTripleFirst k k' ≫ groundCover k k' =
-      groundTripleThird k k' ≫ groundCover k k' := sorry
+      groundTripleThird k k' ≫ groundCover k k' := by
+  unfold groundTripleFirst groundTripleThird
+  simp only [Category.assoc]
+  rw [(groundOverlap k k').condition,
+    ← Category.assoc, (groundTripleMiddle k k').condition, Category.assoc,
+    (groundOverlap k k').condition]
 
 /-- The map from the triple overlap to the pairwise overlap. -/
 private def groundTripleLift (k k' : Type u) [Field k] [Field k'] [Algebra k k'] :
@@ -282,13 +311,58 @@ theorem galActAffineLine_eq (k k' : Type u) [Field k] [Field k'] [Algebra k k'] 
         Spec.map (CommRingCat.ofHom (MvPolynomial.map (galConj k k' hdeg).toRingHom)) ≫
           (PuncturedAffineSpace.coordinateModelIso (ULift.{u} (Fin 1)) k').inv := rfl
 
+private theorem galActAffineLine_preimage_puncturedOpen (k k' : Type u) [Field k] [Field k']
+    [Algebra k k'] [IsGalois k k'] (hdeg : Module.finrank k k' = 2) :
+    galActAffineLine k k' hdeg ⁻¹ᵁ PuncturedAffineSpace.puncturedOpen (ULift.{u} (Fin 1)) k' =
+      PuncturedAffineSpace.puncturedOpen (ULift.{u} (Fin 1)) k' := by
+  have hinv : (PuncturedAffineSpace.coordinateModelIso (ULift.{u} (Fin 1)) k').inv ⁻¹ᵁ
+      PuncturedAffineSpace.puncturedOpen (ULift.{u} (Fin 1)) k' =
+        PuncturedAffineSpace.coordinatePuncturedOpen (ULift.{u} (Fin 1)) k' := by
+    rw [← PuncturedAffineSpace.coordinateModelIso.preimage_puncturedOpen,
+      ← Scheme.Hom.comp_preimage, Iso.inv_hom_id]
+    rfl
+  have hmap : Spec.map (CommRingCat.ofHom (MvPolynomial.map (galConj k k' hdeg).toRingHom)) ⁻¹ᵁ
+      PuncturedAffineSpace.coordinatePuncturedOpen (ULift.{u} (Fin 1)) k' =
+        PuncturedAffineSpace.coordinatePuncturedOpen (ULift.{u} (Fin 1)) k' := by
+    simp only [PuncturedAffineSpace.coordinatePuncturedOpen, Scheme.Hom.preimage_iSup]
+    apply iSup_congr
+    intro i
+    rw [SpecMap_preimage_basicOpen]
+    simp [PuncturedAffineSpace.coordinate]
+  unfold galActAffineLine
+  rw [Scheme.Hom.comp_preimage, Scheme.Hom.comp_preimage, hinv, hmap,
+    PuncturedAffineSpace.coordinateModelIso.preimage_puncturedOpen]
+
+private theorem galActAffineLine_toBase (k k' : Type u) [Field k] [Field k']
+    [Algebra k k'] [IsGalois k k'] (hdeg : Module.finrank k k' = 2) :
+    galActAffineLine k k' hdeg ≫ PuncturedAffineSpace.toBase (ULift.{u} (Fin 1)) k' =
+      PuncturedAffineSpace.toBase (ULift.{u} (Fin 1)) k' ≫ galBaseAut k k' hdeg := by
+  rw [galActAffineLine, ← PuncturedAffineSpace.coordinateModelIso.hom_toBase]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+  simp only [PuncturedAffineSpace.coordinateSpectrumToBase, galBaseAut, ← Spec.map_comp,
+    ← CommRingCat.ofHom_comp]
+  congr 2
+  ext a
+  simp
+
 /-- Compatibility of the Galois origin-swap on the punctured overlap. -/
 private theorem galActSwap_compatible (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
     (hdeg : Module.finrank k k' = 2) :
     (PuncturedAffineSpace.puncturedOpen (ULift.{u} (Fin 1)) k').ι ≫
         galActAffineLine k k' hdeg ≫ DoubledOrigin.chartMap k' 1 (1 - 0) =
       (PuncturedAffineSpace.puncturedOpen (ULift.{u} (Fin 1)) k').ι ≫
-        galActAffineLine k k' hdeg ≫ DoubledOrigin.chartMap k' 1 (1 - 1) := sorry
+        galActAffineLine k k' hdeg ≫ DoubledOrigin.chartMap k' 1 (1 - 1) := by
+  let U := PuncturedAffineSpace.puncturedOpen (ULift.{u} (Fin 1)) k'
+  have hU : U ≤ galActAffineLine k k' hdeg ⁻¹ᵁ U :=
+    (galActAffineLine_preimage_puncturedOpen k k' hdeg).symm.le
+  let g := (galActAffineLine k k' hdeg).resLE U U hU
+  have hg : g ≫ U.ι = U.ι ≫ galActAffineLine k k' hdeg :=
+    Scheme.Hom.resLE_comp_ι _ _
+  change U.ι ≫ galActAffineLine k k' hdeg ≫ Scheme.DoubleAlong.chartMap U 1 =
+    U.ι ≫ galActAffineLine k k' hdeg ≫ Scheme.DoubleAlong.chartMap U 0
+  rw [← Category.assoc, ← Category.assoc, ← hg]
+  simpa only [Category.assoc, Scheme.DoubleAlong.overlapMap] using
+    congrArg (fun f ↦ g ≫ f) (Scheme.DoubleAlong.overlapMap_eq_secondChart U).symm
 
 /-- The Galois origin-swap of affine 1-space with doubled origin: apply `galConj` and swap the
 two origins. -/
@@ -320,6 +394,18 @@ private def identitySection (k k' : Type u) [Field k] [Field k'] [Algebra k k'] 
   pullback.lift (𝟙 _) ((descentObject k k').hom ≫ identityComponent k k')
     (identitySection_w k k')
 
+@[reassoc (attr := simp)]
+private theorem identitySection_fst (k k' : Type u) [Field k] [Field k'] [Algebra k k'] :
+    identitySection k k' ≫ pullback.fst (descentObject k k').hom (groundOverlap k k').p₁ =
+      𝟙 (DoubledOrigin.scheme k' 1) := by
+  exact pullback.lift_fst _ _ _
+
+@[reassoc (attr := simp)]
+private theorem identitySection_snd (k k' : Type u) [Field k] [Field k'] [Algebra k k'] :
+    identitySection k k' ≫ pullback.snd (descentObject k k').hom (groundOverlap k k').p₁ =
+      (descentObject k k').hom ≫ identityComponent k k' := by
+  exact pullback.lift_snd _ _ _
+
 /-- The identity-component section of the `p₂`-pullback of the descent object. -/
 private theorem identityToCodomain_w (k k' : Type u) [Field k] [Field k'] [Algebra k k'] :
     𝟙 (DoubledOrigin.scheme k' 1) ≫ (descentObject k k').hom =
@@ -347,11 +433,36 @@ private def galSection (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGa
       ((Over.pullback (groundOverlap k k').p₁).obj (descentObject k k')).left :=
   pullback.lift (𝟙 _) ((descentObject k k').hom ≫ galComponent k k' hdeg) (galSection_w k k' hdeg)
 
+@[reassoc (attr := simp)]
+private theorem galSection_fst (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
+    (hdeg : Module.finrank k k' = 2) :
+    galSection k k' hdeg ≫ pullback.fst (descentObject k k').hom (groundOverlap k k').p₁ =
+      𝟙 (DoubledOrigin.scheme k' 1) := by
+  exact pullback.lift_fst _ _ _
+
+@[reassoc (attr := simp)]
+private theorem galSection_snd (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
+    (hdeg : Module.finrank k k' = 2) :
+    galSection k k' hdeg ≫ pullback.snd (descentObject k k').hom (groundOverlap k k').p₁ =
+      (descentObject k k').hom ≫ galComponent k k' hdeg := by
+  exact pullback.lift_snd _ _ _
+
 /-- The origin-swapping Galois comparison covers `galBaseAut`. -/
 private theorem galToCodomain_w (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
     (hdeg : Module.finrank k k' = 2) :
     galActSwap k k' hdeg ≫ (descentObject k k').hom =
-      ((descentObject k k').hom ≫ galComponent k k' hdeg) ≫ (groundOverlap k k').p₂ := sorry
+      ((descentObject k k').hom ≫ galComponent k k' hdeg) ≫ (groundOverlap k k').p₂ := by
+  rw [Category.assoc, galComponent_snd]
+  apply Scheme.DoubleAlong.hom_ext (PuncturedAffineSpace.puncturedOpen (ULift.{u} (Fin 1)) k')
+  intro i
+  change DoubledOrigin.chartMap k' 1 i ≫
+      galActSwap k k' hdeg ≫ DoubledOrigin.fold k' 1 ≫
+        PuncturedAffineSpace.toBase (ULift.{u} (Fin 1)) k' =
+    DoubledOrigin.chartMap k' 1 i ≫ DoubledOrigin.fold k' 1 ≫
+      PuncturedAffineSpace.toBase (ULift.{u} (Fin 1)) k' ≫ galBaseAut k k' hdeg
+  simp only [← Category.assoc, galActSwap_chartMap]
+  simpa only [Category.assoc, Scheme.DoubleAlong.chartMap_fold_assoc, Category.id_comp] using
+    galActAffineLine_toBase k k' hdeg
 
 /-- The origin-swapping comparison on the non-identity component. -/
 private def galToCodomain (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
@@ -361,18 +472,114 @@ private def galToCodomain (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [I
   pullback.lift (galActSwap k k' hdeg) ((descentObject k k').hom ≫ galComponent k k' hdeg)
     (galToCodomain_w k k' hdeg)
 
+private theorem fieldHom_eq_or_gal (k k' L : Type u) [Field k] [Field k'] [Field L]
+    [Algebra k k'] [IsGalois k k'] (hdeg : Module.finrank k k' = 2)
+    (φ ψ : k' →+* L) (h : φ.comp (algebraMap k k') = ψ.comp (algebraMap k k')) :
+    ψ = φ ∨ ψ = φ.comp (galConj k k' hdeg).toRingHom := by
+  letI : Algebra k L := (φ.comp (algebraMap k k')).toAlgebra
+  letI : Algebra k' L := φ.toAlgebra
+  letI : IsScalarTower k k' L := IsScalarTower.of_algebraMap_eq (fun _ ↦ rfl)
+  let ψ' : k' →ₐ[k] L := { ψ with commutes' := fun a ↦ (RingHom.congr_fun h a).symm }
+  let σ : Gal(k'/k) := Normal.algHomEquivAut k L k' ψ'
+  have hσ : ψ = φ.comp σ.toRingHom := by
+    exact congrArg AlgHom.toRingHom ((Normal.algHomEquivAut k L k').symm_apply_apply ψ').symm
+  rcases eq_one_or_galConj k k' hdeg σ with h₁ | h₁
+  · left
+    ext a
+    have ha := RingHom.congr_fun hσ a
+    change ψ a = φ (σ a) at ha
+    simpa only [h₁, AlgEquiv.one_apply] using ha
+  · right
+    simpa [h₁] using hσ
+
+private theorem specHom_eq_or_gal (k k' L : Type u) [Field k] [Field k'] [Field L]
+    [Algebra k k'] [IsGalois k k'] (hdeg : Module.finrank k k' = 2)
+    (f g : Spec (CommRingCat.of L) ⟶ Spec (CommRingCat.of k'))
+    (h : f ≫ groundCover k k' = g ≫ groundCover k k') :
+    g = f ∨ g = f ≫ galBaseAut k k' hdeg := by
+  obtain ⟨φ, rfl⟩ := Spec.map_surjective f
+  obtain ⟨ψ, rfl⟩ := Spec.map_surjective g
+  have h' : CommRingCat.ofHom (algebraMap k k') ≫ φ =
+      CommRingCat.ofHom (algebraMap k k') ≫ ψ := by
+    apply Spec.map_injective
+    simpa only [Spec.map_comp, groundCover] using h
+  rcases fieldHom_eq_or_gal k k' L hdeg φ.hom ψ.hom
+      (congrArg CommRingCat.Hom.hom h') with he | he
+  · left
+    exact congrArg Spec.map (CommRingCat.hom_ext he)
+  · right
+    rw [galBaseAut, ← Spec.map_comp]
+    exact congrArg Spec.map (CommRingCat.hom_ext he)
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The two components cover the `p₁`-pullback of the descent object. -/
 private theorem descentComparisonCover_covers (k k' : Type u) [Field k] [Field k'] [Algebra k k']
     [IsGalois k k'] (hdeg : Module.finrank k k' = 2)
     (x : ((Over.pullback (groundOverlap k k').p₁).obj (descentObject k k')).left) :
     ∃ j : Fin 2,
       ∃ y,
-        (if j = 0 then identitySection k k' else galSection k k' hdeg) y = x := sorry
+        (if j = 0 then identitySection k k' else galSection k k' hdeg) y = x := by
+  let P := ((Over.pullback (groundOverlap k k').p₁).obj (descentObject k k')).left
+  let z := P.fromSpecResidueField x
+  let a := z ≫ pullback.fst (descentObject k k').hom (groundOverlap k k').p₁
+  let b := z ≫ pullback.snd (descentObject k k').hom (groundOverlap k k').p₁
+  have hab : a ≫ (descentObject k k').hom = b ≫ (groundOverlap k k').p₁ := by
+    dsimp [a, b]
+    rw [Category.assoc, pullback.condition, ← Category.assoc]
+  have hbase : (a ≫ (descentObject k k').hom) ≫ groundCover k k' =
+      (b ≫ (groundOverlap k k').p₂) ≫ groundCover k k' := by
+    rw [hab, Category.assoc, (groundOverlap k k').condition, ← Category.assoc]
+  rcases specHom_eq_or_gal k k' (P.residueField x) hdeg
+      (a ≫ (descentObject k k').hom) (b ≫ (groundOverlap k k').p₂) hbase with h | h
+  · have hb : b = a ≫ (descentObject k k').hom ≫ identityComponent k k' := by
+      apply (groundOverlap k k').isPullback.hom_ext
+      · simpa only [Category.assoc, identityComponent_fst, Category.comp_id] using hab.symm
+      · simpa only [Category.assoc, identityComponent_snd, Category.comp_id] using h
+    have hz : a ≫ identitySection k k' = z := by
+      apply pullback.hom_ext
+      · simp only [Category.assoc, identitySection_fst]
+        rfl
+      · simpa only [Category.assoc, identitySection_snd] using hb.symm
+    refine ⟨0, a (IsLocalRing.closedPoint (P.residueField x)), ?_⟩
+    change identitySection k k' (a (IsLocalRing.closedPoint (P.residueField x))) = x
+    exact (congrArg (fun f ↦ f (IsLocalRing.closedPoint (P.residueField x))) hz).trans
+      (Scheme.fromSpecResidueField_apply (X := P) x _)
+  · have hb : b = a ≫ (descentObject k k').hom ≫ galComponent k k' hdeg := by
+      apply (groundOverlap k k').isPullback.hom_ext
+      · simpa only [Category.assoc, galComponent_fst, Category.comp_id] using hab.symm
+      · simpa only [Category.assoc, galComponent_snd] using h
+    have hz : a ≫ galSection k k' hdeg = z := by
+      apply pullback.hom_ext
+      · simp only [Category.assoc, galSection_fst]
+        rfl
+      · simpa only [Category.assoc, galSection_snd] using hb.symm
+    refine ⟨1, a (IsLocalRing.closedPoint (P.residueField x)), ?_⟩
+    change galSection k k' hdeg (a (IsLocalRing.closedPoint (P.residueField x))) = x
+    exact (congrArg (fun f ↦ f (IsLocalRing.closedPoint (P.residueField x))) hz).trans
+      (Scheme.fromSpecResidueField_apply (X := P) x _)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Each component inclusion of the comparison cover is an open immersion. -/
 private theorem descentComparisonCover_isOpenImmersion (k k' : Type u) [Field k] [Field k']
     [Algebra k k'] [IsGalois k k'] (hdeg : Module.finrank k k' = 2) (j : Fin 2) :
-    IsOpenImmersion (if j = 0 then identitySection k k' else galSection k k' hdeg) := sorry
+    IsOpenImmersion (if j = 0 then identitySection k k' else galSection k k' hdeg) := by
+  letI : Etale (groundCover k k') := etale_groundCover k k' hdeg
+  letI : MorphismProperty.HasOfPostcompProperty @IsOpenImmersion @Etale := by
+    apply (MorphismProperty.hasOfPostcompProperty_iff_le_diagonal
+      (P := @IsOpenImmersion)).mpr
+    intro X Y f hf
+    letI := hf
+    exact inferInstanceAs (IsOpenImmersion (pullback.diagonal f))
+  apply MorphismProperty.of_postcomp @IsOpenImmersion (W' := @Etale)
+    (if j = 0 then identitySection k k' else galSection k k' hdeg)
+    (pullback.fst (descentObject k k').hom (groundOverlap k k').p₁)
+    (inferInstanceAs (Etale (pullback.fst (descentObject k k').hom
+      (pullback.fst (groundCover k k') (groundCover k k')))))
+  split_ifs
+  · rw [identitySection_fst]
+    infer_instance
+  · rw [galSection_fst]
+    infer_instance
 
 /-- The open cover of the `p₁`-pullback by the identity and `galConj` components. -/
 private def descentComparisonCover (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
@@ -390,6 +597,49 @@ private def descentComparisonOnCover (k k' : Type u) [Field k] [Field k'] [Algeb
       ((Over.pullback (groundOverlap k k').p₂).obj (descentObject k k')).left :=
   if j = 0 then identityToCodomain k k' else galToCodomain k k' hdeg
 
+private theorem isEmpty_of_galBaseAut_comp_eq (k k' : Type u) [Field k] [Field k']
+    [Algebra k k'] [IsGalois k k'] (hdeg : Module.finrank k k' = 2)
+    {T : Scheme.{u}} (f : T ⟶ Spec (CommRingCat.of k'))
+    (hf : f ≫ galBaseAut k k' hdeg = f) : IsEmpty T := by
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨φ, hφ⟩ := Spec.map_surjective (T.fromSpecResidueField x ≫ f)
+  have h : CommRingCat.ofHom (galConj k k' hdeg).toRingHom ≫ φ = φ := by
+    apply Spec.map_injective
+    rw [Spec.map_comp, hφ, Category.assoc]
+    exact congrArg (fun g ↦ T.fromSpecResidueField x ≫ g) hf
+  apply galConj_ne_one k k' hdeg
+  apply AlgEquiv.ext
+  intro a
+  change galConj k k' hdeg a = a
+  apply φ.hom.injective
+  exact congrArg (fun g : CommRingCat.of k' ⟶ T.residueField x ↦ g a) h
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem isEmpty_pullback_identitySection_galSection (k k' : Type u) [Field k] [Field k']
+    [Algebra k k'] [IsGalois k k'] (hdeg : Module.finrank k k' = 2) :
+    IsEmpty (pullback (C := Scheme.{u}) (identitySection k k') (galSection k k' hdeg)) := by
+  have hfst := congrArg (fun f ↦ f ≫
+      pullback.fst (descentObject k k').hom (groundOverlap k k').p₁)
+    (pullback.condition (f := identitySection k k') (g := galSection k k' hdeg))
+  have hsame : pullback.fst (identitySection k k') (galSection k k' hdeg) =
+      pullback.snd (identitySection k k') (galSection k k' hdeg) := by
+    simpa only [Category.assoc, identitySection_fst, galSection_fst,
+      Category.comp_id] using hfst
+  have hsnd := congrArg (fun f ↦ f ≫
+      pullback.snd (descentObject k k').hom (groundOverlap k k').p₁ ≫ (groundOverlap k k').p₂)
+    (pullback.condition (f := identitySection k k') (g := galSection k k' hdeg))
+  apply isEmpty_of_galBaseAut_comp_eq k k' hdeg
+    (pullback.snd (identitySection k k') (galSection k k' hdeg) ≫ (descentObject k k').hom)
+  have h : pullback.fst (identitySection k k') (galSection k k' hdeg) ≫
+        (descentObject k k').hom =
+      pullback.snd (identitySection k k') (galSection k k' hdeg) ≫
+        (descentObject k k').hom ≫ galBaseAut k k' hdeg := by
+    simpa only [Category.assoc, identitySection_snd_assoc, galSection_snd_assoc,
+      identityComponent_snd, galComponent_snd, Category.comp_id] using hsnd
+  rw [hsame] at h
+  exact h.symm
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The local comparison maps agree on overlaps. -/
 private theorem descentComparisonOnCover_compat (k k' : Type u) [Field k] [Field k'] [Algebra k k']
     [IsGalois k k'] (hdeg : Module.finrank k k' = 2) :
@@ -399,7 +649,31 @@ private theorem descentComparisonOnCover_compat (k k' : Type u) [Field k] [Field
         descentComparisonOnCover k k' hdeg j =
       pullback.snd ((descentComparisonCover k k' hdeg).f j)
           ((descentComparisonCover k k' hdeg).f ℓ) ≫
-        descentComparisonOnCover k k' hdeg ℓ := sorry
+        descentComparisonOnCover k k' hdeg ℓ := by
+  letI : IsOpenImmersion (identitySection k k') := by
+    simpa using descentComparisonCover_isOpenImmersion k k' hdeg (0 : Fin 2)
+  letI : IsOpenImmersion (galSection k k' hdeg) := by
+    simpa using descentComparisonCover_isOpenImmersion k k' hdeg (1 : Fin 2)
+  letI := isEmpty_pullback_identitySection_galSection k k' hdeg
+  intro j ℓ
+  change Fin 2 at j ℓ
+  fin_cases j <;> fin_cases ℓ
+  · change pullback.fst (identitySection k k') (identitySection k k') ≫ identityToCodomain k k' =
+      pullback.snd (identitySection k k') (identitySection k k') ≫ identityToCodomain k k'
+    exact congrArg (fun f ↦ f ≫ identityToCodomain k k')
+      ((cancel_mono (identitySection k k')).mp pullback.condition)
+  · change pullback.fst (identitySection k k') (galSection k k' hdeg) ≫ identityToCodomain k k' =
+      pullback.snd (identitySection k k') (galSection k k' hdeg) ≫ galToCodomain k k' hdeg
+    exact isInitialOfIsEmpty.hom_ext _ _
+  · change pullback.fst (galSection k k' hdeg) (identitySection k k') ≫ galToCodomain k k' hdeg =
+      pullback.snd (galSection k k' hdeg) (identitySection k k') ≫ identityToCodomain k k'
+    letI : IsEmpty (pullback (C := Scheme.{u}) (galSection k k' hdeg) (identitySection k k')) :=
+      (pullbackSymmetry (galSection k k' hdeg) (identitySection k k')).hom.base.hom.1.isEmpty
+    exact isInitialOfIsEmpty.hom_ext _ _
+  · change pullback.fst (galSection k k' hdeg) (galSection k k' hdeg) ≫ galToCodomain k k' hdeg =
+      pullback.snd (galSection k k' hdeg) (galSection k k' hdeg) ≫ galToCodomain k k' hdeg
+    exact congrArg (fun f ↦ f ≫ galToCodomain k k' hdeg)
+      ((cancel_mono (galSection k k' hdeg)).mp pullback.condition)
 
 /-- The underlying scheme morphism of the pairwise descent comparison. -/
 private def descentComparisonLeft (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
@@ -414,7 +688,26 @@ private theorem descentComparison_w (k k' : Type u) [Field k] [Field k'] [Algebr
     (hdeg : Module.finrank k k' = 2) :
     descentComparisonLeft k k' hdeg ≫
         ((Over.pullback (groundOverlap k k').p₂).obj (descentObject k k')).hom =
-      ((Over.pullback (groundOverlap k k').p₁).obj (descentObject k k')).hom := sorry
+      ((Over.pullback (groundOverlap k k').p₁).obj (descentObject k k')).hom := by
+  apply (descentComparisonCover k k' hdeg).hom_ext
+  intro j
+  change Fin 2 at j
+  rw [← Category.assoc]
+  change ((descentComparisonCover k k' hdeg).f j ≫
+    (descentComparisonCover k k' hdeg).glueMorphisms
+      (descentComparisonOnCover k k' hdeg) (descentComparisonOnCover_compat k k' hdeg)) ≫ _ = _
+  rw [Scheme.Cover.ι_glueMorphisms]
+  change (if j = 0 then identityToCodomain k k' else galToCodomain k k' hdeg) ≫
+      pullback.snd (descentObject k k').hom (groundOverlap k k').p₂ =
+    (if j = 0 then identitySection k k' else galSection k k' hdeg) ≫
+      pullback.snd (descentObject k k').hom (groundOverlap k k').p₁
+  split_ifs
+  · calc
+      _ = (descentObject k k').hom ≫ identityComponent k k' := pullback.lift_snd _ _ _
+      _ = _ := (identitySection_snd k k').symm
+  · calc
+      _ = (descentObject k k').hom ≫ galComponent k k' hdeg := pullback.lift_snd _ _ _
+      _ = _ := (galSection_snd k k' hdeg).symm
 
 /-- Pairwise comparison of the doubled-origin object over `Spec(k') ×_k Spec(k')`: identity on
 the identity component, and the Galois origin-swap on the non-identity component. -/
@@ -429,6 +722,42 @@ private theorem descentComparison_left (k k' : Type u) [Field k] [Field k'] [Alg
     (hdeg : Module.finrank k k' = 2) :
     (descentComparison k k' hdeg).left = descentComparisonLeft k k' hdeg := rfl
 
+set_option backward.isDefEq.respectTransparency false in
+private theorem pullbackComparison_fst {X Y Z : Scheme.{u}}
+    (f : Y ⟶ Z) (g : X ⟶ Y) (h : X ⟶ Z) (w : g ≫ f = h) (V : Over Z) :
+    let e : (Over.pullback h).obj V ≅ (Over.pullback g).obj ((Over.pullback f).obj V) :=
+      (Cat.Hom.toNatIso (Scheme.overPseudofunctor.mapComp'
+      f.op.toLoc g.op.toLoc h.op.toLoc
+      (by rw [← Quiver.Hom.comp_toLoc, ← op_comp, w]))).app V
+    (e.hom.left ≫ pullback.fst (pullback.snd V.hom f) g ≫ pullback.fst V.hom f =
+      pullback.fst V.hom h) ∧
+    (e.inv.left ≫ pullback.fst V.hom h =
+      pullback.fst (pullback.snd V.hom f) g ≫ pullback.fst V.hom f) := by
+  subst h
+  dsimp only
+  change
+    (((Over.pullbackComp g f).hom.app V).left ≫
+        pullback.fst (pullback.snd V.hom f) g ≫ pullback.fst V.hom f =
+      pullback.fst V.hom (g ≫ f)) ∧
+    (((Over.pullbackComp g f).inv.app V).left ≫ pullback.fst V.hom (g ≫ f) =
+      pullback.fst (pullback.snd V.hom f) g ≫ pullback.fst V.hom f)
+  have hh : ((Over.pullbackComp g f).hom.app V).left ≫
+        pullback.fst (pullback.snd V.hom f) g ≫ pullback.fst V.hom f =
+      pullback.fst V.hom (g ≫ f) := by
+    have t := conjugateEquiv_counit (Over.mapPullbackAdj (g ≫ f))
+      ((Over.mapPullbackAdj g).comp (Over.mapPullbackAdj f))
+      (Over.mapComp g f).symm.hom V
+    have ht := congrArg (fun t ↦ t.left) t
+    change ((Over.pullbackComp g f).hom.app V).left ≫
+        (pullback.fst (pullback.snd V.hom f) g ≫ pullback.fst V.hom f) =
+      𝟙 _ ≫ pullback.fst V.hom (g ≫ f) at ht
+    simpa only [Category.id_comp] using ht
+  refine ⟨hh, ?_⟩
+  rw [← hh]
+  simp only [← Category.assoc, ← Over.comp_left, Iso.inv_hom_id_app, Over.id_left,
+    Category.id_comp]
+
+set_option backward.isDefEq.respectTransparency false in
 /-- The comparison restricts to the identity along the diagonal of the covering. -/
 private theorem descentComparison_self (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
     (hdeg : Module.finrank k k' = 2) (i : PUnit.{1}) :
@@ -438,7 +767,61 @@ private theorem descentComparison_self (k k' : Type u) [Field k] [Field k'] [Alg
       (f := fun _ ↦ groundCover k k') (sq := fun _ _ ↦ groundOverlap k k')
       (obj := fun _ ↦ descentObject k k') (obj' := fun _ ↦ descentObject k k')
       (fun _ _ ↦ descentComparison k k' hdeg) (i₁ := i) (i₂ := i)
-      (groundCover k k') (𝟙 (Spec (CommRingCat.of k'))) (𝟙 _) = 𝟙 _ := sorry
+      (groundCover k k') (𝟙 (Spec (CommRingCat.of k'))) (𝟙 _) = 𝟙 _ := by
+  let V := descentObject k k'
+  let d := identityComponent k k'
+  let p₁ := (groundOverlap k k').p₁
+  let p₂ := (groundOverlap k k').p₂
+  have hd₁ : d ≫ p₁ = 𝟙 _ := identityComponent_fst k k'
+  have hd₂ : d ≫ p₂ = 𝟙 _ := identityComponent_snd k k'
+  let e₁ : (Over.pullback (𝟙 (Spec (CommRingCat.of k')))).obj V ≅
+      (Over.pullback d).obj ((Over.pullback p₁).obj V) := (Cat.Hom.toNatIso (Scheme.overPseudofunctor.mapComp'
+    p₁.op.toLoc d.op.toLoc (𝟙 (Spec (CommRingCat.of k'))).op.toLoc
+    (by rw [← Quiver.Hom.comp_toLoc, ← op_comp, hd₁]))).app V
+  let e₂ : (Over.pullback (𝟙 (Spec (CommRingCat.of k')))).obj V ≅
+      (Over.pullback d).obj ((Over.pullback p₂).obj V) := (Cat.Hom.toNatIso (Scheme.overPseudofunctor.mapComp'
+    p₂.op.toLoc d.op.toLoc (𝟙 (Spec (CommRingCat.of k'))).op.toLoc
+    (by rw [← Quiver.Hom.comp_toLoc, ← op_comp, hd₂]))).app V
+  have he₁ := (pullbackComparison_fst p₁ d (𝟙 _) hd₁ V).1
+  have he₂ := (pullbackComparison_fst p₂ d (𝟙 _) hd₂ V).2
+  have hsec : identitySection k k' ≫ pullback.fst V.hom p₁ = 𝟙 V.left :=
+    identitySection_fst k k'
+  have hs : e₁.hom.left ≫ pullback.fst (pullback.snd V.hom p₁) d =
+      pullback.fst V.hom (𝟙 _) ≫ identitySection k k' := by
+    apply pullback.hom_ext
+    · simpa only [Category.assoc, hsec, Category.comp_id] using he₁
+    · calc
+        _ = e₁.hom.left ≫ pullback.snd (pullback.snd V.hom p₁) d ≫ d := by
+          rw [Category.assoc, pullback.condition]
+        _ = pullback.snd V.hom (𝟙 _) ≫ d := by
+          exact congrArg (fun f ↦ f ≫ d) (Over.w e₁.hom)
+        _ = _ := by
+          simp only [V, p₁, d, Category.assoc, identitySection_snd]
+          rw [← Category.assoc, pullback.condition, Category.comp_id]
+  have hrestrict : identitySection k k' ≫ (descentComparison k k' hdeg).left =
+      identityToCodomain k k' := by
+    change (descentComparisonCover k k' hdeg).f (0 : Fin 2) ≫
+      (descentComparisonCover k k' hdeg).glueMorphisms
+        (descentComparisonOnCover k k' hdeg) (descentComparisonOnCover_compat k k' hdeg) = _
+    rw [Scheme.Cover.ι_glueMorphisms]
+    rfl
+  have hmap : ((Over.pullback d).map (descentComparison k k' hdeg)).left ≫
+      pullback.fst (pullback.snd V.hom p₂) d =
+        pullback.fst (pullback.snd V.hom p₁) d ≫ (descentComparison k k' hdeg).left := by
+    exact pullback.lift_fst _ _ _
+  have hcod : identityToCodomain k k' ≫ pullback.fst V.hom p₂ = 𝟙 V.left := by
+    exact pullback.lift_fst _ _ _
+  rw [Pseudofunctor.DescentData'.pullHom'_eq_pullHom _ _ _ _ d
+    (hp₁ := hd₁) (hp₂ := hd₂)]
+  apply Over.OverMorphism.ext
+  apply (cancel_mono (pullback.fst V.hom (𝟙 _))).mp
+  change (e₁.hom ≫ (Over.pullback d).map (descentComparison k k' hdeg) ≫ e₂.inv).left ≫
+    pullback.fst V.hom (𝟙 _) = pullback.fst V.hom (𝟙 _)
+  simp only [Over.comp_left, Category.assoc]
+  rw [he₂, ← Category.assoc ((Over.pullback d).map (descentComparison k k' hdeg)).left, hmap]
+  simp only [Category.assoc]
+  rw [← Category.assoc e₁.hom.left, hs, Category.assoc,
+    ← Category.assoc (identitySection k k'), hrestrict, hcod, Category.comp_id]
 
 /-- The three pullbacks of the comparison satisfy the cocycle equation. -/
 private theorem descentComparison_cocycle (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
@@ -538,7 +921,28 @@ atlas, this is a finite-type atlas certificate for the quotient. -/
 theorem finiteType_overGround (k k' : Type u) [Field k] [Field k'] [Algebra k k']
     [IsGalois k k'] (hdeg : Module.finrank k k' = 2) :
     LocallyOfFiniteType ((cover k k').hom ≫ toGround k) ∧
-      QuasiCompact ((cover k k').hom ≫ toGround k) := sorry
+      QuasiCompact ((cover k k').hom ≫ toGround k) := by
+  letI : FiniteDimensional k k' := FiniteDimensional.of_finrank_eq_succ hdeg
+  have hcomp : (cover k k').hom ≫ toGround k = toGround k' ≫ groundCover k k' := by
+    change Spec.map (coverAlgebraMap k k') ≫
+        Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* Polynomial k)) =
+      Spec.map (CommRingCat.ofHom (Polynomial.C : k' →+* Polynomial k')) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap k k'))
+    rw [← Spec.map_comp, ← Spec.map_comp]
+    apply congrArg Spec.map
+    ext a
+    simp [coverAlgebraMap]
+  letI : LocallyOfFiniteType (toGround k') :=
+    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mpr
+      (RingHom.finiteType_algebraMap.mpr inferInstance)
+  letI : IsFinite (groundCover k k') := isFinite_groundCover k k' hdeg
+  constructor
+  · rw [hcomp]
+    exact MorphismProperty.comp_mem @LocallyOfFiniteType _ _ ‹_›
+      (inferInstanceAs (LocallyOfFiniteType (groundCover k k')))
+  · change QuasiCompact (Spec.map (coverAlgebraMap k k') ≫
+      Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* Polynomial k)))
+    infer_instance
 
 /-- The quotient viewed as an fppf sheaf over the ground spectrum via the affine line. -/
 @[expose] def sheafOverGround (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']

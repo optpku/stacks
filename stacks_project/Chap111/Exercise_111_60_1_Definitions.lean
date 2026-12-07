@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
@@ -59,12 +53,12 @@ variable {k : Type u} [Field k] {n : ℕ} {X : Set (Fin n → k)} (φ : X → k)
 
 /- Exercise 111.60.1 (Definitions) (3): a regular function on a classical affine variety
 `X ⊂ k^n`. This is the main entry; the companion entries give the other five definitions. -/
-@[stacks 0EEK] #check (MvPolynomial.IsRegular : (X → k) → Prop)
+@[stacks 0EEK] #check (MvPolynomial.IsRegularFunction : (X → k) → Prop)
 
 #check (MvPolynomial.regularFunctions X : Subalgebra k (X → k))
 
 #check (MvPolynomial.mem_regularFunctions_iff :
-  φ ∈ MvPolynomial.regularFunctions X ↔ MvPolynomial.IsRegular φ)
+  φ ∈ MvPolynomial.regularFunctions X ↔ MvPolynomial.IsRegularFunction φ)
 
 end
 

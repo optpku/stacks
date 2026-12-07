@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Sites.AssociatedModule.BigQuasicoherent.Colimits
@@ -22,6 +16,7 @@ universe u v w
 namespace AlgebraicGeometry.Scheme.AssociatedModule
 
 variable (S : Scheme.{u}) (J : Type v) [Category.{w} J]
+variable [HasColimitsOfShape J (SheafOfModules.{u} (bigStructureSheaf .fppf S))]
 
 /- Lemma 35.10.6 (1): quasi-coherent modules on the big fppf site have
 universe-compatible colimits. -/

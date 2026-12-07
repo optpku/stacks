@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.HomotopyColimit.Presentation.Definition
@@ -57,7 +51,7 @@ theorem Presentation.ofTriangle.coproduct {K : ℕ ⥤ D} {X : D}
     (h_triangle : Triangle.mk (CoproductCocone.telescopeMap K coproduct)
       toCocone connecting ∈ distTriang D) :
     (Presentation.ofTriangle coproduct toCocone connecting h_triangle).coproduct =
-      coproduct := sorry
+      coproduct := rfl
 
 /-- `Presentation.ofTriangle` stores the supplied coproduct-to-cocone map. -/
 @[simp]
@@ -68,7 +62,7 @@ theorem Presentation.ofTriangle.toCocone {K : ℕ ⥤ D} {X : D}
     (h_triangle : Triangle.mk (CoproductCocone.telescopeMap K coproduct)
       toCocone connecting ∈ distTriang D) :
     (Presentation.ofTriangle coproduct toCocone connecting h_triangle).toCocone =
-      toCocone := sorry
+      toCocone := rfl
 
 /-- `Presentation.ofTriangle` stores the supplied connecting morphism. -/
 @[simp]
@@ -79,7 +73,7 @@ theorem Presentation.ofTriangle.connecting {K : ℕ ⥤ D} {X : D}
     (h_triangle : Triangle.mk (CoproductCocone.telescopeMap K coproduct)
       toCocone connecting ∈ distTriang D) :
     (Presentation.ofTriangle coproduct toCocone connecting h_triangle).connecting =
-      connecting := sorry
+      connecting := rfl
 
 /-- Build a telescope presentation from compatible stage legs on an explicitly supplied
 coproduct cocone. -/
@@ -101,7 +95,7 @@ theorem Presentation.ofLegs.coproduct {K : ℕ ⥤ D} {X : D}
     (connecting : X ⟶ coproduct.cocone.pt⟦(1 : ℤ)⟧)
     (h_triangle : Triangle.mk (CoproductCocone.telescopeMap K coproduct)
       (CoproductCocone.desc coproduct ι) connecting ∈ distTriang D) :
-    (Presentation.ofLegs coproduct ι connecting h_triangle).coproduct = coproduct := sorry
+    (Presentation.ofLegs coproduct ι connecting h_triangle).coproduct = coproduct := rfl
 
 /-- The coproduct-to-cocone map of `Presentation.ofLegs` is induced by the supplied stage
 maps. -/
@@ -113,7 +107,7 @@ theorem Presentation.ofLegs.toCocone {K : ℕ ⥤ D} {X : D}
     (h_triangle : Triangle.mk (CoproductCocone.telescopeMap K coproduct)
       (CoproductCocone.desc coproduct ι) connecting ∈ distTriang D) :
     (Presentation.ofLegs coproduct ι connecting h_triangle).toCocone =
-      CoproductCocone.desc coproduct ι := sorry
+      CoproductCocone.desc coproduct ι := rfl
 
 /-- `Presentation.ofLegs` stores the supplied connecting morphism. -/
 @[simp]
@@ -123,7 +117,7 @@ theorem Presentation.ofLegs.connecting {K : ℕ ⥤ D} {X : D}
     (connecting : X ⟶ coproduct.cocone.pt⟦(1 : ℤ)⟧)
     (h_triangle : Triangle.mk (CoproductCocone.telescopeMap K coproduct)
       (CoproductCocone.desc coproduct ι) connecting ∈ distTriang D) :
-    (Presentation.ofLegs coproduct ι connecting h_triangle).connecting = connecting := sorry
+    (Presentation.ofLegs coproduct ι connecting h_triangle).connecting = connecting := rfl
 
 /-- The stage maps of `Presentation.ofLegs` are the supplied family. -/
 @[simp]
@@ -133,7 +127,8 @@ theorem Presentation.ofLegs.ι {K : ℕ ⥤ D} {X : D}
     (connecting : X ⟶ coproduct.cocone.pt⟦(1 : ℤ)⟧)
     (h_triangle : Triangle.mk (CoproductCocone.telescopeMap K coproduct)
       (CoproductCocone.desc coproduct ι) connecting ∈ distTriang D) (n : ℕ) :
-    (Presentation.ofLegs coproduct ι connecting h_triangle).ι n = ι n := sorry
+    (Presentation.ofLegs coproduct ι connecting h_triangle).ι n = ι n := by
+  exact coproduct.isColimit.fac (Cofan.mk X ι) ⟨n⟩
 
 /-- Reinterpret a distinguished telescope triangle on the coproduct selected by a
 `HasCoproduct` instance as a triangle on its explicit colimit cocone. -/
@@ -144,7 +139,23 @@ theorem Presentation.ofCoproductTriangle.distinguished
       toCocone connecting ∈ distTriang D) :
     Triangle.mk (CoproductCocone.telescopeMap K
       (getColimitCocone (Discrete.functor K.obj)))
-      toCocone connecting ∈ distTriang D := sorry
+      toCocone connecting ∈ distTriang D := by
+  have h : CoproductCocone.telescopeMap K
+      (getColimitCocone (Discrete.functor K.obj)) =
+      Limits.Sequential.telescopeMap K := by
+    apply Sigma.hom_ext
+    intro n
+    calc
+      _ = Sigma.ι K.obj n - K.map (homOfLE (Nat.le_succ n)) ≫
+          Sigma.ι K.obj (n + 1) :=
+        (getColimitCocone (Discrete.functor K.obj)).isColimit.fac
+          (Cofan.mk _ (fun j ↦ CoproductCocone.inclusion
+            (getColimitCocone (Discrete.functor K.obj)) j -
+            K.map (homOfLE (Nat.le_succ j)) ≫ CoproductCocone.inclusion
+              (getColimitCocone (Discrete.functor K.obj)) (j + 1))) ⟨n⟩
+      _ = _ := (Limits.Sequential.ι_comp_telescopeMap K n).symm
+  rw [h]
+  exact h_triangle
 
 /-- Compatibility constructor for a telescope triangle on the coproduct selected by a
 `HasCoproduct` instance. -/
@@ -165,7 +176,7 @@ theorem Presentation.ofCoproductTriangle.coproduct
     (h_triangle : Triangle.mk (Limits.Sequential.telescopeMap K)
       toCocone connecting ∈ distTriang D) :
     (Presentation.ofCoproductTriangle toCocone connecting h_triangle).coproduct =
-      getColimitCocone (Discrete.functor K.obj) := sorry
+      getColimitCocone (Discrete.functor K.obj) := rfl
 
 /-- The coproduct-to-cocone map recovered from `Presentation.ofCoproductTriangle` is the
 supplied map. -/
@@ -176,7 +187,7 @@ theorem Presentation.ofCoproductTriangle.toCocone
     (h_triangle : Triangle.mk (Limits.Sequential.telescopeMap K)
       toCocone connecting ∈ distTriang D) :
     (Presentation.ofCoproductTriangle toCocone connecting h_triangle).toCocone =
-      toCocone := sorry
+      toCocone := rfl
 
 /-- The connecting morphism recovered from `Presentation.ofCoproductTriangle` is the
 supplied map. -/
@@ -187,7 +198,7 @@ theorem Presentation.ofCoproductTriangle.connecting
     (h_triangle : Triangle.mk (Limits.Sequential.telescopeMap K)
       toCocone connecting ∈ distTriang D) :
     (Presentation.ofCoproductTriangle toCocone connecting h_triangle).connecting =
-      connecting := sorry
+      connecting := rfl
 
 /-- The `n`th leg of `Presentation.ofCoproductTriangle` is the selected coproduct inclusion
 followed by the supplied map. -/
@@ -198,6 +209,6 @@ theorem Presentation.ofCoproductTriangle.ι
     (h_triangle : Triangle.mk (Limits.Sequential.telescopeMap K)
       toCocone connecting ∈ distTriang D) (n : ℕ) :
     (Presentation.ofCoproductTriangle toCocone connecting h_triangle).ι n =
-      Limits.Sigma.ι K.obj n ≫ toCocone := sorry
+      Limits.Sigma.ι K.obj n ≫ toCocone := rfl
 
 end CategoryTheory.HomotopyColimit

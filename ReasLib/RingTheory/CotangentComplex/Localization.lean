@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.CotangentComplex.Transitivity
@@ -20,8 +14,9 @@ For compatible ring maps `A → A' → B`, invertibility of the canonical derive
 comparison `B ⊗[A]^L A' → B` implies invertibility of the canonical comparison
 `L_{B/A} ⟶ L_{B/A'}` in the derived category of `B`-modules.
 
-For compatible localizations `Aₛ` of `A` at `S` and `Bₜ` of `B` at `T`, the
-canonical comparison identifies `L_{Bₜ/Aₛ}` with `L_{B/A} ⊗_B Bₜ` in `D(Bₜ)`.
+For localizations `Aₛ` of `A` at `S` and `Bₜ` of `B` at `T` equipped with
+compatible algebra towers, the canonical comparison identifies `L_{Bₜ/Aₛ}`
+with `L_{B/A} ⊗_B Bₜ` in `D(Bₜ)`.
 -/
 
 @[expose] public section
@@ -122,19 +117,18 @@ theorem isZero_homology_of_derivedTensor (A B : Type u) [CommRing A] [CommRing B
     ((DerivedCategory.homologyFunctorFactors (ModuleCat.{u} B) n).app
       (Algebra.cotangentComplex A B)).symm
 
-/-- For compatible localizations `Aₛ` of `A` at `S` and `Bₜ` of `B` at `T`,
-the canonical composite `L_{B/A} ⊗_B Bₜ ⟶ L_{Bₜ/A} ⟶ L_{Bₜ/Aₛ}` is invertible
-in the derived category of `Bₜ`-modules. -/
+/-- For localizations `Aₛ` of `A` at `S` and `Bₜ` of `B` at `T` equipped with
+compatible algebra towers, the canonical composite
+`L_{B/A} ⊗_B Bₜ ⟶ L_{Bₜ/A} ⟶ L_{Bₜ/Aₛ}` is invertible in the derived
+category of `Bₜ`-modules. -/
 @[stacks 08SF]
 theorem tensorMap_comp_toRelativeMap_isIso (A B Aₛ Bₜ : Type u)
     [CommRing A] [CommRing B] [CommRing Aₛ] [CommRing Bₜ]
     [Algebra A B] [Algebra A Aₛ] [Algebra B Bₜ] [Algebra Aₛ Bₜ] [Algebra A Bₜ]
     [IsScalarTower A B Bₜ] [IsScalarTower A Aₛ Bₜ]
-    (S : Submonoid A) (T : Submonoid B) [IsLocalization S Aₛ] [IsLocalization T Bₜ]
-    (hST : S ≤ T.comap (algebraMap A B)) :
+    (S : Submonoid A) (T : Submonoid B) [IsLocalization S Aₛ] [IsLocalization T Bₜ] :
     IsIso (tensorMap A B Bₜ ≫ toRelativeMap A Aₛ Bₜ) :=
   by
-    have _hST := hST
     letI : IsIso (tensorMap A B Bₜ) :=
       ((transitivityTriangle A B Bₜ).isZero₃_iff_isIso₁
         (transitivityTriangle_distinguished A B Bₜ)).mp
@@ -149,16 +143,16 @@ theorem tensorMap_comp_toRelativeMap_isIso (A B Aₛ Bₜ : Type u)
         (transitivityTriangle_distinguished A Aₛ Bₜ)).mp hzero
     infer_instance
 
-/-- Under localization of `A` at `S` and of `B` at `T` with `S` mapping into `T`,
-the objects `derived Aₛ Bₜ` and `tensor A B Bₜ` are isomorphic in `D(Bₜ)`. -/
+/-- Under localization of `A` at `S` and of `B` at `T` equipped with compatible
+algebra towers, the objects `derived Aₛ Bₜ` and `tensor A B Bₜ` are isomorphic
+in `D(Bₜ)`. -/
 theorem isIsomorphic_derived_tensor_of_isLocalization (A B Aₛ Bₜ : Type u)
     [CommRing A] [CommRing B] [CommRing Aₛ] [CommRing Bₜ]
     [Algebra A B] [Algebra A Aₛ] [Algebra B Bₜ] [Algebra Aₛ Bₜ] [Algebra A Bₜ]
     [IsScalarTower A B Bₜ] [IsScalarTower A Aₛ Bₜ]
-    (S : Submonoid A) (T : Submonoid B) [IsLocalization S Aₛ] [IsLocalization T Bₜ]
-    (hST : S ≤ T.comap (algebraMap A B)) :
+    (S : Submonoid A) (T : Submonoid B) [IsLocalization S Aₛ] [IsLocalization T Bₜ] :
     IsIsomorphic (derived Aₛ Bₜ) (tensor A B Bₜ) := by
-  letI := tensorMap_comp_toRelativeMap_isIso A B Aₛ Bₜ S T hST
+  letI := tensorMap_comp_toRelativeMap_isIso A B Aₛ Bₜ S T
   exact ⟨(asIso (tensorMap A B Bₜ ≫ toRelativeMap A Aₛ Bₜ)).symm⟩
 
 end Algebra.CotangentComplex

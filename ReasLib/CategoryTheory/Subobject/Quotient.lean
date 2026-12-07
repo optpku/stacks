@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
@@ -355,18 +349,36 @@ noncomputable def subobjectToSubquotient_isCokernel {A : C} {X Y : Subobject A}
 
 namespace Subobject.Subquotient
 
+/-- The comparison from the kernel representative of a subquotient to its direct cokernel,
+constructed from the two cokernel universal properties. -/
+noncomputable def isoCokernel {A : C} {X Y : Subobject A} (hXY : X ≤ Y) :
+    subobjectSubquotient hXY ≅ cokernel (Subobject.ofLE X Y hXY) :=
+  (subobjectToSubquotient_isCokernel hXY).coconePointUniqueUpToIso
+    (t := CokernelCofork.ofπ (cokernel.π (Subobject.ofLE X Y hXY))
+      (cokernel.condition (Subobject.ofLE X Y hXY)))
+    (cokernelIsCokernel (Subobject.ofLE X Y hXY))
+
+@[reassoc (attr := simp)]
+theorem isoCokernel_π {A : C} {X Y : Subobject A} (hXY : X ≤ Y) :
+    subobjectToSubquotient hXY ≫ (isoCokernel hXY).hom =
+      cokernel.π (Subobject.ofLE X Y hXY) := by
+  exact (subobjectToSubquotient_isCokernel hXY).comp_coconePointUniqueUpToIso_hom
+    (cokernelIsCokernel (Subobject.ofLE X Y hXY)) WalkingParallelPair.one
+
 /-- The kernel-subobject representative of `Y / X` is isomorphic to the direct cokernel of the
 inclusion `X ⟶ Y`. -/
 @[stacks 012M "subquotient direct-cokernel comparison"]
 theorem isIsomorphicCokernel {A : C} {X Y : Subobject A} (hXY : X ≤ Y) :
-    IsIsomorphic (subobjectSubquotient hXY) (cokernel (Subobject.ofLE X Y hXY)) := sorry
+    IsIsomorphic (subobjectSubquotient hXY) (cokernel (Subobject.ofLE X Y hXY)) :=
+  ⟨isoCokernel hXY⟩
 
 /-- There is a comparison isomorphism from the kernel-subobject representative of `Y / X` to
 the direct cokernel which carries the canonical quotient map to the cokernel projection. -/
 @[stacks 012M "subquotient comparison projection"]
 theorem exists_isoCokernel {A : C} {X Y : Subobject A} (hXY : X ≤ Y) :
     ∃ e : subobjectSubquotient hXY ≅ cokernel (Subobject.ofLE X Y hXY),
-      subobjectToSubquotient hXY ≫ e.hom = cokernel.π (Subobject.ofLE X Y hXY) := sorry
+      subobjectToSubquotient hXY ≫ e.hom = cokernel.π (Subobject.ofLE X Y hXY) :=
+  ⟨isoCokernel hXY, isoCokernel_π hXY⟩
 
 end Subobject.Subquotient
 
@@ -510,5 +522,379 @@ theorem subobjectSubquotient_isSubquotient_of_le_chain {A : C} {W X Y Z : Subobj
       (stageToSubobjectSubquotient hWX hXY) hEpi
 
 end IsSubquotient
+
+namespace Subobject
+
+variable [Abelian C]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Factorization through a subobject can be checked after an epimorphism. -/
+theorem factors_comp_epi_iff {X Y T : C} (S : Subobject Y)
+    (e : T ⟶ X) [Epi e] (f : X ⟶ Y) : S.Factors (e ≫ f) ↔ S.Factors f := by
+  constructor
+  · intro h
+    have hz : f ≫ cokernel.π S.arrow = 0 := by
+      apply (cancel_epi e).1
+      rw [comp_zero, ← Category.assoc, ← S.factorThru_arrow (e ≫ f) h,
+        Category.assoc, cokernel.condition, comp_zero]
+    exact (factors_iff S f).mpr
+      ⟨Abelian.monoLift S.arrow f hz, Abelian.monoLift_comp S.arrow f hz⟩
+  · exact factors_of_factors_right e
+
+omit [Abelian C] in
+/-- Factorization after a monic ambient inclusion is equivalent to factorization in its source. -/
+theorem map_factors_comp_iff {X Y T : C} (i : X ⟶ Y) [Mono i]
+    (S : Subobject X) (f : T ⟶ X) :
+    ((map i).obj S).Factors (f ≫ i) ↔ S.Factors f := by
+  have hm : (map i).obj S = mk (S.arrow ≫ i) := by
+    calc
+      _ = (map i).obj (mk S.arrow) := congrArg (map i).obj (mk_arrow S).symm
+      _ = _ := map_mk _ _
+  rw [hm, mk_factors_iff, factors_iff S f]
+  change (∃ g : T ⟶ (S : C), g ≫ (S.arrow ≫ i) = f ≫ i) ↔
+    ∃ g : T ⟶ (S : C), g ≫ S.arrow = f
+  simp only [← Category.assoc, cancel_mono i]
+
+omit [Abelian C] in
+/-- A pulled-back subobject, regarded in the ambient object, is determined by the
+factorizations of maps into the containing subobject. -/
+theorem map_pullback_eq_of_factors [HasPullbacks C] {X Y : C} (S : Subobject X)
+    (q : (S : C) ⟶ Y) (B : Subobject Y) (T : Subobject X) (hTS : T ≤ S)
+    (h : ∀ {A : C} (f : A ⟶ (S : C)), B.Factors (f ≫ q) ↔ T.Factors (f ≫ S.arrow)) :
+    (map S.arrow).obj ((pullback q).obj B) = T := by
+  let R := (pullback q).obj B
+  have hm : (map S.arrow).obj R = mk (R.arrow ≫ S.arrow) := by
+    calc
+      _ = (map S.arrow).obj (mk R.arrow) := congrArg (map S.arrow).obj (mk_arrow R).symm
+      _ = _ := map_mk _ _
+  apply le_antisymm
+  · rw [hm]
+    have hR : T.Factors (R.arrow ≫ S.arrow) := (h R.arrow).mp
+      ((pullback_factors_iff q B R.arrow).mp (factors_self R))
+    exact mk_le_of_comm (T.factorThru _ hR) (factorThru_arrow _ _ _)
+  · apply le_of_factors
+    rw [← ofLE_arrow hTS, map_factors_comp_iff]
+    apply pullback_factors
+    apply (h (ofLE T S hTS)).mpr
+    simpa only [ofLE_arrow] using factors_self T
+
+omit [Abelian C] in
+/-- Mapping along a subobject inclusion preserves specified nonempty greatest lower bounds. -/
+theorem isGLB_map_arrow [HasPullbacks C] {X : C} (S : Subobject X)
+    {I : Sort*} [Nonempty I] (A : I → Subobject (S : C)) (Z : Subobject (S : C))
+    (hZ : IsGLB (Set.range A) Z) :
+    IsGLB (Set.range fun i ↦ (map S.arrow).obj (A i)) ((map S.arrow).obj Z) := by
+  refine ⟨?_, ?_⟩
+  · rintro _ ⟨i, rfl⟩
+    exact (map S.arrow).monotone (hZ.1 (Set.mem_range_self i))
+  · intro W hW
+    have hWS : W ≤ S := by
+      obtain ⟨i⟩ := ‹Nonempty I›
+      have h := (hW (Set.mem_range_self i)).trans ((map S.arrow).monotone (le_top (a := A i)))
+      simpa only [map_top, mk_arrow] using h
+    have hWZ : (pullback S.arrow).obj W ≤ Z := by
+      apply hZ.2
+      rintro _ ⟨i, rfl⟩
+      simpa only [pullback_map_self] using (pullback S.arrow).monotone (hW (Set.mem_range_self i))
+    calc
+      W = (map S.arrow).obj ((pullback S.arrow).obj W) := by
+        rw [← inf_eq_map_pullback, inf_eq_right.mpr hWS]
+      _ ≤ (map S.arrow).obj Z := (map S.arrow).monotone hWZ
+
+omit [Abelian C] in
+/-- Mapping along a subobject inclusion preserves specified least upper bounds. -/
+theorem isLUB_map_arrow [HasPullbacks C] {X : C} (S : Subobject X)
+    {I : Sort*} (A : I → Subobject (S : C)) (B : Subobject (S : C))
+    (hB : IsLUB (Set.range A) B) :
+    IsLUB (Set.range fun i ↦ (map S.arrow).obj (A i)) ((map S.arrow).obj B) := by
+  refine ⟨?_, ?_⟩
+  · rintro _ ⟨i, rfl⟩
+    exact (map S.arrow).monotone (hB.1 (Set.mem_range_self i))
+  · intro W hW
+    apply leOfHom (((mapPullbackAdj S.arrow).homEquiv B W).symm ?_)
+    apply homOfLE
+    apply hB.2
+    rintro _ ⟨i, rfl⟩
+    exact leOfHom (((mapPullbackAdj S.arrow).homEquiv (A i) W) (homOfLE (hW (Set.mem_range_self i))))
+
+omit [Abelian C] in
+/-- Mapping a subobject along a monomorphism preserves its underlying object, with the
+canonical composite-arrow representative as intermediate. -/
+def mapArrowIso {X Y : C} (i : X ⟶ Y) [Mono i] (S : Subobject X) :
+    ((map i).obj S : C) ≅ (S : C) :=
+  (isoOfEq _ _ (by
+    calc
+      (map i).obj S = (map i).obj (mk S.arrow) := congrArg (map i).obj (mk_arrow S).symm
+      _ = mk (S.arrow ≫ i) := map_mk _ _)) ≪≫ underlyingIso (S.arrow ≫ i)
+
+omit [Abelian C] in
+@[reassoc (attr := simp)]
+theorem mapArrowIso_hom_arrow {X Y : C} (i : X ⟶ Y) [Mono i] (S : Subobject X) :
+    (mapArrowIso i S).hom ≫ S.arrow ≫ i = ((map i).obj S).arrow := by
+  simp only [mapArrowIso, Iso.trans_hom, Category.assoc]
+  rw [underlyingIso_hom_comp_eq_mk]
+  simp [isoOfEq]
+
+/-- The kernel of a morphism lies in the inverse image of every subobject. -/
+theorem kernel_le_pullback_obj {X Y : C} (q : X ⟶ Y) (S : Subobject Y) :
+    kernelSubobject q ≤ (pullback q).obj S := by
+  apply le_of_factors
+  apply pullback_factors
+  rw [kernelSubobject_arrow_comp]
+  exact factors_zero
+
+/-- A subobject containing the kernel of an epimorphism is recovered from its image. -/
+theorem pullback_exists_obj_of_kernel_le {X Y : C} (q : X ⟶ Y) [Epi q]
+    (S : Subobject X) (hS : kernelSubobject q ≤ S) :
+    (pullback q).obj ((«exists» q).obj S) = S := by
+  have hk : kernel.ι q ≫ cokernel.π S.arrow = 0 := by
+    rw [← kernelSubobject_arrow', Category.assoc]
+    rw [← ofLE_arrow hS]
+    simp only [Category.assoc, cokernel.condition, comp_zero]
+  let g := Abelian.epiDesc q (cokernel.π S.arrow) hk
+  have hqg : q ≫ g = cokernel.π S.arrow := Abelian.comp_epiDesc _ _ _
+  have hImage : («exists» q).obj S ≤ kernelSubobject g := by
+    rw [exists_obj_eq_imageSubobject_comp]
+    apply le_kernelSubobject
+    apply imageSubobject_arrow_comp_eq_zero
+    rw [Category.assoc, hqg, cokernel.condition]
+  apply le_antisymm
+  · calc
+      (pullback q).obj ((«exists» q).obj S) ≤
+          (pullback q).obj (kernelSubobject g) := (pullback q).monotone hImage
+      _ = kernelSubobject (q ≫ g) := (kernelSubobject_comp_eq_pullback q g).symm
+      _ = S := by rw [hqg, ← subobject_eq_kernel_cokernel S]
+  · exact leOfHom ((existsPullbackAdj q).unit.app S)
+
+/-- Inverse image along an epimorphism identifies target subobjects with source subobjects
+containing its kernel. Both directions are the existing pullback and image functors. -/
+def epiPullbackOrderIso {X Y : C} (q : X ⟶ Y) [Epi q] :
+    Subobject Y ≃o Set.Ici (kernelSubobject q) where
+  toFun S := ⟨(pullback q).obj S, kernel_le_pullback_obj q S⟩
+  invFun S := («exists» q).obj S.1
+  left_inv S := exists_obj_pullback_obj_eq_of_epi q S
+  right_inv S := Subtype.ext (pullback_exists_obj_of_kernel_le q S.1 S.2)
+  map_rel_iff' := by
+    intro S T
+    constructor
+    · intro h
+      change (pullback q).obj S ≤ (pullback q).obj T at h
+      simpa only [exists_obj_pullback_obj_eq_of_epi] using («exists» q).monotone h
+    · intro h
+      exact (pullback q).monotone h
+
+/-- Inverse image preserves a specified greatest lower bound, without completeness assumptions. -/
+theorem isGLB_pullback_of_epi {X Y : C} (q : X ⟶ Y) [Epi q]
+    {I : Sort*} (S : I → Subobject Y) (Z : Subobject Y)
+    (hZ : IsGLB (Set.range S) Z) :
+    IsGLB (Set.range fun i ↦ (pullback q).obj (S i)) ((pullback q).obj Z) := by
+  refine ⟨?_, ?_⟩
+  · rintro _ ⟨i, rfl⟩
+    exact (pullback q).monotone (hZ.1 (Set.mem_range_self i))
+  · intro W hW
+    have hImage : («exists» q).obj W ≤ Z := by
+      apply hZ.2
+      rintro _ ⟨i, rfl⟩
+      exact leOfHom (((existsPullbackAdj q).homEquiv W (S i)).symm
+        (homOfLE (hW (Set.mem_range_self i))))
+    exact (leOfHom ((existsPullbackAdj q).unit.app W)).trans
+      ((pullback q).monotone hImage)
+
+/-- Inverse image preserves a specified nonempty least upper bound along an epimorphism.
+Nonemptiness is necessary, since the inverse image of bottom is the kernel. -/
+theorem isLUB_pullback_of_epi {X Y : C} (q : X ⟶ Y) [Epi q]
+    {I : Sort*} [Nonempty I] (S : I → Subobject Y) (B : Subobject Y)
+    (hB : IsLUB (Set.range S) B) :
+    IsLUB (Set.range fun i ↦ (pullback q).obj (S i)) ((pullback q).obj B) := by
+  refine ⟨?_, ?_⟩
+  · rintro _ ⟨i, rfl⟩
+    exact (pullback q).monotone (hB.1 (Set.mem_range_self i))
+  · intro W hW
+    have hK : kernelSubobject q ≤ W := by
+      obtain ⟨i⟩ := ‹Nonempty I›
+      exact (kernel_le_pullback_obj q (S i)).trans (hW (Set.mem_range_self i))
+    rw [← pullback_exists_obj_of_kernel_le q W hK]
+    apply (pullback q).monotone
+    apply hB.2
+    rintro _ ⟨i, rfl⟩
+    rw [← exists_obj_pullback_obj_eq_of_epi q (S i)]
+    exact («exists» q).monotone (hW (Set.mem_range_self i))
+
+namespace Quotient
+
+/-- Quotients of subobjects mapped along a mono retain their underlying quotient objects. -/
+def isoOfMono {X Y : C} (i : X ⟶ Y) [Mono i] (B Z : Subobject X) :
+    Subobject.intersectionQuotient ((Subobject.map i).obj B) ((Subobject.map i).obj Z) ≅
+      Subobject.intersectionQuotient B Z :=
+  cokernel.mapIso _ _
+    (Subobject.isoOfEq _ _ (Subobject.inf_map i B Z).symm ≪≫ Subobject.mapArrowIso i (B ⊓ Z))
+    (Subobject.mapArrowIso i Z) (by
+      apply (cancel_mono (Z.arrow ≫ i)).1
+      simp only [Category.assoc, Subobject.mapArrowIso_hom_arrow,
+        Subobject.ofLE_arrow, Iso.trans_hom]
+      simp [Subobject.isoOfEq, Category.assoc])
+
+@[reassoc]
+theorem isoOfMono_π {X Y : C} (i : X ⟶ Y) [Mono i] (B Z : Subobject X) :
+    Subobject.IntersectionQuotient.π ((Subobject.map i).obj B) ((Subobject.map i).obj Z) ≫
+        (isoOfMono i B Z).hom =
+      (Subobject.mapArrowIso i Z).hom ≫ Subobject.IntersectionQuotient.π B Z := by
+  exact cokernel.π_desc _ _ _
+
+/-- The actual epi from a subobject to its image under an ambient map. -/
+def imageRestriction {X Y : C} (q : X ⟶ Y) (S : Subobject X) :
+    (S : C) ⟶ ((Subobject.«exists» q).obj S : C) :=
+  factorThruImage (S.arrow ≫ q) ≫ (Subobject.existsIsoImage q S).inv
+
+@[reassoc (attr := simp)]
+theorem imageRestriction_arrow {X Y : C} (q : X ⟶ Y) (S : Subobject X) :
+    imageRestriction q S ≫ ((Subobject.«exists» q).obj S).arrow = S.arrow ≫ q := by
+  exact (Subobject.imageFactorisation q S).F.fac
+
+instance imageRestriction_epi {X Y : C} (q : X ⟶ Y) (S : Subobject X) :
+    Epi (imageRestriction q S) := by
+  dsimp [imageRestriction]
+  infer_instance
+
+/-- Image restrictions preserve the inclusion between numerator and denominator. -/
+theorem imageRestriction_square {X Y : C} (q : X ⟶ Y) {B Z : Subobject X}
+    (hBZ : B ≤ Z) :
+    Subobject.ofLE B Z hBZ ≫ imageRestriction q Z =
+      imageRestriction q B ≫ Subobject.ofLE _ _ ((Subobject.«exists» q).monotone hBZ) := by
+  apply (cancel_mono ((Subobject.«exists» q).obj Z).arrow).1
+  simp [Category.assoc]
+
+/-- The map between quotients induced by the two image restrictions. -/
+def homOfEpi {X Y : C} (q : X ⟶ Y) {B Z : Subobject X} (hBZ : B ≤ Z) :
+    cokernel (Subobject.ofLE B Z hBZ) ⟶
+      cokernel (Subobject.ofLE _ _ ((Subobject.«exists» q).monotone hBZ)) :=
+  cokernel.map _ _ (imageRestriction q B) (imageRestriction q Z)
+    (imageRestriction_square q hBZ)
+
+@[reassoc (attr := simp)]
+theorem π_homOfEpi {X Y : C} (q : X ⟶ Y) {B Z : Subobject X} (hBZ : B ≤ Z) :
+    cokernel.π (Subobject.ofLE B Z hBZ) ≫ homOfEpi q hBZ =
+      imageRestriction q Z ≫
+        cokernel.π (Subobject.ofLE _ _ ((Subobject.«exists» q).monotone hBZ)) := by
+  simp [homOfEpi]
+
+/-- If the ambient kernel lies in the denominator, the quotient projection kills the
+kernel of the numerator's image restriction. -/
+theorem kernel_imageRestriction_comp_π {X Y : C} (q : X ⟶ Y)
+    {B Z : Subobject X} (hBZ : B ≤ Z) (hK : kernelSubobject q ≤ B) :
+    kernel.ι (imageRestriction q Z) ≫ cokernel.π (Subobject.ofLE B Z hBZ) = 0 := by
+  let k := kernel.ι (imageRestriction q Z)
+  have hk : (kernelSubobject q).Factors (k ≫ Z.arrow) := by
+    apply kernelSubobject_factors
+    rw [Category.assoc, ← imageRestriction_arrow, ← Category.assoc,
+      kernel.condition, zero_comp]
+  let b := B.factorThru (k ≫ Z.arrow) (Subobject.factors_of_le _ hK hk)
+  have hb : b ≫ Subobject.ofLE B Z hBZ = k := by
+    apply (cancel_mono Z.arrow).1
+    simp [b, Category.assoc]
+  change k ≫ cokernel.π (Subobject.ofLE B Z hBZ) = 0
+  rw [← hb, Category.assoc, cokernel.condition, comp_zero]
+
+/-- Descend the original quotient projection to the image of the numerator. -/
+def imageToQuotient {X Y : C} (q : X ⟶ Y)
+    {B Z : Subobject X} (hBZ : B ≤ Z) (hK : kernelSubobject q ≤ B) :
+    ((Subobject.«exists» q).obj Z : C) ⟶ cokernel (Subobject.ofLE B Z hBZ) :=
+  Abelian.epiDesc (imageRestriction q Z) (cokernel.π (Subobject.ofLE B Z hBZ))
+    (kernel_imageRestriction_comp_π q hBZ hK)
+
+@[reassoc (attr := simp)]
+theorem imageRestriction_imageToQuotient {X Y : C} (q : X ⟶ Y)
+    {B Z : Subobject X} (hBZ : B ≤ Z) (hK : kernelSubobject q ≤ B) :
+    imageRestriction q Z ≫ imageToQuotient q hBZ hK =
+      cokernel.π (Subobject.ofLE B Z hBZ) := Abelian.comp_epiDesc _ _ _
+
+theorem imageToQuotient_condition {X Y : C} (q : X ⟶ Y)
+    {B Z : Subobject X} (hBZ : B ≤ Z) (hK : kernelSubobject q ≤ B) :
+    Subobject.ofLE _ _ ((Subobject.«exists» q).monotone hBZ) ≫
+      imageToQuotient q hBZ hK = 0 := by
+  apply (cancel_epi (imageRestriction q B)).1
+  rw [← Category.assoc, ← imageRestriction_square, Category.assoc,
+    imageRestriction_imageToQuotient, cokernel.condition, comp_zero]
+
+/-- The reverse quotient map is a second cokernel descent, with a specified numerator map. -/
+def invOfEpi {X Y : C} (q : X ⟶ Y)
+    {B Z : Subobject X} (hBZ : B ≤ Z) (hK : kernelSubobject q ≤ B) :
+    cokernel (Subobject.ofLE _ _ ((Subobject.«exists» q).monotone hBZ)) ⟶
+      cokernel (Subobject.ofLE B Z hBZ) :=
+  cokernel.desc _ (imageToQuotient q hBZ hK) (imageToQuotient_condition q hBZ hK)
+
+@[reassoc (attr := simp)]
+theorem π_invOfEpi {X Y : C} (q : X ⟶ Y)
+    {B Z : Subobject X} (hBZ : B ≤ Z) (hK : kernelSubobject q ≤ B) :
+    cokernel.π (Subobject.ofLE _ _ ((Subobject.«exists» q).monotone hBZ)) ≫
+      invOfEpi q hBZ hK = imageToQuotient q hBZ hK := by
+  simp [invOfEpi]
+
+/-- Quotienting by a subobject containing the ambient kernel commutes with taking images.
+The inverse is an explicit epi descent, rather than an inverse selected from an IsIso proof. -/
+def isoOfEpi {X Y : C} (q : X ⟶ Y) [Epi q]
+    {B Z : Subobject X} (hBZ : B ≤ Z) (hK : kernelSubobject q ≤ B) :
+    cokernel (Subobject.ofLE B Z hBZ) ≅
+      cokernel (Subobject.ofLE _ _ ((Subobject.«exists» q).monotone hBZ)) where
+  hom := homOfEpi q hBZ
+  inv := invOfEpi q hBZ hK
+  hom_inv_id := by
+    apply (cancel_epi (cokernel.π (Subobject.ofLE B Z hBZ))).1
+    simp
+  inv_hom_id := by
+    apply (cancel_epi (cokernel.π
+      (Subobject.ofLE _ _ ((Subobject.«exists» q).monotone hBZ)))).1
+    apply (cancel_epi (imageRestriction q Z)).1
+    simp
+
+/-- The canonical comparison is specified on the source's quotient representatives. -/
+@[reassoc (attr := simp)]
+theorem isoOfEpi_π {X Y : C} (q : X ⟶ Y) [Epi q]
+    {B Z : Subobject X} (hBZ : B ≤ Z) (hK : kernelSubobject q ≤ B) :
+    cokernel.π (Subobject.ofLE B Z hBZ) ≫ (isoOfEpi q hBZ hK).hom =
+      imageRestriction q Z ≫
+        cokernel.π (Subobject.ofLE _ _ ((Subobject.«exists» q).monotone hBZ)) :=
+  π_homOfEpi q hBZ
+
+/-- The inverse image of an intersection quotient along an epi has the same quotient.
+Its hom and inv come from `isoOfEpi` and transport of the two canonical images. -/
+def isoOfEpiPullback {X Y : C} (q : X ⟶ Y) [Epi q] (B Z : Subobject Y) :
+    Subobject.intersectionQuotient ((Subobject.pullback q).obj B) ((Subobject.pullback q).obj Z) ≅
+      Subobject.intersectionQuotient B Z :=
+  isoOfEpi q _root_.inf_le_right
+      (_root_.le_inf (Subobject.kernel_le_pullback_obj q B) (Subobject.kernel_le_pullback_obj q Z)) ≪≫
+    cokernel.mapIso _ _
+      (Subobject.isoOfEq _ _ (by
+        rw [← Subobject.inf_pullback, Subobject.exists_obj_pullback_obj_eq_of_epi]))
+      (Subobject.isoOfEq _ _ (Subobject.exists_obj_pullback_obj_eq_of_epi q Z))
+      (by
+        apply (cancel_mono Z.arrow).1
+        simp [Subobject.isoOfEq])
+
+/-- The map from the pulled-back numerator to the original numerator is its actual image
+restriction followed by the canonical image identification. -/
+def pullbackNumeratorMap {X Y : C} (q : X ⟶ Y) [Epi q] (Z : Subobject Y) :
+    ((Subobject.pullback q).obj Z : C) ⟶ (Z : C) :=
+  imageRestriction q ((Subobject.pullback q).obj Z) ≫
+    (Subobject.isoOfEq _ _ (Subobject.exists_obj_pullback_obj_eq_of_epi q Z)).hom
+
+@[reassoc (attr := simp)]
+theorem pullbackNumeratorMap_arrow {X Y : C} (q : X ⟶ Y) [Epi q] (Z : Subobject Y) :
+    pullbackNumeratorMap q Z ≫ Z.arrow = ((Subobject.pullback q).obj Z).arrow ≫ q := by
+  simp [pullbackNumeratorMap, Subobject.isoOfEq, Category.assoc]
+
+set_option backward.isDefEq.respectTransparency false in
+@[reassoc (attr := simp)]
+theorem isoOfEpiPullback_π {X Y : C} (q : X ⟶ Y) [Epi q] (B Z : Subobject Y) :
+    Subobject.IntersectionQuotient.π ((Subobject.pullback q).obj B)
+        ((Subobject.pullback q).obj Z) ≫ (isoOfEpiPullback q B Z).hom =
+      pullbackNumeratorMap q Z ≫ Subobject.IntersectionQuotient.π B Z := by
+  simp only [isoOfEpiPullback, Iso.trans_hom, Subobject.IntersectionQuotient.π]
+  rw [← Category.assoc, isoOfEpi_π, Category.assoc]
+  simp only [cokernel.mapIso_hom, cokernel.map, cokernel.π_desc]
+  simp only [pullbackNumeratorMap, Category.assoc]
+
+end Quotient
+end Subobject
 
 end CategoryTheory

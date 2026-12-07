@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.HomotopyCategory.QuasiIso.Bounded
@@ -202,14 +196,32 @@ namespace DerivedCategory.Bounded
 
 /-- The ambient localization sends bounded homotopy objects to bounded derived objects. -/
 theorem Qh.object_mem (X : HomotopyCategory.Bounded 𝒜) :
-    (t.bounded : ObjectProperty (DerivedCategory 𝒜)) (DerivedCategory.Qh.obj X.obj) := sorry
+    (t.bounded : ObjectProperty (DerivedCategory 𝒜)) (DerivedCategory.Qh.obj X.obj) := by
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := X.property
+  exact ⟨⟨a, t.isGE_of_iso
+    ((DerivedCategory.quotientCompQhIso 𝒜).symm.app X.obj.as) a⟩,
+    ⟨b, t.isLE_of_iso
+      ((DerivedCategory.quotientCompQhIso 𝒜).symm.app X.obj.as) b⟩⟩
 
 /-- A chosen cochain representative of a bounded derived object has homology supported in a
 finite interval. -/
 @[stacks 05RW "bounded representative has finite-range homology"]
 theorem Representative.homology_eventually_zero (X : DerivedCategory.Bounded 𝒜) :
     ∃ a b : ℤ, ∀ i : ℤ, i < a ∨ b < i →
-      IsZero ((DerivedCategory.Q.objPreimage X.obj).homology i) := sorry
+      IsZero ((DerivedCategory.Q.objPreimage X.obj).homology i) := by
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := X.property
+  have representativeGE :
+      (DerivedCategory.Q.obj (DerivedCategory.Q.objPreimage X.obj)).IsGE a :=
+    t.isGE_of_iso (DerivedCategory.Q.objObjPreimageIso X.obj).symm a
+  have representativeLE :
+      (DerivedCategory.Q.obj (DerivedCategory.Q.objPreimage X.obj)).IsLE b :=
+    t.isLE_of_iso (DerivedCategory.Q.objObjPreimageIso X.obj).symm b
+  have complexGE := (DerivedCategory.isGE_Q_obj_iff _ a).mp representativeGE
+  have complexLE := (DerivedCategory.isLE_Q_obj_iff _ b).mp representativeLE
+  refine ⟨a, b, fun i hi => ?_⟩
+  rcases hi with hi | hi
+  · exact ((DerivedCategory.Q.objPreimage X.obj).exactAt_of_isGE a i hi).isZero_homology
+  · exact ((DerivedCategory.Q.objPreimage X.obj).exactAt_of_isLE b i hi).isZero_homology
 
 /-- The canonical localization functor `Kᵇ(A) ⥤ Dᵇ(A)`. -/
 @[stacks 05RW "bounded derived localization functor"]
@@ -235,7 +247,15 @@ noncomputable def Qh.compInclusionIso (𝒜 : Type u) [Category.{v} 𝒜] [Abeli
   Iso.refl _
 
 /-- Every bounded derived object is represented by a bounded homotopy object. -/
-theorem Qh.essSurj : (Qh 𝒜).EssSurj := sorry
+theorem Qh.essSurj : (Qh 𝒜).EssSurj where
+  mem_essImage X := by
+    obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := X.property
+    obtain ⟨K, hKGE, hKLE, ⟨e⟩⟩ :=
+      DerivedCategory.exists_iso_Q_obj_of_isGE_of_isLE X.obj a b
+    refine ⟨⟨(HomotopyCategory.quotient 𝒜 (up ℤ)).obj K,
+      ⟨⟨a, hKGE⟩, ⟨b, hKLE⟩⟩⟩, ⟨?_⟩⟩
+    exact DerivedCategory.Bounded.ι.preimageIso
+      ((DerivedCategory.quotientCompQhIso 𝒜).app K ≪≫ e.symm)
 
 /-- `Dᵇ(A)` is the localization of `Kᵇ(A)` at bounded
 quasi-isomorphisms. -/

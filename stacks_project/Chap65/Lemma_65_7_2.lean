@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
@@ -25,4 +19,4 @@ on `(Sch/S)_fppf` whose diagonal is representable. Let `F`, `G` be algebraic
 spaces over `S`. Let `F ⟶ H`, `G ⟶ H` be maps of sheaves. Then `F ×_H G` is an
 algebraic space. -/
 @[stacks 04T9] #check
-  (AlgebraicGeometry.AlgebraicSpace.ReasLibPullback.pullbackOver f g hH hΔ : AlgebraicSpace S)
+  (AlgebraicGeometry.AlgebraicSpace.pullbackOver f g hH hΔ : AlgebraicSpace S)

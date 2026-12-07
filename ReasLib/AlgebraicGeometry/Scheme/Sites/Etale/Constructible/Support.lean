@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Stalk
@@ -127,32 +121,16 @@ theorem isoToMap_geometricStalkMap_iff_of_image_eq
 theorem isConstructible_surjectiveStalkLocus
     [CompactSpace X] [QuasiSeparatedSpace X]
     {F G : Sheaf X.smallEtaleTopology (Type (u + 1))} (φ : F ⟶ G)
-    (hF : IsConstructibleEtaleSet
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstant G) F)
-    (hG : IsConstructibleEtaleSet
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstant G) G) :
+    (hF : IsConstructibleEtaleSet F)
+    (hG : IsConstructibleEtaleSet G) :
     Topology.IsConstructible (surjectiveStalkLocus φ) := sorry
 
 /-- The injective geometric-stalk locus of a constructible étale sheaf morphism is constructible. -/
 theorem isConstructible_injectiveStalkLocus
     [CompactSpace X] [QuasiSeparatedSpace X]
     {F G : Sheaf X.smallEtaleTopology (Type (u + 1))} (φ : F ⟶ G)
-    (hF : IsConstructibleEtaleSet
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstant G) F)
-    (hG : IsConstructibleEtaleSet
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstant G) G) :
+    (hF : IsConstructibleEtaleSet F)
+    (hG : IsConstructibleEtaleSet G) :
     Topology.IsConstructible (injectiveStalkLocus φ) := sorry
 
 /-- The prescribed-map geometric-stalk locus of a constructible étale sheaf morphism is constructible. -/
@@ -160,16 +138,8 @@ theorem isConstructible_isoToMapStalkLocus
     [CompactSpace X] [QuasiSeparatedSpace X]
     {F G : Sheaf X.smallEtaleTopology (Type (u + 1))} (φ : F ⟶ G)
     {A B : Type (u + 1)} (f : A → B)
-    (hF : IsConstructibleEtaleSet
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstant G) F)
-    (hG : IsConstructibleEtaleSet
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstant G) G) :
+    (hF : IsConstructibleEtaleSet F)
+    (hG : IsConstructibleEtaleSet G) :
     Topology.IsConstructible (isoToMapStalkLocus φ f) := sorry
 
 /-- The geometric stalk of an abelian sheaf on the small étale site. -/
@@ -202,11 +172,7 @@ theorem geometricStalkAddCommGrp_isZero_iff_of_image_eq
 theorem isConstructible_abelianSheafSupport
     [CompactSpace X] [QuasiSeparatedSpace X]
     (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})
-    (hF : IsConstructibleEtaleAddCommGrp
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) F) :
+    (hF : IsConstructibleEtaleAddCommGrp.{u, u + 1} F) :
     Topology.IsConstructible (abelianSheafSupport F) := sorry
 
 /-- The geometric stalk of a sheaf of modules, regarded as an additive-group object. -/
@@ -241,12 +207,7 @@ theorem isConstructible_moduleSheafSupport
     [CompactSpace X] [QuasiSeparatedSpace X]
     {Λ : Type (u + 1)} [Ring Λ] [IsNoetherianRing Λ]
     (F : Sheaf X.smallEtaleTopology (ModuleCat.{u + 1} Λ))
-    (hF : IsConstructibleEtaleModule
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{u + 1} Λ)
-          X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{u + 1} Λ)) ↦
-        IsFiniteTypeLocallyConstantModule G) F) :
+    (hF : IsConstructibleEtaleModule.{u, u + 1, u + 1} F) :
     Topology.IsConstructible (moduleSheafSupport F) := sorry
 
 end CategoryTheory.Sheaf

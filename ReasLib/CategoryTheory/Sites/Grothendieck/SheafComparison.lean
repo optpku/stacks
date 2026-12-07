@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.CoverLifting
@@ -42,11 +36,11 @@ variable [h_fiberwise : IsFiberwiseSite F J]
 include h_fiberwise
 
 /-- The inverse sheafification comparisons are natural in a stage sheaf. -/
-private theorem toposMap_inverseImage_id_naturality (n : SimplexCategory)
+theorem toposMap_inverseImage_id_naturality (n : SimplexCategory)
     {P Q : Sheaf (J (op n)).toGrothendieck (Type w)} (α : P ⟶ Q) :
     (sheafToPresheaf (J (op n)).toGrothendieck (Type w) ⋙ presheafToSheaf (J (op n)).toGrothendieck (Type w)).map α ≫
         (sheafificationIso Q).inv = (sheafificationIso P).inv ≫ α := by
-  sorry
+  exact (sheafificationNatIso (J (op n)).toGrothendieck (Type w)).inv.naturality α
 
 /-- Inverse images of `f_id` identify with the identity functor on `Sh(C n)` by sheafified
 precomposition along `F.map (𝟙 n).op ≅ 𝟭`. -/
@@ -70,6 +64,47 @@ def toposMap_pushforward_id (n : SimplexCategory) :
     ((toposMap F J (𝟙 n)).adjunction.ofNatIsoLeft (toposMap_inverseImage_id F J n))
     Adjunction.id
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The specified inverse-image identity and its right-adjoint mate intertwine transposition. -/
+theorem toposMap_inverseImage_id_homEquiv (n : SimplexCategory)
+    (P Q : Sheaf (J (op n)).toGrothendieck (Type w))
+    (f : (toposMap F J (𝟙 n)).inverseImage.obj P ⟶ Q) :
+    (toposMap F J (𝟙 n)).adjunction.homEquiv P Q f ≫
+      (toposMap_pushforward_id F J n).hom.app Q =
+    (toposMap_inverseImage_id F J n).inv.app P ≫ f := by
+  have h := Adjunction.homEquiv_rightAdjointUniq_ofNatIsoLeft
+    (toposMap F J (𝟙 n)).adjunction Adjunction.id (toposMap_inverseImage_id F J n) f
+  change _ = 𝟙 P ≫ (toposMap_inverseImage_id F J n).inv.app P ≫ f at h
+  simpa only [toposMap_pushforward_id, Functor.id_obj, Category.id_comp] using h
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The right-adjoint mate of the sheafification identity is the specified cocontinuous Ran comparison.
+The identity Kan witness is transported from the given stage functor, using its canonical identity presentation. -/
+theorem toposMap_pushforward_id_eq_cocontinuous (n : SimplexCategory) :
+    let e := Cat.Hom.toNatIso (eqToIso (F.map_id (op n))) ≪≫ eqToIso Cat.Hom.id_toFunctor
+    letI : ∀ P : (F.obj (op n))ᵒᵖ ⥤ Type w,
+        (𝟭 (F.obj (op n))).op.HasPointwiseRightKanExtension P :=
+      fun P => Functor.HasPointwiseRightKanExtension.of_iso (NatIso.op e.symm) (Iso.refl P)
+    toposMap_pushforward_id F J n =
+      Functor.sheafPushforwardCocontinuousIso (J (op n)).toGrothendieck
+        (J (op n)).toGrothendieck (F.map (𝟙 n).op).toFunctor e ≪≫
+      Functor.sheafPushforwardCocontinuousId (Type w) (J (op n)).toGrothendieck := by
+  let e := Cat.Hom.toNatIso (eqToIso (F.map_id (op n))) ≪≫ eqToIso Cat.Hom.id_toFunctor
+  letI : ∀ P : (F.obj (op n))ᵒᵖ ⥤ Type w,
+      (𝟭 (F.obj (op n))).op.HasPointwiseRightKanExtension P :=
+    fun P => Functor.HasPointwiseRightKanExtension.of_iso (NatIso.op e.symm) (Iso.refl P)
+  apply Iso.ext
+  apply NatTrans.ext
+  funext Q
+  apply Adjunction.homEquiv_hom_ext (toposMap F J (𝟙 n)).adjunction (Y := Q)
+  intro P f
+  refine (toposMap_inverseImage_id_homEquiv F J n P Q f).trans ?_
+  have k := Functor.sheafPushforwardCocontinuousId_sheafification_homEquiv
+    (J (op n)).toGrothendieck (F.map (𝟙 n).op).toFunctor e P Q f
+  simpa [toposMap_inverseImage_id, Functor.whiskeringLeftObjIdIso,
+    toposMap, Functor.morphismOfTopoiInOfCocontinuous_spec, Functor.id_comp, e, Category.assoc] using k.symm
+
 /-- Pushforwards of `toposMap F J` carry canonical identity and composition comparison isomorphisms. -/
 instance instHasPushforwardFunctoriality_toposMap :
     SimplicialSites.HasPushforwardFunctoriality
@@ -80,7 +115,9 @@ instance instHasPushforwardFunctoriality_toposMap :
 /-- Restriction of a total sheaf to a stage satisfies the stage sheaf condition. -/
 theorem restrictToDegree_isSheaf (n : SimplexCategory) (G : Sheaf (topology F J) (Type w)) :
     Presheaf.IsSheaf (J (op n)).toGrothendieck ((ι F (op n)).op ⋙ G.obj) := by
-  sorry
+  letI : (ι F (op n)).IsContinuous (J (op n)).toGrothendieck (topology F J) :=
+    HasSheafTransitions.component_continuous (F := F) (J := J) n
+  exact (ι F (op n)).op_comp_isSheaf (J (op n)).toGrothendieck (topology F J) G
 
 /-- Restriction of a sheaf on the total site to the fiber `F.obj (op n)`. -/
 def restrictToDegree (n : SimplexCategory) :
@@ -108,7 +145,7 @@ private theorem toSheafSystemMapPresheaf_naturality (G : Sheaf (topology F J) (T
     ((F.map φ.op).toFunctor.op ⋙ ((restrictToDegree F J m).obj G).obj).map η ≫
         G.obj.map (stageHom F φ W.unop).op =
       G.obj.map (stageHom F φ V.unop).op ≫ ((restrictToDegree F J n).obj G).obj.map η := by
-  sorry
+  exact (Functor.whiskerRight (NatTrans.op (ιNatTrans φ.op)) G.obj).naturality η
 
 /-- Presheaf-level transition of `toSheafSystem` at `φ`, the Ran mate of restriction along
 `stageHom φ`. -/
@@ -250,7 +287,9 @@ private def unitIsoPresheaf (G : Sheaf (topology F J) (Type w)) :
 private theorem unitIsoPresheafInv_naturality (G : Sheaf (topology F J) (Type w))
     {W Z : (Grothendieck F)ᵒᵖ} (η : W ⟶ Z) :
     (((ofSheafSystem F J).obj ((toSheafSystem F J).obj G)).obj).map η ≫ 𝟙 _ = 𝟙 _ ≫ G.obj.map η := by
-  sorry
+  change @Eq (G.obj.obj W ⟶ G.obj.obj Z) _ _
+  simpa only [Category.comp_id, Category.id_comp] using
+    (unitIsoPresheaf_naturality F J G η).symm
 
 /-- Component of the inverse unit isomorphism on underlying presheaves. -/
 private def unitIsoPresheafInv (G : Sheaf (topology F J) (Type w)) :
@@ -263,7 +302,8 @@ private theorem unitIso_naturality {G H : Sheaf (topology F J) (Type w)} (α : G
     α ≫ ObjectProperty.homMk (unitIsoPresheaf F J H) =
       ObjectProperty.homMk (unitIsoPresheaf F J G) ≫
         (toSheafSystem F J ⋙ ofSheafSystem F J).map α := by
-  sorry
+  ext W x
+  rfl
 
 /-- The unit isomorphism of the sheaf-system equivalence, with identity components on sections. -/
 def unitIso :
@@ -294,7 +334,9 @@ private def counitIsoHomApp
 private theorem counitIsoInvApp_naturality (S : SimplicialSites.SheafSystem (fun n ↦ (J (op n)).toGrothendieck) (fun φ ↦ toposMap F J φ)) (n : SimplexCategory)
     {V W : (F.obj (op n))ᵒᵖ} (η : V ⟶ W) :
     (S.obj n).obj.map η ≫ 𝟙 _ = 𝟙 _ ≫ (((ofSheafSystem F J ⋙ toSheafSystem F J).obj S).obj n).obj.map η := by
-  sorry
+  have h := counitIsoHomApp_naturality F J S n η
+  change @Eq ((S.obj n).obj.obj V ⟶ (S.obj n).obj.obj W) _ _ at h
+  simpa only [Category.comp_id, Category.id_comp] using h.symm
 
 /-- Stagewise sheaf morphism from `S` to the assembled-then-restricted system. -/
 private def counitIsoInvApp

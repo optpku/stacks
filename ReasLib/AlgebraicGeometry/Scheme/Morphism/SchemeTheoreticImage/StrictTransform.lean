@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Blowup.Lift
@@ -11,7 +5,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.Morphism.ClosedImmersion.Factoriz
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.SchemeTheoreticImage.Restrict
 public import ReasLib.AlgebraicGeometry.Scheme.StrictTransform.Blowup
 
-/-! 
+/-!
 # Scheme-theoretic images and strict transforms
 
 This file constructs the canonical embedding of the strict transform of a scheme-theoretic

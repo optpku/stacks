@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CategoricalPullback.Fiber.Equivalence
@@ -48,7 +42,8 @@ theorem Fiber.chosen.functor.obj
     (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered] (U : C)
     (X : (π₁ u p).Fiber U) :
     (Fiber.chosen.functor u p U).obj X =
-      Fiber.forward.strict u p (Cleavage.ofIsFibered p) X := sorry
+      Fiber.forward.strict u p (Cleavage.ofIsFibered p) X := by
+  rfl
 
 /-- Morphismwise computation for the selected pullback-fiber comparison. -/
 @[simp]
@@ -56,18 +51,21 @@ theorem Fiber.chosen.functor.map
     (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered] (U : C)
     {X Y : (π₁ u p).Fiber U} (φ : X ⟶ Y) :
     (Fiber.chosen.functor u p U).map φ =
-      Fiber.forward.map u p (Cleavage.ofIsFibered p) φ := sorry
+      Fiber.forward.map u p (Cleavage.ofIsFibered p) φ := by
+  rfl
 
 /-- The selected pullback-fiber comparison is an equivalence. -/
 instance Fiber.chosen.functor.isEquivalence
     (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered] (U : C) :
-    (Fiber.chosen.functor u p U).IsEquivalence := sorry
+    (Fiber.chosen.functor u p U).IsEquivalence := by
+  exact Fiber.forward.functor.isEquivalence u p (Cleavage.ofIsFibered p) U
 
 /-- For a fibred right leg, the strict right-fiber embedding is canonically available as an
 equivalence functor. -/
 instance Fiber.chosen.inverse.isEquivalence
     (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered] (U : C) :
-    (Fiber.reverse.functor u p U).IsEquivalence := sorry
+    (Fiber.reverse.functor u p U).IsEquivalence := by
+  exact Fiber.reverse.functor.isEquivalence u p (Cleavage.ofIsFibered p) U
 
 /-- The selected equivalence between a fiber of a categorical-pullback projection and the
 corresponding fiber of its right leg. -/
@@ -81,14 +79,16 @@ noncomputable def Fiber.chosen.equivalence
 theorem Fiber.chosen.equivalence.functor
     (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered] (U : C) :
     (Fiber.chosen.equivalence u p U).functor =
-      Fiber.chosen.functor u p U := sorry
+      Fiber.chosen.functor u p U := by
+  rfl
 
 /-- The inverse functor of the selected fiber equivalence is the strict right-fiber embedding. -/
 @[simp]
 theorem Fiber.chosen.equivalence.inverse
     (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered] (U : C) :
     (Fiber.chosen.equivalence u p U).inverse =
-      Fiber.reverse.functor u p U := sorry
+      Fiber.reverse.functor u p U := by
+  rfl
 
 /-- The inverse unit component of the selected fiber equivalence is the explicit pullback-fiber
 comparison map. -/
@@ -97,7 +97,8 @@ theorem Fiber.chosen.equivalence.unitIso.inv.app
     (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered] (U : C)
     (X : (π₁ u p).Fiber U) :
     (Fiber.chosen.equivalence u p U).unitIso.inv.app X =
-      Fiber.equivalence.inverseUnit.hom u p (Cleavage.ofIsFibered p) X := sorry
+      Fiber.equivalence.inverseUnit.hom u p (Cleavage.ofIsFibered p) X := by
+  rfl
 
 /-- The forward unit component of the selected fiber equivalence is the inverse explicit
 pullback-fiber comparison. -/
@@ -107,7 +108,8 @@ theorem Fiber.chosen.equivalence.unitIso.hom.app
     (X : (π₁ u p).Fiber U) :
     (Fiber.chosen.equivalence u p U).unitIso.hom.app X =
       (Fiber.equivalence.inverseUnit.app
-        u p (Cleavage.ofIsFibered p) X).inv := sorry
+        u p (Cleavage.ofIsFibered p) X).inv := by
+  rfl
 
 /-- The counit component of the selected fiber equivalence is the selected strictification
 map. -/
@@ -116,7 +118,10 @@ theorem Fiber.chosen.equivalence.counitIso.hom.app
     (u : C ⥤ D) (p : S ⥤ D) [p.IsFibered] (U : C)
     (X : p.Fiber (u.obj U)) :
     (Fiber.chosen.equivalence u p U).counitIso.hom.app X =
-      Fiber.equivalence.counit.hom u p (Cleavage.ofIsFibered p) X := sorry
+      Fiber.equivalence.counit.hom u p (Cleavage.ofIsFibered p) X := by
+  change (Fiber.equivalence u p (Cleavage.ofIsFibered p) U).counitIso.hom.app X = _
+  rw [Fiber.equivalence.counitIso]
+  exact Fiber.equivalence.counit.iso.hom.app u p (Cleavage.ofIsFibered p) U X
 
 /-- The inverse counit component of the selected fiber equivalence is the inverse selected
 strictification isomorphism. -/
@@ -126,7 +131,8 @@ theorem Fiber.chosen.equivalence.counitIso.inv.app
     (X : p.Fiber (u.obj U)) :
     (Fiber.chosen.equivalence u p U).counitIso.inv.app X =
       (Fiber.equivalence.counit.app
-        u p (Cleavage.ofIsFibered p) X).inv := sorry
+        u p (Cleavage.ofIsFibered p) X).inv := by
+  rfl
 
 end Limits.CategoricalPullback
 

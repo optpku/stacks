@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.GlobalSections.Derived.UnderlyingSectionsComparison
@@ -26,6 +20,28 @@ open AlgebraicGeometry CategoryTheory Opposite TopologicalSpace
 noncomputable section
 
 universe u
+
+-- Pin the standard derived-category model used by the opens-site derived functors.
+attribute [local instance] RingedSite.Hom.moduleCat_hasDerivedCategory
+
+-- Supply the Grothendieck witness for the concrete opens-ringed-site presentation.
+-- The right-derived sections declarations require this witness as an explicit
+-- typeclass argument, and the generic witness is not a global instance.
+local instance opensModuleGrothendieck (X : RingedSpace.{u}) :
+    IsGrothendieckAbelian.{u} (RingedSite.ModuleCat.{u} X.opensRingedSite) :=
+  RingedSite.CommRingPresentation.moduleIsGrothendieckAbelian
+    (Opens.grothendieckTopology X.carrier) X.sheaf
+
+-- Name the corrected underlying-sections witness explicitly so elaboration does not
+-- search through the derived-category model aliases.
+local instance opensUnderlyingSectionsHasRightDerived (X : RingedSpace.{u})
+    (U : Opens X.carrier) :
+    Functor.HasRightDerivedFunctor
+      (RingedSite.Hom.ModuleSections.Underlying.sectionsToDerived.{u}
+        X.opensRingedSite U)
+      (RingedSite.Hom.ModuleQis.{u} X.opensRingedSite) :=
+  RingedSite.Hom.ModuleSections.Underlying.sectionsToDerived_hasRightDerivedFunctor
+    X.opensRingedSite U
 
 namespace AlgebraicGeometry.RingedSpace.Module.Derived.Sections.UnderlyingComparison
 

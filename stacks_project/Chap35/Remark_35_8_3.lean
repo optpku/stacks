@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ZariskiSite.ModuleEquivalence
@@ -17,3 +11,11 @@ sheaves of modules on its ringed space. -/
   (AlgebraicGeometry.Scheme.smallZariskiModulePushforward_isEquivalence :
     (S : AlgebraicGeometry.Scheme.{u}) →
       (AlgebraicGeometry.Scheme.smallZariskiRingedSiteHom S).modulePushforward.{u}.IsEquivalence)
+
+-- The comparison with ordinary scheme-module cohomology is specified, natural
+-- in coefficients, normalized on sections, and linear over global functions.
+#check @AlgebraicGeometry.Scheme.smallZariskiCohomologyComparison
+#check @AlgebraicGeometry.Scheme.smallZariskiCohomologyComparison_naturality
+#check @AlgebraicGeometry.Scheme.smallZariskiCohomologyComparison_zero
+#check @AlgebraicGeometry.Scheme.smallZariskiCohomologyLinearComparison
+#check @AlgebraicGeometry.Scheme.smallZariskiCohomology_smul

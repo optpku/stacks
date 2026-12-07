@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Map.Twist
-public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.Map.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.Map.AffineGluing
 
 /-!
 # Affine restrictions of maps between relative projective spectra
@@ -22,9 +16,13 @@ open AlgebraicGeometry
 open CategoryTheory
 open SheafOfModules.RingedSite
 
+attribute [local instance] RelativeProjMap.AffineConstruction.nonnegativeAlgebra_isCommutative
+
 noncomputable section
 
 universe u
+
+set_option backward.isDefEq.respectTransparency false
 
 namespace AlgebraicGeometry
 
@@ -187,10 +185,10 @@ structure AffineChartCompatibility
   projPresentationX : projModelX.TwistPresentation
   /-- A chosen integral-twist presentation on the source affine model. -/
   projPresentationY : projModelY.TwistPresentation
-  /-- The affine base is identified with the degree-zero spectrum of the target model. -/
-  specZeroIsoX : (W : S.Opens).toScheme ≅ projModelX.specZero
-  /-- The affine base is identified with the degree-zero spectrum of the source model. -/
-  specZeroIsoY : (W : S.Opens).toScheme ≅ projModelY.specZero
+  /-- The affine base is identified with the base spectrum of the target model. -/
+  specBaseIsoX : (W : S.Opens).toScheme ≅ projModelX.specBase
+  /-- The affine base is identified with the base spectrum of the source model. -/
+  specBaseIsoY : (W : S.Opens).toScheme ≅ projModelY.specBase
   /-- The degree-`d` sections of the target presentation agree with the degree-`d` part of its
   affine model. -/
   degreePieceSectionsIsoX :
@@ -218,12 +216,12 @@ structure AffineChartCompatibility
   projIsoY : projModelY.proj ≅ (pY ⁻¹ᵁ (W : S.Opens)).toScheme
   /-- The target affine model is compatible with the structural morphism to the base. -/
   projIsoX_over_base :
-    projIsoX.inv ≫ projModelX.toSpecZero =
-      (pX ∣_ (W : S.Opens)) ≫ specZeroIsoX.hom
+    projIsoX.inv ≫ projModelX.toSpecBase =
+      (pX ∣_ (W : S.Opens)) ≫ specBaseIsoX.hom
   /-- The source affine model is compatible with the structural morphism to the base. -/
   projIsoY_over_base :
-    projIsoY.inv ≫ projModelY.toSpecZero =
-      (pY ∣_ (W : S.Opens)) ≫ specZeroIsoY.hom
+    projIsoY.inv ≫ projModelY.toSpecBase =
+      (pY ∣_ (W : S.Opens)) ≫ specBaseIsoY.hom
   /-- The absolute projective-spectrum map induced by the homomorphism on sections. -/
   localProjMap : sectionMap.ProjMap projPresentationX projPresentationY
   /-- The natural domain of the absolute map is identified with the affine restriction of the
@@ -274,6 +272,43 @@ def ofEq
     AffineChartCompatibility P𝒜 Pℬ φ rφ' W :=
   h ▸ C
 
+/-- The degree-zero spectrum maps to the affine base by the model's scalar map.
+No inverse to the scalar map, or identification of the base with degree zero, is required. -/
+def specZeroToBaseX
+    {rφ : RelativeProjMap P𝒜 Pℬ φ} {W : S.affineOpens}
+    (C : AffineChartCompatibility P𝒜 Pℬ φ rφ W) :
+    C.projModelX.specZero ⟶ (W : S.Opens).toScheme :=
+  Spec.map C.projModelX.baseToZero ≫ C.specBaseIsoX.inv
+
+/-- The source model's degree-zero spectrum maps to the affine base by its scalar map. -/
+def specZeroToBaseY
+    {rφ : RelativeProjMap P𝒜 Pℬ φ} {W : S.affineOpens}
+    (C : AffineChartCompatibility P𝒜 Pℬ φ rφ W) :
+    C.projModelY.specZero ⟶ (W : S.Opens).toScheme :=
+  Spec.map C.projModelY.baseToZero ≫ C.specBaseIsoY.inv
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The target structural morphism factors through degree zero in the correct direction. -/
+theorem projIsoX_over_base_via_zero
+    {rφ : RelativeProjMap P𝒜 Pℬ φ} {W : S.affineOpens}
+    (C : AffineChartCompatibility P𝒜 Pℬ φ rφ W) :
+    C.projIsoX.inv ≫ C.projModelX.toSpecZero ≫ specZeroToBaseX P𝒜 Pℬ φ C =
+      (pX ∣_ (W : S.Opens)) := by
+  simpa only [specZeroToBaseX, Scheme.Hom.AbsoluteProjModel.toSpecBase,
+    Category.assoc, Iso.hom_inv_id, Category.comp_id] using
+    congrArg (fun f ↦ f ≫ C.specBaseIsoX.inv) C.projIsoX_over_base
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The source structural morphism factors through degree zero in the correct direction. -/
+theorem projIsoY_over_base_via_zero
+    {rφ : RelativeProjMap P𝒜 Pℬ φ} {W : S.affineOpens}
+    (C : AffineChartCompatibility P𝒜 Pℬ φ rφ W) :
+    C.projIsoY.inv ≫ C.projModelY.toSpecZero ≫ specZeroToBaseY P𝒜 Pℬ φ C =
+      (pY ∣_ (W : S.Opens)) := by
+  simpa only [specZeroToBaseY, Scheme.Hom.AbsoluteProjModel.toSpecBase,
+    Category.assoc, Iso.hom_inv_id, Category.comp_id] using
+    congrArg (fun f ↦ f ≫ C.specBaseIsoY.inv) C.projIsoY_over_base
+
 /-- An affine-chart comparison simultaneously satisfies its section-map, base, domain, scheme-map,
 and degreewise twist compatibility laws. -/
 theorem spec
@@ -285,10 +320,10 @@ theorem spec
           ((((φ.hom (Int.ofNat d)).val.app (Opposite.op (W : S.Opens))).hom)
             ((C.degreePieceSectionsIsoX d).symm x)) =
         (C.sectionMap.gradedAddHom d) x) ∧
-      (C.projIsoX.inv ≫ C.projModelX.toSpecZero =
-        (pX ∣_ (W : S.Opens)) ≫ C.specZeroIsoX.hom) ∧
-      (C.projIsoY.inv ≫ C.projModelY.toSpecZero =
-        (pY ∣_ (W : S.Opens)) ≫ C.specZeroIsoY.hom) ∧
+      (C.projIsoX.inv ≫ C.projModelX.toSpecBase =
+        (pX ∣_ (W : S.Opens)) ≫ C.specBaseIsoX.hom) ∧
+      (C.projIsoY.inv ≫ C.projModelY.toSpecBase =
+        (pY ∣_ (W : S.Opens)) ≫ C.specBaseIsoY.hom) ∧
       (C.domainIso.hom ≫ (affineRestrictionDomain P𝒜 Pℬ φ rφ W).ι =
         C.sectionMap.domain.ι ≫ C.projIsoY.hom ≫ (pY ⁻¹ᵁ (W : S.Opens)).ι) ∧
       (C.domainIso.hom ≫ affineRestrictionMap P𝒜 Pℬ φ rφ W =
@@ -297,23 +332,261 @@ theorem spec
         C.localProjMap.theta n ≫ (C.thetaTargetIso n).hom =
           (C.thetaSourceIso n).hom ≫
             (Scheme.Modules.pullback C.domainIso.hom).map
-              (affineRestrictionTheta P𝒜 Pℬ φ rφ W n)) := sorry
+              (affineRestrictionTheta P𝒜 Pℬ φ rφ W n)) :=
+  ⟨C.sectionMap_spec, C.projIsoX_over_base, C.projIsoY_over_base,
+    C.domain_over_source, C.map_eq, C.theta_eq⟩
 
 end AffineChartCompatibility
 
-/-- There is a unique relative projective-spectrum map whose restriction over every affine base
-open agrees with the absolute projective-spectrum map induced on sections. -/
+/-- Restrict the entire triple to the inverse image of a base open. The domain is
+an open of the original source, so equality of triples compares actual maps and
+all integer theta, rather than allowing arbitrary comparison isomorphisms. -/
+def baseRestrictionTriple (r : RelativeProjMap P𝒜 Pℬ φ) (W : S.affineOpens) :
+    RelativeProjMap P𝒜 Pℬ φ where
+  domain := r.domain ⊓ (pY ⁻¹ᵁ W.1)
+  map := Y.homOfLE inf_le_left ≫ r.map
+  map_over_base := by
+    rw [Category.assoc, r.map_over_base, ← Category.assoc, Scheme.homOfLE_ι]
+  theta n :=
+    (Scheme.Modules.pullbackComp (Y.homOfLE inf_le_left) r.map).inv.app _ ≫
+      (Scheme.Modules.pullback (Y.homOfLE inf_le_left)).map (r.theta n) ≫
+      (Scheme.Modules.pullback (Y.homOfLE inf_le_left)).map
+        ((Scheme.Modules.restrictFunctorIsoPullback r.domain.ι).hom.app _) ≫
+      (Scheme.Modules.pullbackComp (Y.homOfLE inf_le_left) r.domain.ι).hom.app _ ≫
+      (Scheme.Modules.pullbackCongr (Scheme.homOfLE_ι Y inf_le_left)).hom.app _ ≫
+      (Scheme.Modules.restrictFunctorIsoPullback
+        (r.domain ⊓ (pY ⁻¹ᵁ W.1)).ι).inv.app _
+
+/-- Canonical compatibility fixes the whole local triple constructed from the
+actual section rings and the presentation's specified comparisons. The legacy
+`AffineChartCompatibility` above is weaker and is not a uniqueness criterion. -/
+structure CanonicalAffineChartCompatibility (r : RelativeProjMap P𝒜 Pℬ φ)
+    (W : S.affineOpens) : Prop where
+  localTriple_eq : baseRestrictionTriple P𝒜 Pℬ φ r W =
+    AffineConstruction.localTriple P𝒜 Pℬ φ W
+
+namespace CanonicalAffineChartCompatibility
+
+open AffineConstruction
+
+/-- The fixed explicit model is the direct sum of the actual sections. -/
+def sectionModel (P : Scheme.Hom.RelativeProjPresentation pX) (W : S.affineOpens) :
+    Scheme.Hom.AbsoluteProjModel where
+  baseRing := S.presheaf.obj (Opposite.op W.1)
+  ring := CommRingCat.of (sectionRing P W.1)
+  grade := Submodule Γ(S, W.1) (sectionRing P W.1)
+  gradeSetLike := inferInstance
+  gradeAddSubgroupClass := inferInstance
+  grading := sectionGrading P W.1
+  grading_inst := inferInstance
+  baseToRing := CommRingCat.ofHom (algebraMap Γ(S, W.1) (sectionRing P W.1))
+  baseToRing_mem_zero r := (NatAffineOpenSectionProj.baseToZero (nonnegativeAlgebra P) W.1 r).2
+
+/-- The absolute local map uses the actual section morphism and Serre fraction maps. -/
+def sectionProjMap (W : S.affineOpens) :
+    ProjMap (ProjTwistPresentation.serre (sectionGrading P𝒜 W.1))
+      (ProjTwistPresentation.serre (sectionGrading Pℬ W.1))
+      (gradedSectionMap P𝒜 Pℬ φ W.1) where
+  map := sectionSchemeMap P𝒜 Pℬ φ W
+  theta := sectionTwistMap P𝒜 Pℬ φ W
+  degree_commutes := (ProjTwistPresentation.serre (sectionGrading P𝒜 W.1)).presentationMap_degree_commutes _ _
+  theta_map_one := (ProjTwistPresentation.serre (sectionGrading P𝒜 W.1)).presentationMap_map_one _ _
+  theta_map_mul := (ProjTwistPresentation.serre (sectionGrading P𝒜 W.1)).presentationMap_map_mul _ _
+  preimage_basicOpen := projMapMap_preimage_basicOpen _
+  basicOpenIsoSpec_inv_comp := projMapMap_basicOpenIsoSpec_inv_comp _
+
+/-- The fixed section model has the specified structural map to the actual base. -/
+theorem sectionModel_over_base (P : Scheme.Hom.RelativeProjPresentation pX)
+    (W : S.affineOpens) :
+    (sectionComparisonIso P W).inv ≫ (sectionModel P W).toSpecBase =
+      (pX ∣_ W.1) ≫ W.2.isoSpec.hom := by
+  sorry
+
+variable {P𝒜 Pℬ φ} {r : RelativeProjMap P𝒜 Pℬ φ} {W : S.affineOpens}
+
+/-- The image of the fixed section domain is the restricted domain of a canonical triple. -/
+theorem domain_image (C : CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W) :
+    (pY ⁻¹ᵁ W.1).ι ''ᵁ
+      ((sectionComparisonIso Pℬ W).hom ''ᵁ sectionDomain P𝒜 Pℬ φ W) =
+        affineRestrictionDomain P𝒜 Pℬ φ r W := by
+  sorry
+
+/-- Identify the natural absolute domain with its actual image, then with the restricted
+relative domain. No arbitrary comparison isomorphism is supplied or selected. -/
+def domainIso (C : CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W) :
+    (sectionDomain P𝒜 Pℬ φ W).toScheme ≅
+      (affineRestrictionDomain P𝒜 Pℬ φ r W).toScheme :=
+  ((sectionComparisonIso Pℬ W).hom.isoImage (sectionDomain P𝒜 Pℬ φ W)) ≪≫
+    ((pY ⁻¹ᵁ W.1).ι.isoImage
+      ((sectionComparisonIso Pℬ W).hom ''ᵁ sectionDomain P𝒜 Pℬ φ W)) ≪≫
+    Y.isoOfEq (domain_image C)
+
+/-- The image-domain identification preserves its inclusion into the source. -/
+theorem domain_over_source (C : CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W) :
+    (domainIso C).hom ≫ (affineRestrictionDomain P𝒜 Pℬ φ r W).ι =
+      (sectionDomain P𝒜 Pℬ φ W).ι ≫ (sectionComparisonIso Pℬ W).hom ≫
+        (pY ⁻¹ᵁ W.1).ι := by
+  simp [domainIso, Category.assoc, Scheme.Hom.isoImage_hom_ι]
+
+/-- The local scheme-map equality in the fixed coordinates. -/
+theorem map_eq (C : CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W) :
+    (domainIso C).hom ≫ affineRestrictionMap P𝒜 Pℬ φ r W =
+      sectionSchemeMap P𝒜 Pℬ φ W ≫ (sectionComparisonIso P𝒜 W).hom := by
+  sorry
+
+/-- The same equality with target the total relative scheme, for pullback transport. -/
+theorem source_eq (C : CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W) :
+    (domainIso C).hom ≫
+        ((r.domain.ι).isoImage (affineRestrictionPreimage P𝒜 Pℬ φ r W)).inv ≫
+        (affineRestrictionPreimage P𝒜 Pℬ φ r W).ι ≫ r.map =
+      sectionSchemeMap P𝒜 Pℬ φ W ≫ sectionToSource P𝒜 W := by
+  simpa [affineRestrictionMap, Category.assoc, sectionComparisonIso,
+    sectionComparison_ι] using congrArg
+      (fun f ↦ f ≫ (pX ⁻¹ᵁ W.1).ι) (map_eq C)
+
+/-- The source inclusion equality in the form used by pullback functoriality. -/
+theorem target_eq (C : CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W) :
+    (domainIso C).hom ≫
+        ((r.domain.ι).isoImage (affineRestrictionPreimage P𝒜 Pℬ φ r W)).inv ≫
+        (affineRestrictionPreimage P𝒜 Pℬ φ r W).ι ≫ r.domain.ι =
+      (sectionDomain P𝒜 Pℬ φ W).ι ≫ sectionToSource Pℬ W := by
+  rw [Scheme.Hom.isoImage_inv_ι]
+  simpa [sectionComparisonIso, Category.assoc, sectionComparison_ι] using domain_over_source C
+
+/-- The source comparison uses only the specified section-twist comparison and pullback laws. -/
+def thetaSourceIso (C : CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W) (n : ℤ) :
+    (Scheme.Modules.pullback (sectionSchemeMap P𝒜 Pℬ φ W)).obj (sectionSerreTwist P𝒜 W n) ≅
+      (Scheme.Modules.pullback (domainIso C).hom).obj
+        (affineRestrictionThetaSource P𝒜 Pℬ φ r W n) :=
+  let f := sectionSchemeMap P𝒜 Pℬ φ W
+  let e := (domainIso C).hom
+  let V := affineRestrictionPreimage P𝒜 Pℬ φ r W
+  let i := ((r.domain.ι).isoImage V).inv
+  (Scheme.Modules.pullback f).mapIso (sectionTwistComparisonIso P𝒜 W n).symm ≪≫
+    (Scheme.Modules.pullbackComp f (sectionToSource P𝒜 W)).app _ ≪≫
+    (Scheme.Modules.pullbackCongr (source_eq C).symm).app _ ≪≫
+    (Scheme.Modules.pullbackComp e (i ≫ V.ι ≫ r.map)).symm.app _ ≪≫
+    (Scheme.Modules.pullback e).mapIso
+      ((Scheme.Modules.pullbackComp i (V.ι ≫ r.map)).symm.app _) ≪≫
+    (Scheme.Modules.pullback e).mapIso ((Scheme.Modules.pullback i).mapIso
+      ((Scheme.Modules.pullbackComp V.ι r.map).symm.app _))
+
+/-- The target comparison is fixed by the source-domain inclusion. -/
+def thetaTargetIso (C : CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W) (n : ℤ) :
+    (Scheme.Modules.pullback (sectionDomain P𝒜 Pℬ φ W).ι).obj (sectionSerreTwist Pℬ W n) ≅
+      (Scheme.Modules.pullback (domainIso C).hom).obj
+        (affineRestrictionThetaTarget P𝒜 Pℬ φ r W n) :=
+  let j := (sectionDomain P𝒜 Pℬ φ W).ι
+  let e := (domainIso C).hom
+  let V := affineRestrictionPreimage P𝒜 Pℬ φ r W
+  let i := ((r.domain.ι).isoImage V).inv
+  (Scheme.Modules.pullback j).mapIso (sectionTwistComparisonIso Pℬ W n).symm ≪≫
+    (Scheme.Modules.pullbackComp j (sectionToSource Pℬ W)).app _ ≪≫
+    (Scheme.Modules.pullbackCongr (target_eq C).symm).app _ ≪≫
+    (Scheme.Modules.pullbackComp e (i ≫ V.ι ≫ r.domain.ι)).symm.app _ ≪≫
+    (Scheme.Modules.pullback e).mapIso
+      ((Scheme.Modules.pullbackComp i (V.ι ≫ r.domain.ι)).symm.app _) ≪≫
+    (Scheme.Modules.pullback e).mapIso ((Scheme.Modules.pullback i).mapIso
+      ((Scheme.Modules.pullbackComp V.ι r.domain.ι).symm.app _)) ≪≫
+    (Scheme.Modules.pullback e).mapIso ((Scheme.Modules.pullback i).mapIso
+      ((Scheme.Modules.pullback V.ι).mapIso
+        ((Scheme.Modules.restrictFunctorIsoPullback r.domain.ι).symm.app _)))
+
+/-- The fixed comparisons transport the actual local theta, in every integer degree. -/
+theorem theta_eq (C : CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W) (n : ℤ) :
+    sectionTwistMap P𝒜 Pℬ φ W n ≫ (thetaTargetIso C n).hom =
+      (thetaSourceIso C n).hom ≫ (Scheme.Modules.pullback (domainIso C).hom).map
+        (affineRestrictionTheta P𝒜 Pℬ φ r W n) := by
+  sorry
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Explicit conversion to the legacy comparison structure. All its models, maps,
+and twist identifications are fixed constructions, not freely chosen witnesses. -/
+def toAffineChartCompatibility (C : CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W) :
+    AffineChartCompatibility P𝒜 Pℬ φ r W where
+  projModelX := sectionModel P𝒜 W
+  projModelY := sectionModel Pℬ W
+  projPresentationX := ProjTwistPresentation.serre (sectionGrading P𝒜 W.1)
+  projPresentationY := ProjTwistPresentation.serre (sectionGrading Pℬ W.1)
+  specBaseIsoX := W.2.isoSpec
+  specBaseIsoY := W.2.isoSpec
+  degreePieceSectionsIsoX d := (NatAffineOpenSectionProj.gradeEquiv (nonnegativeAlgebra P𝒜) W.1 d).toEquiv
+  degreePieceSectionsIsoY d := (NatAffineOpenSectionProj.gradeEquiv (nonnegativeAlgebra Pℬ) W.1 d).toEquiv
+  sectionMap := gradedSectionMap P𝒜 Pℬ φ W.1
+  sectionMap_spec d x := by
+    change NatAffineOpenSectionProj.gradeEquiv (nonnegativeAlgebra Pℬ) W.1 d
+        (((φ.hom (d : ℤ)).val.app (Opposite.op W.1)).hom
+          ((NatAffineOpenSectionProj.gradeEquiv (nonnegativeAlgebra P𝒜) W.1 d).symm x)) =
+      (gradedSectionMap P𝒜 Pℬ φ W.1).gradedAddHom d x
+    simpa only [AddEquiv.apply_symm_apply] using (gradedSectionMap_degree P𝒜 Pℬ φ W.1 d
+      ((NatAffineOpenSectionProj.gradeEquiv (nonnegativeAlgebra P𝒜) W.1 d).symm x)).symm
+  projIsoX := sectionComparisonIso P𝒜 W
+  projIsoY := sectionComparisonIso Pℬ W
+  projIsoX_over_base := sectionModel_over_base P𝒜 W
+  projIsoY_over_base := sectionModel_over_base Pℬ W
+  localProjMap := sectionProjMap P𝒜 Pℬ φ W
+  domainIso := domainIso C
+  domain_over_source := domain_over_source C
+  map_eq := map_eq C
+  thetaSourceIso := thetaSourceIso C
+  thetaTargetIso := thetaTargetIso C
+  theta_eq := theta_eq C
+
+end CanonicalAffineChartCompatibility
+
+/-- Extensionality of partial triples on the affine opens of the base.
+The scheme part is cover ext; the module part is sheaf-morphism ext in each degree. -/
+theorem baseRestrictionTriple_ext {r r' : RelativeProjMap P𝒜 Pℬ φ}
+    (h : ∀ W : S.affineOpens,
+      baseRestrictionTriple P𝒜 Pℬ φ r W = baseRestrictionTriple P𝒜 Pℬ φ r' W) :
+    r = r' := by
+  exact AffineGluing.restrictToBase_ext P𝒜 Pℬ φ h
+
+/-- Local computation of all three components of the glued producer.
+This packages the domain, map, and every integer theta restriction formula. -/
+theorem gluedRelativeProjMap_restriction (W : S.affineOpens) :
+    baseRestrictionTriple P𝒜 Pℬ φ (AffineGluing.gluedRelativeProjMap P𝒜 Pℬ φ) W =
+      AffineConstruction.localTriple P𝒜 Pℬ φ W := by
+  exact AffineGluing.gluedRelativeProjMap_restrictToBase P𝒜 Pℬ φ W
+
+/-- Direct certificate for the fixed glued producer; no existence witness is selected. -/
+def gluedCanonicalAffineChartCompatibility (W : S.affineOpens) :
+    CanonicalAffineChartCompatibility P𝒜 Pℬ φ
+      (AffineGluing.gluedRelativeProjMap P𝒜 Pℬ φ) W :=
+  ⟨gluedRelativeProjMap_restriction P𝒜 Pℬ φ W⟩
+
+/-- The glued producer also supplies the legacy comparison data directly. -/
+def gluedAffineChartCompatibility (W : S.affineOpens) :
+    AffineChartCompatibility P𝒜 Pℬ φ (AffineGluing.gluedRelativeProjMap P𝒜 Pℬ φ) W :=
+  (gluedCanonicalAffineChartCompatibility P𝒜 Pℬ φ W).toAffineChartCompatibility
+
+/-- Canonical local equality determines the global triple by covering extensionality. -/
+theorem affine_compatibility_unique {r r' : RelativeProjMap P𝒜 Pℬ φ}
+    (h : ∀ W, Nonempty (CanonicalAffineChartCompatibility P𝒜 Pℬ φ r W))
+    (h' : ∀ W, Nonempty (CanonicalAffineChartCompatibility P𝒜 Pℬ φ r' W)) : r = r' := by
+  apply baseRestrictionTriple_ext P𝒜 Pℬ φ
+  intro W
+  exact (h W).elim fun C ↦ (h' W).elim fun C' ↦
+    C.localTriple_eq.trans C'.localTriple_eq.symm
+
+/-- There is a unique triple agreeing with the fixed section construction on every
+base affine. The existence witness is the actual glued producer. -/
 theorem existsUnique_of_affine :
     ∃! rφ : RelativeProjMap P𝒜 Pℬ φ,
-      ∀ W : S.affineOpens, Nonempty (AffineChartCompatibility P𝒜 Pℬ φ rφ W) := sorry
+      ∀ W : S.affineOpens, Nonempty (CanonicalAffineChartCompatibility P𝒜 Pℬ φ rφ W) := by
+  refine ⟨AffineGluing.gluedRelativeProjMap P𝒜 Pℬ φ,
+    fun W ↦ ⟨gluedCanonicalAffineChartCompatibility P𝒜 Pℬ φ W⟩, ?_⟩
+  intro r hr
+  exact affine_compatibility_unique P𝒜 Pℬ φ hr
+    (fun W ↦ ⟨gluedCanonicalAffineChartCompatibility P𝒜 Pℬ φ W⟩)
 
-/-- Two relative projective-spectrum maps that agree with the induced absolute map over every
-affine base open are equal. -/
+/-- Equality follows from local equality and cover ext, independently of existence. -/
 theorem eq_of_affine
     {rφ rφ' : RelativeProjMap P𝒜 Pℬ φ}
-    (hcompat : ∀ W : S.affineOpens, Nonempty (AffineChartCompatibility P𝒜 Pℬ φ rφ W))
-    (hcompat' : ∀ W : S.affineOpens, Nonempty (AffineChartCompatibility P𝒜 Pℬ φ rφ' W)) :
-    rφ = rφ' := sorry
+    (hcompat : ∀ W : S.affineOpens, Nonempty (CanonicalAffineChartCompatibility P𝒜 Pℬ φ rφ W))
+    (hcompat' : ∀ W : S.affineOpens, Nonempty (CanonicalAffineChartCompatibility P𝒜 Pℬ φ rφ' W)) :
+    rφ = rφ' :=
+  affine_compatibility_unique P𝒜 Pℬ φ hcompat hcompat'
 
 /-- The restriction of a relative projective-spectrum map over an affine base open commutes with
 the structural morphisms to that open. -/

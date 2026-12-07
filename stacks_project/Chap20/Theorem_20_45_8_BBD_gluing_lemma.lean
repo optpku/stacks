@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -29,12 +23,22 @@ up to a unique compatible isomorphism. A topological basis is a special case.
 @[stacks 0D6C "BBD gluing unique compatible isomorphism"]
 #check @OpenFamily.existsUniqueIso
 
-@[stacks 0D6C "basiswise BBD gluing lemma"]
+@[stacks 0D6C "source-hypothesis BBD gluing lemma"]
 #check @OpenFamily.Basis.existsUnique
 
-@[stacks 0D6C "basiswise BBD gluing realization"]
+@[stacks 0D6C "source-hypothesis BBD gluing realization"]
 #check @OpenFamily.Basis.existsRealization
-@[stacks 0D6C "basiswise BBD gluing unique isomorphism"]
+
+@[stacks 0D6C "source-hypothesis BBD gluing unique compatible isomorphism"]
 #check @OpenFamily.Basis.existsUniqueIso
+
+@[stacks 0D6C "basiswise BBD gluing lemma"]
+#check @OpenFamily.Basis.existsUnique_of_isBasis
+
+@[stacks 0D6C "basiswise BBD gluing realization"]
+#check @OpenFamily.Basis.existsRealization_of_isBasis
+
+@[stacks 0D6C "basiswise BBD gluing unique isomorphism"]
+#check @OpenFamily.Basis.existsUniqueIso_of_isBasis
 
 end

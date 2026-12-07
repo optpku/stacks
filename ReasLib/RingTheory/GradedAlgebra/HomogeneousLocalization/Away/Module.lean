@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.GradedAlgebra.HomogeneousLocalization.Module.Basic
@@ -106,12 +100,14 @@ from `f`. -/
 @[stacks 07Z2 "degree-zero homogeneous localization standard fraction membership"]
 theorem mk_mem_degreeZeroPart {d : ι} (f : 𝒜 d) {n : ℕ} {m : M}
     (hm : m ∈ ℳ (n • d)) :
-    powMk 𝒜 f n m ∈ degreeZeroPart 𝒜 ℳ f := sorry
+    powMk 𝒜 f n m ∈ degreeZeroPart 𝒜 ℳ f := by
+  exact (mem_degreeZeroPart_iff 𝒜 ℳ f).mpr ⟨n, ⟨m, hm⟩, rfl⟩
 
 /-- A typed homogeneous numerator gives a standard degree-zero away fraction. -/
 @[stacks 07Z2 "typed homogeneous fraction membership"]
 theorem powMkHomogeneous_mem_degreeZeroPart {d : ι} (f : 𝒜 d) {n : ℕ}
     (m : ℳ (n • d)) :
-    powMkHomogeneous 𝒜 ℳ f n m ∈ degreeZeroPart 𝒜 ℳ f := sorry
+    powMkHomogeneous 𝒜 ℳ f n m ∈ degreeZeroPart 𝒜 ℳ f := by
+  exact mk_mem_degreeZeroPart 𝒜 ℳ f m.2
 
 end HomogeneousLocalization.Away.Module

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalScheme.Ideal
@@ -121,14 +115,15 @@ theorem FundamentalSystem.ofFamily_ideal {X : FormalScheme.{u}} {ι : Type u}
   rfl
 
 /-- A nonempty simultaneously downward-directed family is fundamental exactly when it is
-fundamental on an affine open covering. -/
+fundamental on an affine open covering on which all members are cut out. -/
 theorem isFundamentalSystem_iff_affineCover {X : FormalScheme.{u}} {ι : Type u}
     (I : ι → IdealSheafData X)
     (hne : Nonempty ι)
     (hdir : ∀ i j : ι, ∃ k : ι, ∀ U : X.affineOpens,
       (I k).ideal U ≤ (I i).ideal U ∧ (I k).ideal U ≤ (I j).ideal U)
     {κ : Type u} (𝒰 : κ → X.affineOpens)
-    (hcover : ⨆ j, (𝒰 j).1 = ⊤) :
+    (hcover : ⨆ j, (𝒰 j).1 = ⊤)
+    (hcut : ∀ i j, (I i).IsCutOutOn (𝒰 j)) :
     IsFundamentalSystem I ↔
       ∀ j, IsFundamentalSystemOfIdeals (fun i ↦ (I i).ideal (𝒰 j)) :=
   sorry

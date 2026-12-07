@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Hom
@@ -54,7 +48,7 @@ noncomputable def inverseImageStructureMap (f : T ⟶ S) :
 /-- Objectwise, the Zariski inverse-image structure map is pullback on global sections. -/
 theorem inverseImageStructureMap_app (f : T ⟶ S) (U : T.smallZariskiSiteᵒᵖ) :
     (inverseImageStructureMap f).hom.app U =
-      RingCat.ofHom ((realizationIso f).hom.app U.unop).appTop.hom := sorry
+      RingCat.ofHom ((realizationIso f).hom.app U.unop).appTop.hom := by rfl
 
 /-- The reverse map for the Zariski inverse-image structure comparison. -/
 noncomputable def inverseImageStructureMapInv (f : T ⟶ S) :
@@ -72,12 +66,22 @@ theorem inverseImageStructureMap_homInvId (f : T ⟶ S) :
     inverseImageStructureMap f ≫ inverseImageStructureMapInv f =
       𝟙 (((relocalizationFunctor f).sheafPushforwardContinuous RingCat.{u}
         T.smallZariskiTopology S.bigZariskiTopology).obj
-          (StandardTopology.Big.structureSheaf .zariski S)) := sorry
+        (StandardTopology.Big.structureSheaf .zariski S)) := by
+  apply Sheaf.hom_ext
+  apply NatTrans.ext
+  funext U
+  exact ((Scheme.Γ ⋙ forget₂ CommRingCat RingCat).mapIso
+    ((realizationIso f).app U.unop).op).inv_hom_id
 
 /-- The two Zariski comparison maps compose to the small structure-sheaf identity. -/
 theorem inverseImageStructureMap_invHomId (f : T ⟶ S) :
     inverseImageStructureMapInv f ≫ inverseImageStructureMap f =
-      𝟙 (Small.structureSheaf T) := sorry
+      𝟙 (Small.structureSheaf T) := by
+  apply Sheaf.hom_ext
+  apply NatTrans.ext
+  funext U
+  exact ((Scheme.Γ ⋙ forget₂ CommRingCat RingCat).mapIso
+    ((realizationIso f).app U.unop).op).hom_inv_id
 
 /-- The unlifted identification `i_f⁻¹𝒪 ≅ 𝒪` for small-to-big Zariski relocalization. -/
 noncomputable def presentedInverseImageStructureIso (f : T ⟶ S) :
@@ -94,11 +98,12 @@ noncomputable def presentedInverseImageStructureIso (f : T ⟶ S) :
 theorem presentedInverseImageStructureIso_hom_app
     (f : T ⟶ S) (U : T.smallZariskiSiteᵒᵖ) :
     (presentedInverseImageStructureIso f).hom.hom.app U =
-      RingCat.ofHom ((realizationIso f).hom.app U.unop).appTop.hom := sorry
+      RingCat.ofHom ((realizationIso f).hom.app U.unop).appTop.hom := by
+  exact inverseImageStructureMap_app f U
 
 /-- The unlifted Zariski inverse-image structure map is an isomorphism. -/
 instance presentedInverseImageStructureIso_hom_isIso (f : T ⟶ S) :
-    IsIso (presentedInverseImageStructureIso f).hom := sorry
+    IsIso (presentedInverseImageStructureIso f).hom := by infer_instance
 
 /-- The site-presented identification `i_f⁻¹𝒪 ≅ 𝒪` after lifting section rings to the site
 universe. -/
@@ -116,12 +121,13 @@ on global sections. -/
 theorem presentedLiftedInverseImageStructureIso_hom_app
     (f : T ⟶ S) (U : T.smallZariskiSiteᵒᵖ) :
     (presentedLiftedInverseImageStructureIso f).hom.hom.app U =
-      (Scheme.Site.ringUniverseLift.{u, u + 1}).map
-        (RingCat.ofHom ((realizationIso f).hom.app U.unop).appTop.hom) := sorry
+        (Scheme.Site.ringUniverseLift.{u, u + 1}).map
+        (RingCat.ofHom ((realizationIso f).hom.app U.unop).appTop.hom) := by
+  rfl
 
 /-- The canonical lifted Zariski inverse-image structure map is an isomorphism. -/
 instance presentedLiftedInverseImageStructureIso_hom_isIso (f : T ⟶ S) :
-    IsIso (presentedLiftedInverseImageStructureIso f).hom := sorry
+    IsIso (presentedLiftedInverseImageStructureIso f).hom := by infer_instance
 
 /-- The ring-valued direct image presented by small-to-big Zariski relocalization. -/
 noncomputable def ringDirectImage (f : T ⟶ S) :
@@ -134,7 +140,7 @@ noncomputable def ringDirectImage (f : T ⟶ S) :
 theorem ringDirectImage_def (f : T ⟶ S) :
     ringDirectImage f =
       (relocalizationFunctor f).sheafPushforwardCocontinuous RingCat.{u + 1}
-        T.smallZariskiTopology S.bigZariskiTopology := sorry
+        T.smallZariskiTopology S.bigZariskiTopology := by rfl
 
 /-- Forgetting rings commutes with the presented Zariski direct image. -/
 noncomputable def ringDirectImageForgetIso (f : T ⟶ S) :
@@ -181,7 +187,7 @@ noncomputable def ringedToposHom (f : T ⟶ S) :
 /-- The underlying topos morphism of the small-to-big Zariski ringed morphism is the
 relocalization morphism. -/
 theorem ringedToposHom_toTopos (f : T ⟶ S) :
-    (ringedToposHom f).toTopos = morphismOfTopoi f := sorry
+    (ringedToposHom f).toTopos = morphismOfTopoi f := by rfl
 
 /-- The inverse-image structure map of the small-to-big Zariski ringed morphism is an
 isomorphism. -/
@@ -202,5 +208,6 @@ theorem inverseImageStructureIso_hom_app
     (f : T ⟶ S) (U : T.smallZariskiSiteᵒᵖ) :
     (inverseImageStructureIso f).hom.hom.app U =
       (Scheme.Site.ringUniverseLift.{u, u + 1}).map
-        (RingCat.ofHom ((realizationIso f).hom.app U.unop).appTop.hom) := sorry
+        (RingCat.ofHom ((realizationIso f).hom.app U.unop).appTop.hom) := by
+  exact presentedLiftedInverseImageStructureIso_hom_app f U
 end AlgebraicGeometry.Scheme.Zariski.SmallToBig

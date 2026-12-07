@@ -1,18 +1,13 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.CohenMacaulay.Locality
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Dualizing.Locality
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Cohomology.Basic
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Coherent
 
 @[expose] public section
 
-open AlgebraicGeometry CategoryTheory
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
 
 noncomputable section
 
@@ -20,25 +15,36 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-/-- A coherent module on a locally Noetherian scheme is dualizing when every shift of
-its degree-zero derived complex is an intrinsic dualizing complex. -/
+/-- A coherent module is dualizing when it is the lowest nonzero cohomology of an
+intrinsic dualizing complex.  The witnessing complex and degree remain in `Prop`;
+no representative is selected as data. -/
 def IsDualizingModule {X : Scheme.{u}} [IsLocallyNoetherian X]
     (ω : X.Modules) : Prop :=
-  ω.IsCoherent ∧ ∀ n : ℤ,
-    IsDualizingComplex (((DerivedCategory.singleFunctor X.Modules 0).obj ω)⟦n⟧)
+  ω.IsCoherent ∧ ∃ (K : RingedSpace.ModuleDerived X.toRingedSpace) (n : ℤ),
+    IsDualizingComplex K ∧
+      Nonempty (ω ≅ RingedSpace.ModuleDerived.cohomologySheaf K n) ∧
+      (∀ i : ℤ, i < n → IsZero
+        (RingedSpace.ModuleDerived.cohomologySheaf K i)) ∧ ¬ IsZero ω
 
-/-- The coherence-and-all-shifts characterization of a dualizing module. -/
+/-- The intrinsic lowest-cohomology characterization of a dualizing module. -/
 theorem isDualizingModule_iff {X : Scheme.{u}} [IsLocallyNoetherian X]
     (ω : X.Modules) :
     IsDualizingModule ω ↔
-      ω.IsCoherent ∧ ∀ n : ℤ,
-        IsDualizingComplex (((DerivedCategory.singleFunctor X.Modules 0).obj ω)⟦n⟧) := sorry
+      ω.IsCoherent ∧ ∃ (K : RingedSpace.ModuleDerived X.toRingedSpace) (n : ℤ),
+        IsDualizingComplex K ∧
+          Nonempty (ω ≅ RingedSpace.ModuleDerived.cohomologySheaf K n) ∧
+          (∀ i : ℤ, i < n → IsZero
+            (RingedSpace.ModuleDerived.cohomologySheaf K i)) ∧ ¬ IsZero ω := Iff.rfl
 
 namespace IsDualizingModule
 
-/-- Every integer shift of the degree-zero complex of a dualizing module is dualizing. -/
+/-- A separately supplied single-complex dualizing witness remains stable under shifts.
+The witness is explicit because the general lowest-cohomology definition does not imply
+that the module itself is a dualizing complex. -/
 theorem shift {X : Scheme.{u}} [IsLocallyNoetherian X] {ω : X.Modules}
-    (hω : IsDualizingModule ω) (n : ℤ) :
+    (hω : IsDualizingModule ω)
+    (hSingle : IsDualizingComplex ((DerivedCategory.singleFunctor X.Modules 0).obj ω))
+    (n : ℤ) :
     IsDualizingComplex (((DerivedCategory.singleFunctor X.Modules 0).obj ω)⟦n⟧) := sorry
 
 /-- On a connected locally Noetherian Cohen–Macaulay scheme, existence of a dualizing

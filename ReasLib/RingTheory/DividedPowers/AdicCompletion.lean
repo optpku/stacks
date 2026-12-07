@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
@@ -45,7 +39,17 @@ used by completion. -/
 theorem dpow_sub_mem_principalPow_mul (γ : DividedPowers I) (r : A) (n e : ℕ)
     {x y : A} (hx : x ∈ I) (hy : y ∈ I)
     (hxy : x - y ∈ Ideal.span {r} ^ e * I) :
-    γ.dpow n x - γ.dpow n y ∈ Ideal.span {r} ^ e * I := sorry
+    γ.dpow n x - γ.dpow n y ∈ Ideal.span {r} ^ e * I := by
+  let J := Ideal.span {r} ^ e
+  have hp : IsSubDPIdeal γ (I • J) :=
+    SubDPIdeal.toIsSubDPIdeal (SubDPIdeal.prod (hI := γ) J)
+  have heq : I • J = J * I := by
+    rw [Ideal.smul_eq_mul, mul_comm]
+  have hsub : IsSubDPIdeal γ (J * I) := heq ▸ hp
+  have hle : J * I ≤ I := Ideal.mul_le_left
+  have hsub' : IsSubDPIdeal γ ((J * I) ⊓ I) :=
+    (inf_eq_left.mpr hle).symm ▸ hsub
+  exact (DividedPowers.isSubDPIdeal_inf_iff γ).mp hsub' hx hy hxy
 
 /-- Divided powers are stable under powers of `J` from stage `offset` onward when every
 intersection `J ^ (e + offset) ⊓ I` is a sub-divided-power ideal. -/
@@ -56,7 +60,7 @@ def IsStableUnderPowers (γ : DividedPowers I) (J : Ideal A) (offset : ℕ) : Pr
 /-- The defining expansion of `IsStableUnderPowers`. -/
 theorem isStableUnderPowers_iff (γ : DividedPowers I) (J : Ideal A) (offset : ℕ) :
     γ.IsStableUnderPowers J offset ↔
-      ∀ e : ℕ, IsSubDPIdeal γ (J ^ (e + offset) ⊓ I) := sorry
+      ∀ e : ℕ, IsSubDPIdeal γ (J ^ (e + offset) ⊓ I) := Iff.rfl
 
 /-- If the `n`th power of a principal ideal lies in the divided-power ideal, its powers
 are stable under divided powers from exponent `2 * n` onward. -/
@@ -77,7 +81,9 @@ noncomputable abbrev stage (e : ℕ) : DividedPowerRing :=
 
 /-- The containment of consecutive powers defining the quotient transition map. -/
 theorem pow_succ_add_le (e : ℕ) :
-    J ^ ((e + 1) + offset) ≤ J ^ (e + offset) := sorry
+    J ^ ((e + 1) + offset) ≤ J ^ (e + offset) := by
+  simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
+    (Ideal.pow_le_pow_right (I := J) (Nat.le_add_right (e + offset) 1))
 
 /-- The factor map between consecutive stable quotients preserves their induced divided
 power structures. -/
@@ -85,7 +91,19 @@ theorem factor_isDPMorphism (e : ℕ) :
     IsDPMorphism
       (DividedPowers.Quotient.dividedPowers γ (hstable (e + 1)))
       (DividedPowers.Quotient.dividedPowers γ (hstable e))
-      (Ideal.Quotient.factor (pow_succ_add_le J offset e)) := sorry
+      (Ideal.Quotient.factor (pow_succ_add_le J offset e)) := by
+  rw [DividedPowers.isDPMorphism_iff]
+  refine ⟨?_, ?_⟩
+  · rw [Ideal.map_map]
+    rw [Ideal.Quotient.factor_comp_mk]
+  · intro n hn a ha
+    obtain ⟨x, hx, rfl⟩ :=
+      (Ideal.mem_map_iff_of_surjective (Ideal.Quotient.mk (J ^ ((e + 1) + offset)))
+        Ideal.Quotient.mk_surjective).mp ha
+    rw [Ideal.Quotient.factor_mk,
+      DividedPowers.Quotient.dpow_apply γ (hstable (e + 1)) hx,
+      DividedPowers.Quotient.dpow_apply γ (hstable e) hx,
+      Ideal.Quotient.factor_mk]
 
 /-- The canonical transition from stage `e + 1` to stage `e`. -/
 noncomputable def step (e : ℕ) :
@@ -101,7 +119,8 @@ noncomputable def diagram : ℕᵒᵖ ⥤ DividedPowerRing :=
 theorem diagram_step (e : ℕ) :
     (diagram γ J offset hstable).map
         (CategoryTheory.homOfLE (Nat.le_add_right e 1)).op =
-      step γ J offset hstable e := sorry
+      step γ J offset hstable e := by
+  simpa [diagram] using Functor.ofOpSequence_map_homOfLE_succ (step γ J offset hstable) e
 
 variable (hpow : J ^ offset ≤ I)
 variable (γhat : DividedPowers (RingHom.ker (AdicCompletion.toQuotient J I offset hpow)))
@@ -151,7 +170,8 @@ noncomputable def cone
 theorem cone_π_app
     (hγhat : IsDPMorphism γ γhat (algebraMap A (AdicCompletion J A))) (e : ℕ) :
     (cone γ J offset hstable hpow γhat hγhat).π.app (op e) =
-      leg γ J offset hstable hpow γhat hγhat e := sorry
+      leg γ J offset hstable hpow γhat hγhat e := by
+  rfl
 
 /-- The compatible family of quotient maps underlying the lift from an arbitrary cone.  At
 index `n` it uses the cone map to the `(n + offset)`th quotient and then forgets down to the
@@ -194,7 +214,8 @@ theorem lift_toRingHom
     (hγhat : IsDPMorphism γ γhat (algebraMap A (AdicCompletion J A)))
     (s : Cone (diagram γ J offset hstable)) :
     (lift γ J offset hstable hpow γhat hγhat s).toRingHom =
-      liftRingHom γ J offset hstable s := sorry
+      liftRingHom γ J offset hstable s := by
+  rfl
 
 /-- The completed divided-power ring is the limit of its
 stable quotient-power tower.  The limiting lift is the explicit adic lift above. -/
@@ -235,7 +256,12 @@ theorem existsUnique_principalCompletionExtension (γ : DividedPowers I) (r : A)
     (h : Ideal.span {r} ^ n ≤ I) :
     ∃! γhat : DividedPowers
         (RingHom.ker (AdicCompletion.toQuotient (Ideal.span {r}) I n h)),
-      IsDPMorphism γ γhat (algebraMap A (AdicCompletion (Ideal.span {r}) A)) := sorry
+      IsDPMorphism γ γhat (algebraMap A (AdicCompletion (Ideal.span {r}) A)) := by
+  obtain ⟨γhat, hγhat⟩ := exists_principalCompletionExtension γ r n h
+  refine ⟨γhat, hγhat, ?_⟩
+  intro δhat hδhat
+  exact (principalCompletionExtension_unique γ r n h
+    (γhat := γhat) (δhat := δhat) hγhat hδhat).symm
 
 /-- Over a `ℤ_(p)`-algebra, sufficiently high powers of `p`
 are contained in `I` and are stable under its divided powers. -/
@@ -245,6 +271,8 @@ theorem eventually_stable_primePowers (γ : DividedPowers I) (p : ℕ) [Fact p.P
     (h : Ideal.span {(p : A)} ^ n ≤ I) :
     ∃ offset : ℕ,
       Ideal.span {(p : A)} ^ offset ≤ I ∧
-        γ.IsStableUnderPowers (Ideal.span {(p : A)}) offset := sorry
+        γ.IsStableUnderPowers (Ideal.span {(p : A)}) offset := by
+  refine ⟨2 * n, ?_, isStableUnderPowers_principal γ (p : A) n h⟩
+  exact (Ideal.pow_le_pow_right (I := Ideal.span {(p : A)}) (by omega)).trans h
 
 end DividedPowers

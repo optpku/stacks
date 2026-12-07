@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Comparison
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Pullback
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
@@ -21,7 +16,7 @@ point spaces is surjective.
 
 @[expose] public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry Limits
 
 universe u
 
@@ -75,13 +70,65 @@ instance surjective_comp {S : Scheme.{u}} {X Y Z : AlgebraicSpace S}
     Surjective (f ≫ g) :=
   MorphismProperty.comp_mem (@Surjective S) f g inferInstance inferInstance
 
+set_option backward.isDefEq.respectTransparency false in
+/-- A representable morphism of algebraic spaces has surjective represented base
+changes if and only if its induced map on points is surjective. -/
+theorem surjective_presheaf_iff_map_surjective
+    {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
+    (hf : yoneda.relativelyRepresentable f) :
+    (MorphismProperty.over (@AlgebraicGeometry.Surjective :
+      MorphismProperty Scheme.{u})).presheaf f ↔
+      Function.Surjective (Points.map f) :=
+  by
+    constructor
+    · intro h y
+      induction y using Quotient.inductionOn with
+      | h q =>
+        let V := h.rep.pullback q.hom
+        let t : V ⟶ q.overObj := h.rep.snd q.hom
+        let a : ofOver V ⟶ X := h.rep.fst q.hom
+        haveI : AlgebraicGeometry.Surjective t.left := h.property_snd q.hom
+        obtain ⟨v, hv⟩ := t.left.surjective (IsLocalRing.closedPoint q.K)
+        refine ⟨Points.map a (ofOver.pointsEquiv V v), ?_⟩
+        rw [← Points.map_comp]
+        have hw : a ≫ f = ofOverMap t ≫ q.hom := (h.rep.isPullback q.hom).w
+        rw [hw, Points.map_comp, ← ofOver.pointsEquiv_naturality, hv]
+        rw [ofOver.pointsEquiv_apply, Points.map_mk]
+        apply (Points.mk_eq_mk_iff _ _).mpr
+        let r : FieldValuedPoint (ofOver q.overObj) := FieldValuedPoint.ofScheme
+          (X := q.overObj) (Scheme.FieldValuedPoint.residuePoint
+            (X := Spec (.of q.K)) (IsLocalRing.closedPoint q.K))
+        refine ⟨⟨r.map q.hom, FieldValuedPoint.Factorization.refl _, ?_⟩⟩
+        refine ⟨(Spec (.of q.K)).fromSpecResidueField (IsLocalRing.closedPoint q.K), rfl, ?_⟩
+        rfl
+    · intro h
+      refine ⟨hf, ?_⟩
+      intro U V ξ a t sq
+      change AlgebraicGeometry.Surjective t.left
+      constructor
+      intro x
+      obtain ⟨z, hz⟩ := h (Points.map (X := ofOver U) (Y := Y) ξ (ofOver.pointsEquiv U x))
+      have square : IsPullback (C := AlgebraicSpace S)
+          (a : ofOver V ⟶ X) (ofOverMap t) f ξ := by
+        let F : AlgebraicSpace S ⥤ ((Over S)ᵒᵖ ⥤ Type u) :=
+          { obj := fun Z ↦ Z.functorOfPoints, map := fun k ↦ k }
+        letI : F.Full := ⟨fun k ↦ ⟨k, rfl⟩⟩
+        letI : F.Faithful := ⟨fun hk ↦ hk⟩
+        exact sq.of_map F sq.w
+      obtain ⟨w, _, hw⟩ := Points.exists_of_map_eq (P := ofOver V) (X := X) (Y := ofOver U) (Z := Y)
+        square z (ofOver.pointsEquiv U x) hz
+      refine ⟨(ofOver.pointsEquiv V).symm w, ?_⟩
+      apply (ofOver.pointsEquiv U).injective
+      rw [ofOver.pointsEquiv_naturality, Equiv.apply_symm_apply, hw]
+
 /-- A morphism from a scheme to an algebraic space has surjective represented base
 changes if and only if its induced map on points is surjective. -/
 theorem ofOver_presheaf_surjective_iff {S : Scheme.{u}} {T : Over S} {X : AlgebraicSpace S}
     (f : ofOver T ⟶ X) :
     (MorphismProperty.over (@AlgebraicGeometry.Surjective)).presheaf f ↔
       Function.Surjective (Points.map f) :=
-  sorry
+  surjective_presheaf_iff_map_surjective
+    (Functor.relativelyRepresentable.of_diag X.representableDiagonal f)
 
 /-- A morphism from a scheme to an algebraic space with surjective represented base
 changes induces a surjective map on points. -/
@@ -96,16 +143,6 @@ theorem ofOver_presheaf_surjective_of_map {S : Scheme.{u}} {T : Over S} {X : Alg
     {f : ofOver T ⟶ X} (hf : Function.Surjective (Points.map f)) :
     (MorphismProperty.over (@AlgebraicGeometry.Surjective)).presheaf f :=
   (ofOver_presheaf_surjective_iff f).mpr hf
-
-/-- A representable morphism of algebraic spaces has surjective represented base
-changes if and only if its induced map on points is surjective. -/
-theorem surjective_presheaf_iff_map_surjective
-    {S : Scheme.{u}} {X Y : AlgebraicSpace S} {f : X ⟶ Y}
-    (hf : yoneda.relativelyRepresentable f) :
-    (MorphismProperty.over (@AlgebraicGeometry.Surjective :
-      MorphismProperty Scheme.{u})).presheaf f ↔
-      Function.Surjective (Points.map f) :=
-  sorry
 
 /-- A representable morphism of algebraic spaces has surjective represented base
 changes if and only if it is surjective. -/

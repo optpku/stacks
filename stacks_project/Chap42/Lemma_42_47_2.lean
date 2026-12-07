@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.LocalizedChern.ClosedCover
@@ -30,26 +24,23 @@ on the fixed second component is independent of the first member of the closed c
     (cover : Set.range i₁.base ∪ Set.range i₂.base = Set.univ)
     (cover' : Set.range i₁'.base ∪ Set.range i₂.base = Set.univ)
     (E₂ : RingedSpace.ModuleDerived X₂.toRingedSpace)
-    (perfect : RingedSpace.ModuleDerived.IsPerfect E₂) (p : ℕ)
+    (perfect : RingedSpace.ModuleDerived.IsPerfect E₂)
+    (defined : ∃ (Y : Scheme.{u}) (f : Y ⟶ X₂), IsEnvelope f ∧
+      RingedSpace.ModuleDerived.HasLocallyBoundedFiniteLocallyFreeRepresentative
+        ((RingedSpace.modulePullbackDerived f.toShHom).obj E₂))
+    (classes : ChernClass.Theory δ X.hom) (p : ℕ)
     (restrictionZero : IsZero
       ((RingedSpace.modulePullbackDerived (pullback.snd i₁ i₂).toShHom).obj E₂))
     (restrictionZero' : IsZero
       ((RingedSpace.modulePullbackDerived (pullback.snd i₁' i₂).toShHom).obj E₂))
-    (newtonClass : RingedSpace.ModuleDerived X₂.toRingedSpace →
-      (q : ℕ) → BivariantClass δ (𝟙 (Over.mk (i₂ ≫ X.hom))) (q : ℤ))
-    (newtonClass_vanishes_after_pullback :
-      ∀ {Y : Over S} [LocallyOfFiniteType Y.hom]
-        (g₂ : Y ⟶ Over.mk (i₂ ≫ X.hom)) [LocallyOfFiniteType g₂.left],
-        IsZero ((RingedSpace.modulePullbackDerived g₂.left.toShHom).obj E₂) →
-          BivariantClass.Vanishes δ
-            (BivariantClass.restrict δ g₂ (𝟙 Y) g₂ IsPullback.of_id_snd
-              (p : ℤ) (newtonClass E₂ p)))
     (localized localized' : BivariantClass δ
       (Over.homMk i₂ : Over.mk (i₂ ≫ X.hom) ⟶ X) (p : ℤ))
     (hlocalized : BivariantClass.IsLocalizedExtension δ X i₁ i₂ (p : ℤ)
-      (newtonClass E₂ p) localized)
+      (EnvelopeCaps.derivedClass δ (classes.reanchor (Over.mk (i₂ ≫ X.hom)))
+        E₂ perfect defined false p) localized)
     (hlocalized' : BivariantClass.IsLocalizedExtension δ X i₁' i₂ (p : ℤ)
-      (newtonClass E₂ p) localized'),
+      (EnvelopeCaps.derivedClass δ (classes.reanchor (Over.mk (i₂ ≫ X.hom)))
+        E₂ perfect defined false p) localized'),
     localized = localized')
 
 /- Lemma 42.47.2 (2): the localized Chern bivariant class associated to a perfect complex
@@ -63,27 +54,23 @@ on the fixed second component is independent of the first member of the closed c
     (cover : Set.range i₁.base ∪ Set.range i₂.base = Set.univ)
     (cover' : Set.range i₁'.base ∪ Set.range i₂.base = Set.univ)
     (E₂ : RingedSpace.ModuleDerived X₂.toRingedSpace)
-    (perfect : RingedSpace.ModuleDerived.IsPerfect E₂) (p : ℕ)
+    (perfect : RingedSpace.ModuleDerived.IsPerfect E₂)
+    (defined : ∃ (Y : Scheme.{u}) (f : Y ⟶ X₂), IsEnvelope f ∧
+      RingedSpace.ModuleDerived.HasLocallyBoundedFiniteLocallyFreeRepresentative
+        ((RingedSpace.modulePullbackDerived f.toShHom).obj E₂))
+    (classes : ChernClass.Theory δ X.hom) (p : ℕ)
     (restrictionRank : Scheme.ModuleDerived.IsVectorBundleOfRankLTInDegree
       ((RingedSpace.modulePullbackDerived (pullback.snd i₁ i₂).toShHom).obj E₂) 0 p)
     (restrictionRank' : Scheme.ModuleDerived.IsVectorBundleOfRankLTInDegree
       ((RingedSpace.modulePullbackDerived (pullback.snd i₁' i₂).toShHom).obj E₂) 0 p)
-    (chernClass : RingedSpace.ModuleDerived X₂.toRingedSpace →
-      (q : ℕ) → BivariantClass δ (𝟙 (Over.mk (i₂ ≫ X.hom))) (q : ℤ))
-    (chernClass_vanishes_after_pullback :
-      ∀ {Y : Over S} [LocallyOfFiniteType Y.hom]
-        (g₂ : Y ⟶ Over.mk (i₂ ≫ X.hom)) [LocallyOfFiniteType g₂.left],
-        Scheme.ModuleDerived.IsVectorBundleOfRankLTInDegree
-            ((RingedSpace.modulePullbackDerived g₂.left.toShHom).obj E₂) 0 p →
-          BivariantClass.Vanishes δ
-            (BivariantClass.restrict δ g₂ (𝟙 Y) g₂ IsPullback.of_id_snd
-              (p : ℤ) (chernClass E₂ p)))
     (localized localized' : BivariantClass δ
       (Over.homMk i₂ : Over.mk (i₂ ≫ X.hom) ⟶ X) (p : ℤ))
     (hlocalized : BivariantClass.IsLocalizedExtension δ X i₁ i₂ (p : ℤ)
-      (chernClass E₂ p) localized)
+      (EnvelopeCaps.derivedClass δ (classes.reanchor (Over.mk (i₂ ≫ X.hom)))
+        E₂ perfect defined true p) localized)
     (hlocalized' : BivariantClass.IsLocalizedExtension δ X i₁' i₂ (p : ℤ)
-      (chernClass E₂ p) localized'),
+      (EnvelopeCaps.derivedClass δ (classes.reanchor (Over.mk (i₂ ≫ X.hom)))
+        E₂ perfect defined true p) localized'),
     localized = localized')
 
 end AlgebraicGeometry.LocalizedChern

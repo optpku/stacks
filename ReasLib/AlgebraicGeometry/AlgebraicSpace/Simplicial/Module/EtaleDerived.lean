@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Simplicial.Module
@@ -35,7 +29,7 @@ private instance spacesAdditiveKanLimits {S : Scheme.{u}} (X : AlgebraicSpace S)
 instance hasSheafifySpaces {S : Scheme.{u}} (X : AlgebraicSpace S) :
     HasSheafify (spacesRingedSite X).siteTopology AddCommGrpCat.{u} :=
   Functor.IsDenseSubsite.hasSheafify_of_isEquivalence
-    (SpacesEtale.AtlasCharts.topology X) (spacesEtaleTopology X)
+    (SmallEtale.AtlasCharts.topology X) (spacesEtaleTopology X)
     (SpacesEtale.AtlasCharts.inclusion X)
 
 /-- Sheafification equivalences on the spaces-étale site are the locally bijective maps. -/
@@ -100,7 +94,7 @@ def ordinaryUnit (F : RingedSite.ModuleCat.{u} (spacesRingedSite X)) :
 
 /-- The ordinary comparison is the component of the module-adjunction unit. -/
 theorem ordinaryUnit_eq (F : RingedSite.ModuleCat.{u} (spacesRingedSite X)) :
-    ordinaryUnit a F = (moduleAdjunction a).unit.app F := sorry
+    ordinaryUnit a F = (moduleAdjunction a).unit.app F := rfl
 
 /-- Degreewise direct image commutes with placing a module in degree zero. -/
 def pushforwardSingleIso (G : RingedSite.ModuleCat.{u} (etaleTotalRingedSite U)) :
@@ -147,7 +141,7 @@ theorem toPushforwardDerived_eq (F : RingedSite.ModuleCat.{u} (spacesRingedSite 
           (pushforwardSingleIso a ((modulePullback a).obj F)).inv ≫
         (pushforwardUnit a).app
           ((HomotopyCategory.singleFunctor (RingedSite.ModuleCat.{u} (etaleTotalRingedSite U))
-            0).obj ((modulePullback a).obj F)) := sorry
+            0).obj ((modulePullback a).obj F)) := rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Simplicial.EtaleModuleDerived
 

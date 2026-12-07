@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Ring.Internal
@@ -21,7 +15,7 @@ their morphisms and bundled category, and their functorial image under braided m
 open CategoryTheory
 open CategoryTheory.MonoidalCategory
 open CategoryTheory.CartesianMonoidalCategory
-open scoped CategoryTheory.AddMonObj CategoryTheory.MonObj
+open scoped CategoryTheory.Obj CategoryTheory.AddMonObj CategoryTheory.MonObj
 
 noncomputable section
 
@@ -57,15 +51,23 @@ namespace IsModuleHom
 
 /-- Identity morphisms preserve the internal module structure. -/
 theorem id (R : RingObjCat C) (M : C) [ModuleObj R M] :
-    IsModuleHom R (𝟙 M) := sorry
+    IsModuleHom R (𝟙 M) := by
+  exact { toIsAddMonHom := inferInstance, toIsModHom := inferInstance }
 
 /-- Composites of internal module morphisms preserve the internal module structure. -/
 theorem comp (R : RingObjCat C) {M N P : C}
     [ModuleObj R M] [ModuleObj R N] [ModuleObj R P]
     (f : M ⟶ N) (g : N ⟶ P) [IsModuleHom R f] [IsModuleHom R g] :
-    IsModuleHom R (f ≫ g) := sorry
+    IsModuleHom R (f ≫ g) := by
+  exact { toIsAddMonHom := inferInstance, toIsModHom := inferInstance }
 
 attribute [instance] id comp
+
+/-- The inverse of an ambient isomorphism whose forward map is module-linear is module-linear. -/
+instance inv (R : RingObjCat C) {M N : C} [ModuleObj R M] [ModuleObj R N]
+    (e : M ≅ N) [IsModuleHom R e.hom] : IsModuleHom R e.inv where
+  toIsAddMonHom := inferInstance
+  toIsModHom := inferInstance
 
 end IsModuleHom
 
@@ -118,16 +120,22 @@ def comp {R : RingObjCat C} {M N P : ModuleObjCat R}
 
 /-- Left identity law for bundled internal-module morphisms. -/
 theorem id_comp {R : RingObjCat C} {M N : ModuleObjCat R} (f : Hom M N) :
-    comp (id M) f = f := sorry
+    comp (id M) f = f := by
+  apply Subtype.ext
+  exact Category.id_comp f.1
 
 /-- Right identity law for bundled internal-module morphisms. -/
 theorem comp_id {R : RingObjCat C} {M N : ModuleObjCat R} (f : Hom M N) :
-    comp f (id N) = f := sorry
+    comp f (id N) = f := by
+  apply Subtype.ext
+  exact Category.comp_id f.1
 
 /-- Associativity of composition for bundled internal-module morphisms. -/
 theorem assoc {R : RingObjCat C} {L M N P : ModuleObjCat R}
     (f : Hom L M) (g : Hom M N) (h : Hom N P) :
-    comp (comp f g) h = comp f (comp g h) := sorry
+    comp (comp f g) h = comp f (comp g h) := by
+  apply Subtype.ext
+  exact Category.assoc f.1 g.1 h.1
 
 /-- Internal left modules over `R` form a category. -/
 instance category (R : RingObjCat C) : Category (ModuleObjCat R) where
@@ -141,18 +149,18 @@ instance category (R : RingObjCat C) : Category (ModuleObjCat R) where
 /-- Bundled internal-module morphisms are determined by their underlying morphisms. -/
 @[ext]
 theorem hom_ext {R : RingObjCat C} {M N : ModuleObjCat R} {f g : M ⟶ N}
-    (h : f.1 = g.1) : f = g := sorry
+    (h : f.1 = g.1) : f = g := Subtype.ext h
 
 /-- The underlying morphism of an identity internal-module morphism. -/
 @[simp]
 theorem id_hom {R : RingObjCat C} (M : ModuleObjCat R) :
-    (𝟙 M : M ⟶ M).1 = 𝟙 M.X := sorry
+    (𝟙 M : M ⟶ M).1 = 𝟙 M.X := rfl
 
 /-- The underlying morphism of a composite internal-module morphism. -/
 @[simp]
 theorem comp_hom {R : RingObjCat C} {M N P : ModuleObjCat R}
     (f : M ⟶ N) (g : N ⟶ P) :
-    (f ≫ g).1 = f.1 ≫ g.1 := sorry
+    (f ≫ g).1 = f.1 ≫ g.1 := rfl
 
 /-- The forgetful functor from internal `R`-modules to the ambient category. -/
 def forget (R : RingObjCat C) : ModuleObjCat R ⥤ C where
@@ -160,6 +168,33 @@ def forget (R : RingObjCat C) : ModuleObjCat R ⥤ C where
   map f := f.1
   map_id := id_hom
   map_comp := comp_hom
+
+/-- Lift an ambient isomorphism to internal modules by checking linearity only forwards. -/
+def isoMk {R : RingObjCat C} {M N : ModuleObjCat R} (e : M.X ≅ N.X)
+    (h : @IsModuleHom C _ _ _ R M.X N.X M.moduleObj N.moduleObj e.hom) : M ≅ N where
+  hom := ⟨e.hom, h⟩
+  inv := ⟨e.inv, @IsModuleHom.inv C _ _ _ R M.X N.X M.moduleObj N.moduleObj e h⟩
+  hom_inv_id := Subtype.ext e.hom_inv_id
+  inv_hom_id := Subtype.ext e.inv_hom_id
+
+/-- The forward carrier map of a lifted internal-module isomorphism. -/
+@[simp]
+theorem isoMk_hom_hom {R : RingObjCat C} {M N : ModuleObjCat R} (e : M.X ≅ N.X)
+    (h : @IsModuleHom C _ _ _ R M.X N.X M.moduleObj N.moduleObj e.hom) :
+    (isoMk e h).hom.1 = e.hom := rfl
+
+/-- The inverse carrier map of a lifted internal-module isomorphism. -/
+@[simp]
+theorem isoMk_inv_hom {R : RingObjCat C} {M N : ModuleObjCat R} (e : M.X ≅ N.X)
+    (h : @IsModuleHom C _ _ _ R M.X N.X M.moduleObj N.moduleObj e.hom) :
+    (isoMk e h).inv.1 = e.inv := rfl
+
+/-- An internal-module morphism is invertible whenever its underlying morphism is invertible. -/
+instance forget_reflectsIsomorphisms (R : RingObjCat C) :
+    (forget R).ReflectsIsomorphisms where
+  reflects {M N} f hf := by
+    letI : IsIso f.1 := hf
+    exact (isoMk (asIso f.1) f.2).isIso_hom
 
 end ModuleObjCat
 
@@ -187,32 +222,189 @@ noncomputable def mapModuleSmul (M : ModuleObjCat R) :
 /-- The image additive-group law remains commutative. -/
 theorem mapModule_isCommAddMonObj (M : ModuleObjCat R) :
     @IsCommAddMonObj D _ _ _ (F.obj M.X)
-      (mapModuleAddGrpObj F M).toAddMonObj := sorry
+      (mapModuleAddGrpObj F M).toAddMonObj := by
+  letI := M.moduleObj
+  refine @IsCommAddMonObj.mk D _ _ _ (F.obj M.X)
+    (mapModuleAddGrpObj F M).toAddMonObj ?_
+  change (β_ (F.obj M.X) (F.obj M.X)).hom ≫
+      (LaxMonoidal.μ F M.X M.X ≫ F.map σ) = LaxMonoidal.μ F M.X M.X ≫ F.map σ
+  rw [← Functor.LaxBraided.braided_assoc, ← Functor.map_comp,
+    IsCommAddMonObj.add_comm]
 
 /-- The mapped scalar action is unital. -/
 theorem mapModule_one_smul (M : ModuleObjCat R) :
     @MonObj.one D _ _ _ (mapRingMonObj F R) ▷ F.obj M.X ≫ mapModuleSmul F M =
-      (λ_ (F.obj M.X)).hom := sorry
+      (λ_ (F.obj M.X)).hom := by
+  letI := M.moduleObj
+  change (LaxMonoidal.ε F ≫ F.map η[R.X]) ▷ F.obj M.X ≫
+    (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]) = _
+  simp only [comp_whiskerRight, Category.assoc, LaxMonoidal.μ_natural_left_assoc,
+    ← F.map_comp, ModObj.one_smul_self]
+  exact (LaxMonoidal.left_unitality F M.X).symm
 
 /-- The mapped scalar action is associative. -/
 theorem mapModule_mul_smul (M : ModuleObjCat R) :
     @MonObj.mul D _ _ _ (mapRingMonObj F R) ▷ F.obj M.X ≫ mapModuleSmul F M =
       (α_ (F.obj R.X) (F.obj R.X) (F.obj M.X)).hom ≫
-        F.obj R.X ◁ mapModuleSmul F M ≫ mapModuleSmul F M := sorry
+        F.obj R.X ◁ mapModuleSmul F M ≫ mapModuleSmul F M := by
+  letI := M.moduleObj
+  change (LaxMonoidal.μ F R.X R.X ≫ F.map μ[R.X]) ▷ F.obj M.X ≫
+      (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]) =
+    (α_ _ _ _).hom ≫ F.obj R.X ◁ (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]) ≫
+      (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X])
+  simp_rw [comp_whiskerRight, Category.assoc, LaxMonoidal.μ_natural_left_assoc,
+    MonoidalCategory.whiskerLeft_comp, Category.assoc, LaxMonoidal.μ_natural_right_assoc]
+  slice_lhs 3 4 => rw [← F.map_comp, ModObj.mul_smul_self]
+  simp
 
 /-- Addition of mapped scalars distributes over the mapped action. -/
 theorem mapModule_add_smul (M : ModuleObjCat R) :
     mapRingAdd F R ▷ F.obj M.X ≫ mapModuleSmul F M =
       lift (fst (F.obj R.X) (F.obj R.X) ▷ F.obj M.X ≫ mapModuleSmul F M)
           (snd (F.obj R.X) (F.obj R.X) ▷ F.obj M.X ≫ mapModuleSmul F M) ≫
-        mapModuleAdd F M := sorry
+        mapModuleAdd F M := by
+  letI := M.moduleObj
+  change (LaxMonoidal.μ F R.X R.X ≫ F.map σ) ▷ F.obj M.X ≫
+      (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]) =
+    lift (fst (F.obj R.X) (F.obj R.X) ▷ F.obj M.X ≫
+        (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]))
+      (snd (F.obj R.X) (F.obj R.X) ▷ F.obj M.X ≫
+        (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X])) ≫
+      (LaxMonoidal.μ F M.X M.X ≫ F.map σ)
+  let q := OplaxMonoidal.δ F (R.X ⊗ R.X) M.X ≫
+    (OplaxMonoidal.δ F R.X R.X ▷ F.obj M.X)
+  haveI : IsIso q := by
+    dsimp [q]
+    infer_instance
+  apply (cancel_epi q).1
+  have hsplit := MonoidalCategory.comp_whiskerRight
+    (LaxMonoidal.μ F R.X R.X) (F.map σ) (F.obj M.X)
+  rw [hsplit]
+  dsimp [q]
+  simp only [Category.assoc]
+  rw [CartesianMonoidalCategory.comp_lift_assoc]
+  rw [CartesianMonoidalCategory.comp_lift_assoc]
+  have hf :
+      OplaxMonoidal.δ F (R.X ⊗ R.X) M.X ≫
+          (OplaxMonoidal.δ F R.X R.X ▷ F.obj M.X) ≫
+            (fst (F.obj R.X) (F.obj R.X) ▷ F.obj M.X) ≫
+              LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X] =
+        F.map ((fst R.X R.X ▷ M.X) ≫ γ[R.X, M.X]) := by
+    have hw := (MonoidalCategory.comp_whiskerRight
+      (OplaxMonoidal.δ F R.X R.X) (fst (F.obj R.X) (F.obj R.X))
+      (F.obj M.X)).symm
+    have hw' := congrArg (fun t => t ≫ LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]) hw
+    have hw'' := congrArg (fun t => OplaxMonoidal.δ F (R.X ⊗ R.X) M.X ≫ t) hw'
+    simp only [Category.assoc] at hw''
+    rw [hw'']
+    rw [Functor.OplaxMonoidal.δ_fst]
+    rw [Functor.map_comp]
+    rw [Functor.Monoidal.map_whiskerRight]
+    simp only [Category.assoc]
+  have hs :
+      OplaxMonoidal.δ F (R.X ⊗ R.X) M.X ≫
+          (OplaxMonoidal.δ F R.X R.X ▷ F.obj M.X) ≫
+            (snd (F.obj R.X) (F.obj R.X) ▷ F.obj M.X) ≫
+              LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X] =
+        F.map ((snd R.X R.X ▷ M.X) ≫ γ[R.X, M.X]) := by
+    have hw := (MonoidalCategory.comp_whiskerRight
+      (OplaxMonoidal.δ F R.X R.X) (snd (F.obj R.X) (F.obj R.X))
+      (F.obj M.X)).symm
+    have hw' := congrArg (fun t => t ≫ LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]) hw
+    have hw'' := congrArg (fun t => OplaxMonoidal.δ F (R.X ⊗ R.X) M.X ≫ t) hw'
+    simp only [Category.assoc] at hw''
+    rw [hw'']
+    rw [Functor.OplaxMonoidal.δ_snd]
+    rw [Functor.map_comp]
+    rw [Functor.Monoidal.map_whiskerRight]
+    simp only [Category.assoc]
+  rw [hf, hs]
+  rw [Functor.Monoidal.lift_μ_assoc]
+  simp only [Functor.Monoidal.whiskerRight_δ_μ_assoc]
+  have hright := congrArg (fun t => t ≫ F.map γ[R.X, M.X])
+    (Functor.Monoidal.map_whiskerRight F σ M.X).symm
+  simp only [Category.assoc] at hright
+  rw [hright]
+  have h := congrArg F.map (@ModuleObj.add_smul C _ _ _ R M.X M.moduleObj)
+  simpa only [q, Category.assoc, MonoidalCategory.comp_whiskerRight,
+    MonoidalCategory.comp_whiskerRight_assoc, Functor.map_comp,
+    Functor.Monoidal.lift_μ, Functor.Monoidal.whiskerRight_δ_μ,
+    Functor.Monoidal.whiskerRight_δ_μ_assoc, CartesianMonoidalCategory.comp_lift,
+    Functor.OplaxMonoidal.δ_fst, Functor.OplaxMonoidal.δ_snd] using h
+
 
 /-- The mapped scalar action distributes over addition in the mapped module. -/
 theorem mapModule_smul_add (M : ModuleObjCat R) :
     F.obj R.X ◁ mapModuleAdd F M ≫ mapModuleSmul F M =
       lift ((F.obj R.X ◁ fst (F.obj M.X) (F.obj M.X)) ≫ mapModuleSmul F M)
           ((F.obj R.X ◁ snd (F.obj M.X) (F.obj M.X)) ≫ mapModuleSmul F M) ≫
-        mapModuleAdd F M := sorry
+        mapModuleAdd F M := by
+  letI := M.moduleObj
+  change F.obj R.X ◁ (LaxMonoidal.μ F M.X M.X ≫ F.map σ) ≫
+      (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]) =
+    lift ((F.obj R.X ◁ fst _ _) ≫ (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]))
+      ((F.obj R.X ◁ snd _ _) ≫ (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X])) ≫
+        (LaxMonoidal.μ F M.X M.X ≫ F.map σ)
+  let q := OplaxMonoidal.δ F R.X (M.X ⊗ M.X) ≫
+    (F.obj R.X ◁ OplaxMonoidal.δ F M.X M.X)
+  haveI : IsIso q := by
+    dsimp [q]
+    infer_instance
+  apply (cancel_epi q).1
+  have hsplit := MonoidalCategory.whiskerLeft_comp (F.obj R.X)
+    (LaxMonoidal.μ F M.X M.X) (F.map σ)
+  rw [hsplit]
+  dsimp [q]
+  simp only [Category.assoc]
+  rw [CartesianMonoidalCategory.comp_lift_assoc]
+  rw [CartesianMonoidalCategory.comp_lift_assoc]
+  have hf :
+      OplaxMonoidal.δ F R.X (M.X ⊗ M.X) ≫
+          (F.obj R.X ◁ OplaxMonoidal.δ F M.X M.X) ≫
+            (F.obj R.X ◁ fst (F.obj M.X) (F.obj M.X)) ≫
+              LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X] =
+        F.map ((R.X ◁ fst M.X M.X) ≫ γ[R.X, M.X]) := by
+    have hw := (MonoidalCategory.whiskerLeft_comp (F.obj R.X)
+      (OplaxMonoidal.δ F M.X M.X) (fst (F.obj M.X) (F.obj M.X))).symm
+    have hw' := congrArg (fun t => t ≫ LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]) hw
+    have hw'' := congrArg (fun t => OplaxMonoidal.δ F R.X (M.X ⊗ M.X) ≫ t) hw'
+    simp only [Category.assoc] at hw''
+    rw [hw'']
+    rw [Functor.OplaxMonoidal.δ_fst]
+    rw [Functor.map_comp]
+    rw [Functor.Monoidal.map_whiskerLeft]
+    simp only [Category.assoc]
+  have hs :
+      OplaxMonoidal.δ F R.X (M.X ⊗ M.X) ≫
+          (F.obj R.X ◁ OplaxMonoidal.δ F M.X M.X) ≫
+            (F.obj R.X ◁ snd (F.obj M.X) (F.obj M.X)) ≫
+              LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X] =
+        F.map ((R.X ◁ snd M.X M.X) ≫ γ[R.X, M.X]) := by
+    have hw := (MonoidalCategory.whiskerLeft_comp (F.obj R.X)
+      (OplaxMonoidal.δ F M.X M.X) (snd (F.obj M.X) (F.obj M.X))).symm
+    have hw' := congrArg (fun t => t ≫ LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]) hw
+    have hw'' := congrArg (fun t => OplaxMonoidal.δ F R.X (M.X ⊗ M.X) ≫ t) hw'
+    simp only [Category.assoc] at hw''
+    rw [hw'']
+    rw [Functor.OplaxMonoidal.δ_snd]
+    rw [Functor.map_comp]
+    rw [Functor.Monoidal.map_whiskerLeft]
+    simp only [Category.assoc]
+  rw [hf, hs]
+  rw [Functor.Monoidal.lift_μ_assoc]
+  simp only [Functor.Monoidal.whiskerLeft_δ_μ_assoc]
+  have hleft := congrArg (fun t => t ≫ F.map γ[R.X, M.X])
+    (Functor.Monoidal.map_whiskerLeft F R.X σ).symm
+  simp only [Category.assoc] at hleft
+  rw [hleft]
+  have h := congrArg F.map (@ModuleObj.smul_add C _ _ _ R M.X M.moduleObj)
+  simpa only [q, Category.assoc, MonoidalCategory.whiskerLeft_comp,
+    MonoidalCategory.whiskerLeft_comp_assoc, Functor.map_comp,
+    ← Functor.Monoidal.map_whiskerLeft, Functor.Monoidal.lift_μ,
+    Functor.Monoidal.whiskerLeft_δ_μ, Functor.Monoidal.whiskerLeft_δ_μ_assoc,
+    CartesianMonoidalCategory.comp_lift, Functor.OplaxMonoidal.δ_fst,
+    Functor.OplaxMonoidal.δ_snd] using h
+
 
 /-- The internal left-module structure carried by the image of an internal module under a
 braided monoidal functor. -/
@@ -236,7 +428,22 @@ noncomputable def mapModuleObject (M : ModuleObjCat R) :
 /-- Mapping an internal-module morphism preserves addition and the scalar action. -/
 theorem mapModule_isModuleHom {M N : ModuleObjCat R} (f : M ⟶ N) :
     @IsModuleHom D _ _ _ (mapRingObject F R) (F.obj M.X) (F.obj N.X)
-      (mapModuleObj F M) (mapModuleObj F N) (F.map f.1) := sorry
+      (mapModuleObj F M) (mapModuleObj F N) (F.map f.1) := by
+  letI := M.moduleObj
+  letI := N.moduleObj
+  letI := f.2
+  refine @IsModuleHom.mk D _ _ _ (mapRingObject F R) (F.obj M.X) (F.obj N.X)
+    (mapModuleObj F M) (mapModuleObj F N) (F.map f.1) ?_ ?_
+  · exact IsAddMonHom.mk (IsAddMonHom.zero_hom (F.map f.1))
+      (IsAddMonHom.add_hom (F.map f.1))
+  · refine @IsModHom.mk D _ _ D _ _ (F.obj R.X) (mapRingMonObj F R)
+      (F.obj M.X) (F.obj N.X) (mapModuleObj F M).toModObj
+      (mapModuleObj F N).toModObj (F.map f.1) ?_
+    change (LaxMonoidal.μ F R.X M.X ≫ F.map γ[R.X, M.X]) ≫ F.map f.1 =
+      F.obj R.X ◁ F.map f.1 ≫ (LaxMonoidal.μ F R.X N.X ≫ F.map γ[R.X, N.X])
+    simp only [Category.assoc, LaxMonoidal.μ_natural_right_assoc, ← F.map_comp,
+      IsModHom.smul_hom]
+    rfl
 
 /-- The internal-module morphism obtained by applying a braided monoidal functor. -/
 noncomputable def mapModuleMap {M N : ModuleObjCat R} (f : M ⟶ N) :
@@ -245,11 +452,15 @@ noncomputable def mapModuleMap {M N : ModuleObjCat R} (f : M ⟶ N) :
 
 /-- Mapping internal modules preserves identity morphisms. -/
 theorem mapModule_map_id (M : ModuleObjCat R) :
-    mapModuleMap F (𝟙 M) = 𝟙 (mapModuleObject F M) := sorry
+    mapModuleMap F (𝟙 M) = 𝟙 (mapModuleObject F M) := by
+  apply Subtype.ext
+  exact F.map_id M.X
 
 /-- Mapping internal modules preserves composition of morphisms. -/
 theorem mapModule_map_comp {M N P : ModuleObjCat R} (f : M ⟶ N) (g : N ⟶ P) :
-    mapModuleMap F (f ≫ g) = mapModuleMap F f ≫ mapModuleMap F g := sorry
+    mapModuleMap F (f ≫ g) = mapModuleMap F f ≫ mapModuleMap F g := by
+  apply Subtype.ext
+  exact F.map_comp f.1 g.1
 
 /-- The functor on internal left modules induced by a braided monoidal functor. -/
 noncomputable def mapModule :

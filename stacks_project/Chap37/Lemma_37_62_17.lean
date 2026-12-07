@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -25,7 +19,7 @@ equivalent. -/
 @[stacks 0FK3] #check
   (AlgebraicGeometry.Scheme.Hom.NaiveCotangent.flatFinitePresentation_tfae :
     ∀ {X Y : Scheme.{u}} (f : X ⟶ Y)
-      [DerivedCategory.DerivedTensor.Right.Has (C := RingedSpace.Modules X.toRingedSpace)] [Flat f] [Scheme.Hom.FinitePresentation f],
+      [Flat f] [Scheme.Hom.FinitePresentation f],
       List.TFAE [LocallyOfType RingHom.IsLocalCompleteIntersection f,
         Syntomic f,
         RingedSpace.HasTorAmplitudeIn

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.LowerShriek.Compactification.Comparison
@@ -26,6 +20,11 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.Scheme.Etale.etaleDerivedLowerShriek
+
+-- The continuous sheaf pushforward presentation is definitionally equal to
+-- `etaleModulePushforward`; registering its existing certificate locally keeps
+-- return-type elaboration deterministic for the compactification endpoints.
+attribute [local instance 2000] instHasRightDerived_sheafPushforwardContinuous
 
 variable {Y Z : Scheme.{u}} (X : Over Y) (g : Y ⟶ Z)
   [IsSeparated X.hom] [Scheme.Hom.FiniteType X.hom]

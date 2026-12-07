@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective.Resolution.Total
@@ -35,13 +29,13 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 @[stacks 05TW "underlying source of a total strict filtered-injective resolution"]
 noncomputable abbrev source (C : Type u) [Category.{v} C] [Abelian C] :
     Resolution.Total C ⥤ CochainComplex.Plus C :=
-  Total.source C ⋙ FilteredObject.Finite.Plus.Forget.cochain C
+  Total.source C ⋙ DecreasingFilteredObject.Finite.Plus.Forget.cochain C
 
 /-- Forget the finite filtration on the bounded target complex of a total strict resolution. -/
 @[stacks 05TW "underlying target of a total strict filtered-injective resolution"]
 noncomputable abbrev target (C : Type u) [Category.{v} C] [Abelian C] :
     Resolution.Total C ⥤ CochainComplex.Plus C :=
-  Total.targetComplex C ⋙ FilteredObject.Finite.Plus.Forget.cochain C
+  Total.targetComplex C ⋙ DecreasingFilteredObject.Finite.Plus.Forget.cochain C
 
 /-- The underlying bounded-complex comparison, natural on the total strict-resolution
 category. -/
@@ -49,21 +43,21 @@ category. -/
 noncomputable abbrev comparison (C : Type u) [Category.{v} C] [Abelian C] :
     source C ⟶ target C :=
   Functor.whiskerRight (Total.comparison C)
-    (FilteredObject.Finite.Plus.Forget.cochain C)
+    (DecreasingFilteredObject.Finite.Plus.Forget.cochain C)
 
 /-- The underlying source of a total resolution is obtained by forgetting the filtration on its
 base complex. -/
 @[simp, stacks 05TW "underlying source of a total strict filtered-injective resolution"]
 theorem source_obj (X : Resolution.Total C) :
     (source C).obj X =
-      (FilteredObject.Finite.Plus.Forget.cochain C).obj X.base := rfl
+      (DecreasingFilteredObject.Finite.Plus.Forget.cochain C).obj X.base := rfl
 
 /-- The underlying source functor maps a total morphism by forgetting the filtration on its base
 morphism. -/
 @[simp, stacks 05TU "underlying source map of a total strict filtered-injective resolution"]
 theorem source_map {X Y : Resolution.Total C} (f : X ⟶ Y) :
     (source C).map f =
-      (FilteredObject.Finite.Plus.Forget.cochain C).map f.base := rfl
+      (DecreasingFilteredObject.Finite.Plus.Forget.cochain C).map f.base := rfl
 
 /-- The underlying target of a total resolution is the stored underlying bounded target. -/
 @[simp, stacks 05TW "underlying target of a total strict filtered-injective resolution"]
@@ -117,13 +111,13 @@ homotopy functor. -/
 @[simp, stacks 05TW "underlying homotopy source of a total strict resolution"]
 theorem source_obj (X : Resolution.Total C) :
     (source C).obj X =
-      (FilteredObject.Finite.Plus.Forget.homotopy C).obj X.base := rfl
+      (DecreasingFilteredObject.Finite.Plus.Forget.homotopy C).obj X.base := rfl
 
 /-- The homotopy source maps a total morphism by the canonical underlying homotopy functor. -/
 @[simp, stacks 05TU "underlying homotopy source map of a total strict resolution"]
 theorem source_map {X Y : Resolution.Total C} (f : X ⟶ Y) :
     (source C).map f =
-      (FilteredObject.Finite.Plus.Forget.homotopy C).map f.base := rfl
+      (DecreasingFilteredObject.Finite.Plus.Forget.homotopy C).map f.base := rfl
 
 /-- The homotopy target of a total resolution is its stored underlying homotopy target. -/
 @[simp, stacks 05TW "underlying homotopy target of a total strict resolution"]

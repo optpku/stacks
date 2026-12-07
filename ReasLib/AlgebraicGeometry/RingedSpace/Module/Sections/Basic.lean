@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
@@ -46,7 +40,10 @@ abbrev moduleSectionsEvaluationFunctor
 
 /-- Evaluation of `𝒪_X`-modules on an open subset is additive. -/
 instance moduleSectionsEvaluation_additive (X : RingedSpace.{u}) (U : Opens X.carrier) :
-    (moduleSectionsEvaluationFunctor X U).Additive := sorry
+    (moduleSectionsEvaluationFunctor X U).Additive := by
+  change (SheafOfModules.forget X.ringCatSheaf ⋙
+    PresheafOfModules.evaluation _ (op U)).Additive
+  infer_instance
 
 /-- Evaluation of `𝒪_X`-modules on an open subset preserves monomorphisms. -/
 instance moduleSectionsEvaluation_preservesMonomorphisms
@@ -129,8 +126,9 @@ instance moduleSectionsAsAbelianFunctor_additive (X : RingedSpace.{u}) (U : Open
 /-- Evaluation of module sheaves on an open subset preserves zero morphisms. -/
 instance moduleSectionsEvaluation_preservesZeroMorphisms
     (X : RingedSpace.{u}) (U : Opens X.carrier) :
-    (SheafOfModules.evaluation (RingedSpace.ringCatSheaf X) (op U)).PreservesZeroMorphisms :=
-  sorry
+    (SheafOfModules.evaluation (RingedSpace.ringCatSheaf X) (op U)).PreservesZeroMorphisms := by
+  dsimp only [SheafOfModules.evaluation]
+  infer_instance
 
 /-- The map `Γ(V, 𝒪_Y) → Γ(f⁻¹(V), 𝒪_X)` induced by a morphism of ringed spaces. -/
 abbrev sectionsMapOnOpen (f : X ⟶ Y) (V : Opens Y.carrier) :

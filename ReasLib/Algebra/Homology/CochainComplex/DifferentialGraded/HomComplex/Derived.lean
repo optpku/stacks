@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.Functor.HomComplex.Derived
@@ -64,18 +58,21 @@ abbrev Has : Prop :=
 theorem ofResolutions
     (h : ∀ K : CochainComplex C ℤ,
       Nonempty (_root_.CochainComplex.KInjectiveResolution K)) :
-    Has (C := C) := sorry
+    Has (C := C) :=
+  Over.RHom.ofResolutions (R := ℤ) h
 
 /-- A functorial K-injective resolution gives the integral enriched derived-Hom bifunctor. -/
 @[stacks 0CS6 "integral derived Hom from a functorial K-injective resolution"]
 theorem ofFunctorialResolution
     (J : _root_.CochainComplex.KInjectiveResolution.Functorial C) :
-    Has (C := C) := sorry
+    Has (C := C) :=
+  Over.RHom.ofFunctorialResolution (R := ℤ) J
 
 /-- A Grothendieck abelian category has the integral enriched derived-Hom bifunctor. -/
 @[stacks 0CS6 "integral derived Hom in a Grothendieck category"]
 instance hasRightDerivedFunctor [IsGrothendieckAbelian.{x} C] :
-    Has (C := C) := sorry
+    Has (C := C) :=
+  Over.RHom.hasRightDerivedFunctor (R := ℤ)
 
 /-- The `D(ℤ)`-valued derived enriched Hom bifunctor of cochain complexes. -/
 @[stacks 0CS6 "derived enriched Hom bifunctor"]

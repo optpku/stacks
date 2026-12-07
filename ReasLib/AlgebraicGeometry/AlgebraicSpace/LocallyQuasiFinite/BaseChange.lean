@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
@@ -46,6 +40,13 @@ arbitrary base change. -/
 instance instIsStableUnderBaseChange {S : Scheme.{u}} :
     MorphismProperty.IsStableUnderBaseChange
       (@LocallyQuasiFinite S : MorphismProperty (AlgebraicSpace S)) := sorry
+
+/-- The first projection is the base change of the second input morphism.
+This orientation is useful when restricting a source to an étale chart. -/
+theorem pullback_fst {S : Scheme.{u}} {X Y Z : AlgebraicSpace S}
+    (f : X ⟶ Y) {g : Z ⟶ Y} (hg : LocallyQuasiFinite g) [HasPullback f g] :
+    LocallyQuasiFinite (pullback.fst f g) :=
+  of_isPullback (IsPullback.of_hasPullback f g).flip hg
 
 end LocallyQuasiFinite
 

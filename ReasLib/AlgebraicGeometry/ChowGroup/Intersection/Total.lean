@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.Intersection.Over
@@ -12,6 +6,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.OverField.Dimension.Components
 public import ReasLib.AlgebraicGeometry.ChowGroup.Intersection.Smooth
 public import ReasLib.AlgebraicGeometry.ChowGroup.TotalFundamental
 public import ReasLib.AlgebraicGeometry.ChowGroup.Rational
+public import ReasLib.AlgebraicGeometry.ChowGroup.Clopen
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.Algebra.Module.Equiv.Basic
 
@@ -54,13 +49,60 @@ theorem intersectionProductOfRankLoci_of (X : SchemeOverField k) [Smooth X.hom]
         DirectSum.of (fun d : ℤ ↦ RelativeChow (fun _ ↦ 0) X d) (n + m - r)
           ((diagonalGysinClassOfRankLoci X D r).cap
             (𝟙 X) (diagonal X) (𝟙 (X ⨯ X)) IsPullback.of_id_fst (n + m)
-            (exteriorProductPairing X X n m alpha beta)) := sorry
+            (exteriorProductPairing X X n m alpha beta)) := by
+  classical
+  let j := pullback.fst (𝟙 X) (𝟙 X)
+  letI : IsProper j.left := inferInstanceAs
+    (IsProper (((Over.forget _).mapIso (asIso j)).hom))
+  have hi (a : RelativeChow (fun _ ↦ 0) (X ⨯ X) (n + m)) :
+      ChowGroup.map (fun _ ↦ 0) (X ⨯ X) (X ⨯ X) (𝟙 _) (n + m) a = a := by
+    letI : IsLocallyNoetherian (X ⨯ X).left :=
+      LocallyOfFiniteType.isLocallyNoetherian (X ⨯ X).hom
+    obtain ⟨z, rfl⟩ := AlgebraicGeometry.chowClass_surjective
+      ((X ⨯ X).hom.relativeDimensionFunction (fun _ ↦ 0)) (n + m) a
+    rw [ChowGroup.map_chowClass]
+    simp only [Over.id_left, CycleGroup.mapHom_id, AddMonoidHom.id_apply]
+  have hp : prod.map (𝟙 X) (𝟙 X) = 𝟙 (X ⨯ X) := by
+    simp
+  have inner : IsPullback j.left
+      (Dedekind.fiberProductToProduct (𝟙 X) (𝟙 X)).left
+      (diagonal X).left (𝟙 (X ⨯ X) : X ⨯ X ⟶ X ⨯ X).left := by
+    simpa only [Dedekind.fiberProductToBase, Category.comp_id, hp] using
+      Dedekind.intersectionSquare_isPullback (𝟙 X) (𝟙 X)
+  change map (fun _ ↦ 0) j
+    (intersectionProductOverOfRankLoci X (𝟙 X) (𝟙 X) D
+      (DirectSum.of _ n alpha) (DirectSum.of _ m beta)) = _
+  rw [intersectionProductOverOfRankLoci_of, map_sum]
+  apply Finset.sum_congr rfl
+  intro r hr
+  simp only [map, DirectSum.map_of]
+  apply congrArg (DirectSum.of _ (n + m - r))
+  have h := (diagonalGysinClassOfRankLoci X D r).map_proper
+    (𝟙 X) (diagonal X) (𝟙 (X ⨯ X)) IsPullback.of_id_fst
+    j (Dedekind.fiberProductToProduct (𝟙 X) (𝟙 X)) (𝟙 (X ⨯ X))
+    inner (n + m) (exteriorProductPairing X X n m alpha beta)
+  simpa only [hi, Category.comp_id, Dedekind.fiberProductToBase, hp] using h.symm
 
 /-- The total intersection pairing is independent of the model of deformation to the
 normal cone of the diagonal. -/
 theorem intersectionProductOfRankLoci_independent (X : SchemeOverField k) [Smooth X.hom]
     (D D' : DiagonalSpecializationOfRankLoci X) :
-    intersectionProductOfRankLoci X D = intersectionProductOfRankLoci X D' := sorry
+    intersectionProductOfRankLoci X D = intersectionProductOfRankLoci X D' := by
+  unfold intersectionProductOfRankLoci
+  rw [intersectionProductOverOfRankLoci_independent X (𝟙 X) (𝟙 X) D D']
+
+/-- The total intersection product using the canonical diagonal specialization. -/
+noncomputable def intersectionProductOfRankLociCanonical (X : SchemeOverField k)
+    [Smooth X.hom] :
+    Total (fun _ ↦ 0) X →+ Total (fun _ ↦ 0) X →+ Total (fun _ ↦ 0) X :=
+  intersectionProductOfRankLoci X (diagonalSpecializationOfRankLoci X)
+
+/-- The canonical total product agrees with the product from every explicit
+deformation specialization. -/
+theorem intersectionProductOfRankLociCanonical_eq (X : SchemeOverField k) [Smooth X.hom]
+    (D : DiagonalSpecializationOfRankLoci X) :
+    intersectionProductOfRankLociCanonical X = intersectionProductOfRankLoci X D :=
+  intersectionProductOfRankLoci_independent X (diagonalSpecializationOfRankLoci X) D
 
 /-- On a smooth scheme of constant relative dimension, the total intersection product is
 the exterior product capped with the smooth diagonal class. -/
@@ -78,7 +120,9 @@ theorem smoothIntersectionProductOfDimension_of (X : SchemeOverField k) [Smooth 
     (α : RelativeChow (fun _ ↦ 0) X n) (β : RelativeChow (fun _ ↦ 0) X m) :
     smoothIntersectionProductOfDimension X d (DirectSum.of _ n α) (DirectSum.of _ m β) =
       DirectSum.of (fun t : ℤ ↦ RelativeChow (fun _ ↦ 0) X t) (n + m - d)
-        (ChowGroup.smoothIntersectionProduct X d α β) := sorry
+        (ChowGroup.smoothIntersectionProduct X d α β) := by
+  simp [smoothIntersectionProductOfDimension, ChowGroup.smoothIntersectionProduct, exteriorProduct, Dedekind.Total.cap,
+    DirectSum.toAddMonoid_of]
 
 /-- Restriction of total Chow homology to a clopen dimension component is degree-zero
 flat pullback along its inclusion. -/
@@ -109,7 +153,8 @@ theorem smoothIntersectionProduct_def (X : SchemeOverField k) [Smooth X.hom]
         map (fun _ ↦ 0) (dimensionComponentι X n.toNat)
           (smoothIntersectionProductOfDimension (dimensionComponent X n.toNat) n.toNat
             (dimensionComponentRestrict X n.toNat α)
-            (dimensionComponentRestrict X n.toNat β)) := sorry
+            (dimensionComponentRestrict X n.toNat β)) := by
+  simp [smoothIntersectionProduct]
 
 /-- For a smooth scheme of constant relative dimension, assembly over dimension components
 recovers the total diagonal product. -/
@@ -124,7 +169,9 @@ theorem smoothIntersectionProduct_of (X : SchemeOverField k) [Smooth X.hom]
     (α : RelativeChow (fun _ ↦ 0) X n) (β : RelativeChow (fun _ ↦ 0) X m) :
     smoothIntersectionProduct X (DirectSum.of _ n α) (DirectSum.of _ m β) =
       DirectSum.of (fun t : ℤ ↦ RelativeChow (fun _ ↦ 0) X t) (n + m - d)
-        (ChowGroup.smoothIntersectionProduct X d α β) := sorry
+        (ChowGroup.smoothIntersectionProduct X d α β) := by
+  rw [smoothIntersectionProduct_ofDimension X d]
+  exact smoothIntersectionProductOfDimension_of X d α β
 
 /-- The intersection product of total Chow classes on a scheme over a field, obtained by
 capping the total exterior product with the canonical Gysin class of the diagonal. -/
@@ -159,7 +206,9 @@ theorem intersectionProduct_of (X : SchemeOverField k)
     (beta : RelativeChow (fun _ ↦ 0) X m) :
     intersectionProduct X r D (DirectSum.of _ n alpha) (DirectSum.of _ m beta) =
       DirectSum.of (fun d : ℤ ↦ RelativeChow (fun _ ↦ 0) X d) (n + m - r)
-        (ChowGroup.intersectionProduct X r D alpha beta) := sorry
+        (ChowGroup.intersectionProduct X r D alpha beta) := by
+  simp [intersectionProduct, ChowGroup.intersectionProduct, exteriorProduct, Dedekind.Total.cap,
+    DirectSum.toAddMonoid_of]
 
 
 end Total
@@ -179,7 +228,9 @@ product with the product of their rational coefficients. -/
 theorem smoothIntersectionProductRational_tmul (X : SchemeOverField k) [Smooth X.hom]
     [CompactSpace X.left] (a b : Total (fun _ ↦ 0) X) (q q' : ℚ) :
     smoothIntersectionProductRational X (a ⊗ₜ[ℤ] q) (b ⊗ₜ[ℤ] q') =
-      Total.smoothIntersectionProduct X a b ⊗ₜ[ℤ] (q * q') := sorry
+      Total.smoothIntersectionProduct X a b ⊗ₜ[ℤ] (q * q') := by
+  simp [smoothIntersectionProductRational, TensorProduct.map₂_apply_tmul,
+    TensorProduct.map_tmul, addMonoidHomLequivInt]
 
 /-- The dimension completion of total Chow homology is its product over the clopen
 constant-dimensional components of a smooth scheme. -/
@@ -198,7 +249,78 @@ def embed (X : SchemeOverField k) [Smooth X.hom] :
 
 /-- A total Chow class is determined by its restrictions to all dimension components. -/
 theorem embed_injective (X : SchemeOverField k) [Smooth X.hom] :
-    Function.Injective (embed X) := sorry
+    Function.Injective (embed X) := by
+  have of_cast {M : ℤ → Type u} [∀ n, AddCommGroup (M n)]
+      {a b : ℤ} (h : a = b) (x : M a) :
+      DirectSum.of M b (AddEquiv.cast h x) = DirectSum.of M a x := by
+    subst b
+    rfl
+  have restrict_of (m : ℤ) (a : RelativeChow (fun _ ↦ 0) X m) (d : ℕ) :
+      Total.dimensionComponentRestrict X d (DirectSum.of _ m a) =
+        DirectSum.of _ m
+          (Clopen.restrict (fun _ ↦ 0) X (smoothRelativeDimensionLocus X.hom d) m a) := by
+    letI : Flat (dimensionComponentι X d).left :=
+      inferInstanceAs (Flat (smoothRelativeDimensionLocus X.hom d).ι)
+    letI : RelativeDimension (dimensionComponentι X d).left 0 :=
+      inferInstanceAs (RelativeDimension (smoothRelativeDimensionLocus X.hom d).ι 0)
+    unfold Total.dimensionComponentRestrict
+    rw [Dedekind.Total.cap_of]
+    change DirectSum.of (fun t ↦ RelativeChow (fun _ ↦ 0) (dimensionComponent X d) t)
+        (m - (-(0 : ℤ)))
+        (AddEquiv.cast (sub_neg_eq_add m (0 : ℤ)).symm
+          (ChowGroup.flatPullback (fun _ ↦ 0) (dimensionComponent X d) X
+            (dimensionComponentι X d) 0 m a)) =
+      DirectSum.of _ m (AddEquiv.cast (add_zero m)
+        (ChowGroup.flatPullback (fun _ ↦ 0) (dimensionComponent X d) X
+          (dimensionComponentι X d) 0 m a))
+    rw [of_cast, of_cast]
+  have restrict_degree (a : Total (fun _ ↦ 0) X) (d : ℕ) (n : ℤ) :
+      Total.dimensionComponentRestrict X d a n =
+        Clopen.restrict (fun _ ↦ 0) X (smoothRelativeDimensionLocus X.hom d) n (a n) := by
+    induction a using DirectSum.induction_on with
+    | zero =>
+      rw [map_zero]
+      change (0 : RelativeChow (fun _ ↦ 0) (dimensionComponent X d) n) =
+        Clopen.restrict (fun _ ↦ 0) X (smoothRelativeDimensionLocus X.hom d) n 0
+      exact (map_zero _).symm
+    | of m a =>
+      classical
+      rw [restrict_of]
+      by_cases h : m = n
+      · subst n
+        exact (DirectSum.of_eq_same (β := fun t ↦ Clopen.homology (fun _ ↦ 0) X
+          (smoothRelativeDimensionLocus X.hom d) t) m _).trans
+          (congrArg (Clopen.restrict (fun _ ↦ 0) X
+            (smoothRelativeDimensionLocus X.hom d) m)
+            (DirectSum.of_eq_same (β := fun t ↦ RelativeChow (fun _ ↦ 0) X t) m a).symm)
+      · exact (DirectSum.of_eq_of_ne (β := fun t ↦ Clopen.homology (fun _ ↦ 0) X
+          (smoothRelativeDimensionLocus X.hom d) t) m n _ (Ne.symm h)).trans
+          ((map_zero (Clopen.restrict (fun _ ↦ 0) X
+            (smoothRelativeDimensionLocus X.hom d) n)).symm.trans
+            (congrArg (Clopen.restrict (fun _ ↦ 0) X
+              (smoothRelativeDimensionLocus X.hom d) n)
+              (DirectSum.of_eq_of_ne (β := fun t ↦ RelativeChow (fun _ ↦ 0) X t)
+                m n a (Ne.symm h)).symm))
+    | add a b ha hb =>
+      rw [map_add]
+      change ((Total.dimensionComponentRestrict X d a) n +
+        (Total.dimensionComponentRestrict X d b) n) =
+        Clopen.restrict (fun _ ↦ 0) X (smoothRelativeDimensionLocus X.hom d) n
+          (a n + b n)
+      rw [map_add]
+      exact congrArg₂ (· + ·) ha hb
+  intro a b h
+  apply DFinsupp.ext
+  intro n
+  apply (Clopen.equiv (fun _ ↦ 0) X (smoothRelativeDimensionLocus X.hom)
+    (fun d ↦ (smoothRelativeDimensionLocus_isClopen X.hom d).isClosed)
+    (smoothRelativeDimensionLocus_pairwiseDisjoint X.hom)
+    (smoothRelativeDimensionLocus_iSup X.hom) n).injective
+  funext d
+  change Clopen.restrict (fun _ ↦ 0) X (smoothRelativeDimensionLocus X.hom d) n (a n) =
+    Clopen.restrict (fun _ ↦ 0) X (smoothRelativeDimensionLocus X.hom d) n (b n)
+  rw [← restrict_degree, ← restrict_degree]
+  exact congrArg (fun z ↦ z d n) h
 
 /-- The intersection pairing on the dimension completion is the pointwise integral
 intersection pairing on each clopen dimension component. -/

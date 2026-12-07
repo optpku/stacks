@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Embedding.Connect
@@ -61,7 +55,7 @@ theorem homCosimplicial_obj (F : Sheaf (topology C J) AddCommGrpCat.{w})
     (n : SimplexCategory) :
     (homCosimplicial C J F).obj n =
       (preadditiveYoneda.obj F).obj (op ((lowerShriekConstant C J).obj (op n))) :=
-  sorry
+  rfl
 
 /-- Functoriality of `n ↦ Hom(g_{n!} ℤ, F)` in the abelian sheaf `F`. -/
 def homCosimplicialFunctor :
@@ -79,7 +73,9 @@ abbrev globalSectionsComplex (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
 theorem globalSectionsComplex_X (F : Sheaf (topology C J) AddCommGrpCat.{w}) (n : ℕ) :
     (globalSectionsComplex C J F).X n =
       (preadditiveYoneda.obj F).obj (op ((lowerShriekConstant C J).obj (op ⦋n⦌))) :=
-  sorry
+  by
+    change (homCosimplicial C J F).obj ⦋n⦌ = _
+    exact homCosimplicial_obj C J F ⦋n⦌
 
 /-- Differentials of `globalSectionsComplex` are alternating sums of cofaces
 `Hom(face i, F)`. -/
@@ -87,7 +83,11 @@ theorem globalSectionsComplex_d_eq (F : Sheaf (topology C J) AddCommGrpCat.{w}) 
     (globalSectionsComplex C J F).d n (n + 1) =
       ∑ i : Fin (n + 2),
         (-1 : ℤ) ^ (i : ℕ) • (preadditiveYoneda.obj F).map (face C J n i).op :=
-  sorry
+  by
+    simp [globalSectionsComplex, alternatingCofaceMapComplex,
+      AlternatingCofaceMapComplex.obj, AlternatingCofaceMapComplex.objD,
+      face, homCosimplicial]
+    rfl
 
 /-- The Hom group `Hom(ℤ, F)` of morphisms from the constant integer sheaf on
 `C_total`. -/
@@ -99,7 +99,7 @@ def globalSectionsTotal (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
 theorem globalSectionsTotal_eq (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
     globalSectionsTotal C J F =
       (preadditiveYoneda.obj F).obj (op (constantIntegerSheaf (topology C J))) :=
-  sorry
+  rfl
 
 /-- The Hom group `Hom(g_{n!} ℤ, F)` in degree `n`. -/
 def globalSectionsStage (F : Sheaf (topology C J) AddCommGrpCat.{w})
@@ -111,7 +111,7 @@ theorem globalSectionsStage_eq (F : Sheaf (topology C J) AddCommGrpCat.{w})
     (n : SimplexCategory) :
     globalSectionsStage C J F n =
       (preadditiveYoneda.obj F).obj (op ((lowerShriekConstant C J).obj (op n))) :=
-  sorry
+  rfl
 
 /-- Adjunction identification `Hom(g_{n!} ℤ, F) ≃ Hom(ℤ_n, F_n)`. -/
 def globalSectionsStage_addEquivRestrict (F : Sheaf (topology C J) AddCommGrpCat.{w})
@@ -119,7 +119,9 @@ def globalSectionsStage_addEquivRestrict (F : Sheaf (topology C J) AddCommGrpCat
     ((lowerShriekConstant C J).obj (op n) ⟶ F) ≃+
       (constantInteger C J n ⟶ (stageRestrict C J AddCommGrpCat.{w} n).obj F) where
   toEquiv := (abelianLowerShriek_adjunction C J n).homEquiv (constantInteger C J n) F
-  map_add' := sorry
+  map_add' := by
+    intro f g
+    rfl
 
 /-- The coaugmentation `Hom(ℤ, F) ⟶ Hom(g_{0!} ℤ, F)`, dual to the degree-zero
 component of `augmentation`. -/
@@ -131,13 +133,22 @@ def globalSectionsCoaugmentation (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
 theorem globalSectionsCoaugmentation_eq (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
     globalSectionsCoaugmentation C J F =
       (preadditiveYoneda.obj F).map ((augmented C J).hom.app (op ⦋0⦌)).op :=
-  sorry
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The coaugmentation equalizes the first coface differential. -/
 theorem globalSectionsCoaugmentation_comp_d
     (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
-    globalSectionsCoaugmentation C J F ≫ (globalSectionsComplex C J F).d 0 1 = 0 :=
-  sorry
+    globalSectionsCoaugmentation C J F ≫ (globalSectionsComplex C J F).d 0 1 = 0 := by
+  have hd : (complex C J).d 1 0 ≫ (augmentation C J).f 0 = 0 := by
+    simpa only [HomologicalComplex.single_obj_d, comp_zero] using
+      ((augmentation C J).comm 1 0).symm
+  have hmap : (globalSectionsComplex C J F).d 0 1 =
+      (preadditiveYoneda.obj F).map ((complex C J).d 1 0).op := by
+    rw [globalSectionsComplex_d_eq, complex_d_eq]
+    simp only [op_sum, op_zsmul, Functor.map_sum, Functor.map_zsmul]
+  rw [globalSectionsCoaugmentation, hmap, ← Functor.map_comp, ← op_comp,
+    hd, op_zero, Functor.map_zero]
 
 /-- The connecting differential `Hom(ℤ, F) ⟶ Hom(g_{0!} ℤ, F)` from
 `single₀ Hom(ℤ, F)` into the unaugmented Hom cochain. -/
@@ -149,19 +160,20 @@ def globalSectionsConnect_d₀ (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
 /-- The connecting differential is the coaugmentation `Hom(ℤ, F) ⟶ Hom(g_{0!} ℤ, F)`. -/
 theorem globalSectionsConnect_d₀_eq (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
     globalSectionsConnect_d₀ C J F = globalSectionsCoaugmentation C J F :=
-  sorry
+  rfl
 
 /-- The connecting differential annihilates the outgoing differential of
 `single₀ Hom(ℤ, F)`. -/
 theorem globalSectionsConnect_comp_d₀ (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
     ((ChainComplex.single₀ _).obj (globalSectionsTotal C J F)).d 1 0 ≫
       globalSectionsConnect_d₀ C J F = 0 :=
-  sorry
+  by
+    simpa only [HomologicalComplex.single_obj_d, zero_comp]
 
 /-- The connecting differential equalizes the first coface of the unaugmented Hom cochain. -/
 theorem globalSectionsConnect_d₀_comp (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
     globalSectionsConnect_d₀ C J F ≫ (globalSectionsComplex C J F).d 0 1 = 0 :=
-  sorry
+  globalSectionsCoaugmentation_comp_d C J F
 
 /-- Connecting data for the ℤ-indexed Hom cochain, with `Hom(ℤ, F)` in degree `-1`. -/
 def globalSectionsConnect (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
@@ -181,19 +193,19 @@ def globalSectionsExtended (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
 /-- Degree `-1` of the extended complex is `Hom(ℤ, F)`, equivalently `Γ(C_total, F)`. -/
 theorem globalSectionsExtended_X_negOne (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
     (globalSectionsExtended C J F).X (-1) = globalSectionsTotal C J F :=
-  sorry
+  rfl
 
 /-- Nonnegative degrees of the extended complex recover the unaugmented Hom complex. -/
 theorem globalSectionsExtended_X_ofNat (F : Sheaf (topology C J) AddCommGrpCat.{w})
     (n : ℕ) :
     (globalSectionsExtended C J F).X n = (globalSectionsComplex C J F).X n :=
-  sorry
+  rfl
 
 /-- The differential out of degree `-1` is the coaugmentation. -/
 theorem globalSectionsExtended_d_negOne_zero
     (F : Sheaf (topology C J) AddCommGrpCat.{w}) :
     (globalSectionsExtended C J F).d (-1) 0 = globalSectionsConnect_d₀ C J F :=
-  sorry
+  rfl
 
 /-- The coaugmentation as a morphism from `Hom(ℤ, F)` concentrated in degree 0
 to the unaugmented Hom complex. -/

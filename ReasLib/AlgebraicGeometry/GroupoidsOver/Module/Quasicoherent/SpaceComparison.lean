@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.TopologyTransport
@@ -35,7 +29,10 @@ theorem restrict_le (e : F.toGroupoids ≌ X) :
     quasiCoherentModuleProperty X ≤
       (AlgebraicSpace.quasiCoherentModuleProperty F).inverseImage
         (GroupoidsOver.toEtaleModules X ⋙ restrictModules e) := by
-  sorry
+  intro M hM
+  letI : ((GroupoidsOver.toEtaleModules X).obj M).IsQuasicoherent :=
+    toEtaleModules_preservesQuasicoherent X M hM
+  exact restrictModules_isQuasicoherent e ((GroupoidsOver.toEtaleModules X).obj M)
 
 /-- The module inverse image from the representing small étale site, followed
 by fppf sheafification, preserves quasi-coherence. -/
@@ -82,6 +79,15 @@ private def inverseModuleHom {C : Type (u + 1)} [Category.{u} C]
           (f.val.app y) ((M.val.map a) (inverseSection (f.val.app x) s))
         rw [inverseSection_right _ (hf y), PresheafOfModules.naturality_apply,
           inverseSection_right _ (hf x)] }
+
+private theorem counitComparisonNaturality
+    {C D B : Type*} [Category C] [Category D] [Category B]
+    (T : C ⥤ D) (L : B ⥤ D) (R : D ⥤ B) (E : D ⥤ C)
+    (ε : R ⋙ L ⟶ 𝟭 D) (c : T ⋙ E ⟶ 𝟭 C)
+    {M N : C} (f : M ⟶ N) :
+    E.map (L.map (R.map (T.map f))) ≫ (E.map (ε.app (T.obj N)) ≫ c.app N) =
+      (E.map (ε.app (T.obj M)) ≫ c.app M) ≫ f := by
+  exact (whiskerLeft T (whiskerRight ε E) ≫ c).naturality f
 
 namespace QCoh
 
@@ -156,28 +162,75 @@ theorem restrict_piStarUnitInv_laws (e : F.toGroupoids ≌ X)
     (M : AlgebraicSpace.QCoh F) :
     (restrict_piStarUnit e M ≫ restrict_piStarUnitInv e M = 𝟙 M) ∧
       (restrict_piStarUnitInv e M ≫ restrict_piStarUnit e M = 𝟙 _) := by
-  sorry
+  constructor
+  · ext U s
+    exact inverseSection_left _ (restrict_piStarUnit_app_bijective e M U) s
+  · ext U s
+    exact inverseSection_right _ (restrict_piStarUnit_app_bijective e M U) s
 
 /-- The specified sectionwise inverse of the restriction counit satisfies both
 inverse identities. -/
 theorem piStar_restrictCounitInv_laws (e : F.toGroupoids ≌ X) (M : QCoh X) :
     (piStar_restrictCounit e M ≫ piStar_restrictCounitInv e M = 𝟙 _) ∧
       (piStar_restrictCounitInv e M ≫ piStar_restrictCounit e M = 𝟙 M) := by
-  sorry
+  constructor
+  · ext x s
+    exact inverseSection_left _ (piStar_restrictCounit_app_bijective e M x) s
+  · ext x s
+    exact inverseSection_right _ (piStar_restrictCounit_app_bijective e M x) s
 
 /-- The canonical restriction units commute with morphisms of quasi-coherent modules. -/
 theorem restrict_piStarIso_laws (e : F.toGroupoids ≌ X)
     {M N : AlgebraicSpace.QCoh F} (f : M ⟶ N) :
     f ≫ restrict_piStarUnit e N =
       restrict_piStarUnit e M ≫ (piStar e ⋙ restrict e).map f := by
-  sorry
+  let L := PiModulePullback.left e
+  let R := restrictModules e
+  let T := GroupoidsOver.toEtaleModules X
+  let E := fromEtaleModules X
+  let A := PiModulePullback.adjunction e
+  have ht : L.map f.hom ≫ toFromEtaleModulesComparison X (L.obj N.obj) =
+      toFromEtaleModulesComparison X (L.obj M.obj) ≫ T.map (E.map (L.map f.hom)) := by
+    let C := PresheafOfModules.restrictScalars (fppfToEtaleStructurePresheafIso X).hom
+    have hh := (PresheafOfModules.sheafificationAdjunction
+      (𝟙 (structureSheaf X).obj)).unit.naturality (C.map (L.map f.hom).val)
+    ext x s
+    exact congrArg (fun k => k.app x s) hh
+  have hu : f.hom ≫ A.unit.app N.obj =
+      A.unit.app M.obj ≫ R.map (L.map f.hom) := A.unit.naturality f.hom
+  apply ObjectProperty.hom_ext
+  change f.hom ≫ (A.unit.app N.obj ≫ R.map (toFromEtaleModulesComparison X (L.obj N.obj))) =
+    (A.unit.app M.obj ≫ R.map (toFromEtaleModulesComparison X (L.obj M.obj))) ≫
+      R.map (T.map (E.map (L.map f.hom)))
+  have hr : R.map (L.map f.hom) ≫
+      R.map (toFromEtaleModulesComparison X (L.obj N.obj)) =
+      R.map (toFromEtaleModulesComparison X (L.obj M.obj)) ≫
+        R.map (T.map (E.map (L.map f.hom))) :=
+    (R.map_comp _ _).symm.trans
+      ((congrArg (fun k => R.map k) ht).trans (R.map_comp _ _))
+  calc
+    _ = (f.hom ≫ A.unit.app N.obj) ≫
+        R.map (toFromEtaleModulesComparison X (L.obj N.obj)) :=
+      (Category.assoc _ _ _).symm
+    _ = (A.unit.app M.obj ≫ R.map (L.map f.hom)) ≫
+        R.map (toFromEtaleModulesComparison X (L.obj N.obj)) :=
+      congrArg (fun k => k ≫ R.map (toFromEtaleModulesComparison X (L.obj N.obj))) hu
+    _ = A.unit.app M.obj ≫ (R.map (L.map f.hom) ≫
+        R.map (toFromEtaleModulesComparison X (L.obj N.obj))) := Category.assoc _ _ _
+    _ = A.unit.app M.obj ≫ (R.map (toFromEtaleModulesComparison X (L.obj M.obj)) ≫
+        R.map (T.map (E.map (L.map f.hom)))) :=
+      congrArg (fun k => A.unit.app M.obj ≫ k) hr
+    _ = _ := (Category.assoc _ _ _).symm
 
 /-- The canonical restriction counits commute with morphisms of quasi-coherent modules. -/
 theorem piStar_restrictIso_laws (e : F.toGroupoids ≌ X)
     {M N : QCoh X} (f : M ⟶ N) :
     (restrict e ⋙ piStar e).map f ≫ piStar_restrictCounit e N =
       piStar_restrictCounit e M ≫ f := by
-  sorry
+  apply ObjectProperty.hom_ext
+  exact counitComparisonNaturality (GroupoidsOver.toEtaleModules X)
+    (PiModulePullback.left e) (restrictModules e) (fromEtaleModules X)
+    (PiModulePullback.adjunction e).counit (fromToEtaleModulesIso X).hom f.hom
 
 /-- Restricting the inverse image from the representing space recovers the original module. -/
 def restrict_piStarIso (e : F.toGroupoids ≌ X) :
@@ -255,7 +308,7 @@ theorem pullbackToEtaleComparison_laws (f : X ⟶ Y) (M : QCoh Y) :
       (m : ((etaleModuleInverseImage f).obj ((GroupoidsOver.toEtaleModules Y).obj M.obj)).val.obj x),
       (pullbackToEtaleInvUnderlying f M).app x (r • m) =
         r • (pullbackToEtaleInvUnderlying f M).app x m) := by
-  sorry
+  constructor <;> intro x r m <;> rfl
 
 /-- The canonical comparison of topology transport with module pullback. -/
 def pullbackToEtaleComparison (f : X ⟶ Y) (M : QCoh Y) :
@@ -315,7 +368,11 @@ theorem restrictPullbackComparisonInv_laws
       restrictPullbackComparisonMap eX eY f M = 𝟙 _) ∧
     (restrictPullbackComparisonMap eX eY f M ≫
       restrictPullbackComparisonInv eX eY f M = 𝟙 _) := by
-  sorry
+  constructor
+  · ext U s
+    exact inverseSection_right _ (restrictPullbackComparison_app_bijective eX eY f M U) s
+  · ext U s
+    exact inverseSection_left _ (restrictPullbackComparison_app_bijective eX eY f M U) s
 
 /-- The inverse direct pullback comparisons commute with morphisms of
 quasi-coherent modules. -/

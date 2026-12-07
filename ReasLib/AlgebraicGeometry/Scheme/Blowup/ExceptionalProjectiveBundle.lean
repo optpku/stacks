@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Blowup.Basic
@@ -151,18 +145,16 @@ theorem exceptionalProjectiveComparison_isIso_of_smooth {S : Scheme.{u}}
 /-- The pullback-to-conormal comparison for the exceptional divisor is an isomorphism. -/
 theorem exceptionalPullbackIdealComparison_isIso (I : X.IdealSheafData) (b : X' ⟶ X)
     [IsBlowup b I] :
-    IsIso (Scheme.Hom.Conormal.pullbackIdealComparison (I.comap b).subschemeι) := sorry
+    IsIso (Scheme.Hom.Conormal.pullbackIdealComparison (I.comap b).subschemeι) :=
+  Scheme.Hom.Conormal.pullbackIdealComparison_isIso (I.comap b).subschemeι
 
 /-- The conormal sheaf of the exceptional divisor is canonically the restriction of its
 negative-divisor sheaf. -/
 def exceptionalConormalNegIso (I : X.IdealSheafData) (b : X' ⟶ X) [IsBlowup b I] :
     Scheme.Hom.conormalSheaf (I.comap b).subschemeι ≅
       (Scheme.Modules.pullback (I.comap b).subschemeι).obj (I.comap b).negSheaf :=
-  -- Local instance justification (proof-local temporary data): `asIso` needs the proved `IsIso` only while constructing this explicit isomorphism.
-  letI := exceptionalPullbackIdealComparison_isIso I b
-  (asIso
-    ((Scheme.Modules.pullback (I.comap b).subschemeι).map (I.comap b).toModuleIso.hom ≫
-      Scheme.Hom.Conormal.pullbackIdealComparison (I.comap b).subschemeι)).symm
+  (Scheme.Hom.Conormal.pullbackIdealComparisonIso (I.comap b).subschemeι).symm ≪≫
+    (Scheme.Modules.pullback (I.comap b).subschemeι).mapIso (I.comap b).toModuleIso.symm
 
 /-- The exceptional conormal-to-negative-sheaf isomorphism is inverse to the canonical
 pullback-ideal comparison. -/
@@ -171,7 +163,9 @@ theorem exceptionalConormalNegIso_hom_comp (I : X.IdealSheafData) (b : X' ⟶ X)
     (exceptionalConormalNegIso I b).hom ≫
         (Scheme.Modules.pullback (I.comap b).subschemeι).map (I.comap b).toModuleIso.hom ≫
         Scheme.Hom.Conormal.pullbackIdealComparison (I.comap b).subschemeι =
-      𝟙 (Scheme.Hom.conormalSheaf (I.comap b).subschemeι) := sorry
+      𝟙 (Scheme.Hom.conormalSheaf (I.comap b).subschemeι) := by
+  simp [exceptionalConormalNegIso, Scheme.Hom.Conormal.pullbackIdealComparisonIso,
+    Scheme.Hom.Conormal.pullbackIdealComparison_inverse_laws]
 
 /-- The tautological sheaf pulled back along the exceptional projective comparison is
 canonically the restriction of the negative exceptional-divisor sheaf. -/

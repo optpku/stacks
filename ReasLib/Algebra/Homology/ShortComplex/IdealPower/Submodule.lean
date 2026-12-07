@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
@@ -58,8 +52,8 @@ noncomputable def subtypeMap
   τ₁ := ModuleCat.ofHom (Ideal.PowerSubmodule.subtype I S.X₁ n)
   τ₂ := ModuleCat.ofHom (Ideal.PowerSubmodule.subtype I S.X₂ n)
   τ₃ := ModuleCat.ofHom (Ideal.PowerSubmodule.subtype I S.X₃ n)
-  comm₁₂ := sorry
-  comm₂₃ := sorry
+  comm₁₂ := by ext x; rfl
+  comm₂₃ := by ext x; rfl
 
 /-- The explicit transition morphism between two adic stage complexes. -/
 @[stacks 0G3K "adic stage short-complex transition"]
@@ -69,14 +63,15 @@ noncomputable def inclusionMap
   τ₁ := Ideal.PowerSubmodule.inclusion I S.X₁ h
   τ₂ := Ideal.PowerSubmodule.inclusion I S.X₂ h
   τ₃ := Ideal.PowerSubmodule.inclusion I S.X₃ h
-  comm₁₂ := sorry
-  comm₂₃ := sorry
+  comm₁₂ := by ext x; rfl
+  comm₂₃ := by ext x; rfl
 
 /-- Passing through a shallower stage and then to the ambient complex is the direct inclusion. -/
 @[stacks 0G3K "adic stage short-complex inclusions compose"]
 theorem inclusionMap_comp_subtypeMap
     (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) {m n : ℕ} (h : m ≤ n) :
-    inclusionMap S I h ≫ subtypeMap S I m = subtypeMap S I n := sorry
+    inclusionMap S I h ≫ subtypeMap S I m = subtypeMap S I n := by
+  ext <;> rfl
 
 /-- The canonical map from stage homology to ambient homology. -/
 @[stacks 0G3K "adic stage homology to ambient homology"]
@@ -127,17 +122,18 @@ noncomputable def ambientTower (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A
 /-- The object formula for the filtered-homology tower. -/
 @[stacks 0G3K "adic homology tower object formula"]
 theorem tower_obj (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) (n : ℕ) :
-    (tower S I).obj (Opposite.op n) = homologyStage S I n := sorry
+    (tower S I).obj (Opposite.op n) = homologyStage S I n := by rfl
 
 /-- The object formula for the ambient adic homology tower. -/
 @[stacks 0G3K "ambient adic tower object formula"]
 theorem ambientTower_obj (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) (n : ℕ) :
-    (ambientTower S I).obj (Opposite.op n) = ambientStage S I n := sorry
+    (ambientTower S I).obj (Opposite.op n) = ambientStage S I n := by rfl
 
 /-- The successor map of the filtered-homology tower is its declared homology transition. -/
 @[simp, stacks 0G3K "adic homology tower successor formula"]
 theorem tower_stepMap (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) (n : ℕ) :
-    (tower S I).stepMap n = homologyStep S I n := sorry
+    (tower S I).stepMap n = homologyStep S I n := by
+  apply Functor.ofOpSequence_map_homOfLE_succ
 
 /-- Every map in the filtered-homology tower is the canonical endpoint transition. -/
 @[stacks 0G3K "adic homology tower transition formula"]
@@ -149,7 +145,8 @@ theorem tower_transitionMap
 @[simp, stacks 0G3K "ambient adic tower successor formula"]
 theorem ambientTower_stepMap
     (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) (n : ℕ) :
-    (ambientTower S I).stepMap n = ambientTransition S I (Nat.le_succ n) := sorry
+    (ambientTower S I).stepMap n = ambientTransition S I (Nat.le_succ n) := by
+  apply Functor.ofOpSequence_map_homOfLE_succ
 
 /-- Every map in the ambient adic tower is the canonical endpoint inclusion. -/
 @[stacks 0G3K "ambient adic tower transition formula"]
@@ -161,7 +158,8 @@ theorem ambientTower_transitionMap
 @[stacks 0G3K "adic homology transition to ambient"]
 theorem homologyTransition_comp_toAmbient
     (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) {m n : ℕ} (h : m ≤ n) :
-    homologyTransition S I h ≫ toAmbient S I m = toAmbient S I n := sorry
+    homologyTransition S I h ≫ toAmbient S I m = toAmbient S I n := by
+  rw [← leftHomologyMap'_comp, inclusionMap_comp_subtypeMap]
 
 /-- The `n`th adic stage of the ambient cycle module. -/
 @[stacks 0G3K "adic stage of ambient cycles"]
@@ -210,7 +208,9 @@ theorem cyclesStageToStageMiddle_comp_g
 theorem cyclesStageToStageMiddle_comp_subtype
     (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) {m n : ℕ} (h : m ≤ n) :
     cyclesStageToStageMiddle S I h ≫ (subtypeMap S I m).τ₂ =
-      cyclesStageToMiddle S I n := sorry
+      cyclesStageToMiddle S I n := by
+  ext x
+  rfl
 
 /-- The canonical map from a deep ambient-cycle stage to the cycles of a shallower stage. -/
 @[stacks 0G3K "canonical adic cycle map to shallower stage cycles"]
@@ -227,14 +227,20 @@ theorem cyclesStageToStageCycles_comp_i
     (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) {m n : ℕ} (h : m ≤ n) :
     cyclesStageToStageCycles S I h ≫
         (stage S I m).moduleCatLeftHomologyData.i =
-      cyclesStageToStageMiddle S I h := sorry
+      cyclesStageToStageMiddle S I h := by
+  apply (stage S I m).moduleCatLeftHomologyData.liftK_i
 
 /-- The canonical cycle lift represents the original ambient middle-term element. -/
 @[stacks 0G3K "canonical adic cycle lift representative formula"]
 theorem cyclesStageToStageCycles_comp_toMiddle
     (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) {m n : ℕ} (h : m ≤ n) :
     cyclesStageToStageCycles S I h ≫ stageCyclesToMiddle S I m =
-      cyclesStageToMiddle S I n := sorry
+      cyclesStageToMiddle S I n := by
+  change cyclesStageToStageCycles S I h ≫
+      ((stage S I m).moduleCatLeftHomologyData.i ≫
+        (subtypeMap S I m).τ₂) = _
+  rw [← Category.assoc, cyclesStageToStageCycles_comp_i,
+    cyclesStageToStageMiddle_comp_subtype]
 
 /-- A reverse comparison is the canonical quotient map on cycle representatives. -/
 @[stacks 0G3K "canonical reverse comparison specification"]
@@ -294,7 +300,8 @@ theorem toAmbient_mem_of_imageBound
     (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) (c n : ℕ)
     (h : ImageBound S I c n) (x : homologyStage S I n) :
     (toAmbient S I n).hom x ∈
-      Ideal.PowerSubmodule.stage I S.moduleCatLeftHomologyData.H (n - c) := sorry
+      Ideal.PowerSubmodule.stage I S.moduleCatLeftHomologyData.H (n - c) := by
+  exact h (by exact ⟨x, rfl⟩)
 
 /-- The canonical forward factor obtained by restricting the codomain of `toAmbient`. -/
 @[stacks 0G3K "canonical forward factor for filtered homology"]
@@ -314,12 +321,15 @@ theorem forwardMap_comp_subtype
     forwardMap S I c n h ≫
         ModuleCat.ofHom
           (Ideal.PowerSubmodule.subtype I S.moduleCatLeftHomologyData.H (n - c)) =
-      toAmbient S I n := sorry
+      toAmbient S I n := by
+  ext x
+  rfl
 
 /-- Arithmetic bounds used when both shifts are defined. -/
 @[stacks 0G3K "two-shift arithmetic bounds"]
 theorem twoShiftBounds (c n : ℕ) (h : 2 * c ≤ n) :
-    c ≤ n ∧ c ≤ n - c ∧ n - c - c ≤ n := sorry
+    c ≤ n ∧ c ≤ n - c ∧ n - c - c ≤ n := by
+  omega
 
 /-- A source-facing comparison with visible reverse maps and canonical forward factors. -/
 @[stacks 0G3K "shifted adic homology comparison"]
@@ -408,7 +418,7 @@ noncomputable def forwardShift
 theorem forwardShift_app
     {S : ShortComplex (ModuleCat.{v} A)} {I : Ideal A} {c : ℕ}
     (D : Comparison S I c) (n : ℕ) :
-    D.forwardShift.app (Opposite.op n) = forwardShiftApp D n := sorry
+    D.forwardShift.app (Opposite.op n) = forwardShiftApp D n := by rfl
 
 /-- The component of the shifted reverse transformation determined by indexed comparison data. -/
 @[stacks 0G3K "shifted filtered-homology reverse component"]
@@ -439,7 +449,7 @@ noncomputable def reverseShift
 theorem reverseShift_app
     {S : ShortComplex (ModuleCat.{v} A)} {I : Ideal A} {c : ℕ}
     (D : Comparison S I c) (n : ℕ) :
-    D.reverseShift.app (Opposite.op n) = reverseShiftApp D n := sorry
+    D.reverseShift.app (Opposite.op n) = reverseShiftApp D n := by rfl
 
 /-- The source-facing ambient factorization for a shifted forward map. -/
 @[stacks 0G3K "shifted filtered-homology forward specification"]
@@ -497,7 +507,8 @@ theorem forwardShift_isShiftedInverse
 @[stacks 0G3K "indexed comparison to shifted comparison"]
 theorem isComparison
     {S : ShortComplex (ModuleCat.{v} A)} {I : Ideal A} {c : ℕ}
-    (D : Comparison S I c) : IsComparison S I c D.forwardShift D.reverseShift := sorry
+    (D : Comparison S I c) : IsComparison S I c D.forwardShift D.reverseShift := by
+  exact ⟨forwardShift_isShiftedInverse D, forwardShift_spec D, reverseShift_spec D⟩
 
 /-- The pro-morphism represented by a shifted forward map. -/
 @[stacks 0G3K "filtered-homology pro-morphism"]
@@ -529,21 +540,25 @@ noncomputable abbrev toProIso
 @[simp, stacks 0G3K "indexed filtered-homology pro-isomorphism forward map"]
 theorem toProIso_hom
     {S : ShortComplex (ModuleCat.{v} A)} {I : Ideal A} {c : ℕ}
-    (D : Comparison S I c) : D.toProIso.hom = proMap S I c D.forwardShift := sorry
+    (D : Comparison S I c) : D.toProIso.hom = proMap S I c D.forwardShift := by rfl
 
 /-- The inverse map of the canonical pro-isomorphism is the shifted reverse comparison map. -/
 @[simp, stacks 0G3K "indexed filtered-homology pro-isomorphism inverse map"]
 theorem toProIso_inv
     {S : ShortComplex (ModuleCat.{v} A)} {I : Ideal A} {c : ℕ}
     (D : Comparison S I c) :
-    D.toProIso.inv = proReverseMap S I c D.reverseShift := sorry
+    D.toProIso.inv = proReverseMap S I c D.reverseShift := by rfl
 
 /-- The shifted image condition implies the source-indexed `n - c` bound. -/
 @[stacks 0G3K "shifted image bound bridge"]
 theorem imageBound_of_forwardSpec
     (S : ShortComplex (ModuleCat.{v} A)) (I : Ideal A) (c : ℕ)
     (α : Shift S I c) (hα : ForwardSpec S I c α)
-    {n : ℕ} (hn : c ≤ n) : ImageBound S I c n := sorry
+    {n : ℕ} (hn : c ≤ n) : ImageBound S I c n := by
+  change LinearMap.range (toAmbient S I n).hom ≤ _
+  rw [← Nat.add_sub_of_le hn]
+  simpa [Nat.add_sub_cancel_left] using
+    range_le_of_forwardSpec S I c α hα (n - c)
 
 /-- The reusable shifted comparison theorem only needs finiteness of the middle term. -/
 @[stacks 0G3K "shifted filtered-homology comparison from a finite middle term"]

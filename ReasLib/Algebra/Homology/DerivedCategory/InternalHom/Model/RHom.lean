@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.DifferentialGraded.HomComplex.Derived.Over
 public import ReasLib.Algebra.Homology.CochainComplex.ProjectiveResolution.FiniteProjective
+public import ReasLib.Algebra.Homology.DerivedCategory.KProjective.Bounded
+public import ReasLib.Algebra.Category.ModuleCat.Grothendieck
 public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.Model.RHom.At
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -15,9 +11,9 @@ import Mathlib.Tactic.CrossRefAttribute
 # Canonical RHom models for derived internal Hom
 
 Canonical derived enriched Hom is the root owner in this leaf.  Its object and universal map do
-not depend on a chosen monoidal or closed structure on the derived category.  Projective-minus
-computations are proposition-valued until a concrete inverse to that universal map is available;
-no non-Prop isomorphism data is extracted from a deferred `IsIso` proof.
+not depend on a chosen monoidal or closed structure on the derived category. Availability uses
+the actual functorial K-injective resolution and the enriched owner's explicit pointwise Kan
+cocones. Computation isomorphisms invert specified comparison maps with named certificates.
 
 The optional closed bridge is separate.  It consumes an explicit ambient tensor model and an
 explicit family of adjunctions identifying canonical `RHom(K, -)` as the right adjoint of canonical
@@ -40,6 +36,7 @@ noncomputable section
 universe r v
 
 open CategoryTheory
+open scoped CategoryTheory.CochainComplex.Enriched.Over
 
 namespace CategoryTheory.DerivedCategory.InternalHom.RHom
 
@@ -49,6 +46,12 @@ variable {A : Type r} [CommRing A]
 @[stacks 0E1U "canonical module RHom availability"]
 abbrev Has : Prop :=
   CochainComplex.Enriched.Over.RHom.Has (R := A) (C := ModuleCat.{v} A)
+
+/-- The actual transfinite functorial resolution supplies canonical module RHom, without an
+extra availability hypothesis from the caller. -/
+instance hasCanonical :
+    CochainComplex.Enriched.Over.RHom.Has (R := A) (C := ModuleCat.{r} A) :=
+  CochainComplex.Enriched.Over.RHom.hasRightDerivedFunctor (R := A) (C := ModuleCat.{r} A)
 
 /-- Canonical two-variable derived enriched Hom of `A`-modules. -/
 @[stacks 0E1U "canonical module RHom bifunctor"]
@@ -307,13 +310,237 @@ noncomputable abbrev unitApp
   CochainComplex.Enriched.Over.RHom.unitApp
     (R := A) (C := ModuleCat.{v} A) P F
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Postcomposition by a quasi-isomorphism is a quasi-isomorphism on strict Hom complexes
+out of a bounded-above projective source.  This concerns the specified Hom-complex map. -/
+theorem homComplexMap_quasiIso_of_projectiveMinus
+    (P : CochainComplex.ProjectiveMinus (ModuleCat.{v} A))
+    {F G : CochainComplex (ModuleCat.{v} A) ℤ} (g : F ⟶ G) [QuasiIso g] :
+    QuasiIso (CochainComplex.HomComplex.map A (𝟙 (P : CochainComplex _ ℤ)) g) := by
+  let q := HomotopyCategory.quotient (ModuleCat.{v} A) (ComplexShape.up ℤ)
+  apply (quasiIso_iff _).mpr
+  intro n
+  rw [quasiIsoAt_iff_isIso_homologyMap, ConcreteCategory.isIso_iff_bijective]
+  let sF := (q.commShiftIso n).app F
+  let sG := (q.commShiftIso n).app G
+  let eF := Iso.homCongr (Iso.refl (q.obj P)) sF.symm
+  let eG := Iso.homCongr (Iso.refl (q.obj P)) sG
+  have hpost : Function.Bijective
+      (fun z : q.obj P ⟶ (q.obj F)⟦n⟧ => z ≫ (q.map g)⟦n⟧') := by
+    have h : Function.Bijective
+        (fun z : q.obj P ⟶ (q.obj F)⟦n⟧ =>
+          (z ≫ sF.inv) ≫ q.map (g⟦n⟧') ≫ sG.hom) := by
+      simpa [eF, eG, Iso.homCongr, Function.comp_def, Category.assoc] using eG.bijective.comp
+        ((CochainComplex.ProjectiveMinus.postcomp_bijective_of_quasiIso
+          (g⟦n⟧') P).comp eF.bijective)
+    have heq (z : q.obj P ⟶ (q.obj F)⟦n⟧) :
+        (z ≫ sF.inv) ≫ q.map (g⟦n⟧') ≫ sG.hom = z ≫ (q.map g)⟦n⟧' := by
+      dsimp only [sF, sG]
+      erw [Category.assoc, q.commShiftIso_hom_naturality g n]
+      simp
+    simpa only [heq] using h
+  let cF := CochainComplex.Enriched.Over.homotopyHomLinearEquiv
+    (R := A) (P : CochainComplex _ ℤ) F n
+  let cG := CochainComplex.Enriched.Over.homotopyHomLinearEquiv
+    (R := A) (P : CochainComplex _ ℤ) G n
+  convert cG.symm.bijective.comp (hpost.comp cF.bijective) using 1
+  ext x
+  apply cG.injective
+  simp only [Function.comp_apply, LinearEquiv.apply_symm_apply]
+  simpa only [Functor.map_id, Category.id_comp] using
+    CochainComplex.Enriched.Over.homotopyHomLinearEquiv_naturality
+      (R := A) (𝟙 (P : CochainComplex _ ℤ)) g n x
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 1000000 in
 /-- A projective-minus source makes the strict Hom-complex comparison with canonical `RHom`
 invertible. -/
+@[stacks 0A66 "same-universe projective-minus computation of canonical module RHom"]
+theorem unitApp_isIso_of_projectiveMinus_of_sameUniverse
+    (P : CochainComplex.ProjectiveMinus (ModuleCat.{r} A))
+    (F : CochainComplex (ModuleCat.{r} A) ℤ) [Has (A := A)] :
+    IsIso (unitApp (A := A) P F) := by
+  obtain ⟨J⟩ := _root_.CochainComplex.KInjectiveResolution.Functorial.nonempty
+    (C := ModuleCat.{r} A)
+  let I := J.resolution F
+  letI : QuasiIso I.ι := I.hw
+  letI := homComplexMap_quasiIso_of_projectiveMinus P I.ι
+  letI := CochainComplex.Enriched.Over.RHom.unitApp_isIso_of_kInjective
+    (R := A) (C := ModuleCat.{r} A) P I.complex
+  let r := CochainComplex.Enriched.Over.RHom.replacement (R := A)
+    (P : CochainComplex _ ℤ) I
+  haveI : IsIso ((CochainComplex.Enriched.Over.RHom.localization
+      (R := A) (C := ModuleCat.{r} A)).map r) :=
+    (Localization.inverts
+      (CochainComplex.Enriched.Over.RHom.localization (R := A) (C := ModuleCat.{r} A))
+      (CochainComplex.Enriched.Over.RHom.qis (R := A) (C := ModuleCat.{r} A))) r
+        (CochainComplex.Enriched.Over.RHom.replacement_mem (R := A) P I)
+  haveI : IsIso ((CochainComplex.Enriched.Over.RHom.source
+      (R := A) (C := ModuleCat.{r} A)).map r) := by
+    dsimp only [r, CochainComplex.Enriched.Over.RHom.replacement]
+    change IsIso (DerivedCategory.Q.map
+      (CochainComplex.HomComplex.map A (𝟙 (P : CochainComplex _ ℤ)) I.ι))
+    infer_instance
+  haveI : IsIso ((CochainComplex.Enriched.Over.RHom.localization
+      (R := A) (C := ModuleCat.{r} A) ⋙
+        CochainComplex.Enriched.Over.RHom.functor (R := A) (C := ModuleCat.{r} A)).map r) := by
+    change IsIso ((CochainComplex.Enriched.Over.RHom.functor
+      (R := A) (C := ModuleCat.{r} A)).map
+        ((CochainComplex.Enriched.Over.RHom.localization
+          (R := A) (C := ModuleCat.{r} A)).map r))
+    infer_instance
+  have h := (CochainComplex.Enriched.Over.RHom.unit
+    (R := A) (C := ModuleCat.{r} A)).naturality r
+  haveI : IsIso ((CochainComplex.Enriched.Over.RHom.unitApp
+      (R := A) (C := ModuleCat.{r} A) P F) ≫
+    (CochainComplex.Enriched.Over.RHom.localization (R := A) (C := ModuleCat.{r} A) ⋙
+      CochainComplex.Enriched.Over.RHom.functor (R := A) (C := ModuleCat.{r} A)).map r) :=
+    (congrArg (fun g => IsIso g) h).mp (by infer_instance)
+  exact IsIso.of_isIso_comp_right _
+    ((CochainComplex.Enriched.Over.RHom.localization (R := A) (C := ModuleCat.{r} A) ⋙
+      CochainComplex.Enriched.Over.RHom.functor (R := A) (C := ModuleCat.{r} A)).map r)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- A denominator into a bounded-above projective complex has a homotopy section.
+This is a local lifting property and requires no resolution functor. -/
+theorem homotopy_section_of_projectiveMinus
+    (P : CochainComplex.ProjectiveMinus (ModuleCat.{v} A))
+    {K : DifferentialGradedCategory.K A (CochainComplex (ModuleCat.{v} A) ℤ)}
+    (s : K ⟶ (⟨(P : CochainComplex _ ℤ)⟩ :
+      DifferentialGradedCategory.K A (CochainComplex (ModuleCat.{v} A) ℤ)))
+    (hs : CochainComplex.Enriched.Over.quasiIso (R := A) (A := ModuleCat.{v} A) s) :
+    ∃ t, t ≫ s = 𝟙 _ := by
+  revert hs
+  refine Quotient.inductionOn s ?_
+  intro s hs
+  let E := CochainComplex.Enriched.Over.toMathlib (R := A) (C := ModuleCat.{v} A)
+  letI : E.IsEquivalence :=
+    (CochainComplex.Enriched.Over.equivalence (R := A) (C := ModuleCat.{v} A)).isEquivalence_functor
+  letI : QuasiIso (CochainComplex.Enriched.Over.toHom (R := A) s) :=
+    (HomotopyCategory.quotient_map_mem_quasiIso_iff _).mp hs
+  obtain ⟨t, ht⟩ := (CochainComplex.ProjectiveMinus.postcomp_bijective_of_quasiIso
+    (CochainComplex.Enriched.Over.toHom (R := A) s) P).surjective (𝟙 _)
+  refine ⟨E.preimage t, E.map_injective ?_⟩
+  rw [E.map_comp, E.map_preimage, E.map_id]
+  exact ht
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The homotopy-level postcomposition map from a projective-minus source inverts every
+quasi-isomorphism, in independent coefficient and carrier universes. -/
+theorem source_postcomp_isIso_of_projectiveMinus
+    (P : CochainComplex.ProjectiveMinus (ModuleCat.{v} A))
+    {K L : DifferentialGradedCategory.K A (CochainComplex (ModuleCat.{v} A) ℤ)}
+    (g : K ⟶ L)
+    (hg : CochainComplex.Enriched.Over.quasiIso (R := A) (A := ModuleCat.{v} A) g) :
+    IsIso ((CochainComplex.Enriched.Over.RHom.source (R := A) (C := ModuleCat.{v} A)).map
+      (X := (Opposite.op (⟨(P : CochainComplex _ ℤ)⟩ :
+        DifferentialGradedCategory.K A (CochainComplex (ModuleCat.{v} A) ℤ)), K))
+      (Y := (Opposite.op (⟨(P : CochainComplex _ ℤ)⟩ :
+        DifferentialGradedCategory.K A (CochainComplex (ModuleCat.{v} A) ℤ)), L))
+      (𝟙 _, g)) := by
+  rcases K with ⟨K⟩
+  rcases L with ⟨L⟩
+  revert hg
+  refine Quotient.inductionOn g ?_
+  intro g hg
+  letI : QuasiIso (CochainComplex.Enriched.Over.toHom (R := A) g) :=
+    (HomotopyCategory.quotient_map_mem_quasiIso_iff _).mp hg
+  letI := homComplexMap_quasiIso_of_projectiveMinus P
+    (CochainComplex.Enriched.Over.toHom (R := A) g)
+  have h := (congrArg (fun f => IsIso f)
+    (CochainComplex.Enriched.Over.RHom.source_map_ofHom (R := A)
+      (𝟙 (P : CochainComplex _ ℤ))
+      (CochainComplex.Enriched.Over.toHom (R := A) g))).mpr (by infer_instance)
+  have hg' : CochainComplex.Enriched.Over.ofHom (R := A)
+      (CochainComplex.Enriched.Over.toHom (R := A) g) = g :=
+    _root_.CochainComplex.HomComplex.Cocycle.ofHom_homOf_eq_self g
+  have hid : @DifferentialGradedCategory.CompHom.toHomotopyClass A _ _
+      (CochainComplex.differentialGradedCategory (ModuleCat.{v} A) A) _ _
+        (CochainComplex.Enriched.Over.ofHom (R := A)
+          (𝟙 (P : CochainComplex _ ℤ))) =
+      (𝟙 (⟨(P : CochainComplex _ ℤ)⟩ :
+        DifferentialGradedCategory.K A (CochainComplex (ModuleCat.{v} A) ℤ))) := by
+    let E := CochainComplex.Enriched.Over.toMathlib (R := A) (C := ModuleCat.{v} A)
+    letI : E.IsEquivalence :=
+      (CochainComplex.Enriched.Over.equivalence
+        (R := A) (C := ModuleCat.{v} A)).isEquivalence_functor
+    apply E.map_injective
+    rw [E.map_id]
+    change (HomotopyCategory.quotient (ModuleCat.{v} A) (ComplexShape.up ℤ)).map
+      (_root_.CochainComplex.HomComplex.Cocycle.homOf
+        (_root_.CochainComplex.HomComplex.Cocycle.ofHom
+          (𝟙 (P : CochainComplex _ ℤ)))) = 𝟙 _
+    rw [_root_.CochainComplex.HomComplex.Cocycle.homOf_ofHom_eq_self, Functor.map_id]
+  rw [hg', hid] at h
+  dsimp only [DifferentialGradedCategory.K.obj,
+    DifferentialGradedCategory.CompHom.toHomotopyClass] at h
+  convert h using 1 <;> rfl
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- A projective-minus source makes the strict Hom-complex comparison with canonical `RHom`
+invertible, including the carrier-polymorphic facade. -/
 @[stacks 0E1U "projective-minus computation of canonical module RHom"]
 theorem unitApp_isIso_of_projectiveMinus
     (P : CochainComplex.ProjectiveMinus (ModuleCat.{v} A))
     (F : CochainComplex (ModuleCat.{v} A) ℤ) [Has (A := A)] :
-    IsIso (unitApp (A := A) P F) := sorry
+    IsIso (unitApp (A := A) P F) := by
+  let W := CochainComplex.Enriched.Over.RHom.qis (R := A) (C := ModuleCat.{v} A)
+  let T := CochainComplex.Enriched.Over.RHom.source (R := A) (C := ModuleCat.{v} A)
+  let X := (Opposite.op (⟨(P : CochainComplex _ ℤ)⟩ :
+    DifferentialGradedCategory.K A (CochainComplex (ModuleCat.{v} A) ℤ)),
+    (⟨F⟩ : DifferentialGradedCategory.K A (CochainComplex (ModuleCat.{v} A) ℤ)))
+  letI := CochainComplex.Enriched.Over.QuasiIso.isSaturatedMultiplicativeSystem
+    (R := A) (A := ModuleCat.{v} A)
+  have hX : Functor.RightDerived.ComputesAt T W X := by
+    apply Functor.RightDerived.ComputesAt.of_denominator_refinements
+    intro Y s hs
+    obtain ⟨r, hr⟩ := homotopy_section_of_projectiveMinus P s.1.unop hs.1
+    have hrq : CochainComplex.Enriched.Over.quasiIso
+        (R := A) (A := ModuleCat.{v} A) r := by
+      intro n
+      let H := CochainComplex.Enriched.Over.toMathlib (R := A) (C := ModuleCat.{v} A) ⋙
+        HomotopyCategory.homologyFunctor (ModuleCat.{v} A) (ComplexShape.up ℤ) n
+      change IsIso (H.map r)
+      haveI : IsIso (H.map s.1.unop) := hs.1 n
+      haveI : IsIso (H.map r ≫ H.map s.1.unop) := by
+        rw [← H.map_comp, hr, H.map_id]
+        infer_instance
+      exact IsIso.of_isIso_comp_right (H.map r) (H.map s.1.unop)
+    let Z := (X.1, Y.2)
+    let t : Y ⟶ Z := (r.op, 𝟙 _)
+    have ht : W t := ⟨hrq, MorphismProperty.id_mem _ _⟩
+    refine ⟨Z, t, ht, ?_⟩
+    have heq : s ≫ t = (𝟙 X.1, s.2) := by
+      apply Prod.ext
+      · exact congrArg Quiver.Hom.op hr
+      · exact Category.comp_id _
+    rw [heq]
+    exact source_postcomp_isIso_of_projectiveMinus P s.2 hs.2
+  exact (Functor.RightDerived.ComputesAt.unitIso T W
+    (CochainComplex.Enriched.Over.RHom.localization (R := A) (C := ModuleCat.{v} A))
+    X hX).isIso_hom
+
+/-- The projective-minus computation packages the specified universal map and its unique
+inverse, without selecting an isomorphism between the two objects as an extra input. -/
+noncomputable def unitAppIsoOfProjectiveMinus
+    (P : CochainComplex.ProjectiveMinus (ModuleCat.{r} A))
+    (F : CochainComplex (ModuleCat.{r} A) ℤ) [Has (A := A)] :
+    DerivedCategory.Q.obj (CochainComplex.HomComplex.moduleComplex A P F) ≅
+      obj (A := A) (DerivedCategory.Q.obj P) (DerivedCategory.Q.obj F) :=
+  @asIso _ _ _ _ (unitApp (A := A) P F)
+    (unitApp_isIso_of_projectiveMinus_of_sameUniverse P F)
+
+/-- The forward projective-minus computation map is the universal derived-Hom comparison. -/
+@[simp]
+theorem unitAppIsoOfProjectiveMinus_hom
+    (P : CochainComplex.ProjectiveMinus (ModuleCat.{r} A))
+    (F : CochainComplex (ModuleCat.{r} A) ℤ) [Has (A := A)] :
+    (unitAppIsoOfProjectiveMinus P F).hom = unitApp (A := A) P F := rfl
 
 end CategoryTheory.DerivedCategory.InternalHom.RHom
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.ModuleAdjunction
@@ -49,33 +43,48 @@ variable [∀ n, ∀ P : (C.obj n)ᵒᵖ ⥤ Type w,
     (ofStage C n).op.HasPointwiseRightKanExtension P]
 variable [HasWeakSheafify (topology C J) (Type w)]
 
-/-- Module lower shriek `g_{n!}` along the degree-`n` inclusion. -/
+/-- Module lower shriek `g_{n!}` along the degree-`n` inclusion, in module universe `w`.
+The left adjoint is supplied by the proved construction on universe-bounded sites. -/
 abbrev moduleLowerShriek (n : SimplexCategory) :
     SheafOfModules.{w} (componentRingSheaf C J O n) ⥤ SheafOfModules.{w} O :=
-  Cocontinuous.moduleLowerShriek (ofStage C n) O
+  @Functor.leftAdjoint _ _ _ _
+    (Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ofStage C n) O)
+    (SheafOfModules.pushforward_isRightAdjoint_of_univLE
+      (F := ofStage C n) (𝟙 (componentRingSheaf C J O n)))
 
-omit [UnivLE.{max u v, w}] [(topology C J).HasSheafCompose (forget RingCat)] [∀ (n :
+omit [(topology C J).HasSheafCompose (forget RingCat)] [∀ (n :
   SimplexCategory), (J n).toGrothendieck.HasSheafCompose (forget RingCat)] [∀ (n : SimplexCategory),
   HasSheafify (J n).toGrothendieck (Type w)] [∀ (n : SimplexCategory) (P : (C.obj n : Type u)ᵒᵖ ⥤ Type w),
   (ofStage C n).op.HasPointwiseRightKanExtension P] [HasWeakSheafify (topology C J) (Type w)] in
 /-- `moduleLowerShriek` is the lower shriek along `ofStage C n`. -/
 theorem moduleLowerShriek_eq (n : SimplexCategory) :
-    moduleLowerShriek C J O n = Cocontinuous.moduleLowerShriek (ofStage C n) O :=
+    moduleLowerShriek C J O n =
+      @Functor.leftAdjoint _ _ _ _
+        (Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ofStage C n) O)
+        (SheafOfModules.pushforward_isRightAdjoint_of_univLE
+          (F := ofStage C n) (𝟙 (componentRingSheaf C J O n))) :=
   rfl
 
 /-- The canonical adjunction `g_{n!} ⊣` module inverse image along `ofStage C n`. -/
 def moduleLowerShriek.adjunction (n : SimplexCategory) :
-    moduleLowerShriek C J O n ⊣ Cocontinuous.moduleInverseImage (ofStage C n) O :=
-  Cocontinuous.moduleLowerShriek.adjunction (ofStage C n) O
+    moduleLowerShriek C J O n ⊣
+      Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ofStage C n) O :=
+  @Adjunction.ofIsRightAdjoint _ _ _ _
+    (Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ofStage C n) O)
+    (SheafOfModules.pushforward_isRightAdjoint_of_univLE
+      (F := ofStage C n) (𝟙 (componentRingSheaf C J O n)))
 
-omit [UnivLE.{max u v, w}] [(topology C J).HasSheafCompose (forget RingCat)] [∀ (n :
+omit [(topology C J).HasSheafCompose (forget RingCat)] [∀ (n :
   SimplexCategory), (J n).toGrothendieck.HasSheafCompose (forget RingCat)] [∀ (n : SimplexCategory),
   HasSheafify (J n).toGrothendieck (Type w)] [∀ (n : SimplexCategory) (P : (C.obj n : Type u)ᵒᵖ ⥤ Type w),
   (ofStage C n).op.HasPointwiseRightKanExtension P] [HasWeakSheafify (topology C J) (Type w)] in
 /-- The adjunction is the lower-shriek/inverse-image adjunction along `ofStage`. -/
 theorem moduleLowerShriek.adjunction_eq (n : SimplexCategory) :
     moduleLowerShriek.adjunction C J O n =
-      Cocontinuous.moduleLowerShriek.adjunction (ofStage C n) O :=
+      @Adjunction.ofIsRightAdjoint _ _ _ _
+        (Cocontinuous.moduleInverseImage.{w, w, u, u, v, v} (ofStage C n) O)
+        (SheafOfModules.pushforward_isRightAdjoint_of_univLE
+          (F := ofStage C n) (𝟙 (componentRingSheaf C J O n))) :=
   rfl
 
 /-- The identity component functions commute with presheaf restriction. -/

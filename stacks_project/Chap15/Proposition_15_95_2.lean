@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -35,6 +29,28 @@ section
 variable [IsNoetherianRing A]
 
 @[stacks 0922 "Proposition 15.95.2"]
+#check fun (I : Ideal A) ↦
+  (CategoryTheory.DerivedCategory.IdealPower.exists_completionFunctor_adjunction I :
+    ∃ (L : DMod ⥤ (_root_.DerivedCategory.derivedCompleteObjectProperty I).FullSubcategory)
+      (η : 𝟭 DMod ⟶ L ⋙ (_root_.DerivedCategory.derivedCompleteObjectProperty I).ι),
+      (∀ K : DMod,
+        CategoryTheory.DerivedCategory.IdealPower.IsCompletionComparison
+          I K (L.obj K).obj (η.app K)) ∧
+      ∃ adj : L ⊣ (_root_.DerivedCategory.derivedCompleteObjectProperty I).ι,
+        adj.unit = η)
+
+/- The conditional criterion remains available for explicitly supplied completion data. -/
+#check fun (I : Ideal A)
+    (L : DMod ⥤ (_root_.DerivedCategory.derivedCompleteObjectProperty I).FullSubcategory)
+    (η : 𝟭 DMod ⟶
+      L ⋙ (_root_.DerivedCategory.derivedCompleteObjectProperty I).ι)
+    (hη : ∀ K : DMod,
+      CategoryTheory.DerivedCategory.IdealPower.IsCompletionComparison
+        I K (L.obj K).obj (η.app K)) ↦
+  (CategoryTheory.DerivedCategory.IdealPower.completionFunctor_exists_adjunction I L η hη :
+    ∃ adj : L ⊣ (_root_.DerivedCategory.derivedCompleteObjectProperty I).ι,
+      adj.unit = η)
+
 #check fun (I : Ideal A)
     (L : DMod ⥤ (_root_.DerivedCategory.derivedCompleteObjectProperty I).FullSubcategory)
     (η : 𝟭 DMod ⟶
@@ -78,3 +94,12 @@ variable [IsNoetherianRing A]
     K.IsDerivedCompleteWithRespectTo I ↔ IsIso c)
 
 end
+
+
+/- The actual standard-tower presentation belongs to the current Construction.reflector,
+with the original inclusion functor and unit. No presentation is chosen from the existence result. -/
+#check @CategoryTheory.DerivedCategory.IdealPower.QuotientModel.derivedLimit
+#check @CategoryTheory.DerivedCategory.IdealPower.QuotientModel.derivedLimit_stageProjection
+#check @CategoryTheory.DerivedCategory.IdealPower.unit_reflectorComparison
+#check @CategoryTheory.DerivedCategory.IdealPower.completionComparison
+#check @CategoryTheory.DerivedCategory.IdealPower.reflectorDerivedLimit_stageProjection

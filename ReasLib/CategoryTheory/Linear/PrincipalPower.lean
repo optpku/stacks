@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
@@ -45,22 +39,27 @@ abbrev smulPow (f : R) (M : C) (n : ℕ) : M ⟶ M :=
 `f^(n+1)`. -/
 @[stacks 0H3A "categorical principal-power composition"]
 theorem smul_comp_smulPow (f : R) (M : C) (n : ℕ) :
-    (f • 𝟙 M) ≫ smulPow f M n = smulPow f M (n + 1) := sorry
+    (f • 𝟙 M) ≫ smulPow f M n = smulPow f M (n + 1) := by
+  simp [smulPow, Linear.smul_comp, smul_smul, pow_succ']
+  rw [mul_comm]
 
 /-- Multiplication by `f^n` followed by multiplication by `f` is multiplication by `f^(n+1)`. -/
 @[stacks 0H3A "categorical principal-power composition on the right"]
 theorem smulPow_comp_smul (f : R) (M : C) (n : ℕ) :
-    smulPow f M n ≫ (f • 𝟙 M) = smulPow f M (n + 1) := sorry
+    smulPow f M n ≫ (f • 𝟙 M) = smulPow f M (n + 1) := by
+  simp [smulPow, Linear.comp_smul, smul_smul, pow_succ]
+  rw [mul_comm]
 
 /-- The zeroth scalar power is the identity endomorphism. -/
 @[simp, stacks 0H3A "zeroth categorical principal power"]
 theorem smulPow_zero (f : R) (M : C) :
-    smulPow f M 0 = 𝟙 M := sorry
+    smulPow f M 0 = 𝟙 M := by simp [smulPow]
 
 /-- Scalar powers are natural in the acted-on object. -/
 @[simp, reassoc, stacks 0H3A "naturality of categorical principal powers"]
 theorem smulPow_natural (f : R) {M N : C} (φ : M ⟶ N) (n : ℕ) :
-    smulPow f M n ≫ φ = φ ≫ smulPow f N n := sorry
+    smulPow f M n ≫ φ = φ ≫ smulPow f N n := by
+  simp [smulPow, Linear.smul_comp, Linear.comp_smul]
 
 /-- The kernel of multiplication by `f^(n+1)`. -/
 @[stacks 0H3A "categorical principal-power kernel stage"]
@@ -71,7 +70,9 @@ abbrev kernelStage [HasKernels C] (f : R) (M : C) (n : ℕ) : C :=
 @[stacks 0H3A "categorical principal-power kernel zero relation"]
 theorem kernelStep_zero [HasKernels C] (f : R) (M : C) (n : ℕ) :
     (kernel.ι (smulPow f M (n + 2)) ≫ (f • 𝟙 M)) ≫ smulPow f M (n + 1) = 0 :=
-  sorry
+  by
+    rw [Category.assoc, smul_comp_smulPow]
+    exact kernel.condition _
 
 /-- The successor transition in the principal-power kernel tower. -/
 @[stacks 0H3A "categorical principal-power kernel transition"]
@@ -85,7 +86,8 @@ abbrev kernelStep [HasKernels C] (f : R) (M : C) (n : ℕ) :
 @[simp, reassoc, stacks 0H3A "principal-power kernel transition factorization"]
 theorem kernelStep_comp_ι [HasKernels C] (f : R) (M : C) (n : ℕ) :
     kernelStep f M n ≫ kernel.ι (smulPow f M (n + 1)) =
-      kernel.ι (smulPow f M (n + 2)) ≫ (f • 𝟙 M) := sorry
+      kernel.ι (smulPow f M (n + 2)) ≫ (f • 𝟙 M) := by
+  simp [kernelStep]
 
 /-- The sequential inverse system of kernels of positive powers of `f`. -/
 @[stacks 0H3A "categorical principal-power kernel system"]
@@ -95,7 +97,7 @@ abbrev kernelSystem [HasKernels C] (f : R) (M : C) : SequentialInverseSystem C :
 /-- The object at stage `n` of the principal-power kernel system. -/
 @[simp, stacks 0H3A "principal-power kernel system object"]
 theorem kernelSystem_obj [HasKernels C] (f : R) (M : C) (n : ℕ) :
-    (kernelSystem f M).obj (op n) = kernelStage f M n := sorry
+    (kernelSystem f M).obj (op n) = kernelStage f M n := rfl
 
 /-- The successor transition exposed through the sequential-system API. -/
 @[simp, stacks 0H3A "principal-power kernel system transition"]
@@ -108,7 +110,14 @@ These accessors expose the canonical map from the first kernel stage to every la
 /-- The defining composite for the canonical kernel inclusion `K 0 ⟶ K n` vanishes. -/
 @[stacks 0H3A "categorical principal-power kernel inclusion zero relation"]
 theorem kernelInclusion_zero [HasKernels C] (f : R) (M : C) (n : ℕ+) :
-    kernel.ι (smulPow f M 1) ≫ smulPow f M ((n : ℕ) + 1) = 0 := sorry
+    kernel.ι (smulPow f M 1) ≫ smulPow f M ((n : ℕ) + 1) = 0 := by
+  have h := kernel.condition (smulPow f M 1)
+  calc
+    kernel.ι (smulPow f M 1) ≫ smulPow f M ((n : ℕ) + 1) =
+        (f ^ (n : ℕ)) • (kernel.ι (smulPow f M 1) ≫ smulPow f M 1) := by
+      simp only [smulPow, Linear.comp_smul, Category.comp_id, ← Linear.smul_comp,
+        smul_smul, pow_succ', mul_comm, pow_zero, mul_one, one_mul]
+    _ = 0 := by rw [h, smul_zero]
 
 /-- The canonical inclusion of the first power-kernel stage into the `n`th stage. -/
 @[stacks 0H3A "categorical principal-power kernel inclusion"]
@@ -122,13 +131,15 @@ noncomputable def kernelInclusion [HasKernels C]
 @[simp, reassoc, stacks 0H3A "principal-power kernel inclusion factorization"]
 theorem kernelInclusion_comp_ι [HasKernels C] (f : R) (M : C) (n : ℕ+) :
     kernelInclusion f M n ≫ kernel.ι (smulPow f M ((n : ℕ) + 1)) =
-      kernel.ι (smulPow f M 1) := sorry
+      kernel.ι (smulPow f M 1) := by
+  simp [kernelInclusion]
 
 /-- The stage equality needed to view the predecessor transition as a map out of `K n`. -/
 @[stacks 0H3A "principal-power kernel predecessor stage equality"]
 theorem kernelStage_pred_succ [HasKernels C] (f : R) (M : C) (n : ℕ+) :
     kernelStage f M (n : ℕ) =
-      kernelStage f M ((n : ℕ) - 1 + 1) := sorry
+      kernelStage f M ((n : ℕ) - 1 + 1) := by
+  rw [Nat.sub_add_cancel n.pos]
 
 /-- The source-style transition `K n ⟶ K (n - 1)` on positive kernel stages. -/
 @[stacks 0H3A "principal-power kernel predecessor transition"]
@@ -174,7 +185,12 @@ abbrev quotientStage [HasCokernels C] (f : R) (M : C) (n : ℕ) : C :=
 /-- Multiplication by `f^(n+2)` vanishes in the quotient by `f^(n+1)`. -/
 @[stacks 0H3A "categorical principal-power quotient zero relation"]
 theorem quotientStep_zero [HasCokernels C] (f : R) (M : C) (n : ℕ) :
-    smulPow f M (n + 2) ≫ cokernel.π (smulPow f M (n + 1)) = 0 := sorry
+    smulPow f M (n + 2) ≫ cokernel.π (smulPow f M (n + 1)) = 0 := by
+  calc
+    smulPow f M (n + 2) ≫ cokernel.π (smulPow f M (n + 1)) =
+        ((f • 𝟙 M) ≫ smulPow f M (n + 1)) ≫ cokernel.π
+          (smulPow f M (n + 1)) := by rw [smul_comp_smulPow]
+    _ = 0 := by rw [Category.assoc, cokernel.condition, comp_zero]
 
 /-- The successor transition in the principal-power quotient tower. -/
 @[stacks 0H3A "categorical principal-power quotient transition"]
@@ -187,13 +203,16 @@ abbrev quotientStep [HasCokernels C] (f : R) (M : C) (n : ℕ) :
 @[simp, reassoc, stacks 0H3A "principal-power quotient transition factorization"]
 theorem quotientStep_comp_π [HasCokernels C] (f : R) (M : C) (n : ℕ) :
     cokernel.π (smulPow f M (n + 2)) ≫ quotientStep f M n =
-      cokernel.π (smulPow f M (n + 1)) := sorry
+      cokernel.π (smulPow f M (n + 1)) := by
+  simp [quotientStep]
 
 /-- The defining composite for the forward quotient map vanishes. -/
 @[stacks 0H3A "categorical principal-power quotient raising zero relation"]
 theorem quotientRaise_zero [HasCokernels C] (f : R) (M : C) (n : ℕ) :
     smulPow f M (n + 1) ≫ (f • 𝟙 M) ≫
-        cokernel.π (smulPow f M (n + 2)) = 0 := sorry
+        cokernel.π (smulPow f M (n + 2)) = 0 := by
+  rw [← Category.assoc, smulPow_comp_smul]
+  exact cokernel.condition _
 
 /-- The forward quotient map induced by multiplication by `f`. -/
 @[stacks 0H3A "categorical principal-power quotient raising map"]

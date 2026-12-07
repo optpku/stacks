@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Comma.Basic.Computation
@@ -66,7 +60,9 @@ private def fstMapComp {S T U : ColaxComma F G} (f : S ⟶ T) (g : T ⟶ U) :
 private theorem fstMap₂_whiskerLeft {S T U : ColaxComma F G} (f : S ⟶ T)
     {g h : T ⟶ U} (η : g ⟶ h) :
     fstPrelax.map₂ (f ◁ η) =
-      (fstMapComp f g).hom ≫ f.left ◁ η.left ≫ (fstMapComp f h).inv := sorry
+      (fstMapComp f g).hom ≫ f.left ◁ η.left ≫ (fstMapComp f h).inv := by
+  change f.left ◁ η.left = 𝟙 _ ≫ f.left ◁ η.left ≫ 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
 /- Proof strategy: unfold `fstPrelax`, `fstMapComp`, and comma left whiskering; reduce to
 identity-isomorphism cancellation in the left endpoint hom-category. -/
 
@@ -74,7 +70,9 @@ identity-isomorphism cancellation in the left endpoint hom-category. -/
 private theorem fstMap₂_whiskerRight {S T U : ColaxComma F G} {f g : S ⟶ T}
     (η : f ⟶ g) (h : T ⟶ U) :
     fstPrelax.map₂ (η ▷ h) =
-      (fstMapComp f h).hom ≫ η.left ▷ h.left ≫ (fstMapComp g h).inv := sorry
+      (fstMapComp f h).hom ≫ η.left ▷ h.left ≫ (fstMapComp g h).inv := by
+  change η.left ▷ h.left = 𝟙 _ ≫ η.left ▷ h.left ≫ 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
 /- Proof strategy: unfold the left projection and comma right whiskering; the equation reduces to
 cancellation of the trivial composition comparisons. -/
 
@@ -84,7 +82,12 @@ private theorem fstMap₂_associator {R S T U : ColaxComma F G}
     fstPrelax.map₂ (α_ f g h).hom =
       (fstMapComp (f ≫ g) h).hom ≫ (fstMapComp f g).hom ▷ h.left ≫
         (α_ f.left g.left h.left).hom ≫ f.left ◁ (fstMapComp g h).inv ≫
-          (fstMapComp f (g ≫ h)).inv := sorry
+          (fstMapComp f (g ≫ h)).inv := by
+  change (α_ f.left g.left h.left).hom =
+    𝟙 _ ≫ 𝟙 (f.left ≫ g.left) ▷ h.left ≫ (α_ f.left g.left h.left).hom ≫
+      f.left ◁ 𝟙 (g.left ≫ h.left) ≫ 𝟙 _
+  simp only [Bicategory.id_whiskerRight, Bicategory.whiskerLeft_id,
+    Category.id_comp, Category.comp_id]
 /- Proof strategy: unfold the left projection data; its image of the comma associator is the
 ambient left-endpoint associator, with identity comparison cells cancelling. -/
 
@@ -92,7 +95,10 @@ ambient left-endpoint associator, with identity comparison cells cancelling. -/
 private theorem fstMap₂_leftUnitor {S T : ColaxComma F G} (f : S ⟶ T) :
     fstPrelax.map₂ (λ_ f).hom =
       (fstMapComp (𝟙 S) f).hom ≫ (fstMapId S).hom ▷ f.left ≫
-        (λ_ f.left).hom := sorry
+        (λ_ f.left).hom := by
+  change (λ_ f.left).hom =
+    𝟙 _ ≫ 𝟙 (𝟙 S.left) ▷ f.left ≫ (λ_ f.left).hom
+  simp only [Bicategory.id_whiskerRight, Category.id_comp]
 /- Proof strategy: unfold the left projection, comma left unitor, and identity comparisons; reduce
 to the ambient left-unitor equation. -/
 
@@ -100,7 +106,10 @@ to the ambient left-unitor equation. -/
 private theorem fstMap₂_rightUnitor {S T : ColaxComma F G} (f : S ⟶ T) :
     fstPrelax.map₂ (ρ_ f).hom =
       (fstMapComp f (𝟙 T)).hom ≫ f.left ◁ (fstMapId T).hom ≫
-        (ρ_ f.left).hom := sorry
+        (ρ_ f.left).hom := by
+  change (ρ_ f.left).hom =
+    𝟙 _ ≫ f.left ◁ 𝟙 (𝟙 T.left) ≫ (ρ_ f.left).hom
+  simp only [Bicategory.whiskerLeft_id, Category.id_comp]
 /- Proof strategy: unfold the left projection, comma right unitor, and identity comparisons; reduce
 to the ambient right-unitor equation. -/
 
@@ -125,31 +134,31 @@ def fst : ColaxComma F G ⥤ᵖ A where
 /-- The left projection returns the left endpoint on objects. -/
 @[simp]
 theorem fst_obj (S : ColaxComma F G) :
-    (fst F G).obj S = S.left := sorry
+    (fst F G).obj S = S.left := rfl
 /- Proof strategy: unfold fst and project the object field of its private prelax core. -/
 
 /-- The left projection returns the left component of a comma morphism. -/
 @[simp]
 theorem fst_map {S T : ColaxComma F G} (f : S ⟶ T) :
-    (fst F G).map f = f.left := sorry
+    (fst F G).map f = f.left := rfl
 /- Proof strategy: unfold fst and project the map field of its private prelax core. -/
 
 /-- The left projection returns the left component of a comma 2-morphism. -/
 @[simp]
 theorem fst_map₂ {S T : ColaxComma F G} {f g : S ⟶ T} (η : f ⟶ g) :
-    (fst F G).map₂ η = η.left := sorry
+    (fst F G).map₂ η = η.left := rfl
 /- Proof strategy: unfold fst and project the 2-morphism map of its private prelax core. -/
 
 /-- The identity comparison of the left projection is reflexivity. -/
 @[simp]
 theorem fst_mapId (S : ColaxComma F G) :
-    (fst F G).mapId S = Iso.refl (𝟙 S.left) := sorry
+    (fst F G).mapId S = Iso.refl (𝟙 S.left) := rfl
 /- Proof strategy: unfold fst and read the private identity comparison. -/
 
 /-- The composition comparison of the left projection is reflexivity. -/
 @[simp]
 theorem fst_mapComp {S T U : ColaxComma F G} (f : S ⟶ T) (g : T ⟶ U) :
-    (fst F G).mapComp f g = Iso.refl (f.left ≫ g.left) := sorry
+    (fst F G).mapComp f g = Iso.refl (f.left ≫ g.left) := rfl
 /- Proof strategy: unfold fst and read the private composition comparison. -/
 
 namespace Implementation
@@ -179,7 +188,9 @@ private def sndMapComp {S T U : ColaxComma F G} (f : S ⟶ T) (g : T ⟶ U) :
 private theorem sndMap₂_whiskerLeft {S T U : ColaxComma F G} (f : S ⟶ T)
     {g h : T ⟶ U} (η : g ⟶ h) :
     sndPrelax.map₂ (f ◁ η) =
-      (sndMapComp f g).hom ≫ f.right ◁ η.right ≫ (sndMapComp f h).inv := sorry
+      (sndMapComp f g).hom ≫ f.right ◁ η.right ≫ (sndMapComp f h).inv := by
+  change f.right ◁ η.right = 𝟙 _ ≫ f.right ◁ η.right ≫ 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
 /- Proof strategy: unfold the right projection and comma left whiskering; cancel its trivial
 composition comparisons in the right endpoint hom-category. -/
 
@@ -187,7 +198,9 @@ composition comparisons in the right endpoint hom-category. -/
 private theorem sndMap₂_whiskerRight {S T U : ColaxComma F G} {f g : S ⟶ T}
     (η : f ⟶ g) (h : T ⟶ U) :
     sndPrelax.map₂ (η ▷ h) =
-      (sndMapComp f h).hom ≫ η.right ▷ h.right ≫ (sndMapComp g h).inv := sorry
+      (sndMapComp f h).hom ≫ η.right ▷ h.right ≫ (sndMapComp g h).inv := by
+  change η.right ▷ h.right = 𝟙 _ ≫ η.right ▷ h.right ≫ 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
 /- Proof strategy: unfold `sndPrelax`, `sndMapComp`, and comma right whiskering; reduce to
 identity-isomorphism cancellation at the right endpoint. -/
 
@@ -197,7 +210,12 @@ private theorem sndMap₂_associator {R S T U : ColaxComma F G}
     sndPrelax.map₂ (α_ f g h).hom =
       (sndMapComp (f ≫ g) h).hom ≫ (sndMapComp f g).hom ▷ h.right ≫
         (α_ f.right g.right h.right).hom ≫ f.right ◁ (sndMapComp g h).inv ≫
-          (sndMapComp f (g ≫ h)).inv := sorry
+          (sndMapComp f (g ≫ h)).inv := by
+  change (α_ f.right g.right h.right).hom =
+    𝟙 _ ≫ 𝟙 (f.right ≫ g.right) ▷ h.right ≫ (α_ f.right g.right h.right).hom ≫
+      f.right ◁ 𝟙 (g.right ≫ h.right) ≫ 𝟙 _
+  simp only [Bicategory.id_whiskerRight, Bicategory.whiskerLeft_id,
+    Category.id_comp, Category.comp_id]
 /- Proof strategy: unfold the right projection data; its image of the comma associator is the
 ambient right-endpoint associator, with identity comparisons cancelling. -/
 
@@ -205,7 +223,10 @@ ambient right-endpoint associator, with identity comparisons cancelling. -/
 private theorem sndMap₂_leftUnitor {S T : ColaxComma F G} (f : S ⟶ T) :
     sndPrelax.map₂ (λ_ f).hom =
       (sndMapComp (𝟙 S) f).hom ≫ (sndMapId S).hom ▷ f.right ≫
-        (λ_ f.right).hom := sorry
+        (λ_ f.right).hom := by
+  change (λ_ f.right).hom =
+    𝟙 _ ≫ 𝟙 (𝟙 S.right) ▷ f.right ≫ (λ_ f.right).hom
+  simp only [Bicategory.id_whiskerRight, Category.id_comp]
 /- Proof strategy: unfold the right projection, comma left unitor, and identity comparisons; reduce
 to the ambient left-unitor equation. -/
 
@@ -213,7 +234,10 @@ to the ambient left-unitor equation. -/
 private theorem sndMap₂_rightUnitor {S T : ColaxComma F G} (f : S ⟶ T) :
     sndPrelax.map₂ (ρ_ f).hom =
       (sndMapComp f (𝟙 T)).hom ≫ f.right ◁ (sndMapId T).hom ≫
-        (ρ_ f.right).hom := sorry
+        (ρ_ f.right).hom := by
+  change (ρ_ f.right).hom =
+    𝟙 _ ≫ f.right ◁ 𝟙 (𝟙 T.right) ≫ (ρ_ f.right).hom
+  simp only [Bicategory.whiskerLeft_id, Category.id_comp]
 /- Proof strategy: unfold the right projection, comma right unitor, and identity comparisons;
 reduce to the ambient right-unitor equation. -/
 
@@ -238,31 +262,31 @@ def snd : ColaxComma F G ⥤ᵖ B where
 /-- The right projection returns the right endpoint on objects. -/
 @[simp]
 theorem snd_obj (S : ColaxComma F G) :
-    (snd F G).obj S = S.right := sorry
+    (snd F G).obj S = S.right := rfl
 /- Proof strategy: unfold snd and project the object field of its private prelax core. -/
 
 /-- The right projection returns the right component of a comma morphism. -/
 @[simp]
 theorem snd_map {S T : ColaxComma F G} (f : S ⟶ T) :
-    (snd F G).map f = f.right := sorry
+    (snd F G).map f = f.right := rfl
 /- Proof strategy: unfold snd and project the map field of its private prelax core. -/
 
 /-- The right projection returns the right component of a comma 2-morphism. -/
 @[simp]
 theorem snd_map₂ {S T : ColaxComma F G} {f g : S ⟶ T} (η : f ⟶ g) :
-    (snd F G).map₂ η = η.right := sorry
+    (snd F G).map₂ η = η.right := rfl
 /- Proof strategy: unfold snd and project the 2-morphism map of its private prelax core. -/
 
 /-- The identity comparison of the right projection is reflexivity. -/
 @[simp]
 theorem snd_mapId (S : ColaxComma F G) :
-    (snd F G).mapId S = Iso.refl (𝟙 S.right) := sorry
+    (snd F G).mapId S = Iso.refl (𝟙 S.right) := rfl
 /- Proof strategy: unfold snd and read the private identity comparison. -/
 
 /-- The composition comparison of the right projection is reflexivity. -/
 @[simp]
 theorem snd_mapComp {S T U : ColaxComma F G} (f : S ⟶ T) (g : T ⟶ U) :
-    (snd F G).mapComp f g = Iso.refl (f.right ≫ g.right) := sorry
+    (snd F G).mapComp f g = Iso.refl (f.right ≫ g.right) := rfl
 /- Proof strategy: unfold snd and read the private composition comparison. -/
 
 end ProjectionImplementation

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowMotive
@@ -45,7 +39,7 @@ theorem pointProjector_idem
 /-- The projective-line Chow motive cut out by `c₀ = pointTimes x`. -/
 noncomputable def pointProjectorMotive
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
-    ChowMotive k (fun _ ↦ Correspondence.GradedCategory k) where
+    Karoubi (Correspondence.GradedCategory k) where
   X := Correspondence.GradedCategory.ofScheme (ProjectiveSpace.schemeOver k 1) 0
   p := Correspondence.GradedCategory.homOfDegreeZero rfl
     (Correspondence.ProjectiveLine.pointTimes x)
@@ -55,29 +49,29 @@ noncomputable def pointProjectorMotive
 theorem pointProjectorMotive_X
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     (pointProjectorMotive x).X = Correspondence.GradedCategory.ofScheme
-      (ProjectiveSpace.schemeOver k 1) 0 := sorry
+      (ProjectiveSpace.schemeOver k 1) 0 := by rfl
 
 /-- The projector of `pointProjectorMotive x` is the graded form of `pointTimes x`. -/
 theorem pointProjectorMotive_p
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     (pointProjectorMotive x).p = Correspondence.GradedCategory.homOfDegreeZero rfl
-      (Correspondence.ProjectiveLine.pointTimes x) := sorry
+      (Correspondence.ProjectiveLine.pointTimes x) := by rfl
 
 /-- The graph of `x` satisfies the Karoubi compatibility for the map to the tensor unit. -/
 theorem pointProjectorHomUnit_comm
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     let f : (pointProjectorMotive x).X ⟶
-        (𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k))).X :=
+        (𝟙_ (Karoubi (Correspondence.GradedCategory k))).X :=
       Correspondence.GradedCategory.homOfDegreeZero rfl
         (Correspondence.rationalGraph x)
     (pointProjectorMotive x).p ≫ f ≫
-      (𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k))).p = f := sorry
+      (𝟙_ (Karoubi (Correspondence.GradedCategory k))).p = f := sorry
 
 /-- The graph of `x` as a morphism from the `c₀` summand to the tensor unit. -/
 noncomputable def pointProjectorHomUnit
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     pointProjectorMotive x ⟶
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) where
+      𝟙_ (Karoubi (Correspondence.GradedCategory k)) where
   f := Correspondence.GradedCategory.homOfDegreeZero rfl
     (Correspondence.rationalGraph x)
   comm := pointProjectorHomUnit_comm x
@@ -85,18 +79,18 @@ noncomputable def pointProjectorHomUnit
 /-- The graph of the structure map satisfies the Karoubi compatibility for the inverse map. -/
 theorem unitHomPointProjector_comm
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
-    let f : (𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k))).X ⟶
+    let f : (𝟙_ (Karoubi (Correspondence.GradedCategory k))).X ⟶
         (pointProjectorMotive x).X :=
       Correspondence.GradedCategory.homOfDegreeZero rfl
         (Correspondence.rationalGraph
           (terminal.from (ProjectiveSpace.schemeOver k 1)))
-    (𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k))).p ≫ f ≫
+    (𝟙_ (Karoubi (Correspondence.GradedCategory k))).p ≫ f ≫
       (pointProjectorMotive x).p = f := sorry
 
 /-- The graph of the structure map as a morphism from the tensor unit to the `c₀` summand. -/
 noncomputable def unitHomPointProjector
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
-    𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) ⟶
+    𝟙_ (Karoubi (Correspondence.GradedCategory k)) ⟶
       pointProjectorMotive x where
   f := Correspondence.GradedCategory.homOfDegreeZero rfl
     (Correspondence.rationalGraph
@@ -117,7 +111,7 @@ theorem pointProjectorIsoUnit_inv_hom_id
 noncomputable def pointProjectorIsoUnit
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     pointProjectorMotive x ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) where
+      𝟙_ (Karoubi (Correspondence.GradedCategory k)) where
   hom := pointProjectorHomUnit x
   inv := unitHomPointProjector x
   hom_inv_id := pointProjectorIsoUnit_hom_inv_id x
@@ -131,7 +125,7 @@ theorem pointProjectorIsoUnit_hom_f
         (Correspondence.rationalGraph x : Correspondence.Rational
           (ProjectiveSpace.schemeOver k 1) (SchemeOverField.point k) 0) :
         Correspondence.GradedCategory.ofScheme (ProjectiveSpace.schemeOver k 1) 0 ⟶
-          Correspondence.GradedCategory.tensorUnit k) := sorry
+          Correspondence.GradedCategory.tensorUnit k) := by rfl
 
 /-- The underlying inverse of `pointProjectorIsoUnit x` is the graph of the structure map. -/
 theorem pointProjectorIsoUnit_inv_f
@@ -143,7 +137,7 @@ theorem pointProjectorIsoUnit_inv_f
             Correspondence.Rational (SchemeOverField.point k)
               (ProjectiveSpace.schemeOver k 1) 0) :
         Correspondence.GradedCategory.tensorUnit k ⟶
-          Correspondence.GradedCategory.ofScheme (ProjectiveSpace.schemeOver k 1) 0) := sorry
+          Correspondence.GradedCategory.ofScheme (ProjectiveSpace.schemeOver k 1) 0) := by rfl
 
 /-- The degree-zero graded projector induced by `timesPoint x` is idempotent. -/
 theorem tateProjector_idem
@@ -157,7 +151,7 @@ theorem tateProjector_idem
 /-- The projective-line Chow motive cut out by `c₂ = timesPoint x`. -/
 noncomputable def tateProjectorMotive
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
-    ChowMotive k (fun _ ↦ Correspondence.GradedCategory k) where
+    Karoubi (Correspondence.GradedCategory k) where
   X := Correspondence.GradedCategory.ofScheme (ProjectiveSpace.schemeOver k 1) 0
   p := Correspondence.GradedCategory.homOfDegreeZero rfl
     (Correspondence.ProjectiveLine.timesPoint x)
@@ -167,13 +161,13 @@ noncomputable def tateProjectorMotive
 theorem tateProjectorMotive_X
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     (tateProjectorMotive x).X = Correspondence.GradedCategory.ofScheme
-      (ProjectiveSpace.schemeOver k 1) 0 := sorry
+      (ProjectiveSpace.schemeOver k 1) 0 := by rfl
 
 /-- The projector of `tateProjectorMotive x` is the graded form of `timesPoint x`. -/
 theorem tateProjectorMotive_p
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     (tateProjectorMotive x).p = Correspondence.GradedCategory.homOfDegreeZero rfl
-      (Correspondence.ProjectiveLine.timesPoint x) := sorry
+      (Correspondence.ProjectiveLine.timesPoint x) := by rfl
 
 /-- The transposed graph of the structure map satisfies the Karoubi compatibility
 for the map to the Tate twist. -/
@@ -248,7 +242,7 @@ theorem tateProjectorIsoTwist_hom_f
       Correspondence.transposedGraph (SchemeOverField.point k)
         (ProjectiveSpace.schemeOver k 1) 0 1 ChowMotive.point_dimension
         (Correspondence.ProjectiveLine.lineDimension k)
-        (terminal.from (ProjectiveSpace.schemeOver k 1)) := sorry
+        (terminal.from (ProjectiveSpace.schemeOver k 1)) := by rfl
 
 /-- The underlying inverse of `tateProjectorIsoTwist x` is the transposed graph of `x`
 in degree `1`. -/
@@ -257,13 +251,15 @@ theorem tateProjectorIsoTwist_inv_f
     (tateProjectorIsoTwist x).inv.f =
       Correspondence.transposedGraph (ProjectiveSpace.schemeOver k 1)
         (SchemeOverField.point k) 1 0
-        (Correspondence.ProjectiveLine.lineDimension k) ChowMotive.point_dimension x := sorry
+        (Correspondence.ProjectiveLine.lineDimension k) ChowMotive.point_dimension x := by rfl
 
 
 /-- The standard section `[1 : 0]` is compatible with the structure maps to `Spec k`. -/
 theorem zeroSectionOver_fac (k : Type u) [Field k] :
     (SchemeOverField.point k).hom ≫ AlgebraicGeometry.ProjectiveLine.zeroSection k ≫
-      (ProjectiveSpace.schemeOver k 1).hom = (SchemeOverField.point k).hom := sorry
+      (ProjectiveSpace.schemeOver k 1).hom = (SchemeOverField.point k).hom := by
+  simpa only [Category.assoc, ProjectiveSpace.schemeOver_hom,
+    AlgebraicGeometry.ProjectiveLine.zeroSection_toSpec, Category.comp_id]
 
 /-- The standard rational point `[1 : 0]` of the projective line over `k`. -/
 noncomputable def zeroSectionOver (k : Type u) [Field k] :
@@ -278,7 +274,7 @@ noncomputable def zeroSectionOver (k : Type u) [Field k] :
 theorem zeroSectionOver_left (k : Type u) [Field k] :
     (zeroSectionOver k).left =
       ((SchemeOverField.point k).hom ≫ AlgebraicGeometry.ProjectiveLine.zeroSection k :
-        (SchemeOverField.point k).left ⟶ (ProjectiveSpace.schemeOver k 1).left) := sorry
+        (SchemeOverField.point k).left ⟶ (ProjectiveSpace.schemeOver k 1).left) := by rfl
 
 /-- The `c₂` correspondence satisfies the Karoubi compatibility from the complement
 of the `c₀` projector to the `c₂` projector. -/
@@ -339,19 +335,19 @@ noncomputable def complementIsoTate
 theorem complementIsoTate_hom_f
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     (complementIsoTate x).hom.f = Correspondence.GradedCategory.homOfDegreeZero rfl
-      (Correspondence.ProjectiveLine.timesPoint x) := sorry
+      (Correspondence.ProjectiveLine.timesPoint x) := by rfl
 
 /-- The underlying inverse of `complementIsoTate x` is the graded `c₂` correspondence. -/
 theorem complementIsoTate_inv_f
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     (complementIsoTate x).inv.f = Correspondence.GradedCategory.homOfDegreeZero rfl
-      (Correspondence.ProjectiveLine.timesPoint x) := sorry
+      (Correspondence.ProjectiveLine.timesPoint x) := by rfl
 
 /-- The tensor unit and its Tate twist by `-1` have a canonical binary biproduct,
 transported from the two complementary projectors at `[1 : 0]`. -/
 noncomputable instance instHasBinaryBiproductUnitTate (k : Type u) [Field k] :
     HasBinaryBiproduct
-      (𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)))
+      (𝟙_ (Karoubi (Correspondence.GradedCategory k)))
       (ChowMotive.tateTwist (SchemeOverField.point k) (-1)) :=
   hasBinaryBiproduct_of_iso
     (pointProjectorIsoUnit (zeroSectionOver k))
@@ -362,7 +358,7 @@ noncomputable instance instHasBinaryBiproductUnitTate (k : Type u) [Field k] :
 noncomputable def decompositionAt
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     ChowMotive.h (ProjectiveSpace.schemeOver k 1) ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) ⊞
+      𝟙_ (Karoubi (Correspondence.GradedCategory k)) ⊞
         ChowMotive.tateTwist (SchemeOverField.point k) (-1) :=
   (Karoubi.decomposition (pointProjectorMotive x)).symm ≪≫
     biprod.mapIso (pointProjectorIsoUnit x)
@@ -375,7 +371,7 @@ theorem decompositionAt_hom
     (decompositionAt x).hom =
       (Karoubi.decomposition (pointProjectorMotive x)).inv ≫
         (biprod.mapIso (pointProjectorIsoUnit x)
-          (complementIsoTate x ≪≫ tateProjectorIsoTwist x)).hom := sorry
+          (complementIsoTate x ≪≫ tateProjectorIsoTwist x)).hom := by rfl
 
 /-- The inverse of `decompositionAt x` first identifies the two summands and then
 reassembles the complementary projectors. -/
@@ -384,19 +380,19 @@ theorem decompositionAt_inv
     (decompositionAt x).inv =
       (biprod.mapIso (pointProjectorIsoUnit x)
         (complementIsoTate x ≪≫ tateProjectorIsoTwist x)).inv ≫
-        (Karoubi.decomposition (pointProjectorMotive x)).hom := sorry
+        (Karoubi.decomposition (pointProjectorMotive x)).hom := by rfl
 
 /-- The canonical decomposition of the projective-line Chow motive into the tensor
 unit and its Tate twist by `-1`. -/
 noncomputable def decomposition {k : Type u} [Field k] :
     ChowMotive.h (ProjectiveSpace.schemeOver k 1) ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) ⊞
+      𝟙_ (Karoubi (Correspondence.GradedCategory k)) ⊞
         ChowMotive.tateTwist (SchemeOverField.point k) (-1) :=
   decompositionAt (zeroSectionOver k)
 
 /-- The canonical decomposition is the rational-point decomposition at `[1 : 0]`. -/
 theorem decomposition_eq_decompositionAt {k : Type u} [Field k] :
-    decomposition = decompositionAt (zeroSectionOver k) := sorry
+    decomposition = decompositionAt (zeroSectionOver k) := by rfl
 
 
 /-- The Lefschetz projector motive has the point Tate twist of index `1` as an explicit
@@ -404,7 +400,7 @@ right tensor inverse. -/
 noncomputable def lefschetzTensorTateIso
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     tateProjectorMotive x ⊗ ChowMotive.tateTwist (SchemeOverField.point k) 1 ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) :=
+      𝟙_ (Karoubi (Correspondence.GradedCategory k)) :=
   MonoidalCategory.tensorIso (tateProjectorIsoTwist x) (Iso.refl _) ≪≫
     ChowMotive.Tate.rightInverseIso k (-1)
 
@@ -414,14 +410,14 @@ theorem lefschetzTensorTateIso_def
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     lefschetzTensorTateIso x =
       MonoidalCategory.tensorIso (tateProjectorIsoTwist x) (Iso.refl _) ≪≫
-        ChowMotive.Tate.rightInverseIso k (-1) := sorry
+        ChowMotive.Tate.rightInverseIso k (-1) := by rfl
 
 /-- The point Tate twist of index `1` is also an explicit left tensor inverse of the
 Lefschetz projector motive. -/
 noncomputable def tateTensorLefschetzIso
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     ChowMotive.tateTwist (SchemeOverField.point k) 1 ⊗ tateProjectorMotive x ≅
-      𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)) :=
+      𝟙_ (Karoubi (Correspondence.GradedCategory k)) :=
   MonoidalCategory.tensorIso (Iso.refl _) (tateProjectorIsoTwist x) ≪≫
     ChowMotive.Tate.leftInverseIso k (-1)
 
@@ -431,11 +427,14 @@ theorem tateTensorLefschetzIso_def
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
     tateTensorLefschetzIso x =
       MonoidalCategory.tensorIso (Iso.refl _) (tateProjectorIsoTwist x) ≪≫
-        ChowMotive.Tate.leftInverseIso k (-1) := sorry
+        ChowMotive.Tate.leftInverseIso k (-1) := by rfl
 
 /-- The Lefschetz projector motive is tensor-invertible. -/
 instance instIsInvertibleObjectTateProjectorMotive
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) :
-    MonoidalCategory.isInvertibleObject (tateProjectorMotive x) := sorry
+    MonoidalCategory.isInvertibleObject (tateProjectorMotive x) := by
+  apply (MonoidalCategory.isInvertibleObject.iff_exists_tensorInverse _).2
+  exact ⟨ChowMotive.tateTwist (SchemeOverField.point k) 1,
+    ⟨lefschetzTensorTateIso x⟩, ⟨tateTensorLefschetzIso x⟩⟩
 
 end ChowMotive.ProjectiveLine

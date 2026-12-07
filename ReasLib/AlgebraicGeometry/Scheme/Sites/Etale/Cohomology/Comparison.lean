@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Units
@@ -56,6 +50,21 @@ theorem etaleAdditiveCohomologyIsomorphicZariski (S : Scheme.{u}) (i : ℕ)
         ((sheafCompose S.smallZariskiTopology (forget₂ RingCat AddCommGrpCat)).obj
           (Zariski.Small.structureSheaf S))) := sorry
 
+/-- The lifted small étale and small Zariski cohomology groups agree in every
+degree. Both legs are the specified comparisons from scheme cohomology; no
+low-universe Ext assumption or arbitrary comparison is required. -/
+theorem quasicoherentEtaleCohomologyIsomorphicZariskiLarge
+    (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent] (i : ℕ) :
+    IsIsomorphic
+      ((AssociatedModule.largeSmallSiteCohomologyFunctor .etale S i).obj
+        ⟨F, inferInstance⟩)
+      ((AssociatedModule.largeSmallSiteCohomologyFunctor .zariski S i).obj
+        ⟨F, inferInstance⟩) := by
+  exact ⟨((AssociatedModule.cohomologyIso_small_large .etale S i).app
+    ⟨F, inferInstance⟩).symm ≪≫
+      (AssociatedModule.cohomologyIso_small_large .zariski S i).app
+        ⟨F, inferInstance⟩⟩
+
 /-- Small étale and small Zariski cohomology of a quasi-coherent module agree in every degree. -/
 theorem quasicoherentEtaleCohomologyIsomorphicZariski
     (S : Scheme.{u}) (F : S.Modules) [F.IsQuasicoherent] (i : ℕ)
@@ -69,7 +78,15 @@ theorem quasicoherentEtaleCohomologyIsomorphicZariski
           (AssociatedModule.small .etale S F)))
       ((Sheaf.functorH S.smallZariskiTopology i).obj
         ((SheafOfModules.toSheaf (AssociatedModule.smallStructureSheaf .zariski S)).obj
-          (AssociatedModule.small .zariski S F))) := sorry
+          (AssociatedModule.small .zariski S F))) := by
+  letI : HasSheafify (SmallStandardTopology.etale.topology S) AddCommGrpCat.{u} :=
+    ‹HasSheafify S.smallEtaleTopology AddCommGrpCat.{u}›
+  letI : HasExt.{u}
+      (Sheaf (SmallStandardTopology.etale.topology S) AddCommGrpCat.{u}) :=
+    ‹HasExt.{u} (Sheaf S.smallEtaleTopology AddCommGrpCat.{u})›
+  obtain ⟨etaleComparison⟩ := AssociatedModule.cohomology_isomorphic_small .etale S F i
+  obtain ⟨zariskiComparison⟩ := AssociatedModule.cohomology_isomorphic_zariski S F i
+  exact ⟨etaleComparison.symm ≪≫ zariskiComparison⟩
 
 end AlgebraicGeometry.Scheme
 

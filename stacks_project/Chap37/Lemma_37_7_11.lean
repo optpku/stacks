@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Differentials.Conormal.Transitivity.FormallyUnramified
@@ -32,10 +26,12 @@ variable [Limits.HasBinaryCoproducts
   (CategoryTheory.Sheaf (Opens.grothendieckTopology Z) CommRingCat.{u})]
 
 variable (i : Z ⟶ X) (f : X ⟶ Y)
-variable [FormallyUnramified i] [FormallyUnramified (i ≫ f)]
+variable [IsImmersion i] [IsImmersion (i ≫ f)]
 
-/- Lemma 37.7.11: if `i` and `i ≫ f` are formally unramified, then the canonical
-sequence `C_{Z/Y} ⟶ C_{Z/X} ⟶ i^* Ω_{X/Y} ⟶ 0` is exact. -/
+/- The immersion case of Lemma 37.7.11: if `i` and `i ≫ f` are immersions, then the
+kernel-conormal sequence `C_{Z/Y} ⟶ C_{Z/X} ⟶ i^* Ω_{X/Y} ⟶ 0` is exact.
+The general formally unramified case uses universal first-order thickenings, whose
+conormal sheaves need not agree with these kernel-conormal sheaves. -/
 @[stacks 067V] #check
   (AlgebraicGeometry.Scheme.Hom.Conormal.Differentials.Transitivity.exact_and_epi_of_formallyUnramified
     i f :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
@@ -58,5 +52,26 @@ theorem no_rational_tail_iff_dualizingTensorPower_counit_epi
         Epi ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).map
           (dualizingTensorPowerCounit f m)) :=
   sorry
+
+/-- The 0E6Y equivalence with existence of the right-adjoint witness included in the
+conclusion, so it applies over an arbitrary base without an adjoint hypothesis. -/
+theorem exists_no_rational_tail_iff_dualizingTensorPower_counit_epi
+    {X S : Scheme.{u}} (f : X ⟶ S) [AtWorstNodal f] [IsProper f]
+    (h_unit : ∀ {S' : Scheme.{u}} (g : S' ⟶ S),
+      IsIso (commRingSheafPushforwardMap (pullback.snd f g).toShHom))
+    (s : S)
+    (hgenus : 1 ≤ cohomologyFinrank (f.fiberToSpecResidueField s)
+        (unit (f.fiber s).ringCatSheaf : (f.fiber s).Modules) 1)
+    {m : ℕ} (hm : 2 ≤ m) :
+    ∃ h : (pushforwardCohomologyIn f).IsLeftAdjoint,
+      letI := h
+      (¬ Nonempty (RationalTail (Over.mk (f.fiberToSpecResidueField s))) ↔
+        ∃ U : S.Opens, s ∈ U ∧
+          Epi ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).map
+            (dualizingTensorPowerCounit f m))) := by
+  let h := pushforwardIsLeftAdjoint_of_proper_flat f
+  refine ⟨h, ?_⟩
+  letI := h
+  exact no_rational_tail_iff_dualizingTensorPower_counit_epi f h_unit s hgenus hm
 
 end AlgebraicGeometry

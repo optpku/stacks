@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Strict.Exact
@@ -19,10 +13,10 @@ noncomputable section
 
 namespace CategoryTheory.ShortComplex
 
-open FilteredObject FilteredObject.Hom
+open DecreasingFilteredObject DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable {S : ShortComplex (FilteredObject C)}
+variable {S : ShortComplex (DecreasingFilteredObject C)}
 variable (h₁ : S.X₁.IsFinite) (h₂ : S.X₂.IsFinite) (h₃ : S.X₃.IsFinite)
 variable (hgr : (S.map associatedGradedFunctor).Exact)
 
@@ -35,7 +29,7 @@ variable (hgr : (S.map associatedGradedFunctor).Exact)
 on every filtration stage. -/
 @[stacks 05QH]
 #check (Filtered.AssociatedGraded.exact_stage (S := S) h₁ h₂ h₃ hgr :
-  ∀ p : ℤ, (S.map (FilteredObject.Stage.functor p)).Exact)
+  ∀ p : ℤ, (S.map (DecreasingFilteredObject.Stage.functor p)).Exact)
 
 /- Lemma 12.19.15 [05QH] (3): associated-graded exactness of finite filtrations implies exactness
 on every quotient by a filtration stage. -/
@@ -54,6 +48,6 @@ on every quotient by a filtration stage. -/
 /- Lemma 12.19.15 [05QH] (5): the underlying short complex is exact. -/
 @[stacks 05QH]
 #check (Filtered.AssociatedGraded.exact_underlying (S := S) h₁ h₂ h₃ hgr :
-  (S.map FilteredObject.forget).Exact)
+  (S.map DecreasingFilteredObject.forget).Exact)
 
 end CategoryTheory.ShortComplex

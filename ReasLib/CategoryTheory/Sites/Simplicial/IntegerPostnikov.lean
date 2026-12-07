@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
@@ -112,7 +106,15 @@ def X_spec (n : ℕ) :
 
 /-- The comparison from the zeroth stage to the zeroth term is invertible. -/
 instance base : IsIso (toX C J K 0) :=
-  sorry
+  by
+    letI : CochainComplex.IsStrictlyLE ((complex C J).extend embeddingDownNat) 0 :=
+      inferInstance
+    letI : IsIso (Brutal.Derived.Postnikov.toX
+        ((complex C J).extend embeddingDownNat) 0) :=
+      Brutal.Derived.Postnikov.base ((complex C J).extend embeddingDownNat)
+    change IsIso ((DerivedCategory.DerivedTensor.Right.functor K).map
+      (Brutal.Derived.Postnikov.toX ((complex C J).extend embeddingDownNat) 0))
+    infer_instance
 
 /-- Consecutive stages and their canonical maps form distinguished triangles. -/
 theorem distinguished (n : ℕ) :

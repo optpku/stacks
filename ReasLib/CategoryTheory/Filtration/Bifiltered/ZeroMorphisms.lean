@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Bifiltered.Category
@@ -30,13 +24,13 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
 theorem zero_preservesFirst (X Y : BifilteredObject C) (i : ℤ) :
     (Y.firstFiltration.stage i).Factors
       ((X.firstFiltration.stage i).arrow ≫ (0 : X.obj ⟶ Y.obj)) := by
-  exact FilteredObject.zero_preserves X.firstObj Y.firstObj i
+  exact DecreasingFilteredObject.zero_preserves X.firstObj Y.firstObj i
 
 /-- The zero underlying morphism preserves the second filtration. -/
 theorem zero_preservesSecond (X Y : BifilteredObject C) (i : ℤ) :
     (Y.secondFiltration.stage i).Factors
       ((X.secondFiltration.stage i).arrow ≫ (0 : X.obj ⟶ Y.obj)) := by
-  exact FilteredObject.zero_preserves X.secondObj Y.secondObj i
+  exact DecreasingFilteredObject.zero_preserves X.secondObj Y.secondObj i
 
 /-- The zero morphism between bifiltered objects. -/
 instance {X Y : BifilteredObject C} : Zero (X ⟶ Y) where
@@ -64,12 +58,12 @@ instance : HasZeroMorphisms (BifilteredObject C) where
 /-- Forgetting to the first filtration preserves zero morphisms. -/
 instance first_preservesZeroMorphisms :
     (first (C := C)).PreservesZeroMorphisms where
-  map_zero _ _ := FilteredObject.Hom.ext rfl
+  map_zero _ _ := DecreasingFilteredObject.Hom.ext rfl
 
 /-- Forgetting to the second filtration preserves zero morphisms. -/
 instance second_preservesZeroMorphisms :
     (second (C := C)).PreservesZeroMorphisms where
-  map_zero _ _ := FilteredObject.Hom.ext rfl
+  map_zero _ _ := DecreasingFilteredObject.Hom.ext rfl
 
 /-- Forgetting both filtrations preserves zero morphisms. -/
 instance forget_preservesZeroMorphisms :

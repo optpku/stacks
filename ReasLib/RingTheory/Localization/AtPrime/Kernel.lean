@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Localization.Module
@@ -41,7 +35,15 @@ noncomputable abbrev kernelMap (f : A →ₐ[R] B) (p : Ideal A) [p.IsPrime] :
 /-- The canonical kernel map is a localization at the prime complement. -/
 theorem kernelMap_isLocalizedModule
     (f : A →ₐ[R] B) (p : Ideal A) [p.IsPrime] :
-    IsLocalizedModule p.primeCompl (kernelMap f p) := sorry
+    IsLocalizedModule p.primeCompl (kernelMap f p) := by
+  change IsLocalizedModule p.primeCompl
+    (RingHom.toKerIsLocalization (Localization.AtPrime p)
+      (Localization (Submonoid.map f.toRingHom p.primeCompl))
+      f.toRingHom p.primeCompl.le_comap_map)
+  exact RingHom.toKerIsLocalization_isLocalizedModule
+    (S := Localization.AtPrime p)
+    (Q := Localization (Submonoid.map f.toRingHom p.primeCompl))
+    f.toRingHom rfl
 
 /-- Tag `087P`: localizing the kernel of an `R`-algebra map at a prime complement is canonically
 linearly equivalent over the local source ring to the kernel of the induced localized algebra map.

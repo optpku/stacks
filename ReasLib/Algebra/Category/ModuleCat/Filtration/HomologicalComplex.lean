@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Filtration.DifferentialObject
@@ -166,7 +160,7 @@ variable {K L Q : HomologicalComplex (ModuleCat.{uM} R) c}
 
 /-- The filtered object carried by one term of a submodule-filtered homological complex. -/
 noncomputable def term (F : SubmoduleFiltration K) (i : ι) :
-    CategoryTheory.FilteredObject (ModuleCat.{uM} R) :=
+    CategoryTheory.DecreasingFilteredObject (ModuleCat.{uM} R) :=
   ModuleCat.SubmoduleFiltration.object (F.submodule i) (F.antitone i)
 
 /-- The differential between two terms, packaged as a filtration-preserving morphism. -/
@@ -187,7 +181,7 @@ theorem differential_comp (F : SubmoduleFiltration K) (i j k : ι) :
 filtration. -/
 @[stacks 012L "filtered homological complex from submodule families"]
 noncomputable def filtered (F : SubmoduleFiltration K) :
-    HomologicalComplex (CategoryTheory.FilteredObject (ModuleCat.{uM} R)) c where
+    HomologicalComplex (CategoryTheory.DecreasingFilteredObject (ModuleCat.{uM} R)) c where
   X := F.term
   d := F.differential
   shape := differential_shape F

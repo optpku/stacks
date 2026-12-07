@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Derivation.AdditiveMap
@@ -53,7 +47,10 @@ private theorem kernelSectionToTarget_add (pi : A ⟶ Q)
           ((KernelIdeal.sectionsIso pi U).inv x) +
         (hpi.targetModuleForgetIso
           (inferInstance : IsIso (KernelIdeal.quotientComparison pi))).inv.hom.app U
-          ((KernelIdeal.sectionsIso pi U).inv y) := sorry
+          ((KernelIdeal.sectionsIso pi U).inv y) := by
+  rw [map_add]
+  exact map_add ((hpi.targetModuleForgetIso
+    (inferInstance : IsIso (KernelIdeal.quotientComparison pi))).inv.hom.app U).hom _ _
 
 /-- The canonical map from kernel sections to the target-ring module respects scalar
 multiplication. -/
@@ -93,7 +90,13 @@ private theorem kernelSectionToTarget_mul (pi : A ⟶ Q)
     [CategoryTheory.Sheaf.IsLocallySurjective pi]
     (hpi : KernelIdeal.IsSquareZero pi) (U : Cᵒᵖ)
     (x y : KernelIdeal.sectionIdeal pi U) :
-    kernelSectionToTarget pi hpi U (x * y) = 0 := sorry
+    kernelSectionToTarget pi hpi U (x * y) = 0 := by
+  have hxy : x * y = 0 := by
+    apply Subtype.ext
+    have hm := Ideal.mul_mem_mul x.2 y.2
+    rw [← pow_two, hpi U] at hm
+    exact hm
+  rw [hxy, map_zero]
 
 /-- The sectionwise map from the conormal quotient to the kernel module of a square-zero
 extension. -/
@@ -154,13 +157,72 @@ kernel module over the target ring sheaf. -/
   ((extendRestrictAdj pi).homEquiv _ _).symm
     (conormalOverSourceToTarget pi hpi)
 
+/-- Send a kernel section to its class in the objectwise conormal quotient. -/
+def kernelToConormalPresheaf (pi : A ⟶ Q) :
+    (KernelIdeal.sheaf pi).val ⟶ conormalPresheaf pi where
+  app U := ConcreteCategory.ofHom
+    ((conormalIdeal pi U).toCotangent.comp (KernelIdeal.sectionsIso pi U).hom.hom)
+  naturality := by
+    intro U V i
+    ext x
+    change (conormalIdeal pi V).toCotangent
+        ((KernelIdeal.sectionsIso pi V).hom ((KernelIdeal.sheaf pi).val.map i x)) =
+      conormalRestriction pi i
+        ((conormalIdeal pi U).toCotangent ((KernelIdeal.sectionsIso pi U).hom x))
+    rw [conormalRestriction_toCotangent]
+    congr 1
+    apply Subtype.ext
+    calc
+      _ = KernelIdeal.ιApp pi V ((KernelIdeal.sheaf pi).val.map i x) :=
+        KernelIdeal.sectionsIso_hom_coe pi V _
+      _ = (A.obj.map i).hom (KernelIdeal.ιApp pi U x) :=
+        PresheafOfModules.naturality_apply (KernelIdeal.ι pi).val i x
+      _ = _ := congrArg (A.obj.map i).hom (KernelIdeal.sectionsIso_hom_coe pi U x).symm
+
+/-- The additive reverse sends an actual kernel section to its conormal class,
+followed by the sheafification and scalar-extension units. -/
+def targetToConormalAdd (pi : A ⟶ Q)
+    [CategoryTheory.Sheaf.IsLocallySurjective pi]
+    (hpi : KernelIdeal.IsSquareZero pi) :
+    (hpi.targetModule
+      (inferInstance : IsIso (KernelIdeal.quotientComparison pi))).val.presheaf ⟶
+      (conormalSource pi).val.presheaf :=
+  (hpi.targetModuleForgetIso
+    (inferInstance : IsIso (KernelIdeal.quotientComparison pi))).hom.hom ≫
+      (PresheafOfModules.toPresheaf (ringSheaf J A).obj).map
+        (kernelToConormalPresheaf pi ≫ conormalSourcePresheafUnit pi)
+
+/-- The kernel-to-conormal map respects target scalars: this is checked locally
+on scalar lifts to the source ring, where it is the linear quotient map. -/
+theorem targetToConormalAdd_smul (pi : A ⟶ Q)
+    [CategoryTheory.Sheaf.IsLocallySurjective pi]
+    (hpi : KernelIdeal.IsSquareZero pi) (U : Cᵒᵖ)
+    (r : Q.obj.obj U)
+    (m : (hpi.targetModule
+      (inferInstance : IsIso (KernelIdeal.quotientComparison pi))).val.obj U) :
+    (targetToConormalAdd pi hpi).app U (r • m) =
+      ((conormalSource pi).val.obj U).isModule.smul r
+        ((targetToConormalAdd pi hpi).app U m) := sorry
+
+/-- The explicit reverse conormal comparison, with the section function specified
+before any linearity or inverse laws. -/
+def targetToConormal (pi : A ⟶ Q)
+    [CategoryTheory.Sheaf.IsLocallySurjective pi]
+    (hpi : KernelIdeal.IsSquareZero pi) :
+    hpi.targetModule
+        (inferInstance : IsIso (KernelIdeal.quotientComparison pi)) ⟶
+      conormalSource pi :=
+  ⟨PresheafOfModules.homMk (targetToConormalAdd pi hpi)
+    (targetToConormalAdd_smul pi hpi)⟩
+
 /-- Under the extension-restriction adjunction, `conormalToTarget` corresponds to the
 conormal map constructed over the source ring sheaf. -/
 theorem conormalToTarget_adjunct (pi : A ⟶ Q)
     [CategoryTheory.Sheaf.IsLocallySurjective pi]
     (hpi : KernelIdeal.IsSquareZero pi) :
     ((extendRestrictAdj pi).homEquiv _ _) (conormalToTarget pi hpi) =
-      conormalOverSourceToTarget pi hpi := sorry
+      conormalOverSourceToTarget pi hpi :=
+  (extendRestrictAdj pi).homEquiv _ _ |>.apply_symm_apply _
 
 /-- The canonical additive inclusion `ker(pi) / ker(pi)² ⟶ A` for a locally surjective
 square-zero extension `pi : A ⟶ Q`. -/

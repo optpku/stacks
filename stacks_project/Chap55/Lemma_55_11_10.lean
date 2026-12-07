@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -127,6 +121,7 @@ variable (j : Fin n)
 end
 
 /- Lemma 55.11.10 (7) -/
+-- Printed Stacks separability is false: blow up ℙ¹ over 𝔽₂(t)⟦π⟧ at a k(√t)-point; the exceptional component has H¹ = 0.
 @[stacks 0CEE] #check
   (AlgebraicGeometry.Scheme.Hom.SpecialFiber.otherComponentSectionsSeparable
     R K π hπ C h_globalSections f genericFiberIso n components s h_section h_smooth h_eq
@@ -135,6 +130,9 @@ end
         ((Spec (CommRingCat.of R)).residueField (IsLocalRing.closedPoint R))) ∈
         (f.fiber (IsLocalRing.closedPoint R)).irreducibleComponentClosed (components i) →
       j ≠ i →
+      cohomologyFinrank (componentToResidueField f (components j))
+        (SheafOfModules.unit (component f (components j)).ringCatSheaf :
+          Scheme.Modules (component f (components j))) 1 ≠ 0 →
       Algebra.IsSeparable
         ((Spec (CommRingCat.of R)).residueField (IsLocalRing.closedPoint R))
         (globalSectionsAlg (componentToResidueField f (components j))))

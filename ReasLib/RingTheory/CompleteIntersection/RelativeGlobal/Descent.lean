@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.CompleteIntersection.RelativeGlobal.Basic
@@ -26,18 +20,17 @@ namespace Algebra.IsRelativeGlobalCompleteIntersection
 
 variable {R : Type u} [CommRing R]
 
-/-- A quotient by finitely many displayed polynomial relations that is a
-relative global complete intersection descends, together with its relations,
-to a finite-type `ℤ`-subalgebra of the coefficient ring. -/
+/-- A displayed relative global complete intersection presentation descends,
+together with its relations, to a finite-type `ℤ`-subalgebra of the coefficient
+ring, with the descended presentation still a relative global complete
+intersection. -/
 @[stacks 00SU]
 theorem exists_finiteType_model
     {n c : ℕ} {f : Fin c → MvPolynomial (Fin n) R}
-    (h : Algebra.IsRelativeGlobalCompleteIntersection R
-      (MvPolynomial (Fin n) R ⧸ Ideal.span (Set.range f))) :
+    (h : (Algebra.Presentation.naive (v := f)).IsRelativeGlobalCompleteIntersection) :
     ∃ (R₀ : Subalgebra ℤ R) (f₀ : Fin c → MvPolynomial (Fin n) R₀),
       Algebra.FiniteType ℤ R₀ ∧
         (∀ i, MvPolynomial.map R₀.val (f₀ i) = f i) ∧
-          Algebra.IsRelativeGlobalCompleteIntersection R₀
-            (MvPolynomial (Fin n) R₀ ⧸ Ideal.span (Set.range f₀)) := sorry
+          (Algebra.Presentation.naive (v := f₀)).IsRelativeGlobalCompleteIntersection := sorry
 
 end Algebra.IsRelativeGlobalCompleteIntersection

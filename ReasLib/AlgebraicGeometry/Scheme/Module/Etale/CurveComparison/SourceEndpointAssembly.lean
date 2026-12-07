@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.LambdaEndpointAssembly
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.CompactRootsPullback
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Smooth.Regularity
 
 @[expose] public section
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Action.ModuleCat
@@ -20,7 +15,7 @@ namespace ActualSourceAssembly
 section Geometry
 variable {k : Type u} [Field k]
 
-/-- Only geometric compactification data are chosen; no comparison map or
+/-- Only geometric compactification data are recorded; no comparison map or
 cohomology object is part of this record. -/
 structure Completion (Z : SchemeOverField k) where
   curve : SchemeOverField k
@@ -34,13 +29,24 @@ structure Completion (Z : SchemeOverField k) where
 variable (Z : SchemeOverField k)
 variable [hcurve : Curve Z] [hregular : Scheme.Regular Z.left] [hperfect : PerfectField k]
 
+/-- Assemble the absolute affine-closure and graph construction in the geometric owner.
+No compactification object or existence witness is an input. -/
+def completion : Completion Z := by
+  let h := Curve.regularProjectiveCompactification_spec Z
+  letI : Curve (Curve.regularProjectiveCompactification Z) := h.1
+  letI : Scheme.Regular (Curve.regularProjectiveCompactification Z).left := h.2.1
+  exact
+    { curve := Curve.regularProjectiveCompactification Z
+      j := Curve.regularProjectiveCompactificationι Z
+      isCurve := h.1
+      regular := h.2.1
+      projective := h.2.2.1
+      smooth := Curve.smooth_of_regular_of_perfectField _
+      isOpen := h.2.2.2.1 }
+
 include hcurve hregular hperfect in
 theorem completion_nonempty : Nonempty (Completion Z) := by
-  obtain ⟨C, j, hj, hfac, hc, hr, hp, hs, _⟩ :=
-    Curve.exists_smoothProjectiveCompactification_of_regular_of_perfectField Z
-  exact ⟨⟨C, Over.homMk j hfac, hc, hr, hp, hs, hj⟩⟩
-
-def completion : Completion Z := (completion_nonempty Z).some
+  exact ⟨completion Z⟩
 
 instance completion_curve : Curve (completion Z).curve := (completion Z).isCurve
 instance completion_regular : Scheme.Regular (completion Z).curve.left := (completion Z).regular
@@ -59,7 +65,10 @@ not retain section assumptions in an instance whose proof is deferred. -/
 instance geometricCurve (X : SchemeOverField k) [Curve X] [Smooth X.hom]
     [GeometricallyConnected X.hom] : Curve (Xgeom X) := sorry
 instance geometricRegular (X : SchemeOverField k) [Smooth X.hom] :
-    Scheme.Regular (Xgeom X).left := sorry
+    Scheme.Regular (Xgeom X).left := by
+  change Scheme.Regular (FieldExtension.baseChange k (AlgebraicClosure k) X.hom)
+  exact Scheme.Hom.regular_of_smooth_over_field
+    (FieldExtension.toBase k (AlgebraicClosure k) X.hom)
 
 variable (Λ : Type (u + 1)) [CommRing Λ] [Finite Λ]
 variable (X : SchemeOverField k) [hcurve : Curve X] [hsmooth : Smooth X.hom]
@@ -91,6 +100,9 @@ variable [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology
 variable [∀ Y : Scheme.{u}, ∀ U : Y.Etale, HasWeakSheafify (Y.smallEtaleTopology.over U)
     (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} (Nat.card Λ)))]
 variable [∀ Y : Scheme.{u}, HasSheafify Y.smallEtaleTopology AddCommGrpCat.{u + 1}]
+-- Use the given sheafification on each scheme for its weak sheafification.
+local instance (Y : Scheme.{u}) : HasWeakSheafify Y.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+  HasSheafify.isRightAdjoint
 variable [∀ Y : Scheme.{u}, HasExt.{u + 1} (Sheaf Y.smallEtaleTopology AddCommGrpCat.{u + 1})]
 variable [∀ Y : Scheme.{u}, Y.smallEtaleTopology.HasSheafCompose
     (forget₂ (ModuleCat.{u + 1} Λ) AddCommGrpCat.{u + 1})]
@@ -101,9 +113,9 @@ variable [∀ {Y Z : Scheme.{u}} (f : Y ⟶ Z) (F : Z.Etaleᵒᵖ ⥤ ModuleCat.
     (smallEtalePullback f).op.HasLeftKanExtension F]
 variable [∀ {Y Z : Scheme.{u}} (f : Y ⟶ Z) (F : Z.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}),
     (smallEtalePullback f).op.HasLeftKanExtension F]
-variable [∀ {Y Z : Scheme.{u}} (j : Y ⟶ Z) [IsOpenImmersion j]
+variable [hModuleExtension : ∀ {Y Z : Scheme.{u}} (j : Y ⟶ Z) [IsOpenImmersion j]
     (F : Y.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} Λ), (etaleRestriction j).op.HasLeftKanExtension F]
-variable [∀ {Y Z : Scheme.{u}} (j : Y ⟶ Z) [IsOpenImmersion j]
+variable [hAdditiveExtension : ∀ {Y Z : Scheme.{u}} (j : Y ⟶ Z) [IsOpenImmersion j]
     (F : Y.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1}), (etaleRestriction j).op.HasLeftKanExtension F]
 variable (M : (finiteTypeDiscreteModule Λ
     (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber (arithmeticPoint X ηbar)))).FullSubcategory)
@@ -147,9 +159,13 @@ theorem source_torsion (V : (geometricBaseChange X).Etaleᵒᵖ)
 /-- The exact CURRENT source endpoint maps to the chosen regular projective
 curve via the specified geometric refinement and its actual Ext pullback. -/
 def sourceRegularEquiv (a : ℕ) :=
-  (sourceGeometricEquiv Λ X ηbar P M a).trans
-    (ActualCurveRefinement.cohomologyEquiv (Xgeom X) (completion (Xgeom X)).curve
+  (sourceGeometricEquiv (hModuleExtension := @hModuleExtension)
+    (hAdditiveExtension := @hAdditiveExtension) Λ X ηbar P M a).trans
+    (ActualCurveRefinement.cohomologyEquiv (Xgeom X)
+      (completion (Xgeom X)).curve
       (completion (Xgeom X)).j (geometricCompactification X P)
-      (additiveSource Λ X ηbar M) (source_torsion Λ X ηbar M) a)
+      (additiveSource Λ X ηbar M)
+      (source_torsion (hModuleExtension := @hModuleExtension)
+        (hAdditiveExtension := @hAdditiveExtension) Λ X ηbar M) a)
 
 end ActualSourceAssembly

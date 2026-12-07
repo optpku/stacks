@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Stackification.Construction.LocalEquality
@@ -65,6 +59,22 @@ private theorem refinementArrow_fac (a : Separated J p χ) {T T' : C}
     first.source a.obj k first.hom first.isStronglyCartesian T' second.source l (l ≫ k)
     rfl second.hom second.isStronglyCartesian.toIsHomLift
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The comparison of a two-step restriction with a one-step restriction is
+strongly Cartesian, by cancellation against the selected outer lift. -/
+theorem refinementArrow_isStronglyCartesian (a : Separated J p χ) {T T' : C}
+    (k : T ⟶ p.obj a.obj) (l : T' ⟶ T) :
+    p.IsStronglyCartesian l (refinementArrow J p χ a k l) := by
+  let first := χ.reindexLift k (⟨a.obj, rfl⟩ : p.Fiber (p.obj a.obj))
+  let second := χ.reindexLift (l ≫ k) (⟨a.obj, rfl⟩ : p.Fiber (p.obj a.obj))
+  letI := first.isStronglyCartesian
+  letI := refinementArrow_isHomLift J p χ a k l
+  have hfac : refinementArrow J p χ a k l ≫ first.hom = second.hom :=
+    refinementArrow_fac J p χ a k l
+  letI : p.IsStronglyCartesian (l ≫ k) (refinementArrow J p χ a k l ≫ first.hom) :=
+    hfac.symm ▸ second.isStronglyCartesian
+  exact Functor.IsStronglyCartesian.of_comp p (g := k) (ψ := first.hom)
+
 private theorem separated_map_isHomLift {a b : X} {R S : C} (f : R ⟶ S) (φ : a ⟶ b)
     (hφ : p.IsHomLift f φ) :
     (Separated.projection J p χ).IsHomLift f ((Separated.ofOriginal J p χ).map φ) := by
@@ -81,6 +91,83 @@ private theorem separated_cartesianHom_congr (a : Separated J p χ) {T : C}
         (χ.cartesianHom f (⟨a.obj, rfl⟩ : p.Fiber (p.obj a.obj))) := by
   cases h
   exact Category.id_comp _
+
+/-- Separated arrows with the same base map are determined on any covering sieve. -/
+theorem Separated.hom_ext_of_cover
+    {a b : Separated J p χ} {f g : a ⟶ b}
+    (hbase : (Separated.projection J p χ).map f =
+      (Separated.projection J p χ).map g)
+    (R : J.Cover (p.obj a.obj))
+    (h : ∀ I : R.Arrow,
+      (Separated.ofOriginal J p χ).map
+          (χ.cartesianHom I.f (⟨a.obj, rfl⟩ : p.Fiber (p.obj a.obj))) ≫ f =
+        (Separated.ofOriginal J p χ).map
+          (χ.cartesianHom I.f (⟨a.obj, rfl⟩ : p.Fiber (p.obj a.obj))) ≫ g) :
+    f = g := by
+  revert hbase h
+  refine _root_.Quotient.inductionOn₂ f g ?_
+  intro f g hbase h
+  apply _root_.Quotient.sound
+  refine ⟨hbase, J.transitive R.2 _ ?_⟩
+  intro V k hk
+  let s := χ.reindexLift k (⟨a.obj, rfl⟩ : p.Fiber (p.obj a.obj))
+  have hlocal : LocallyEqual J p χ (s.hom ≫ f) (s.hom ≫ g) :=
+    _root_.Quotient.exact (h ⟨V, k, hk⟩)
+  apply J.superset_covering (S := (equalitySieve p χ (s.hom ≫ f)
+    (s.hom ≫ g)).pullback (eqToHom s.sourceObj.symm)) ?_
+    (J.pullback_stable _ hlocal.2)
+  intro W m hm
+  let t := χ.reindexLift (m ≫ k) (⟨a.obj, rfl⟩ : p.Fiber (p.obj a.obj))
+  letI := s.isStronglyCartesian
+  letI := t.isStronglyCartesian
+  let q := Functor.IsStronglyCartesian.map p k s.hom (g := m) rfl t.hom
+  letI : p.IsHomLift m q := Functor.IsStronglyCartesian.map_isHomLift p k s.hom rfl t.hom
+  letI : p.IsHomLift (m ≫ eqToHom s.sourceObj.symm) q :=
+    (IsHomLift.lift_comp_eqToHom_iff p m q s.sourceObj.symm).2 inferInstance
+  let l := χ.reindexLift (m ≫ eqToHom s.sourceObj.symm)
+    (⟨s.source, rfl⟩ : p.Fiber (p.obj s.source))
+  letI := l.isStronglyCartesian
+  let r := Functor.IsStronglyCartesian.map p (m ≫ eqToHom s.sourceObj.symm) l.hom
+    (g := 𝟙 W) (Category.id_comp _).symm q
+  have hr : r ≫ l.hom = q := Functor.IsStronglyCartesian.fac p _ _ _ _
+  have hq : q ≫ s.hom = t.hom := Functor.IsStronglyCartesian.fac p _ _ _ _
+  have hm' : l.hom ≫ (s.hom ≫ f) = l.hom ≫ (s.hom ≫ g) := hm
+  change t.hom ≫ f = t.hom ≫ g
+  calc
+    t.hom ≫ f = r ≫ (l.hom ≫ (s.hom ≫ f)) := by rw [← Category.assoc r, hr, ← Category.assoc, hq]
+    _ = r ≫ (l.hom ≫ (s.hom ≫ g)) := congrArg (fun z ↦ r ≫ z) hm'
+    _ = t.hom ≫ g := by rw [← Category.assoc r, hr, ← Category.assoc, hq]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Separated extensionality also applies to any supplied Cartesian lifts of
+an actual covering sieve, with a stored equality for the fibre index. -/
+theorem Separated.hom_ext_of_cartesian_cover
+    {U : C} (a : (Separated.projection J p χ).Fiber U) {b : Separated J p χ}
+    {f g : a.1 ⟶ b}
+    (hbase : (Separated.projection J p χ).map f = (Separated.projection J p χ).map g)
+    (R : J.Cover U) (source : R.Arrow → Separated J p χ)
+    (arrow : ∀ I, source I ⟶ a.1)
+    (strong : ∀ I, (Separated.projection J p χ).IsStronglyCartesian I.f (arrow I))
+    (h : ∀ I, arrow I ≫ f = arrow I ≫ g) : f = g := by
+  rcases a with ⟨a, ha⟩
+  change p.obj a.obj = U at ha
+  subst U
+  apply Separated.hom_ext_of_cover J p χ hbase R
+  intro I
+  let original := χ.reindexLift I.f (⟨a.obj, rfl⟩ : p.Fiber (p.obj a.obj))
+  let canonical : (Separated.ofOriginal J p χ).obj original.source ⟶ a :=
+    (Separated.ofOriginal J p χ).map original.hom
+  letI : (Separated.projection J p χ).IsStronglyCartesian I.f canonical :=
+    @Separated.mapIsStronglyCartesian _ _ _ _ J p χ original.source a.obj
+      I.Y (p.obj a.obj) I.f original.hom original.isStronglyCartesian
+  letI := strong I
+  let factor := Functor.IsStronglyCartesian.map (Separated.projection J p χ) I.f (arrow I)
+    (g := 𝟙 I.Y) (Category.id_comp _).symm canonical
+  have hfac : factor ≫ arrow I = canonical := Functor.IsStronglyCartesian.fac _ _ _ _ _
+  calc
+    canonical ≫ f = factor ≫ (arrow I ≫ f) := by rw [← Category.assoc, hfac]
+    _ = factor ≫ (arrow I ≫ g) := congrArg (fun t ↦ factor ≫ t) (h I)
+    _ = canonical ≫ g := by rw [← Category.assoc, hfac]
 
 /-- A compatible family of local arrows with a fixed base arrow. -/
 structure LocalArrow (a b : Separated J p χ) where
@@ -265,9 +352,112 @@ def Equivalent {a b : Separated J p χ} (φ ψ : LocalArrow J p χ a b) : Prop :
       eqToHom (congrArg ((Separated.ofOriginal J p χ).obj ∘ sourceRestriction J p χ a) h) ≫
         (Separated.ofOriginal J p χ).map (refinementArrow J p χ a L.f l) ≫ ψ.component L
 
+/-- Components with equal displayed covering arrows differ only by source transport. -/
+theorem component_congr {a b : Separated J p χ} (φ : LocalArrow J p χ a b)
+    {V : C} {f g : V ⟶ p.obj a.obj} (h : f = g) (hf : φ.cover f) (hg : φ.cover g) :
+    φ.component ⟨V, f, hf⟩ =
+      eqToHom (congrArg ((Separated.ofOriginal J p χ).obj ∘ sourceRestriction J p χ a) h) ≫
+        φ.component ⟨V, g, hg⟩ := by
+  cases h
+  simp
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Compare any two restrictions of one local arrow on their common source. -/
+theorem compatibility_congr {a b : Separated J p χ} (φ : LocalArrow J p χ a b)
+    (I L : φ.cover.Arrow) {T : C} (k : T ⟶ I.Y) (l : T ⟶ L.Y)
+    (h : k ≫ I.f = l ≫ L.f) :
+    (Separated.ofOriginal J p χ).map (refinementArrow J p χ a I.f k) ≫ φ.component I =
+      eqToHom (congrArg ((Separated.ofOriginal J p χ).obj ∘ sourceRestriction J p χ a) h) ≫
+        (Separated.ofOriginal J p χ).map (refinementArrow J p χ a L.f l) ≫ φ.component L := by
+  rw [φ.compatibility, φ.compatibility]
+  exact component_congr J p χ φ h _ _
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Agreement on common refinements is an equivalence relation. -/
 theorem equivalent_equivalence (a b : Separated J p χ) :
-    _root_.Equivalence (@Equivalent _ _ _ _ J p χ a b) := sorry
+    _root_.Equivalence (@Equivalent _ _ _ _ J p χ a b) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro φ
+    exact ⟨rfl, compatibility_congr J p χ φ⟩
+  · intro φ ψ hφ
+    refine ⟨hφ.1.symm, ?_⟩
+    intro I L T k l w
+    have h := hφ.2 L I l k w.symm
+    rw [ψ.compatibility, φ.compatibility] at h ⊢
+    rw [h]
+    simp only [← Category.assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]
+  · intro φ ψ τ hφ hψ
+    have hcomp {V : C} (q : V ⟶ p.obj a.obj) (hφq : φ.cover q) (hτq : τ.cover q) :
+        φ.component ⟨V, q, hφq⟩ = τ.component ⟨V, q, hτq⟩ := by
+      let source : (Separated.projection J p χ).Fiber V :=
+        ⟨(Separated.ofOriginal J p χ).obj (sourceRestriction J p χ a q),
+          (χ.reindexLift q (⟨a.obj, rfl⟩ : p.Fiber (p.obj a.obj))).sourceObj⟩
+      letI := φ.isHomLift ⟨V, q, hφq⟩
+      letI : (Separated.projection J p χ).IsHomLift (q ≫ φ.base)
+          (τ.component ⟨V, q, hτq⟩) := by
+        rw [hφ.1, hψ.1]
+        exact τ.isHomLift ⟨V, q, hτq⟩
+      refine Separated.hom_ext_of_cartesian_cover J p χ source ?_ (ψ.cover.pullback q)
+        (fun M ↦ (Separated.ofOriginal J p χ).obj (sourceRestriction J p χ a (M.f ≫ q)))
+        (fun M ↦ (Separated.ofOriginal J p χ).map (refinementArrow J p χ a q M.f)) ?_ ?_
+      · exact (IsHomLift.fac' (Separated.projection J p χ) (q ≫ φ.base)
+          (φ.component ⟨V, q, hφq⟩)).trans
+            (IsHomLift.fac' (Separated.projection J p χ) (q ≫ φ.base)
+              (τ.component ⟨V, q, hτq⟩)).symm
+      · intro M
+        exact @Separated.mapIsStronglyCartesian _ _ _ _ J p χ
+          (sourceRestriction J p χ a (M.f ≫ q)) (sourceRestriction J p χ a q)
+          M.Y V M.f (refinementArrow J p χ a q M.f)
+          (refinementArrow_isStronglyCartesian J p χ a q M.f)
+      · intro M
+        have h₁ := hφ.2 ⟨V, q, hφq⟩ M.base M.f (𝟙 M.Y) (Category.id_comp _).symm
+        have h₂ := hψ.2 M.base ⟨V, q, hτq⟩ (𝟙 M.Y) M.f (Category.id_comp _)
+        rw [h₁, h₂]
+        simp only [← Category.assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]
+    refine ⟨hφ.1.trans hψ.1, ?_⟩
+    intro I L T k l w
+    rw [φ.compatibility, τ.compatibility]
+    have hτq : τ.cover (k ≫ I.f) := w.symm ▸ (L.precomp l).hf
+    exact (hcomp (k ≫ I.f) (I.precomp k).hf hτq).trans
+      (component_congr J p χ τ w hτq (L.precomp l).hf)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Agreement on an actual common covering refinement determines the local-arrow class. -/
+theorem equivalent_of_cover {a b : Separated J p χ} (φ ψ : LocalArrow J p χ a b)
+    (hbase : φ.base = ψ.base) (R : J.Cover (p.obj a.obj))
+    (hφ : R ≤ φ.cover) (hψ : R ≤ ψ.cover)
+    (h : ∀ I : R.Arrow, φ.component (I.map (homOfLE hφ)) =
+      ψ.component (I.map (homOfLE hψ))) : Equivalent J p χ φ ψ := by
+  have hcomp {V : C} (q : V ⟶ p.obj a.obj) (hqφ : φ.cover q) (hqψ : ψ.cover q) :
+      φ.component ⟨V, q, hqφ⟩ = ψ.component ⟨V, q, hqψ⟩ := by
+    let Iφ : φ.cover.Arrow := ⟨V, q, hqφ⟩
+    let Iψ : ψ.cover.Arrow := ⟨V, q, hqψ⟩
+    let source : (Separated.projection J p χ).Fiber V :=
+      ⟨(Separated.ofOriginal J p χ).obj (sourceRestriction J p χ a q),
+        (χ.reindexLift q (⟨a.obj, rfl⟩ : p.Fiber (p.obj a.obj))).sourceObj⟩
+    letI := φ.isHomLift Iφ
+    letI : (Separated.projection J p χ).IsHomLift (q ≫ φ.base) (ψ.component Iψ) := by
+      rw [hbase]
+      exact ψ.isHomLift Iψ
+    refine Separated.hom_ext_of_cartesian_cover J p χ source ?_ (R.pullback q)
+      (fun I ↦ (Separated.ofOriginal J p χ).obj (sourceRestriction J p χ a (I.f ≫ q)))
+      (fun I ↦ (Separated.ofOriginal J p χ).map (refinementArrow J p χ a q I.f)) ?_ ?_
+    · exact (IsHomLift.fac' (Separated.projection J p χ) (q ≫ φ.base) (φ.component Iφ)).trans
+        (IsHomLift.fac' (Separated.projection J p χ) (q ≫ φ.base) (ψ.component Iψ)).symm
+    · intro I
+      exact @Separated.mapIsStronglyCartesian _ _ _ _ J p χ
+        (sourceRestriction J p χ a (I.f ≫ q)) (sourceRestriction J p χ a q)
+        I.Y V I.f (refinementArrow J p χ a q I.f)
+        (refinementArrow_isStronglyCartesian J p χ a q I.f)
+    · intro I
+      rw [φ.compatibility Iφ I.f, ψ.compatibility Iψ I.f]
+      exact h ⟨I.Y, I.f ≫ q, I.hf⟩
+  refine ⟨hbase, ?_⟩
+  intro I L V k l w
+  rw [φ.compatibility, ψ.compatibility]
+  have hqψ : ψ.cover (k ≫ I.f) := w.symm ▸ (L.precomp l).hf
+  exact (hcomp (k ≫ I.f) (I.precomp k).hf hqψ).trans
+    (component_congr J p χ ψ w hqψ (L.precomp l).hf)
 
 /-- Composition preserves agreement on common refinements. -/
 theorem equivalent_comp {a b c : Separated J p χ}

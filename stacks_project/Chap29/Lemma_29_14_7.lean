@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.RingHom.Fiber.Basic
@@ -19,13 +13,13 @@ is a local property of a commutative ring map.
     RingHom.PropertyIsLocal RingHom.IsIsoOnLocalRings)
 
 /-
-Lemma 29.14.7 (2): the affine open-immersion condition expressed by bijectivity
-on suitable source principal localizations is a local property of a
-commutative ring map.
+Lemma 29.14.7 (2), corrected: being locally a standard open immersion on the
+ring target is a local property of a commutative ring map.
 -/
+-- Stacks (2) is false as printed: the diagonal k → k × k for a field k is a counterexample.
 @[stacks 01SX] #check
-  (RingHom.IsOpenImmersion.propertyIsLocal :
-    RingHom.PropertyIsLocal RingHom.IsOpenImmersion)
+  (RingHom.locallyStandardOpenImmersion_propertyIsLocal :
+    RingHom.PropertyIsLocal (RingHom.Locally RingHom.IsStandardOpenImmersion))
 
 /-
 Lemma 29.14.7 (3): having reduced residue-field fibers is a local property of a

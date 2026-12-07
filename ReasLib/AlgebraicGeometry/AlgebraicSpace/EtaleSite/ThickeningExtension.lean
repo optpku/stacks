@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Equivalence
@@ -11,13 +5,14 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Localization
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Thickening
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.ThickeningConstruction
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Thickening.FirstOrder
 
 /-!
 # Étale extension along thickenings of algebraic spaces
 
-The equivalence of spaces-étale sites along a thickening constructs an étale
-extension, its closed immersion, and comparison maps from cartesian étale lifts.
+The fixed relative-section lift constructs an étale extension, its closed
+immersion, and comparison maps from cartesian étale lifts.
 -/
 
 @[expose] public section
@@ -30,12 +25,11 @@ universe u
 
 namespace AlgebraicGeometry.AlgebraicSpace
 
-/-- The object of `Y'_spaces,étale` obtained as the inverse image of an étale
-morphism `Z ⟶ Y` along a thickening `Y ⊂ Y'`. -/
+/-- The fixed relative-section lift of `Z ⟶ Y` along a thickening `Y ⊂ Y'`. -/
 noncomputable def etaleExtendObj {S : Scheme.{u}} {Y Z Y' : AlgebraicSpace S}
     (fZY : Z ⟶ Y) (iY : Y ⟶ Y') [Etale fZY] [IsThickening iY] :
     spacesEtaleSite Y' :=
-  (spacesEtalePullback iY).inv.obj (spacesEtaleSite.mk fZY)
+  (spacesEtaleThickeningLift iY).obj (spacesEtaleSite.mk fZY)
 
 /-- The algebraic space `Z'` obtained by étale inverse image of `Z ⟶ Y` along a
 thickening `Y ⊂ Y'`. -/
@@ -51,13 +45,11 @@ noncomputable abbrev etaleExtendHom {S : Scheme.{u}} {Y Z Y' : AlgebraicSpace S}
     etaleExtend fZY iY ⟶ Y' :=
   (etaleExtendObj fZY iY).hom
 
-/-- The closed immersion `Z ⊂ Z'` induced by the counit identification
-`Y ×_{Y'} Z' ≅ Z`. -/
+/-- The closed immersion `Z ⊂ Z'` defined by its tautological closed-fibre sections. -/
 noncomputable def etaleExtendImmersion {S : Scheme.{u}} {Y Z Y' : AlgebraicSpace S}
     (fZY : Z ⟶ Y) (iY : Y ⟶ Y') [Etale fZY] [IsThickening iY] :
     Z ⟶ etaleExtend fZY iY :=
-  ((spacesEtalePullback iY).objObjPreimageIso (spacesEtaleSite.mk fZY)).inv.left ≫
-    pullback.fst (etaleExtendHom fZY iY) iY
+  ThickeningConstruction.immersion iY (spacesEtaleSite.mk fZY)
 
 /-- The underlying space of `etaleExtendObj` is `etaleExtend`. -/
 @[simp]
@@ -84,7 +76,7 @@ instance etaleExtendHom_etale {S : Scheme.{u}} {Y Z Y' : AlgebraicSpace S}
 theorem etaleExtend_isPullback {S : Scheme.{u}} {Y Z Y' : AlgebraicSpace S}
     (fZY : Z ⟶ Y) (iY : Y ⟶ Y') [Etale fZY] [IsThickening iY] :
     IsPullback (etaleExtendImmersion fZY iY) fZY (etaleExtendHom fZY iY) iY :=
-  sorry
+  ThickeningConstruction.isPullback iY (spacesEtaleSite.mk fZY)
 
 /-- The closed immersion of étale inverse image along a first-order thickening
 is again a first-order thickening. -/
@@ -101,10 +93,8 @@ noncomputable def etaleExtendCompare {S : Scheme.{u}} {Y Z Y' Z' : AlgebraicSpac
     [Etale fZY] [IsThickening iY] [Etale fZ']
     (h : IsPullback iZ fZY fZ' iY) :
     Z' ⟶ etaleExtend fZY iY :=
-  ((spacesEtalePullback iY).asEquivalence.unit.app (spacesEtaleSite.mk fZ') ≫
-      (spacesEtalePullback iY).inv.map
-        (MorphismProperty.Over.isoMk h.isoPullback.symm
-          (IsPullback.isoPullback_inv_snd h)).hom).left
+  ThickeningConstruction.comparison iY (spacesEtaleSite.mk fZY) fZ'
+    h.isoPullback.inv h.isoPullback_inv_snd
 
 /-- The comparison morphism of an étale cartesian lift lies over `Y'`. -/
 theorem etaleExtendCompare_comp {S : Scheme.{u}} {Y Z Y' Z' : AlgebraicSpace S}
@@ -112,7 +102,8 @@ theorem etaleExtendCompare_comp {S : Scheme.{u}} {Y Z Y' Z' : AlgebraicSpace S}
     [Etale fZY] [IsThickening iY] [Etale fZ']
     (h : IsPullback iZ fZY fZ' iY) :
     etaleExtendCompare fZY iY iZ fZ' h ≫ etaleExtendHom fZY iY = fZ' :=
-  sorry
+  ThickeningConstruction.comparison_projection iY (spacesEtaleSite.mk fZY) fZ'
+    h.isoPullback.inv h.isoPullback_inv_snd
 
 /-- The comparison morphism of an étale cartesian lift identifies the closed
 immersions from `Z`. -/
@@ -131,7 +122,11 @@ theorem etaleExtendCompare_unique {S : Scheme.{u}} {Y Z Y' Z' : AlgebraicSpace S
     (h : IsPullback iZ fZY fZ' iY) (g : Z' ⟶ etaleExtend fZY iY)
     (h_over : g ≫ etaleExtendHom fZY iY = fZ')
     (h_immersion : iZ ≫ g = etaleExtendImmersion fZY iY) :
-    g = etaleExtendCompare fZY iY iZ fZ' h :=
-  sorry
+    g = etaleExtendCompare fZY iY iZ fZ' h := by
+  letI : Surjective iZ := Surjective.of_isPullback h.flip inferInstance
+  apply EtalePullbackDescent.hom_ext_of_surjective (etaleExtendHom fZY iY) iZ g
+    (etaleExtendCompare fZY iY iZ fZ' h)
+  · exact h_over.trans (etaleExtendCompare_comp fZY iY iZ fZ' h).symm
+  · exact h_immersion.trans (etaleExtendCompare_immersion fZY iY iZ fZ' h).symm
 
 end AlgebraicGeometry.AlgebraicSpace

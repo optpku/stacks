@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 import StacksCheckRecall
 public import ReasLib.AlgebraicGeometry.WeilCohomology.SchemeClassical.MotivicRealization
 
@@ -36,7 +32,8 @@ and recovering untwisted cohomology on every represented smooth projective schem
     {cyclePushforward : ∀ {X Y : V}, (X ⟶ Y) → CH X →+ CH Y}
     (T : WeilCohomology.SchemeClassicalTheory k F TateLine V dimension product fst snd
       point H CH Hgrade CHgrade cyclePullback cyclePushforward),
-    ∃ (G : ChowMotive k (fun _ ↦ AlgebraicGeometry.Correspondence.GradedCategory k) ⥤
+    ∃ (G : CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k) ⥤
         GradedObject ℤ (ModuleCat F))
       (monoidal : G.Monoidal)
       (comparison : ∀ X : V,

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Biderivation
@@ -26,6 +20,13 @@ def BiderivationCompatible (m : σ → M) : Prop :=
   ∀ s t, (X s : MvPolynomial σ R) • m t +
       op (X t : MvPolynomial σ R) • m s =
     (X t : MvPolynomial σ R) • m s + op (X s : MvPolynomial σ R) • m t
+
+/-- A symmetric bimodule has the same left and right action of every polynomial.
+
+This is the hypothesis under which arbitrary values on the polynomial generators
+extend, as in the polynomial-ring statement in the Stacks Project. -/
+def BiderivationSymmetric : Prop :=
+  ∀ (x : MvPolynomial σ R) (z : M), x • z = op x • z
 
 /-- Linear extension of the word Leibniz formula, without claiming the Leibniz law
 until generator compatibility has been supplied. -/
@@ -82,5 +83,27 @@ theorem existsUnique_biderivation {R : Type u} [CommRing R] {σ : Type u} {M : T
   refine ⟨mkBiderivation R m hm, mkBiderivation_X R m hm, ?_⟩
   intro D hD
   exact eq_mkBiderivation R D m hm hD
+
+/-- In a symmetric bimodule, arbitrary values on polynomial generators extend
+uniquely.  The preceding theorem is the corresponding necessary-compatibility
+statement for a general bimodule; symmetry makes that compatibility automatic. -/
+theorem existsUnique_biderivation_of_symmetric {R : Type u} [CommRing R] {σ : Type u} {M : Type u}
+    [AddCommGroup M] [Module R M]
+    [Module (MvPolynomial σ R) M] [Module (MvPolynomial σ R)ᵐᵒᵖ M]
+    [IsScalarTower R (MvPolynomial σ R) M]
+    [IsScalarTower R (MvPolynomial σ R)ᵐᵒᵖ M]
+    [SMulCommClass (MvPolynomial σ R) (MvPolynomial σ R)ᵐᵒᵖ M]
+    (hsym : BiderivationSymmetric (R := R) (σ := σ) (M := M)) (m : σ → M) :
+    ∃! D : Biderivation R (MvPolynomial σ R) M, ∀ s, D.toLinearMap (X s) = m s := by
+  apply existsUnique_biderivation (R := R) (σ := σ) (M := M) m
+  intro s t
+  calc
+    (X s : MvPolynomial σ R) • m t + op (X t : MvPolynomial σ R) • m s =
+        op (X s : MvPolynomial σ R) • m t + op (X t : MvPolynomial σ R) • m s := by
+      rw [hsym]
+    _ = op (X t : MvPolynomial σ R) • m s + op (X s : MvPolynomial σ R) • m t :=
+      add_comm _ _
+    _ = (X t : MvPolynomial σ R) • m s + op (X s : MvPolynomial σ R) • m t := by
+      rw [hsym]
 
 end MvPolynomial

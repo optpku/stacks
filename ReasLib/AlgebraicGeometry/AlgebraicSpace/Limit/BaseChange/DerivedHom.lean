@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ScalarExtension.HomDiagram
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Pullback.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Limit.BaseChange
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffine
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqs
 
 /-!
 # Hom diagrams for base-changed qcqs affine limits of algebraic spaces
@@ -27,23 +21,23 @@ noncomputable section
 
 universe u
 
-namespace AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit
+namespace AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit
 
 variable {I : Type u} [Preorder I] [Nonempty I] [IsDirected I (· ≤ ·)]
 variable {S : Scheme.{u}} {D : OrderDual I ⥤ AlgebraicSpace S}
-variable [∀ i, IsQuasiCompact (D.obj i)] [∀ i, IsQuasiSeparated (D.obj i)]
+variable [∀ i, IsQuasiCompact (D.obj i)] [∀ i, IsAbsolutelyQuasiSeparated (D.obj i)]
 variable [∀ {i i' : I} (h : i ≤ i'), Affine (D.map (homOfLE h))]
 
 /-- The pullback object over `X₀` at a stage of the cofinal tail. -/
 private noncomputable abbrev stageOver
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) : Over X₀ :=
   (Over.post D ⋙ Over.pullback x₀).obj j.unop
 
 /-- The canonical projection from a base-changed stage to `X₀`. -/
 private noncomputable abbrev stageProjection
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     (baseChangeOverDiagram D (OrderDual.toDual s.base) x₀).obj j.unop ⟶ X₀ :=
@@ -51,7 +45,7 @@ private noncomputable abbrev stageProjection
 
 /-- The morphism over `X₀` associated to a transition in the opposite cofinal tail. -/
 private noncomputable abbrev stageTransition
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     {j k : (Over (OrderDual.toDual s.base))ᵒᵖ} (f : j ⟶ k) :
     stageOver s x₀ k ⟶ stageOver s x₀ j :=
@@ -59,21 +53,21 @@ private noncomputable abbrev stageTransition
 
 /-- The pullback of the limiting cone point, regarded as an object over `X₀`. -/
 private noncomputable abbrev limitOver
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base)) : Over X₀ :=
   (Over.pullback x₀).obj
     (Over.mk (s.limitCone.cone.π.app (OrderDual.toDual s.base)))
 
 /-- The canonical projection from the base-changed limit to `X₀`. -/
 private noncomputable abbrev limitProjection
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base)) :
     (baseChangeOverCone D s.limitCone.cone (OrderDual.toDual s.base) x₀).pt ⟶ X₀ :=
   (limitOver s x₀).hom
 
 /-- The cone morphism over `X₀` from the base-changed limit to a stage. -/
 private noncomputable abbrev limitTransition
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     limitOver s x₀ ⟶ stageOver s x₀ j :=
@@ -82,7 +76,7 @@ private noncomputable abbrev limitTransition
 
 /-- Derived pullback from `D(𝒪_{X₀})` to a stage in the base-changed cofinal tail. -/
 noncomputable def stagePullback
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     ModuleDerived X₀ ⥤
@@ -92,7 +86,7 @@ noncomputable def stagePullback
 /-- `stagePullback` is derived pullback along the canonical projection of the base-changed
 stage to `X₀`. -/
 theorem stagePullback_eq
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     s.stagePullback x₀ j =
@@ -100,7 +94,7 @@ theorem stagePullback_eq
 
 /-- Derived pullback from `D(𝒪_{X₀})` to the base-changed limit. -/
 noncomputable def limitPullback
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base)) :
     ModuleDerived X₀ ⥤
       ModuleDerived
@@ -110,7 +104,7 @@ noncomputable def limitPullback
 /-- `limitPullback` is derived pullback along the canonical projection of the base-changed
 limit to `X₀`. -/
 theorem limitPullback_eq
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base)) :
     s.limitPullback x₀ =
       ModuleDerived.pullback
@@ -120,7 +114,7 @@ theorem limitPullback_eq
 /-- Derived pullback along a transition followed by the stage projection agrees with the
 direct stage pullback from `X₀`. -/
 private theorem stagePullback_comp_eq
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     {j k : (Over (OrderDual.toDual s.base))ᵒᵖ} (f : j ⟶ k) :
     ModuleDerived.pullback
@@ -131,7 +125,7 @@ private theorem stagePullback_comp_eq
 /-- Derived pullback along the limit transition followed by the stage projection agrees with
 direct pullback from `X₀` to the base-changed limit. -/
 private theorem limitPullback_comp_eq
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     ModuleDerived.pullback
@@ -142,7 +136,7 @@ private theorem limitPullback_comp_eq
 /-- Canonical comparison between iterated pullback along a stage transition and direct
 pullback from `X₀` to the later stage. -/
 private noncomputable def stagePullbackCompIso
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     {j k : (Over (OrderDual.toDual s.base))ᵒᵖ} (f : j ⟶ k) :
     s.stagePullback x₀ j ⋙ ModuleDerived.pullback (stageTransition s x₀ f).left ≅
@@ -154,7 +148,7 @@ private noncomputable def stagePullbackCompIso
 /-- Canonical comparison between pullback through a stage and direct pullback from `X₀`
 to the base-changed limit. -/
 private noncomputable def limitPullbackCompIso
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     s.stagePullback x₀ j ⋙ ModuleDerived.pullback (limitTransition s x₀ j).left ≅
@@ -165,7 +159,7 @@ private noncomputable def limitPullbackCompIso
 
 /-- Pull a morphism between stage derived pullbacks along a transition in the cofinal tail. -/
 noncomputable def stageHomMap
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀)
     {j k : (Over (OrderDual.toDual s.base))ᵒᵖ} (f : j ⟶ k) :
@@ -178,7 +172,7 @@ noncomputable def stageHomMap
 
 /-- The stage Hom transition associated to an identity is the identity function. -/
 theorem stageHomMap_id
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀)
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
@@ -187,7 +181,7 @@ theorem stageHomMap_id
 
 /-- Stage Hom transitions respect composition. -/
 theorem stageHomMap_comp
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀)
     {j k l : (Over (OrderDual.toDual s.base))ᵒᵖ} (f : j ⟶ k) (g : k ⟶ l) :
@@ -196,7 +190,7 @@ theorem stageHomMap_comp
 
 /-- The stage Hom identity map is the identity morphism of its Hom type. -/
 private theorem stageHomMap_id_cat
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀)
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
@@ -206,7 +200,7 @@ private theorem stageHomMap_id_cat
 
 /-- The categorical stage Hom maps respect composition. -/
 private theorem stageHomMap_comp_cat
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀)
     {j k l : (Over (OrderDual.toDual s.base))ᵒᵖ} (f : j ⟶ k) (g : k ⟶ l) :
@@ -218,7 +212,7 @@ private theorem stageHomMap_comp_cat
 /-- The concrete functor of Hom types between the stage derived pullbacks. -/
 @[expose]
 noncomputable def stageHomFunctor
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀) :
     (Over (OrderDual.toDual s.base))ᵒᵖ ⥤ Type _ where
@@ -229,7 +223,7 @@ noncomputable def stageHomFunctor
 
 /-- The object value of the stage Hom functor is the expected derived-category Hom type. -/
 theorem stageHomFunctor_obj
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀)
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
@@ -238,7 +232,7 @@ theorem stageHomFunctor_obj
 
 /-- The map of the stage Hom functor is the canonical pullback transition. -/
 theorem stageHomFunctor_map
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀)
     {j k : (Over (OrderDual.toDual s.base))ᵒᵖ} (f : j ⟶ k) :
@@ -246,7 +240,7 @@ theorem stageHomFunctor_map
 
 /-- Pull a stage morphism to the base-changed limit along its cone projection. -/
 noncomputable def stageToLimitHom
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀)
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
@@ -259,7 +253,7 @@ noncomputable def stageToLimitHom
 
 /-- The stage-to-limit Hom maps commute with the transition maps. -/
 theorem stageToLimitHom_natural
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀)
     {j k : (Over (OrderDual.toDual s.base))ᵒᵖ} (f : j ⟶ k)
@@ -269,7 +263,7 @@ theorem stageToLimitHom_natural
 
 /-- The canonical filtered Hom diagram for the base-changed tail and its limit. -/
 noncomputable def homDiagram
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀) :
     DerivedCategory.FilteredColimit.HomDiagram
@@ -280,10 +274,10 @@ noncomputable def homDiagram
 
 /-- Each cocone leg of `homDiagram` is the canonical stage-to-limit Hom map. -/
 theorem homDiagram_ι
-    (s : QcqsAffineLimit D) {X₀ : AlgebraicSpace S}
+    (s : AbsolutelyQcqsAffineLimit D) {X₀ : AlgebraicSpace S}
     (x₀ : X₀ ⟶ D.obj (OrderDual.toDual s.base))
     (K₀ L₀ : ModuleDerived X₀)
     (j : (Over (OrderDual.toDual s.base))ᵒᵖ) :
     (s.homDiagram x₀ K₀ L₀).ι j = s.stageToLimitHom x₀ K₀ L₀ j := by rfl
 
-end AlgebraicGeometry.AlgebraicSpace.Limit.QcqsAffineLimit
+end AlgebraicGeometry.AlgebraicSpace.Limit.AbsolutelyQcqsAffineLimit

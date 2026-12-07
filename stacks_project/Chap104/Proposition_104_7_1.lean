@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Derived.QuasiCoherent.Adjunction
@@ -23,6 +17,7 @@ objects of `D⁺_QCoh(𝒪_X)`.
 
 @[expose] public section
 
+open ComplexShape
 open AlgebraicGeometry AlgebraicGeometry.AlgebraicStack CategoryTheory
 open AlgebraicGeometry.GroupoidsOver
 open scoped Bicategory
@@ -56,6 +51,13 @@ derivable along `q_Y`, and `Lf^*_QCoh` is its left derived functor. -/
   DerivedQCoh Y ⥤ DerivedQCoh X)
 
 variable [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
+variable
+    [HasSheafify (flatFppfTopology Y) AddCommGrpCat.{u}]
+    [(flatFppfTopology Y).WEqualsLocallyBijective AddCommGrpCat.{u}]
+variable [h : (flatFppfModuleInverseImage Y).IsRightAdjoint]
+variable (hL : Functor.HasLeftDerivedFunctor (flatFppfModuleLowerShriek.toDerived Y)
+  (HomotopyCategory.quasiIso
+    (SheafOfModules.{u} (flatFppfStructureSheaf Y)) (up ℤ)))
 variable (A : DerivedQCoh Y) (B : DerivedQCoh.Plus X)
 
 /- Proposition 104.7.1 (3): if `f` is quasi-compact and quasi-separated, then
@@ -63,7 +65,7 @@ Hom_{D_QCoh(X)}(Lf^*_QCoh A, B) identifies with
 Hom_{D_QCoh(Y)}(A, Rf_{QCoh,*} B) for `A` in `D_QCoh(𝒪_Y)` and `B` in
 `D⁺_QCoh(𝒪_X)`. -/
 @[stacks 07BE]
-#check (AlgebraicGeometry.AlgebraicStack.DerivedQCoh.pullback_homEquiv f A B :
+#check (AlgebraicGeometry.AlgebraicStack.DerivedQCoh.pullback_homEquiv f hL A B :
   ((DerivedQCoh.pullback f).obj A ⟶ (DerivedQCoh.Plus.inclusion X).obj B) ≃
     (A ⟶ (DerivedQCoh.Plus.inclusion Y).obj ((DerivedQCoh.pushforward f).obj B)))
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Ample.Separated
@@ -36,14 +30,14 @@ section
 variable {X S : Scheme.{u}} {f : X ⟶ S} {L : X.Modules}
 
 /-- Restrict a module to the preimage of an open subscheme of the base. -/
-@[stacks 01VR "module restriction to a base-open preimage"]
+@[stacks 01VH "module restriction to a base-open preimage"]
 abbrev restrictToBasePreimage
     (f : X ⟶ S) (L : X.Modules) (V : S.Opens) :
     (f ⁻¹ᵁ V).toScheme.Modules :=
   L.restrict ((f ⁻¹ᵁ V).ι)
 
 /-- The restriction of a module to a base-open preimage is ample. -/
-@[stacks 01VR "ampleness on a base-open preimage"]
+@[stacks 01VH "ampleness on a base-open preimage"]
 def IsAmpleOnBasePreimage (f : X ⟶ S) (L : X.Modules) (V : S.Opens) : Prop :=
   Scheme.Modules.isAmpleObject (restrictToBasePreimage f L V)
 

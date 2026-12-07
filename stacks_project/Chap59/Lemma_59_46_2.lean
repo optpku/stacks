@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Cover.ClosedImmersion
@@ -24,7 +18,7 @@ schemes over `X`. -/
   (AlgebraicGeometry.exists_zariskiCover_of_closedImmersion_etale :
     ∀ {X Z V : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i]
       (v : V ⟶ Z) [Etale v],
-      ∃ (I : Type v) (U : I → Scheme.{u}) (u : ∀ j, U j ⟶ X),
+      ∃ (I : Type u) (U : I → Scheme.{u}) (u : ∀ j, U j ⟶ X),
         (∀ j, Etale (u j)) ∧
           ∃ (w : ∀ j, (pullback (u j) i : Scheme.{u}) ⟶ V),
             (∀ j, pullback.snd (u j) i = w j ≫ v) ∧

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FinitePresentation.Cancellation
@@ -34,11 +28,11 @@ right factor. -/
       LocallyOfFinitePresentation f)
 
 /- Lemma 29.21.11 (2): finite presentation cancels against a locally finite type right factor
-when the intermediate scheme is quasi-separated. -/
+when that right factor is quasi-separated. -/
 @[stacks 02FV] #check
-  (AlgebraicGeometry.Scheme.Hom.FinitePresentation.of_comp_of_quasiSeparatedSpace :
+  (AlgebraicGeometry.Scheme.Hom.FinitePresentation.of_comp :
     ∀ {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
-      [Scheme.Hom.FinitePresentation (f ≫ g)] [LocallyOfFiniteType g] [QuasiSeparatedSpace Y],
+      [Scheme.Hom.FinitePresentation (f ≫ g)] [LocallyOfFiniteType g] [QuasiSeparated g],
       Scheme.Hom.FinitePresentation f)
 
 end AlgebraicGeometry

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.Sequential
@@ -62,10 +56,6 @@ theorem step_comp_coconeApp {P : C} (F : SequentialColimitFiltration P) (n : ℕ
 /-- A sequential colimit filtration supplies the colimit of its stage diagram. -/
 instance instHasColimit {P : C} (F : SequentialColimitFiltration P) : HasColimit F.diagram :=
   HasColimit.mk ⟨F.cocone, F.isColimit⟩
-
-/-- The chosen colimit data supplied by a sequential colimit filtration. -/
-abbrev hasColimit {P : C} (F : SequentialColimitFiltration P) : HasColimit F.diagram :=
-  F.instHasColimit
 
 /-- The canonical comparison from the chosen categorical colimit of the stage diagram to the
 object presented by the filtration. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
@@ -163,9 +157,9 @@ def truncationFiltration (K : CochainComplex 𝒜 ℤ) : FilteredComplex 𝒜 wh
           (Subobject.factors_iff _ _).2
             ⟨Subobject.ofLE _ _ (truncationFiltration_d_preserves K p i j),
               Subobject.ofLE_arrow (truncationFiltration_d_preserves K p i j)⟩ }
-  shape := fun i j hij ↦ FilteredObject.forget.map_injective (K.shape i j hij)
+  shape := fun i j hij ↦ DecreasingFilteredObject.forget.map_injective (K.shape i j hij)
   d_comp_d' := fun i j k hij hjk ↦
-    FilteredObject.forget.map_injective (K.d_comp_d' i j k hij hjk)
+    DecreasingFilteredObject.forget.map_injective (K.d_comp_d' i j k hij hjk)
 
 /-- The truncation filtration has finite filtrations in every degree. -/
 theorem truncationFiltration_hasFiniteFiltrations (K : CochainComplex 𝒜 ℤ) :

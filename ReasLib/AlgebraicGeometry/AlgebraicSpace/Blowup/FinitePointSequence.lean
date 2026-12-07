@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Blowup.Point
@@ -45,8 +39,39 @@ theorem isPointBlowup_iff {S : Scheme.{u}} {X X' : AlgebraicSpace S}
       (ClosedSubspace.ofClosedPoint p hp).pullbackDefined f ∧
         ∀ {Y : AlgebraicSpace S} (g : Y ⟶ X),
           (ClosedSubspace.ofClosedPoint p hp).pullbackDefined g →
-            ExistsUnique fun h : Y ⟶ X' ↦ h ≫ f = g :=
-  sorry
+            ExistsUnique fun h : Y ⟶ X' ↦ h ≫ f = g := by
+  let Z := ClosedSubspace.ofClosedPoint p hp
+  letI : IsClosedImmersion Z.ι := Z.isClosedImmersion
+  have hcart {Y : AlgebraicSpace S} (g : Y ⟶ X) :
+      IsEffectiveCartierDivisor (Limits.pullback.snd Z.ι g) ↔
+        Z.pullbackDefined g := by
+    let W : ClosedSubspace Y :=
+      { X := Limits.pullback Z.ι g
+        ι := Limits.pullback.snd Z.ι g
+        isClosedImmersion :=
+          IsClosedImmersion.of_isPullback (IsPullback.of_hasPullback Z.ι g).flip }
+    have hI : (Z.inverseImageSubspace g).idealSheaf = W.idealSheaf :=
+      (ClosedSubspace.overIso_iff_idealSheaf_eq _ _).mp
+        ⟨Over.isoMk (inverseImage_isPullback g Z.ι).flip.isoPullback
+          (IsPullback.isoPullback_hom_snd _)⟩
+    constructor
+    · intro hg
+      refine { toIsClosedImmersion := (Z.inverseImageSubspace g).isClosedImmersion, invertibleIdealSheaf := ?_ }
+      change MonoidalCategory.isInvertibleObject
+        (Z.inverseImageSubspace g).idealSheaf.toModule
+      rw [hI]
+      exact hg.invertibleIdealSheaf
+    · intro hg
+      refine { toIsClosedImmersion := W.isClosedImmersion, invertibleIdealSheaf := ?_ }
+      change MonoidalCategory.isInvertibleObject W.idealSheaf.toModule
+      rw [← hI]
+      exact hg.invertibleIdealSheaf
+  constructor
+  · intro h
+    exact ⟨(hcart f).mp h.inverseImage_isEffectiveCartier,
+      fun g hg => h.lift_unique g ((hcart g).mpr hg)⟩
+  · rintro ⟨hf, hlift⟩
+    exact ⟨(hcart f).mpr hf, fun g hg => hlift g ((hcart g).mp hg)⟩
 
 /-- A finite composable sequence of blowups at closed points, indexed by its
 initial and terminal algebraic spaces. -/
@@ -72,7 +97,7 @@ def length {S : Scheme.{u}} {X Y : AlgebraicSpace S}
 /-- The empty closed-point blowup sequence has length zero. -/
 theorem length_nil {S : Scheme.{u}} (X : AlgebraicSpace S) :
     (nil X).length = 0 :=
-  sorry
+  rfl
 
 /-- Prepending one closed-point blowup increases the sequence length by one. -/
 theorem length_cons {S : Scheme.{u}} {X X' Y : AlgebraicSpace S}
@@ -80,7 +105,7 @@ theorem length_cons {S : Scheme.{u}} {X X' Y : AlgebraicSpace S}
     (hp : p ∈ closedPoints (Points X)) (f : X' ⟶ X)
     (h_blowup : IsPointBlowup f p hp) (tail : PointBlowupSequence X' Y) :
     (cons p hp f h_blowup tail).length = tail.length + 1 :=
-  sorry
+  rfl
 
 /-- The composite morphism from the terminal space of a closed-point blowup
 sequence to its initial space. -/
@@ -93,7 +118,7 @@ def toSource {S : Scheme.{u}} {X Y : AlgebraicSpace S}
 /-- The composite of an empty closed-point blowup sequence is the identity. -/
 theorem toSource_nil {S : Scheme.{u}} (X : AlgebraicSpace S) :
     (nil X).toSource = 𝟙 X :=
-  sorry
+  rfl
 
 /-- The composite of a nonempty closed-point blowup sequence is the tail
 composite followed by its first blowup. -/
@@ -102,7 +127,7 @@ theorem toSource_cons {S : Scheme.{u}} {X X' Y : AlgebraicSpace S}
     (hp : p ∈ closedPoints (Points X)) (f : X' ⟶ X)
     (h_blowup : IsPointBlowup f p hp) (tail : PointBlowupSequence X' Y) :
     (cons p hp f h_blowup tail).toSource = tail.toSource ≫ f :=
-  sorry
+  rfl
 
 /-- Concatenate two finite closed-point blowup sequences. -/
 def append {S : Scheme.{u}} {X Y Z : AlgebraicSpace S}
@@ -115,15 +140,22 @@ def append {S : Scheme.{u}} {X Y Z : AlgebraicSpace S}
 /-- The length of a concatenation is the sum of the lengths. -/
 theorem length_append {S : Scheme.{u}} {X Y Z : AlgebraicSpace S}
     (head : PointBlowupSequence X Y) (tail : PointBlowupSequence Y Z) :
-    (head.append tail).length = head.length + tail.length :=
-  sorry
+    (head.append tail).length = head.length + tail.length := by
+  induction head with
+  | nil => simp [append, length]
+  | cons p hp f hb s ih =>
+      simp only [append, length, ih]
+      omega
 
 /-- The composite of a concatenation is the composite of the second sequence
 followed by the composite of the first. -/
 theorem toSource_append {S : Scheme.{u}} {X Y Z : AlgebraicSpace S}
     (head : PointBlowupSequence X Y) (tail : PointBlowupSequence Y Z) :
-    (head.append tail).toSource = tail.toSource ≫ head.toSource :=
-  sorry
+    (head.append tail).toSource = tail.toSource ≫ head.toSource := by
+  induction head with
+  | nil => simp [append, toSource]
+  | cons p hp f hb s ih =>
+      simp only [append, toSource, ih, Category.assoc]
 
 /-- Every center in a finite point-blowup sequence lies over the specified
 subset of its initial space. -/
@@ -136,7 +168,7 @@ def EveryCenterOver {S : Scheme.{u}} {X Y : AlgebraicSpace S}
 /-- An empty point-blowup sequence has no centers. -/
 theorem everyCenterOver_nil {S : Scheme.{u}} (X : AlgebraicSpace S)
     (T : Set (Points X)) : (nil X).EveryCenterOver T ↔ True :=
-  sorry
+  Iff.rfl
 
 /-- Center support for a nonempty point-blowup sequence consists of support
 for its first center and support for the remaining centers after pulling back
@@ -148,7 +180,7 @@ theorem everyCenterOver_cons {S : Scheme.{u}} {X X' Y : AlgebraicSpace S}
     (T : Set (Points X)) :
     (cons p hp f h_blowup tail).EveryCenterOver T ↔
       p ∈ T ∧ tail.EveryCenterOver (Points.map f ⁻¹' T) :=
-  sorry
+  Iff.rfl
 
 /-- Center support for a concatenated point-blowup sequence is equivalent to
 support for the first sequence and support for the second sequence over the
@@ -158,8 +190,22 @@ theorem everyCenterOver_append {S : Scheme.{u}} {X Y Z : AlgebraicSpace S}
     (T : Set (Points X)) :
     (head.append tail).EveryCenterOver T ↔
       head.EveryCenterOver T ∧
-        tail.EveryCenterOver (Points.map head.toSource ⁻¹' T) :=
-  sorry
+        tail.EveryCenterOver (Points.map head.toSource ⁻¹' T) := by
+  induction head with
+  | nil =>
+      simp only [append, EveryCenterOver, toSource, true_and]
+      have hpre : Points.map (𝟙 _) ⁻¹' T = T := by
+        ext x
+        simp only [Set.mem_preimage, Points.map_id]
+      rw [hpre]
+  | cons p hp f hb s ih =>
+      simp only [append, EveryCenterOver, toSource, ih]
+      have hpre : Points.map (s.toSource ≫ f) ⁻¹' T =
+          Points.map s.toSource ⁻¹' (Points.map f ⁻¹' T) := by
+        ext x
+        simp only [Set.mem_preimage, Points.map_comp]
+      rw [hpre]
+      exact and_assoc.symm
 
 end PointBlowupSequence
 

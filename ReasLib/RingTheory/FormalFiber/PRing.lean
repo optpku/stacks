@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.RingTheory.AdicCompletion.AtPrime
-public import ReasLib.RingTheory.FormalFiber.FieldProperty.Basic
+public import ReasLib.RingTheory.FormalFiber.FieldProperty.Laws
 
 @[expose] public section
 
@@ -65,7 +59,7 @@ abbrev HoldsOnPrimePairFibers
 /-- Formal fibers of the local ring `R_p` are indexed by the primes `q ≤ p` of `R`. -/
 @[stacks 0BIS "formal fibers of a prime localization"]
 theorem holdsOnFormalFibers_localizationAtPrime_iff
-    (P : FieldAlgebraProperty.{u, u}) (R : Type u) [CommRing R]
+    (P : FieldAlgebraProperty.{u, u}) [P.RespectsIso] (R : Type u) [CommRing R]
     (p : PrimeSpectrum R) :
     P.HoldsOnFormalFibers (Localization.AtPrime p.asIdeal) ↔
       ∀ q : PrimeSpectrum R, q.asIdeal ≤ p.asIdeal →
@@ -81,44 +75,54 @@ variable {P : FieldAlgebraProperty.{u, u}} {R : Type u} [CommRing R]
 /-- A `P`-ring has the required formal fibers at each prime localization. -/
 @[stacks 0BIR "P-ring formal fibers at a prime"]
 theorem holdsOnFormalFibers (hR : IsPRing P R) (p : PrimeSpectrum R) :
-    P.HoldsOnFormalFibers (Localization.AtPrime p.asIdeal) := sorry
+    P.HoldsOnFormalFibers (Localization.AtPrime p.asIdeal) :=
+  hR.satisfiesPFormalFiberCondition p
 
 /-- A Noetherian ring is a `P`-ring when every prime localization has the required formal
 fibers. -/
 theorem of_forall_holdsOnFormalFibers [IsNoetherianRing R]
     (hR : ∀ p : PrimeSpectrum R,
       P.HoldsOnFormalFibers (Localization.AtPrime p.asIdeal)) :
-    IsPRing P R := sorry
+    IsPRing P R :=
+  { satisfiesPFormalFiberCondition := hR }
 
 /-- The defining formal-fiber criterion for a Noetherian `P`-ring. -/
 @[stacks 0BIR "P-ring formal-fiber criterion"]
 theorem iff_forall_holdsOnFormalFibers [IsNoetherianRing R] :
     IsPRing P R ↔
       ∀ p : PrimeSpectrum R,
-        P.HoldsOnFormalFibers (Localization.AtPrime p.asIdeal) := sorry
+        P.HoldsOnFormalFibers (Localization.AtPrime p.asIdeal) :=
+  ⟨fun h p ↦ h.holdsOnFormalFibers p, of_forall_holdsOnFormalFibers⟩
 
 /-- A `P`-ring satisfies the equivalent prime-pair formal-fiber condition. -/
 @[stacks 0BIS "P-ring prime-pair formal fibers"]
-theorem holdsOnPrimePairFibers (hR : IsPRing P R) :
-    P.HoldsOnPrimePairFibers R := sorry
+theorem holdsOnPrimePairFibers [P.RespectsIso] (hR : IsPRing P R) :
+    P.HoldsOnPrimePairFibers R := by
+  intro p
+  exact (P.holdsOnFormalFibers_localizationAtPrime_iff R p).mp
+    (hR.holdsOnFormalFibers p)
 
 /-- A Noetherian ring satisfying the prime-pair formal-fiber condition is a `P`-ring. -/
-theorem of_holdsOnPrimePairFibers [IsNoetherianRing R]
+theorem of_holdsOnPrimePairFibers [P.RespectsIso] [IsNoetherianRing R]
     (hR : P.HoldsOnPrimePairFibers R) :
-    IsPRing P R := sorry
+    IsPRing P R := by
+  apply of_forall_holdsOnFormalFibers
+  intro p
+  exact (P.holdsOnFormalFibers_localizationAtPrime_iff R p).mpr (hR p)
 
 /-- The prime-pair presentation of the `P`-ring condition. -/
 @[stacks 0BIS "prime-pair criterion for P-rings"]
-theorem iff_holdsOnPrimePairFibers [IsNoetherianRing R] :
-    IsPRing P R ↔ P.HoldsOnPrimePairFibers R := sorry
+theorem iff_holdsOnPrimePairFibers [P.RespectsIso] [IsNoetherianRing R] :
+    IsPRing P R ↔ P.HoldsOnPrimePairFibers R :=
+  ⟨holdsOnPrimePairFibers, of_holdsOnPrimePairFibers⟩
 
 /-- Prime localization preserves the `P`-ring condition. -/
 @[stacks 0BIR "P-rings localize at primes"]
-theorem localizationAtPrime (hR : IsPRing P R) (p : PrimeSpectrum R) :
+theorem localizationAtPrime [P.RespectsIso] (hR : IsPRing P R) (p : PrimeSpectrum R) :
     IsPRing P (Localization.AtPrime p.asIdeal) := sorry
 
 /-- A Noetherian ring is a `P`-ring when all its prime localizations are `P`-rings. -/
-theorem of_localizationsAtPrime [IsNoetherianRing R]
+theorem of_localizationsAtPrime [P.RespectsIso] [IsNoetherianRing R]
     (hR : ∀ p : PrimeSpectrum R, IsPRing P (Localization.AtPrime p.asIdeal)) :
     IsPRing P R := sorry
 

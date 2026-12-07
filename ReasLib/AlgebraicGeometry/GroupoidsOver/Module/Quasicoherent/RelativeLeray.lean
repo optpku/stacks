@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.HigherDirectImage
@@ -37,6 +31,8 @@ variable {S : Scheme.{u}}
 quasi-coherent Leray spectral sequence. -/
 noncomputable abbrev qcohRelativeLerayPageTwo {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules Y)]
     (f : X ⟶ Y) (g : Y ⟶ Z)
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
     [AlgebraicStack.QuasiCompact g] [AlgebraicStack.QuasiSeparated g]
@@ -47,6 +43,8 @@ noncomputable abbrev qcohRelativeLerayPageTwo {X Y Z : GroupoidsOver S}
 `R^q f_{QCoh,*} F`. -/
 theorem qcohRelativeLerayPageTwo_eq {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules Y)]
     (f : X ⟶ Y) (g : Y ⟶ Z)
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
     [AlgebraicStack.QuasiCompact g] [AlgebraicStack.QuasiSeparated g]
@@ -62,6 +60,8 @@ admit a spectral sequence of quasi-coherent modules with second page
 @[stacks 0783]
 theorem exists_qcohRelativeLeraySpectralSequence {X Y Z : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] [AlgebraicStack Z]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules Y)]
     (f : X ⟶ Y) (g : Y ⟶ Z) (F : QCoh X)
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
     [AlgebraicStack.QuasiCompact g] [AlgebraicStack.QuasiSeparated g] :

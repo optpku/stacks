@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.ULift
@@ -45,7 +39,8 @@ def functorOfPointsSection {T : Over S} (φ : ofOver T ⟶ B) :
 
 /-- `functorOfPointsSection φ` is the Yoneda evaluation of `φ`. -/
 theorem functorOfPointsSection_eq {T : Over S} (φ : ofOver T ⟶ B) :
-    functorOfPointsSection φ = yonedaEquiv (φ : yoneda.obj T ⟶ B.functorOfPoints) := sorry
+    functorOfPointsSection φ = yonedaEquiv (φ : yoneda.obj T ⟶ B.functorOfPoints) := by
+  rfl
 
 /-- The category-of-elements object classified by the structure map of a Picard
 object. -/
@@ -55,18 +50,25 @@ def toBaseElement {f : X ⟶ B} (x : Obj f) : B.functorOfPoints.Elements :=
 /-- The first component of `toBaseElement x` is the opposite of the test scheme
 of `x`. -/
 theorem toBaseElement_fst {f : X ⟶ B} (x : Obj f) :
-    (toBaseElement x).fst = op x.σ.left := sorry
+    (toBaseElement x).fst = op x.σ.left := by
+  rfl
 
 /-- The second component of `toBaseElement x` is the functor-of-points section of
 the structure map of `x`. -/
 theorem toBaseElement_snd {f : X ⟶ B} (x : Obj f) :
-    (toBaseElement x).snd = functorOfPointsSection x.σ.hom := sorry
+    (toBaseElement x).snd = functorOfPointsSection x.σ.hom := by
+  rfl
 
 /-- Compatibility of functor-of-points sections with a morphism of Picard
 objects. -/
 theorem toBaseHom_map_snd {f : X ⟶ B} {x y : Obj f} (α : x ⟶ y) :
     B.functorOfPoints.map α.base.left.op (functorOfPointsSection y.σ.hom) =
-      functorOfPointsSection x.σ.hom := sorry
+      functorOfPointsSection x.σ.hom := by
+  change B.functorOfPoints.map α.base.left.op
+      (yonedaEquiv (y.σ.hom : yoneda.obj y.σ.left ⟶ B.functorOfPoints)) =
+    yonedaEquiv (x.σ.hom : yoneda.obj x.σ.left ⟶ B.functorOfPoints)
+  rw [yonedaEquiv_naturality]
+  exact congrArg (fun h => yonedaEquiv h) α.base.w
 
 /-- The category-of-elements morphism induced by a Picard morphism, pointing
 from the target test scheme to the source so that its opposite lies over
@@ -79,7 +81,8 @@ def toBaseHom {f : X ⟶ B} {x y : Obj f} (α : x ⟶ y) :
 /-- The underlying morphism of `toBaseHom α` is the opposite of the test-scheme
 map of `α`. -/
 theorem toBaseHom_val {f : X ⟶ B} {x y : Obj f} (α : x ⟶ y) :
-    (toBaseHom α).val = α.base.left.op := sorry
+    (toBaseHom α).val = α.base.left.op := by
+  rfl
 
 /-- A Picard morphism induces the lifted opposite morphism of its structure-map elements. -/
 def toBaseMap {f : X ⟶ B} {x y : Obj f} (α : x ⟶ y) :
@@ -90,12 +93,14 @@ def toBaseMap {f : X ⟶ B} {x y : Obj f} (α : x ⟶ y) :
 
 /-- The lifted structure-map morphism of an identity is the identity. -/
 theorem toBaseMap_id {f : X ⟶ B} (x : Obj f) :
-    toBaseMap (𝟙 x) = 𝟙 (ULiftHom.objUp (op (toBaseElement x))) := sorry
+    toBaseMap (𝟙 x) = 𝟙 (ULiftHom.objUp (op (toBaseElement x))) := by
+  rfl
 
 /-- Lifted structure-map morphisms preserve composition. -/
 theorem toBaseMap_comp {f : X ⟶ B} {x y z : Obj f}
     (α : x ⟶ y) (β : y ⟶ z) :
-    toBaseMap (α ≫ β) = toBaseMap α ≫ toBaseMap β := sorry
+    toBaseMap (α ≫ β) = toBaseMap α ≫ toBaseMap β := by
+  rfl
 
 /-- The total functor of the structure morphism `Pic_{X/B} ⟶ B`, sending a
 Picard object to the universe-lifted functor-of-points element of its
@@ -110,11 +115,13 @@ def toBaseFunctor (f : X ⟶ B) :
 /-- On objects, `toBaseFunctor` is `ULiftHom.objUp` of the opposite
 category-of-elements object. -/
 theorem toBaseFunctor_obj (f : X ⟶ B) (x : Obj f) :
-    (toBaseFunctor f).obj x = ULiftHom.objUp (op (toBaseElement x)) := sorry
+    (toBaseFunctor f).obj x = ULiftHom.objUp (op (toBaseElement x)) := by
+  rfl
 
 /-- `toBaseFunctor` lies strictly over `(Sch/S)`. -/
 theorem toBaseFunctor_p (f : X ⟶ B) :
-    toBaseFunctor f ⋙ Classifying.toGroupoidsProjection B = p f := sorry
+    toBaseFunctor f ⋙ Classifying.toGroupoidsProjection B = p f := by
+  rfl
 
 /-- The structure 1-morphism `Pic_{X/B} ⟶ B` in the Hom-universe of
 `Classifying.toGroupoids`, forgetting the invertible module and recording the
@@ -127,21 +134,28 @@ def toBase (f : X ⟶ B) :
 
 /-- The total functor of `toBase f` is `toBaseFunctor f`. -/
 theorem toBase_toFunctor (f : X ⟶ B) :
-    toFunctor (toBase f) = toBaseFunctor f := sorry
+    toFunctor (toBase f) = toBaseFunctor f := by
+  rfl
 
 /-- `toBase f` lies strictly over `(Sch/S)`. -/
 theorem toBase_p (f : X ⟶ B) :
-    toFunctor (toBase f) ⋙ (Classifying.toGroupoids B).p = (picardStack f).p := sorry
+    toFunctor (toBase f) ⋙ (Classifying.toGroupoids B).p = (picardStack f).p := by
+  rw [toBase_toFunctor]
+  exact toBaseFunctor_p f
 
 /-- On a Picard object `x`, `toBase f` is the universe-lifted functor-of-points
 element of the structure map of `x`. -/
 theorem toBase_obj (f : X ⟶ B) (x : Obj f) :
-    (toFunctor (toBase f)).obj x = ULiftHom.objUp (op (toBaseElement x)) := sorry
+    (toFunctor (toBase f)).obj x = ULiftHom.objUp (op (toBaseElement x)) := by
+  rw [toBase_toFunctor]
+  rfl
 
 /-- `toBase` forgets the invertible module and records the test scheme of
 `toSchemesOver`. -/
 theorem toBase_spec (f : X ⟶ B) (x : Obj f) :
     (Classifying.toGroupoidsProjection B).obj ((toFunctor (toBase f)).obj x) =
-      ((toSchemesOver f).obj x).left := sorry
+      ((toSchemesOver f).obj x).left := by
+  rw [toBase_toFunctor]
+  rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Picard

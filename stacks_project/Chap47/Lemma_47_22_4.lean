@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Existence
@@ -44,22 +38,22 @@ universe u
     [IsNoetherianRing A] [Algebra.EssFiniteType A B]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} B))]
-    (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (HB : MonoidalClosed (DerivedCategory (ModuleCat.{u} B)))
-    (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex HA),
+    (CA : DerivedCategory.CanonicalClosedPresentation (A := A))
+    (CB : DerivedCategory.CanonicalClosedPresentation (A := B))
+    (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsCanonicalDualizingComplex CA),
     letI : IsNoetherianRing B := Algebra.EssFiniteType.isNoetherianRing A B
-    ∃ η : DerivedCategory (ModuleCat.{u} B), η.IsDualizingComplex HB)
+    ∃ η : DerivedCategory (ModuleCat.{u} B), η.IsCanonicalDualizingComplex CB)
 
 /- Lemma 47.22.4 (6) -/
 @[stacks 0BFR] #check (CategoryTheory.DerivedCategory.IsDualizingComplex.exists_of_adicCompletion :
   ∀ {A : Type u} [CommRing A] [IsNoetherianRing A] (I : Ideal A)
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} (AdicCompletion I A)))]
-    (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (HAhat : MonoidalClosed (DerivedCategory (ModuleCat.{u} (AdicCompletion I A))))
-    (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex HA),
+    (CA : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
+    (CAhat : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := AdicCompletion I A))
+    (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsCanonicalDualizingComplex CA),
     ∃ η : DerivedCategory (ModuleCat.{u} (AdicCompletion I A)),
-      η.IsDualizingComplex HAhat)
+      η.IsCanonicalDualizingComplex CAhat)
 
 /- Lemma 47.22.4 (7) -/
 @[stacks 0BFR] #check (CategoryTheory.DerivedCategory.IsDualizingComplex.exists_of_henselization :
@@ -67,12 +61,12 @@ universe u
     [Algebra A Ah] [IsHenselizationOf A Ah]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} Ah))]
-    (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (HAh : MonoidalClosed (DerivedCategory (ModuleCat.{u} Ah)))
-    (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex HA),
+    (CA : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
+    (CAh : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := Ah))
+    (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsCanonicalDualizingComplex CA),
     let _ : IsNoetherianRing Ah :=
       IsHenselizationOf.isNoetherianRing (R := A) (S := Ah)
-    ∃ η : DerivedCategory (ModuleCat.{u} Ah), η.IsDualizingComplex HAh)
+    ∃ η : DerivedCategory (ModuleCat.{u} Ah), η.IsCanonicalDualizingComplex CAh)
 
 /- Lemma 47.22.4 (8) -/
 @[stacks 0BFR] #check
@@ -81,9 +75,9 @@ universe u
     [Algebra A Ash] [IsStrictHenselizationOf A Ash]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} Ash))]
-    (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (HAsh : MonoidalClosed (DerivedCategory (ModuleCat.{u} Ash)))
-    (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex HA),
+    (CA : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
+    (CAsh : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := Ash))
+    (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsCanonicalDualizingComplex CA),
     let _ : IsNoetherianRing Ash :=
       IsStrictHenselizationOf.isNoetherianRing (R := A) (S := Ash)
-    ∃ η : DerivedCategory (ModuleCat.{u} Ash), η.IsDualizingComplex HAsh)
+    ∃ η : DerivedCategory (ModuleCat.{u} Ash), η.IsCanonicalDualizingComplex CAsh)

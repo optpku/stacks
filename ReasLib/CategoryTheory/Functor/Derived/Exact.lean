@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.Acyclic.Characterization
@@ -136,7 +130,13 @@ namespace Bounded
 @[stacks 015F "bounded exact functors invert quasi-isomorphisms"]
 theorem isInvertedBy
     [PreservesFiniteLimits F] [PreservesFiniteColimits F] :
-    (HomotopyCategory.Plus.quasiIso A).IsInvertedBy F.toBoundedBelowDerived := sorry
+    (HomotopyCategory.Plus.quasiIso A).IsInvertedBy F.toBoundedBelowDerived := by
+  intro K L s hs
+  haveI : IsIso ((DerivedCategory.Plus.ι (C := B)).map
+      (F.toBoundedBelowDerived.map s)) := by
+    change IsIso ((Functor.Homotopy.toDerived F).map s.hom)
+    exact RightDerived.Exact.isInvertedBy F s.hom hs
+  exact isIso_of_reflects_iso _ (DerivedCategory.Plus.ι (C := B))
 
 /-- The bounded-below right-derived functor of an exact functor is source-defined everywhere. -/
 @[stacks 015F]
@@ -150,7 +150,10 @@ noncomputable instance everywhereDefined
 noncomputable instance hasFunctor
     [PreservesFiniteLimits F] [PreservesFiniteColimits F] :
     F.toBoundedBelowDerived.HasRightDerivedFunctor
-      (HomotopyCategory.Plus.quasiIso A) := sorry
+      (HomotopyCategory.Plus.quasiIso A) := by
+  letI := Functor.hasPointwiseRightDerivedFunctor_of_inverts
+    F.toBoundedBelowDerived (isInvertedBy F)
+  infer_instance
 
 /-- Every bounded-below homotopy object computes the right-derived functor of an exact functor. -/
 @[stacks 015F]

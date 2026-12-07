@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -31,7 +25,6 @@ variable (model : ∀ (U : S.affineOpens) (d : ℕ),
   (𝒜 (Int.ofNat d)).val.obj (Opposite.op (U : S.Opens)) ≃+ sectionGrading U d)
 variable (hModel : ∀ U : S.affineOpens,
   AffineOpenSectionProj.IsAffineOpenSectionModel (sectionGrading U) 𝒜 U (model U))
-variable (P : ∀ U : S.affineOpens, ProjTwistPresentation (sectionGrading U))
 variable (sectionRestrict : ∀ ⦃U U' : S.affineOpens⦄,
   (U : S.Opens) ≤ (U' : S.Opens) → sectionGrading U' →+*ᵍ sectionGrading U)
 variable (sectionRestrict_spec :
@@ -47,10 +40,10 @@ an equipped realization over `S`, with the prescribed local identifications and 
 @[stacks 01NQ] #check
   (AlgebraicGeometry.Scheme.BasisSchemeGluing.Realization.nonempty
       (AlgebraicGeometry.Scheme.relativeProjGluingData
-        𝒜 hqc A σ sectionGrading model hModel P sectionRestrict sectionRestrict_spec) :
+        𝒜 hqc A σ sectionGrading model hModel sectionRestrict sectionRestrict_spec) :
     Nonempty
       (AlgebraicGeometry.Scheme.relativeProjGluingData
-        𝒜 hqc A σ sectionGrading model hModel P sectionRestrict sectionRestrict_spec).Realization)
+        𝒜 hqc A σ sectionGrading model hModel sectionRestrict sectionRestrict_spec).Realization)
 
 end
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedAlgebra.Enveloping
@@ -72,34 +66,40 @@ abbrev leftMul (M : DifferentialGradedBimodule A B) (i p : ℤ) :
 /-- Restriction to the right factor preserves every homogeneous component. -/
 @[simp, stacks 0FQH "right restriction preserves graded objects"]
 theorem toRightModule_X (M : DifferentialGradedBimodule A B) (n : ℤ) :
-    M.toRightModule.X n = M.X n := sorry
+    M.toRightModule.X n = M.X n := by
+  rfl
 
 /-- Restriction to the right factor preserves the differential. -/
 @[simp, stacks 0FQH "right restriction preserves differentials"]
 theorem toRightModule_d (M : DifferentialGradedBimodule A B) (n : ℤ) :
-    M.toRightModule.d n = M.d n := sorry
+    M.toRightModule.d n = M.d n := by
+  rfl
 
 /-- Restriction to the right factor evaluates through the canonical factor map. -/
 @[simp, stacks 0FQH "right restriction action formula"]
 theorem toRightModule_smul (M : DifferentialGradedBimodule A B)
     (p j : ℤ) (x : M.X p) (b : B.X j) :
     M.rightMul p j x b =
-      M.smul p j x (CochainDGAlgebra.Enveloping.right A B b) := sorry
+      M.smul p j x (CochainDGAlgebra.Enveloping.right A B b) := by
+  rfl
 
 /-- Restriction to the opposite left factor preserves every homogeneous component. -/
 @[simp, stacks 0FQH "opposite-left restriction preserves graded objects"]
 theorem toOppositeLeftModule_X (M : DifferentialGradedBimodule A B) (n : ℤ) :
-    M.toOppositeLeftModule.X n = M.X n := sorry
+    M.toOppositeLeftModule.X n = M.X n := by
+  rfl
 
 /-- Recovering the left module preserves every homogeneous component. -/
 @[simp, stacks 0FQH "left recovery preserves graded objects"]
 theorem toLeftModule_X (M : DifferentialGradedBimodule A B) (n : ℤ) :
-    M.toLeftModule.X n = M.X n := sorry
+    M.toLeftModule.X n = M.X n := by
+  rfl
 
 /-- Recovering the left module preserves the differential. -/
 @[simp, stacks 0FQH "left recovery preserves differentials"]
 theorem toLeftModule_d (M : DifferentialGradedBimodule A B) (n : ℤ) :
-    M.toLeftModule.d n = M.d n := sorry
+    M.toLeftModule.d n = M.d n := by
+  rfl
 
 /-- The recovered left action is the Koszul-twisted restriction along the left factor. -/
 @[simp, stacks 0FQH "left recovered action formula"]
@@ -108,7 +108,8 @@ theorem leftMul_apply (M : DifferentialGradedBimodule A B)
     M.leftMul i p a x =
       cast (congrArg (fun n : ℤ ↦ (M.X n : Type v)) (add_comm p i))
         (CochainDGAlgebra.oppositeSign R i p •
-          M.smul p i x (CochainDGAlgebra.Enveloping.left A B a)) := sorry
+          M.smul p i x (CochainDGAlgebra.Enveloping.left A B a)) := by
+  rfl
 
 /-- Morphisms of differential graded bimodules are morphisms over the enveloping DGA. -/
 @[stacks 0FQH "morphisms of differential graded bimodules"]
@@ -151,13 +152,15 @@ abbrev comp {L M N : DifferentialGradedBimodule A B}
 @[simp, stacks 0FQH "right restricted morphism components"]
 theorem toRightHom_hom {M N : DifferentialGradedBimodule A B}
     (f : Hom M N) (n : ℤ) :
-    (toRightHom f).hom n = f.hom n := sorry
+    (toRightHom f).hom n = f.hom n := by
+  exact CochainDGAlgebra.Hom.restrictHom_hom _ f n
 
 /-- Restricting a morphism to the left module preserves every degreewise component. -/
 @[simp, stacks 0FQH "left restricted morphism components"]
 theorem toLeftHom_hom {M N : DifferentialGradedBimodule A B}
     (f : Hom M N) (n : ℤ) :
-    (toLeftHom f).hom n = f.hom n := sorry
+    (toLeftHom f).hom n = f.hom n := by
+  rfl
 
 end Hom
 
@@ -165,7 +168,8 @@ end Hom
 @[simp, stacks 0FQH "bimodule morphism evaluation through right restriction"]
 theorem hom_coe_apply {M N : DifferentialGradedBimodule A B}
     (f : Hom M N) (n : ℤ) (x : M.X n) :
-    f n x = Hom.toRightHom f n x := sorry
+    f n x = Hom.toRightHom f n x := by
+  rfl
 
 /-- Restriction of scalars from the enveloping DGA to the right factor. -/
 @[stacks 0FQH "right restriction functor for differential graded bimodules"]
@@ -193,33 +197,67 @@ abbrev forgetToLeftModule (A : CochainDGAlgebra.{u, w} R)
 /-- The right-module restriction functor has the expected object map. -/
 @[simp, stacks 0FQH "right restriction functor on objects"]
 theorem forgetToRightModule_obj (M : DifferentialGradedBimodule A B) :
-    (forgetToRightModule A B).obj M = M.toRightModule := sorry
+    (forgetToRightModule A B).obj M = M.toRightModule := by
+  rfl
 
 /-- The right-module restriction functor has the expected morphism map. -/
 @[simp, stacks 0FQH "right restriction functor on morphisms"]
 theorem forgetToRightModule_map {M N : DifferentialGradedBimodule A B} (f : M ⟶ N) :
-    (forgetToRightModule A B).map f = Hom.toRightHom f := sorry
+    (forgetToRightModule A B).map f = Hom.toRightHom f := by
+  rfl
 
 /-- The left-module restriction functor has the expected object map. -/
 @[simp, stacks 0FQH "left restriction functor on objects"]
 theorem forgetToLeftModule_obj (M : DifferentialGradedBimodule A B) :
-    (forgetToLeftModule A B).obj M = M.toLeftModule := sorry
+    (forgetToLeftModule A B).obj M = M.toLeftModule := by
+  rfl
 
 /-- The left-module restriction functor has the expected morphism map. -/
 @[simp, stacks 0FQH "left restriction functor on morphisms"]
 theorem forgetToLeftModule_map {M N : DifferentialGradedBimodule A B} (f : M ⟶ N) :
-    (forgetToLeftModule A B).map f = Hom.toLeftHom f := sorry
+    (forgetToLeftModule A B).map f = Hom.toLeftHom f := by
+  rfl
 
 /-- Restriction to the right factor is faithful. -/
 @[stacks 0FQH "faithfulness of right restriction"]
 instance forgetToRightModule_faithful (A : CochainDGAlgebra.{u, w} R)
     (B : CochainDGAlgebra.{u, x} R) :
-    Functor.Faithful (forgetToRightModule.{u, v} A B) := sorry
+    Functor.Faithful (forgetToRightModule.{u, v} A B) where
+  map_injective := by
+    intro M N f g h
+    cases f with
+    | mk f fd fa =>
+      cases g with
+      | mk g gd ga =>
+        have hfg : f = g := by
+          funext n
+          apply LinearMap.ext
+          intro x
+          have h' := congrArg (fun k => k.hom n x) h
+          change f n x = g n x at h'
+          exact h'
+        cases hfg
+        rfl
 
 /-- Restriction to the left factor is faithful. -/
 @[stacks 0FQH "faithfulness of left restriction"]
 instance forgetToLeftModule_faithful (A : CochainDGAlgebra.{u, w} R)
     (B : CochainDGAlgebra.{u, x} R) :
-    Functor.Faithful (forgetToLeftModule.{u, v} A B) := sorry
+    Functor.Faithful (forgetToLeftModule.{u, v} A B) where
+  map_injective := by
+    intro M N f g h
+    cases f with
+    | mk f fd fa =>
+      cases g with
+      | mk g gd ga =>
+        have hfg : f = g := by
+          funext n
+          apply LinearMap.ext
+          intro x
+          have h' := congrArg (fun k => k.hom n x) h
+          change f n x = g n x at h'
+          exact h'
+        cases hfg
+        rfl
 
 end DifferentialGradedBimodule

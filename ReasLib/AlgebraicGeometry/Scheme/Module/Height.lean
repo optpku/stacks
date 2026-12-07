@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.Real.Basic
@@ -75,7 +69,8 @@ def TensorCompatible {K : Type u} [Field K] (X : SchemeOverField K)
   ∀ (L M : X.left.Modules) [hL : Invertible L]
     [hM : Invertible M],
     BddAbove (Set.range fun P : SchemeOverField.point K ⟶ X ↦
-      |h (L ⊗ M) inferInstance P - h L hL P - h M hM P|)
+      |h (L ⊗ M) (@isInvertibleObject.tensor _ _ _ L M hL hM) P -
+        h L hL P - h M hM P|)
 
 /-- Tensor compatibility is boundedness of the absolute error in tensor additivity. -/
 theorem tensorCompatible_iff {K : Type u} [Field K] (X : SchemeOverField K)
@@ -85,7 +80,8 @@ theorem tensorCompatible_iff {K : Type u} [Field K] (X : SchemeOverField K)
       ∀ (L M : X.left.Modules) [hL : Invertible L]
         [hM : Invertible M],
         BddAbove (Set.range fun P : SchemeOverField.point K ⟶ X ↦
-          |h (L ⊗ M) inferInstance P - h L hL P - h M hM P|) := sorry
+          |h (L ⊗ M) (@isInvertibleObject.tensor _ _ _ L M hL hM) P -
+            h L hL P - h M hM P|) := sorry
 
 /-- Associated heights of isomorphic invertible modules differ by a bounded amount. -/
 def IsoCompatible {K : Type u} [Field K] (X : SchemeOverField K)
@@ -139,7 +135,8 @@ theorem tensorPullbackInverseUnbounded {K : Type u}
     ¬ BddAbove (Set.range fun P : SchemeOverField.point K ⟶ X ↦
         |h (L ⊗ isInvertibleObject.inverse
             ((pullback α.left).obj L))
-          inferInstance P|) := sorry
+          (@isInvertibleObject.tensor _ _ _ L _ hL
+            (isInvertibleObject.inverseIsInvertible ((pullback α.left).obj L))) P|) := sorry
 
 /-- On a one-dimensional abelian variety, an unbounded height of a symmetric ample
 invertible module yields an invertible module of degree zero with unbounded height. -/

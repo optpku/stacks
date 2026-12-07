@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Fiber.Specialization
@@ -27,7 +21,7 @@ universe u
 namespace AlgebraicGeometry
 
 #check (AlgebraicGeometry.instUniversallyCatenaryRing_of_isDiscreteValuationRing : ∀ {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R],
-  UniversallyCatenaryRing.{u, u} R)
+  UniversallyCatenaryRing.{u} R)
 
 #check (AlgebraicGeometry.instUniversallyCatenary_specResidueField : ∀ {X : Scheme.{u}} (x : X),
   UniversallyCatenary (Spec (X.residueField x)))

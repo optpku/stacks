@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Abelian.FunctorialInjectives.Definition
@@ -24,9 +18,16 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [IsGrothendieckAbelian.{w} C]
 /-- The functor sending an object to its zero morphism into the zero object. -/
 noncomputable def zeroArrowFunctor : C ⥤ Arrow C where
   obj X := Arrow.mk (0 : X ⟶ (0 : C))
-  map {X Y} f := Arrow.homMk f (0 : (0 : C) ⟶ (0 : C)) sorry
-  map_id _ := sorry
-  map_comp _ _ := sorry
+  map {X Y} f := Arrow.homMk f (0 : (0 : C) ⟶ (0 : C))
+    ((Limits.isZero_zero C).eq_of_tgt _ _)
+  map_id _ := by
+    apply Arrow.hom_ext
+    · rfl
+    · exact (Limits.isZero_zero C).eq_of_tgt _ _
+  map_comp _ _ := by
+    apply Arrow.hom_ext
+    · rfl
+    · exact (Limits.isZero_zero C).eq_of_tgt _ _
 
 /-- The canonical injective-presentation arrow in a Grothendieck abelian category, obtained by
 functorially factoring the zero map. -/
@@ -42,7 +43,8 @@ noncomputable abbrev injectiveFactorization :=
 noncomputable def injectiveArrowMap {X Y : C} (f : X ⟶ Y) :
     injectiveArrow X ⟶ injectiveArrow Y :=
   Arrow.homMk f
-    ((injectiveFactorization (C := C)).mapZ (zeroArrowFunctor.map f)) sorry
+    ((injectiveFactorization (C := C)).mapZ (zeroArrowFunctor.map f))
+    ((injectiveFactorization (C := C)).i_mapZ (zeroArrowFunctor.map f)).symm
 
 /-- The endofunctor of injective targets supplied by functorial factorization in a Grothendieck
 abelian category. -/
@@ -50,15 +52,15 @@ abelian category. -/
 noncomputable def injectiveFunctor : C ⥤ C where
   obj X := (injectiveArrow X).right
   map f := (injectiveArrowMap f).right
-  map_id _ := sorry
-  map_comp _ _ := sorry
+  map_id X := (zeroArrowFunctor ⋙ (injectiveFactorization (C := C)).Z).map_id X
+  map_comp f g := (zeroArrowFunctor ⋙ (injectiveFactorization (C := C)).Z).map_comp f g
 
 /-- The natural monomorphism into the functorial injective target in a Grothendieck abelian
 category. -/
 @[stacks 079H "functorial injective embedding"]
 noncomputable def injectiveι : 𝟭 C ⟶ injectiveFunctor where
   app X := (injectiveArrow X).hom
-  naturality _ _ _ := sorry
+  naturality _ _ f := (injectiveArrowMap f).w
 
 /-- The named natural embedding into Grothendieck injective targets is monomorphic. -/
 @[stacks 079H "functorial injective embedding is monomorphic", instance]

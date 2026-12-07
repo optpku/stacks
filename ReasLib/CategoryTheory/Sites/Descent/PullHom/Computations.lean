@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.OppositeLocallyDiscrete
@@ -56,7 +50,9 @@ theorem pullHom_comp₃
         pullHom (F := F) (X₁ := X₂) (X₂ := X₃) (M₁ := M₂) (M₂ := M₃)
           (f₁ := f₂) (f₂ := f₃) (Y' := A₁) ψ k kf₂ kf₃ hkf₂ hkf₃ ≫
         pullHom (F := F) (X₁ := X₃) (X₂ := X₄) (M₁ := M₃) (M₂ := M₄)
-          (f₁ := f₃) (f₂ := f₄) (Y' := A₁) χ k kf₃ kf₄ hkf₃ hkf₄ := sorry
+        (f₁ := f₃) (f₂ := f₄) (Y' := A₁) χ k kf₃ kf₄ hkf₃ hkf₄ := by
+  rw [pullHom_comp]
+  rw [pullHom_comp]
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Pulling a fourfold composite back along a further base morphism is the composite of the four
@@ -89,7 +85,10 @@ theorem pullHom_comp₄
         pullHom (F := F) (X₁ := X₃) (X₂ := X₄) (M₁ := M₃) (M₂ := M₄)
           (f₁ := f₃) (f₂ := f₄) (Y' := A₁) χ k kf₃ kf₄ hkf₃ hkf₄ ≫
         pullHom (F := F) (X₁ := X₄) (X₂ := X₅) (M₁ := M₄) (M₂ := M₅)
-          (f₁ := f₄) (f₂ := f₅) (Y' := A₁) ω k kf₄ kf₅ hkf₄ hkf₅ := sorry
+        (f₁ := f₄) (f₂ := f₅) (Y' := A₁) ω k kf₄ kf₅ hkf₄ hkf₅ := by
+  rw [pullHom_comp]
+  rw [pullHom_comp]
+  rw [pullHom_comp]
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Pulling a fivefold composite back along a further base morphism is the composite of the five
@@ -128,7 +127,11 @@ theorem pullHom_comp₅
         pullHom (F := F) (X₁ := X₄) (X₂ := X₅) (M₁ := M₄) (M₂ := M₅)
           (f₁ := f₄) (f₂ := f₅) (Y' := A₁) ω k kf₄ kf₅ hkf₄ hkf₅ ≫
         pullHom (F := F) (X₁ := X₅) (X₂ := X₆) (M₁ := M₅) (M₂ := M₆)
-          (f₁ := f₅) (f₂ := f₆) (Y' := A₁) τ k kf₅ kf₆ hkf₅ hkf₆ := sorry
+        (f₁ := f₅) (f₂ := f₆) (Y' := A₁) τ k kf₅ kf₆ hkf₅ hkf₆ := by
+  rw [pullHom_comp]
+  rw [pullHom_comp]
+  rw [pullHom_comp]
+  rw [pullHom_comp]
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Pulling back a pseudofunctor composition comparison inverse gives the corresponding
@@ -139,7 +142,10 @@ theorem pullHom_mapComp'_inv
     pullHom (F := F)
         ((F.mapCompOp' f h (h ≫ f) rfl).inv.toNatTrans.app M)
         k (k ≫ h) ((k ≫ h) ≫ f) rfl (Category.assoc k h f).symm =
-      (F.mapCompOp' f (k ≫ h) ((k ≫ h) ≫ f) rfl).inv.toNatTrans.app M := sorry
+      (F.mapCompOp' f (k ≫ h) ((k ≫ h) ≫ f) rfl).inv.toNatTrans.app M := by
+  dsimp [pullHom, Pseudofunctor.mapCompOp']
+  rw [F.mapComp'_inv_whiskerRight_mapComp'₀₂₃_inv_app _ _ _ _ _ _ _ (by aesop) (by aesop)]
+  simp
 
 set_option backward.isDefEq.respectTransparency false in
 /-- The same as `pullHom_mapComp'_inv`, with an explicit factorization equality for the
@@ -152,7 +158,9 @@ theorem pullHom_mapComp'_inv_of_fac
         ((F.mapCompOp' f h (h ≫ f) rfl).inv.toNatTrans.app M)
         k kh (kh ≫ f) hkh
           ((Category.assoc k h f).symm.trans (congrArg (fun l => l ≫ f) hkh)) =
-      (F.mapCompOp' f kh (kh ≫ f) rfl).inv.toNatTrans.app M := sorry
+      (F.mapCompOp' f kh (kh ≫ f) rfl).inv.toNatTrans.app M := by
+  subst kh
+  simpa using pullHom_mapComp'_inv f h k M
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Pulling back the image under a pseudofunctor restriction functor is just the image under the
@@ -162,7 +170,9 @@ theorem pullHom_map_of_fac
     {M N : F.obj (.mk (op X₀))} (ψ : M ⟶ N) :
     pullHom (F := F) ((F.map h.op.toLoc).toFunctor.map ψ)
       k kh kh hkh hkh =
-    (F.map kh.op.toLoc).toFunctor.map ψ := sorry
+      (F.map kh.op.toLoc).toFunctor.map ψ := by
+  dsimp [pullHom, Pseudofunctor.mapCompOp']
+  simp
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Literal-composite form of `pullHom_map_of_fac`.
@@ -174,7 +184,9 @@ theorem pullHom_map_comp
     {M N : F.obj (.mk (op X₀))} (ψ : M ⟶ N) :
     pullHom (F := F) ((F.map h.op.toLoc).toFunctor.map ψ)
       k (k ≫ h) (k ≫ h) =
-    (F.map (k ≫ h).op.toLoc).toFunctor.map ψ := sorry
+    (F.map (k ≫ h).op.toLoc).toFunctor.map ψ := by
+  dsimp [pullHom, Pseudofunctor.mapCompOp']
+  simp
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Pulling back a pseudofunctor composition comparison gives the corresponding comparison on the
@@ -185,7 +197,25 @@ theorem pullHom_mapComp'_hom
     pullHom (F := F)
         ((F.mapCompOp' f h (h ≫ f) rfl).hom.toNatTrans.app M)
         k ((k ≫ h) ≫ f) (k ≫ h) (Category.assoc k h f).symm rfl =
-      (F.mapCompOp' f (k ≫ h) ((k ≫ h) ≫ f) rfl).hom.toNatTrans.app M := sorry
+      (F.mapCompOp' f (k ≫ h) ((k ≫ h) ≫ f) rfl).hom.toNatTrans.app M := by
+  apply (cancel_mono ((F.mapCompOp' f (k ≫ h) ((k ≫ h) ≫ f) rfl).inv.toNatTrans.app M)).1
+  calc
+    _ = pullHom (F := F)
+        ((F.mapCompOp' f h (h ≫ f) rfl).hom.toNatTrans.app M) k
+          ((k ≫ h) ≫ f) (k ≫ h) (Category.assoc k h f).symm rfl ≫
+        pullHom (F := F)
+          ((F.mapCompOp' f h (h ≫ f) rfl).inv.toNatTrans.app M) k
+            (k ≫ h) ((k ≫ h) ≫ f) rfl (Category.assoc k h f).symm := by
+      rw [pullHom_mapComp'_inv f h k M]
+    _ = pullHom (F := F)
+        (((F.mapCompOp' f h (h ≫ f) rfl).hom.toNatTrans.app M) ≫
+          ((F.mapCompOp' f h (h ≫ f) rfl).inv.toNatTrans.app M)) k
+          ((k ≫ h) ≫ f) ((k ≫ h) ≫ f) (by simp) (by simp) := by
+      rw [pullHom_comp]
+    _ = 𝟙 _ := by
+      simpa using pullHom_map_of_fac (F := F) (h ≫ f) k ((k ≫ h) ≫ f)
+        (Category.assoc k h f).symm (𝟙 M)
+    _ = _ := by simp
 
 set_option backward.isDefEq.respectTransparency false in
 /-- The same as `pullHom_mapComp'_hom`, with an explicit factorization equality for the
@@ -198,7 +228,9 @@ theorem pullHom_mapComp'_hom_of_fac
         ((F.mapCompOp' f h (h ≫ f) rfl).hom.toNatTrans.app M)
         k (kh ≫ f) kh
         ((Category.assoc k h f).symm.trans (congrArg (fun l => l ≫ f) hkh)) hkh =
-      (F.mapCompOp' f kh (kh ≫ f) rfl).hom.toNatTrans.app M := sorry
+      (F.mapCompOp' f kh (kh ≫ f) rfl).hom.toNatTrans.app M := by
+  subst kh
+  simpa using pullHom_mapComp'_hom f h k M
 
 end Pseudofunctor.LocallyDiscreteOpToCat
 

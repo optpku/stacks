@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Picard
@@ -39,24 +33,106 @@ noncomputable def bigPicardCohomologyHom
       (AssociatedModule.bigCommStructureSheaf τ X)).comp
     (AssociatedModule.picardMap τ X)
 
-/-- The inverse function attached to the specified Picard-to-cohomology homomorphism. -/
+/-- The specified generator-torsor comparison on the big site, in a common universe. -/
+def bigGeneratorTorsorClassLift :
+    ULift.{u + 2} (SheafOfModules.RingedSite.PicardGroup
+      (τ.overTopology X) (AssociatedModule.bigCommStructureSheaf τ X)) ⟶
+    ULift.{u + 2} (Sheaf.Torsor.IsoClasses
+      (SheafOfModules.RingedSite.PicardGroup.unitsGroup
+        (AssociatedModule.bigCommStructureSheaf τ X))) :=
+  TypeCat.ofHom fun x => ULift.up
+    (SheafOfModules.RingedSite.PicardGroup.generatorTorsorClass
+      (AssociatedModule.bigCommStructureSheaf τ X) x.down)
+
+/-- Invertibility of the specified generator-torsor comparison. Its remaining classification
+proof is the named `generatorTorsorClass_bijective`, rather than an anonymous choice of data. -/
+theorem bigGeneratorTorsorClassLift_isIso : IsIso (bigGeneratorTorsorClassLift τ X) := by
+  apply (CategoryTheory.isIso_iff_bijective _).2
+  have h := SheafOfModules.RingedSite.PicardGroup.generatorTorsorClass_bijective
+    (AssociatedModule.bigCommStructureSheaf τ X)
+  constructor
+  · intro x y hxy
+    apply ULift.ext
+    exact h.1 (congrArg ULift.down hxy)
+  · intro y
+    obtain ⟨x, hx⟩ := h.2 y.down
+    exact ⟨ULift.up x, congrArg ULift.up hx⟩
+
+/-- Generator-torsor classification by the unique inverse of the specified comparison. -/
+noncomputable def bigGeneratorTorsorEquiv :
+    SheafOfModules.RingedSite.PicardGroup
+      (τ.overTopology X) (AssociatedModule.bigCommStructureSheaf τ X) ≃
+    Sheaf.Torsor.IsoClasses (SheafOfModules.RingedSite.PicardGroup.unitsGroup
+      (AssociatedModule.bigCommStructureSheaf τ X)) := by
+  letI := bigGeneratorTorsorClassLift_isIso τ X
+  exact Equiv.ulift.symm.trans
+    ((asIso (bigGeneratorTorsorClassLift τ X)).toEquiv.trans Equiv.ulift)
+
+@[simp]
+theorem bigGeneratorTorsorEquiv_apply (x : SheafOfModules.RingedSite.PicardGroup
+    (τ.overTopology X) (AssociatedModule.bigCommStructureSheaf τ X)) :
+    bigGeneratorTorsorEquiv τ X x =
+      SheafOfModules.RingedSite.PicardGroup.generatorTorsorClass
+        (AssociatedModule.bigCommStructureSheaf τ X) x := rfl
+
+/-- The inverse generator-torsor comparison recovers a Picard class. -/
+@[simp]
+theorem bigGeneratorTorsorEquiv_symm_apply (x : SheafOfModules.RingedSite.PicardGroup
+    (τ.overTopology X) (AssociatedModule.bigCommStructureSheaf τ X)) :
+    (bigGeneratorTorsorEquiv τ X).symm
+      (SheafOfModules.RingedSite.PicardGroup.generatorTorsorClass
+        (AssociatedModule.bigCommStructureSheaf τ X) x) = x :=
+  (bigGeneratorTorsorEquiv τ X).symm_apply_apply x
+
+/-- The generator torsor of the inverse comparison recovers the torsor class. -/
+@[simp]
+theorem bigGeneratorTorsorClass_equiv_symm (x : Sheaf.Torsor.IsoClasses
+    (SheafOfModules.RingedSite.PicardGroup.unitsGroup
+      (AssociatedModule.bigCommStructureSheaf τ X))) :
+    SheafOfModules.RingedSite.PicardGroup.generatorTorsorClass
+      (AssociatedModule.bigCommStructureSheaf τ X)
+      ((bigGeneratorTorsorEquiv τ X).symm x) = x :=
+  (bigGeneratorTorsorEquiv τ X).apply_symm_apply x
+
+/-- The classification pipeline: associated module, generator torsor, extension class. -/
+noncomputable def bigPicardClassification
+    [HasExt.{u + 1} (Sheaf (τ.overTopology X) AddCommGrpCat.{u + 1})] :
+    X.PicardGroup ≃ (CategoryTheory.Sheaf.unitsAddSheaf
+      (AssociatedModule.bigCommStructureSheaf τ X)).H 1 :=
+  (AssociatedModule.picardEquiv τ X).trans
+    ((bigGeneratorTorsorEquiv τ X).trans
+      (Sheaf.Torsor.Cohomology.classEquiv
+        (Sheaf.unitsAddSheaf (AssociatedModule.bigCommStructureSheaf τ X))))
+
+/-- The pipeline's forward map is the original canonical Picard homomorphism. -/
+@[simp]
+theorem bigPicardClassification_apply
+    [HasExt.{u + 1} (Sheaf (τ.overTopology X) AddCommGrpCat.{u + 1})]
+    (x : X.PicardGroup) :
+    bigPicardClassification τ X x = bigPicardCohomologyHom τ X x := rfl
+
+/-- The inverse classification reverses the three specified comparisons. Each inverse is the
+unique inverse of its canonical forward morphism; its named invertibility proof records the
+remaining indirect proof debt allowed by D1. -/
 noncomputable def bigPicardCohomologyInverse
     [HasExt.{u + 1} (Sheaf (τ.overTopology X) AddCommGrpCat.{u + 1})] :
     (CategoryTheory.Sheaf.unitsAddSheaf
       (AssociatedModule.bigCommStructureSheaf τ X)).H 1 → X.PicardGroup :=
-  Function.invFun (bigPicardCohomologyHom τ X)
+  (bigPicardClassification τ X).symm
 
 /-- The inverse function is a left inverse of the canonical Picard-to-cohomology homomorphism. -/
 theorem bigPicardCohomologyInverse_hom
     [HasExt.{u + 1} (Sheaf (τ.overTopology X) AddCommGrpCat.{u + 1})] :
     Function.LeftInverse (bigPicardCohomologyInverse τ X)
-      (bigPicardCohomologyHom τ X) := sorry
+      (bigPicardCohomologyHom τ X) :=
+  (bigPicardClassification τ X).symm_apply_apply
 
 /-- The canonical Picard-to-cohomology homomorphism is a right inverse of its inverse function. -/
 theorem bigPicardCohomologyHom_inverse
     [HasExt.{u + 1} (Sheaf (τ.overTopology X) AddCommGrpCat.{u + 1})] :
     Function.RightInverse (bigPicardCohomologyInverse τ X)
-      (bigPicardCohomologyHom τ X) := sorry
+      (bigPicardCohomologyHom τ X) :=
+  (bigPicardClassification τ X).apply_symm_apply
 
 /-- The canonical Picard-to-cohomology homomorphism sends a scheme Picard representative to the
 cohomology class of its associated-module generator torsor. -/

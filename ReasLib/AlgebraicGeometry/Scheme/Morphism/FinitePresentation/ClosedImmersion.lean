@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
@@ -18,6 +12,7 @@ import ReasLib.AlgebraicGeometry.RingedSite.Module.Intrinsic
 import ReasLib.AlgebraicGeometry.RingedSpace.Module.OpensRingedSite
 import ReasLib.AlgebraicGeometry.Scheme.Module.FiniteLocallyFree.Affine
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FinitePresentation
+public import ReasLib.AlgebraicGeometry.Scheme.Module.AffineSections
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -104,7 +99,7 @@ private noncomputable def openLocalizationHom {X : Scheme.{u}} (U : X.Opens) :
     representablyFlatOver U
   refine
     { base := U.overEquivalence.functor
-      isMorphismOfSites := { }
+      isMorphismOfSites := IsMorphismOfSites.mk' _ _ _
       structureSheafMap := ?_ }
   exact (sheafCompose ((Opens.grothendieckTopology X).over U)
     (forget₂ CommRingCat RingCat)).map
@@ -146,70 +141,6 @@ private lemma restrict_eq {X Z : Scheme.{u}} (i : Z ⟶ X) (U : X.Opens) :
     (i ⁻¹ᵁ U).ι.toLRSHom ≫ i.toLRSHom
   exact congrArg Scheme.Hom.toLRSHom (morphismRestrict_ι i U)
 
-private lemma fromSpec_ΓIsoTop {X : Scheme.{u}} (U : X.affineOpens) :
-    let g := U.2.fromSpec
-    let hImage : g ''ᵁ (⊤ : (Spec Γ(X, U)).Opens) = U.1 :=
-      g.image_top_eq_opensRange.trans U.2.opensRange_fromSpec
-    (g.appIso ⊤).symm ≪≫ X.presheaf.mapIso (eqToIso hImage).symm.op =
-      Scheme.ΓSpecIso Γ(X, U) := by
-  dsimp only
-  let g := U.2.fromSpec
-  let hImage : g ''ᵁ (⊤ : (Spec Γ(X, U)).Opens) = U.1 :=
-    g.image_top_eq_opensRange.trans U.2.opensRange_fromSpec
-  apply Iso.ext
-  rw [← cancel_mono (Scheme.ΓSpecIso Γ(X, U)).inv]
-  simp only [Iso.trans_hom, Category.assoc, Iso.hom_inv_id]
-  let q := (Spec Γ(X, U)).presheaf.map
-    (eqToHom U.2.fromSpec_preimage_self).op
-  rw [← cancel_mono q, Category.id_comp]
-  simp only [Category.assoc]
-  rw [← U.2.fromSpec_app_self]
-  simp only [Iso.symm_hom, Functor.mapIso_hom, Iso.op_hom, eqToIso.inv]
-  change (g.appIso ⊤).inv ≫ X.presheaf.map (eqToHom hImage.symm).op ≫
-    g.app U.1 = q
-  rw [g.naturality]
-  rw [Scheme.Hom.appIso_inv_app_assoc]
-  rw [← Functor.map_comp]
-  rfl
-
-private noncomputable def chartSectionsIso {X : Scheme.{u}} (M : X.Modules)
-    (U : X.affineOpens) :
-    (moduleSpecΓFunctor (R := Γ(X, U))).obj
-        ((Scheme.Modules.restrictFunctor U.2.fromSpec).obj M) ≅
-      ModuleCat.of Γ(X, U) Γ(M, U.1) := by
-  let g := U.2.fromSpec
-  let hImage : g ''ᵁ (⊤ : (Spec Γ(X, U)).Opens) = U.1 :=
-    g.image_top_eq_opensRange.trans U.2.opensRange_fromSpec
-  let eAdd :
-      (forget₂ (ModuleCat Γ(X, U)) AddCommGrpCat).obj
-          ((moduleSpecΓFunctor (R := Γ(X, U))).obj
-            ((Scheme.Modules.restrictFunctor g).obj M)) ≅
-        (forget₂ (ModuleCat Γ(X, U)) AddCommGrpCat).obj
-          (ModuleCat.of Γ(X, U) Γ(M, U.1)) :=
-    M.restrictAppIso g ⊤ ≪≫
-      M.presheaf.mapIso (eqToIso hImage).symm.op
-  exact ModuleCat.isoMk eAdd (by
-    intro r
-    ext x
-    let N := (Scheme.Modules.restrictFunctor g).obj M
-    let xN : Γ(N, (⊤ : (Spec Γ(X, U)).Opens)) := x
-    change r • (M.presheaf.map (eqToHom hImage.symm).op
-      ((M.restrictAppIso g ⊤).hom xN)) =
-      M.presheaf.map (eqToHom hImage.symm).op
-        ((M.restrictAppIso g ⊤).hom
-          (((Scheme.ΓSpecIso Γ(X, U)).inv.hom r) • xN))
-    rw [Scheme.Modules.smul_restrictAppIso_hom_apply]
-    rw [M.map_smul]
-    have hRing := congrArg Iso.hom (fromSpec_ΓIsoTop U)
-    have hr := congrArg
-      (fun f => f.hom ((Scheme.ΓSpecIso Γ(X, U)).inv.hom r)) hRing
-    simp only [Iso.trans_hom, CommRingCat.hom_comp,
-      Iso.inv_hom_id_apply] at hr
-    exact congrArg
-      (fun s : Γ(X, U) => s •
-        (M.presheaf.map (eqToHom hImage.symm).op
-          ((M.restrictAppIso g ⊤).hom xN))) hr.symm)
-
 private noncomputable def chartIdealSectionsIso {X Z : Scheme.{u}}
     (i : Z ⟶ X) (U : X.affineOpens) :
     (moduleSpecΓFunctor (R := Γ(X, U))).obj
@@ -217,7 +148,7 @@ private noncomputable def chartIdealSectionsIso {X Z : Scheme.{u}}
           (RingedSpace.Hom.idealSheaf i.toShHom)) ≅
       ModuleCat.of Γ(X, U)
         (LocallyRingedSpace.Hom.affineOpenKernelIdeal i.toLRSHom U) :=
-  chartSectionsIso (RingedSpace.Hom.idealSheaf i.toShHom) U ≪≫
+  Scheme.Modules.affineOpenSectionsIso (RingedSpace.Hom.idealSheaf i.toShHom) U ≪≫
     SheafOfModules.RingedSite.KernelIdeal.sectionsIso
       (RingedSpace.Hom.commRingSheafPushforwardMap i.toShHom) (op U.1)
 

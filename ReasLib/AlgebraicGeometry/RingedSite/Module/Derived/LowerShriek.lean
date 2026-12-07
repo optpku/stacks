@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.InverseImage
@@ -11,9 +5,14 @@ public import ReasLib.AlgebraicGeometry.RingedSite.Module.LowerShriek.Localizati
 public import ReasLib.CategoryTheory.Adjunction.HomotopyCategory
 public import ReasLib.CategoryTheory.Functor.Derived.Adjunction.Restriction
 public import ReasLib.CategoryTheory.Functor.Derived.ComputesAt.Total
+public import ReasLib.CategoryTheory.Sites.PrecoverageSite
 import Mathlib.Tactic.CrossRefAttribute
 
 @[expose] public section
+
+-- The site-precoverage import also exposes point/cofiltered-category instances. Use Mathlib's
+-- proved identity case directly, so downstream same-site pullbacks do not search those paths.
+attribute [instance] CategoryTheory.RepresentablyFlat.id
 
 -- Local instance justification (defeq pin): the imported ModuleDerived and localized ModuleCat aliases use the standard homotopy localization; this fallback is definitionally the same quotient as the named moduleCat_hasDerivedCategory and does not choose another derived model.
 attribute [local instance] HasDerivedCategory.standard
@@ -38,13 +37,16 @@ open SheafOfModules.Localization
 @[stacks 07AC "derived lower-shriek presentation"]
 noncomputable abbrev toDerived
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
-    (R : Sheaf K RingCat.{w}) [UnivLE.{max uD vD, z}] :
+    (R : Sheaf K RingCat.{w}) [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint] :
     RingedSite.Hom.ModuleHomotopy.{z}
         (moduleInverseImage.source (J := J) (K := K) f R) ⥤
       RingedSite.Hom.ModuleDerived.{z}
         (moduleInverseImage.target (K := K) R) :=
   (RingedSite.Cocontinuous.moduleLowerShriek
-      (J := J) (K := K) f R).mapHomotopyCategory (up ℤ) ⋙
+      (J := J) (K := K) (h := h) f R).mapHomotopyCategory (up ℤ) ⋙
     RingedSite.Hom.moduleLocalization
       (moduleInverseImage.target (K := K) R)
 
@@ -53,9 +55,12 @@ noncomputable abbrev toDerived
 theorem toDerived.everywhereDefined
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w})
-    [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}] :
+    [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint] :
     Functor.LeftDerived.EverywhereDefined
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis
         (moduleInverseImage.source (J := J) (K := K) f R)) := sorry
 
@@ -66,9 +71,12 @@ namespace toDerived
 theorem hasLeftDerived
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w})
-    [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}] :
+    [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint] :
     Functor.HasLeftDerivedFunctor
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{z}
         (moduleInverseImage.source (J := J) (K := K) f R)) := sorry
 
@@ -81,8 +89,11 @@ noncomputable abbrev derived
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w})
     [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     [Functor.HasLeftDerivedFunctor
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{z}
         (moduleInverseImage.source (J := J) (K := K) f R))] :
     RingedSite.Hom.ModuleDerived.{z}
@@ -90,7 +101,7 @@ noncomputable abbrev derived
       RingedSite.Hom.ModuleDerived.{z}
         (moduleInverseImage.target (K := K) R) :=
   Functor.totalLeftDerived
-    (toDerived (J := J) (K := K) f R)
+    (toDerived (J := J) (K := K) (h := h) f R)
     (RingedSite.Hom.moduleLocalization
       (moduleInverseImage.source (J := J) (K := K) f R))
     (RingedSite.Hom.ModuleQis.{z}
@@ -104,13 +115,16 @@ abbrev HasPair
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w})
     [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     [Functor.HasLeftDerivedFunctor
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{z}
         (moduleInverseImage.source (J := J) (K := K) f R))] : Prop :=
     CategoryTheory.Adjunction.TotalDerived.HasPair
       (G := (RingedSite.Cocontinuous.moduleLowerShriek
-        (J := J) (K := K) f R).mapHomotopyCategory (up ℤ))
+        (J := J) (K := K) (h := h) f R).mapHomotopyCategory (up ℤ))
       (F := (RingedSite.Cocontinuous.moduleInverseImage
         (J := J) (K := K) f R).mapHomotopyCategory (up ℤ))
       (RingedSite.Hom.ModuleQis.{z}
@@ -129,11 +143,14 @@ theorem hasPair
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w})
     [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     [Functor.HasLeftDerivedFunctor
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{z}
         (moduleInverseImage.source (J := J) (K := K) f R))] :
-    HasPair (J := J) (K := K) f R := sorry
+    HasPair (J := J) (K := K) (h := h) f R := sorry
 
 /-- The total-derived lower-shriek/inverse-image adjunction used to construct the canonical
 exact-derived adjunction. -/
@@ -142,16 +159,19 @@ noncomputable def totalAdjunction
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w})
     [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     [Functor.HasLeftDerivedFunctor
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{z}
         (moduleInverseImage.source (J := J) (K := K) f R))]
-    [HasPair (J := J) (K := K) f R] :
-    moduleLowerShriek.derived (J := J) (K := K) f R ⊣
+    [HasPair (J := J) (K := K) (h := h) f R] :
+    moduleLowerShriek.derived (J := J) (K := K) (h := h) f R ⊣
       moduleInverseImage.totalDerived (J := J) (K := K) f R :=
   CategoryTheory.Adjunction.TotalDerived.HasPair.derived
     (Adjunction.mapHomotopyCategoryAdjunction
-      (moduleLowerShriek.adjunction (J := J) (K := K) f R))
+      (moduleLowerShriek.adjunction (J := J) (K := K) (h := h) f R))
     (RingedSite.Hom.ModuleQis.{z}
       (moduleInverseImage.source (J := J) (K := K) f R))
     (RingedSite.Hom.ModuleQis.{z}
@@ -163,14 +183,17 @@ noncomputable def adjunction
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w})
     [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     [Functor.HasLeftDerivedFunctor
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{z}
         (moduleInverseImage.source (J := J) (K := K) f R))]
-    [HasPair (J := J) (K := K) f R] :
-    moduleLowerShriek.derived (J := J) (K := K) f R ⊣
+    [HasPair (J := J) (K := K) (h := h) f R] :
+    moduleLowerShriek.derived (J := J) (K := K) (h := h) f R ⊣
       moduleInverseImage.derived (J := J) (K := K) f R :=
-  (totalAdjunction (J := J) (K := K) f R).ofNatIsoRight
+  (totalAdjunction (J := J) (K := K) (h := h) f R).ofNatIsoRight
     (moduleInverseImage.totalDerivedIso (J := J) (K := K) f R)
 
 /-- The derived lower-shriek/inverse-image Hom equivalence. -/
@@ -179,19 +202,22 @@ noncomputable def homEquiv
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w})
     [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     [Functor.HasLeftDerivedFunctor
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{z}
         (moduleInverseImage.source (J := J) (K := K) f R))]
-    [HasPair (J := J) (K := K) f R]
+    [HasPair (J := J) (K := K) (h := h) f R]
     (M : RingedSite.Hom.ModuleDerived.{z}
       (moduleInverseImage.source (J := J) (K := K) f R))
     (N : RingedSite.Hom.ModuleDerived.{z}
       (moduleInverseImage.target (K := K) R)) :
-    ((moduleLowerShriek.derived (J := J) (K := K) f R).obj M ⟶ N) ≃
+    ((moduleLowerShriek.derived (J := J) (K := K) (h := h) f R).obj M ⟶ N) ≃
       (M ⟶ (moduleInverseImage.derived
         (J := J) (K := K) f R).obj N) :=
-  (adjunction (J := J) (K := K) f R).homEquiv M N
+  (adjunction (J := J) (K := K) (h := h) f R).homEquiv M N
 
 /-- The derived lower-shriek/inverse-image Hom equivalence in the source-facing orientation. -/
 @[stacks 07AD "derived Hom equivalence, inverse-image orientation"]
@@ -199,19 +225,22 @@ noncomputable def homEquivSymm
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w})
     [UnivLE.{max uC vC, z}] [UnivLE.{max uD vD, z}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{z} R ⥤
+        SheafOfModules.{z} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     [Functor.HasLeftDerivedFunctor
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{z}
         (moduleInverseImage.source (J := J) (K := K) f R))]
-    [HasPair (J := J) (K := K) f R]
+    [HasPair (J := J) (K := K) (h := h) f R]
     (M : RingedSite.Hom.ModuleDerived.{z}
       (moduleInverseImage.source (J := J) (K := K) f R))
     (N : RingedSite.Hom.ModuleDerived.{z}
       (moduleInverseImage.target (K := K) R)) :
     (M ⟶ (moduleInverseImage.derived
       (J := J) (K := K) f R).obj N) ≃
-      ((moduleLowerShriek.derived (J := J) (K := K) f R).obj M ⟶ N) :=
-  (homEquiv (J := J) (K := K) f R M N).symm
+      ((moduleLowerShriek.derived (J := J) (K := K) (h := h) f R).obj M ⟶ N) :=
+  (homEquiv (J := J) (K := K) (h := h) f R M N).symm
 
 /-- The homotopy-category model of the localized structure module at `U`. -/
 @[stacks 07AC "homotopy generator"]
@@ -227,17 +256,29 @@ noncomputable abbrev structureModuleHomotopy
       (ModuleCat.{w} (moduleInverseImage.source (J := J) (K := K) f R)) 0).obj
     (structureModule (inverseImageRingSheaf (J := J) (K := K) f R) U)
 
-/-- The localized structure module computes lower-shriek's total left-derived value. -/
+/-- The localized structure module computes lower-shriek's total left-derived value.
+
+Here `P` presents the source topology by covering families in the sense of Stacks.
+Continuity for these families preserves their images and pullbacks along their members;
+this is the hypothesis used in the Čech argument of Stacks, Tag 07AB, to show that
+restricted target injectives are pre-limp. Mathlib's `Functor.IsContinuous` alone only
+asserts preservation of sheaves and does not suffice for this computation.
+Only pullbacks along selected covering arrows are required, not all finite limits. -/
 @[stacks 07AC "generator computes derived lower shriek"]
 theorem structureModuleComputesAt
     (f : C ⥤ D) [f.IsContinuous J K] [f.IsCocontinuous J K]
     (R : Sheaf K RingCat.{w}) (U : C)
+    (P : Precoverage C) [P.IsSite] (hP : P.toGrothendieck = J)
+    [Functor.Precoverage.IsContinuous f P K.toPrecoverage]
     [HasLowerShriek.{w}
       (inverseImageRingSheaf (J := J) (K := K) f R)]
     [HasLowerShriek.{w} R]
-    [UnivLE.{max uC vC, w}] [UnivLE.{max uD vD, w}] :
+    [UnivLE.{max uC vC, w}] [UnivLE.{max uD vD, w}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{w} R ⥤
+        SheafOfModules.{w} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint] :
     Functor.LeftDerived.ComputesAt
-      (moduleLowerShriek.toDerived (J := J) (K := K) f R)
+      (moduleLowerShriek.toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{w}
         (moduleInverseImage.source (J := J) (K := K) f R))
       (structureModuleHomotopy f R U) := sorry
@@ -251,32 +292,35 @@ noncomputable def structureModuleToUnderivedIso
       (inverseImageRingSheaf (J := J) (K := K) f R)]
     [HasLowerShriek.{w} R]
     [UnivLE.{max uC vC, w}] [UnivLE.{max uD vD, w}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{w} R ⥤
+        SheafOfModules.{w} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     [Functor.HasPointwiseLeftDerivedFunctor
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{w}
         (moduleInverseImage.source (J := J) (K := K) f R))]
     (h_compute : Functor.LeftDerived.ComputesAt
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{w}
         (moduleInverseImage.source (J := J) (K := K) f R))
       (structureModuleHomotopy f R U)) :
-    (moduleLowerShriek.derived (J := J) (K := K) f R).obj
+    (moduleLowerShriek.derived (J := J) (K := K) (h := h) f R).obj
       ((DerivedCategory.singleFunctor
         (ModuleCat.{w} (moduleInverseImage.source (J := J) (K := K) f R)) 0).obj
         (structureModule (inverseImageRingSheaf (J := J) (K := K) f R) U)) ≅
       (DerivedCategory.singleFunctor
         (ModuleCat.{w} (moduleInverseImage.target (K := K) R)) 0).obj
-        ((RingedSite.Cocontinuous.moduleLowerShriek (J := J) (K := K) f R).obj
+        ((RingedSite.Cocontinuous.moduleLowerShriek (J := J) (K := K) (h := h) f R).obj
           (structureModule (inverseImageRingSheaf (J := J) (K := K) f R) U)) :=
   (Functor.LeftDerived.ComputesAt.counitIso
-      (moduleLowerShriek.toDerived (J := J) (K := K) f R)
+      (moduleLowerShriek.toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{w}
         (moduleInverseImage.source (J := J) (K := K) f R))
       (RingedSite.Hom.moduleLocalization
         (moduleInverseImage.source (J := J) (K := K) f R))
       (structureModuleHomotopy f R U) h_compute) ≪≫
     (Functor.Homotopy.singleIso
-      (RingedSite.Cocontinuous.moduleLowerShriek (J := J) (K := K) f R)
+      (RingedSite.Cocontinuous.moduleLowerShriek (J := J) (K := K) (h := h) f R)
       0).app (structureModule (inverseImageRingSheaf (J := J) (K := K) f R) U)
 
 /-- Lemma 21.37.2 (07AC): derived lower-shriek carries the localized structure module at `U`
@@ -289,26 +333,29 @@ noncomputable def structureModuleIso
       (inverseImageRingSheaf (J := J) (K := K) f R)]
     [HasLowerShriek.{w} R]
     [UnivLE.{max uC vC, w}] [UnivLE.{max uD vD, w}]
+    [h : (moduleInverseImage (J := J) (K := K) f R :
+      SheafOfModules.{w} R ⥤
+        SheafOfModules.{w} (inverseImageRingSheaf (J := J) (K := K) f R)).IsRightAdjoint]
     [Functor.HasPointwiseLeftDerivedFunctor
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{w}
         (moduleInverseImage.source (J := J) (K := K) f R))]
     (h_compute : Functor.LeftDerived.ComputesAt
-      (toDerived (J := J) (K := K) f R)
+      (toDerived (J := J) (K := K) (h := h) f R)
       (RingedSite.Hom.ModuleQis.{w}
         (moduleInverseImage.source (J := J) (K := K) f R))
       (structureModuleHomotopy f R U)) :
-    (moduleLowerShriek.derived (J := J) (K := K) f R).obj
+    (moduleLowerShriek.derived (J := J) (K := K) (h := h) f R).obj
       ((DerivedCategory.singleFunctor
         (ModuleCat.{w} (moduleInverseImage.source (J := J) (K := K) f R)) 0).obj
         (structureModule (inverseImageRingSheaf (J := J) (K := K) f R) U)) ≅
       (DerivedCategory.singleFunctor
         (ModuleCat.{w} (moduleInverseImage.target (K := K) R)) 0).obj
         (structureModule R (f.obj U)) :=
-  structureModuleToUnderivedIso f R U h_compute ≪≫
+  structureModuleToUnderivedIso (h := h) f R U h_compute ≪≫
     (DerivedCategory.singleFunctor
       (ModuleCat.{w} (moduleInverseImage.target (K := K) R)) 0).mapIso
-      (moduleLowerShriek.structureModuleIso f R U)
+      (moduleLowerShriek.structureModuleIso (h := h) f R U)
 
 end derived
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Ph.Cohomology
@@ -52,6 +46,13 @@ sheaves, étale hypercohomology `H^q(X_étale, K)` agrees with ph-hypercohomolog
       ((DerivedCategory.homologyFunctor AddCommGrpCat.{u + 1} q).obj
         ((RΓ[(Scheme.bigPhSite X).over (Over.mk (𝟙 X))](Over.mk (𝟙 (Over.mk (𝟙 X))))).obj
           (DerivedCategory.Plus.ι.obj ((plusAInverseImage (Over.mk (𝟙 X))).obj K)))))
+
+-- The comparison is the canonical map induced by the adjunction unit.
+#check (AlgebraicGeometry.Scheme.PhComparison.plusCohomology_aInverseImageMap_isIso :
+    ∀ {X : Scheme.{u}}
+    (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}))
+    (hK : DerivedCategory.Plus.cohomologyIn (Sheaf.torsion X.smallEtaleTopology) K)
+    (q : ℤ), IsIso (AlgebraicGeometry.Scheme.PhComparison.plusCohomology_aInverseImageMap K q))
 
 /- Lemma 59.102.7 (3): for a scheme `X` and a torsion abelian group `A`, étale
 cohomology of the constant sheaf with value `A` agrees with ph-cohomology of

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Limits
@@ -64,7 +58,9 @@ noncomputable def localizationAwayRightMap (h : B')
 theorem localizationAwayRightMap_algebraMap_apply (h : B')
     [IsLocalization.Away (right h) Rf] [IsLocalization.Away (s (left h)) Rh]
     (hsq : IsPullback (ofHom left) (ofHom right) (ofHom s) (ofHom t)) (x : R') :
-    localizationAwayRightMap h hsq (algebraMap R' Rf x) = algebraMap R Rh (t x) := sorry
+    localizationAwayRightMap h hsq (algebraMap R' Rf x) = algebraMap R Rh (t x) := by
+  letI : IsLocalization.Away (t (right h)) Rh := awayRight h hsq
+  simp only [localizationAwayRightMap, IsLocalization.Away.map, IsLocalization.map_eq]
 
 end RightMap
 

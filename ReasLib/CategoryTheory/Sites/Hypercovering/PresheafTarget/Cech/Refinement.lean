@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
+public import Mathlib.Algebra.Homology.Opposite
+import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import ReasLib.CategoryTheory.Sites.Family.FormalCoproduct.Presheaf.Cech
 public import ReasLib.CategoryTheory.Sites.Hypercovering.PresheafTarget.Refinement
 public import ReasLib.CategoryTheory.Sites.Sheafification.FreeAbelian
@@ -72,6 +68,58 @@ abbrev complex (K : HypercoveringOf J 𝒢)
     (I : Sheaf J AddCommGrpCat.{max w v}) :
     CochainComplex AddCommGrpCat.{max u v w} ℕ :=
   (complexInCoefficients K).obj I
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The sections complex of a simplicial presheaf is the contravariant Hom complex of its
+alternating-face complex of free abelian sheaves. The comparison is the identity on each group of morphisms;
+its compatibility with differentials expresses additivity of precomposition. -/
+def sectionsComplexIsoHom (S : SimplicialObject (Cᵒᵖ ⥤ Type (max w v)))
+    (I : Sheaf J AddCommGrpCat.{max w v}) :
+    (alternatingCofaceMapComplex AddCommGrpCat.{max u v w}).obj
+      (S.rightOp ⋙ sectionsFunctor I) ≅
+      ((preadditiveYoneda.obj I).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+        (((alternatingFaceMapComplex (Sheaf J AddCommGrpCat.{max w v})).obj
+          (S ⋙ J.freeAbelianSheafFunctor)).op) :=
+  HomologicalComplex.Hom.isoOfComponents (fun _ ↦ Iso.refl _) (by
+    rintro i j (rfl : i + 1 = j)
+    simp only [Iso.refl_hom, Category.id_comp, Category.comp_id]
+    simp only [Functor.mapHomologicalComplex_obj_d, HomologicalComplex.op_d,
+      alternatingFaceMapComplex_obj_d]
+    change _ = (AlternatingCofaceMapComplex.obj
+      (S.rightOp ⋙ sectionsFunctor I)).d i (i + 1)
+    dsimp only [AlternatingCofaceMapComplex.obj]
+    rw [CochainComplex.of_d]
+    change (preadditiveYoneda.obj I).map
+        (∑ k : Fin (i + 2), (-1 : ℤ) ^ (k : ℕ) •
+          J.freeAbelianSheafFunctor.map
+            (S.δ k)).op =
+      ∑ k : Fin (i + 2), (-1 : ℤ) ^ (k : ℕ) •
+        (preadditiveYoneda.obj I).map
+          (J.freeAbelianSheafFunctor.map
+            (S.δ k)).op
+    simp only [op_sum, op_zsmul, Functor.map_sum, Functor.map_zsmul])
+
+/-- Specializing the sections-to-Hom comparison to the actual complex of a hypercovering. -/
+def complexIsoHom (K : HypercoveringOf J 𝒢)
+    (I : Sheaf J AddCommGrpCat.{max w v}) :
+    complex K I ≅
+      ((preadditiveYoneda.obj I).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+        (((alternatingFaceMapComplex (Sheaf J AddCommGrpCat.{max w v})).obj
+          (hypercoveringPresheaf K.simplicial ⋙ J.freeAbelianSheafFunctor)).op) :=
+  sectionsComplexIsoHom (hypercoveringPresheaf K.simplicial) I
+
+/-- In each degree the Hom comparison is the identity on the group of morphisms from the
+free abelian sheaf. -/
+@[simp]
+theorem complexIsoHom_hom_f (K : HypercoveringOf J 𝒢)
+    (I : Sheaf J AddCommGrpCat.{max w v}) (n : ℕ) :
+    (complexIsoHom K I).hom.f n = 𝟙 _ := rfl
+
+/-- The inverse comparison also acts as the identity on each group of morphisms. -/
+@[simp]
+theorem complexIsoHom_inv_f (K : HypercoveringOf J 𝒢)
+    (I : Sheaf J AddCommGrpCat.{max w v}) (n : ℕ) :
+    (complexIsoHom K I).inv.f n = 𝟙 _ := rfl
 
 /-- The degree-`i` Čech cohomology object of one presheaf-target hypercovering. -/
 abbrev cohomology (K : HypercoveringOf J 𝒢)

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
@@ -67,12 +61,23 @@ noncomputable instance : Algebra A A′ :=
 /-- The reduction and unibranch normalization form the canonical scalar tower. -/
 @[stacks 0BPZ "scalar tower through the reduction and normalization", instance]
 instance instIsScalarTowerReductionSubtypeFractionRingMemSubalgebraNormalization :
-    IsScalarTower A (A)_red A′ := sorry
+    IsScalarTower A (A)_red A′ := by
+  constructor
+  intro a b c
+  simp only [Algebra.smul_def]
+  change algebraMap (A)_red A′ ((algebraMap A (A)_red) a * b) * c =
+    algebraMap (A)_red A′ ((algebraMap A (A)_red) a) *
+      (algebraMap (A)_red A′ b * c)
+  rw [map_mul, mul_assoc]
 
 /-- The unibranch normalization is integral over the original ring. -/
 @[stacks 0BPZ "integrality of the unibranch normalization", instance]
 instance instIsIntegralSubtypeFractionRingReductionMemSubalgebraNormalization :
-    Algebra.IsIntegral A A′ := sorry
+    Algebra.IsIntegral A A′ := by
+  letI : Algebra.IsIntegral A (A)_red :=
+    Algebra.isIntegral_of_surjective (R := A) (B := (A)_red)
+      (by exact Ideal.Quotient.mk_surjective)
+  exact Algebra.IsIntegral.trans (A)_red
 
 variable [IsLocalRing A]
 
@@ -91,7 +96,22 @@ namespace Unibranch
 of the local base ring. -/
 theorem normalization_comap_maximalIdeal
     {m : Ideal A′} (hm : m.IsMaximal) :
-    Ideal.comap (algebraMap A A′) m = maximalIdeal A := sorry
+    Ideal.comap (algebraMap A A′) m = maximalIdeal A := by
+  letI : Algebra.IsIntegral A (reduction A) :=
+    Algebra.isIntegral_of_surjective (R := A) (B := reduction A)
+      (by exact Ideal.Quotient.mk_surjective)
+  letI : IsScalarTower A (reduction A) A′ := by
+    constructor
+    intro a b c
+    simp only [Algebra.smul_def]
+    change algebraMap (reduction A) A′ ((algebraMap A (reduction A)) a * b) * c =
+      algebraMap (reduction A) A′ ((algebraMap A (reduction A)) a) *
+        (algebraMap (reduction A) A′ b * c)
+    rw [map_mul, mul_assoc]
+  letI : Algebra.IsIntegral A A′ :=
+    Algebra.IsIntegral.trans (reduction A)
+  exact IsLocalRing.eq_maximalIdeal
+    (Ideal.isMaximal_comap_of_isIntegral_of_isMaximal m)
 
 /-- The residue-field map induced by the local map from `A` to its unibranch
 normalization. -/

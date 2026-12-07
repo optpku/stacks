@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Monoidal.InvertibleQuotient.Conormal
+public import Mathlib.CategoryTheory.Functor.EpiMono
 
 /-!
 # Isomorphism classes of invertible quotients
@@ -22,7 +17,7 @@ open CategoryTheory
 
 noncomputable section
 
-universe v u
+universe v u v' u' v'' u''
 
 namespace CategoryTheory.InvertibleQuotient
 
@@ -71,6 +66,94 @@ theorem isoClass_eq_iff {E : C} (q q' : InvertibleQuotient E) :
     IsoClass.mk q = IsoClass.mk q' ↔ Rel q q' :=
   ⟨Quotient.exact, fun h ↦ @Quotient.sound _ (setoid E) q q' h⟩
 
+
+section Map
+
+variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
+variable (F : C ⥤ D) [F.PreservesEpimorphisms]
+  (hF : ∀ L, MonoidalCategory.isInvertibleObject L →
+    MonoidalCategory.isInvertibleObject (F.obj L))
+
+/-- Apply a functor preserving epimorphisms and invertible objects to a quotient.
+The target and morphism are the actual images under the functor. -/
+def map {E : C} (q : InvertibleQuotient E) : InvertibleQuotient (F.obj E) where
+  object := F.obj q.object
+  isInvertible := hF q.object q.isInvertible
+  hom := F.map q.hom
+  hom_epi := by
+    letI := q.hom_epi
+    infer_instance
+
+@[simp]
+theorem map_object {E : C} (q : InvertibleQuotient E) :
+    (map F hF q).object = F.obj q.object := rfl
+
+@[simp]
+theorem map_hom {E : C} (q : InvertibleQuotient E) :
+    (map F hF q).hom = F.map q.hom := rfl
+
+/-- Functoriality of composition preserves compatible target isomorphisms. -/
+theorem map_rel {E : C} {q q' : InvertibleQuotient E} (h : Rel q q') :
+    Rel (map F hF q) (map F hF q') := by
+  rcases h with ⟨e, he⟩
+  refine ⟨F.mapIso e, ?_⟩
+  change F.map q.hom ≫ F.map e.hom = F.map q'.hom
+  rw [← F.map_comp, he]
+
+/-- The induced map on compatible-isomorphism classes of invertible quotients. -/
+def mapClass {E : C} : IsoClass E → IsoClass (F.obj E) :=
+  Quotient.map (map F hF) (fun _ _ ↦ map_rel F hF)
+
+@[simp]
+theorem mapClass_mk {E : C} (q : InvertibleQuotient E) :
+    mapClass F hF (IsoClass.mk q) = IsoClass.mk (map F hF q) := rfl
+
+/-- Strong monoidal functors preserving epimorphisms satisfy the hypotheses of `map`. -/
+def mapMonoidal [F.Monoidal] {E : C} (q : InvertibleQuotient E) :
+    InvertibleQuotient (F.obj E) :=
+  map F (fun L hL ↦ @MonoidalCategory.isInvertibleObject.map _ _ _ _ _ _ F _ L hL) q
+
+end Map
+
+/-- Mapping by the identity functor leaves the quotient unchanged. -/
+@[simp]
+theorem map_id {E : C} (q : InvertibleQuotient E) :
+    map (𝟭 C) (fun _ h ↦ h) q = q := by
+  cases q
+  rfl
+
+/-- Mapping classes by the identity functor is the identity. -/
+@[simp]
+theorem mapClass_id {E : C} (q : IsoClass E) :
+    mapClass (𝟭 C) (fun _ h ↦ h) q = q := by
+  refine Quotient.inductionOn q ?_
+  intro q
+  exact congrArg IsoClass.mk (map_id q)
+
+section Composition
+
+variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
+  {B : Type u''} [Category.{v''} B] [MonoidalCategory B]
+  (F : C ⥤ D) (G : D ⥤ B) [F.PreservesEpimorphisms] [G.PreservesEpimorphisms]
+  (hF : ∀ L, MonoidalCategory.isInvertibleObject L →
+    MonoidalCategory.isInvertibleObject (F.obj L))
+  (hG : ∀ L, MonoidalCategory.isInvertibleObject L →
+    MonoidalCategory.isInvertibleObject (G.obj L))
+
+/-- Successive functor images are the image by the composite functor. -/
+theorem map_comp {E : C} (q : InvertibleQuotient E) :
+    map G hG (map F hF q) = map (F ⋙ G) (fun L h ↦ hG _ (hF L h)) q := rfl
+
+/-- The quotient-class map respects composition of functors. -/
+theorem mapClass_comp {E : C} (q : IsoClass E) :
+    mapClass G hG (mapClass F hF q) =
+      mapClass (F ⋙ G) (fun L h ↦ hG _ (hF L h)) q := by
+  refine Quotient.inductionOn q ?_
+  intro q
+  rfl
+
+end Composition
+
 /-- The target isomorphism canonically forced by equality of two quotient classes. -/
 noncomputable def targetIsoOfMkEq {E : C} {q q' : InvertibleQuotient E}
     (h : IsoClass.mk q = IsoClass.mk q') : q.object ≅ q'.object :=
@@ -100,7 +183,11 @@ theorem targetIsoOfMkEq_refl {E : C} (q : InvertibleQuotient E) :
 /-- Source transport preserves compatible target isomorphism. -/
 theorem precomposeIso_rel {E E' : C} (e : E ≅ E')
     {q q' : InvertibleQuotient E'} (h : Rel q q') :
-    Rel (precomposeIso e q) (precomposeIso e q') := sorry
+    Rel (precomposeIso e q) (precomposeIso e q') := by
+  rcases h with ⟨i, hi⟩
+  refine ⟨i, ?_⟩
+  change (e.hom ≫ q.hom) ≫ i.hom = e.hom ≫ q'.hom
+  rw [Category.assoc, hi]
 
 /-- Source transport induces a map on isomorphism classes of invertible quotients. -/
 def precomposeIsoClass {E E' : C} (e : E ≅ E') : IsoClass E' → IsoClass E :=
@@ -109,7 +196,10 @@ def precomposeIsoClass {E E' : C} (e : E ≅ E') : IsoClass E' → IsoClass E :=
 /-- Transporting quotient classes along an isomorphism and its inverse is the identity. -/
 theorem precomposeIsoClass_symm_apply {E E' : C} (e : E ≅ E')
     (q : IsoClass E') :
-    precomposeIsoClass e.symm (precomposeIsoClass e q) = q := sorry
+    precomposeIsoClass e.symm (precomposeIsoClass e q) = q := by
+  refine Quotient.inductionOn q ?_
+  intro q
+  exact congrArg IsoClass.mk (precomposeIso_symm_apply e q)
 
 /-- Isomorphic source objects have equivalent types of invertible-quotient classes. -/
 def isoClassEquivOfIso {E E' : C} (e : E ≅ E') : IsoClass E ≃ IsoClass E' where
@@ -117,5 +207,20 @@ def isoClassEquivOfIso {E E' : C} (e : E ≅ E') : IsoClass E ≃ IsoClass E' wh
   invFun := precomposeIsoClass e
   left_inv := precomposeIsoClass_symm_apply e.symm
   right_inv := precomposeIsoClass_symm_apply e
+
+
+/-- A natural isomorphism of functors gives the canonical source comparison on classes. -/
+theorem mapClass_natIso {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
+    (F G : C ⥤ D) [F.PreservesEpimorphisms] [G.PreservesEpimorphisms]
+    (hF : ∀ L, MonoidalCategory.isInvertibleObject L →
+      MonoidalCategory.isInvertibleObject (F.obj L))
+    (hG : ∀ L, MonoidalCategory.isInvertibleObject L →
+      MonoidalCategory.isInvertibleObject (G.obj L))
+    (e : F ≅ G) {E : C} (q : IsoClass E) :
+    mapClass F hF q = precomposeIsoClass (e.app E) (mapClass G hG q) := by
+  refine Quotient.inductionOn q ?_
+  intro q
+  apply Quotient.sound
+  exact ⟨e.app q.object, e.hom.naturality q.hom⟩
 
 end CategoryTheory.InvertibleQuotient

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -31,7 +25,8 @@ namespace DirectedLocalHomApproximation.Module
 
 Stacks tag `00R6` (`lemma-colimit-eventually-flat`).
 
-Let `R → S`, `M`, `Λ`, `R_λ → S_λ`, and `M_λ` be as in Lemma `10.127.13`.
+Let `R → S`, `M`, `Λ`, `R_λ → S_λ`, and the compatible module system `M_λ` with
+its specified colimit cocone to `M` be as in Lemma `10.127.13`.
 Assume that `M` is flat over `R`. Then for some `λ ∈ Λ` the module `M_λ`
 is flat over `R_λ`. This is the main source-facing declaration. -/
 @[stacks 00R6]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence.Realization.Definition
@@ -25,6 +19,81 @@ noncomputable section
 universe w wA wB vA vB uA uB
 
 namespace CategoryTheory.FilteredComplex.RightDerived
+
+/-- Mapping by the identity restores each actual filtration subobject, rather than choosing
+an isomorphic filtration. -/
+theorem identityMappedObject_eq {C : Type uA} [Category.{vA} C]
+    (X : DecreasingFilteredObject C) : (DecreasingFilteredObject.mapFunctor (𝟭 C)).obj X = X := by
+  have h : IndexedFiltration.map (𝟭 C) X.filtration = X.filtration := by
+    apply OrderHom.ext
+    funext p
+    change Subobject.mk (X.filtration p).arrow = X.filtration p
+    exact Subobject.mk_arrow _
+  change DecreasingFilteredObject.mk X.obj (IndexedFiltration.map (𝟭 C) X.filtration) = X
+  rw [h]
+  rfl
+
+/-- The identity filtered model is the original complex, by its actual subobject images.
+This equality permits transport of an existing association without changing its sequence. -/
+theorem identityFiltered_eq {C : Type uA} [Category.{vA} C] [HasZeroMorphisms C]
+    (K : FilteredComplex C) :
+    ((DecreasingFilteredObject.mapFunctor (𝟭 C)).mapHomologicalComplex (up ℤ)).obj K = K := by
+  refine HomologicalComplex.ext (funext fun n => identityMappedObject_eq (K.X n)) ?_
+  intro i j hij
+  apply DecreasingFilteredObject.Hom.ext
+  change (K.d i j).hom ≫ (eqToHom (identityMappedObject_eq (K.X j))).hom =
+    (eqToHom (identityMappedObject_eq (K.X i))).hom ≫ (K.d i j).hom
+  have hi : (eqToHom (identityMappedObject_eq (K.X i))).hom = 𝟙 (K.X i).obj := by
+    change DecreasingFilteredObject.forget.map (eqToHom _) = _
+    rw [eqToHom_map]
+    rfl
+  have hj : (eqToHom (identityMappedObject_eq (K.X j))).hom = 𝟙 (K.X j).obj := by
+    change DecreasingFilteredObject.forget.map (eqToHom _) = _
+    rw [eqToHom_map]
+    rfl
+  erw [hi, hj]
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The canonical identification of an identity filtered model with its original complex. -/
+def identityFilteredIso {C : Type uA} [Category.{vA} C] [HasZeroMorphisms C]
+    (K : FilteredComplex C) :
+    ((DecreasingFilteredObject.mapFunctor (𝟭 C)).mapHomologicalComplex (up ℤ)).obj K ≅ K :=
+  eqToIso (identityFiltered_eq K)
+
+/-- The canonical filtered identification has the identity as every ambient component. -/
+@[simp]
+theorem identityFilteredIso_hom_underlying_f {C : Type uA} [Category.{vA} C]
+    [HasZeroMorphisms C]
+    (K : FilteredComplex C) (n : ℤ) :
+    (underlyingMap (identityFilteredIso K).hom).f n = 𝟙 (K.underlying.X n) := by
+  change DecreasingFilteredObject.forget.map ((eqToHom (identityFiltered_eq K)).f n) = _
+  rw [HomologicalComplex.eqToHom_f, eqToHom_map]
+  rfl
+
+/-- Transport the existing representative and column comparisons along an equality of
+filtered complexes, retaining the entire supplied spectral sequence. -/
+def associationOfEq {C : Type uA} [Category.{vA} C] [Abelian C]
+    {K L : FilteredComplex C} (h : K = L)
+    {E : CohomologicalSpectralSequence C 0} (a : Association K E) : Association L E :=
+  h ▸ a
+
+/-- Transport sends each quotient comparison to the corresponding transported quotient. -/
+theorem associationOfEq_pageIso {C : Type uA} [Category.{vA} C] [Abelian C]
+    {K L : FilteredComplex C} (h : K = L)
+    {E : CohomologicalSpectralSequence C 0} (a : Association K E) (r : ℕ) (n p : ℤ) :
+    (associationOfEq h a).pageIso r n p = a.pageIso r n p ≪≫
+      eqToIso (congrArg (fun T => Page.Representative.quotient T r n p) h) := by
+  cases h
+  simp [associationOfEq]
+
+/-- Transport sends each column comparison to the corresponding transported graded column. -/
+theorem associationOfEq_columnIso {C : Type uA} [Category.{vA} C] [Abelian C]
+    {K L : FilteredComplex C} (h : K = L)
+    {E : CohomologicalSpectralSequence C 0} (a : Association K E) (p : ℤ) :
+    (associationOfEq h a).columnIso p = a.columnIso p ≪≫
+      eqToIso (congrArg (fun T => GradedPiece.Column.complex T p) h) := by
+  cases h
+  simp [associationOfEq]
 
 variable {A : Type uA} [Category.{vA} A] [Abelian A] [HasDerivedCategory.{wA} A]
 variable {B : Type uB} [Category.{vB} B] [Abelian B] [HasDerivedCategory.{wB} B]
@@ -69,7 +138,8 @@ theorem pageOneIso_hom {G : A ⥤ B} [G.Additive] [G.PreservesMonomorphisms]
     {K : FilteredComplex A} (S : Realization G K) (p q : ℤ) :
     (S.pageOneIso p q).hom =
       (S.association.pageOneIso p q).hom ≫
-        (S.comparison.gradedPieceIso p (p + q)).hom := sorry
+        (S.comparison.gradedPieceIso p (p + q)).hom := by
+  rfl
 
 /-- The inverse first-page comparison first returns through the model graded-piece comparison and
 then through the association comparison. -/
@@ -79,7 +149,8 @@ theorem pageOneIso_inv {G : A ⥤ B} [G.Additive] [G.PreservesMonomorphisms]
     {K : FilteredComplex A} (S : Realization G K) (p q : ℤ) :
     (S.pageOneIso p q).inv =
       (S.comparison.gradedPieceIso p (p + q)).inv ≫
-        (S.association.pageOneIso p q).inv := sorry
+        (S.association.pageOneIso p q).inv := by
+  rfl
 
 /-- The cohomology of the filtered model is total right-derived cohomology of the underlying
 complex. -/
@@ -89,6 +160,28 @@ noncomputable abbrev targetIso {G : A ⥤ B} [G.Additive] [G.PreservesMonomorphi
     {K : FilteredComplex A} (S : Realization G K) (n : ℤ) :
     S.filtered.underlying.homology n ≅ cochainCohomology G K.underlying n :=
   S.comparison.underlyingIso n
+
+/-- The public first-page comparison is anchored to the actual graded resolution map,
+cokernel comparison, and cochain unit. -/
+@[reassoc]
+theorem pageOneIso_normalization {K : FilteredComplex A} (S : Realization F K) (p q : ℤ) :
+    (S.pageOneIso p q).hom ≫
+        cochainCohomologyMap F (gradedPieceMap S.resolution.ι p) (p + q) =
+      (S.association.pageOneIso p q).hom ≫
+        HomologicalComplex.homologyMap
+          (Model.gradedPieceEvaluation F S.resolution.complex p) (p + q) ≫
+        cochainUnitHomology F (S.resolution.complex.gradedPiece p) (p + q) := by
+  change ((S.association.pageOneIso p q).hom ≫
+    (S.comparison.gradedPieceIso p (p + q)).hom) ≫ _ = _
+  erw [Category.assoc, S.comparison.gradedPiece_normalization]
+  rfl
+
+/-- The public abutment comparison is normalized by the actual resolution and cochain unit. -/
+@[reassoc]
+theorem targetIso_normalization {K : FilteredComplex A} (S : Realization F K) (n : ℤ) :
+    (S.targetIso n).hom ≫ cochainCohomologyMap F (underlyingMap S.resolution.ι) n =
+      cochainUnitHomology F S.resolution.complex.underlying n :=
+  S.comparison.underlying_normalization n
 
 /-- A right-derived realization supplies the canonical existential association predicate. -/
 @[stacks 0BKK "association of a right-derived spectral sequence"]

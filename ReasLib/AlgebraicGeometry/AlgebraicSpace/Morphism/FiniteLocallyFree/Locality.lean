@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiniteLocallyFree.Basic
@@ -18,6 +12,11 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.FiniteLocallyFree
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Locality.Criteria
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Affine.Locality
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Cover.Fpqc.Comparison
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.FiniteLocallyFree.BaseChange
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.FiniteLocallyFree.Fpqc
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.FiniteLocallyFree.Representable
 
 /-!
 # Characterizations of finite locally free morphisms of algebraic spaces
@@ -106,10 +105,8 @@ end existsSurjectiveEtaleTarget
 
 /-- There exists a Zariski covering `Y = ⋃ Yᵢ` such that each inverse-image
 morphism `f⁻¹(Yᵢ) ⟶ Yᵢ` is finite locally free. -/
-def existsZariskiCover : Prop :=
-  ∃ (𝒰 : ZariskiCover.{u, u} Y),
-    ∀ i {P : AlgebraicSpace S} {pYi : P ⟶ 𝒰.X i} {pX : P ⟶ X},
-      IsPullback pYi pX (𝒰.f i) f → FiniteLocallyFree pYi
+abbrev existsZariskiCover : Prop :=
+  Locality.Criteria.existsZariskiCoverOnTarget.{u, u} (@FiniteLocallyFree S) f
 
 /-- `existsZariskiCover f` is the existence of a Zariski covering of `Y` whose
 inverse images under `f` map in a finite locally free way to the covering
@@ -144,7 +141,30 @@ has `V ×_Y X ⟶ V` finite locally free; and some Zariski covering `Y = ⋃ Y�
 each inverse-image morphism `f⁻¹(Yᵢ) ⟶ Yᵢ` finite locally free. -/
 theorem tfae :
     List.TFAE [representable f, FiniteLocallyFree f, existsSurjectiveEtaleTarget f,
-      existsZariskiCover f] := sorry
+      existsZariskiCover f] := by
+  -- Étale target locality follows from the existing fpqc target locality.
+  have hle : (@etalePrecoverage S) ≤ fpqcPrecoverage S := by
+    intro Z R hR
+    obtain ⟨𝒰, rfl⟩ := R.exists_eq_preZeroHypercover
+    exact (ofArrows_mem_fpqcPrecoverage_iff 𝒰.f).mpr
+      (fpqcCovering_of_mem_etalePrecoverage hR)
+  letI : MorphismProperty.IsLocalAtTarget
+      (@FiniteLocallyFree S : MorphismProperty (AlgebraicSpace S))
+      (@etalePrecoverage S) := IsLocalAtTarget.of_le hle
+  have hlocal := Locality.Criteria.targetLocal_tfae.{u, u} (@FiniteLocallyFree S) f
+  -- Tag 03ZW (1) retains representability as well as the scheme property.
+  have hrepr : representable f ↔ FiniteLocallyFree f := by
+    constructor
+    · intro h
+      exact (finiteLocallyFree_iff f).mpr ((finiteLocallyFree_presheaf_iff h.1).mp h.2)
+    · intro h
+      letI := h
+      have hf := ((Affine.iff_representableAffine f).mp inferInstance).1
+      exact ⟨hf, (finiteLocallyFree_presheaf_iff hf).mpr
+        ((finiteLocallyFree_iff f).mp h)⟩
+  exact List.tfae_cons_cons.mpr ⟨hrepr,
+    List.tfae_cons_cons.mpr ⟨hlocal.out 0 3,
+      List.tfae_cons_cons.mpr ⟨hlocal.out 3 4, by simp⟩⟩⟩
 
 /-- A morphism of algebraic spaces is finite locally free iff it is representable
 and finite locally free after every scheme base change. -/

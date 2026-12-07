@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.CompactHomologyPairing
@@ -52,19 +46,73 @@ def finiteCharacterInclusion (M : DiscreteModuleCat Λ G) [Finite M.obj.V] :
   (CompactModule.characters Λ (finiteCompactModule Λ G M)).subtype
 
 theorem finiteCharacterInclusion_bijective (M : DiscreteModuleCat Λ G) [Finite M.obj.V] :
-    Function.Bijective (finiteCharacterInclusion Λ G M) := by sorry
+    Function.Bijective (finiteCharacterInclusion Λ G M) := by
+  letI : DiscreteTopology (finiteCompactification Λ G M).obj.V.toModule := ⟨rfl⟩
+  exact ⟨Subtype.val_injective, fun χ ↦ ⟨⟨χ, continuous_of_discreteTopology⟩, rfl⟩⟩
 
 def finiteCharacterComparison (M : DiscreteModuleCat Λ G) [Finite M.obj.V] :
     (continuousDual Λ G (finiteCompactification Λ G M)).obj.V ≅
       ModuleCat.of Λ (CharacterModule M.obj.V) :=
-  (LinearEquiv.ofBijective (finiteCharacterInclusion Λ G M)
-    (finiteCharacterInclusion_bijective Λ G M)).toModuleIso
+  letI : DiscreteTopology (finiteCompactification Λ G M).obj.V.toModule := ⟨rfl⟩
+  ({ toLinearMap := finiteCharacterInclusion Λ G M
+     invFun := fun χ ↦ ⟨χ, continuous_of_discreteTopology⟩
+     left_inv := fun _ ↦ rfl
+     right_inv := fun _ ↦ rfl } :
+    (continuousDual Λ G (finiteCompactification Λ G M)).obj.V ≃ₗ[Λ]
+      CharacterModule M.obj.V).toModuleIso
 
-/-- Use an actual ambient injective resolution of the continuous dual. -/
+@[simp]
+theorem finiteCharacterComparison_hom_apply (M : DiscreteModuleCat Λ G) [Finite M.obj.V]
+    (χ : (continuousDual Λ G (finiteCompactification Λ G M)).obj.V) :
+    (finiteCharacterComparison Λ G M).hom χ = χ.val := rfl
+
+@[simp]
+theorem finiteCharacterComparison_inv_apply (M : DiscreteModuleCat Λ G) [Finite M.obj.V]
+    (χ : CharacterModule M.obj.V) :
+    ((finiteCharacterComparison Λ G M).inv χ).val = χ := rfl
+
+/-- Resolve the continuous dual by successive specified injective embeddings and cokernels. -/
 def finiteDualResolution (M : DiscreteModuleCat Λ G) [Finite M.obj.V] :
     InjectiveResolution (continuousDual Λ G (finiteCompactification Λ G M)) :=
-  (HasInjectiveResolution.out
-    (Z := continuousDual Λ G (finiteCompactification Λ G M))).some
+  HasFunctorialInjectives.resolution
+    (continuousDual Λ G (finiteCompactification Λ G M))
+
+/-- The degree-zero term is the specified injective target of the finite input's dual. -/
+@[simp]
+theorem finiteDualResolution_cocomplex_X_zero
+    (M : DiscreteModuleCat Λ G) [Finite M.obj.V] :
+    (finiteDualResolution Λ G M).cocomplex.X 0 =
+      HasFunctorialInjectives.obj
+        (continuousDual Λ G (finiteCompactification Λ G M)) :=
+  HasFunctorialInjectives.resolution_X_zero _
+
+/-- The degree-one term embeds the cokernel of the initial inclusion. -/
+@[simp]
+theorem finiteDualResolution_cocomplex_X_one
+    (M : DiscreteModuleCat Λ G) [Finite M.obj.V] :
+    (finiteDualResolution Λ G M).cocomplex.X 1 =
+      HasFunctorialInjectives.obj (Limits.cokernel (HasFunctorialInjectives.ι.app
+        (continuousDual Λ G (finiteCompactification Λ G M)))) :=
+  HasFunctorialInjectives.resolution_X_one _
+
+/-- The first coboundary is the cokernel projection followed by the next embedding. -/
+@[simp]
+theorem finiteDualResolution_cocomplex_d_zero_one
+    (M : DiscreteModuleCat Λ G) [Finite M.obj.V] :
+    (finiteDualResolution Λ G M).cocomplex.d 0 1 =
+      Limits.cokernel.π (HasFunctorialInjectives.ι.app
+        (continuousDual Λ G (finiteCompactification Λ G M))) ≫
+      HasFunctorialInjectives.ι.app (Limits.cokernel (HasFunctorialInjectives.ι.app
+        (continuousDual Λ G (finiteCompactification Λ G M)))) :=
+  HasFunctorialInjectives.resolution_d_zero_one _
+
+/-- The degree-zero resolution map is exactly the specified functorial inclusion. -/
+@[simp]
+theorem finiteDualResolution_ι_f_zero
+    (M : DiscreteModuleCat Λ G) [Finite M.obj.V] :
+    (finiteDualResolution Λ G M).ι.f 0 = HasFunctorialInjectives.ι.app
+      (continuousDual Λ G (finiteCompactification Λ G M)) :=
+  HasFunctorialInjectives.resolution_ι_f_zero _
 
 /-- The finite-input evaluation pairs actual compact homology with actual
 ambient cohomology of its continuous character dual. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
@@ -12,6 +6,9 @@ public import ReasLib.AlgebraicGeometry.Scheme.Morphism.AtWorstNodal
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Cohomology.Basic
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.Comparison
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.StructureSheaf
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.Pushforward.RightAdjoint
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Curve.RelativeDualizingSheaf
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Quasicoherent.SchemePushforward
 
 /-!
 # Relative dualizing sheaf
@@ -51,6 +48,21 @@ theorem relativeDualizingSheaf_eq {X S : Scheme.{u}} (f : X ⟶ S)
         ((pushforwardCohomologyIn f).rightAdjoint.obj (structureSheaf S)).obj
         (-1) :=
   rfl
+
+/-- Comparison with the relative dualizing sheaf of Stacks 0E6Q on the
+represented algebraic space. The relative dualizing complex is supplied as data;
+this statement does not choose one from its existence theorem. Absolute
+quasi-compactness or quasi-separatedness of the base is not required. -/
+theorem relativeDualizingSheaf_isIsomorphic_restrictToScheme
+    {B : Scheme.{u}} {X0 S0 : Over B} (f0 : X0 ⟶ S0)
+    [AlgebraicSpace.Spaces.Curves.IsFamily (AlgebraicSpace.ofOverMap f0)]
+    [AlgebraicSpace.CohenMacaulay (AlgebraicSpace.ofOverMap f0)]
+    [AlgebraicSpace.RelativeDimension (AlgebraicSpace.ofOverMap f0) 1]
+    [(pushforwardCohomologyIn f0.left).IsLeftAdjoint]
+    (C : AlgebraicSpace.RelativeDualizingComplex (AlgebraicSpace.ofOverMap f0)) :
+    IsIsomorphic (relativeDualizingSheaf f0.left)
+      ((AlgebraicSpace.Modules.restrictToScheme X0).obj
+        (AlgebraicSpace.RelativeDualizingComplex.sheaf C)) := sorry
 
 /-- For an at-worst-nodal proper morphism, the relative dualizing sheaf is
 invertible. -/

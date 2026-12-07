@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -32,6 +26,17 @@ namespace FieldAlgebraProperty
 @[stacks 0C23 "normal field-algebra property"]
 abbrev normal : FieldAlgebraProperty.{u, v} :=
   fun k A ↦ fun [Field k] [CommRing A] [Algebra k A] ↦ IsNormalRing A
+
+/-- Ordinary normality is invariant under compatible changes of field-algebra models. -/
+instance normal.respectsIso : (normal : FieldAlgebraProperty.{u, v}).RespectsIso where
+  iff_of_equiv _ f _ := by
+    constructor
+    · intro h
+      letI := h
+      exact IsNormalRing.of_ringEquiv f
+    · intro h
+      letI := h
+      exact IsNormalRing.of_ringEquiv f.symm
 
 end FieldAlgebraProperty
 

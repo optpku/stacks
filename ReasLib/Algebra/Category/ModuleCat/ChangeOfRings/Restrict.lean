@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -172,18 +166,6 @@ instance isScalarTower (M : ModuleCat.{w} S₀) :
       ((ModuleCat.restrictScalars (algebraMap R₀ S₀)).obj M) :=
   IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
 
-/-- The raw carrier of an `S₀`-module inherits the `R₀`-module structure from
-the bundled restriction-of-scalars object. This bridge keeps the underlying module type while
-retaining the restricted scalar action. -/
-@[stacks 09CI "raw-carrier restriction-of-scalars module"]
-instance (priority := 100) rawModule (M : ModuleCat.{w} S₀) : Module R₀ M :=
-  ((ModuleCat.restrictScalars (algebraMap R₀ S₀)).obj M).isModule
-
-/-- The scalar tower on the raw carrier is the bundled restriction tower. -/
-@[stacks 09CI "raw-carrier restriction-of-scalars scalar tower"]
-instance (priority := 100) rawIsScalarTower (M : ModuleCat.{w} S₀) : IsScalarTower R₀ S₀ M :=
-  ModuleCat.RestrictScalars.isScalarTower M
-
 namespace AlgebraMap
 
 /-- Mathlib's scalar-tower restriction of an `S₀`-submodule, bundled without requiring a local
@@ -225,11 +207,13 @@ instance smulCommClass (f : R →+* S) (M : ModuleCat.{w} S) :
 /-- The restricted `R`-action commutes canonically with the retained `S`-action. This orientation
 supplies the `S`-module structure on spaces of `R`-linear maps. -/
 @[stacks 09CI "restriction-of-scalars reverse scalar commutation"]
-instance baseSmulCommClass (f : R →+* S) (M : ModuleCat.{w} S) :
+theorem baseSmulCommClass (f : R →+* S) (M : ModuleCat.{w} S) :
     SMulCommClass R S ((ModuleCat.restrictScalars f).obj M) where
-  smul_comm r s m := by
-    change f r • (s • m) = s • (f r • m)
-    exact smul_comm (f r) s m
+  smul_comm := (ModuleCat.sMulCommClass_mk f M).smul_comm
+
+/- Keep the compatibility name available as an instance only to clients that explicitly open the
+   ChangeOfRings scope; the canonical construction remains mathlib's sMulCommClass_mk. -/
+scoped[ChangeOfRings] attribute [instance] ModuleCat.RestrictScalars.baseSmulCommClass
 
 /-- Every `S`-linear map between modules restricted along the same ring homomorphism is
 compatible with the retained `R`-actions.  This is the map-indexed instance used by generic

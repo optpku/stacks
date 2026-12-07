@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.MvPolynomial.Basic
@@ -39,21 +34,24 @@ namespace CochainComplex
 @[stacks 065I "polynomial presentation restriction for complexes"]
 abbrev polynomialPresentationRestriction
     {R : Type u} [CommRing R] {A : Type v} [CommRing A] [Algebra R A]
-    (K : CochainComplex (ModuleCat A) ℤ) {n : ℕ}
+    (K : CochainComplex (ModuleCat.{w} A) ℤ) {n : ℕ}
     (α : MvPolynomial (Fin n) R →ₐ[R] A) :
-    CochainComplex (ModuleCat (MvPolynomial (Fin n) R)) ℤ :=
+    CochainComplex (ModuleCat.{w} (MvPolynomial (Fin n) R)) ℤ :=
   ((ModuleCat.restrictScalars α.toRingHom).mapHomologicalComplex (up ℤ)).obj K
 
 /-- A cochain complex of `A`-modules is `m`-pseudo-coherent relative to `R` when every surjective
 finite polynomial presentation of `A` over `R` makes its restriction absolutely
-`m`-pseudo-coherent. -/
+`m`-pseudo-coherent after lifting to a module universe containing `R`.
+The lift allows finite free modules over the presentation ring even when the original
+module universe is smaller than the universe of `R`. -/
 @[stacks 065I "(1), relative m-pseudo-coherent complex"]
 abbrev IsMPseudoCoherentRelativeTo
     (R : Type u) [CommRing R] {A : Type v} [CommRing A] [Algebra R A]
     [Algebra.FiniteType R A]
-    (K : CochainComplex (ModuleCat A) ℤ) (m : ℤ) : Prop :=
+    (K : CochainComplex (ModuleCat.{w} A) ℤ) (m : ℤ) : Prop :=
   ∀ (n : ℕ) (α : MvPolynomial (Fin n) R →ₐ[R] A) (_ : Function.Surjective α),
-    (K.polynomialPresentationRestriction α).IsMPseudoCoherent m
+    CochainComplex.IsMPseudoCoherent
+      (((ModuleCat.uliftFunctor.{u, w} (MvPolynomial (Fin n) R)).mapHomologicalComplex (up ℤ)).obj (K.polynomialPresentationRestriction α)) m
 
 /-- A cochain complex of `A`-modules is pseudo-coherent relative to `R` when it is
 `m`-pseudo-coherent relative to `R` for every integer `m`. -/
@@ -61,7 +59,7 @@ abbrev IsMPseudoCoherentRelativeTo
 abbrev IsPseudoCoherentRelativeTo
     (R : Type u) [CommRing R] {A : Type v} [CommRing A] [Algebra R A]
     [Algebra.FiniteType R A]
-    (K : CochainComplex (ModuleCat A) ℤ) : Prop :=
+    (K : CochainComplex (ModuleCat.{w} A) ℤ) : Prop :=
   ∀ m : ℤ, K.IsMPseudoCoherentRelativeTo R m
 
 end CochainComplex
@@ -74,8 +72,8 @@ namespace ModuleCat
 abbrev IsMPseudoCoherentRelativeTo
     (R : Type u) [CommRing R] {A : Type v} [CommRing A] [Algebra R A]
     [Algebra.FiniteType R A]
-    (M : ModuleCat A) (m : ℤ) : Prop :=
-  ((CochainComplex.singleFunctor (ModuleCat A) (0 : ℤ)).obj M).IsMPseudoCoherentRelativeTo R m
+    (M : ModuleCat.{w} A) (m : ℤ) : Prop :=
+  ((CochainComplex.singleFunctor (ModuleCat.{w} A) (0 : ℤ)).obj M).IsMPseudoCoherentRelativeTo R m
 
 /-- An `A`-module is pseudo-coherent relative to `R` when its degree-zero complex is
 pseudo-coherent relative to `R`. -/
@@ -83,8 +81,8 @@ pseudo-coherent relative to `R`. -/
 abbrev IsPseudoCoherentRelativeTo
     (R : Type u) [CommRing R] {A : Type v} [CommRing A] [Algebra R A]
     [Algebra.FiniteType R A]
-    (M : ModuleCat A) : Prop :=
-  ((CochainComplex.singleFunctor (ModuleCat A) (0 : ℤ)).obj M).IsPseudoCoherentRelativeTo R
+    (M : ModuleCat.{w} A) : Prop :=
+  ((CochainComplex.singleFunctor (ModuleCat.{w} A) (0 : ℤ)).obj M).IsPseudoCoherentRelativeTo R
 
 end ModuleCat
 

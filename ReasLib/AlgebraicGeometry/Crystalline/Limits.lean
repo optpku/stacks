@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Base
@@ -29,7 +23,7 @@ theorem hasFiniteNonemptyLimits {p : ℕ} [Fact p.Prime] (B : Base.{u} p) :
 all existing limits of arbitrary diagram size. -/
 theorem forgetful_preservesLimits {p : ℕ} [Fact p.Prime] (B : Base.{u} p) :
     PreservesLimitsOfSize.{v, w}
-      (crystallineForgetful B.scheme B.ideal B.dividedPowers B.compatible B.toSpec
-        B.source B.sourceToClosed B.prime_nilpotent) := sorry
+      (crystallineForgetful B.scheme B.ideal B.dividedPowers B.compatible
+        B.source B.sourceToClosed) := sorry
 
 end AlgebraicGeometry.Scheme.Crystalline.Base

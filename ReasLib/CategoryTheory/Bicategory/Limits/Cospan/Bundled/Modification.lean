@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Cospan.Bundled.Hom
@@ -55,13 +49,14 @@ def ofModification
 theorem toModification_ofModification
     (Γ : Pseudofunctor.StrongTrans.Hom
       (Hom.toCospanTransform ψ) (Hom.toCospanTransform φ)) :
-    toModification (ofModification Γ) = Γ := sorry
+    toModification (ofModification Γ) = Γ := rfl
 
 /-- Lifting the underlying modification of a bundled-cospan `2`-morphism recovers the
 original `2`-morphism. -/
 @[simp]
 theorem ofModification_toModification (Γ : ψ ⟶ φ) :
-    ofModification (toModification Γ) = Γ := sorry
+    ofModification (toModification Γ) = Γ := by
+  rfl
 
 /-- Bundled-cospan `2`-morphisms are equivalent to modifications between their underlying
 canonical cospan transformations. -/
@@ -77,14 +72,14 @@ def modificationEquiv :
 /-- The forward map of `modificationEquiv` forgets the induced-bicategory wrapper. -/
 @[simp]
 theorem modificationEquiv_apply (Γ : ψ ⟶ φ) :
-    modificationEquiv Γ = toModification Γ := sorry
+    modificationEquiv Γ = toModification Γ := rfl
 
 /-- The inverse map of `modificationEquiv` inserts the induced-bicategory wrapper. -/
 @[simp]
 theorem modificationEquiv_symm_apply
     (Γ : Pseudofunctor.StrongTrans.Hom
       (Hom.toCospanTransform ψ) (Hom.toCospanTransform φ)) :
-    modificationEquiv.symm Γ = ofModification Γ := sorry
+    modificationEquiv.symm Γ = ofModification Γ := rfl
 
 /-- The left-endpoint cell of a `2`-morphism of bundled cospans. -/
 abbrev left (Γ : ψ ⟶ φ) : Hom.left ψ ⟶ Hom.left φ :=
@@ -102,25 +97,29 @@ abbrev base (Γ : ψ ⟶ φ) : Hom.base ψ ⟶ Hom.base φ :=
 @[reassoc]
 theorem left_naturality (Γ : ψ ⟶ φ) :
     left Γ ▷ T.fst ≫ (Hom.leftIso φ).hom =
-      (Hom.leftIso ψ).hom ≫ S.fst ◁ base Γ := sorry
+      (Hom.leftIso ψ).hom ≫ S.fst ◁ base Γ :=
+  CospanTransform.Hom.left_naturality (toModification Γ)
 
 /-- Naturality on the left generating arrow, solved in the inverse orientation. -/
 @[reassoc]
 theorem left_naturality_inv (Γ : ψ ⟶ φ) :
     (Hom.leftIso ψ).inv ≫ left Γ ▷ T.fst =
-      S.fst ◁ base Γ ≫ (Hom.leftIso φ).inv := sorry
+      S.fst ◁ base Γ ≫ (Hom.leftIso φ).inv :=
+  CospanTransform.Hom.left_naturality_inv (toModification Γ)
 
 /-- Naturality of a bundled-cospan `2`-morphism on the right generating arrow. -/
 @[reassoc]
 theorem right_naturality (Γ : ψ ⟶ φ) :
     right Γ ▷ T.snd ≫ (Hom.rightIso φ).hom =
-      (Hom.rightIso ψ).hom ≫ S.snd ◁ base Γ := sorry
+      (Hom.rightIso ψ).hom ≫ S.snd ◁ base Γ :=
+  CospanTransform.Hom.right_naturality (toModification Γ)
 
 /-- Naturality on the right generating arrow, solved in the inverse orientation. -/
 @[reassoc]
 theorem right_naturality_inv (Γ : ψ ⟶ φ) :
     (Hom.rightIso ψ).inv ≫ right Γ ▷ T.snd =
-      S.snd ◁ base Γ ≫ (Hom.rightIso φ).inv := sorry
+      S.snd ◁ base Γ ≫ (Hom.rightIso φ).inv :=
+  CospanTransform.Hom.right_naturality_inv (toModification Γ)
 
 /-- Construct a bundled-cospan `2`-morphism from its three vertex cells and the two
 generating naturality squares. -/
@@ -152,7 +151,7 @@ theorem mk_left
     (rightNaturality :
       right ▷ T.snd ≫ (Hom.rightIso φ).hom =
         (Hom.rightIso ψ).hom ≫ S.snd ◁ base) :
-    Hom₂.left (mk left right base leftNaturality rightNaturality) = left := sorry
+    Hom₂.left (mk left right base leftNaturality rightNaturality) = left := rfl
 
 /-- The right component of `mk` is the supplied cell. -/
 @[simp]
@@ -166,7 +165,7 @@ theorem mk_right
     (rightNaturality :
       right ▷ T.snd ≫ (Hom.rightIso φ).hom =
         (Hom.rightIso ψ).hom ≫ S.snd ◁ base) :
-    Hom₂.right (mk left right base leftNaturality rightNaturality) = right := sorry
+    Hom₂.right (mk left right base leftNaturality rightNaturality) = right := rfl
 
 /-- The common-target component of `mk` is the supplied cell. -/
 @[simp]
@@ -180,7 +179,7 @@ theorem mk_base
     (rightNaturality :
       right ▷ T.snd ≫ (Hom.rightIso φ).hom =
         (Hom.rightIso ψ).hom ≫ S.snd ◁ base) :
-    Hom₂.base (mk left right base leftNaturality rightNaturality) = base := sorry
+    Hom₂.base (mk left right base leftNaturality rightNaturality) = base := rfl
 
 /-- Bundled-cospan `2`-morphisms are determined by their three vertex cells. -/
 @[ext]
@@ -188,21 +187,29 @@ theorem ext
     (Γ Δ : ψ ⟶ φ)
     (leftEq : left Γ = left Δ) (rightEq : right Γ = right Δ)
     (baseEq : base Γ = base Δ) :
-    Γ = Δ := sorry
+    Γ = Δ := by
+  apply InducedBicategory.hom₂_ext
+  exact CospanTransform.Hom.ext (toModification Γ) (toModification Δ)
+    leftEq rightEq baseEq
 
 /-- Reconstructing a bundled-cospan `2`-morphism from its component API recovers the original
 `2`-morphism. -/
 @[simp]
 theorem mk_components (Γ : ψ ⟶ φ) :
     mk (left Γ) (right Γ) (base Γ)
-      (left_naturality Γ) (right_naturality Γ) = Γ := sorry
+      (left_naturality Γ) (right_naturality Γ) = Γ := by
+  change ofModification
+    (CospanTransform.Hom.mk (left Γ) (right Γ) (base Γ)
+      (left_naturality Γ) (right_naturality Γ)) = Γ
+  rw [CospanTransform.Hom.mk_components]
+  rfl
 
 /-- Forgetting an identity bundled-cospan `2`-morphism gives the canonical identity
 modification. -/
 @[simp]
 theorem toModification_id (ψ : S ⟶ T) :
     toModification (𝟙 ψ) =
-      CospanTransform.Hom.id (Hom.toCospanTransform ψ) := sorry
+      CospanTransform.Hom.id (Hom.toCospanTransform ψ) := rfl
 
 /-- Forgetting a vertical composite of bundled-cospan `2`-morphisms gives the vertical
 composite of the underlying modifications. -/
@@ -211,41 +218,59 @@ theorem toModification_comp
     (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ) :
     toModification (Γ ≫ Δ) =
       CospanTransform.Hom.comp (toModification Γ)
-        (toModification Δ) := sorry
+        (toModification Δ) := rfl
 
 /-- The left component of an identity bundled-cospan `2`-morphism is an identity cell. -/
 @[simp]
 theorem id_left (ψ : S ⟶ T) :
-    left (𝟙 ψ) = 𝟙 (Hom.left ψ) := sorry
+    left (𝟙 ψ) = 𝟙 (Hom.left ψ) := by
+  change CospanTransform.Hom.left (toModification (𝟙 ψ)) = _
+  rw [toModification_id]
+  rfl
 
 /-- The right component of an identity bundled-cospan `2`-morphism is an identity cell. -/
 @[simp]
 theorem id_right (ψ : S ⟶ T) :
-    right (𝟙 ψ) = 𝟙 (Hom.right ψ) := sorry
+    right (𝟙 ψ) = 𝟙 (Hom.right ψ) := by
+  change CospanTransform.Hom.right (toModification (𝟙 ψ)) = _
+  rw [toModification_id]
+  rfl
 
 /-- The common-target component of an identity bundled-cospan `2`-morphism is an identity
 cell. -/
 @[simp]
 theorem id_base (ψ : S ⟶ T) :
-    base (𝟙 ψ) = 𝟙 (Hom.base ψ) := sorry
+    base (𝟙 ψ) = 𝟙 (Hom.base ψ) := by
+  change CospanTransform.Hom.base (toModification (𝟙 ψ)) = _
+  rw [toModification_id]
+  rfl
 
 /-- The left component of a vertical composite is the vertical composite of left
 components. -/
 @[simp]
 theorem comp_left (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ) :
-    left (Γ ≫ Δ) = left Γ ≫ left Δ := sorry
+    left (Γ ≫ Δ) = left Γ ≫ left Δ := by
+  change CospanTransform.Hom.left (toModification (Γ ≫ Δ)) = _
+  rw [toModification_comp]
+  rfl
 
 /-- The right component of a vertical composite is the vertical composite of right
 components. -/
 @[simp]
 theorem comp_right (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ) :
-    right (Γ ≫ Δ) = right Γ ≫ right Δ := sorry
+    right (Γ ≫ Δ) = right Γ ≫ right Δ := by
+  change CospanTransform.Hom.right (toModification (Γ ≫ Δ)) = _
+  rw [toModification_comp]
+  rfl
 
 /-- The common-target component of a vertical composite is the vertical composite of
 common-target components. -/
 @[simp]
 theorem comp_base (Γ : ψ ⟶ φ) (Δ : φ ⟶ χ) :
-    base (Γ ≫ Δ) = base Γ ≫ base Δ := sorry
+    base (Γ ≫ Δ) = base Γ ≫ base Δ := by
+  change CospanTransform.Hom.base (toModification (Γ ≫ Δ)) = _
+  rw [toModification_comp]
+  rfl
 
 end Hom₂
 
@@ -254,7 +279,7 @@ modification. -/
 @[simp]
 theorem inclusion_map₂
     {S T : Cospan B} {ψ φ : S ⟶ T} (Γ : ψ ⟶ φ) :
-    (inclusion B).map₂ Γ = Hom₂.toModification Γ := sorry
+    (inclusion B).map₂ Γ = Hom₂.toModification Γ := rfl
 
 /- Data and axiom audit (mathlib 4.32):
 

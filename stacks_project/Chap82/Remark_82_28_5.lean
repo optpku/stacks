@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -69,10 +63,12 @@ preserve these products and act by the constant-rank Chern operations on each
 factor. Such a module can have nonzero Chern classes in infinitely many degrees. -/
 @[stacks 0ES2] #check (AlgebraicGeometry.AlgebraicSpace.ChernClass.chernClass_component
     δ f E g i r k α :
-  chowProductEquiv δ (g ≫ f) ((pullback g).obj E) (k - (i : ℤ))
+  AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.chowProduct
+      ((pullback g).obj E) (g ≫ f) δ (k - (i : ℤ))
       ((chernClass δ f E i).cap g k α) r =
     rankwiseCap δ (g ≫ f) ((pullback g).obj E) i r k
-      (chowProductEquiv δ (g ≫ f) ((pullback g).obj E) k α r))
+      (AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.chowProduct
+        ((pullback g).obj E) (g ≫ f) δ k α r))
 
 end
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Simplicial.Module
@@ -72,13 +66,19 @@ variable [(S.siteTopology.over X).HasSheafCompose (CategoryTheory.forget RingCat
 
 end TotalMorphisms
 
+variable [UnivLE.{max ι u v w, z}]
+
 section TotalModules
+variable [h_total : (RingedSite.Cocontinuous.moduleInverseImage
+  (J := overSiteTotalTopology (S.siteTopology.over X) K) (totalForget K) (S.structureSheaf.over X) :
+    SheafOfModules.{z} (S.structureSheaf.over X) ⥤ SheafOfModules.{z} (AtSimplicialSR.ringSheaf (X := RingedSite.localization S X) K)).IsRightAdjoint]
+
+
 
 /- The source topology is explicit because totalForget alone does not determine
 it. Total lower shriek is left adjoint to inverse image. -/
 
-#check (RingedSite.Cocontinuous.moduleLowerShriek
-    (J := (overSiteTotalTopology (S.siteTopology.over X) K)) (totalForget K) (S.structureSheaf.over X) :
+#check (@Functor.leftAdjoint _ _ _ _ (RingedSite.Cocontinuous.moduleInverseImage (J := (overSiteTotalTopology (S.siteTopology.over X) K)) (totalForget K) (S.structureSheaf.over X)) h_total :
   SheafOfModules.{z} (AtSimplicialSR.ringSheaf (X := RingedSite.localization S X) K) ⥤
     SheafOfModules.{z} (S.structureSheaf.over X))
 
@@ -87,10 +87,8 @@ it. Total lower shriek is left adjoint to inverse image. -/
   SheafOfModules.{z} (S.structureSheaf.over X) ⥤
     SheafOfModules.{z} (AtSimplicialSR.ringSheaf (X := RingedSite.localization S X) K))
 
-#check (RingedSite.Cocontinuous.moduleLowerShriek.adjunction
-  (J := (overSiteTotalTopology (S.siteTopology.over X) K)) (totalForget K) (S.structureSheaf.over X) :
-  (RingedSite.Cocontinuous.moduleLowerShriek
-    (J := (overSiteTotalTopology (S.siteTopology.over X) K)) (totalForget K) (S.structureSheaf.over X) :
+#check (@Adjunction.ofIsRightAdjoint _ _ _ _ (RingedSite.Cocontinuous.moduleInverseImage (J := (overSiteTotalTopology (S.siteTopology.over X) K)) (totalForget K) (S.structureSheaf.over X)) h_total :
+  (@Functor.leftAdjoint _ _ _ _ (RingedSite.Cocontinuous.moduleInverseImage (J := (overSiteTotalTopology (S.siteTopology.over X) K)) (totalForget K) (S.structureSheaf.over X)) h_total :
     SheafOfModules.{z} (AtSimplicialSR.ringSheaf (X := RingedSite.localization S X) K) ⥤
       SheafOfModules.{z} (S.structureSheaf.over X)) ⊣
     RingedSite.Cocontinuous.moduleInverseImage
@@ -220,6 +218,19 @@ end Operators
 section Fibers
 
 variable (n : SimplexCategory)
+variable [h_ι : (Grothendieck.ι (overSiteDiagram K) (op n)).IsContinuous
+  (overTopology (S.siteTopology.over X) (K.obj (op n)))
+  (overSiteTotalTopology (S.siteTopology.over X) K)]
+variable [h_ι' : (Grothendieck.ι (overSiteDiagram K) (op n)).IsCocontinuous
+  (overTopology (S.siteTopology.over X) (K.obj (op n)))
+  (overSiteTotalTopology (S.siteTopology.over X) K)]
+variable [h_stage : (SemiRepresentableFamily.forget (K.obj (op n))).IsContinuous
+  (overTopology (S.siteTopology.over X) (K.obj (op n))) (S.siteTopology.over X)]
+variable [h : (@RingedSite.Cocontinuous.moduleInverseImage _ _ _ _
+  (overTopology (S.siteTopology.over X) (K.obj (op n)))
+  (overSiteTotalTopology (S.siteTopology.over X) K)
+  (Grothendieck.ι (overSiteDiagram K) (op n)) h_ι (AtSimplicialSR.ringSheaf (X := RingedSite.localization S X) K) :
+    SheafOfModules.{z} (AtSimplicialSR.ringSheaf (X := RingedSite.localization S X) K) ⥤ _).IsRightAdjoint]
 
 section RingedMorphisms
 
@@ -247,8 +258,10 @@ end RingedMorphisms
 
 /- The fiber adjunction uses the canonical identification of restricted coefficients. -/
 
-#check (AtSimplicialSR.stageInclModuleLowerShriek_adjunction (X := RingedSite.localization S X) K n :
-  (AtSimplicialSR.stageInclModuleLowerShriek (X := RingedSite.localization S X) K n :
+#check (AtSimplicialSR.stageInclModuleLowerShriek_adjunction
+  (h := h) (h_ι := h_ι) (h_ι' := h_ι') (h_stage := h_stage)
+  (X := RingedSite.localization S X) K n :
+  (AtSimplicialSR.stageInclModuleLowerShriek (h := h) (X := RingedSite.localization S X) K n :
     SheafOfModules.{z} (AtSR.ringSheaf (X := RingedSite.localization S X) (K.obj (op n))) ⥤
       SheafOfModules.{z} (AtSimplicialSR.ringSheaf (X := RingedSite.localization S X) K)) ⊣
     AtSimplicialSR.stageInclModuleInverseImage (X := RingedSite.localization S X) K n)
@@ -278,11 +291,13 @@ variable [∀ {m : SimplexCategory} (φ : n ⟶ m),
 
 /- Fiber lower shriek, with its canonical coefficient transport, is exact. -/
 
-#check (AtSimplicialSR.stageIncl_moduleLowerShriek_exact (X := RingedSite.localization S X) K n :
+#check (AtSimplicialSR.stageIncl_moduleLowerShriek_exact
+  (h := h) (h_ι := h_ι) (h_ι' := h_ι') (h_stage := h_stage)
+  (X := RingedSite.localization S X) K n :
   CategoryTheory.exactFunctor
     (SheafOfModules.{z} (AtSR.ringSheaf (X := RingedSite.localization S X) (K.obj (op n))))
     (SheafOfModules.{z} (AtSimplicialSR.ringSheaf (X := RingedSite.localization S X) K))
-    (AtSimplicialSR.stageInclModuleLowerShriek (X := RingedSite.localization S X) K n))
+    (AtSimplicialSR.stageInclModuleLowerShriek (h := h) (X := RingedSite.localization S X) K n))
 
 end Exactness
 

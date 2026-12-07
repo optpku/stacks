@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.IsomorphismClasses
@@ -43,7 +37,7 @@ namespace isoClassesMap
 /-- The induced map sends the class represented by `x` to the class represented by `G.obj x`. -/
 @[simp]
 theorem mk (G : D ⥤ E) (x : D) :
-    G.isoClassesMap (Quotient.mk'' x) = Quotient.mk'' (G.obj x) := sorry
+    G.isoClassesMap (Quotient.mk'' x) = Quotient.mk'' (G.obj x) := rfl
 
 /-- The map on isomorphism classes after lifting both sides into a common ambient universe. The
 extra universe parameter lets several maps be lifted into one common universe before composing. -/
@@ -58,37 +52,56 @@ def ulift (G : D ⥤ E) :
 @[simp]
 theorem ulift.mk (G : D ⥤ E) (x : D) :
     ulift.{w} G (ULift.up (Quotient.mk'' x)) =
-      ULift.up (Quotient.mk'' (G.obj x)) := sorry
+      ULift.up (Quotient.mk'' (G.obj x)) := rfl
 
 /-- The identity functor induces the identity function on object isomorphism classes. -/
 @[simp]
 theorem id (D : Type uD) [Category.{vD} D] :
-    (CategoryTheory.Functor.id D).isoClassesMap = fun x ↦ x := sorry
+    (CategoryTheory.Functor.id D).isoClassesMap = fun x ↦ x := by
+  funext x
+  refine Quotient.inductionOn x (fun x ↦ ?_)
+  rfl
 
 /-- Passing to object isomorphism classes preserves composition. -/
 @[simp]
 theorem comp
     {K : Type uK} [Category.{vK} K] (F : D ⥤ E) (G : E ⥤ K) :
-    (F ⋙ G).isoClassesMap = G.isoClassesMap ∘ F.isoClassesMap := sorry
+    (F ⋙ G).isoClassesMap = G.isoClassesMap ∘ F.isoClassesMap := by
+  funext x
+  refine Quotient.inductionOn x (fun x ↦ ?_)
+  rfl
 
 /-- After a common ambient lift, the identity functor still induces the identity function. -/
 @[simp]
 theorem ulift.id (D : Type uD) [Category.{vD} D] :
-    ulift.{w} (CategoryTheory.Functor.id D) = fun x ↦ x := sorry
+    ulift.{w} (CategoryTheory.Functor.id D) = fun x ↦ x := by
+  funext x
+  obtain ⟨x⟩ := x
+  change ULift.up ((CategoryTheory.Functor.id D).isoClassesMap x) = ULift.up x
+  rw [isoClassesMap.id]
 
 /-- Lifted maps compose after all three object universes are included in the ambient lift. -/
 @[simp]
 theorem ulift.comp
     {K : Type uK} [Category.{vK} K] (F : D ⥤ E) (G : E ⥤ K) :
     ulift.{max w uE} (F ⋙ G) =
-      ulift.{max w uD} G ∘ ulift.{max w uK} F := sorry
+      ulift.{max w uD} G ∘ ulift.{max w uK} F := by
+  funext x
+  obtain ⟨x⟩ := x
+  change ULift.up ((F ⋙ G).isoClassesMap x) =
+    ULift.up (G.isoClassesMap (F.isoClassesMap x))
+  rw [isoClassesMap.comp]
+  rfl
 
 /-- In a fixed category universe, `isoClassesMap` agrees with the map of mathlib's
 `isomorphismClasses` functor. -/
 theorem eq_map
     {D' E' : Type uD} [Category.{vD} D'] [Category.{vD} E'] (G : D' ⥤ E') :
     TypeCat.ofHom G.isoClassesMap =
-      isomorphismClasses.map G.toCatHom := sorry
+      isomorphismClasses.map G.toCatHom := by
+  ext x
+  refine Quotient.inductionOn x (fun x ↦ ?_)
+  rfl
 
 end isoClassesMap
 
@@ -104,7 +117,7 @@ def isoClassesToObj (G : D ⥤ E) [IsDiscrete E] :
 /-- The canonical `π₀` map sends the class represented by `x` to `G.obj x`. -/
 @[simp]
 theorem isoClassesToObj.mk (G : D ⥤ E) [IsDiscrete E] (x : D) :
-    G.isoClassesToObj (Quotient.mk'' x) = G.obj x := sorry
+    G.isoClassesToObj (Quotient.mk'' x) = G.obj x := rfl
 /- Proof strategy: unfold `isoClassesToObj`; the computation rule for `Quotient.lift` evaluates it
 on `Quotient.mk'' x` to `G.obj x`. -/
 
@@ -115,7 +128,10 @@ the composite functor directly. This is the mixed composition law between `isoCl
 theorem isoClassesToObj.comp
     {K : Type uK} [Category.{vK} K] [IsDiscrete K]
     (F : D ⥤ E) (G : E ⥤ K) :
-    (F ⋙ G).isoClassesToObj = G.isoClassesToObj ∘ F.isoClassesMap := sorry
+    (F ⋙ G).isoClassesToObj = G.isoClassesToObj ∘ F.isoClassesMap := by
+  funext x
+  refine Quotient.inductionOn x (fun x ↦ ?_)
+  rfl
 
 /-- The canonical map to a discrete target after placing both its source classes and target
 objects in a common ambient universe. The extra universe parameter allows this map to compose
@@ -132,7 +148,7 @@ representative. -/
 @[simp]
 theorem isoClassesToObj.ulift.mk (G : D ⥤ E) [IsDiscrete E] (x : D) :
     isoClassesToObj.ulift.{w} G (ULift.up (Quotient.mk'' x)) =
-      ULift.up (G.obj x) := sorry
+      ULift.up (G.obj x) := rfl
 
 /-- The mixed composition law remains valid after all three object universes are included in a
 common ambient lift. -/
@@ -142,7 +158,10 @@ theorem isoClassesToObj.ulift.comp
     (F : D ⥤ E) (G : E ⥤ K) :
     isoClassesToObj.ulift.{max w uE} (F ⋙ G) =
       isoClassesToObj.ulift.{max w uD} G ∘
-        isoClassesMap.ulift.{max w uK} F := sorry
+        isoClassesMap.ulift.{max w uK} F := by
+  funext x
+  obtain ⟨x⟩ := x
+  simp [isoClassesToObj.ulift, isoClassesMap.ulift, Function.comp_def]
 
 namespace IsEquivalence
 
@@ -156,17 +175,25 @@ noncomputable def isoClassesEquiv
     isomorphismClasses.obj (Cat.of D) ≃ E where
   toFun := G.isoClassesToObj
   invFun := fun y => Quotient.mk'' (G.inv.obj y)
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := by
+    intro x
+    refine Quotient.inductionOn x (fun x ↦ ?_)
+    change Quotient.mk'' (G.inv.obj (G.obj x)) = Quotient.mk'' x
+    exact Quotient.sound ⟨(G.asEquivalence.unitIso.app x).symm⟩
+  right_inv := by
+    intro y
+    rw [isoClassesToObj.mk]
+    exact obj_ext_of_isDiscrete (G.asEquivalence.counitIso.hom.app y)
 /- Axiom audit: `toFun` is the canonical quotient map and `invFun` uses the named mathlib
-quasi-inverse. Only the two Prop-valued inverse laws remain deferred. -/
+quasi-inverse; both inverse laws use the unit and counit isomorphisms of `asEquivalence`. -/
 
 /-- The forward map of `Functor.IsEquivalence.isoClassesEquiv` sends a represented isomorphism
 class to the image of its representative. -/
 @[simp]
 theorem isoClassesEquiv.apply
     (G : D ⥤ E) [G.IsEquivalence] [IsDiscrete E] (x : D) :
-    IsEquivalence.isoClassesEquiv G (Quotient.mk'' x) = G.obj x := sorry
+    IsEquivalence.isoClassesEquiv G (Quotient.mk'' x) = G.obj x :=
+  isoClassesToObj.mk G x
 /- Proof strategy: apply `isoClassesToObj.mk` to `G`. -/
 
 /-- The inverse map of `Functor.IsEquivalence.isoClassesEquiv` is represented by the image under
@@ -174,7 +201,7 @@ the named inverse functor. -/
 @[simp]
 theorem isoClassesEquiv.symm_apply
     (G : D ⥤ E) [G.IsEquivalence] [IsDiscrete E] (y : E) :
-    (IsEquivalence.isoClassesEquiv G).symm y = Quotient.mk'' (G.inv.obj y) := sorry
+    (IsEquivalence.isoClassesEquiv G).symm y = Quotient.mk'' (G.inv.obj y) := rfl
 /- Proof strategy: unfold the inverse function of the explicit equivalence. -/
 
 end IsEquivalence
@@ -183,7 +210,7 @@ end IsEquivalence
 is the `Function.Bijective` projection of `Functor.IsEquivalence.isoClassesEquiv`. -/
 theorem isoClassesToObj.bijective_of_isEquivalence
     (G : D ⥤ E) [G.IsEquivalence] [IsDiscrete E] :
-    Function.Bijective G.isoClassesToObj := sorry
+    Function.Bijective G.isoClassesToObj := (IsEquivalence.isoClassesEquiv G).bijective
 /- Proof strategy: take the bijectivity of `Functor.IsEquivalence.isoClassesEquiv G`. -/
 
 end CategoryTheory.Functor
@@ -203,17 +230,25 @@ def isoClassesEquiv
     isomorphismClasses.obj (Cat.of D) ≃ E where
   toFun := e.functor.isoClassesToObj
   invFun := fun y => Quotient.mk'' (e.inverse.obj y)
-  left_inv := sorry
-  right_inv := sorry
-/- Axiom audit: both functions use the explicit functor and inverse stored in `e`; only the
-Prop-valued inverse laws are deferred. -/
+  left_inv := by
+    intro x
+    refine Quotient.inductionOn x (fun x ↦ ?_)
+    change Quotient.mk'' (e.inverse.obj (e.functor.obj x)) = Quotient.mk'' x
+    exact Quotient.sound ⟨(e.unitIso.app x).symm⟩
+  right_inv := by
+    intro y
+    rw [Functor.isoClassesToObj.mk]
+    exact obj_ext_of_isDiscrete (e.counitIso.hom.app y)
+/- Axiom audit: both functions use the explicit functor and inverse stored in `e`, and the inverse
+laws use its unit and counit isomorphisms. -/
 
 /-- The forward map of `isoClassesEquiv` sends a represented class to the image of
 its representative under the supplied equivalence. -/
 @[simp]
 theorem isoClassesEquiv.apply
     (e : D ≌ E) [IsDiscrete E] (x : D) :
-    e.isoClassesEquiv (Quotient.mk'' x) = e.functor.obj x := sorry
+    e.isoClassesEquiv (Quotient.mk'' x) = e.functor.obj x :=
+  Functor.isoClassesToObj.mk e.functor x
 /- Proof strategy: apply `isoClassesToObj.mk` to `e.functor`. -/
 
 /-- The inverse map of `isoClassesEquiv` is represented by the image under the
@@ -221,7 +256,7 @@ supplied inverse functor. -/
 @[simp]
 theorem isoClassesEquiv.symm_apply
     (e : D ≌ E) [IsDiscrete E] (y : E) :
-    (e.isoClassesEquiv).symm y = Quotient.mk'' (e.inverse.obj y) := sorry
+    (e.isoClassesEquiv).symm y = Quotient.mk'' (e.inverse.obj y) := rfl
 /- Proof strategy: unfold the inverse function of the explicit equivalence. -/
 
 end CategoryTheory.Equivalence

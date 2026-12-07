@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.ProjSpec
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.ProjSpec.Canonical
 
-#check (AlgebraicGeometry.ProjSpec.diagram :
-  (C : AlgebraicGeometry.ProjSpec.Construction) → AlgebraicGeometry.ProjSpec.Diagram C)
+#check (AlgebraicGeometry.ProjSpec.RawInput.diagram :
+  (R : AlgebraicGeometry.ProjSpec.RawInput) →
+    AlgebraicGeometry.ProjSpec.Diagram R.toConstruction)

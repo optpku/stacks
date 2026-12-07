@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.MappingCone.Triangle
@@ -86,7 +80,7 @@ noncomputable def map (sq : CommSq f a b g) :
 @[simp]
 theorem map_f (sq : CommSq f a b g) (n : ℤ) :
     (map sq).toCochainMap.f n =
-      biprod.map (b.toCochainMap.f n) (a.toCochainMap.f (n + 1)) := sorry
+      biprod.map (b.toCochainMap.f n) (a.toCochainMap.f (n + 1)) := by rfl
 
 /-- The degree-`-1` source inclusion is natural with respect to mapping-cone maps. -/
 theorem inl_map (sq : CommSq f a b g) :
@@ -110,7 +104,13 @@ theorem map_snd (sq : CommSq f a b g) :
 
 /-- The commutative square remains commutative after forgetting to cochain complexes. -/
 theorem toCochainMap_square (sq : CommSq f a b g) :
-    f.toCochainMap ≫ b.toCochainMap = a.toCochainMap ≫ g.toCochainMap := sorry
+    f.toCochainMap ≫ b.toCochainMap = a.toCochainMap ≫ g.toCochainMap := by
+  apply HomologicalComplex.Hom.ext
+  funext n
+  have hw := congrArg (fun q => q.toCochainMap.f n) sq.w
+  change f.toCochainMap.f n ≫ b.toCochainMap.f n =
+    a.toCochainMap.f n ≫ g.toCochainMap.f n at hw
+  exact hw
 
 /-- The explicit block-diagonal cone map agrees, through the canonical cone comparisons, with
 Mathlib's map between cochain-complex mapping cones. -/
@@ -160,15 +160,15 @@ noncomputable def triangleMap (sq : CommSq f a b g) : triangle f ⟶ triangle g 
 
 /-- The first component of the induced mapping-cone triangle morphism is the source map. -/
 @[simp]
-theorem triangleMap_hom₁ (sq : CommSq f a b g) : (triangleMap sq).hom₁ = a := sorry
+theorem triangleMap_hom₁ (sq : CommSq f a b g) : (triangleMap sq).hom₁ = a := by rfl
 
 /-- The second component of the induced mapping-cone triangle morphism is the target map. -/
 @[simp]
-theorem triangleMap_hom₂ (sq : CommSq f a b g) : (triangleMap sq).hom₂ = b := sorry
+theorem triangleMap_hom₂ (sq : CommSq f a b g) : (triangleMap sq).hom₂ = b := by rfl
 
 /-- The third component of the induced mapping-cone triangle morphism is the cone map. -/
 @[simp]
-theorem triangleMap_hom₃ (sq : CommSq f a b g) : (triangleMap sq).hom₃ = map sq := sorry
+theorem triangleMap_hom₃ (sq : CommSq f a b g) : (triangleMap sq).hom₃ = map sq := by rfl
 
 /-- The triangle morphism associated to an identity square is the identity. -/
 @[simp]
@@ -188,19 +188,19 @@ noncomputable def triangleMapK (sq : CommSq f a b g) : triangleK f ⟶ triangleK
 source map. -/
 @[simp]
 theorem triangleMapK_hom₁ (sq : CommSq f a b g) :
-    (triangleMapK sq).hom₁ = (toK 𝒜).map a := sorry
+    (triangleMapK sq).hom₁ = (toK 𝒜).map a := by rfl
 
 /-- The second component of the induced homotopy-category triangle morphism is the image of the
 target map. -/
 @[simp]
 theorem triangleMapK_hom₂ (sq : CommSq f a b g) :
-    (triangleMapK sq).hom₂ = (toK 𝒜).map b := sorry
+    (triangleMapK sq).hom₂ = (toK 𝒜).map b := by rfl
 
 /-- The third component of the induced homotopy-category triangle morphism is the image of the
 cone map. -/
 @[simp]
 theorem triangleMapK_hom₃ (sq : CommSq f a b g) :
-    (triangleMapK sq).hom₃ = (toK 𝒜).map (map sq) := sorry
+    (triangleMapK sq).hom₃ = (toK 𝒜).map (map sq) := by rfl
 
 /-- The homotopy-category triangle morphism associated to an identity square is the identity. -/
 @[simp]

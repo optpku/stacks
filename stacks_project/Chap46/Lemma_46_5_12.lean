@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
@@ -25,11 +19,11 @@ pushforward of an adequate module sheaf is adequate. -/
       [QuasiCompact f] [QuasiSeparated f]
       {ℱ : RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ T)},
       SheafOfModules.IsAdequateWith
-          ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-          SheafOfModules.affineEvaluationUnderlyingLifted ℱ →
+          ModuleValuedFunctor.tensorExtensionLifted
+          SheafOfModules.affineEvaluationLifted ℱ →
         SheafOfModules.IsAdequateWith
-          ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-          SheafOfModules.affineEvaluationUnderlyingLifted
+          ModuleValuedFunctor.tensorExtensionLifted
+          SheafOfModules.affineEvaluationLifted
           ((StandardTopology.Big.pullbackRingedHom τ f).modulePushforward.obj ℱ))
 
 /- Lemma 46.5.12 (2): for a quasi-compact and quasi-separated morphism, every
@@ -40,10 +34,10 @@ higher direct image of an adequate module sheaf is adequate. -/
       [QuasiCompact f] [QuasiSeparated f]
       {ℱ : RingedSite.ModuleCat.{u + 1} (StandardTopology.Big.ringedSite τ T)},
       SheafOfModules.IsAdequateWith
-          ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-          SheafOfModules.affineEvaluationUnderlyingLifted ℱ →
+          ModuleValuedFunctor.tensorExtensionLifted
+          SheafOfModules.affineEvaluationLifted ℱ →
         ∀ (i : ℕ),
         SheafOfModules.IsAdequateWith
-          ModuleValuedFunctor.tensorExtensionUnderlyingLifted
-          SheafOfModules.affineEvaluationUnderlyingLifted
+          ModuleValuedFunctor.tensorExtensionLifted
+          SheafOfModules.affineEvaluationLifted
           (StandardTopology.Big.higherDirectImageModule τ f ℱ i))

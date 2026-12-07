@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -24,9 +18,9 @@ normalized dualizing complex `ω` is nontrivial exactly when `i = -(e : ℤ)`. -
   (CategoryTheory.DerivedCategory.IsNormalizedDualizingComplex.localizedHomology_nontrivial_iff :
     ∀ {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-      (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+      (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
       (ω : DerivedCategory (ModuleCat.{u} A))
-      (hω : ω.IsNormalizedDualizingComplex H)
+      (hω : ω.IsCanonicalNormalizedDualizingComplex C)
       (p : minimalPrimes A) (e : ℕ)
       (hdim : ringKrullDim (A ⧸ p.1) = e) (i : ℤ),
       Nontrivial

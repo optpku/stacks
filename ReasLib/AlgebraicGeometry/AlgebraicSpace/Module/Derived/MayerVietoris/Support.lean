@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Pushforward.Adjunction
@@ -79,5 +73,59 @@ theorem existsUnique_lowerShriekDerived_pushforwardDerived_comparison
           𝟙 ((restrictFunctorDerived f).obj ((lowerShriekDerived f).obj F))) ∧
         IsIso c :=
   sorry
+
+/-- The specified comparison is the transpose of the inverse of the lower-shriek unit.
+No choice of a morphism from an existence theorem is involved. -/
+def supportedLowerShriekPushforwardComparison
+    (j : U ⟶ X) [Etale j] (f : V ⟶ X) [Etale f]
+    [IsElementaryDistinguishedSquare j f] (F : ModuleDerived V)
+    (hF : IsSupportedOn F (Points.map f ⁻¹' (toOpenSubspace j f).pointsSetᶜ)) :
+    (lowerShriekDerived f).obj F ⟶ (moduleDerivedPushforward f).obj F := by
+  let e := @asIso _ _ _ _ ((lowerShriekDerivedAdjunction f).unit.app F)
+    (isIso_lowerShriekDerived_unit j f F hF)
+  exact ((restrictPushforwardDerivedAdjunction f).homEquiv _ _) e.inv
+
+/-- The specified comparison has the required transpose and is invertible. -/
+theorem supportedLowerShriekPushforwardComparison_spec
+    (j : U ⟶ X) [Etale j] (f : V ⟶ X) [Etale f]
+    [IsElementaryDistinguishedSquare j f] (F : ModuleDerived V)
+    (hF : IsSupportedOn F (Points.map f ⁻¹' (toOpenSubspace j f).pointsSetᶜ)) :
+    let c := supportedLowerShriekPushforwardComparison j f F hF
+    let a := ((restrictPushforwardDerivedAdjunction f).homEquiv
+      ((lowerShriekDerived f).obj F) F).symm c
+    ((lowerShriekDerivedAdjunction f).unit.app F ≫ a = 𝟙 F) ∧
+      (a ≫ (lowerShriekDerivedAdjunction f).unit.app F =
+        𝟙 ((restrictFunctorDerived f).obj ((lowerShriekDerived f).obj F))) ∧
+      IsIso c := by
+  let e := @asIso _ _ _ _ ((lowerShriekDerivedAdjunction f).unit.app F)
+    (isIso_lowerShriekDerived_unit j f F hF)
+  obtain ⟨c, hc, _⟩ := existsUnique_lowerShriekDerived_pushforwardDerived_comparison j f F hF
+  have ha : ((restrictPushforwardDerivedAdjunction f).homEquiv
+      ((lowerShriekDerived f).obj F) F).symm c =
+      e.inv := by
+    apply (cancel_mono e.hom).mp
+    exact hc.2.1.trans e.inv_hom_id.symm
+  have heq : c = supportedLowerShriekPushforwardComparison j f F hF := by
+    apply ((restrictPushforwardDerivedAdjunction f).homEquiv _ _).symm.injective
+    simpa [supportedLowerShriekPushforwardComparison, e] using ha
+  simpa only [heq] using hc
+
+/-- The supported restriction isomorphism has the adjunction counit as its forward map. -/
+def supportedPushforwardRestrictionIso
+    (j : U ⟶ X) [Etale j] (f : V ⟶ X) [Etale f]
+    [IsElementaryDistinguishedSquare j f] (F : ModuleDerived V)
+    (hF : IsSupportedOn F (Points.map f ⁻¹' (toOpenSubspace j f).pointsSetᶜ)) :
+    (restrictFunctorDerived f).obj ((moduleDerivedPushforward f).obj F) ≅ F := by
+  exact @asIso _ _ _ _ ((restrictPushforwardDerivedAdjunction f).counit.app F)
+    (isIso_restrictPushforwardDerived_counit j f F hF)
+
+/-- The supported lower-shriek/pushforward isomorphism with its specified forward map. -/
+def supportedLowerShriekPushforwardIso
+    (j : U ⟶ X) [Etale j] (f : V ⟶ X) [Etale f]
+    [IsElementaryDistinguishedSquare j f] (F : ModuleDerived V)
+    (hF : IsSupportedOn F (Points.map f ⁻¹' (toOpenSubspace j f).pointsSetᶜ)) :
+    (lowerShriekDerived f).obj F ≅ (moduleDerivedPushforward f).obj F := by
+  exact @asIso _ _ _ _ (supportedLowerShriekPushforwardComparison j f F hF)
+    (supportedLowerShriekPushforwardComparison_spec j f F hF).2.2
 
 end AlgebraicGeometry.AlgebraicSpace.Modules

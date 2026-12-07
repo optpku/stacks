@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.ExteriorPower
@@ -46,7 +40,7 @@ noncomputable abbrev presheaf {X : RingedSpace.{u}} (F : X.Modules) (n : ℕ) :
 @[simp, stacks 01CG "objectwise exterior power on a ringed space"]
 theorem presheaf_obj {X : RingedSpace.{u}} (F : X.Modules) (n : ℕ)
     (U : (TopologicalSpace.Opens X)ᵒᵖ) :
-    (presheaf F n).obj U = obj F n U := sorry
+    (presheaf F n).obj U = obj F n U := rfl
 
 /-- The morphism of sectionwise exterior-power presheaves induced by a morphism of module
 sheaves. -/
@@ -71,7 +65,7 @@ presheaf. -/
 @[stacks 01CG "exterior power as a sheafification"]
 theorem sheaf_eq_sheafification {X : RingedSpace.{u}}
     (F : X.Modules) (n : ℕ) :
-    sheaf F n = (moduleSheafification X).obj (presheaf F n) := sorry
+    sheaf F n = (moduleSheafification X).obj (presheaf F n) := rfl
 
 /-- The canonical isomorphism from the sheafification model to the exterior-power sheaf. -/
 @[stacks 01CG "canonical ringed-space exterior-power sheafification isomorphism"]
@@ -97,7 +91,7 @@ sectionwise exterior-power map. -/
 @[stacks 01CG "exterior-power map as a sheafification on a ringed space"]
 theorem map_eq_sheafification {X : RingedSpace.{u}} {F G : X.Modules}
     (f : F ⟶ G) (n : ℕ) :
-    map f n = (moduleSheafification X).map (presheafMap f n) := sorry
+    map f n = (moduleSheafification X).map (presheafMap f n) := rfl
 
 end AlgebraicGeometry.RingedSpace.ExteriorPower
 

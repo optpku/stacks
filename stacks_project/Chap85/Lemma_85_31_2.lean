@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -38,7 +32,7 @@ of `Y _⦋0⦌` for which some `y1` of `Y _⦋1⦌` satisfies `Y.δ 1 y1 = y` an
 #check (AlgebraicGeometry.isCompact_relatedPoints :
   ∀ {X S : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f]
     (Y : SimplicialObject Scheme.{u}) (π : Y ⟶ f.simplicialScheme)
-    [SimplicialObject.IsCartesian π] (y : Y _⦋0⦌),
+    (hπ : SimplicialObject.IsCartesian π) (y : Y _⦋0⦌),
     IsCompact (AlgebraicGeometry.relatedPoints y))
 
 end AlgebraicGeometry

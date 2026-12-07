@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Basic
@@ -75,19 +69,34 @@ noncomputable def comparison [IsFlat.{z} f] :
 theorem comparison_counit [IsFlat.{z} f] :
     Functor.whiskerLeft
         (moduleLocalization.{z} Y) (comparison f) ≫ counit f =
-      (IsFlat.exactPullback.{z} f).obj.mapDerivedCategoryFactorsh.hom := sorry
+      (IsFlat.exactPullback.{z} f).obj.mapDerivedCategoryFactorsh.hom := by
+  exact ExactFunctor.LeftDerived.comparison_counit _ _ _
+    (inferInstanceAs
+      (((modulePullbackToDerived.{z} f).totalLeftDerived
+          (moduleLocalization.{z} Y) (ModuleQis.{z} Y)).IsLeftDerivedFunctor
+        ((modulePullbackToDerived.{z} f).totalLeftDerivedCounit
+          (moduleLocalization.{z} Y) (ModuleQis.{z} Y))
+        (ModuleQis.{z} Y)))
 
 /-- Componentwise form of the counit equation for the flat exact-model comparison. -/
 @[stacks 0735 "flat pullback exact-model comparison counit component"]
 theorem comparison_counit_app [IsFlat.{z} f]
     (K : HomotopyCategory (ModuleCat.{z} Y) (up ℤ)) :
     (comparison f).app ((moduleLocalization.{z} Y).obj K) ≫ (counit f).app K =
-      (IsFlat.exactPullback.{z} f).obj.mapDerivedCategoryFactorsh.hom.app K := sorry
+      (IsFlat.exactPullback.{z} f).obj.mapDerivedCategoryFactorsh.hom.app K := by
+  exact congrArg (fun α => α.app K) (comparison_counit f)
 
 /-- The flat exact-model comparison is invertible.  It is kept as a theorem rather than an
 instance so that unfinished proof debt cannot silently create inverse data. -/
 @[stacks 0735 "flat pullback exact-model comparison is invertible"]
-theorem comparison_isIso [IsFlat.{z} f] : IsIso (comparison f) := sorry
+theorem comparison_isIso [IsFlat.{z} f] : IsIso (comparison f) := by
+  exact ExactFunctor.LeftDerived.comparison_isIso _ _ _
+    (inferInstanceAs
+      (((modulePullbackToDerived.{z} f).totalLeftDerived
+          (moduleLocalization.{z} Y) (ModuleQis.{z} Y)).IsLeftDerivedFunctor
+        ((modulePullbackToDerived.{z} f).totalLeftDerivedCounit
+          (moduleLocalization.{z} Y) (ModuleQis.{z} Y))
+        (ModuleQis.{z} Y)))
 
 /-- Upgrade the flat exact-model comparison to an isomorphism from an explicit invertibility
 certificate. -/
@@ -106,12 +115,14 @@ noncomputable def exactIso [IsFlat.{z} f] (h : IsIso (comparison f)) :
 /-- The forward map of `exactIso` is the canonical flat exact-model comparison. -/
 @[simp, stacks 0735 "flat pullback exact-model comparison isomorphism forward map"]
 theorem exactIso_hom [IsFlat.{z} f] (h : IsIso (comparison f)) :
-    (exactIso f h).hom = comparison f := sorry
+    (exactIso f h).hom = comparison f := by
+  rfl
 
 /-- The flat exact-model isomorphism does not depend on the supplied proof of invertibility. -/
 @[stacks 0735 "flat pullback exact-model comparison proof independence"]
 theorem exactIso_eq [IsFlat.{z} f] (h₁ h₂ : IsIso (comparison f)) :
-    exactIso f h₁ = exactIso f h₂ := sorry
+    exactIso f h₁ = exactIso f h₂ := by
+  rfl
 
 /-- Flat pullback commutes with cohomology after transport from its exact model.  The explicit
 invertibility certificate prevents unfinished proof debt from selecting inverse data. -/
@@ -130,29 +141,46 @@ comparison invertibility. -/
 @[stacks 0735 "flat derived pullback cohomology comparison proof independence"]
 theorem homologyIso_eq [IsFlat.{z} f] (h₁ h₂ : IsIso (comparison f))
     (K : ModuleDerived.{z} Y) (q : ℤ) :
-    homologyIso f h₁ K q = homologyIso f h₂ K q := sorry
+    homologyIso f h₁ K q = homologyIso f h₂ K q := by
+  rfl
 
 /-- Flat derived pullback preserves every lower bound of the canonical t-structure. -/
 @[stacks 0735 "flat derived pullback preserves lower bounds"]
 theorem mapsGE [IsFlat.{z} f] :
     Functor.TStructure.MapsGE (modulePullbackDerived.{z} f)
-      DerivedCategory.TStructure.t DerivedCategory.TStructure.t 0 := sorry
+      DerivedCategory.TStructure.t DerivedCategory.TStructure.t 0 := by
+  intro K n hK
+  change ((modulePullbackDerived.{z} f).obj K).IsGE (n + 0)
+  rw [add_zero, DerivedCategory.isGE_iff]
+  intro q hq
+  exact ((IsFlat.exactPullback.{z} f).obj.map_isZero
+    ((DerivedCategory.isGE_iff K n).1 hK q hq)).of_iso
+      (homologyIso f (comparison_isIso f) K q).symm
 
 /-- Flat derived pullback preserves every upper bound of the canonical t-structure. -/
 @[stacks 0735 "flat derived pullback preserves upper bounds"]
 theorem mapsLE [IsFlat.{z} f] :
     Functor.TStructure.MapsLE (modulePullbackDerived.{z} f)
-      DerivedCategory.TStructure.t DerivedCategory.TStructure.t 0 := sorry
+      DerivedCategory.TStructure.t DerivedCategory.TStructure.t 0 := by
+  intro K n hK
+  change ((modulePullbackDerived.{z} f).obj K).IsLE (n + 0)
+  rw [add_zero, DerivedCategory.isLE_iff]
+  intro q hq
+  exact ((IsFlat.exactPullback.{z} f).obj.map_isZero
+    ((DerivedCategory.isLE_iff K n).1 hK q hq)).of_iso
+      (homologyIso f (comparison_isIso f) K q).symm
 
 /-- Objectwise lower-bound preservation for flat derived pullback. -/
 @[stacks 0735 "flat derived pullback preserves an objectwise lower bound"]
 theorem isGE [IsFlat.{z} f] (K : ModuleDerived.{z} Y) (n : ℤ) (hK : K.IsGE n) :
-    ((modulePullbackDerived.{z} f).obj K).IsGE n := sorry
+    ((modulePullbackDerived.{z} f).obj K).IsGE n := by
+  simpa only [add_zero] using mapsGE f K n hK
 
 /-- Objectwise upper-bound preservation for flat derived pullback. -/
 @[stacks 0735 "flat derived pullback preserves an objectwise upper bound"]
 theorem isLE [IsFlat.{z} f] (K : ModuleDerived.{z} Y) (n : ℤ) (hK : K.IsLE n) :
-    ((modulePullbackDerived.{z} f).obj K).IsLE n := sorry
+    ((modulePullbackDerived.{z} f).obj K).IsLE n := by
+  simpa only [add_zero] using mapsLE f K n hK
 
 /-- Once invertibility of the exact-model comparison is supplied, flat derived pullback inherits
 the canonical integer-shift comparison from exact pullback. -/
@@ -164,7 +192,10 @@ noncomputable instance commShift [IsFlat.{z} f] [IsIso (comparison f)] :
 /-- Relative to the transported shift comparison, flat derived pullback is triangulated. -/
 @[stacks 0735 "flat derived pullback is triangulated", instance]
 theorem isTriangulated [IsFlat.{z} f] [IsIso (comparison f)] :
-    (modulePullbackDerived.{z} f).IsTriangulated := sorry
+    (modulePullbackDerived.{z} f).IsTriangulated := by
+  letI : NatTrans.CommShift (exactIso f inferInstance).hom ℤ :=
+    Functor.CommShift.ofIso_compatibility (exactIso f inferInstance) ℤ
+  exact Functor.isTriangulated_of_iso (exactIso f inferInstance)
 
 end modulePullbackDerived.Flat
 

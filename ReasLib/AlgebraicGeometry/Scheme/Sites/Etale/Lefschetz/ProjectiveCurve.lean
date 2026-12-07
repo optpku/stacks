@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Frobenius.Derived
@@ -58,8 +52,10 @@ theorem isPerfect_geometricRGamma (X : SchemeOverField k)
 
 /-- On a projective curve over a finite field, the trace of geometric Frobenius
 on geometric derived global sections equals the sum of its traces on the geometric
-stalks at rational points, in the additive commutator quotient of the finite coefficient ring. -/
+stalks at rational points, in the additive commutator quotient of the finite coefficient ring,
+whose cardinality is assumed coprime to that of the base field. -/
 theorem lefschetzTraceFormula (X : SchemeOverField k) [Curve X] [Projective X.hom]
+    (hΛ : Nat.Coprime (Nat.card Λ) (Fintype.card k))
     (K : Scheme.Etale.Derived.FiniteRing.ConstructibleTorFinite (X := X.left) (Λ := Λ)) :
     (isPerfect_geometricRGamma X K).traceNatural
         (geometricFrobeniusRGamma X K.obj) =

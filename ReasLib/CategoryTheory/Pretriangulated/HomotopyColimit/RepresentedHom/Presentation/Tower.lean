@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.HomotopyColimit.RepresentedHom.Tower
@@ -41,23 +35,25 @@ morphism. -/
 @[simp]
 theorem towerPrecomp_app {K L : ℕ ⥤ D} (α : K ⟶ L) (Z : D) (n : ℕ) :
     (towerPrecomp α Z).app (op n) =
-      (preadditiveYoneda.obj Z).map (α.app n).op := sorry
+      (preadditiveYoneda.obj Z).map (α.app n).op := rfl
 
 /-- On elements, `towerPrecomp` acts by precomposition with the stage morphism. -/
 @[simp]
 theorem towerPrecomp_app_apply {K L : ℕ ⥤ D} (α : K ⟶ L) (Z : D)
     (n : ℕ) (f : L.obj n ⟶ Z) :
-    (towerPrecomp α Z).app (op n) f = α.app n ≫ f := sorry
+    (towerPrecomp α Z).app (op n) f = α.app n ≫ f := rfl
 
 /-- Precomposition by the identity diagram morphism is the identity tower morphism. -/
 @[simp]
 theorem towerPrecomp_id (K : ℕ ⥤ D) (Z : D) :
-    towerPrecomp (𝟙 K) Z = 𝟙 (tower K Z) := sorry
+    towerPrecomp (𝟙 K) Z = 𝟙 (tower K Z) := by
+  simp [towerPrecomp]
 
 /-- Precomposition reverses composition of diagram morphisms. -/
 @[simp]
 theorem towerPrecomp_comp {K L M : ℕ ⥤ D} (α : K ⟶ L) (β : L ⟶ M) (Z : D) :
-    towerPrecomp (α ≫ β) Z = towerPrecomp β Z ≫ towerPrecomp α Z := sorry
+    towerPrecomp (α ≫ β) Z = towerPrecomp β Z ≫ towerPrecomp α Z := by
+  simp [towerPrecomp]
 
 /-- A diagram isomorphism induces the contravariant isomorphism of represented Hom towers. -/
 @[stacks 0CQX]
@@ -69,13 +65,13 @@ def towerPrecompIso {K L : ℕ ⥤ D} (e : K ≅ L) (Z : D) :
 morphism. -/
 @[simp]
 theorem towerPrecompIso_hom {K L : ℕ ⥤ D} (e : K ≅ L) (Z : D) :
-    (towerPrecompIso e Z).hom = towerPrecomp e.hom Z := sorry
+    (towerPrecompIso e Z).hom = towerPrecomp e.hom Z := rfl
 
 /-- The inverse morphism of `towerPrecompIso` is precomposition by the inverse diagram
 morphism. -/
 @[simp]
 theorem towerPrecompIso_inv {K L : ℕ ⥤ D} (e : K ≅ L) (Z : D) :
-    (towerPrecompIso e Z).inv = towerPrecomp e.inv Z := sorry
+    (towerPrecompIso e Z).inv = towerPrecomp e.inv Z := rfl
 
 section Shift
 
@@ -93,25 +89,27 @@ the corresponding diagram morphism. -/
 @[simp]
 theorem shiftedTowerPrecomp_app {K L : ℕ ⥤ D} (α : K ⟶ L) (Z : D) (n : ℕ) :
     (shiftedTowerPrecomp α Z).app (op n) =
-      (preadditiveYoneda.obj (Z⟦(-1 : ℤ)⟧)).map (α.app n).op := sorry
+      (preadditiveYoneda.obj (Z⟦(-1 : ℤ)⟧)).map (α.app n).op := rfl
 
 /-- On elements, `shiftedTowerPrecomp` acts by precomposition with the stage morphism. -/
 @[simp]
 theorem shiftedTowerPrecomp_app_apply {K L : ℕ ⥤ D} (α : K ⟶ L) (Z : D)
     (n : ℕ) (f : L.obj n ⟶ Z⟦(-1 : ℤ)⟧) :
-    (shiftedTowerPrecomp α Z).app (op n) f = α.app n ≫ f := sorry
+    (shiftedTowerPrecomp α Z).app (op n) f = α.app n ≫ f := rfl
 
 /-- Shifted-tower precomposition by an identity is the identity. -/
 @[simp]
 theorem shiftedTowerPrecomp_id (K : ℕ ⥤ D) (Z : D) :
-    shiftedTowerPrecomp (𝟙 K) Z = 𝟙 (shiftedTower K Z) := sorry
+    shiftedTowerPrecomp (𝟙 K) Z = 𝟙 (shiftedTower K Z) := by
+  simp [shiftedTowerPrecomp]
 
 /-- Shifted-tower precomposition reverses composition of diagram morphisms. -/
 @[simp]
 theorem shiftedTowerPrecomp_comp {K L M : ℕ ⥤ D}
     (α : K ⟶ L) (β : L ⟶ M) (Z : D) :
     shiftedTowerPrecomp (α ≫ β) Z =
-      shiftedTowerPrecomp β Z ≫ shiftedTowerPrecomp α Z := sorry
+      shiftedTowerPrecomp β Z ≫ shiftedTowerPrecomp α Z := by
+  simp [shiftedTowerPrecomp]
 
 /-- A diagram isomorphism induces the contravariant isomorphism of shifted represented Hom
 towers. -/
@@ -125,13 +123,13 @@ def shiftedTowerPrecompIso {K L : ℕ ⥤ D} (e : K ≅ L) (Z : D) :
 morphism. -/
 @[simp]
 theorem shiftedTowerPrecompIso_hom {K L : ℕ ⥤ D} (e : K ≅ L) (Z : D) :
-    (shiftedTowerPrecompIso e Z).hom = shiftedTowerPrecomp e.hom Z := sorry
+    (shiftedTowerPrecompIso e Z).hom = shiftedTowerPrecomp e.hom Z := rfl
 
 /-- The inverse morphism of `shiftedTowerPrecompIso` is precomposition by the inverse diagram
 morphism. -/
 @[simp]
 theorem shiftedTowerPrecompIso_inv {K L : ℕ ⥤ D} (e : K ≅ L) (Z : D) :
-    (shiftedTowerPrecompIso e Z).inv = shiftedTowerPrecomp e.inv Z := sorry
+    (shiftedTowerPrecompIso e Z).inv = shiftedTowerPrecomp e.inv Z := rfl
 
 end Shift
 

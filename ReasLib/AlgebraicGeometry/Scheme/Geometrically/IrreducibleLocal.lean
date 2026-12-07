@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Irreducible
@@ -50,13 +44,14 @@ def IsOpenCover
     ∀ i j : 𝒰.I₀,
       (((𝒰.f i).opensRange ⊓ (𝒰.f j).opensRange : X.Opens) : Set X).Nonempty
 
-/-- Geometric irreducibility is equivalent to geometric irreducibility of every nonempty affine
-open's section ring. -/
+/-- Geometric irreducibility is equivalent to nonemptiness together with geometric irreducibility
+of every nonempty affine open's section ring. The nonemptiness condition corrects the empty-scheme
+boundary case omitted in Stacks 038G (2), in accordance with the definition in Stacks 0365. -/
 @[stacks 038G]
 theorem iff_forall_nonempty_affineOpen_sections
     :
     GeometricallyIrreducible f ↔
-      ∀ U : X.affineOpens,
+      Nonempty X ∧ ∀ U : X.affineOpens,
         (U : Set X).Nonempty →
           sections f (U : X.Opens) := sorry
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
@@ -41,6 +35,7 @@ variable [∀ n, HasWeakSheafify (J n).toGrothendieck (Type w)]
 variable [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (C.obj m)ᵒᵖ ⥤ Type w),
     ((C.map φ).toFunctor).op.HasLeftKanExtension P]
 variable [IsMorphismDiagram C J]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable (O : Sheaf (topology C J) RingCat.{w})
 variable [(topology C J).HasSheafCompose (forget RingCat.{w})]
@@ -142,6 +137,7 @@ theorem IsAugmentation.ringedHom_structureMap :
     (IsAugmentation.ringedHom C J K u0 O O_D aSharp).structureMap =
       ((IsAugmentation.totalTopos C J K u0).ringAdjunction.homEquiv O_D O).symm aSharp := rfl
 
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ n, ((J n).toGrothendieck).HasSheafCompose (forget RingCat.{w})]
 variable [(topology C J).HasSheafCompose (forget₂ RingCat.{w} AddCommGrpCat.{w})]

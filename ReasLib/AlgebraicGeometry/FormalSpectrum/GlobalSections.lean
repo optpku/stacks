@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalSpectrum.StructureSheaf
@@ -187,9 +181,9 @@ private theorem idealOfDefinition_nhds_basis :
   refine (IsLinearTopology.hasBasis_open_ideal (R := A)).to_hasBasis ?_ ?_
   · intro J hJ
     have hIJ : TopologicalRing.Ideal.IsIdealOfDefinition (I ⊓ J) := by
-      refine ⟨hI.1.inter hJ, ?_⟩
+      refine ⟨hI.1.inter hJ, ?_, hI.2.2.1, hI.2.2.2⟩
       intro U hU
-      obtain ⟨n, hn⟩ := hI.2 U hU
+      obtain ⟨n, hn⟩ := hI.2.1 U hU
       have hpow : (I ⊓ J) ^ n ≤ I ^ n := pow_le_pow_left' inf_le_left n
       exact ⟨n, fun x hx => hn (hpow hx)⟩
     exact ⟨⟨I ⊓ J, hIJ⟩, trivial, inf_le_right⟩
@@ -207,9 +201,9 @@ private theorem sectionFilter_basis (s : Sections (⊤ : Opens (OpenPrime A))) :
   apply Filter.hasBasis_iInf_principal
   intro I J
   have hK : TopologicalRing.Ideal.IsIdealOfDefinition (I.val ⊓ J.val) := by
-    refine ⟨I.property.1.inter J.property.1, ?_⟩
+    refine ⟨I.property.1.inter J.property.1, ?_, I.property.2.2.1, I.property.2.2.2⟩
     intro U hU
-    obtain ⟨n, hn⟩ := I.property.2 U hU
+    obtain ⟨n, hn⟩ := I.property.2.1 U hU
     have hpow : (I.val ⊓ J.val) ^ n ≤ I.val ^ n := pow_le_pow_left' inf_le_left n
     exact ⟨n, fun x hx => hn (hpow hx)⟩
   refine ⟨⟨I.val ⊓ J.val, hK⟩, ?_, ?_⟩

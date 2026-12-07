@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Compactification.UpperShriek.Pseudofunctor
@@ -12,6 +6,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.Morphism.RelativeDimension
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.NormalizedDualizing.Relative
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Dualizing.CohenMacaulay
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Dualizing.NewUpperShriek
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Tensor
 
 @[expose] public section
 
@@ -30,15 +25,19 @@ namespace UpperShriekAssignment
 
 /-- For a Cohen–Macaulay morphism of relative dimension `d`, the selected upper-shriek
 image is the derived pullback of a complex tensored with the relative dualizing sheaf
-and shifted by `d`. -/
+and shifted by `d`. The tensor is the canonical K-flat derived tensor, with its
+descent and localization proof boundaries supplied explicitly. -/
 theorem map_isIsomorphic_pullbackTensor
     {S : Scheme.{u}} [IsNoetherian S]
     {X Y : FiniteTypeSeparatedOver S} (f : X ⟶ Y) (d : ℕ)
     [AlgebraicGeometry.CohenMacaulay f.hom.left]
     [Hom.RelativeDimension f.hom.left d]
     (E : UpperShriekAssignment S)
-    [MonoidalCategory (ModuleDerived (X.obj.left).toRingedSpace)]
+    [KFlat.HomotopyTensorDescends (X.obj.left).toRingedSpace]
+    [KFlat.TensorDescends (X.obj.left).toRingedSpace]
+    [KFlat.IsLocalization (X.obj.left).toRingedSpace]
     (K : DerivedQCoh.Plus Y.obj.left) :
+    letI := ModuleDerived.monoidalCategory (X.obj.left).toRingedSpace
     let ωXY := cohomologySheaf
       (((E.map f).obj (DerivedQCoh.structureSheafPlus Y.obj.left)).obj.obj) (-(d : ℤ))
     IsIsomorphic ((E.map f).obj K).obj.obj

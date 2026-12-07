@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -59,10 +53,17 @@ sufficiently large power of `a` strictly standard. -/
   Filter.eventually_atTop.1
     (@Algebra.IsStrictlyStandard.eventually_pow R A _ _ _ _ a h.1 h.2)
 
-/- Lemma 16.3.7 (8): standard smoothness after inverting `a` eventually makes every sufficiently
-large power of `a` elementary standard. -/
-@[stacks 07EZ] #check fun {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
-    [Algebra.FinitePresentation R A] (a : A)
-    (h : Algebra.IsStandardSmooth R (Localization.Away a)) ↦
-  Filter.eventually_atTop.1
-    (@Algebra.IsElementaryStandard.eventually_pow R A _ _ _ _ a h)
+/-!
+Erratum to Lemma 16.3.7(f): the implication from standard smoothness of `A_a`
+to eventual elementary standard powers is false. A counterexample is the nodal
+cubic over `ℚ`,
+`A = ℚ[x, y] / (y^2 - x^3 - x^2)`, with `a = x`. Under
+`x = X^2 - 1` and `y = X^3 - X`, this is the subring of `ℚ[X]` consisting of
+polynomials with equal values at `1` and `-1`; consequently
+`A_a ≃ ℚ[X]_{X^2 - 1}` is standard smooth over `ℚ`. Nevertheless no power
+`a^e` is elementary standard: such a presentation would force a polynomial
+`v` in that subring whose derivative is a unit of the localization, hence a
+nonzero scalar times `(X - 1)^i (X + 1)^j`, contradicting Rolle's theorem and
+`v(1) = v(-1)`. Thus the false clause is intentionally omitted here and from
+the library API; clauses (a)--(e) above remain checked.
+-/

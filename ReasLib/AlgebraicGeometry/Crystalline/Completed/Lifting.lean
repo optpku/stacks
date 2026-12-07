@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Smooth.StrongLifting
+public import ReasLib.RingTheory.DividedPowers.LocallyNilpotent
 public import ReasLib.AlgebraicGeometry.Crystalline.Completed.EnvelopeConnection
 public import ReasLib.RingTheory.Kaehler.DeRham.Connection.Adic.BaseChange
 public import Mathlib.CategoryTheory.Equivalence
@@ -103,6 +98,256 @@ theorem isQuasiNilpotent_test (M : ModuleCat.{u} (Envelope.ring p E))
       (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton (p : Envelope.ring p E₀)))
       (DividedPowerEnvelope.Coordinates.completedCoord E₀ hE₀ p) := sorry
 
+/-- The polynomial test presentation has one variable for every element of the fibre.
+In particular this construction does not assume a finite set of algebra generators. -/
+def polynomialPresentation : MvPolynomial C A →ₐ[A] C :=
+  MvPolynomial.aeval (fun c : C ↦ c)
+
+/-- Evaluation of the variable indexed by `c` recovers `c`. -/
+@[simp] theorem polynomialPresentation_X (c : C) :
+    polynomialPresentation (A := A) (MvPolynomial.X c) = c := by
+  simp [polynomialPresentation]
+
+/-- The arbitrary-variable test presentation is surjective. -/
+theorem polynomialPresentation_surjective :
+    Function.Surjective (polynomialPresentation (A := A) (C := C)) := by
+  intro c
+  exact ⟨MvPolynomial.X c, polynomialPresentation_X c⟩
+
+/-- The base ideal maps into the kernel of the explicit test presentation. -/
+theorem polynomialPresentation_ideal (hIC : Ideal.map (algebraMap A C) I = ⊥) :
+    Ideal.map (algebraMap A (MvPolynomial C A)) I ≤
+      RingHom.ker (polynomialPresentation (A := A) (C := C)).toRingHom := by
+  rw [Ideal.map_le_iff_le_comap]
+  intro a ha
+  change polynomialPresentation (A := A) (C := C) (algebraMap A (MvPolynomial C A) a) = 0
+  rw [AlgHom.commutes]
+  exact Ideal.mem_bot.mp (hIC ▸ Ideal.mem_map_of_mem (algebraMap A C) ha)
+
+/-- The polynomial test envelope is the explicit saturated-quotient construction.
+No object is selected from `existsUniversal`. -/
+def polynomialTestEnvelope :=
+  DividedPowerEnvelope.canonical γ (algebraMap A (MvPolynomial C A))
+    (RingHom.ker (polynomialPresentation (A := A) (C := C)).toRingHom)
+    (polynomialPresentation_ideal hIC)
+
+/-- The constructed test envelope is universal for its arbitrary-variable presentation. -/
+theorem polynomialTestEnvelope_isUniversal :
+    DividedPowerEnvelope.IsUniversal γ (algebraMap A (MvPolynomial C A))
+      (polynomialPresentation_ideal hIC) (polynomialTestEnvelope γ hIC) :=
+  DividedPowerEnvelope.canonical_isUniversal _ _ _ _
+
+/-- Strong lifting applies to a specified surjection, using its actual kernel. -/
+theorem strongLifting_lift_surjection
+    {A P B C : Type u} [CommRing A] [CommRing P] [CommRing B] [CommRing C]
+    [Algebra A P] [Algebra A B] [Algebra A C] [Algebra.HasStrongLifting A P]
+    (q : B →ₐ[A] C) (hq : Function.Surjective q)
+    (hker : (RingHom.ker q.toRingHom).IsLocallyNilpotent) (f : P →ₐ[A] C) :
+    ∃ g : P →ₐ[A] B, q.comp g = f := by
+  let e := Ideal.quotientKerAlgEquivOfSurjective hq
+  obtain ⟨g, hg⟩ := Algebra.HasStrongLifting.exists_lift
+    (RingHom.ker q.toRingHom) hker (e.symm.toAlgHom.comp f)
+  refine ⟨g, ?_⟩
+  ext x
+  have hx := congrArg e (AlgHom.congr_fun hg x)
+  change e (Ideal.Quotient.mk _ (g x)) = e (e.symm (f x)) at hx
+  rw [AlgEquiv.apply_symm_apply] at hx
+  exact (Ideal.quotientKerAlgEquivOfSurjective_mk hq (g x)).symm.trans hx
+
+/-- Strong lifting gives a lift into a complete PD thickening. The proof lifts first to
+a stable quotient and then successively along the quotient-power tower; its inverse limit
+is taken only after the transition compatibilities have been proved. -/
+theorem strongLifting_lift_complete
+    (p : ℕ) [Fact p.Prime]
+    {A P R C : Type u} [CommRing A] [CommRing P] [CommRing R] [CommRing C]
+    [Algebra A P] [Algebra A R] [Algebra A C] [Algebra.HasStrongLifting A P]
+    [IsAdicComplete (Ideal.span {(p : R)}) R]
+    {K : Ideal R} (δ : DividedPowers K)
+    (q : R →ₐ[A] C) (hq : Function.Surjective q) (hker : RingHom.ker q.toRingHom = K)
+    (hp : IsNilpotent (p : C)) (f : P →ₐ[A] C) :
+    ∃ g : P →ₐ[A] R, q.comp g = f := by
+  classical
+  obtain ⟨N, hN⟩ := hp
+  let L : Ideal R := Ideal.span {(p : R)}
+  have hLK : L ^ N ≤ K := by
+    rw [← hker, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem,
+      RingHom.mem_ker]
+    simpa only [map_pow, map_natCast] using hN
+  have hpow (n : ℕ) : L ^ (n + 2 * N) ≤ K :=
+    (Ideal.pow_le_pow_right (by omega : N ≤ n + 2 * N)).trans hLK
+  let Q (n : ℕ) := R ⧸ L ^ (n + 2 * N)
+  let qn (n : ℕ) : Q n →ₐ[A] C :=
+    Ideal.Quotient.liftₐ _ q (fun x hx ↦ by
+      exact RingHom.mem_ker.mp (hker ▸ hpow n hx))
+  have hqn (n : ℕ) : Function.Surjective (qn n) := by
+    intro c
+    obtain ⟨r, rfl⟩ := hq c
+    exact ⟨Ideal.Quotient.mk _ r, rfl⟩
+  have hnil (n : ℕ) : (K.map (Ideal.Quotient.mk (L ^ (n + 2 * N)))).IsLocallyNilpotent := by
+    let δn := DividedPowers.Quotient.dividedPowers δ
+      (DividedPowers.isStableUnderPowers_principal δ (p : R) N hLK n)
+    apply DividedPowers.isLocallyNilpotent_of_isNilpotent_natCast (p := p) δn
+    refine ⟨n + 2 * N, ?_⟩
+    change Ideal.Quotient.mk (L ^ (n + 2 * N)) ((p : R) ^ (n + 2 * N)) = 0
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr
+      (Ideal.pow_mem_pow (Ideal.subset_span (Set.mem_singleton _)) _)
+  have hker0 : (RingHom.ker (qn 0).toRingHom).IsLocallyNilpotent := by
+    rw [Ideal.isLocallyNilpotent_iff]
+    intro z hz
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective z
+    have hr : r ∈ K := hker ▸ (show r ∈ RingHom.ker q.toRingHom from hz)
+    exact (Ideal.isLocallyNilpotent_iff _).mp (hnil 0) _ (Ideal.mem_map_of_mem _ hr)
+  let step (n : ℕ) : Q (n + 1) →ₐ[A] Q n :=
+    Ideal.Quotient.factorₐ A (Ideal.pow_le_pow_right (by omega))
+  have hstep_surj (n : ℕ) : Function.Surjective (step n) := by
+    intro z
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective z
+    exact ⟨Ideal.Quotient.mk _ r, rfl⟩
+  have hstep_nil (n : ℕ) : (RingHom.ker (step n).toRingHom).IsLocallyNilpotent := by
+    rw [Ideal.isLocallyNilpotent_iff]
+    intro z hz
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective z
+    have hr : r ∈ L ^ (n + 2 * N) := Ideal.Quotient.eq_zero_iff_mem.mp hz
+    exact (Ideal.isLocallyNilpotent_iff _).mp (hnil (n + 1)) _
+      (Ideal.mem_map_of_mem _ (hpow n hr))
+  obtain ⟨g₀, hg₀⟩ := strongLifting_lift_surjection (qn 0) (hqn 0) hker0 f
+  have hnext (n : ℕ) (g : P →ₐ[A] Q n) :
+      ∃ g' : P →ₐ[A] Q (n + 1), (step n).comp g' = g :=
+    strongLifting_lift_surjection (step n) (hstep_surj n) (hstep_nil n) g
+  choose next hnext using hnext
+  let gs : (n : ℕ) → P →ₐ[A] Q n :=
+    fun n ↦ Nat.rec g₀ (fun n g ↦ next n g) n
+  have hgs (n : ℕ) : (step n).comp (gs (n + 1)) = gs n := hnext n (gs n)
+  have ha : StrictMono (fun n : ℕ ↦ n + 2 * N) := fun _ _ h ↦ Nat.add_lt_add_right h _
+  have hgs' {n : ℕ} :
+      (Ideal.Quotient.factorPow L (ha.monotone n.le_succ)).comp (gs (n + 1)).toRingHom =
+        (gs n).toRingHom := congrArg AlgHom.toRingHom (hgs n)
+  let b : P →+* R := IsAdicComplete.StrictMono.liftRingHom L ha
+    (fun n ↦ (gs n).toRingHom) hgs'
+  have hb (n : ℕ) (x : P) : Ideal.Quotient.mk (L ^ (n + 2 * N)) (b x) = gs n x :=
+    IsAdicComplete.StrictMono.mk_liftRingHom L ha (fun n ↦ (gs n).toRingHom) hgs' x
+  have hbA : b.comp (algebraMap A P) = algebraMap A R := by
+    apply DFunLike.coe_injective
+    apply IsHausdorff.StrictMono.funext' L ha
+    intro n a
+    change Ideal.Quotient.mk _ (b (algebraMap A P a)) =
+      Ideal.Quotient.mk _ (algebraMap A R a)
+    rw [hb]
+    exact (gs n).commutes a
+  let g : P →ₐ[A] R := { b with commutes' := RingHom.congr_fun hbA }
+  refine ⟨g, ?_⟩
+  ext x
+  calc
+    q (g x) = qn 0 (Ideal.Quotient.mk (L ^ (0 + 2 * N)) (b x)) := rfl
+    _ = qn 0 (gs 0 x) := congrArg (qn 0) (hb 0 x)
+    _ = f x := AlgHom.congr_fun hg₀ x
+
+/-- The image ideal used for completed divided powers is exactly the fibre kernel. -/
+theorem completionPowers_kernel :
+    RingHom.ker (Envelope.envelopeObject p γ π hπ hJ hIC hpnil E hE).toC =
+      Ideal.map (algebraMap E.D (Envelope.ring p E)) E.D.ideal := by
+  rw [(Envelope.envelopeObject p γ π hπ hJ hIC hpnil E hE).kernel_eq]
+  symm
+  exact AdicCompletion.map_eq_ker_toQuotient _ _ (Submodule.fg_span_singleton _) _ _
+
+private theorem toBot_isDPMorphism
+    {R S : Type u} [CommRing R] [CommRing S] {K : Ideal R}
+    (δ : DividedPowers K) (q : R →+* S) (hq : K ≤ RingHom.ker q) :
+    DividedPowers.IsDPMorphism δ (dividedPowersBot S) q := by
+  apply (DividedPowers.isDPMorphism_iff _ _ _).mpr
+  refine ⟨?_, ?_⟩
+  · rw [Ideal.map_le_iff_le_comap]
+    exact hq
+  · intro n hn x hx
+    rw [RingHom.mem_ker.mp (hq hx), (dividedPowersBot S).dpow_eval_zero hn,
+      RingHom.mem_ker.mp (hq (δ.dpow_mem hn hx))]
+
+/-- Strong lifting supplies a compatible comparison with the specified, explicitly
+constructed test envelope by lifting over stable PD quotients and completing the envelope map. -/
+theorem polynomialTestComparison_exists [Algebra.HasStrongLifting A P] :
+    let π₀ := polynomialPresentation (A := A) (C := C)
+    let hπ₀ := polynomialPresentation_surjective (A := A) (C := C)
+    let E₀ := polynomialTestEnvelope γ hIC
+    let hE₀ : DividedPowerEnvelope.IsUniversal γ (algebraMap A (MvPolynomial C A))
+        (polynomialPresentation_ideal hIC) E₀ := polynomialTestEnvelope_isUniversal γ hIC
+    ∃ φ : Envelope.ring p E →+* Envelope.ring p E₀,
+      φ.comp (Envelope.envelopeObject p γ π hπ hJ hIC hpnil E hE).base.toRingHom =
+          (Envelope.envelopeObject p γ π₀ hπ₀ rfl hIC hpnil E₀ hE₀).base.toRingHom ∧
+      (Envelope.completionPowers p γ π hπ hJ hIC hpnil E hE).IsDPMorphism
+          (Envelope.completionPowers p γ π₀ hπ₀ rfl hIC hpnil E₀ hE₀) φ ∧
+      (Envelope.envelopeObject p γ π₀ hπ₀ rfl hIC hpnil E₀ hE₀).toC.comp φ =
+          (Envelope.envelopeObject p γ π hπ hJ hIC hpnil E hE).toC := by
+  dsimp only
+  let π₀ := polynomialPresentation (A := A) (C := C)
+  let hπ₀ := polynomialPresentation_surjective (A := A) (C := C)
+  let E₀ := polynomialTestEnvelope γ hIC
+  let hE₀ : DividedPowerEnvelope.IsUniversal γ (algebraMap A (MvPolynomial C A))
+      (polynomialPresentation_ideal hIC) E₀ := polynomialTestEnvelope_isUniversal γ hIC
+  let X₀ := Envelope.envelopeObject p γ π₀ hπ₀ rfl hIC hpnil E₀ hE₀
+  let X := Envelope.envelopeObject p γ π hπ hJ hIC hpnil E hE
+  let δ₀ := Envelope.completionPowers p γ π₀ hπ₀ rfl hIC hpnil E₀ hE₀
+  let T₀ := DividedPowerRing.of (Envelope.ring p E₀)
+    (Ideal.map (algebraMap E₀.D (Envelope.ring p E₀)) E₀.D.ideal) δ₀
+  letI : Algebra A T₀ := X₀.base.toRingHom.toAlgebra
+  letI : IsAdicComplete (Ideal.span {(p : T₀)}) T₀ := X₀.complete
+  let q₀ : T₀ →ₐ[A] C := { X₀.toC with commutes' := RingHom.congr_fun X₀.commutative }
+  have hk₀ : RingHom.ker q₀.toRingHom = T₀.ideal :=
+    completionPowers_kernel p γ π₀ hπ₀ rfl hIC hpnil E₀ hE₀
+  obtain ⟨β, hβ⟩ := strongLifting_lift_complete p (R := T₀) δ₀ q₀ X₀.surjective hk₀ hpnil π
+  have hβJ : Ideal.map β.toRingHom J ≤ T₀.ideal := by
+    rw [Ideal.map_le_iff_le_comap]
+    intro x hx
+    change β x ∈ T₀.ideal
+    rw [← hk₀, RingHom.mem_ker]
+    have hxJ : x ∈ RingHom.ker π.toRingHom := hJ ▸ hx
+    exact (AlgHom.congr_fun hβ x).trans (RingHom.mem_ker.mp hxJ)
+  have hbase₀ : DividedPowers.IsDPMorphism γ δ₀ X₀.base.toRingHom := by
+    rw [Envelope.baseMap_eq, ← E₀.base_toD]
+    exact (Envelope.completionPowers_extends p γ π₀ hπ₀ rfl hIC hpnil E₀ hE₀).comp _
+      E₀.base.isDPMorphism
+  have hβA : β.toRingHom.comp (algebraMap A P) = X₀.base.toRingHom := by
+    ext a
+    exact β.commutes a
+  have hβDP : DividedPowers.IsDPMorphism γ δ₀ (β.toRingHom.comp (algebraMap A P)) := by
+    rw [hβA]
+    exact hbase₀
+  obtain ⟨ψ, hψ, _⟩ := hE (T := T₀) β.toRingHom hβDP hβJ
+  let φ := DividedPowers.PAdic.CompletionMap.extend (R := T₀) p ψ.toRingHom
+  have hφ : φ.comp (algebraMap E.D (Envelope.ring p E)) = ψ.toRingHom :=
+    DividedPowers.PAdic.CompletionMap.extend_comp (R := T₀) p ψ.toRingHom
+  refine ⟨φ, ?_, ?_, ?_⟩
+  · rw [Envelope.baseMap_eq, ← RingHom.comp_assoc, hφ,
+      ← RingHom.comp_assoc, hψ]
+    exact hβA
+  · apply DividedPowers.IsDPMorphism.of_comp E.D.dividedPowers
+      (Envelope.completionPowers p γ π hπ hJ hIC hpnil E hE) δ₀
+      (algebraMap E.D (Envelope.ring p E)) φ rfl
+      (Envelope.completionPowers_extends p γ π hπ hJ hIC hpnil E hE)
+    rw [hφ]
+    exact ψ.isDPMorphism
+  · apply DividedPowers.PAdic.CompletionMap.hom_ext p hpnil
+    rw [RingHom.comp_assoc, hφ]
+    have hsource : X.toC.comp (algebraMap E.D (Envelope.ring p E)) =
+        DividedPowers.PAdic.envelopeToC π.toRingHom hπ hJ E hE :=
+      DividedPowers.PAdic.envelopeCompletionToC_comp_algebraMap p π.toRingHom hπ hJ E hE _ _ _
+    rw [hsource]
+    have hq₀ : DividedPowers.IsDPMorphism δ₀ (dividedPowersBot C) X₀.toC :=
+      toBot_isDPMorphism δ₀ X₀.toC hk₀.symm.le
+    have hq : DividedPowers.IsDPMorphism E.D.dividedPowers (dividedPowersBot C)
+        (DividedPowers.PAdic.envelopeToC π.toRingHom hπ hJ E hE) :=
+      toBot_isDPMorphism _ _ (DividedPowers.PAdic.envelopeToC_ideal π.toRingHom hπ hJ E hE)
+    have hc : (X₀.toC.comp ψ.toRingHom).comp E.toD = π.toRingHom := by
+      rw [RingHom.comp_assoc, hψ]
+      exact congrArg AlgHom.toRingHom hβ
+    have heq := (hE (T := DividedPowerRing.of C ⊥ (dividedPowersBot C)) π.toRingHom
+      (DividedPowers.PAdic.envelopePresentationToC_isDPMorphism π.toRingHom hJ hIJ)
+      (DividedPowers.PAdic.envelopePresentationToC_ideal π.toRingHom hJ)).unique
+      (y₁ := (DividedPowers.DPMorphism.mk' (hq₀.comp _ ψ.isDPMorphism) :
+        E.D ⟶ DividedPowerRing.of C ⊥ (dividedPowersBot C)))
+      (y₂ := DividedPowers.DPMorphism.mk' hq) hc
+      (DividedPowers.PAdic.envelopeToC_comp π.toRingHom hπ hJ E hE)
+    exact congrArg DividedPowers.DPMorphism.toRingHom heq
+
 /-- Strong lifting guarantees a compatible polynomial presentation and completed divided-power comparison. -/
 theorem polynomialTest_exists [Algebra.HasStrongLifting A P] :
     ∃ (ι : Type u) (π₀ : MvPolynomial ι A →ₐ[A] C) (hπ₀ : Function.Surjective π₀)
@@ -116,7 +361,11 @@ theorem polynomialTest_exists [Algebra.HasStrongLifting A P] :
       (Envelope.completionPowers p γ π hπ hJ hIC hpnil E hE).IsDPMorphism
           (Envelope.completionPowers p γ π₀ hπ₀ hJ₀ hIC hpnil E₀ hE₀) φ ∧
       (Envelope.envelopeObject p γ π₀ hπ₀ hJ₀ hIC hpnil E₀ hE₀).toC.comp φ =
-          (Envelope.envelopeObject p γ π hπ hJ hIC hpnil E hE).toC := sorry
+          (Envelope.envelopeObject p γ π hπ hJ hIC hpnil E hE).toC := by
+  obtain ⟨φ, hφ⟩ := polynomialTestComparison_exists p γ π hπ hJ hIC hpnil E hE
+  exact ⟨C, polynomialPresentation, polynomialPresentation_surjective, _, rfl,
+    polynomialPresentation_ideal hIC, polynomialTestEnvelope γ hIC,
+    polynomialTestEnvelope_isUniversal γ hIC, φ, hφ⟩
 
 /-- Complete intrinsically integrable connections satisfying all compatible polynomial tests, with horizontal morphisms. -/
 def pairCategory : Cat :=

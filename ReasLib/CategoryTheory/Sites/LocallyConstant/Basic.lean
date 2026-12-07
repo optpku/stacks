@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
@@ -104,6 +98,21 @@ noncomputable def constant_presheaf_over_comparison (U : C) (E : D) :
     ((Functor.const (Over U)ᵒᵖ).obj E) ⟶ (((constantSheaf J D).obj E).over U).obj :=
   Functor.whiskerLeft (Over.forget U).op (toSheafify J ((Functor.const Cᵒᵖ).obj E))
 
+/-- The canonical map from the slice constant sheaf to the restricted ambient constant
+sheaf, obtained by the universal property of sheafification. -/
+noncomputable def constantSheafOverComparison (U : C) (E : D) :
+    (constantSheaf (J.over U) D).obj E ⟶ ((constantSheaf J D).obj E).over U :=
+  ⟨sheafifyLift (J.over U) (constant_presheaf_over_comparison (J := J) U E)
+    (((constantSheaf J D).obj E).over U).property⟩
+
+/-- The slice constant-sheaf comparison extends the restricted sheafification unit. -/
+@[reassoc (attr := simp)]
+theorem toSheafify_constantSheafOverComparison (U : C) (E : D) :
+    toSheafify (J.over U) ((Functor.const (Over U)ᵒᵖ).obj E) ≫
+      (constantSheafOverComparison (J := J) U E).hom =
+        constant_presheaf_over_comparison (J := J) U E :=
+  toSheafify_sheafifyLift _ _ _
+
 /-- The slice constant-presheaf comparison is a local equivalence for concrete coefficients whose
 weak equivalences are precisely the locally bijective morphisms. -/
 theorem constant_presheaf_over_comparison_is_W
@@ -112,7 +121,21 @@ theorem constant_presheaf_over_comparison_is_W
     [J.WEqualsLocallyBijective D]
     [∀ U : C, (J.over U).WEqualsLocallyBijective D]
     (U : C) (E : D) :
-    (J.over U).W (constant_presheaf_over_comparison (J := J) (D := D) U E) := sorry
+    (J.over U).W (constant_presheaf_over_comparison (J := J) (D := D) U E) := by
+  rw [(J.over U).W_iff_isLocallyBijective]
+  constructor
+  · constructor
+    intro X x y h
+    change (Sieve.overEquiv X.unop).symm (Presheaf.equalizerSieve
+      (F := (Functor.const Cᵒᵖ).obj E) (X := Opposite.op X.unop.left) x y) ∈ (J.over U) X.unop
+    exact J.overEquiv_symm_mem_over _ _
+      (Presheaf.equalizerSieve_mem J (toSheafify J ((Functor.const Cᵒᵖ).obj E)) x y h)
+  · constructor
+    intro X s
+    change (Sieve.overEquiv X).symm
+      (Presheaf.imageSieve (toSheafify J ((Functor.const Cᵒᵖ).obj E)) s) ∈ (J.over U) X
+    exact J.overEquiv_symm_mem_over _ _
+      (Presheaf.imageSieve_mem J (toSheafify J ((Functor.const Cᵒᵖ).obj E)) s)
 
 /-- Restriction of a constant sheaf to `J.over U` is canonically isomorphic to the constant
 sheaf with the same value on that slice site. The construction consumes the named local-equivalence
@@ -142,6 +165,23 @@ noncomputable def constantSheafOverObjIso
       (isoSheafify (J.over U) (((constantSheaf J D).obj E).over U).property)
   exact e₂ ≪≫ e₁.symm
 
+/-- The inverse of the restriction isomorphism is the map induced by the restricted
+sheafification unit. In particular the isomorphism uses the canonical comparison. -/
+@[simp]
+theorem constantSheafOverObjIso_inv
+    {FD : D → D → Type*} {CD : D → Type*}
+    [∀ X Y, FunLike (FD X Y) (CD X) (CD Y)] [ConcreteCategory D FD]
+    [J.WEqualsLocallyBijective D]
+    [∀ U : C, (J.over U).WEqualsLocallyBijective D]
+    (U : C) (E : D) :
+    (constantSheafOverObjIso (J := J) (D := D) U E).inv =
+      constantSheafOverComparison (J := J) U E := by
+  apply Sheaf.hom_ext
+  change sheafifyMap (J.over U) (constant_presheaf_over_comparison (J := J) U E) ≫
+      (isoSheafify (J.over U) (((constantSheaf J D).obj E).over U).property).inv = _
+  rw [isoSheafify_inv, sheafifyMap_sheafifyLift, Category.comp_id]
+  rfl
+
 /-- Restriction of a constant sheaf to a slice site is constant. -/
 theorem constant_sheaf_over_isConstant
     {FD : D → D → Type*} {CD : D → Type*}
@@ -149,7 +189,8 @@ theorem constant_sheaf_over_isConstant
     [J.WEqualsLocallyBijective D]
     [∀ U : C, (J.over U).WEqualsLocallyBijective D]
     (U : C) (E : D) :
-    IsConstant (J.over U) (((constantSheaf J D).obj E).over U) := sorry
+    IsConstant (J.over U) (((constantSheaf J D).obj E).over U) :=
+  isConstant_of_iso (J.over U) (constantSheafOverObjIso (J := J) (D := D) U E)
 
 /-- Ordinary local constancy is invariant under sheaf isomorphism. -/
 theorem isLocallyConstant_of_iso

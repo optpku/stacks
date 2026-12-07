@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.Projective
@@ -41,47 +35,124 @@ def coefficientIdeal (f : M →ₗ[R] N) : Ideal R :=
 
 /-- The coefficient ideal of the zero map is zero. -/
 @[simp]
-theorem coefficientIdeal_zero : coefficientIdeal (0 : M →ₗ[R] N) = ⊥ := sorry
+theorem coefficientIdeal_zero : coefficientIdeal (0 : M →ₗ[R] N) = ⊥ := by
+  simp [coefficientIdeal]
 
 /-- Coefficients of a composite are coefficients of the first map paired with functionals
 obtained from the second map. -/
 theorem coefficientIdeal_comp_le
     {P : Type*} [AddCommGroup P] [Module R P]
     (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
-    coefficientIdeal (g.comp f) ≤ coefficientIdeal f := sorry
+    coefficientIdeal (g.comp f) ≤ coefficientIdeal f := by
+  apply Ideal.span_le.mpr
+  rintro _ ⟨⟨m, φ⟩, rfl⟩
+  exact Ideal.subset_span ⟨(m, φ.comp g), rfl⟩
 
 /-- The coefficient ideal of a sum is contained in the sum of the coefficient ideals. -/
 theorem coefficientIdeal_add_le (f g : M →ₗ[R] N) :
-    coefficientIdeal (f + g) ≤ coefficientIdeal f + coefficientIdeal g := sorry
+    coefficientIdeal (f + g) ≤ coefficientIdeal f + coefficientIdeal g := by
+  apply Ideal.span_le.mpr
+  rintro _ ⟨⟨m, φ⟩, rfl⟩
+  change φ (f m + g m) ∈ _
+  rw [map_add]
+  exact Submodule.add_mem_sup
+    (Ideal.subset_span ⟨(m, φ), rfl⟩) (Ideal.subset_span ⟨(m, φ), rfl⟩)
 
 /-- Linear equivalences of the target preserve the coefficient ideal. -/
 @[simp]
 theorem coefficientIdeal_comp_equiv
     {P : Type*} [AddCommGroup P] [Module R P]
     (f : M →ₗ[R] N) (e : N ≃ₗ[R] P) :
-    coefficientIdeal (e.toLinearMap.comp f) = coefficientIdeal f := sorry
+    coefficientIdeal (e.toLinearMap.comp f) = coefficientIdeal f := by
+  apply le_antisymm (coefficientIdeal_comp_le f e.toLinearMap)
+  have h := coefficientIdeal_comp_le (e.toLinearMap.comp f) e.symm.toLinearMap
+  simpa [← LinearMap.comp_assoc] using h
 
 /-- For a projective target, the coefficient ideal is zero exactly when the map is zero. -/
 theorem coefficientIdeal_eq_bot_iff [Module.Projective R N] (f : M →ₗ[R] N) :
-    coefficientIdeal f = ⊥ ↔ f = 0 := sorry
+    coefficientIdeal f = ⊥ ↔ f = 0 := by
+  constructor
+  · intro h
+    obtain ⟨s, hs⟩ := Module.Projective.out (R := R) (P := N)
+    ext m
+    have hz : s (f m) = 0 := by
+      ext n
+      have hm : ((Finsupp.lapply n).comp s) (f m) ∈ coefficientIdeal f :=
+        Ideal.subset_span ⟨(m, (Finsupp.lapply n).comp s), rfl⟩
+      simpa [h] using hm
+    have := hs (f m)
+    rw [hz, map_zero] at this
+    exact this.symm
+  · rintro rfl
+    exact coefficientIdeal_zero
 
 /-- For a projective target, an algebra kills the coefficient ideal exactly when the
 base-changed linear map is zero. -/
 theorem coefficientIdeal_le_ker_iff_baseChange_eq_zero
     [Module.Projective R N] (f : M →ₗ[R] N)
     (S : Type*) [CommRing S] [Algebra R S] :
-    coefficientIdeal f ≤ RingHom.ker (algebraMap R S) ↔ f.baseChange S = 0 := sorry
+    coefficientIdeal f ≤ RingHom.ker (algebraMap R S) ↔ f.baseChange S = 0 := by
+  constructor
+  · intro h
+    obtain ⟨s, hs⟩ := Module.Projective.out (R := R) (P := N)
+    have hc (m : M) (n : N) : algebraMap R S (s (f m) n) = 0 := by
+      exact h (Ideal.subset_span ⟨(m, (Finsupp.lapply n).comp s), rfl⟩)
+    ext m
+    change (1 : S) ⊗ₜ[R] f m = 0
+    rw [← hs (f m)]
+    simp only [Finsupp.linearCombination_apply, Finsupp.sum, id_eq, TensorProduct.tmul_sum]
+    apply Finset.sum_eq_zero
+    intro n hn
+    rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul',
+      ← IsScalarTower.algebraMap_smul S (s (f m) n) (1 : S),
+      hc, zero_smul, TensorProduct.zero_tmul]
+  · intro h
+    apply Ideal.span_le.mpr
+    rintro _ ⟨⟨m, φ⟩, rfl⟩
+    change algebraMap R S (φ (f m)) = 0
+    have hz : (1 : S) ⊗ₜ[R] f m = 0 := by
+      simpa using LinearMap.congr_fun h ((1 : S) ⊗ₜ[R] m)
+    have := congrArg (fun x ↦ (TensorProduct.rid R S) (φ.baseChange S x)) hz
+    simpa [Algebra.smul_def] using this
 
 /-- A map into a projective module admits an ideal whose image in every scalar extension
 vanishes exactly when the base-changed map is zero. -/
 theorem exists_ideal_baseChange_eq_zero_iff [Module.Projective R N]
     (f : M →ₗ[R] N) :
     ∃ I : Ideal R, ∀ (S : Type*) [CommRing S] [Algebra R S],
-      f.baseChange S = 0 ↔ I.map (algebraMap R S) = ⊥ := sorry
+      f.baseChange S = 0 ↔ I.map (algebraMap R S) = ⊥ := by
+  refine ⟨coefficientIdeal f, fun S _ _ ↦ ?_⟩
+  rw [Ideal.map_eq_bot_iff_le_ker, coefficientIdeal_le_ker_iff_baseChange_eq_zero]
 
 /-- A map from a finite module to a projective module has finitely generated coefficient ideal. -/
 theorem coefficientIdeal_fg [Module.Finite R M] [Module.Projective R N]
-    (f : M →ₗ[R] N) : (coefficientIdeal f).FG := sorry
+    (f : M →ₗ[R] N) : (coefficientIdeal f).FG := by
+  classical
+  obtain ⟨s, hs⟩ := Module.Projective.out (R := R) (P := N)
+  obtain ⟨t, ht⟩ := Module.Finite.fg_top (R := R) (M := M)
+  let c : Finset R := t.biUnion fun m ↦ (s (f m)).support.image fun n ↦ s (f m) n
+  refine ⟨c, le_antisymm ?_ ?_⟩
+  · apply Ideal.span_le.mpr
+    intro r hr
+    obtain ⟨m, hm, hr⟩ := Finset.mem_biUnion.mp hr
+    obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp hr
+    exact Ideal.subset_span ⟨(m, (Finsupp.lapply n).comp s), rfl⟩
+  · apply Ideal.span_le.mpr
+    rintro _ ⟨⟨m, φ⟩, rfl⟩
+    have hgen : ∀ x ∈ t, φ (f x) ∈ Ideal.span (c : Set R) := by
+      intro x hx
+      rw [← hs (f x)]
+      simp only [Finsupp.linearCombination_apply, Finsupp.sum, id_eq, map_sum, map_smul]
+      apply Submodule.sum_mem
+      intro n hn
+      change s (f x) n * φ n ∈ _
+      apply Ideal.mul_mem_right
+      exact Ideal.subset_span (Finset.mem_biUnion.mpr
+        ⟨x, hx, Finset.mem_image.mpr ⟨n, hn, rfl⟩⟩)
+    have hle : Submodule.span R (t : Set M) ≤
+        Submodule.comap (φ.comp f) (Ideal.span (c : Set R)) :=
+      Submodule.span_le.mpr hgen
+    exact hle (ht.symm ▸ Submodule.mem_top)
 
 /-- A surjective linear map from a projective module becomes bijective after base change
 exactly when the scalar extension kills the coefficient ideal of its kernel inclusion. -/
@@ -89,13 +160,30 @@ theorem baseChange_bijective_iff_coefficientIdeal [Module.Projective R M]
     (u : M →ₗ[R] N) (hu : Function.Surjective u)
     (S : Type*) [CommRing S] [Algebra R S] :
     Function.Bijective (u.baseChange S) ↔
-      (coefficientIdeal (LinearMap.ker u).subtype).map (algebraMap R S) = ⊥ := sorry
+      (coefficientIdeal (LinearMap.ker u).subtype).map (algebraMap R S) = ⊥ := by
+  rw [Ideal.map_eq_bot_iff_le_ker, coefficientIdeal_le_ker_iff_baseChange_eq_zero]
+  have he := lTensor_exact S u.exact_subtype_ker_map hu
+  constructor
+  · intro h
+    ext m
+    apply h.1
+    have hz := he.apply_apply_eq_zero ((1 : S) ⊗ₜ[R] m)
+    simpa using hz
+  · intro h
+    refine ⟨?_, baseChange_surjective S hu⟩
+    change Function.Injective (u.lTensor S)
+    have hz : (LinearMap.ker u).subtype.lTensor S = 0 := by
+      ext a m
+      exact LinearMap.congr_fun h (a ⊗ₜ[R] m)
+    exact (injective_iff_eq_zero_of_exact he).mpr hz
 
 /-- A surjective linear map from a projective module admits an ideal whose image in every
 scalar extension vanishes exactly when the base-changed map is bijective. -/
 theorem exists_ideal_baseChange_bijective_iff [Module.Projective R M]
     (u : M →ₗ[R] N) (hu : Function.Surjective u) :
     ∃ I : Ideal R, ∀ (S : Type*) [CommRing S] [Algebra R S],
-      Function.Bijective (u.baseChange S) ↔ I.map (algebraMap R S) = ⊥ := sorry
+      Function.Bijective (u.baseChange S) ↔ I.map (algebraMap R S) = ⊥ := by
+  exact ⟨coefficientIdeal (LinearMap.ker u).subtype,
+    fun S _ _ ↦ baseChange_bijective_iff_coefficientIdeal u hu S⟩
 
 end LinearMap

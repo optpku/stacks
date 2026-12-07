@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Module.GradedModule
@@ -53,7 +47,11 @@ theorem smulStage_denominator_le
     {M : Type v} [AddCommGroup M] [Module R M]
     (I : Ideal R) (d n : ℕ) (x : stage I R d) :
     denominator I M n ≤ Submodule.comap (smulStage I d n x)
-      (denominator I M (d + n)) := sorry
+      (denominator I M (d + n)) := by
+  intro y hy
+  change (x : R) • (y : M) ∈ stage I M ((d + n) + 1)
+  simpa [Nat.add_assoc] using smul_mem_stage I x
+    (⟨(y : M), hy⟩ : stage I M (n + 1))
 
 /-- A fixed ring-stage representative acts linearly on the corresponding
 associated graded module piece. -/
@@ -71,14 +69,15 @@ represented by ordinary scalar multiplication in the ambient module. -/
     (I : Ideal R) (d n : ℕ) (x : stage I R d) (y : stage I M n) :
     pieceSMulFromStage I d n x (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk
-        ⟨(x : R) • (y : M), smul_mem_stage I x y⟩ := sorry
+        ⟨(x : R) • (y : M), smul_mem_stage I x y⟩ := by
+  rfl
 
 /-- The descended action is additive in its ring-stage representative. -/
 theorem pieceSMulFromStage_add
     {M : Type v} [AddCommGroup M] [Module R M]
     (I : Ideal R) (d n : ℕ) (x y : stage I R d) :
     pieceSMulFromStage (M := M) I d n (x + y) =
-      pieceSMulFromStage (M := M) I d n x +
+    pieceSMulFromStage (M := M) I d n x +
         pieceSMulFromStage (M := M) I d n y := sorry
 
 /-- The descended action is `R`-linear in its ring-stage representative. -/
@@ -129,7 +128,8 @@ stage representatives. -/
     (I : Ideal R) (d n : ℕ) (x : stage I R d) (y : stage I M n) :
     pieceSMul I d n (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk
-        ⟨(x : R) • (y : M), smul_mem_stage I x y⟩ := sorry
+        ⟨(x : R) • (y : M), smul_mem_stage I x y⟩ := by
+  rfl
 
 /-- Homogeneous scalar multiplication on the quotient pieces is associative
 with homogeneous multiplication. -/
@@ -216,13 +216,15 @@ piece. -/
 theorem piece_smul_add
     {M : Type v} [AddCommGroup M] [Module R M]
     (I : Ideal R) {d n : ℕ} (a : grade I d) (x y : piece I M n) :
-    gradeSMul I d n a (x + y) = gradeSMul I d n a x + gradeSMul I d n a y := sorry
+    gradeSMul I d n a (x + y) = gradeSMul I d n a x + gradeSMul I d n a y := by
+  exact (gradeSMul I d n a).map_add x y
 
 /-- A homogeneous scalar sends zero to zero. -/
 theorem piece_smul_zero
     {M : Type v} [AddCommGroup M] [Module R M]
     (I : Ideal R) {d n : ℕ} (a : grade I d) :
-    gradeSMul I d n a (0 : piece I M n) = 0 := sorry
+    gradeSMul I d n a (0 : piece I M n) = 0 := by
+  exact (gradeSMul I d n a).map_zero
 
 /-- The homogeneous action is distributive in its module argument. -/
 noncomputable instance pieceGdistribMulAction
@@ -235,13 +237,17 @@ noncomputable instance pieceGdistribMulAction
 theorem piece_add_smul
     {M : Type v} [AddCommGroup M] [Module R M]
     (I : Ideal R) {d n : ℕ} (a b : grade I d) (x : piece I M n) :
-    gradeSMul I d n (a + b) x = gradeSMul I d n a x + gradeSMul I d n b x := sorry
+    gradeSMul I d n (a + b) x = gradeSMul I d n a x + gradeSMul I d n b x := by
+  simpa [gradeSMul] using congrArg (fun f : piece I R d →ₗ[R] piece I M n →ₗ[R] piece I M (d + n) => f x)
+    ((pieceSMul I d n).map_add (gradeEquivPiece I d a) (gradeEquivPiece I d b))
 
 /-- The zero homogeneous scalar acts trivially. -/
 theorem piece_zero_smul
     {M : Type v} [AddCommGroup M] [Module R M]
     (I : Ideal R) {d n : ℕ} (x : piece I M n) :
-    gradeSMul I d n (0 : grade I d) x = 0 := sorry
+    gradeSMul I d n (0 : grade I d) x = 0 := by
+  simpa [gradeSMul] using congrArg (fun f : piece I R d →ₗ[R] piece I M n →ₗ[R] piece I M (d + n) => f x)
+    ((pieceSMul I d n).map_zero)
 
 /-- The successive quotients of the `I`-adic filtration form a graded module
 over the homogeneous grades of `gr_I(R)`. -/
@@ -311,13 +317,18 @@ natural degree submodule. -/
 theorem intGrade_eq_moduleGrade_of_nonneg
     (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
     {d : ℤ} (hd : 0 ≤ d) :
-    intGrade I M d = moduleGrade I M d.toNat := sorry
+    intGrade I M d = moduleGrade I M d.toNat := by
+  change DirectSum.natToIntGrading (R := R ⧸ I) (piece I M) d =
+    LinearMap.range (DirectSum.lof (R ⧸ I) ℕ (piece I M) d.toNat)
+  exact DirectSum.natToIntGrading_eq_range_of_nonneg (R := R ⧸ I) (piece I M) hd
 
 /-- A negative component of `intGrade` is zero. -/
 theorem intGrade_eq_bot_of_neg
     (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
     {d : ℤ} (hd : d < 0) :
-    intGrade I M d = ⊥ := sorry
+    intGrade I M d = ⊥ := by
+  change DirectSum.natToIntGrading (R := R ⧸ I) (piece I M) d = ⊥
+  exact DirectSum.natToIntGrading_eq_bot_of_neg (R := R ⧸ I) (piece I M) hd
 
 /-- The degree-`n` quotient piece is canonically equivalent to degree `n` of
 the integer-extended associated graded module. -/
@@ -332,6 +343,7 @@ representative. -/
     (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
     (n : ℕ) (x : piece I M n) :
     ((pieceEquivIntGrade I M n x : intGrade I M (n : ℤ)) : gradedModule I M) =
-      DirectSum.lof (R ⧸ I) ℕ (piece I M) n x := sorry
+      DirectSum.lof (R ⧸ I) ℕ (piece I M) n x := by
+  exact DirectSum.natToIntGradingEquiv_coe (R := R ⧸ I) (A := piece I M) n x
 
 end Ideal.AssociatedGraded

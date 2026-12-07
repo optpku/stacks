@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.Algebra.Category.Ring.FilteredColimits
 public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.PullbackSmallSource
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.ChangeOfRings
@@ -67,12 +62,24 @@ noncomputable abbrev opensMorphismOfTopoi {X Y : RingedSpace.{u}} (f : X ⟶ Y) 
 namespace opensRingedSiteHom
 
 /-- Direct image of commutative-ring sheaves along the base functor of an opens-ringed-site
-morphism has its canonical sheaf pullback as a left adjoint. -/
+morphism has its canonical sheaf pullback as a left adjoint, constructed by left Kan extension
+followed by the plus-plus sheafification in the original section universe. -/
 @[stacks 03D6 "commutative-ring pullback on opens sites"]
 theorem commRingPushforward_isRightAdjoint
     {X Y : RingedSpace.{u}} (f : X ⟶ Y) :
     ((opensRingedSiteHom f).base.sheafPushforwardContinuous CommRingCat.{u}
-      (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).IsRightAdjoint := sorry
+      (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).IsRightAdjoint := by
+  letI : ∀ U : TopologicalSpace.Opens X, CategoryTheory.Limits.PreservesColimitsOfShape
+      ((Opens.grothendieckTopology X).Cover U)ᵒᵖ (forget CommRingCat.{u}) := fun U => by
+    letI : FinallySmall.{u} ((Opens.grothendieckTopology X).Cover U)ᵒᵖ :=
+      finallySmall_of_essentiallySmall _
+    exact FinallySmall.preservesColimitsOfShape_of_isFiltered
+      ((Opens.grothendieckTopology X).Cover U)ᵒᵖ (forget CommRingCat.{u})
+  letI : HasWeakSheafify (Opens.grothendieckTopology X) CommRingCat.{u} :=
+    (plusPlusAdjunction (Opens.grothendieckTopology X) CommRingCat.{u}).isRightAdjoint
+  exact (Functor.sheafPullbackConstruction.sheafAdjunctionContinuous
+    (TopologicalSpace.Opens.map f.hom.base) CommRingCat.{u}
+    (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X)).isRightAdjoint
 
 /-- The opens-site pullback induced by `f` inherits additivity from the usual pullback `pullback f` on
 sheaves of modules. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.Setoid.Partition
@@ -44,7 +38,12 @@ theorem isStratification_iff {I : Type v} [PartialOrder I] (strata : I → Set X
       Pairwise (fun i j ↦ Disjoint (strata i) (strata j)) ∧
       (⋃ i, strata i) = univ ∧
       (∀ i, IsLocallyClosed (strata i)) ∧
-      ∀ j, closure (strata j) ⊆ ⋃ i ∈ Set.Iic j, strata i := sorry
+      ∀ j, closure (strata j) ⊆ ⋃ i ∈ Set.Iic j, strata i := by
+  constructor
+  · intro h
+    exact ⟨h.disjoint, h.cover, h.locallyClosed, h.closure_subset⟩
+  · rintro ⟨hd, hc, hl, hs⟩
+    exact ⟨hd, hc, hl, hs⟩
 
 namespace IsStratification
 
@@ -61,11 +60,16 @@ abbrev nonemptyStrata (strata : I → Set X) : NonemptyIndex strata → Set X :=
 /-- Nonempty strata remain pairwise disjoint. -/
 theorem nonemptyStrata_pairwiseDisjoint (h : IsStratification strata) :
     Pairwise fun i j : NonemptyIndex strata ↦
-      Disjoint (nonemptyStrata strata i) (nonemptyStrata strata j) := sorry
+      Disjoint (nonemptyStrata strata i) (nonemptyStrata strata j) := by
+  intro i j hij
+  exact h.disjoint (fun he ↦ hij (Subtype.ext he))
 
 /-- Every point belongs to a nonempty stratum. -/
 theorem exists_mem_nonemptyStrata (h : IsStratification strata) (x : X) :
-    ∃ i : NonemptyIndex strata, x ∈ nonemptyStrata strata i := sorry
+    ∃ i : NonemptyIndex strata, x ∈ nonemptyStrata strata i := by
+  have hx : x ∈ ⋃ i, strata i := by rw [h.cover]; trivial
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
+  exact ⟨⟨i, x, hi⟩, hi⟩
 
 /-- The indexed partition obtained by deleting empty strata. -/
 noncomputable def toIndexedPartition (h : IsStratification strata) :
@@ -76,15 +80,29 @@ noncomputable def toIndexedPartition (h : IsStratification strata) :
 /-- Two strata containing the same point have equal indices. -/
 theorem eq_of_mem (h : IsStratification strata) {i j : I} {x : X}
     (hxi : x ∈ strata i) (hxj : x ∈ strata j) :
-    i = j := sorry
+    i = j := by
+  by_contra hij
+  exact Set.disjoint_left.mp (h.disjoint hij) hxi hxj
 
 /-- If one stratum meets the closure of another, its index is below the latter's index. -/
 theorem le_of_inter_closure_nonempty (h : IsStratification strata) {i j : I}
-    (hij : ((strata i) ∩ closure (strata j)).Nonempty) : i ≤ j := sorry
+    (hij : ((strata i) ∩ closure (strata j)).Nonempty) : i ≤ j := by
+  obtain ⟨x, hxi, hxj⟩ := hij
+  obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (h.closure_subset j hxj)
+  obtain ⟨hkj, hxk⟩ := Set.mem_iUnion.mp hk
+  exact (h.eq_of_mem hxi hxk) ▸ hkj
 
 /-- The nonempty strata form a set-theoretic partition. -/
 theorem range_nonemptyStrata_isPartition (h : IsStratification strata) :
-    Setoid.IsPartition (Set.range (nonemptyStrata strata)) := sorry
+    Setoid.IsPartition (Set.range (nonemptyStrata strata)) := by
+  constructor
+  · rintro ⟨i, hi⟩
+    exact i.2.ne_empty hi
+  · intro x
+    obtain ⟨i, hi⟩ := h.exists_mem_nonemptyStrata x
+    refine ⟨nonemptyStrata strata i, ⟨⟨i, rfl⟩, hi⟩, ?_⟩
+    rintro s ⟨⟨j, rfl⟩, hj⟩
+    exact congrArg strata (h.eq_of_mem hj hi)
 
 /-- The underlying set-theoretic partition of an indexed stratification. -/
 noncomputable def toPartitions (h : IsStratification strata) : Setoid.Partitions X :=
@@ -93,7 +111,9 @@ noncomputable def toPartitions (h : IsStratification strata) : Setoid.Partitions
 /-- A part of the underlying partition of an indexed stratification is locally closed. -/
 theorem locallyClosed_of_mem_toPartitions (h : IsStratification strata)
     {s : Set X} (hs : s ∈ h.toPartitions.toSet) :
-    IsLocallyClosed s := sorry
+    IsLocallyClosed s := by
+  obtain ⟨i, rfl⟩ := hs
+  exact h.locallyClosed i.1
 
 /-- The locally closed partition obtained by forgetting the indexing of nonempty strata. -/
 noncomputable def toLocallyClosedPartition
@@ -104,19 +124,26 @@ noncomputable def toLocallyClosedPartition
 /-- The parts of the induced locally closed partition are the nonempty strata. -/
 @[simp]
 theorem toLocallyClosedPartition_toSet (h : IsStratification strata) :
-    h.toLocallyClosedPartition.toSet = Set.range (nonemptyStrata strata) := sorry
+    h.toLocallyClosedPartition.toSet = Set.range (nonemptyStrata strata) := rfl
 
 /-- A subset is a part of the induced locally closed partition precisely when it is a nonempty
 value of the original family. -/
 @[simp]
 theorem mem_toLocallyClosedPartition_iff (h : IsStratification strata) {s : Set X} :
     s ∈ h.toLocallyClosedPartition.toSet ↔
-      ∃ i : I, (strata i).Nonempty ∧ strata i = s := sorry
+      ∃ i : I, (strata i).Nonempty ∧ strata i = s := by
+  change (∃ i : NonemptyIndex strata, nonemptyStrata strata i = s) ↔ _
+  constructor
+  · rintro ⟨i, hi⟩
+    exact ⟨i.1, i.2, hi⟩
+  · rintro ⟨i, hi, hs⟩
+    exact ⟨⟨i, hi⟩, hs⟩
 
 /-- Every nonempty original stratum occurs in the induced locally closed partition. -/
 theorem mem_toLocallyClosedPartition (h : IsStratification strata) (i : I)
     (hi : (strata i).Nonempty) :
-    strata i ∈ h.toLocallyClosedPartition.toSet := sorry
+    strata i ∈ h.toLocallyClosedPartition.toSet := by
+  exact h.mem_toLocallyClosedPartition_iff.mpr ⟨i, hi, rfl⟩
 
 end IsStratification
 
@@ -157,10 +184,23 @@ noncomputable def toLocallyClosedPartition (S : FiniteStratification X) :
 
 /-- The locally closed partition underlying a finite stratification has finitely many parts. -/
 theorem toLocallyClosedPartition_finite (S : FiniteStratification X) :
-    S.toLocallyClosedPartition.toSet.Finite := sorry
+    S.toLocallyClosedPartition.toSet.Finite := by
+  letI := S.instFinite
+  letI := S.instPartialOrder
+  exact Set.finite_range (IsStratification.nonemptyStrata S.strata)
 
 end FiniteStratification
 
 /-- The one-stratum family is an indexed stratification. -/
 theorem oneStratum_isStratification :
-    IsStratification (fun _ : Fin 1 ↦ (univ : Set X)) := sorry
+    IsStratification (fun _ : Fin 1 ↦ (univ : Set X)) := by
+  constructor
+  · intro i j hij
+    exact (hij (Subsingleton.elim _ _)).elim
+  · apply Set.eq_univ_of_forall
+    intro x
+    exact Set.mem_iUnion.mpr ⟨⟨0, Nat.zero_lt_succ 0⟩, Set.mem_univ x⟩
+  · intro i
+    exact isClosed_univ.isLocallyClosed
+  · intro j x hx
+    exact Set.mem_iUnion.mpr ⟨j, Set.mem_iUnion.mpr ⟨Set.mem_Iic.mpr le_rfl, Set.mem_univ x⟩⟩

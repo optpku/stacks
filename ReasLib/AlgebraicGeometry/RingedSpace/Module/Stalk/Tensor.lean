@@ -1,15 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Stalk.Tensor
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Sections
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Stalk.Sheafification
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Definition
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Stalk.Complex
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Monoidal
+public import Mathlib.Algebra.Homology.Monoidal
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -357,5 +354,104 @@ theorem comparisonNatIso_hom_app (x : X) (p : X.Modules × X.Modules) :
 @[simp, stacks 01CB "tensor product stalk natural isomorphism inverse component"]
 theorem comparisonNatIso_inv_app (x : X) (p : X.Modules × X.Modules) :
     (comparisonNatIso x).inv.app p = comparisonInv p.1 p.2 x := rfl
+
+end AlgebraicGeometry.RingedSpace.Tensor.Stalk
+
+namespace AlgebraicGeometry.RingedSpace.Tensor.Stalk
+
+open ComplexShape
+
+variable {X : RingedSpace.{u}}
+variable [HasWeakSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{u}]
+variable [(Opens.grothendieckTopology X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+variable [MonoidalPreadditive X.Modules]
+
+/-- The tensor bicomplex after applying stalks in both directions. -/
+abbrev bicomplexSource (M K : CochainComplex X.Modules ℤ) (x : X) :
+    HomologicalComplex₂ (ModuleCat (X.presheaf.stalk x)) (up ℤ) (up ℤ) :=
+  stalkBicomplex
+    ((((curriedTensor X.Modules).mapBifunctorHomologicalComplex (up ℤ) (up ℤ)).obj M).obj K) x
+
+/-- The tensor bicomplex of the two stalk complexes. -/
+abbrev bicomplexTarget (M K : CochainComplex X.Modules ℤ) (x : X) :
+    HomologicalComplex₂ (ModuleCat (X.presheaf.stalk x)) (up ℤ) (up ℤ) :=
+  ((((curriedTensor (ModuleCat (X.presheaf.stalk x))).mapBifunctorHomologicalComplex
+    (up ℤ) (up ℤ)).obj (stalkComplex M x)).obj (stalkComplex K x))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Apply the canonical tensor-stalk map in every bidegree. Both differential
+compatibilities are instances of tensor-stalk naturality. -/
+def bicomplexComparison (M K : CochainComplex X.Modules ℤ) (x : X) :
+    bicomplexSource M K x ⟶ bicomplexTarget M K x :=
+  HomologicalComplex₂.homMk (K := bicomplexSource M K x) (L := bicomplexTarget M K x)
+    (fun pq => comparison (M.X pq.1) (K.X pq.2) x)
+    (by
+      intro p p' q h
+      change comparison (M.X p) (K.X q) x ≫
+          (moduleStalkHom x (M.d p p') ▷ stalkModuleCat (K.X q) x) =
+        moduleStalkHom x (M.d p p' ▷ K.X q) ≫ comparison (M.X p') (K.X q) x
+      simpa using (comparison_naturality (M.d p p') (𝟙 (K.X q)) x).w.symm)
+    (by
+      intro p q q' h
+      change comparison (M.X p) (K.X q) x ≫
+          (stalkModuleCat (M.X p) x ◁ moduleStalkHom x (K.d q q')) =
+        moduleStalkHom x (M.X p ◁ K.d q q') ≫ comparison (M.X p) (K.X q') x
+      simpa using (comparison_naturality (𝟙 (M.X p)) (K.d q q') x).w.symm)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The inverse comparison is likewise the prescribed inverse in each bidegree. -/
+def bicomplexComparisonInv (M K : CochainComplex X.Modules ℤ) (x : X) :
+    bicomplexTarget M K x ⟶ bicomplexSource M K x :=
+  HomologicalComplex₂.homMk (K := bicomplexTarget M K x) (L := bicomplexSource M K x)
+    (fun pq => comparisonInv (M.X pq.1) (K.X pq.2) x)
+    (by
+      intro p p' q h
+      change comparisonInv (M.X p) (K.X q) x ≫ moduleStalkHom x (M.d p p' ▷ K.X q) =
+        (moduleStalkHom x (M.d p p') ▷ stalkModuleCat (K.X q) x) ≫
+          comparisonInv (M.X p') (K.X q) x
+      simpa using (comparisonInv_naturality (M.d p p') (𝟙 (K.X q)) x).w.symm)
+    (by
+      intro p q q' h
+      change comparisonInv (M.X p) (K.X q) x ≫ moduleStalkHom x (M.X p ◁ K.d q q') =
+        (stalkModuleCat (M.X p) x ◁ moduleStalkHom x (K.d q q')) ≫
+          comparisonInv (M.X p) (K.X q') x
+      simpa using (comparisonInv_naturality (𝟙 (M.X p)) (K.d q q') x).w.symm)
+
+/-- The actual tensor bicomplex comparison, with an explicit inverse. -/
+def bicomplexIso (M K : CochainComplex X.Modules ℤ) (x : X) :
+    bicomplexSource M K x ≅ bicomplexTarget M K x where
+  hom := bicomplexComparison M K x
+  inv := bicomplexComparisonInv M K x
+  hom_inv_id := by
+    apply HomologicalComplex.hom_ext
+    intro p
+    apply HomologicalComplex.hom_ext
+    intro q
+    exact comparison_hom_inv_id (M.X p) (K.X q) x
+  inv_hom_id := by
+    apply HomologicalComplex.hom_ext
+    intro p
+    apply HomologicalComplex.hom_ext
+    intro q
+    exact comparison_inv_hom_id (M.X p) (K.X q) x
+
+/-- The comparison is exactly the module comparison in each bidegree. -/
+@[simp]
+theorem bicomplexIso_hom_f_f (M K : CochainComplex X.Modules ℤ) (x : X) (p q : ℤ) :
+    ((bicomplexIso M K x).hom.f p).f q = comparison (M.X p) (K.X q) x := rfl
+
+/-- Stalks commute with the total tensor product, without boundedness assumptions.
+The first factor uses preservation of the infinite coproducts in totalization;
+the second is induced by the explicit tensor-stalk bicomplex isomorphism. -/
+def totalTensorIso (M K : CochainComplex X.Modules ℤ) (x : X)
+    [HomologicalComplex.HasTensor M K]
+    [HomologicalComplex.HasTensor (stalkComplex M x) (stalkComplex K x)] :
+    stalkComplex (HomologicalComplex.tensorObj M K) x ≅
+      HomologicalComplex.tensorObj (stalkComplex M x) (stalkComplex K x) := by
+  let B := (((curriedTensor X.Modules).mapBifunctorHomologicalComplex
+    (up ℤ) (up ℤ)).obj M).obj K
+  letI : (bicomplexSource M K x).HasTotal (up ℤ) :=
+    HomologicalComplex₂.hasTotal_of_iso (bicomplexIso M K x).symm (up ℤ)
+  exact stalkTotalIso B x ≪≫ HomologicalComplex₂.total.mapIso (bicomplexIso M K x) (up ℤ)
 
 end AlgebraicGeometry.RingedSpace.Tensor.Stalk

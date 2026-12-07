@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.CompactResidualUnderlying
@@ -34,28 +28,20 @@ def characterRestrictionIso
           (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber (arithmeticPoint X ηbar))) K) ≅
       CompactRepresentation.continuousDual Λ (Aut (AlgebraicGeometry.Scheme.GeometricPoint.finiteFiber ηbar))
         ((restriction Λ X ηbar).obj K) :=
-  { hom := ObjectProperty.homMk
-      { hom := ModuleCat.ofHom
-          { toFun := fun χ ↦ ⟨χ.val, χ.property⟩
-            map_add' := sorry
-            map_smul' := sorry }
-        comm := fun _ ↦ sorry }
-    inv := ObjectProperty.homMk
-      { hom := ModuleCat.ofHom
-          { toFun := fun χ ↦ ⟨χ.val, χ.property⟩
-            map_add' := sorry
-            map_smul' := sorry }
-        comm := fun _ ↦ sorry }
-    hom_inv_id := sorry
-    inv_hom_id := sorry }
+  continuousDualRestrictionIso Λ X ηbar K
 
 /-- The actual contragredient action on characters of a residual Galois module. -/
 def characterGaloisAction (V : Action (ModuleCat.{u + 1} Λ) Gal(AlgebraicClosure k/k)) :
     Action (ModuleCat.{u + 1} Λ) Gal(AlgebraicClosure k/k) where
   V := ModuleCat.of Λ (CharacterModule V.V)
   ρ := { toFun := fun σ ↦ ModuleCat.ofHom (CharacterModule.dual (V.ρ σ⁻¹).hom)
-         map_one' := sorry
-         map_mul' := sorry }
+         map_one' := by
+           rw [inv_one, V.ρ.map_one]
+           rfl
+         map_mul' := by
+           intro σ τ
+           rw [mul_inv_rev, V.ρ.map_mul]
+           rfl }
 
 /-- Kuhn's character comparison followed by the actual coefficient-restriction identity. -/
 def residualCharacterIso
@@ -106,6 +92,15 @@ def characterGaloisIso
     characterGaloisAction Λ V ≅ characterGaloisAction Λ W :=
   Action.mkIso
     (CharacterModule.congr ((Action.forget (ModuleCat.{u + 1} Λ) Gal(AlgebraicClosure k/k)).mapIso e).toLinearEquiv).toModuleIso
-    (fun _ ↦ sorry)
+    (fun σ ↦ by
+      apply ModuleCat.hom_ext
+      apply LinearMap.ext
+      intro χ
+      change CharacterModule V.V at χ
+      apply CharacterModule.ext
+      intro w
+      change χ ((V.ρ σ⁻¹).hom (e.inv.hom w)) =
+        χ (e.inv.hom ((W.ρ σ⁻¹).hom w))
+      exact congrArg (fun f : W.V ⟶ V.V ↦ χ (f.hom w)) (e.inv.comm σ⁻¹).symm)
 
 end AlgebraicGeometry.SchemeOverField.CompactResidual

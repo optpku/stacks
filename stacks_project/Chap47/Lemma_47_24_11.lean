@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -42,7 +36,7 @@ applied after duality over `A` and derived extension of scalars. -/
       (hωA : ωA.IsDualizingComplex CA.comparison.closed),
       IsIsomorphic
         ((DerivedCategory.cohomologyIn (ModuleCat.isFG A)).ι ⋙ p.functor)
-        ((DerivedCategory.IsDualizingComplex.coherentDuality CA.comparison.closed ωA hωA).rightOp ⋙
+        ((DerivedCategory.IsDualizingComplex.coherentDuality CA ωA hωA).rightOp ⋙
           (DerivedCategory.cohomologyIn (ModuleCat.isFG A)).ι.op ⋙
           (derivedExtensionOfScalars φ).op ⋙
           (RightInternalHom.ofBraidedClosedOf CB.comparison.closed).dualFunctor
@@ -58,7 +52,7 @@ applied after duality over `A` and derived extension of scalars. -/
       (hωA : ωA.IsDualizingComplex CA.comparison.closed)
       (K : D[ModuleCat.isFG A]),
       IsIsomorphic (p.functor.obj K.obj)
-        (((DerivedCategory.IsDualizingComplex.coherentDuality CA.comparison.closed ωA hωA).rightOp ⋙
+        (((DerivedCategory.IsDualizingComplex.coherentDuality CA ωA hωA).rightOp ⋙
           (DerivedCategory.cohomologyIn (ModuleCat.isFG A)).ι.op ⋙
           (derivedExtensionOfScalars φ).op ⋙
           (RightInternalHom.ofBraidedClosedOf CB.comparison.closed).dualFunctor

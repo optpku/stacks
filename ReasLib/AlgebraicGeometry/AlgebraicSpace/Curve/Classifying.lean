@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Curve.FamilyOver
@@ -42,6 +36,40 @@ abbrev Mor {S : Scheme.{u}} (T : AlgebraicSpace S) :=
 theorem mor_w {S : Scheme.{u}} {T : AlgebraicSpace S} (F : Mor T) :
     F.toFunctor ⋙ p S = (stackInSets T).p := F.toBasedFunctor.w
 
+private theorem classifying_hom_ext {S : Scheme.{u}} {P Q : Obj S}
+    {f g : P ⟶ Q} (hl : spaceMap f = spaceMap g) (hr : baseMap f = baseMap g) : f = g := by
+  apply ObjectProperty.hom_ext
+  apply ObjectProperty.hom_ext
+  apply WideSubcategory.hom_ext
+  apply ObjectProperty.hom_ext
+  exact CommaMorphism.ext hl hr
+
+@[simp] private theorem classifying_spaceMap_id {S : Scheme.{u}} (P : Obj S) :
+    spaceMap (𝟙 P) = 𝟙 (space P) := rfl
+
+@[simp] private theorem classifying_spaceMap_comp {S : Scheme.{u}} {P Q R : Obj S}
+    (f : P ⟶ Q) (g : Q ⟶ R) : spaceMap (f ≫ g) = spaceMap f ≫ spaceMap g := rfl
+
+@[simp] private theorem classifying_baseMap_id {S : Scheme.{u}} (P : Obj S) :
+    baseMap (𝟙 P) = 𝟙 (base P) := rfl
+
+@[simp] private theorem classifying_baseMap_comp {S : Scheme.{u}} {P Q R : Obj S}
+    (f : P ⟶ Q) (g : Q ⟶ R) : baseMap (f ≫ g) = baseMap f ≫ baseMap g := rfl
+
+@[simp] private theorem classifying_pointMap_id {S : Scheme.{u}} {T : AlgebraicSpace S}
+    (x : (stackInSets T).total) : stackInSets.pointMap (𝟙 x) = 𝟙 _ := rfl
+
+@[simp] private theorem classifying_pointMap_comp {S : Scheme.{u}} {T : AlgebraicSpace S}
+    {x y z : (stackInSets T).total} (f : x ⟶ y) (g : y ⟶ z) :
+    stackInSets.pointMap (f ≫ g) = stackInSets.pointMap f ≫ stackInSets.pointMap g := rfl
+
+@[simp] private theorem classifying_ofOverMap_id {S : Scheme.{u}} (U : Over S) :
+    ofOverMap (𝟙 U) = 𝟙 (ofOver U) := (ofOverFunctor S).map_id U
+
+@[simp] private theorem classifying_ofOverMap_comp {S : Scheme.{u}} {U V W : Over S}
+    (f : U ⟶ V) (g : V ⟶ W) :
+    ofOverMap (f ≫ g) = ofOverMap f ≫ ofOverMap g := (ofOverFunctor S).map_comp f g
+
 private def classifyingPoint {S : Scheme.{u}} {T : AlgebraicSpace S}
     (P : FamilyOver T) (x : (stackInSets T).total) : Obj S :=
   mk (pullback.snd (FamilyOver.hom P) (stackInSets.pointHom x))
@@ -54,12 +82,22 @@ private def classifyingPointMap {S : Scheme.{u}} {T : AlgebraicSpace S}
     (𝟙 _) ((ofOverFunctor S).map (stackInSets.pointMap f)) (𝟙 T)
     (by simp) (by simpa only [ofOverFunctor, Category.comp_id] using (stackInSets.pointHom_naturality f).symm)
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem classifyingToObj_square {S : Scheme.{u}} {T : AlgebraicSpace S}
     (P : FamilyOver T) {x y : (stackInSets T).total} (f : x ⟶ y) :
     (classifyingPointMap P f ≫ hom (classifyingPoint P y) =
       hom (classifyingPoint P x) ≫ (ofOverFunctor S).map (stackInSets.pointMap f)) ∧
     IsPullback (classifyingPointMap P f) (hom (classifyingPoint P x))
-      (hom (classifyingPoint P y)) ((ofOverFunctor S).map (stackInSets.pointMap f)) := sorry
+      (hom (classifyingPoint P y)) ((ofOverFunctor S).map (stackInSets.pointMap f)) := by
+  have hw : classifyingPointMap P f ≫ hom (classifyingPoint P y) =
+      hom (classifyingPoint P x) ≫ (ofOverFunctor S).map (stackInSets.pointMap f) := by
+    simp [classifyingPointMap, classifyingPoint, mk_hom, mk_base, pullback.map, pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc, mk_space,
+        Category.id_comp, Category.comp_id, Functor.map_id, Functor.map_comp]
+  refine ⟨hw, IsPullback.of_right ?_ hw
+    (IsPullback.of_hasPullback (FamilyOver.hom P) (stackInSets.pointHom y))⟩
+  simpa only [classifyingPointMap, classifyingPoint, mk_hom, mk_base, pullback.map, pullback.lift_fst, pullback.lift_snd,
+    Category.id_comp, Category.comp_id, stackInSets.pointHom_naturality] using
+    (IsPullback.of_hasPullback (FamilyOver.hom P) (stackInSets.pointHom x))
 
 private def classifyingPointHom {S : Scheme.{u}} {T : AlgebraicSpace S}
     (P : FamilyOver T) {x y : (stackInSets T).total} (f : x ⟶ y) :
@@ -67,12 +105,26 @@ private def classifyingPointHom {S : Scheme.{u}} {T : AlgebraicSpace S}
   homMk (classifyingPointMap P f) (stackInSets.pointMap f)
     (classifyingToObj_square P f).1 (classifyingToObj_square P f).2
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem classifyingToObj_laws {S : Scheme.{u}} {T : AlgebraicSpace S}
     (P : FamilyOver T) :
     (∀ x, classifyingPointHom P (𝟙 x) = 𝟙 (classifyingPoint P x)) ∧
     (∀ {x y z : (stackInSets T).total} (f : x ⟶ y) (g : y ⟶ z),
       classifyingPointHom P (f ≫ g) = classifyingPointHom P f ≫ classifyingPointHom P g) :=
-  sorry
+  by
+  constructor
+  · intro x
+    apply classifying_hom_ext
+    · apply pullback.hom_ext <;> simp [classifyingPointHom, classifyingPointMap,
+        classifyingPoint, homMk_left, pullback.map, pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc, mk_space,
+        Category.id_comp, Category.comp_id, Functor.map_id, Functor.map_comp]
+    · rfl
+  · intro x y z f g
+    apply classifying_hom_ext
+    · apply pullback.hom_ext <;> simp [classifyingPointHom, classifyingPointMap,
+        classifyingPoint, homMk_left, pullback.map, pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc, mk_space,
+        Category.id_comp, Category.comp_id, Functor.map_id, Functor.map_comp, Category.assoc]
+    · rfl
 
 /-- Pullback of a fixed family along scheme-valued points, as a functor to curve families. -/
 def classifyingToObj {S : Scheme.{u}} {T : AlgebraicSpace S} (P : FamilyOver T) :
@@ -89,7 +141,8 @@ theorem classifyingToObj_obj {S : Scheme.{u}} {T : AlgebraicSpace S}
       mk (pullback.snd (FamilyOver.hom P) (stackInSets.pointHom x)) := rfl
 
 private theorem classifyingToObj_over {S : Scheme.{u}} {T : AlgebraicSpace S}
-    (P : FamilyOver T) : classifyingToObj P ⋙ p S = (stackInSets T).p := sorry
+    (P : FamilyOver T) : classifyingToObj P ⋙ p S = (stackInSets T).p := by
+  rfl
 
 /-- The cartesian functor to curves determined by a family over an algebraic space. -/
 def classifyingFunctor {S : Scheme.{u}} {T : AlgebraicSpace S}
@@ -110,13 +163,32 @@ private def classifyingMapSpace {S : Scheme.{u}} {T : AlgebraicSpace S}
     (FamilyOver.spaceMap φ) (𝟙 _) (𝟙 T)
     (by simpa only [FamilyOver.hom, FamilyOver.spaceMap, Category.comp_id] using φ.iso.hom.hom.w.symm) (by simp)
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem classifyingMap_square {S : Scheme.{u}} {T : AlgebraicSpace S}
     {P Q : FamilyOver T} (φ : P ⟶ Q) (x : (stackInSets T).total) :
     (classifyingMapSpace φ x ≫ hom (classifyingPoint Q x) =
       hom (classifyingPoint P x) ≫ (ofOverFunctor S).map (𝟙 (stackInSets.pointBase x))) ∧
     IsPullback (classifyingMapSpace φ x) (hom (classifyingPoint P x))
       (hom (classifyingPoint Q x)) ((ofOverFunctor S).map (𝟙 (stackInSets.pointBase x))) :=
-  sorry
+  by
+  have hw : classifyingMapSpace φ x ≫ hom (classifyingPoint Q x) =
+      hom (classifyingPoint P x) ≫ (ofOverFunctor S).map (𝟙 (stackInSets.pointBase x)) := by
+    simp [classifyingMapSpace, classifyingPoint, mk_hom, mk_base, pullback.map, pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc, mk_space,
+        Category.id_comp, Category.comp_id, Functor.map_id, Functor.map_comp]
+  let e : FamilyOver.space P ≅ FamilyOver.space Q :=
+    (Over.forget T).mapIso ((familyOver T).ι.mapIso φ.iso)
+  haveI : IsIso (FamilyOver.spaceMap φ) := (by
+    change IsIso e.hom
+    infer_instance)
+  have hφ : IsPullback (FamilyOver.spaceMap φ) (FamilyOver.hom P)
+      (FamilyOver.hom Q) (𝟙 T) :=
+    IsPullback.of_horiz_isIso ⟨by
+      simpa [FamilyOver.spaceMap, FamilyOver.hom] using φ.iso.hom.hom.w⟩
+  refine ⟨hw, IsPullback.of_right ?_ hw
+    (IsPullback.of_hasPullback (FamilyOver.hom Q) (stackInSets.pointHom x))⟩
+  simpa [classifyingMapSpace, classifyingPoint, mk_hom, mk_base, pullback.map, pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc, mk_space,
+        Category.id_comp, Category.comp_id, Functor.map_id, Functor.map_comp] using
+    ((IsPullback.of_hasPullback (FamilyOver.hom P) (stackInSets.pointHom x)).paste_horiz hφ)
 
 private def classifyingMapApp {S : Scheme.{u}} {T : AlgebraicSpace S}
     {P Q : FamilyOver T} (φ : P ⟶ Q) (x : (stackInSets T).total) :
@@ -124,12 +196,25 @@ private def classifyingMapApp {S : Scheme.{u}} {T : AlgebraicSpace S}
   homMk (classifyingMapSpace φ x) (𝟙 (stackInSets.pointBase x))
     (classifyingMap_square φ x).1 (classifyingMap_square φ x).2
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem classifyingMap_laws {S : Scheme.{u}} {T : AlgebraicSpace S}
     {P Q : FamilyOver T} (φ : P ⟶ Q) :
     (∀ {x y : (stackInSets T).total} (f : x ⟶ y),
       (classifyingToObj P).map f ≫ classifyingMapApp φ y =
         classifyingMapApp φ x ≫ (classifyingToObj Q).map f) ∧
-    (∀ x, (p S).IsHomLift (𝟙 ((stackInSets T).p.obj x)) (classifyingMapApp φ x)) := sorry
+    (∀ x, (p S).IsHomLift (𝟙 ((stackInSets T).p.obj x)) (classifyingMapApp φ x)) := by
+  constructor
+  · intro x y f
+    apply classifying_hom_ext
+    · apply pullback.hom_ext <;> simp [classifyingToObj, classifyingPointHom,
+        classifyingPointMap, classifyingMapApp, classifyingMapSpace, classifyingPoint,
+        homMk_left, pullback.map, pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc, mk_space,
+        Category.id_comp, Category.comp_id, Functor.map_id, Functor.map_comp, Category.assoc]
+    · change stackInSets.pointMap f ≫ 𝟙 _ = 𝟙 _ ≫ stackInSets.pointMap f
+      exact (Category.comp_id _).trans (Category.id_comp _).symm
+  · intro x
+    change (p S).IsHomLift ((p S).map (classifyingMapApp φ x)) (classifyingMapApp φ x)
+    infer_instance
 
 private def classifyingMap {S : Scheme.{u}} {T : AlgebraicSpace S}
     {P Q : FamilyOver T} (φ : P ⟶ Q) : classifyingFunctor P ⟶ classifyingFunctor Q :=
@@ -138,10 +223,35 @@ private def classifyingMap {S : Scheme.{u}} {T : AlgebraicSpace S}
       naturality := fun {_ _} f ↦ (classifyingMap_laws φ).1 f
       isHomLift' := (classifyingMap_laws φ).2 }
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem classifying_laws {S : Scheme.{u}} (T : AlgebraicSpace S) :
     (∀ P : FamilyOver T, classifyingMap (𝟙 P) = 𝟙 (classifyingFunctor P)) ∧
     (∀ {P Q R : FamilyOver T} (φ : P ⟶ Q) (ψ : Q ⟶ R),
-      classifyingMap (φ ≫ ψ) = classifyingMap φ ≫ classifyingMap ψ) := sorry
+      classifyingMap (φ ≫ ψ) = classifyingMap φ ≫ classifyingMap ψ) := by
+  constructor
+  · intro P
+    apply ObjectProperty.hom_ext
+    apply BasedNatTrans.ext
+    apply NatTrans.ext
+    funext x
+    change classifyingMapApp (𝟙 P) x = 𝟙 ((classifyingToObj P).obj x)
+    apply classifying_hom_ext
+    · apply pullback.hom_ext <;> simp [classifyingMap, classifyingMapApp,
+        classifyingMapSpace, classifyingPoint, FamilyOver.spaceMap, homMk_left, pullback.map, pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc, mk_space,
+        Category.id_comp, Category.comp_id, Functor.map_id, Functor.map_comp] <;> exact Category.id_comp _
+    · rfl
+  · intro P Q R φ ψ
+    apply ObjectProperty.hom_ext
+    apply BasedNatTrans.ext
+    apply NatTrans.ext
+    funext x
+    change classifyingMapApp (φ ≫ ψ) x = classifyingMapApp φ x ≫ classifyingMapApp ψ x
+    apply classifying_hom_ext
+    · apply pullback.hom_ext <;> simp [classifyingMap, classifyingMapApp,
+        classifyingMapSpace, classifyingPoint, FamilyOver.spaceMap, homMk_left, pullback.map, pullback.lift_fst, pullback.lift_snd, pullback.lift_fst_assoc, pullback.lift_snd_assoc, mk_space,
+        Category.id_comp, Category.comp_id, Functor.map_id, Functor.map_comp, Category.assoc]
+    · change (𝟙 (stackInSets.pointBase x)) = 𝟙 _ ≫ 𝟙 _
+      exact (Category.comp_id _).symm
 
 /-- The functor classifying families of curves by their scheme-valued pullbacks. -/
 def classifying {S : Scheme.{u}} (T : AlgebraicSpace S) : FamilyOver T ⥤ Mor T where
@@ -195,7 +305,14 @@ private theorem classifyingOverToObj_laws {S : Scheme.{u}} {T B : AlgebraicSpace
     (∀ x, classifyingOverPointHom b P (𝟙 x) = 𝟙 (classifyingOverPoint b P x)) ∧
     (∀ {x y z : (stackInSets T).total} (f : x ⟶ y) (g : y ⟶ z),
       classifyingOverPointHom b P (f ≫ g) =
-        classifyingOverPointHom b P f ≫ classifyingOverPointHom b P g) := sorry
+        classifyingOverPointHom b P f ≫ classifyingOverPointHom b P g) := by
+  constructor
+  · intro x
+    apply CostructuredArrow.hom_ext
+    exact (classifyingToObj P).map_id x
+  · intro x y z f g
+    apply CostructuredArrow.hom_ext
+    exact (classifyingToObj P).map_comp f g
 
 private def classifyingOverToObj {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) (P : FamilyOver T) :
@@ -208,15 +325,55 @@ private def classifyingOverToObj {S : Scheme.{u}} {T B : AlgebraicSpace S}
 private theorem classifyingOverToObj_over {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) (P : FamilyOver T) :
     classifyingOverToObj b P ⋙ CostructuredArrow.pre (p S) (ofOverFunctor S) B =
-      pointOver b := sorry
+      pointOver b := by
+  rfl
 
 private def classifyingOverBased {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) (P : FamilyOver T) :=
   BasedFunctor.ofFunctor (classifyingOverToObj b P) (classifyingOverToObj_over b P)
 
+set_option backward.isDefEq.respectTransparency false in
 private theorem classifyingOverFunctor_cartesian {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) (P : FamilyOver T) :
-    (classifyingOverBased b P).PreservesStronglyCartesian := sorry
+    (classifyingOverBased b P).PreservesStronglyCartesian := by
+  intro x y f _
+  let q := CostructuredArrow.pre (p S) (ofOverFunctor S) B
+  let α := (classifyingOverBased b P).map f
+  change q.IsStronglyCartesian (q.map α) α
+  haveI : (p S).IsStronglyCartesian ((p S).map α.left) α.left :=
+    Functor.IsFibered.isStronglyCartesian_of_isCartesian (p S) _ _
+  refine ⟨?_⟩
+  intro a g β hβ
+  have hb := congrArg (fun h => h.left)
+    (IsHomLift.eq_of_isHomLift q (g ≫ q.map α) β)
+  change g.left ≫ (p S).map α.left = (p S).map β.left at hb
+  haveI : (p S).IsHomLift (g.left ≫ (p S).map α.left) β.left := by
+    rw [hb]
+    infer_instance
+  obtain ⟨χ, ⟨hχ, hfac⟩, huniq⟩ :=
+    Functor.IsStronglyCartesian.universal_property' (p := p S)
+      (f := (p S).map α.left) (φ := α.left) g.left β.left
+  have hleft := @IsHomLift.eq_of_isHomLift _ _ _ _ (p S)
+    _ _ g.left χ hχ
+  let γ : a ⟶ (classifyingOverBased b P).obj x :=
+    CostructuredArrow.homMk χ (by
+      change (ofOverFunctor S).map ((p S).map χ) ≫ _ = _
+      rw [← hleft]
+      exact g.w)
+  have hγ : q.IsHomLift g γ := by
+    have he : g = q.map γ := CostructuredArrow.hom_ext _ _ hleft
+    rw [he]
+    infer_instance
+  refine ⟨γ, ⟨hγ, CostructuredArrow.hom_ext _ _ hfac⟩, ?_⟩
+  rintro δ ⟨hδ, hδfac⟩
+  apply CostructuredArrow.hom_ext
+  apply huniq δ.left
+  have hd := congrArg (fun h => h.left)
+    (@IsHomLift.eq_of_isHomLift _ _ _ _ q _ _ g δ hδ)
+  change g.left = (p S).map δ.left at hd
+  refine ⟨?_, congrArg (fun h => h.left) hδfac⟩
+  rw [hd]
+  infer_instance
 
 private def classifyingOverFunctor {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) (P : FamilyOver T) : MorOver b :=
@@ -237,7 +394,16 @@ private theorem classifyingOverMap_laws {S : Scheme.{u}} {T B : AlgebraicSpace S
       (classifyingOverToObj b P).map f ≫ classifyingOverMapApp b φ y =
         classifyingOverMapApp b φ x ≫ (classifyingOverToObj b Q).map f) ∧
     (∀ x, (CostructuredArrow.pre (p S) (ofOverFunctor S) B).IsHomLift
-      (𝟙 ((pointOver b).obj x)) (classifyingOverMapApp b φ x)) := sorry
+      (𝟙 ((pointOver b).obj x)) (classifyingOverMapApp b φ x)) := by
+  constructor
+  · intro x y f
+    apply CostructuredArrow.hom_ext
+    exact (classifyingMap_laws φ).1 f
+  · intro x
+    change (CostructuredArrow.pre (p S) (ofOverFunctor S) B).IsHomLift
+      ((CostructuredArrow.pre (p S) (ofOverFunctor S) B).map (classifyingOverMapApp b φ x))
+      (classifyingOverMapApp b φ x)
+    infer_instance
 
 private def classifyingOverMap {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) {P Q : FamilyOver T} (φ : P ⟶ Q) :
@@ -251,7 +417,22 @@ private theorem classifyingOver_laws {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) :
     (∀ P : FamilyOver T, classifyingOverMap b (𝟙 P) = 𝟙 (classifyingOverFunctor b P)) ∧
     (∀ {P Q R : FamilyOver T} (φ : P ⟶ Q) (ψ : Q ⟶ R),
-      classifyingOverMap b (φ ≫ ψ) = classifyingOverMap b φ ≫ classifyingOverMap b ψ) := sorry
+      classifyingOverMap b (φ ≫ ψ) = classifyingOverMap b φ ≫ classifyingOverMap b ψ) := by
+  constructor
+  · intro P
+    apply ObjectProperty.hom_ext
+    apply BasedNatTrans.ext
+    apply NatTrans.ext
+    funext x
+    apply CostructuredArrow.hom_ext
+    exact congrArg (fun η => η.hom.toNatTrans.app x) ((classifying_laws T).1 P)
+  · intro P Q R φ ψ
+    apply ObjectProperty.hom_ext
+    apply BasedNatTrans.ext
+    apply NatTrans.ext
+    funext x
+    apply CostructuredArrow.hom_ext
+    exact congrArg (fun η => η.hom.toNatTrans.app x) ((classifying_laws T).2 φ ψ)
 
 /-- The relative classifying functor carries pullback families and their structural maps to the base. -/
 def classifyingOver {S : Scheme.{u}} {T B : AlgebraicSpace S} (b : T ⟶ B) :
@@ -267,7 +448,10 @@ private def forgetBaseToObj {S : Scheme.{u}} {T B : AlgebraicSpace S}
 
 private theorem forgetBaseFunctor_over {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) (F : MorOver b) :
-    forgetBaseToObj b F ⋙ p S = (stackInSets T).p := sorry
+    forgetBaseToObj b F ⋙ p S = (stackInSets T).p := by
+  have h := congrArg (fun H => H ⋙ CostructuredArrow.proj (ofOverFunctor S) B)
+    F.toBasedFunctor.w
+  exact h
 
 private def forgetBaseBased {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) (F : MorOver b) :=
@@ -275,7 +459,8 @@ private def forgetBaseBased {S : Scheme.{u}} {T B : AlgebraicSpace S}
 
 private theorem forgetBaseFunctor_cartesian {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) (F : MorOver b) :
-    (forgetBaseBased b F).PreservesStronglyCartesian := sorry
+    (forgetBaseBased b F).PreservesStronglyCartesian := by
+  exact BasedFunctor.PreservesStronglyCartesian.ofTargetInGroupoids _
 
 private def forgetBaseFunctor {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) (F : MorOver b) : Mor T :=
@@ -290,7 +475,20 @@ private def forgetBaseNatTrans {S : Scheme.{u}} {T B : AlgebraicSpace S}
 private theorem forgetBaseMap_laws {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) {F G : MorOver b} (η : F ⟶ G) :
     ∀ x, (p S).IsHomLift (𝟙 ((stackInSets T).p.obj x))
-      ((forgetBaseNatTrans b η).app x) := sorry
+      ((forgetBaseNatTrans b η).app x) := by
+  intro x
+  let q := CostructuredArrow.pre (p S) (ofOverFunctor S) B
+  let α := η.hom.toNatTrans.app x
+  haveI : q.IsHomLift (𝟙 ((pointOver b).obj x)) α := η.hom.isHomLift' x
+  have hd := IsHomLift.domain_eq q (𝟙 ((pointOver b).obj x)) α
+  have hc := IsHomLift.codomain_eq q (𝟙 ((pointOver b).obj x)) α
+  apply IsHomLift.of_fac' _ _ _
+    (congrArg (fun X => X.left) hd) (congrArg (fun X => X.left) hc)
+  have h := congrArg (fun f => f.left)
+    (IsHomLift.fac' q (𝟙 ((pointOver b).obj x)) α)
+  simp only [CostructuredArrow.comp_left, CostructuredArrow.id_left,
+    CostructuredArrow.eqToHom_left] at h
+  exact h
 
 private def forgetBaseMap {S : Scheme.{u}} {T B : AlgebraicSpace S}
     (b : T ⟶ B) {F G : MorOver b} (η : F ⟶ G) :
@@ -302,7 +500,20 @@ private def forgetBaseMap {S : Scheme.{u}} {T B : AlgebraicSpace S}
 private theorem forgetBase_laws {S : Scheme.{u}} {T B : AlgebraicSpace S} (b : T ⟶ B) :
     (∀ F : MorOver b, forgetBaseMap b (𝟙 F) = 𝟙 (forgetBaseFunctor b F)) ∧
     (∀ {F G H : MorOver b} (η : F ⟶ G) (θ : G ⟶ H),
-      forgetBaseMap b (η ≫ θ) = forgetBaseMap b η ≫ forgetBaseMap b θ) := sorry
+      forgetBaseMap b (η ≫ θ) = forgetBaseMap b η ≫ forgetBaseMap b θ) := by
+  constructor
+  · intro F
+    apply ObjectProperty.hom_ext
+    apply BasedNatTrans.ext
+    apply NatTrans.ext
+    funext x
+    rfl
+  · intro F G H η θ
+    apply ObjectProperty.hom_ext
+    apply BasedNatTrans.ext
+    apply NatTrans.ext
+    funext x
+    rfl
 
 /-- Forget the structural map to the relative base in a morphism to the relative curve stack. -/
 def forgetBase {S : Scheme.{u}} {T B : AlgebraicSpace S} (b : T ⟶ B) : MorOver b ⥤ Mor T where
@@ -313,7 +524,8 @@ def forgetBase {S : Scheme.{u}} {T B : AlgebraicSpace S} (b : T ⟶ B) : MorOver
 
 /-- Forgetting the relative base from the relative classifier recovers absolute classification. -/
 theorem classifyingOver_forgetBase {S : Scheme.{u}} {T B : AlgebraicSpace S} (b : T ⟶ B) :
-    classifyingOver b ⋙ forgetBase b = classifying T := sorry
+    classifyingOver b ⋙ forgetBase b = classifying T := by
+  rfl
 
 /-- Pullback classification identifies families with absolute morphisms to the stack of curves. -/
 instance classifying.instIsEquivalence {S : Scheme.{u}} (T : AlgebraicSpace S) :
@@ -325,7 +537,11 @@ instance forgetBase.instIsEquivalence {S : Scheme.{u}} {T B : AlgebraicSpace S} 
 
 /-- Pullback classification identifies families with relative morphisms to the stack of curves. -/
 instance classifyingOver.instIsEquivalence {S : Scheme.{u}} {T B : AlgebraicSpace S}
-    (b : T ⟶ B) : (classifyingOver b).IsEquivalence := sorry
+    (b : T ⟶ B) : (classifyingOver b).IsEquivalence := by
+  haveI : (classifyingOver b ⋙ forgetBase b).IsEquivalence := by
+    rw [classifyingOver_forgetBase]
+    infer_instance
+  exact Functor.isEquivalence_of_comp_right (classifyingOver b) (forgetBase b)
 
 /-- For any base map, relative morphisms, absolute morphisms, and families of curves are
 identified by the canonical comparison and classification functors. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
@@ -110,19 +104,19 @@ def of (K : Type u) [Field K] [IsAlgClosed K] (structureHom : Spec (.of K) ⟶ S
 /-- The source field of `GeometricPoint.of` is the supplied field. -/
 @[simp]
 theorem of_K (K : Type u) [Field K] [IsAlgClosed K] (structureHom : Spec (.of K) ⟶ S)
-    (hom : ofOver (Over.mk structureHom) ⟶ X) : (of K structureHom hom).K = K := sorry
+    (hom : ofOver (Over.mk structureHom) ⟶ X) : (of K structureHom hom).K = K := rfl
 
 /-- The structure morphism of `GeometricPoint.of` is the given morphism to `S`. -/
 @[simp]
 theorem of_structureHom (K : Type u) [Field K] [IsAlgClosed K]
     (structureHom : Spec (.of K) ⟶ S) (hom : ofOver (Over.mk structureHom) ⟶ X) :
-    (of K structureHom hom).structureHom = structureHom := sorry
+    (of K structureHom hom).structureHom = structureHom := rfl
 
 /-- The morphism into `X` of `GeometricPoint.of` is the given morphism. -/
 @[simp]
 theorem of_hom (K : Type u) [Field K] [IsAlgClosed K] (structureHom : Spec (.of K) ⟶ S)
     (hom : ofOver (Over.mk structureHom) ⟶ X) :
-    (of K structureHom hom).hom = hom := sorry
+    (of K structureHom hom).hom = hom := rfl
 
 /-- The image point in `|X|` of a geometric point, as the class of the underlying field-valued
 point. -/
@@ -132,7 +126,7 @@ def image (xbar : GeometricPoint X) : Points X :=
 /-- The image of a geometric point is the class of its underlying field-valued point. -/
 @[simp]
 theorem image_eq (xbar : GeometricPoint X) :
-    xbar.image = Points.mk xbar.toFieldValuedPoint := sorry
+    xbar.image = Points.mk xbar.toFieldValuedPoint := rfl
 
 /-- A geometric point `xbar` lies over a point `x` of `X` if `x` is the image of `xbar`. -/
 def liesOver (xbar : GeometricPoint X) (x : Points X) : Prop :=
@@ -140,7 +134,7 @@ def liesOver (xbar : GeometricPoint X) (x : Points X) : Prop :=
 
 /-- Lying over a point is equality of that point with the image of the geometric point. -/
 theorem liesOver_iff (xbar : GeometricPoint X) (x : Points X) :
-    xbar.liesOver x ↔ xbar.image = x := sorry
+    xbar.liesOver x ↔ xbar.image = x := Iff.rfl
 
 /-- Postcompose a geometric point with a morphism of algebraic spaces over `S`. -/
 def map {Y : AlgebraicSpace S} (xbar : GeometricPoint X) (f : X ⟶ Y) : GeometricPoint Y :=
@@ -152,7 +146,10 @@ def map {Y : AlgebraicSpace S} (xbar : GeometricPoint X) (f : X ⟶ Y) : Geometr
 induced map on `|X|`. -/
 @[simp]
 theorem map_image {Y : AlgebraicSpace S} (xbar : GeometricPoint X) (f : X ⟶ Y) :
-    (xbar.map f).image = Points.map f xbar.image := sorry
+    (xbar.map f).image = Points.map f xbar.image := by
+  change Points.mk (xbar.toFieldValuedPoint.map f) =
+    Points.map f (Points.mk xbar.toFieldValuedPoint)
+  exact (Points.map_mk f xbar.toFieldValuedPoint).symm
 
 /-- View a geometric point of the underlying scheme of `U : Over S` as a geometric point of the
 algebraic space `ofOver U`. -/
@@ -169,12 +166,27 @@ def toScheme {U : Over S} (p : GeometricPoint (ofOver U)) : Scheme.GeometricPoin
 /-- The image of `ofScheme p` is the algebraic-space point corresponding to the scheme-theoretic
 image of `p`. -/
 theorem ofScheme_image {U : Over S} (p : Scheme.GeometricPoint U.left) :
-    (ofScheme p).image = ofOver.pointsEquiv U p.image := sorry
+    (ofScheme p).image = ofOver.pointsEquiv U p.image := by
+  apply (ofOver.pointsEquiv U).symm.injective
+  change (ofOver.pointsEquiv U).symm
+      (Points.mk (FieldValuedPoint.ofScheme p.toFieldValuedPoint)) =
+    (ofOver.pointsEquiv U).symm (ofOver.pointsEquiv U p.image)
+  rw [ofOver.pointsEquiv_symm_apply, Equiv.symm_apply_apply]
+  rw [ofOver.fieldValuedPointEquiv_left_inv]
+  change p.toFieldValuedPoint.hom (IsLocalRing.closedPoint p.toFieldValuedPoint.K) =
+    p.hom default
+  exact congrArg p.hom (Subsingleton.elim _ _)
 
 /-- The image of `toScheme p` is the scheme point corresponding to the algebraic-space image of
 `p`. -/
 theorem toScheme_image {U : Over S} (p : GeometricPoint (ofOver U)) :
-    (toScheme p).image = (ofOver.pointsEquiv U).symm p.image := sorry
+    (toScheme p).image = (ofOver.pointsEquiv U).symm p.image := by
+  rw [image_eq]
+  rw [ofOver.pointsEquiv_symm_apply]
+  change (FieldValuedPoint.toScheme p.toFieldValuedPoint).hom default =
+    (FieldValuedPoint.toScheme p.toFieldValuedPoint).hom
+      (IsLocalRing.closedPoint p.toFieldValuedPoint.K)
+  exact congrArg (FieldValuedPoint.toScheme p.toFieldValuedPoint).hom (Subsingleton.elim _ _)
 
 end GeometricPoint
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.Representable.Functor
@@ -15,9 +9,8 @@ public import ReasLib.CategoryTheory.Functor.Derived.Total.Triangulated
 # Derived enriched representable functors
 
 For an object `x` in an `R`-linear differential graded category, this file derives the
-homotopy-level functor `Hom(x, -)` with values in right modules over `End(x)`.  Definedness may
-be checked after forgetting the endomorphism action, while the resulting total right-derived
-functor retains the enriched target.
+homotopy-level functor `Hom(x, -)` with values in right modules over `End(x)`.  The construction requires enriched source-definedness explicitly. Concrete resolution-based
+constructions and their underlying comparisons live in the downstream `Derived.Complexes` module.
 -/
 
 @[expose] public section
@@ -107,55 +100,8 @@ universal property. -/
 instance derivedFunctor_isRightDerived
     (x : C) (L : K R C ⥤ E) (S : MorphismProperty (K R C))
     [L.IsLocalization S] [HasDerivedFunctor x S] :
-    (derivedFunctor x L S).IsRightDerivedFunctor (derivedUnit x L S) S := sorry
-
-/-- The comparison unit obtained by forgetting the endomorphism-DGA action on the derived
-enriched representable functor. -/
-noncomputable def derivedForgetUnit
-    (x : C) (L : K R C ⥤ E) (S : MorphismProperty (K R C))
-    [L.IsLocalization S] [HasUnderlyingDerivedFunctor x S] :
-    underlyingSourceFunctor x ⟶
-      L ⋙ (derivedFunctor x L S ⋙
-        DifferentialGradedModule.Derived.forget (endomorphismDGA x)) :=
-  Functor.whiskerRight (derivedUnit x L S)
-      (DifferentialGradedModule.Derived.forget (endomorphismDGA x)) ≫
-    (Functor.associator L (derivedFunctor x L S)
-      (DifferentialGradedModule.Derived.forget (endomorphismDGA x))).hom
-
-/-- Forgetting the endomorphism-DGA action preserves the right-derived universal property of
-the enriched representable functor. -/
-instance derivedForget_isRightDerived
-    (x : C) (L : (K R C) ⥤ E) (S : MorphismProperty (K R C))
-    [L.IsLocalization S] [HasUnderlyingDerivedFunctor x S] :
-    (derivedFunctor x L S ⋙
-      DifferentialGradedModule.Derived.forget (endomorphismDGA x)).IsRightDerivedFunctor
-        (derivedForgetUnit x L S) S := sorry
-
-/-- Lemma 22.32.1 (09LK): after forgetting the endomorphism-DGA action, the derived enriched
-representable functor is canonically isomorphic to the ordinary derived representable functor. -/
-@[stacks 09LK "underlying derived representable comparison"]
-noncomputable def derivedForgetIso
-    (x : C) (L : (K R C) ⥤ E) (S : MorphismProperty (K R C))
-    [L.IsLocalization S] [HasUnderlyingDerivedFunctor x S] :
-    derivedFunctor x L S ⋙
-        DifferentialGradedModule.Derived.forget (endomorphismDGA x) ≅
-      (underlyingSourceFunctor x).totalRightDerived L S :=
-  Functor.rightDerivedUnique
-    (derivedFunctor x L S ⋙
-      DifferentialGradedModule.Derived.forget (endomorphismDGA x))
-    ((underlyingSourceFunctor x).totalRightDerived L S)
-    (derivedForgetUnit x L S)
-    ((underlyingSourceFunctor x).totalRightDerivedUnit L S) S
-
-section
-
-variable (x : C) (S : MorphismProperty (K R C))
-variable [HasUnderlyingDerivedFunctor x S]
-
-/- The ordinary underlying derived-Hom hypothesis automatically supplies enriched
-everywhere-definedness; no local instance is required by downstream users. -/
-#synth HasDerivedFunctor x S
-
-end
+    (derivedFunctor x L S).IsRightDerivedFunctor (derivedUnit x L S) S := by
+  dsimp only [derivedFunctor, derivedUnit]
+  infer_instance
 
 end DifferentialGradedCategory.Representable

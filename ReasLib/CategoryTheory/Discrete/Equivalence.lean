@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Discrete.Basic
@@ -49,8 +43,8 @@ theorem isEquivalence_iff_bijective_of_isDiscrete
         essSurj := Functor.essSurj_of_surj hsurj }
 
 /-- A functor from a discrete category is faithful (all source hom-sets are subsingletons). -/
-instance faithful_of_isDiscrete_source [IsDiscrete A] (G : A ⥤ B) : G.Faithful where
-  map_injective := fun _ ↦ Subsingleton.elim _ _
+theorem faithful_of_isDiscrete_source [IsDiscrete A] (G : A ⥤ B) : G.Faithful :=
+  inferInstance
 
 /-- A faithful functor into a thin category reflects thinness. -/
 theorem isThin_of_faithful (G : A ⥤ B) [G.Faithful] [Quiver.IsThin B] :

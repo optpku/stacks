@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Pushforward.SmallSectionsAdjunction
@@ -53,15 +47,45 @@ def sheafPushforwardRingOfSmallSectionsHomEquiv
   invFun η := ObjectProperty.homMk
     ((pointwiseRightKanExtension G.op F.obj).liftOfIsRightKanExtension
       (pointwiseRightKanExtensionCounit G.op F.obj) N.obj η.hom)
-  left_inv := sorry
-  right_inv := sorry
+  left_inv η := by
+    apply (sheafToPresheaf K RingCat.{w}).map_injective
+    exact (homEquivOfIsRightKanExtension
+      (pointwiseRightKanExtension G.op F.obj)
+      (pointwiseRightKanExtensionCounit G.op F.obj) N.obj).left_inv η.hom
+  right_inv η := by
+    apply (sheafToPresheaf J RingCat.{w}).map_injective
+    exact (homEquivOfIsRightKanExtension
+      (pointwiseRightKanExtension G.op F.obj)
+      (pointwiseRightKanExtensionCounit G.op F.obj) N.obj).right_inv η.hom
 
+set_option backward.isDefEq.respectTransparency false in
 def sheafPushforwardRingOfSmallSectionsAdjunction :
     G.sheafPushforwardContinuous RingCat.{w} J K ⊣ sheafPushforwardRingOfSmallSections G J K :=
   Adjunction.mkOfHomEquiv
     { homEquiv := fun N F ↦ (sheafPushforwardRingOfSmallSectionsHomEquiv G J K F N).symm
-      homEquiv_naturality_left_symm := sorry
-      homEquiv_naturality_right := sorry }
+      homEquiv_naturality_left_symm := fun β f ↦ by
+        apply (sheafToPresheaf J RingCat.{w}).map_injective
+        change whiskerLeft G.op (β.hom ≫ f.hom) ≫ _ =
+          whiskerLeft G.op β.hom ≫ (whiskerLeft G.op f.hom ≫ _)
+        simp only [whiskerLeft_comp, Category.assoc]
+      homEquiv_naturality_right := fun {N F F'} β f ↦ by
+        apply (sheafToPresheaf K RingCat.{w}).map_injective
+        apply hom_ext_of_isRightKanExtension
+          (α := pointwiseRightKanExtensionCounit G.op F'.obj)
+        change whiskerLeft G.op
+            ((pointwiseRightKanExtension G.op F'.obj).liftOfIsRightKanExtension
+              (pointwiseRightKanExtensionCounit G.op F'.obj) N.obj (β.hom ≫ f.hom)) ≫
+              pointwiseRightKanExtensionCounit G.op F'.obj =
+          whiskerLeft G.op
+            ((pointwiseRightKanExtension G.op F.obj).liftOfIsRightKanExtension
+                (pointwiseRightKanExtensionCounit G.op F.obj) N.obj β.hom ≫
+              (pointwiseRightKanExtension G.op F'.obj).liftOfIsRightKanExtension
+                (pointwiseRightKanExtensionCounit G.op F'.obj)
+                (pointwiseRightKanExtension G.op F.obj)
+                (pointwiseRightKanExtensionCounit G.op F.obj ≫ f.hom)) ≫
+            pointwiseRightKanExtensionCounit G.op F'.obj
+        simp only [whiskerLeft_comp, Category.assoc,
+          liftOfIsRightKanExtension_fac, liftOfIsRightKanExtension_fac_assoc] }
 
 /-- Forgetting rings compares the actual per-sheaf Kan extensions with native hom and inv maps. -/
 def sheafPushforwardRingOfSmallSectionsForgetIso :

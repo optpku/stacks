@@ -1,13 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.CotangentComplex.Transitivity
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex
+public import ReasLib.AlgebraicGeometry.RingedSite.Topos.CotangentComplex
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Sheafification.CommRing
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.CotangentComplex.UniverseLift
 public import Mathlib.CategoryTheory.Sites.Equivalence
 public import Mathlib.CategoryTheory.Category.ULift
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.CoefficientEquivalence
@@ -309,5 +306,252 @@ def iso {A B : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}} (φ : A ⟶ B) 
 /-- The forward map of the site transport is its canonical comparison. -/
 theorem iso_hom {A B : Sheaf (smallEtaleTopology X) CommRingCat.{u + 1}} (φ : A ⟶ B) :
     (iso X φ).hom = comparison X φ := rfl
+
+/-! ## Comparison with the small étale ringed-topos definition
+
+Both constructions use the specified internal-ring reconstruction comparisons.  In particular,
+the native structure map is identified after forgetting commutativity, before applying either
+cotangent-complex transport.  Coefficients are transported by restriction of scalars, even
+though the two explicit presentations have the same section carriers.
+-/
+
+/-- Native-universe scalar restriction has the pointwise tensor extension followed by
+sheafification as a left adjoint.  No site-object universe bound is needed for same-site tensors. -/
+instance nativeRestrictionRightAdjoints :
+    ∀ {R R' : Sheaf (smallEtaleTopology X) RingCat.{u}} (α : R ⟶ R'),
+      (SheafOfModules.restrictScalars.{u} α).IsRightAdjoint := by
+  intro R R' α
+  letI : (PresheafOfModules.pushforward.{u}
+      (SheafOfModules.ChangeOfRings.homOverId α).hom).IsRightAdjoint :=
+    (PresheafOfModules.SameSiteTensorExtension.General.WithSectionUniverse.adjunction.{u + 1, u, u, u}
+      (SheafOfModules.ChangeOfRings.homOverId α).hom).isRightAdjoint
+  exact ((SheafOfModules.PullbackConstruction.adjunction
+    (SheafOfModules.ChangeOfRings.homOverId α)).ofNatIsoRight
+      (SheafOfModules.ChangeOfRings.pushforwardIso α)).isRightAdjoint
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Forgetting the native commutative inverse image is the specified internal-ring
+comparison. Its identity components act through functors by `map_id`, not by definitional equality. -/
+theorem nativeInverseImageForget_hom {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    ((ringedToposHom h).toTopos.commRingInverseImageForgetRingIso).hom.app
+        (commStructureSheaf Y) = eqToHom (commInverseImageStructureSheaf_forget h) := by
+  change ((morphismOfTopoi h).commRingInverseImageForgetRingIso).hom.app
+    (commStructureSheaf Y) = 𝟙 _
+  simp [CategoryTheory.MorphismOfTopoiIn.commRingInverseImageForgetRingIso,
+    CategoryTheory.Sheaf.InternalCommRing.fromInternalForgetRingIso,
+    CategoryTheory.Sheaf.InternalCommRing.toInternalForgetRingIso,
+    Functor.mapCommRingOfFiniteProductsForgetRingIso,
+    CategoryTheory.Category.id_comp, CategoryTheory.Category.comp_id] <;>
+    (erw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id]; rfl)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The native commutative structure map agrees with the algebraic-space structure map.
+The faithful forgetful functor detects equality; its comparison is the specified internal-ring
+comparison, not an assumption identifying coefficient objects. -/
+theorem nativeStructureMap {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    ((ringedToposHom h).commRingStructureMap
+      (OC := commStructureSheaf X) (OD := commStructureSheaf Y)) = commInverseImageStructureSheafMap h := by
+  apply (CategoryTheory.Sheaf.InternalCommRing.CommRingSheaves.fullyFaithfulForgetRing.{u + 1, u, u}
+    (J := smallEtaleTopology X)).map_injective
+  change CategoryTheory.Sheaf.ringSheafOfCommMap
+      ((ringedToposHom h).commRingStructureMap (OC := commStructureSheaf X)
+        (OD := commStructureSheaf Y)) =
+    CategoryTheory.Sheaf.ringSheafOfCommMap (commInverseImageStructureSheafMap h)
+  calc
+    _ = ((ringedToposHom h).toTopos.commRingInverseImageForgetRingIso).hom.app
+        (commStructureSheaf Y) ≫ (ringedToposHom h).structureMap :=
+      RingedSite.ToposHom.commRingStructureMap_forget
+        (OC := commStructureSheaf X) (OD := commStructureSheaf Y) (ringedToposHom h)
+    _ = eqToHom (commInverseImageStructureSheaf_forget h) ≫
+        (ringedToposHom h).structureMap ≫ eqToHom (commStructureSheaf_forget X).symm := by
+      rw [nativeInverseImageForget_hom X h]
+      simp only [commStructureSheaf_forget, eqToHom_refl, Category.comp_id]
+    _ = _ := (commInverseImageStructureSheafMap_forget h).symm
+
+/-- The coefficient comparison from reindexing the lifted structure sheaf to lifting the
+native structure sheaf.  On sections both directions are the identity on the lifted ring. -/
+def nativeCoefficientIso :
+    (ringReindex X).obj (commStructureSheafLift X) ≅
+      (CotangentComplex.UniverseLift.ringLift.{u, u + 1} (smallEtaleTopology X)).obj
+        (commStructureSheaf X) :=
+  ObjectProperty.isoMk _ (Iso.refl _)
+
+/-- The lifted native inverse-image ring is the reindexed lifted inverse-image ring. -/
+def nativeInverseImageIso {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    (CotangentComplex.UniverseLift.ringLift.{u, u + 1} (smallEtaleTopology X)).obj
+        ((ringedToposHom h).toTopos.commRingInverseImage.obj (commStructureSheaf Y)) ≅
+      (ringReindex X).obj (inverseImageLift h) :=
+  ObjectProperty.isoMk _ (Iso.refl _)
+
+/-- The universe-lifted native structure map respects the two specified coefficient comparisons. -/
+theorem nativeStructureMap_lift {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    (CotangentComplex.UniverseLift.ringLift.{u, u + 1} (smallEtaleTopology X)).map
+        (((ringedToposHom h).commRingStructureMap
+      (OC := commStructureSheaf X) (OD := commStructureSheaf Y))) =
+      (nativeInverseImageIso X h).hom ≫ (ringReindex X).map (structureMapLift h) ≫
+        (nativeCoefficientIso X).hom := by
+  rw [nativeStructureMap X h]
+  ext V x
+  rfl
+
+/-- Explicit change of coefficients for the universe-lifted native module complex. -/
+def nativeCoefficientRestriction :
+    SheafOfModules.{u + 1}
+      (ringSheaf.{u + 1, u + 1, u + 1} (siteTopology X)
+        ((CotangentComplex.UniverseLift.ringLift.{u, u + 1}
+          (smallEtaleTopology X)).obj (commStructureSheaf X))) ⥤
+    SheafOfModules.{u + 1}
+      (ringSheaf.{u + 1, u + 1, u + 1} (siteTopology X)
+        ((ringReindex X).obj (commStructureSheafLift X))) :=
+  SheafOfModules.restrictScalars.{u + 1} (ringSheafMap.{u + 1, u + 1, u + 1} (nativeCoefficientIso X).hom)
+
+/-- The coefficient change is additive. -/
+instance nativeCoefficientRestriction_additive : (nativeCoefficientRestriction X).Additive :=
+  inferInstanceAs (SheafOfModules.restrictScalars _).Additive
+
+/-- The coefficient comparison acts as the identity on the common lifted section ring. -/
+theorem nativeCoefficientMap_eq_id : ringSheafMap.{u + 1, u + 1, u + 1} (nativeCoefficientIso X).hom =
+    𝟙 (ringSheaf.{u + 1, u + 1, u + 1} (siteTopology X) ((ringReindex X).obj (commStructureSheafLift X))) := by
+  ext V x
+  rfl
+
+/-- The actual restriction-of-scalars comparison, applied degreewise to a complex. -/
+def nativeCoefficientCochainIso
+    (K : CochainComplex (SheafOfModules.{u + 1}
+      (ringSheaf.{u + 1, u + 1, u + 1} (siteTopology X) ((CotangentComplex.UniverseLift.ringLift.{u, u + 1}
+        (smallEtaleTopology X)).obj (commStructureSheaf X)))) ℤ) :
+    ((nativeCoefficientRestriction X).mapHomologicalComplex (up ℤ)).obj K ≅ K :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun i ↦ (SheafOfModules.Restriction.idComponentIso'
+      (ringSheafMap.{u + 1, u + 1, u + 1} (nativeCoefficientIso X).hom) (nativeCoefficientMap_eq_id X) (K.X i)).symm)
+    (fun i j _ ↦ SheafOfModules.Restriction.idComponentIso_inv_naturality _ (nativeCoefficientMap_eq_id X) (K.d i j))
+
+/-- The native small étale ringed-topos cotangent complex, with site and coefficient
+universes lifted and then restricted along the specified coefficient isomorphism. -/
+def nativeTransportedCochain {Y : AlgebraicSpace S} (h : X ⟶ Y) :=
+  ((nativeCoefficientRestriction X).mapHomologicalComplex (up ℤ)).obj
+    (((CotangentComplex.UniverseLift.moduleLift.{u, u + 1} (smallEtaleTopology X)
+      (commStructureSheaf X)).mapHomologicalComplex (up ℤ)).obj
+        (((ringedToposHom h).commRingCotangentComplex.{u + 1, u + 1, u, u, u}
+          (JC := smallEtaleTopology X) (JD := smallEtaleTopology Y)
+          (OC := commStructureSheaf X) (OD := commStructureSheaf Y))))
+
+/-- The homogeneous cotangent model over the fixed reindexed coefficient ring. -/
+private def homogeneousNativeCochain {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    CochainComplex (SheafOfModules.{u + 1}
+      (ringSheaf.{u + 1, u + 1, u + 1} (siteTopology X)
+        ((ringReindex X).obj (commStructureSheafLift X)))) ℤ :=
+  CotangentComplex.obj.{u + 1, u + 1, u + 1} (J := siteTopology X)
+    ((ringReindex X).obj (inverseImageLift h))
+      (Under.mk ((ringReindex X).map (structureMapLift h)))
+
+/-- Equality of the lifted structure maps, proved before forming cotangent complexes. -/
+theorem nativeLiftedMap_eq {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    (CotangentComplex.UniverseLift.ringLift.{u, u + 1} (smallEtaleTopology X)).map
+      ((ringedToposHom h).commRingStructureMap
+        (OC := commStructureSheaf X) (OD := commStructureSheaf Y)) =
+      (ringReindex X).map (structureMapLift h) := by
+  calc
+    _ = (nativeInverseImageIso X h).hom ≫ (ringReindex X).map (structureMapLift h) ≫
+        (nativeCoefficientIso X).hom := nativeStructureMap_lift X h
+    _ = _ := by ext V x; rfl
+
+/-- Identify the source ring together with its lifted structure map before taking complexes. -/
+theorem nativeLiftedArrow_eq {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    (⟨(CotangentComplex.UniverseLift.ringLift.{u, u + 1} (smallEtaleTopology X)).obj
+        ((ringedToposHom h).toTopos.commRingInverseImage.obj (commStructureSheaf Y)),
+      (CotangentComplex.UniverseLift.ringLift.{u, u + 1} (smallEtaleTopology X)).map
+        ((ringedToposHom h).commRingStructureMap
+          (OC := commStructureSheaf X) (OD := commStructureSheaf Y))⟩ :
+      Σ A : Sheaf (siteTopology X) CommRingCat.{u + 1},
+        A ⟶ (ringReindex X).obj (commStructureSheafLift X)) =
+      ⟨(ringReindex X).obj (inverseImageLift h),
+        (ringReindex X).map (structureMapLift h)⟩ := by
+  exact congrArg
+    (fun φ : (ringReindex X).obj (inverseImageLift h) ⟶
+        (ringReindex X).obj (commStructureSheafLift X) ↦
+      (⟨(ringReindex X).obj (inverseImageLift h), φ⟩ :
+        Σ A : Sheaf (siteTopology X) CommRingCat.{u + 1},
+          A ⟶ (ringReindex X).obj (commStructureSheafLift X)))
+    (nativeLiftedMap_eq X h)
+
+/-- The homogeneous owner as a function on arrows with fixed target coefficient ring. -/
+private def homogeneousArrowCochain
+    (p : Σ A : Sheaf (siteTopology X) CommRingCat.{u + 1},
+      A ⟶ (ringReindex X).obj (commStructureSheafLift X)) :
+    CochainComplex (SheafOfModules.{u + 1}
+      (ringSheaf.{u + 1, u + 1, u + 1} (siteTopology X)
+        ((ringReindex X).obj (commStructureSheafLift X)))) ℤ :=
+  CotangentComplex.obj.{u + 1, u + 1, u + 1} p.1 (Under.mk p.2)
+
+/-- The homogeneous native model is identified by applying the fixed-target owner
+once to the proved equality of source rings together with their structure maps. -/
+theorem nativeLiftedCochain_eq {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    homogeneousArrowCochain X
+      ⟨(CotangentComplex.UniverseLift.ringLift.{u, u + 1} (smallEtaleTopology X)).obj
+          ((ringedToposHom h).toTopos.commRingInverseImage.obj (commStructureSheaf Y)),
+        (CotangentComplex.UniverseLift.ringLift.{u, u + 1} (smallEtaleTopology X)).map
+          ((ringedToposHom h).commRingStructureMap
+            (OC := commStructureSheaf X) (OD := commStructureSheaf Y))⟩ =
+      homogeneousArrowCochain X
+        ⟨(ringReindex X).obj (inverseImageLift h),
+          (ringReindex X).map (structureMapLift h)⟩ :=
+  congrArg (homogeneousArrowCochain X) (nativeLiftedArrow_eq X h)
+
+/-- Universe lifting, coefficient restriction, and site reindexing compare the native
+ringed-topos cotangent complex with the algebraic-space cochain model. -/
+def nativeCochainIso {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    nativeTransportedCochain X h ≅
+      ((moduleEquivalence X (commStructureSheafLift X)).functor.mapHomologicalComplex
+        (up ℤ)).obj (cotangentCochain h) := by
+  let φ : (ringedToposHom h).toTopos.commRingInverseImage.obj (commStructureSheaf Y) ⟶
+      commStructureSheaf X :=
+    (ringedToposHom h).commRingStructureMap
+      (OC := commStructureSheaf X) (OD := commStructureSheaf Y)
+  let K : CochainComplex (SheafOfModules.{u + 1}
+      (ringSheaf.{u + 1, u + 1, u + 1} (siteTopology X)
+        ((ringReindex X).obj (commStructureSheafLift X)))) ℤ := CotangentComplex.obj.{u + 1, u + 1, u + 1} (J := siteTopology X)
+    ((CotangentComplex.UniverseLift.ringLift.{u, u + 1} (smallEtaleTopology X)).obj
+      ((ringedToposHom h).toTopos.commRingInverseImage.obj (commStructureSheaf Y)))
+    (Under.mk ((CotangentComplex.UniverseLift.ringLift.{u, u + 1}
+      (smallEtaleTopology X)).map φ))
+  let step₁ : nativeTransportedCochain X h ≅
+      ((nativeCoefficientRestriction X).mapHomologicalComplex (up ℤ)).obj K :=
+    ((nativeCoefficientRestriction X).mapHomologicalComplex (up ℤ)).mapIso
+      (CotangentComplex.UniverseLift.iso.{u, u + 1} (smallEtaleTopology X) φ).symm
+  let step₂ : ((nativeCoefficientRestriction X).mapHomologicalComplex (up ℤ)).obj K ≅ K :=
+    nativeCoefficientCochainIso X K
+  let step₃ : K ≅ homogeneousNativeCochain X h :=
+    eqToIso (nativeLiftedCochain_eq X h)
+  let step₄ : homogeneousNativeCochain X h ≅
+      ((moduleEquivalence X (commStructureSheafLift X)).functor.mapHomologicalComplex
+        (up ℤ)).obj (cotangentCochain h) := iso X (structureMapLift h)
+  exact step₁ ≪≫ step₂ ≪≫ step₃ ≪≫ step₄
+
+/-- The canonical cochain comparison is the forward map of the full transport isomorphism. -/
+def nativeCochainComparison {Y : AlgebraicSpace S} (h : X ⟶ Y) :=
+  (nativeCochainIso X h).hom
+
+/-- The standard localization for the category in which both transported complexes live. -/
+instance enlargedModules_hasDerivedCategory : HasDerivedCategory.{u + 2}
+    (SheafOfModules.{u + 1} (ringSheaf.{u + 1, u + 1, u + 1} (siteTopology X)
+      ((ringReindex X).obj (commStructureSheafLift X)))) :=
+  HasDerivedCategory.standard _
+
+/-- The complete native comparison in the derived category of the enlarged-site modules. -/
+def nativeDerivedIso {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    DerivedCategory.Q.obj (nativeTransportedCochain X h) ≅
+      DerivedCategory.Q.obj
+        (((moduleEquivalence X (commStructureSheafLift X)).functor.mapHomologicalComplex
+          (up ℤ)).obj (cotangentCochain h)) :=
+  DerivedCategory.Q.mapIso (nativeCochainIso X h)
+
+/-- The derived comparison localizes the full cochain comparison. -/
+def nativeDerivedComparison {Y : AlgebraicSpace S} (h : X ⟶ Y) :=
+  DerivedCategory.Q.map (nativeCochainComparison X h)
+
+/-- The forward derived isomorphism is the localization of the canonical cochain map. -/
+theorem nativeDerivedIso_hom {Y : AlgebraicSpace S} (h : X ⟶ Y) :
+    (nativeDerivedIso X h).hom = nativeDerivedComparison X h := rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Cotangent.SiteTransport

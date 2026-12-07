@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.Graded.Left
@@ -56,10 +50,18 @@ def linearization (M : GradedModule.Left.{0, u, u, 0} 𝒜 ℤ) :
                 ((LaurentPolynomial.T n ⊗ₜ[ULift.{u} ℤ] (1 : A)) :
                   LaurentPolynomial (ULift.{u} ℤ) ⊗[ULift.{u} ℤ] A) ⊗ₜ[A,
                     (projectionHom A).hom] (x : M)
-              map_zero' := sorry
-              map_add' := sorry })
+              map_zero' := by simp
+              map_add' := by
+                intro x y
+                simp [TensorProduct.tmul_add] })
           (DirectSum.decompose M.grading m)
-      map_add' := sorry
+      map_add' := by
+        intro x y
+        change DirectSum.toAddMonoid _ (DirectSum.decompose M.grading (x + y)) =
+          DirectSum.toAddMonoid _ (DirectSum.decompose M.grading x) +
+            DirectSum.toAddMonoid _ (DirectSum.decompose M.grading y)
+        rw [DirectSum.decompose_add]
+        exact (DirectSum.toAddMonoid _).map_add _ _
       map_smul' := sorry }
   let adjoint :
       @ModuleCat.of A _ M (Module.addCommMonoidToAddCommGroup A) inferInstance ⟶ target :=
@@ -88,7 +90,9 @@ theorem linearization_sourceFormula
       (Algebra.TensorProduct.comm (ULift.{u} ℤ)
         (LaurentPolynomial (ULift.{u} ℤ)) A).symm
           ((1 : A) ⊗ₜ[ULift.{u} ℤ] LaurentPolynomial.T n) ⊗ₜ[A,
-            (projectionHom A).hom] m := sorry
+            (projectionHom A).hom] m := by
+  rw [linearization_tmul_one_of_mem 𝒜 M n m hm]
+  simp [Algebra.TensorProduct.comm_tmul]
 
 /-- The affine tilde morphism obtained by applying change of rings to `linearization`. -/
 def affineLinearization
@@ -117,7 +121,7 @@ theorem affineLinearization_hom
           (CommRingCat.of (LaurentPolynomial (ULift.{u} ℤ) ⊗[ULift.{u} ℤ] A))).map
             (linearization 𝒜 M) ≫
         (tilde.ChangeOfRings.Pullback.iso (projectionHom A)).inv.app
-          (@ModuleCat.of A _ M (Module.addCommMonoidToAddCommGroup A) inferInstance) := sorry
+          (@ModuleCat.of A _ M (Module.addCommMonoidToAddCommGroup A) inferInstance) := by rfl
 
 /-- The affine linearization transported from the tensor-product spectrum to the action
 product `Gₘ × Spec A`. -/
@@ -131,14 +135,14 @@ def tildeLinearization
         (Scheme.QCoh.Equivariant.projection
           MultiplicativeGroup.group (action 𝒜))).obj
             (affineTilde 𝒜 M) :=
-  (GroupoidScheme.pullbackCompIso
+  (Scheme.QCoh.pullbackCompIso
       (pullbackSpecIso (ULift.{u} ℤ) (LaurentPolynomial (ULift.{u} ℤ)) A).hom
       (Spec.map (coactionRingHom 𝒜))).hom.app
         (affineTilde 𝒜 M) ≫
     (Scheme.QCoh.pullback
       (pullbackSpecIso (ULift.{u} ℤ) (LaurentPolynomial (ULift.{u} ℤ)) A).hom).map
         (affineLinearization 𝒜 M) ≫
-      (GroupoidScheme.pullbackCompIso
+      (Scheme.QCoh.pullbackCompIso
         (pullbackSpecIso (ULift.{u} ℤ) (LaurentPolynomial (ULift.{u} ℤ)) A).hom
         (Spec.map (projectionHom A))).inv.app
           (affineTilde 𝒜 M) ≫
@@ -153,14 +157,14 @@ explicit graded-module map `linearization`. -/
 theorem tildeLinearization_affine
     (M : GradedModule.Left.{0, u, u, 0} 𝒜 ℤ) :
     tildeLinearization 𝒜 M =
-      (GroupoidScheme.pullbackCompIso
+      (Scheme.QCoh.pullbackCompIso
         (pullbackSpecIso (ULift.{u} ℤ) (LaurentPolynomial (ULift.{u} ℤ)) A).hom
         (Spec.map (coactionRingHom 𝒜))).hom.app
           (affineTilde 𝒜 M) ≫
         (Scheme.QCoh.pullback
           (pullbackSpecIso (ULift.{u} ℤ) (LaurentPolynomial (ULift.{u} ℤ)) A).hom).map
             (affineLinearization 𝒜 M) ≫
-          (GroupoidScheme.pullbackCompIso
+          (Scheme.QCoh.pullbackCompIso
             (pullbackSpecIso (ULift.{u} ℤ) (LaurentPolynomial (ULift.{u} ℤ)) A).hom
             (Spec.map (projectionHom A))).inv.app
               (affineTilde 𝒜 M) ≫
@@ -168,7 +172,7 @@ theorem tildeLinearization_affine
               (fun f ↦ (Scheme.QCoh.pullback f).obj
                 (affineTilde 𝒜 M))
               (pullbackSpecIso_hom_snd (ULift.{u} ℤ)
-                (LaurentPolynomial (ULift.{u} ℤ)) A)) := sorry
+                (LaurentPolynomial (ULift.{u} ℤ)) A)) := by rfl
 
 /-- The graded affine tilde linearization satisfies the equivariant cocycle law. -/
 theorem tildeLinearization_cocycle
@@ -197,12 +201,12 @@ def equivariantTilde
 theorem equivariantTilde_obj
     (M : GradedModule.Left.{0, u, u, 0} 𝒜 ℤ) :
     Scheme.QCoh.Equivariant.obj (equivariantTilde 𝒜 M) =
-      affineTilde 𝒜 M := sorry
+    affineTilde 𝒜 M := by rfl
 
 /-- The linearization stored by `equivariantTilde` is `tildeLinearization`. -/
 theorem equivariantTilde_alpha
     (M : GradedModule.Left.{0, u, u, 0} 𝒜 ℤ) :
     Scheme.QCoh.Equivariant.alpha (equivariantTilde 𝒜 M) =
-      tildeLinearization 𝒜 M := sorry
+      tildeLinearization 𝒜 M := by rfl
 
 end AlgebraicGeometry.GradedSpec

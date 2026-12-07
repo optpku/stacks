@@ -1,20 +1,19 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.Topology.KrullDimension
+public import ReasLib.AlgebraicGeometry.Scheme.OverField.Dimension.Components
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Composition
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 public import ReasLib.AlgebraicGeometry.Scheme.Variety.Properties
 public import ReasLib.AlgebraicGeometry.ChowMotive.Duality
 public import ReasLib.AlgebraicGeometry.ChowCohomology.Restriction
 public import ReasLib.AlgebraicGeometry.ChowGroup.TotalFundamental
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.DimensionFunction.Jacobson
 
 @[expose] public section
 
@@ -24,6 +23,42 @@ open scoped BigOperators DirectSum
 universe u w y z
 
 namespace WeilCohomology
+
+/-! Actual dimension strata over the original field, with their specified inclusions. -/
+namespace SmoothProjectiveStrata
+
+open Scheme.Hom
+
+variable {k : Type u} [Field k]
+
+noncomputable def stratum (X : SchemeOverField k) [Smooth X.hom]
+    (d : SmoothDimensionIndex X.hom) : SchemeOverField k :=
+  SchemeOverField.dimensionComponent X d.val
+
+noncomputable def inclusion (X : SchemeOverField k) [Smooth X.hom]
+    (d : SmoothDimensionIndex X.hom) : stratum X d ⟶ X :=
+  SchemeOverField.dimensionComponentι X d.val
+
+instance finiteIndex (X : SchemeOverField k) [Smooth X.hom] [Projective X.hom] :
+    Finite (SmoothDimensionIndex X.hom) := by
+  letI : CompactSpace (Spec (CommRingCat.of k)) := Scheme.compactSpace_of_isAffine _
+  letI : CompactSpace X.left := QuasiCompact.compactSpace_of_compactSpace X.hom
+  infer_instance
+
+instance smoothStratum (X : SchemeOverField k) [Smooth X.hom]
+    (d : SmoothDimensionIndex X.hom) : Smooth (stratum X d).hom :=
+  inferInstanceAs (Smooth (smoothDimensionStratumι X.hom d ≫ X.hom))
+
+instance relativeDimensionStratum (X : SchemeOverField k) [Smooth X.hom]
+    (d : SmoothDimensionIndex X.hom) : RelativeDimension (stratum X d).hom d.val :=
+  inferInstanceAs (RelativeDimension (SchemeOverField.dimensionComponent X d.val).hom d.val)
+
+instance projectiveStratum (X : SchemeOverField k) [Smooth X.hom] [Projective X.hom]
+    (d : SmoothDimensionIndex X.hom) : Projective (stratum X d).hom :=
+  AlgebraicGeometry.Projective.comp_of_isClosedImmersion (inferInstance :
+    IsClosedImmersion (smoothDimensionStratumι X.hom d))
+
+end SmoothProjectiveStrata
 
 namespace SmoothProjectiveChow
 
@@ -37,8 +72,21 @@ noncomputable def capDegree {S : Scheme.{u}} [UniversallyCatenary S]
     DirectSum.of _ (n - i)
       (c.cap (𝟙 (Over.mk X.hom)) (𝟙 (Over.mk X.hom)) (𝟙 (Over.mk X.hom))
         IsPullback.of_id_snd n (RelativeChow.fundamentalClass δ (Over.mk X.hom) n))
-  map_zero' := by sorry
-  map_add' := by sorry
+  map_zero' := by
+    classical
+    change (∑ n ∈ ChowGroup.relativeDimensionDegrees δ X,
+      DirectSum.of _ (n - i) (0 : RelativeChow δ (Over.mk X.hom) (n - i))) = 0
+    simp
+  map_add' a b := by
+    classical
+    change (∑ n ∈ ChowGroup.relativeDimensionDegrees δ X,
+      DirectSum.of _ (n - i)
+        (a.cap (𝟙 (Over.mk X.hom)) (𝟙 (Over.mk X.hom)) (𝟙 (Over.mk X.hom))
+            IsPullback.of_id_snd n (RelativeChow.fundamentalClass δ (Over.mk X.hom) n) +
+          b.cap (𝟙 (Over.mk X.hom)) (𝟙 (Over.mk X.hom)) (𝟙 (Over.mk X.hom))
+            IsPullback.of_id_snd n (RelativeChow.fundamentalClass δ (Over.mk X.hom) n))) = _
+    simp only [map_add, Finset.sum_add_distrib]
+    rfl
 
 /-- The actual map `c ↦ c ∩ [X]`, extended additively over all codimensions. -/
 noncomputable def capFundamental {k : Type u} [Field k]
@@ -48,6 +96,60 @@ noncomputable def capFundamental {k : Type u} [Field k]
   letI : CompactSpace (Spec (CommRingCat.of k)) := Scheme.compactSpace_of_isAffine _
   letI : CompactSpace X.left := QuasiCompact.compactSpace_of_compactSpace X.hom
   exact DirectSum.toAddMonoid (capDegree (fun _ ↦ 0) X)
+
+/-- For a quasi-compact integral scheme locally of finite type over a field,
+the total fundamental class has just the geometric dimension as its possible degree. -/
+theorem relativeDimensionDegrees_singleton {k : Type u} [Field k]
+    (X : SchemeOverField k) [LocallyOfFiniteType X.hom] [IsIntegral X.left]
+    [CompactSpace X.left] (d : ℕ)
+    (hd : topologicalKrullDim X.left = (d : WithBot ℕ∞)) :
+    ChowGroup.relativeDimensionDegrees (fun _ ↦ 0) X = {(d : ℤ)} := by
+  classical
+  let I : X.left.IdealSheafData := ⊥
+  let f := I.subschemeι
+  letI : IsIso f := inferInstance
+  letI : IsIntegral I.subscheme := IsIntegral.of_isIso (inv f)
+  let ξ : genericPoints I.subscheme := ⟨genericPoint I.subscheme, by
+    rw [genericPoints_eq_singleton]; simp⟩
+  have hgen := f.map_genericPoint_eq_of_isDominant
+  have hdim := X.hom.topologicalKrullDim_eq_relativeDimensionFunction_generic
+    (fun _ ↦ 0) (fun _ _ ↦ rfl) I ξ
+  have hnat := X.hom.relativeDimensionFunction_generic_eq_natCast
+    (fun _ ↦ 0) (fun _ _ ↦ rfl) I ξ
+  have htop : topologicalKrullDim I.subscheme = topologicalKrullDim X.left :=
+    IsHomeomorph.topologicalKrullDim_eq _ (Scheme.homeoOfIso (asIso f)).isHomeomorph
+  change topologicalKrullDim I.subscheme =
+    (Int.toNat (X.hom.relativeDimensionFunction (fun _ ↦ 0)
+      (f (genericPoint I.subscheme))) : WithBot ℕ∞) at hdim
+  change X.hom.relativeDimensionFunction (fun _ ↦ 0) (f (genericPoint I.subscheme)) =
+    (Int.toNat (X.hom.relativeDimensionFunction (fun _ ↦ 0)
+      (f (genericPoint I.subscheme))) : ℤ) at hnat
+  rw [hgen, htop, hd] at hdim
+  rw [hgen] at hnat
+  have hn : d = Int.toNat (X.hom.relativeDimensionFunction (fun _ ↦ 0)
+      (genericPoint X.left)) := by exact_mod_cast hdim
+  have hg : X.hom.relativeDimensionFunction (fun _ ↦ 0) (genericPoint X.left) = d := by
+    rw [hn]
+    exact hnat
+  simp [ChowGroup.relativeDimensionDegrees, genericPoints_eq_singleton, hg]
+
+/-- On an integral scheme, capping a homogeneous class lands in the single
+complementary dimension. -/
+theorem capFundamental_of_integral {k : Type u} [Field k]
+    (X : SchemeOverField k) [Variety X] [Smooth X.hom] [Projective X.hom]
+    (d : ℕ) (hd : topologicalKrullDim X.left = (d : WithBot ℕ∞))
+    (i : ℤ) (a : ChowCohomology.degree (fun _ ↦ 0) X.hom i) :
+    capFundamental X (DirectSum.of _ i a) =
+      DirectSum.of _ ((d : ℤ) - i)
+        (a.cap (𝟙 (Over.mk X.hom)) (𝟙 (Over.mk X.hom)) (𝟙 (Over.mk X.hom))
+          IsPullback.of_id_snd d (RelativeChow.fundamentalClass (fun _ ↦ 0) X d)) := by
+  classical
+  letI : CompactSpace (Spec (CommRingCat.of k)) := Scheme.compactSpace_of_isAffine _
+  letI : CompactSpace X.left := QuasiCompact.compactSpace_of_compactSpace X.hom
+  rw [capFundamental, DirectSum.toAddMonoid_of]
+  simp only [capDegree, relativeDimensionDegrees_singleton X d hd,
+    Finset.sum_singleton, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
+  rfl
 
 /-- Smooth Chow duality, applied separately to the open and closed dimension strata.
 This is a proposition, not a chosen inverse used in a data definition. -/
@@ -395,7 +497,7 @@ public noncomputable def motive
     {pointCycle : CHgrade point 0}
     (C : SmoothProjectiveContext k V dimension product fst snd point CH CHgrade
       cyclePullback cyclePushforward pointCycle) (X : V) :
-    ChowMotive k (fun _ ↦ AlgebraicGeometry.Correspondence.GradedCategory k) :=
+    Idempotents.Karoubi (AlgebraicGeometry.Correspondence.GradedCategory k) :=
   @ChowMotive.h k _ (C.scheme.obj X) (C.smooth X) (C.projective X)
 
 /-- The scheme underlying the motive represented by `X` is `C.scheme.obj X`. -/
@@ -599,7 +701,7 @@ public noncomputable def motive
     {pointCycle : CHgrade point 0}
     (C : SmoothProjectiveVarietyContext k V dimension product fst snd point CH CHgrade
       cyclePullback cyclePushforward pointCycle) (X : V) :
-    ChowMotive k (fun _ ↦ AlgebraicGeometry.Correspondence.GradedCategory k) :=
+    Idempotents.Karoubi (AlgebraicGeometry.Correspondence.GradedCategory k) :=
   @ChowMotive.h k _ (C.scheme.obj X) (C.smooth X) (C.projective X)
 
 /-- The scheme underlying the motive represented by `X` is `C.scheme.obj X`. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FiniteType.ReducedFiber.Curve
@@ -24,13 +18,13 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom.smoothInCodimensionZero
 
-/-- For a flat finite-type morphism to a one-dimensional regular integral Nagata scheme whose
+/-- For a flat finite-type morphism to a quasi-compact one-dimensional regular integral Nagata scheme whose
 generic-fibre component fields are separable over the function field, there is a finite separable
 extension of the function field such that the normalization of the induced base change is smooth
 at every generic point of every fibre. -/
 theorem exists_separable_normalizedFunctionFieldExtension
     {X S : Scheme.{u}} (f : X ⟶ S) [Flat f] [FiniteType f]
-    [Scheme.Nagata S] [IsIntegral S] [Scheme.Regular S]
+    [Scheme.Nagata S] [IsIntegral S] [Scheme.Regular S] [CompactSpace S]
     (hSdim : topologicalKrullDim S = 1)
     (h_generic_sep :
       let qK := Scheme.FunctionFieldExtension.map S S.functionField

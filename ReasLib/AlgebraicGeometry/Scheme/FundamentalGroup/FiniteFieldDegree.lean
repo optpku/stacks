@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Field.ULift
@@ -33,12 +27,21 @@ namespace ProfiniteGrp.DegreeExtension
 theorem specFieldExtension_finite {k L : Type u} [Field k] [Field L] [Algebra k L]
     [FiniteDimensional k L] :
     AlgebraicGeometry.IsFinite
-      (Spec.map (CommRingCat.ofHom (algebraMap k L))) := sorry
+      (Spec.map (CommRingCat.ofHom (algebraMap k L))) := by
+  apply (AlgebraicGeometry.IsFinite.SpecMap_iff _).2
+  change RingHom.Finite (algebraMap k L)
+  exact RingHom.finite_algebraMap.mpr inferInstance
 
 /-- The spectrum map of a finite separable field extension is étale. -/
 theorem specFieldExtension_etale {k L : Type u} [Field k] [Field L] [Algebra k L]
     [FiniteDimensional k L] [Algebra.IsSeparable k L] :
-    Etale (Spec.map (CommRingCat.ofHom (algebraMap k L))) := sorry
+    Etale (Spec.map (CommRingCat.ofHom (algebraMap k L))) := by
+  apply (AlgebraicGeometry.HasRingHomProperty.Spec_iff
+    (P := @AlgebraicGeometry.Etale) (Q := @RingHom.Etale)).2
+  change RingHom.Etale (algebraMap k L)
+  apply RingHom.etale_algebraMap.mpr
+  letI : Module.FinitePresentation k L := Module.finitePresentation_of_finite k L
+  exact { formallyEtale := Algebra.FormallyEtale.of_isSeparable k L }
 
 /-- The finite étale cover attached to the specified finite separable field. -/
 noncomputable def specFieldExtensionCover (k L : Type u) [Field k] [Field L]
@@ -52,7 +55,14 @@ noncomputable def specFieldExtensionPoint {k L : Type u} [Field k] [Field L]
     [Algebra k L] [FiniteDimensional k L] [Algebra.IsSeparable k L]
     (e : L →ₐ[k] AlgebraicClosure k) :
     (specFieldGeometricPoint k (AlgebraicClosure k)).finiteFiber.obj (specFieldExtensionCover k L) :=
-  Over.homMk (Spec.map (CommRingCat.ofHom e.toRingHom)) (w := sorry)
+  Over.homMk (Spec.map (CommRingCat.ofHom e.toRingHom)) (w := by
+    change Spec.map (CommRingCat.ofHom e.toRingHom) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap k L)) =
+      Spec.map (CommRingCat.ofHom (algebraMap k (AlgebraicClosure k)))
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    congr 1
+    ext x
+    exact e.commutes x)
 
 /-- The image of arithmetic Frobenius in `π₁(Spec k)` at the canonical algebraic-closure
 geometric point. -/
@@ -78,7 +88,7 @@ theorem arithmeticFrobeniusπ_spec {k : Type u} [Field k] [Fintype k]
     {p : ℕ} [Fact p.Prime] [CharP k p] [Algebra (ZMod p) k] :
     arithmeticFrobeniusπ (k := k) =
       galoisAlgClosureToFundamentalGroup k (AlgebraicClosure k) (FiniteField.arithmeticFrobenius k) :=
-  sorry
+  rfl
 
 /-- Geometric Frobenius in `π₁(Spec k)` at the canonical algebraic-closure geometric
 point: the inverse of arithmetic Frobenius, equivalently the image of
@@ -106,13 +116,13 @@ theorem geometricFrobeniusπ_spec {k : Type u} [Field k] [Fintype k]
     geometricFrobeniusπ (k := k) =
       galoisAlgClosureToFundamentalGroup k (AlgebraicClosure k)
         (FiniteField.arithmeticFrobenius k)⁻¹ :=
-  sorry
+  rfl
 
 /-- `geometricFrobeniusπ` is the inverse of `arithmeticFrobeniusπ`. -/
 theorem geometricFrobeniusπ_eq_inv {k : Type u} [Field k] [Fintype k]
     {p : ℕ} [Fact p.Prime] [CharP k p] [Algebra (ZMod p) k] :
     geometricFrobeniusπ (k := k) = (arithmeticFrobeniusπ (k := k))⁻¹ :=
-  sorry
+  rfl
 
 /-- A finite quotient coordinate of the degree map. -/
 abbrev SpecDegreeQuotient (H : FiniteIndexNormalSubgroup integerGroup.{u + 1}) :=
@@ -251,8 +261,12 @@ theorem specToHatZAt_geometricFrobenius {k : Type u} [Field k] [Fintype k]
     [ConnectedSpace X.left] [ConnectedSpace (geometricBaseChange X)]
     [CompactSpace X.left] [QuasiSeparatedSpace X.left]
     (η : GeometricPoint (geometricBaseChange X)) :
-    specToHatZAt X η (geometricFrobeniusπAt X η) = hatZOne.{u + 1} :=
-  sorry
+    specToHatZAt X η (geometricFrobeniusπAt X η) = hatZOne.{u + 1} := by
+  change specToHatZ (k := k)
+    ((specFiberFunctorIso X η).conjAut.symm
+      ((specFiberFunctorIso X η).conjAut (geometricFrobeniusπ (k := k)))) = _
+  rw [MulEquiv.symm_apply_apply]
+  exact specToHatZ_geometricFrobenius
 
 /-- A continuous surjection `π₁(Spec k) ⟶ hatZ` sending geometric Frobenius to `1`
 equals `specToHatZ`. -/
@@ -263,8 +277,11 @@ theorem specToHatZ_unique {k : Type u} [Field k] [Fintype k]
       hatZ.{u + 1})
     (hf : Function.Surjective f)
     (hF : f (geometricFrobeniusπ (k := k)) = hatZOne.{u + 1}) :
-    f = specToHatZ (k := k) :=
-  sorry
+    f = specToHatZ (k := k) := by
+  obtain ⟨g, _, hg⟩ := existsUnique_specToHatZ (k := k) (p := p)
+  exact (hg f ⟨hf, hF⟩).trans
+    (hg (specToHatZ (k := k))
+      ⟨specToHatZ_surjective, specToHatZ_geometricFrobenius⟩).symm
 
 /-- Geometric connectedness makes the arithmetic projection, and hence the normalized
 finite-field degree map, surjective. -/
@@ -276,7 +293,12 @@ theorem geometricDegree_surjective {k : Type u} [Field k] [Fintype k]
     [CompactSpace X.left] [QuasiSeparatedSpace X.left]
     (η : GeometricPoint (geometricBaseChange X)) :
     Function.Surjective
-      (arithmeticToGalois X (arithmeticPoint X η) ≫ specToHatZAt X η) := sorry
+      (arithmeticToGalois X (arithmeticPoint X η) ≫ specToHatZAt X η) := by
+  have htransport : Function.Surjective
+      (GeometricPoint.autHom (specFiberFunctorIso X η).symm) :=
+    (specFiberFunctorIso X η).symm.conjAut.surjective
+  exact specToHatZ_surjective.comp
+    (htransport.comp (arithmeticToGalois_surjective X (arithmeticPoint X η)))
 
 /-- The étale fundamental group of a geometrically connected scheme over a finite
 field, as a degree extension of `hatZ`. The degree map is `arithmeticToGalois`
@@ -301,7 +323,7 @@ theorem ofEtaleFundamentalGroup_middle {k : Type u} [Field k] [Fintype k]
     [CompactSpace X.left] [QuasiSeparatedSpace X.left]
     (η : GeometricPoint (geometricBaseChange X)) :
     (ofEtaleFundamentalGroup X η).middle = etaleFundamentalGroup X.left (arithmeticPoint X η) :=
-  sorry
+  rfl
 
 /-- Unfolding of `ofEtaleFundamentalGroup.deg` as `arithmeticToGalois` followed by
 `specToHatZAt`. -/
@@ -314,7 +336,7 @@ theorem ofEtaleFundamentalGroup_deg {k : Type u} [Field k] [Fintype k]
     (η : GeometricPoint (geometricBaseChange X)) :
     (ofEtaleFundamentalGroup X η).deg =
       arithmeticToGalois X (arithmeticPoint X η) ≫ specToHatZAt X η :=
-  sorry
+  rfl
 
 
 end ProfiniteGrp.DegreeExtension

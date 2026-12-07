@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidScheme.Module.Quasicoherent
@@ -43,16 +37,16 @@ morphism. -/
 noncomputable def sourceSquareIso {S : Scheme.{u}} {G H : GroupoidScheme S} (f : Hom G H) :
     Scheme.QCoh.pullback f.obj.left ⋙ Scheme.QCoh.pullback G.s.left ≅
       Scheme.QCoh.pullback H.s.left ⋙ Scheme.QCoh.pullback f.arrow.left :=
-  (pullbackCompIso G.s.left f.obj.left).symm ≪≫
-    pullbackEqIso (map_s_left f) ≪≫ pullbackCompIso f.arrow.left H.s.left
+  (Scheme.QCoh.pullbackCompIso G.s.left f.obj.left).symm ≪≫
+    Scheme.QCoh.pullbackEqIso (map_s_left f) ≪≫ Scheme.QCoh.pullbackCompIso f.arrow.left H.s.left
 
 /-- The canonical pullback comparison associated to the target square of a groupoid-scheme
 morphism. -/
 noncomputable def targetSquareIso {S : Scheme.{u}} {G H : GroupoidScheme S} (f : Hom G H) :
     Scheme.QCoh.pullback f.obj.left ⋙ Scheme.QCoh.pullback G.t.left ≅
       Scheme.QCoh.pullback H.t.left ⋙ Scheme.QCoh.pullback f.arrow.left :=
-  (pullbackCompIso G.t.left f.obj.left).symm ≪≫
-    pullbackEqIso (map_t_left f) ≪≫ pullbackCompIso f.arrow.left H.t.left
+  (Scheme.QCoh.pullbackCompIso G.t.left f.obj.left).symm ≪≫
+    Scheme.QCoh.pullbackEqIso (map_t_left f) ≪≫ Scheme.QCoh.pullbackCompIso f.arrow.left H.t.left
 
 /-- The pullback of the equivariance map along a morphism of groupoid schemes. -/
 noncomputable def pullbackAction {S : Scheme.{u}} {G H : GroupoidScheme S}

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.BoundedFunctor.AssociatedGraded
@@ -26,12 +20,12 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 variable [HasDerivedCategory C] [HasDerivedCategory (GradedObject ℤ C)]
 variable (h_derived :
-  _root_.CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.Inverts C)
+  _root_.CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.Inverts C)
 
 namespace Plus.AssociatedGraded.Computation
 
@@ -39,7 +33,7 @@ namespace Plus.AssociatedGraded.Computation
 @[reassoc (attr := simp), stacks 05S6 "bounded-below associated-graded computation"]
 theorem facIso_hom_naturality
     (h : Plus.AssociatedGraded.Inverts C)
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.AssociatedGraded.lift C h_derived h).map
         ((Plus.Quotient.functor C h_derived).map f) ≫
       (Plus.AssociatedGraded.facIso C h_derived h).hom.app L =
@@ -50,7 +44,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S6 "bounded-below associated-graded computation"]
 theorem facIso_inv_naturality
     (h : Plus.AssociatedGraded.Inverts C)
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.AssociatedGraded.homotopy C).map f ≫
         (Plus.AssociatedGraded.facIso C h_derived h).inv.app L =
       (Plus.AssociatedGraded.facIso C h_derived h).inv.app K ≫
@@ -60,7 +54,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the forward canonical bounded-below associated-graded comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-below associated-graded computation"]
 theorem canonicalFacIso_hom_naturality
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.AssociatedGraded.canonicalLift C).map
         ((Plus.Quotient.canonicalFunctor C).map f) ≫
       (Plus.AssociatedGraded.canonicalFacIso C).hom.app L =
@@ -70,7 +64,7 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the inverse canonical bounded-below associated-graded comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-below associated-graded computation"]
 theorem canonicalFacIso_inv_naturality
-    {K L : HomotopyCategory.Plus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Plus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Plus.AssociatedGraded.homotopy C).map f ≫
         (Plus.AssociatedGraded.canonicalFacIso C).inv.app L =
       (Plus.AssociatedGraded.canonicalFacIso C).inv.app K ≫
@@ -85,7 +79,7 @@ namespace Minus.AssociatedGraded.Computation
 @[reassoc (attr := simp), stacks 05S6 "bounded-above associated-graded computation"]
 theorem facIso_hom_naturality
     (h : Minus.AssociatedGraded.Inverts C)
-    {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.AssociatedGraded.lift C h_derived h).map
         ((Minus.Quotient.functor C h_derived).map f) ≫
       (Minus.AssociatedGraded.facIso C h_derived h).hom.app L =
@@ -96,7 +90,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S6 "bounded-above associated-graded computation"]
 theorem facIso_inv_naturality
     (h : Minus.AssociatedGraded.Inverts C)
-    {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.AssociatedGraded.homotopy C).map f ≫
         (Minus.AssociatedGraded.facIso C h_derived h).inv.app L =
       (Minus.AssociatedGraded.facIso C h_derived h).inv.app K ≫
@@ -106,7 +100,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the forward canonical bounded-above associated-graded comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-above associated-graded computation"]
 theorem canonicalFacIso_hom_naturality
-    {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.AssociatedGraded.canonicalLift C).map
         ((Minus.Quotient.canonicalFunctor C).map f) ≫
       (Minus.AssociatedGraded.canonicalFacIso C).hom.app L =
@@ -116,7 +110,7 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the inverse canonical bounded-above associated-graded comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded-above associated-graded computation"]
 theorem canonicalFacIso_inv_naturality
-    {K L : HomotopyCategory.Minus (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Minus.AssociatedGraded.homotopy C).map f ≫
         (Minus.AssociatedGraded.canonicalFacIso C).inv.app L =
       (Minus.AssociatedGraded.canonicalFacIso C).inv.app K ≫
@@ -131,7 +125,7 @@ namespace Bounded.AssociatedGraded.Computation
 @[reassoc (attr := simp), stacks 05S6 "bounded associated-graded computation"]
 theorem facIso_hom_naturality
     (h : Bounded.AssociatedGraded.Inverts C)
-    {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.AssociatedGraded.lift C h_derived h).map
         ((Bounded.Quotient.functor C h_derived).map f) ≫
       (Bounded.AssociatedGraded.facIso C h_derived h).hom.app L =
@@ -142,7 +136,7 @@ theorem facIso_hom_naturality
 @[reassoc (attr := simp), stacks 05S6 "bounded associated-graded computation"]
 theorem facIso_inv_naturality
     (h : Bounded.AssociatedGraded.Inverts C)
-    {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.AssociatedGraded.homotopy C).map f ≫
         (Bounded.AssociatedGraded.facIso C h_derived h).inv.app L =
       (Bounded.AssociatedGraded.facIso C h_derived h).inv.app K ≫
@@ -152,7 +146,7 @@ theorem facIso_inv_naturality
 /-- Naturality of the forward canonical bounded associated-graded comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded associated-graded computation"]
 theorem canonicalFacIso_hom_naturality
-    {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.AssociatedGraded.canonicalLift C).map
         ((Bounded.Quotient.canonicalFunctor C).map f) ≫
       (Bounded.AssociatedGraded.canonicalFacIso C).hom.app L =
@@ -162,7 +156,7 @@ theorem canonicalFacIso_hom_naturality
 /-- Naturality of the inverse canonical bounded associated-graded comparison. -/
 @[reassoc (attr := simp), stacks 05S6 "canonical bounded associated-graded computation"]
 theorem canonicalFacIso_inv_naturality
-    {K L : HomotopyCategory.Bounded (FilteredObject.Finite.category C)} (f : K ⟶ L) :
+    {K L : HomotopyCategory.Bounded (DecreasingFilteredObject.Finite.category C)} (f : K ⟶ L) :
     (Bounded.AssociatedGraded.homotopy C).map f ≫
         (Bounded.AssociatedGraded.canonicalFacIso C).inv.app L =
       (Bounded.AssociatedGraded.canonicalFacIso C).inv.app K ≫
@@ -171,4 +165,4 @@ theorem canonicalFacIso_inv_naturality
 
 end Bounded.AssociatedGraded.Computation
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

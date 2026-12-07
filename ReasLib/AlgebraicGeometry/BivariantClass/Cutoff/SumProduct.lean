@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.BivariantClass.Additive
 public import ReasLib.AlgebraicGeometry.BivariantClass.Cutoff.Completion
 public import ReasLib.AlgebraicGeometry.BivariantClass.Vanishing
 import Lean.Elab.Tactic.Omega
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
 /-!
 # Products with addition of cutoff parameters
@@ -41,8 +37,6 @@ variable {S : Scheme.{u}} [UniversallyCatenary S]
 pushforward on the relative branch. -/
 def ambientImage (p : ℕ) (n : ℤ) :
     Cutoff δ f p n →+ ChowCohomology.degree δ X.hom n :=
-  -- Local instance justification (instance diamond): the intermediate relative group needs pointwiseAddCommGroup here; a global instance would overlap the identity-morphism Chow group instance.
-  letI := pointwiseAddCommGroup δ f n
   if h : n < (p : ℤ) then toAmbient δ f h
   else (relativePushforward δ f n).comp (toRelative δ f h)
 
@@ -142,6 +136,42 @@ theorem degreeMul_assoc (p q r : ℕ) {i j k : ℤ}
 def castDegree {p : ℕ} {i j : ℤ} (h : i = j) (a : Cutoff δ f p i) : Cutoff δ f p j :=
   h ▸ a
 
+/-- Degree transport preserves the canonical addition. -/
+theorem castDegree_add {p : ℕ} {i j : ℤ} (h : i = j)
+    (a b : Cutoff δ f p i) :
+    castDegree δ f h (a + b) = castDegree δ f h a + castDegree δ f h b := by
+  cases h
+  rfl
+
+/-- The homogeneous sum-cutoff product is additive in its first input. -/
+theorem degreeMul_add_left (p q : ℕ) {i j : ℤ}
+    (a a' : Cutoff δ f p i) (b : Cutoff δ f q j) :
+    degreeMul δ f p q (a + a') b = degreeMul δ f p q a b + degreeMul δ f p q a' b := by
+  by_cases hn : i + j < ((p + q : ℕ) : ℤ)
+  · simp only [degreeMul_of_lt δ f p q _ _ hn, map_add, ChowCohomology.add_mul]
+  · by_cases hi : i < (p : ℤ)
+    · have hj : ¬j < (q : ℤ) := by omega
+      simp only [degreeMul_of_ambient_relative δ f p q _ _ hn hi hj,
+        map_add, AddMonoidHom.add_apply]
+    · by_cases hj : j < (q : ℤ)
+      · simp only [degreeMul_of_relative_ambient δ f p q _ _ hn hi hj,
+          map_add, AddMonoidHom.add_apply]
+      · simp only [degreeMul_of_relative_relative δ f p q _ _ hn hi hj,
+          map_add, AddMonoidHom.add_apply]
+
+/-- The homogeneous sum-cutoff product is additive in its second input. -/
+theorem degreeMul_add_right (p q : ℕ) {i j : ℤ}
+    (a : Cutoff δ f p i) (b b' : Cutoff δ f q j) :
+    degreeMul δ f p q a (b + b') = degreeMul δ f p q a b + degreeMul δ f p q a b' := by
+  by_cases hn : i + j < ((p + q : ℕ) : ℤ)
+  · simp only [degreeMul_of_lt δ f p q _ _ hn, map_add, ChowCohomology.mul_add]
+  · by_cases hi : i < (p : ℤ)
+    · have hj : ¬j < (q : ℤ) := by omega
+      simp only [degreeMul_of_ambient_relative δ f p q _ _ hn hi hj, map_add]
+    · by_cases hj : j < (q : ℤ)
+      · simp only [degreeMul_of_relative_ambient δ f p q _ _ hn hi hj, map_add]
+      · simp only [degreeMul_of_relative_relative δ f p q _ _ hn hi hj, map_add]
+
 /-- A coefficient of the sum-cutoff convolution, using a finite antidiagonal. -/
 def familyMul (p q : ℕ) (a : Family δ f p) (b : Family δ f q) : Family δ f (p + q) :=
   fun n ↦ (Finset.antidiagonal n).attach.sum fun ij ↦
@@ -161,11 +191,15 @@ theorem familyMul_apply (p q : ℕ) (a : Family δ f p) (b : Family δ f q) (n :
 /-- True fixed-map distributivity in the first input, from bilinearity of cap
 composition and proper pushforward. -/
 theorem familyMul_add_left (p q : ℕ) (a a' : Family δ f p) (b : Family δ f q) :
-    familyMul δ f p q (a + a') b = familyMul δ f p q a b + familyMul δ f p q a' b := sorry
+    familyMul δ f p q (a + a') b = familyMul δ f p q a b + familyMul δ f p q a' b := by
+  funext n
+  simp only [familyMul, Pi.add_apply, degreeMul_add_left, castDegree_add, Finset.sum_add_distrib]
 
 /-- True fixed-map distributivity in the second input. -/
 theorem familyMul_add_right (p q : ℕ) (a : Family δ f p) (b b' : Family δ f q) :
-    familyMul δ f p q a (b + b') = familyMul δ f p q a b + familyMul δ f p q a b' := sorry
+    familyMul δ f p q a (b + b') = familyMul δ f p q a b + familyMul δ f p q a b' := by
+  funext n
+  simp only [familyMul, Pi.add_apply, degreeMul_add_right, castDegree_add, Finset.sum_add_distrib]
 
 /-- Transport only the natural cutoff parameter along an actual equality. -/
 def castFamily {p q : ℕ} (h : p = q) (a : Family δ f p) : Family δ f q := h ▸ a
@@ -177,7 +211,104 @@ theorem familyMul_assoc (p q r : ℕ)
     (a : Family δ f p) (b : Family δ f q) (c : Family δ f r) :
     castFamily δ f (Nat.add_assoc p q r)
         (familyMul δ f (p + q) r (familyMul δ f p q a b) c) =
-      familyMul δ f p (q + r) a (familyMul δ f q r b c) := sorry
+      familyMul δ f p (q + r) a (familyMul δ f q r b c) := by
+  classical
+  let μ (p q i j n : ℕ) (h : i + j = n) :
+      Cutoff δ f p i →+ Cutoff δ f q j →+ Cutoff δ f (p + q) n :=
+    AddMonoidHom.mk' (fun a ↦
+      AddMonoidHom.mk' (fun b ↦ castDegree δ f
+        ((Nat.cast_add i j).symm.trans (congrArg (fun k : ℕ ↦ (k : ℤ)) h))
+        (degreeMul δ f p q a b)) (by
+          intro b b'
+          rw [degreeMul_add_right, castDegree_add])) (by
+      intro a a'
+      ext b
+      exact (congrArg (castDegree δ f _) (degreeMul_add_left δ f p q a a' b)).trans
+        (castDegree_add δ f _ _ _))
+  let tr {p q : ℕ} (h : p = q) (n : ℕ) : Cutoff δ f p n →+ Cutoff δ f q n := by
+    cases h
+    exact AddMonoidHom.id _
+  have htr {p q : ℕ} (h : p = q) (n : ℕ) (x : Cutoff δ f p n) :
+      HEq (tr h n x) x := by
+    cases h
+    rfl
+  have hcast {p q : ℕ} (h : p = q) (x : Family δ f p) (n : ℕ) :
+      castFamily δ f h x n = tr h n (x n) := by
+    cases h
+    rfl
+  have hdegree {p : ℕ} {i j : ℤ} (h : i = j) (x : Cutoff δ f p i) :
+      HEq (castDegree δ f h x) x := by
+    cases h
+    rfl
+  have hμ (p q i j n : ℕ) (h : i + j = n)
+      (a : Cutoff δ f p i) (b : Cutoff δ f q j) :
+      HEq (μ p q i j n h a b) (degreeMul δ f p q a b) := by
+    exact hdegree _ _
+  have hmul {p p' q q' : ℕ} {i i' j j' : ℤ}
+      (hp : p = p') (hq : q = q') (hi : i = i') (hj : j = j')
+      {a : Cutoff δ f p i} {a' : Cutoff δ f p' i'}
+      {b : Cutoff δ f q j} {b' : Cutoff δ f q' j'}
+      (ha : HEq a a') (hb : HEq b b') :
+      HEq (degreeMul δ f p q a b) (degreeMul δ f p' q' a' b') := by
+    subst p'
+    subst q'
+    subst i'
+    subst j'
+    cases ha
+    cases hb
+    rfl
+  have hassoc (i j k n : ℕ) (hl : (i + j) + k = n) (hr : i + (j + k) = n)
+      (a : Cutoff δ f p i) (b : Cutoff δ f q j) (c : Cutoff δ f r k) :
+      tr (Nat.add_assoc p q r) n
+          (μ (p + q) r (i + j) k n hl (μ p q i j (i + j) rfl a b) c) =
+        μ p (q + r) i (j + k) n hr a (μ q r j k (j + k) rfl b c) := by
+    apply eq_of_heq
+    exact (htr (Nat.add_assoc p q r) n
+      (μ (p + q) r (i + j) k n hl (μ p q i j (i + j) rfl a b) c)).trans
+      ((hμ (p + q) r (i + j) k n hl (μ p q i j (i + j) rfl a b) c).trans
+        ((hmul rfl rfl (Nat.cast_add i j) rfl
+          (hμ p q i j (i + j) rfl a b) (HEq.rfl : HEq c c)).trans
+          ((degreeMul_assoc δ f p q r a b c).trans
+            ((hmul rfl rfl rfl (Nat.cast_add j k).symm (HEq.rfl : HEq a a)
+              (hμ q r j k (j + k) rfl b c).symm).trans
+                (hμ p (q + r) i (j + k) n hr a (μ q r j k (j + k) rfl b c)).symm))))
+  have hconv (p q : ℕ) (a : Family δ f p) (b : Family δ f q) (n : ℕ) :
+      familyMul δ f p q a b n = ∑ ij : Finset.antidiagonal n,
+        μ p q ij.1.1 ij.1.2 n (Finset.mem_antidiagonal.mp ij.2) (a ij.1.1) (b ij.1.2) := rfl
+  funext n
+  rw [hcast]
+  simp only [hconv, map_sum, AddMonoidHom.finsetSum_apply]
+  let e : (Σ ij : Finset.antidiagonal n, Finset.antidiagonal ij.1.1) ≃
+      (Σ ij : Finset.antidiagonal n, Finset.antidiagonal ij.1.2) :=
+    { toFun := fun x ↦
+        ⟨⟨(x.2.1.1, x.2.1.2 + x.1.1.2), Finset.mem_antidiagonal.mpr (by
+            have h₁ := Finset.mem_antidiagonal.mp x.1.2
+            have h₂ := Finset.mem_antidiagonal.mp x.2.2
+            omega)⟩,
+          ⟨(x.2.1.2, x.1.1.2), Finset.mem_antidiagonal.mpr rfl⟩⟩
+      invFun := fun x ↦
+        ⟨⟨(x.1.1.1 + x.2.1.1, x.2.1.2), Finset.mem_antidiagonal.mpr (by
+            have h₁ := Finset.mem_antidiagonal.mp x.1.2
+            have h₂ := Finset.mem_antidiagonal.mp x.2.2
+            omega)⟩,
+          ⟨(x.1.1.1, x.2.1.1), Finset.mem_antidiagonal.mpr rfl⟩⟩
+      left_inv := by
+        rintro ⟨⟨⟨l, k⟩, hlk⟩, ⟨⟨i, j⟩, hij⟩⟩
+        have h : i + j = l := Finset.mem_antidiagonal.mp hij
+        subst l
+        rfl
+      right_inv := by
+        rintro ⟨⟨⟨i, l⟩, hil⟩, ⟨⟨j, k⟩, hjk⟩⟩
+        have h : j + k = l := Finset.mem_antidiagonal.mp hjk
+        subst l
+        rfl }
+  rw [← Fintype.sum_sigma', ← Fintype.sum_sigma']
+  apply Fintype.sum_equiv e
+  rintro ⟨⟨⟨l, k⟩, hlk⟩, ⟨⟨i, j⟩, hij⟩⟩
+  have h : i + j = l := Finset.mem_antidiagonal.mp hij
+  subst l
+  exact hassoc i j k n (Finset.mem_antidiagonal.mp hlk)
+    ((Nat.add_assoc i j k).symm.trans (Finset.mem_antidiagonal.mp hlk)) (a i) (b j) (c k)
 
 /-- Negative-degree bivariant classes of a closed immersion vanish. On each
 integral test scheme their cap lands above the dimension of its closed inverse
@@ -187,11 +318,17 @@ theorem relative_eq_zero_of_negative (n : ℤ) (hn : n < 0) (c : BivariantClass 
 
 /-- Negative ambient degrees vanish by the same dimension argument for the identity. -/
 theorem ambient_eq_zero_of_negative (n : ℤ) (hn : n < 0)
-    (c : ChowCohomology.degree δ X.hom n) : c = 0 := sorry
+    (c : ChowCohomology.degree δ X.hom n) : c = 0 := by
+  exact relative_eq_zero_of_negative δ (𝟙 X) n hn c
 
 /-- Every negative cutoff degree is zero; the cutoff is a nonnegative natural number. -/
 theorem eq_zero_of_negative (p : ℕ) (n : ℤ) (hn : n < 0) (c : Cutoff δ f p n) :
-    c = 0 := sorry
+    c = 0 := by
+  have h : n < (p : ℤ) := by omega
+  have hc := ambient_eq_zero_of_negative δ n hn (toAmbient δ f h c)
+  have hz := (toAmbient δ f h).map_zero
+  apply (Equiv.cast (cutoff_def δ f p n |>.trans (if_pos h))).injective
+  exact hc.trans hz.symm
 
 /-- The completed cutoff carrier is the dependent product of all integer-indexed degrees. -/
 abbrev Completed (p : ℕ) : Type (u + 1) := ∀ n : ℤ, Cutoff δ f p n
@@ -257,18 +394,46 @@ theorem completedMul_assoc (p q r : ℕ)
     (a : Completed δ f p) (b : Completed δ f q) (c : Completed δ f r) :
     castCompleted δ f (Nat.add_assoc p q r)
         (completedMul δ f (p + q) r (completedMul δ f p q a b) c) =
-      completedMul δ f p (q + r) a (completedMul δ f q r b c) := sorry
+      completedMul δ f p (q + r) a (completedMul δ f q r b c) := by
+  have hcast {p q : ℕ} (h : p = q) (a : Family δ f p) :
+      castCompleted δ f h (ofNonnegative δ f p a) =
+        ofNonnegative δ f q (castFamily δ f h a) := by
+    cases h
+    rfl
+  change castCompleted δ f (Nat.add_assoc p q r)
+      (ofNonnegative δ f ((p + q) + r)
+        (familyMul δ f (p + q) r
+          (familyMul δ f p q (toNonnegative δ f p a) (toNonnegative δ f q b))
+          (toNonnegative δ f r c))) = _
+  rw [hcast, familyMul_assoc]
+  rfl
 
 /-- The full-carrier product is additive in its first input. -/
 theorem completedMul_add_left (p q : ℕ)
     (a a' : Completed δ f p) (b : Completed δ f q) :
     completedMul δ f p q (a + a') b =
-      completedMul δ f p q a b + completedMul δ f p q a' b := sorry
+      completedMul δ f p q a b + completedMul δ f p q a' b := by
+  funext n
+  cases n with
+  | ofNat n =>
+    exact congrFun (familyMul_add_left δ f p q
+      (toNonnegative δ f p a) (toNonnegative δ f p a') (toNonnegative δ f q b)) n
+  | negSucc n =>
+    change (0 : Cutoff δ f (p + q) (Int.negSucc n)) = 0 + 0
+    exact (zero_add 0).symm
 
 /-- The full-carrier product is additive in its second input. -/
 theorem completedMul_add_right (p q : ℕ)
     (a : Completed δ f p) (b b' : Completed δ f q) :
     completedMul δ f p q a (b + b') =
-      completedMul δ f p q a b + completedMul δ f p q a b' := sorry
+      completedMul δ f p q a b + completedMul δ f p q a b' := by
+  funext n
+  cases n with
+  | ofNat n =>
+    exact congrFun (familyMul_add_right δ f p q
+      (toNonnegative δ f p a) (toNonnegative δ f q b) (toNonnegative δ f q b')) n
+  | negSucc n =>
+    change (0 : Cutoff δ f (p + q) (Int.negSucc n)) = 0 + 0
+    exact (zero_add 0).symm
 
 end AlgebraicGeometry.BivariantClass.Cutoff

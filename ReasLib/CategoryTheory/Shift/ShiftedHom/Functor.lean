@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Shift.Adjunction
@@ -51,7 +45,7 @@ theorem Functor.shiftedHomMap_apply (F : CategoryTheory.Functor C D) [F.CommShif
     {X X' : C} {Y Y' : D} (hX : F.obj X ≅ Y) (hY : F.obj X' ≅ Y')
     (n : ℤ) (f : ShiftedHom X X' n) :
     F.shiftedHomMap hX hY n f =
-      hX.inv ≫ ShiftedHom.map f F ≫ (shiftFunctor D n).map hY.hom := sorry
+      hX.inv ≫ ShiftedHom.map f F ≫ (shiftFunctor D n).map hY.hom := rfl
 
 /-- The action of an additive, linear, shift-compatible functor on shifted Hom modules. -/
 @[stacks 0G1X "linear shifted Hom transport by a compatible functor"]
@@ -62,8 +56,8 @@ noncomputable def Functor.shiftedHomLinearMap
     (X Y : C) (n : ℤ) :
     ShiftedHom X Y n →ₗ[R] ShiftedHom (F.obj X) (F.obj Y) n where
   toFun := fun f ↦ ShiftedHom.map f F
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' := by intro f g; exact ShiftedHom.map_add f g F
+  map_smul' := by intro r f; exact ShiftedHom.map_smul r f F
 
 /-- The underlying function of `shiftedHomLinearMap` is the canonical `ShiftedHom.map`. -/
 @[simp]
@@ -73,7 +67,7 @@ theorem Functor.shiftedHomLinearMap_apply
     (F : CategoryTheory.Functor C D) [F.CommShift ℤ] [F.Additive] [F.Linear R]
     (X Y : C) (n : ℤ) (f : ShiftedHom X Y n) :
     Functor.shiftedHomLinearMap (R := R) F X Y n f =
-      ShiftedHom.map f F := sorry
+      ShiftedHom.map f F := rfl
 
 /-- The shifted-Hom bifunctor, with its two endpoints ordered as source and target. -/
 @[stacks 0G1X "linear shifted Hom bifunctor"]
@@ -92,6 +86,8 @@ def ShiftedHom.uliftBifunctor
     (n : ℤ) : Cᵒᵖ × C ⥤ ModuleCat.{max vC uE} R :=
   ShiftedHom.bifunctor R C n ⋙ ModuleCat.uliftFunctor.{uE} R
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Naturality in both endpoints of the lifted linear action of a shift-compatible functor. -/
 @[reassoc, stacks 0G1X "naturality of the lifted shifted Hom action"]
 theorem Functor.uliftShiftedHomNatTrans_naturality
@@ -107,7 +103,15 @@ theorem Functor.uliftShiftedHomNatTrans_naturality
           (LinearMap.ulift
             (F.shiftedHomLinearMap (R := R) X.1.unop X.2 n)) ≫
         ((F.op.prod F) ⋙
-          ShiftedHom.uliftBifunctor.{uR, vD, uD, max vC vD} R D n).map f := sorry
+          ShiftedHom.uliftBifunctor.{uR, vD, uD, max vC vD} R D n).map f := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro g
+  dsimp [ShiftedHom.uliftBifunctor, ShiftedHom.bifunctor, ShiftedHom.linearCoyoneda,
+    Functor.uncurry, CategoryTheory.linearCoyoneda, Functor.whiskeringLeft,
+    Functor.shiftedHomLinearMap, LinearMap.ulift, ModuleCat.uliftFunctor,
+    Functor.comp_obj, Functor.comp_map, ShiftedHom.map]
+  simp only [Functor.map_comp, Category.assoc, Functor.commShiftIso_hom_naturality]
 
 /-- An additive, linear, shift-compatible functor acts naturally on the universe-lifted
 shifted-Hom bifunctors. -/
@@ -135,8 +139,10 @@ theorem Functor.uliftShiftedHomNatTrans_app
     (F.uliftShiftedHomNatTrans (R := R) n).app X =
       ModuleCat.ofHom
         (LinearMap.ulift
-          (F.shiftedHomLinearMap (R := R) X.1.unop X.2 n)) := sorry
+          (F.shiftedHomLinearMap (R := R) X.1.unop X.2 n)) := rfl
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Naturality in both endpoints of the linear action of a shift-compatible functor when the
 source and target categories have the same Hom universe. -/
 @[reassoc, stacks 0G1X "naturality of the same-universe shifted Hom action"]
@@ -151,7 +157,15 @@ theorem Functor.shiftedHomNatTrans_naturality
     (ShiftedHom.bifunctor R C n).map f ≫
         ModuleCat.ofHom (F.shiftedHomLinearMap (R := R) Y.1.unop Y.2 n) =
       ModuleCat.ofHom (F.shiftedHomLinearMap (R := R) X.1.unop X.2 n) ≫
-        ((F.op.prod F) ⋙ ShiftedHom.bifunctor R D n).map f := sorry
+        ((F.op.prod F) ⋙ ShiftedHom.bifunctor R D n).map f := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro g
+  dsimp [ShiftedHom.uliftBifunctor, ShiftedHom.bifunctor, ShiftedHom.linearCoyoneda,
+    Functor.uncurry, CategoryTheory.linearCoyoneda, Functor.whiskeringLeft,
+    Functor.shiftedHomLinearMap, LinearMap.ulift, ModuleCat.uliftFunctor,
+    Functor.comp_obj, Functor.comp_map, ShiftedHom.map]
+  simp only [Functor.map_comp, Category.assoc, Functor.commShiftIso_hom_naturality]
 
 /-- A functor between categories with the same Hom universe acts naturally on shifted-Hom
 bifunctors without inserting an additional `ULift`. -/
@@ -182,7 +196,7 @@ theorem Functor.shiftedHomNatTrans_app
     (X : Cᵒᵖ × C) :
     (F.shiftedHomNatTrans (R := R) n).app X =
       ModuleCat.ofHom
-        (F.shiftedHomLinearMap (R := R) X.1.unop X.2 n) := sorry
+        (F.shiftedHomLinearMap (R := R) X.1.unop X.2 n) := rfl
 
 /-- The endpoint-identified action of an additive, linear, shift-compatible functor on shifted Hom
 modules. -/
@@ -194,8 +208,8 @@ noncomputable def Functor.shiftedHomLinearMapOfIsos
     {X X' : C} {Y Y' : D} (hX : F.obj X ≅ Y) (hY : F.obj X' ≅ Y')
     (n : ℤ) : ShiftedHom X X' n →ₗ[R] ShiftedHom Y Y' n where
   toFun := F.shiftedHomMap hX hY n
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' := by intro f g; dsimp [Functor.shiftedHomMap]; simp
+  map_smul' := by intro r f; dsimp [Functor.shiftedHomMap]; simp
 
 /-- The endpoint-identified linear map has `Functor.shiftedHomMap` as its underlying
 function. -/
@@ -207,7 +221,7 @@ theorem Functor.shiftedHomLinearMapOfIsos_apply
     {X X' : C} {Y Y' : D} (hX : F.obj X ≅ Y) (hY : F.obj X' ≅ Y')
     (n : ℤ) (f : ShiftedHom X X' n) :
     F.shiftedHomLinearMapOfIsos (R := R) hX hY n f =
-      F.shiftedHomMap hX hY n f := sorry
+      F.shiftedHomMap hX hY n f := rfl
 
 namespace Equivalence
 
@@ -233,21 +247,50 @@ theorem shiftedHomMap_apply (e : C ≌ D) [e.functor.CommShift ℤ]
     (hY : e.functor.obj X' ≅ Y') (n : ℤ) (f : ShiftedHom X X' n) :
     e.shiftedHomMap hX hY n f =
       hX.inv ≫ ShiftedHom.map f e.functor ≫
-        (shiftFunctor D n).map hY.hom := sorry
+        (shiftFunctor D n).map hY.hom := rfl
 
 /-- An equivalence induces a bijection between shifted Hom sets after identifying both
 endpoints. -/
 theorem shiftedHomMap_bijective (e : C ≌ D) [e.functor.CommShift ℤ]
     {X X' : C} {Y Y' : D} (hX : e.functor.obj X ≅ Y)
     (hY : e.functor.obj X' ≅ Y') (n : ℤ) :
-    Function.Bijective (e.shiftedHomMap hX hY n) := sorry
+    Function.Bijective (e.shiftedHomMap hX hY n) := by
+  let p : (e.functor.obj X ⟶ e.functor.obj (X'⟦n⟧)) →
+      (Y ⟶ e.functor.obj (X'⟦n⟧)) := fun q => hX.inv ≫ q
+  have hp : Function.Bijective p := by
+    constructor
+    · intro f g h
+      dsimp [p] at h ⊢
+      simpa only [Category.assoc, Iso.hom_inv_id_assoc, Category.id_comp] using
+        congrArg (fun q => hX.hom ≫ q) h
+    · intro q
+      exact ⟨hX.hom ≫ q, by simp [p]⟩
+  let c : (Y ⟶ e.functor.obj (X'⟦n⟧)) →
+      (Y ⟶ (e.functor.obj X')⟦n⟧) :=
+    fun q => q ≫ (e.functor.commShiftIso n).hom.app X'
+  have hc : Function.Bijective c :=
+    (Iso.homToEquiv ((e.functor.commShiftIso n).app X')).bijective
+  let d : (Y ⟶ (e.functor.obj X')⟦n⟧) → (Y ⟶ Y'⟦n⟧) :=
+    fun q => q ≫ (shiftFunctor D n).map hY.hom
+  have hd : Function.Bijective d :=
+    (Iso.homToEquiv ((shiftFunctor D n).mapIso hY)).bijective
+  have hmap := Functor.FullyFaithful.map_bijective e.fullyFaithfulFunctor X (X'⟦n⟧)
+  have hall := hd.comp (hc.comp (hp.comp hmap))
+  change Function.Bijective (fun f : ShiftedHom X X' n =>
+    hX.inv ≫ ShiftedHom.map f e.functor ≫ (shiftFunctor D n).map hY.hom)
+  simpa [p, c, d, Function.comp_def, Functor.shiftedHomMap, ShiftedHom.map] using hall
 
 /-- Shifted-Hom transport by the identity equivalence is the identity. -/
 @[simp]
 theorem shiftedHomMap_refl (X X' : C) (n : ℤ) (f : ShiftedHom X X' n) :
     (Equivalence.refl : C ≌ C).shiftedHomMap
-        (Iso.refl X) (Iso.refl X') n f = f := sorry
+        (Iso.refl X) (Iso.refl X') n f = f := by
+  change (Iso.refl X).inv ≫ ShiftedHom.map f (𝟭 C) ≫
+    (shiftFunctor C n).map (Iso.refl X').hom = f
+  simp
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Shifted-Hom transport respects composition of equivalences and endpoint
 identifications. -/
 theorem shiftedHomMap_trans
@@ -260,7 +303,11 @@ theorem shiftedHomMap_trans
     (n : ℤ) (f : ShiftedHom X X' n) :
     (e.trans e').shiftedHomMap
         (e'.functor.mapIso hX ≪≫ kX) (e'.functor.mapIso hY ≪≫ kY) n f =
-      e'.shiftedHomMap kX kY n (e.shiftedHomMap hX hY n f) := sorry
+      e'.shiftedHomMap kX kY n (e.shiftedHomMap hX hY n f) := by
+  change (e.functor ⋙ e'.functor).shiftedHomMap
+    (e'.functor.mapIso hX ≪≫ kX) (e'.functor.mapIso hY ≪≫ kY) n f = _
+  simp [shiftedHomMap, Functor.shiftedHomMap, ShiftedHom.map,
+    Functor.commShiftIso_comp_hom_app, Functor.map_comp, Category.assoc]
 
 /-- Pull an identification of a forward image back to an identification from the chosen
 quasi-inverse image. -/
@@ -299,9 +346,17 @@ noncomputable def shiftedHomInverseLinearMap
     (hY : e.functor.obj X' ≅ Y') (n : ℤ) :
     ShiftedHom Y Y' n →ₗ[R] ShiftedHom X X' n where
   toFun := e.shiftedHomInverseMap hX hY n
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' := by
+    intro f g
+    dsimp [shiftedHomInverseMap, Functor.shiftedHomMap]
+    simp
+  map_smul' := by
+    intro r f
+    dsimp [shiftedHomInverseMap, Functor.shiftedHomMap]
+    simp
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- An additive linear equivalence induces a linear equivalence between arbitrary shifted Hom modules
 after identifying both endpoints. -/
 @[stacks 09S9 "shifted Hom linear equivalence"]
@@ -313,10 +368,46 @@ noncomputable def shiftedHomLinearEquiv
     ShiftedHom X X' n ≃ₗ[R] ShiftedHom Y Y' n where
   toFun := e.shiftedHomMap hX hY n
   invFun := e.shiftedHomInverseMap hX hY n
-  map_add' := sorry
-  map_smul' := sorry
-  left_inv := sorry
-  right_inv := sorry
+  map_add' := by
+    intro f g
+    dsimp [Equivalence.shiftedHomMap, Functor.shiftedHomMap]
+    simp
+  map_smul' := by
+    intro r f
+    dsimp [Equivalence.shiftedHomMap, Functor.shiftedHomMap]
+    simp
+  left_inv := by
+    intro f
+    letI := e.commShiftInverse ℤ
+    letI := e.commShift_of_functor ℤ
+    have h := ShiftedHom.map_naturality_2 f e.unitIso
+    simp only [ShiftedHom.mk₀_comp, ShiftedHom.comp_mk₀, ShiftedHom.id_map] at h
+    dsimp [shiftedHomMap, shiftedHomInverseMap, Functor.shiftedHomMap, inverseObjIso,
+      ShiftedHom.map, Functor.mapIso, Iso.trans, Iso.symm, Iso.app]
+    simp only [Functor.map_comp, Category.assoc,
+      Functor.commShiftIso_hom_naturality_assoc]
+    simp only [← Functor.map_comp_assoc, Iso.hom_inv_id_assoc, Iso.inv_hom_id_assoc,
+      ← Functor.map_comp, Iso.hom_inv_id, Iso.inv_hom_id, Functor.map_id, Category.id_comp, Category.comp_id]
+    simp only [ShiftedHom.map, Functor.commShiftIso_comp_hom_app, Functor.comp_map] at h
+    simpa only [Functor.map_comp, Functor.map_id, Category.comp_id, Category.assoc] using h
+  right_inv := by
+    intro f
+    letI := e.commShiftInverse ℤ
+    letI := e.commShift_of_functor ℤ
+    have h := ShiftedHom.map_naturality_1 f e.counitIso
+    simp only [ShiftedHom.mk₀_comp, ShiftedHom.comp_mk₀, ShiftedHom.id_map] at h
+    dsimp [shiftedHomMap, shiftedHomInverseMap, Functor.shiftedHomMap, inverseObjIso,
+      ShiftedHom.map, Functor.mapIso, Iso.trans, Iso.symm, Iso.app]
+    simp only [Functor.map_comp, Category.assoc,
+      Functor.commShiftIso_hom_naturality_assoc]
+    simp only [← e.counit_app_functor, ← e.counitInv_app_functor,
+      ← e.counitInv_naturality_assoc, e.counit_naturality,
+      Iso.inv_hom_id_assoc]
+    simp only [← Functor.map_comp_assoc, ← Functor.map_comp,
+      Iso.inv_hom_id, Functor.map_id, Category.id_comp,
+      e.counit_naturality_assoc, Iso.inv_hom_id_assoc]
+    simp only [ShiftedHom.map, Functor.commShiftIso_comp_hom_app, Functor.comp_map] at h
+    simpa only [Functor.map_comp, Functor.map_id, Category.comp_id, Category.assoc] using h
 
 /-- The linear shifted-Hom equivalence acts by the canonical shifted image, conjugated by the
 chosen endpoint identifications. -/
@@ -328,7 +419,7 @@ theorem shiftedHomLinearEquiv_apply
     (hY : e.functor.obj X' ≅ Y') (n : ℤ) (f : ShiftedHom X X' n) :
     e.shiftedHomLinearEquiv (R := R) hX hY n f =
       hX.inv ≫ ShiftedHom.map f e.functor ≫
-        (shiftFunctor D n).map hY.hom := sorry
+        (shiftFunctor D n).map hY.hom := rfl
 
 /-- The inverse of the linear shifted-Hom equivalence is the explicit quasi-inverse
 transport. -/
@@ -339,7 +430,7 @@ theorem shiftedHomLinearEquiv_symm_apply
     {X X' : C} {Y Y' : D} (hX : e.functor.obj X ≅ Y)
     (hY : e.functor.obj X' ≅ Y') (n : ℤ) (f : ShiftedHom Y Y' n) :
     (e.shiftedHomLinearEquiv (R := R) hX hY n).symm f =
-      e.shiftedHomInverseMap hX hY n f := sorry
+      e.shiftedHomInverseMap hX hY n f := rfl
 
 end Equivalence
 

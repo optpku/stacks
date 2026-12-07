@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.Images
@@ -44,17 +38,45 @@ def inclusion_imageComparison {F G : QCoh X} (φ : F ⟶ G) :
 /-- The image comparison commutes with the canonical inclusions into the target module. -/
 theorem inclusion_imageComparison_comp_ι {F G : QCoh X} (φ : F ⟶ G) :
     inclusion_imageComparison φ ≫ Abelian.image.ι ((inclusion X).map φ) =
-      (inclusion X).map (Abelian.image.ι φ) :=
+      (inclusion X).map (Abelian.image.ι φ) := by
+  simp [inclusion_imageComparison, Abelian.image.ι, kernel.mapIso, kernel.map]
+  exact kernelComparison_comp_ι (cokernel.π φ) (inclusion X)
+
+/-- The image formed internally in `QCoh X` has quasi-coherent underlying sheaf.
+This does not assert quasi-coherence of the image formed in big-fppf modules. -/
+theorem isQuasicoherent_image {F G : QCoh X} (φ : F ⟶ G) :
+    ((inclusion X).obj (Abelian.image φ)).IsQuasicoherent :=
+  (Abelian.image φ).property
+
+/-- The canonical factorization through the intrinsic image maps to the
+canonical factorization through the ambient image. -/
+theorem factorThruImage_comp_inclusion_imageComparison {F G : QCoh X} (φ : F ⟶ G) :
+    (inclusion X).map (Abelian.factorThruImage φ) ≫ inclusion_imageComparison φ =
+      Abelian.factorThruImage ((inclusion X).map φ) := by
+  apply (cancel_mono (Abelian.image.ι ((inclusion X).map φ))).1
+  rw [Category.assoc, inclusion_imageComparison_comp_ι, ← Functor.map_comp,
+    Abelian.image.fac, Abelian.image.fac]
+
+/-- Right exactness makes the comparison onto the ambient image an epimorphism;
+it need not be a monomorphism on the big fppf site. -/
+instance inclusion_imageComparison_epi {F G : QCoh X} (φ : F ⟶ G) :
+    Epi (inclusion_imageComparison φ) :=
+  epi_of_epi_fac (factorThruImage_comp_inclusion_imageComparison φ)
+
+/-- The discrepancy between the intrinsic image and the ambient big-fppf image
+is parasitic: the kernel vanishes on objects flat over the stack. -/
+theorem inclusion_imageComparison_kernel_isParasitic {F G : QCoh X} (φ : F ⟶ G) :
+    IsParasitic (kernel (inclusion_imageComparison φ)).val :=
   sorry
 
-/-- The quasi-coherent and ambient images agree under the canonical comparison. -/
-instance inclusion_imageComparison_isIso {F G : QCoh X} (φ : F ⟶ G) :
-    IsIso (inclusion_imageComparison φ) :=
-  sorry
-
-/-- The ambient image of a morphism of quasi-coherent modules is quasi-coherent. -/
-instance isQuasicoherent_image {F G : QCoh X} (φ : F ⟶ G) :
-    (Abelian.image ((inclusion X).map φ)).IsQuasicoherent :=
+/-- On an object flat over the stack, the canonical image comparison is
+invertible. Nonflat test objects are deliberately excluded. -/
+theorem inclusion_imageComparison_isIso_of_flat {F G : QCoh X} (φ : F ⟶ G)
+    {U : Over S} (x : X.p.Fiber U)
+    (hx : AlgebraicStack.Flat
+      (FiberedCategoryOver.Groupoids.YonedaSlice.representative x)) :
+    IsIso ((inclusion_imageComparison φ).val.app
+      (Opposite.op (CategoryTheory.Functor.Fiber.fiberInclusion.obj x))) :=
   sorry
 
 /-- The ambient fppf kernel restricts to a locally quasi-coherent étale module

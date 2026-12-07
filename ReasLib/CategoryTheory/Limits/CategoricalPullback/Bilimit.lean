@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.PseudoPullback
+public import ReasLib.CategoryTheory.Limits.CategoricalPullback.Universal
 public import ReasLib.CategoryTheory.Limits.CategoricalPullback.Symmetric
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -39,8 +34,8 @@ its `(2, 1)`-categorical setting.
 The canonical comparison functor is `CatCommSqOver.comparison`, built from mathlib's
 `CategoricalPullback.functorEquiv`. The source's "canonical isomorphism of categories" is most
 usefully exposed as this specified comparison functor together with a `Functor.IsEquivalence`
-instance. Calling `Functor.asEquivalence` remains available to a consumer that really needs a
-chosen inverse, but that choice-based package is not a second canonical data owner.
+instance. `Universal` constructs an inverse directly from the original represented bilimit witness,
+with explicit unit and counit; no ordinary comparison criterion supplies that inverse.
 
 The project imports are public because their square, comparison, bilimit, and symmetric-model
 APIs occur in exported declarations. `Mathlib.Tactic.CrossRefAttribute` is plain because it is used only to
@@ -59,18 +54,20 @@ variable {F : A ⥤ C} {G : B ⥤ C}
 `Q.comparison : X ⥤ F ⊡ G` is an equivalence. The invertible square cell is already stored by
 `CatCommSqOver`; this requires no `IsGroupoid` assumptions on the category objects. -/
 theorem isBilimit_iff_comparisonIsEquivalence (Q : CatCommSqOver F G X) :
-    Q.IsBilimit ↔ Q.comparison.IsEquivalence := sorry
-/- Proof strategy: identify maps from a source square `R` to `Q` with lifts of
-`R.comparison` through `Q.comparison`. If the comparison is an equivalence, transport the
-canonical terminal lift. Conversely, use the terminal and walking-arrow source categories to
-obtain essential surjectivity and full faithfulness. -/
-
+    Q.IsBilimit ↔ Q.comparison.IsEquivalence := by
+  constructor
+  · intro h
+    letI := h
+    exact (bilimitComparisonEquivalence Q).isEquivalence_functor
+  · intro h
+    letI := h
+    exact isBilimit_of_comparisonEquivalence Q
 /-- The canonical comparison of a `2`-fibre-product square is an equivalence. -/
 theorem comparisonIsEquivalence
     (Q : CatCommSqOver F G X) [Q.IsBilimit] :
-    Q.comparison.IsEquivalence := sorry
-/- Proof strategy: apply the forward implication of
-`isBilimit_iff_comparisonIsEquivalence` to the supplied bilimit instance. -/
+    Q.comparison.IsEquivalence :=
+  (bilimitComparisonEquivalence Q).isEquivalence_functor
+
 
 end CategoricalPullback.CatCommSqOver
 
@@ -119,18 +116,16 @@ namespace comparison
 
 /-- The canonical comparison from any pseudo-pullback bilimit square over
 `G₁.prod G₂` and `Functor.diag S` to the ordinary pullback `G₁ ⊡ G₂` is an equivalence.
-When explicit equivalence data is required, mathlib provides
-`(comparison G₁ G₂ P).asEquivalence`; its chosen inverse is deliberately not
-declared as a second public owner. -/
+Its first factor uses the inverse recovered directly from the original bilimit witness;
+the second factor is the existing explicit symmetric equivalence. -/
 @[stacks 02XE "symmetric 2-fibre-product comparison"]
 theorem isEquivalence
     [P.IsBilimit] :
-    (comparison G₁ G₂ P).IsEquivalence := sorry
-/- Proof strategy: the first factor is an equivalence by
-`CatCommSqOver.comparisonIsEquivalence`; the second is the symmetric-to-ordinary comparison
-equivalence `CategoricalPullback.Symmetric.comparison.isEquivalence`. Apply mathlib's
-composition instance for
-`Functor.IsEquivalence`. -/
+    (comparison G₁ G₂ P).IsEquivalence := by
+  letI := CatCommSqOver.comparisonIsEquivalence P
+  change (P.comparison ⋙ CategoricalPullback.Symmetric.comparison G₁ G₂).IsEquivalence
+  infer_instance
+
 
 end comparison
 

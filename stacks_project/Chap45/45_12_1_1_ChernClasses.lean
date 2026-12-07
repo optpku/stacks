@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChernClass.ProjectiveBundle
@@ -12,8 +6,7 @@ public import ReasLib.AlgebraicGeometry.ChernClass.ProjectiveBundle
 
 open AlgebraicGeometry.ChernClass
 
-/-! Compatibility checks for the projective-bundle Chern API. -/
-#check @AlgebraicGeometry.ChernClass.ProjectiveBundleContext
+/-! Checks for the projective-bundle Chern constructions derived from a theory. -/
 #check @AlgebraicGeometry.ChernClass.CohomologyTheory.projectiveBundleContext
 #check @AlgebraicGeometry.ChernClass.CohomologyTheory.projectiveBundleEquiv
 #check @AlgebraicGeometry.ChernClass.CohomologyTheory.projectiveBundleEquiv_apply

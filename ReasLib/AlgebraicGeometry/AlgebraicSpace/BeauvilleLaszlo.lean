@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -41,7 +35,7 @@ def space (R : Type u) [CommRing R] : AlgebraicSpace (Spec (CommRingCat.of R)) :
 /-- `space R` is `ofOver` of the identity slice of `Spec R`. -/
 theorem space_eq (R : Type u) [CommRing R] :
     space R = ofOver (Over.mk (𝟙 (Spec (CommRingCat.of R)))) :=
-  sorry
+  rfl
 
 /-- `U = Spec R_f` as an algebraic space over `Spec R`. -/
 def away {R : Type u} [CommRing R] (f : R) : AlgebraicSpace (Spec (CommRingCat.of R)) :=
@@ -51,7 +45,7 @@ def away {R : Type u} [CommRing R] (f : R) : AlgebraicSpace (Spec (CommRingCat.o
 theorem away_eq {R : Type u} [CommRing R] (f : R) :
     away f =
       ofOver (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f))))) :=
-  sorry
+  rfl
 
 /-- `X' = Spec R'` as an algebraic space over `Spec R`. -/
 def extension {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] :
@@ -62,7 +56,7 @@ def extension {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R
 theorem extension_eq {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] :
     extension R' =
       ofOver (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :=
-  sorry
+  rfl
 
 /-- `U' = Spec R'_f` as an algebraic space over `Spec R`, via the composite
 `Spec R'_f ⟶ Spec R' ⟶ Spec R`. -/
@@ -81,7 +75,7 @@ theorem awayExtension_eq {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [
         (Over.mk
           (Spec.map (CommRingCat.ofHom (algebraMap R' (Localization.Away (algebraMap R R' f)))) ≫
             Spec.map (CommRingCat.ofHom (algebraMap R R')))) :=
-  sorry
+  rfl
 
 /-- The structure morphism `U ⟶ X`. -/
 def awayι {R : Type u} [CommRing R] (f : R) : away f ⟶ space R :=
@@ -94,7 +88,7 @@ theorem awayι_eq {R : Type u} [CommRing R] (f : R) :
     awayι f =
       yoneda.map (Over.homMk (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f))))
         (Category.comp_id _)) :=
-  sorry
+  rfl
 
 /-- The structure morphism `X' ⟶ X`. -/
 def extensionι {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] :
@@ -106,7 +100,7 @@ def extensionι {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R
 theorem extensionι_eq {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] :
     extensionι R' =
       yoneda.map (Over.homMk (Spec.map (CommRingCat.ofHom (algebraMap R R'))) (Category.comp_id _)) :=
-  sorry
+  rfl
 
 /-- `Spec.map` of `Localization.awayMap` is compatible with the structure morphisms of
 `U'` and `U` over `Spec R`. -/
@@ -115,8 +109,9 @@ theorem restrict_triangle {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] 
     Spec.map (CommRingCat.ofHom (Localization.awayMap (algebraMap R R') f)) ≫
         Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f))) =
       Spec.map (CommRingCat.ofHom (algebraMap R' (Localization.Away (algebraMap R R' f)))) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R R')) :=
-  sorry
+        Spec.map (CommRingCat.ofHom (algebraMap R R')) := by
+  simp only [← Spec.map_comp, ← CommRingCat.ofHom_comp, Localization.awayMap,
+    IsLocalization.Away.map, IsLocalization.map_comp]
 
 /-- The restriction morphism `U' ⟶ U`. -/
 def restrict {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] (f : R) :
@@ -130,7 +125,7 @@ theorem restrict_eq {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algeb
     restrict R' f =
       yoneda.map (Over.homMk (Spec.map (CommRingCat.ofHom (Localization.awayMap (algebraMap R R') f)))
         (restrict_triangle R' f)) :=
-  sorry
+  rfl
 
 /-- The structure morphism `U' ⟶ X'`. -/
 def awayExtensionι {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] (f : R) :
@@ -146,13 +141,17 @@ theorem awayExtensionι_eq {R : Type u} (R' : Type u) [CommRing R] [CommRing R']
       yoneda.map (Over.homMk
         (Spec.map (CommRingCat.ofHom (algebraMap R' (Localization.Away (algebraMap R R' f)))))
         rfl) :=
-  sorry
+  rfl
 
 /-- The Spec square `U' ⟶ U ⟶ X` equals `U' ⟶ X' ⟶ X`. -/
 theorem square_commutes {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R']
     (f : R) :
-    restrict R' f ≫ awayι f = awayExtensionι R' f ≫ extensionι R' :=
-  sorry
+    restrict R' f ≫ awayι f = awayExtensionι R' f ≫ extensionι R' := by
+  change yoneda.map _ ≫ yoneda.map _ = yoneda.map _ ≫ yoneda.map _
+  rw [← Functor.map_comp, ← Functor.map_comp]
+  apply congrArg yoneda.map
+  apply Over.OverMorphism.ext
+  exact restrict_triangle R' f
 
 /-- The category `Spaces(U ← U' → X')` of triples `(V, Y', φ)` with `V` an algebraic
 space over `U`, `Y'` an algebraic space over `X'`, and
@@ -160,14 +159,16 @@ space over `U`, `Y'` an algebraic space over `X'`, and
 abbrev category {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] (f : R) :=
   CategoricalPullback (Over.pullback (restrict R' f)) (Over.pullback (awayExtensionι R' f))
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The pullback comparison commutes with the projections to the overlap base `U'`. -/
 private theorem canOverlap_iso_w {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R']
     (f : R) (Y : Over (space R)) :
     (pullback.congrHom (rfl : Y.hom = Y.hom) (square_commutes R' f)).hom ≫
         ((Over.pullback (awayExtensionι R' f ≫ extensionι R')).obj Y).hom =
-      ((Over.pullback (restrict R' f ≫ awayι f)).obj Y).hom :=
-  sorry
+      ((Over.pullback (restrict R' f ≫ awayι f)).obj Y).hom := by
+  simp [pullback.congrHom_hom, pullback.map]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Naturality of the comparison isomorphisms of pullbacks along the two composites
 `U' ⟶ X`. -/
 private theorem canOverlap_naturality {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R']
@@ -177,8 +178,9 @@ private theorem canOverlap_naturality {R : Type u} (R' : Type u) [CommRing R] [C
           (canOverlap_iso_w R' f Y₂)).hom =
       (Over.isoMk (pullback.congrHom rfl (square_commutes R' f))
           (canOverlap_iso_w R' f Y₁)).hom ≫
-        (Over.pullback (awayExtensionι R' f ≫ extensionι R')).map g :=
-  sorry
+        (Over.pullback (awayExtensionι R' f ≫ extensionι R')).map g := by
+  apply Over.OverMorphism.ext
+  apply pullback.hom_ext <;> simp [pullback.congrHom_hom, pullback.map, Category.assoc]
 
 /-- Comparison of `Over.pullback` along the two composites `U' ⟶ X`. -/
 def canOverlap {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] (f : R) :
@@ -226,18 +228,18 @@ def overlap {R : Type u} {R' : Type u} [CommRing R] [CommRing R'] [Algebra R R']
 theorem obj_fst {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] (f : R)
     (Y : Over (space R)) :
     ((functor R' f).obj Y).fst = (Over.pullback (awayι f)).obj Y :=
-  sorry
+  rfl
 
 /-- The second component of the canonical glueing functor is base change along `X' ⟶ X`. -/
 theorem obj_snd {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] (f : R)
     (Y : Over (space R)) :
     ((functor R' f).obj Y).snd = (Over.pullback (extensionι R')).obj Y :=
-  sorry
+  rfl
 
 /-- The structural isomorphism of the canonical glueing functor is the component of `can`. -/
 theorem obj_iso {R : Type u} (R' : Type u) [CommRing R] [CommRing R'] [Algebra R R'] (f : R)
     (Y : Over (space R)) :
     ((functor R' f).obj Y).iso = (can R' f).app Y :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.AlgebraicSpace.BeauvilleLaszloGlueing

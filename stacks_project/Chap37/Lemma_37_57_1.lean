@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Descent.MorphismProperty.SeparatedLocallyQuasiFinite
@@ -21,7 +15,8 @@ namespace Hom
 namespace FiniteType
 
 /- Lemma 37.57.1: scheme descent data whose component structure morphisms are separated,
-locally of finite type, and locally quasi-finite are effective for fppf coverings. -/
+locally of finite type, and locally quasi-finite are effective for fppf coverings.
+The owner restricts to saturated opens, descends their quasi-affine data, and glues. -/
 @[stacks 02W8] #check
   (AlgebraicGeometry.Scheme.Hom.FiniteType.separatedLocallyQuasiFinite_satisfiesDescentFppf :
     MorphismProperty.SatisfiesDescent

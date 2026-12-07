@@ -1,15 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Ring.Adjunctions
+public import Mathlib.Algebra.Ring.ULift
+public import ReasLib.Algebra.Category.CommRingCat.ULift
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.Limits
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -104,7 +101,7 @@ theorem evaluation_base
     {A : Sheaf J CommRingCat.{w}} (B : Under A)
     (E : Sheaf J (Type (w)))
     (assign : E ⟶ (CategoryTheory.sheafForget J).obj B.right) :
-    base A E ≫ (evaluation B E assign).right = B.hom := sorry
+    base A E ≫ (evaluation B E assign).right = B.hom := (evaluation B E assign).w
 
 /-- Evaluation of a free commutative algebra sheaf extends the prescribed generator assignment. -/
 @[stacks 08TU "free commutative algebra evaluation on generators"]
@@ -114,7 +111,15 @@ theorem evaluation_generator
     (assign : E ⟶ (CategoryTheory.sheafForget J).obj B.right) :
     generator A E ≫
         (CategoryTheory.sheafForget J).map (evaluation B E assign).right =
-      assign := sorry
+      assign := by
+  let adj := Sheaf.adjunction J CommRingCat.adj
+  have hu := ((Under.costarAdjForget A).homEquiv
+    (FreeCommRing.obj E) B).apply_symm_apply ((adj.homEquiv E B.right).symm assign)
+  rw [Adjunction.homEquiv_unit] at hu
+  change freeMap A E ≫ (evaluation B E assign).right =
+    (adj.homEquiv E B.right).symm assign at hu
+  rw [generator, Category.assoc, ← Functor.map_comp, hu]
+  exact (adj.homEquiv E B.right).apply_symm_apply assign
 
 /-- Evaluation of a free algebra is locally surjective whenever its generator assignment is
 locally surjective. -/
@@ -123,7 +128,17 @@ instance evaluation_isLocallySurjective
     (E : Sheaf J (Type (w)))
     (assign : E ⟶ (CategoryTheory.sheafForget J).obj B.right)
     [Sheaf.IsLocallySurjective assign] :
-    Sheaf.IsLocallySurjective (evaluation B E assign).right := sorry
+    Sheaf.IsLocallySurjective (evaluation B E assign).right := by
+  constructor
+  intro U t
+  have hs : Presheaf.imageSieve assign.hom t ∈ J U :=
+    Presheaf.imageSieve_mem J assign.hom t
+  apply J.superset_covering ?_ hs
+  intro V f hf
+  obtain ⟨x, hx⟩ := hf
+  refine ⟨(generator A E).hom.app (Opposite.op V) x, ?_⟩
+  exact (congrArg (fun k ↦ k.hom.app (Opposite.op V) x)
+    (evaluation_generator B E assign)).trans hx
 
 /-- Morphisms from a free commutative algebra sheaf are determined by their values on the
 generators. -/
@@ -134,7 +149,242 @@ theorem hom_ext
     (f g : obj A E ⟶ B)
     (h : generator A E ≫ (CategoryTheory.sheafForget J).map f.right =
       generator A E ≫ (CategoryTheory.sheafForget J).map g.right) :
-    f = g := sorry
+    f = g := by
+  apply ((Under.costarAdjForget A).homEquiv (FreeCommRing.obj E) B).injective
+  apply ((Sheaf.adjunction J CommRingCat.adj).homEquiv E B.right).injective
+  exact h
+
+/-- A ring-sheaf map out of a free algebra is evaluation when its base and generator
+values are the prescribed ones. -/
+theorem evaluation_unique
+    {A : Sheaf J CommRingCat.{w}} (B : Under A)
+    (E : Sheaf J (Type w)) (assign : E ⟶ (sheafForget J).obj B.right)
+    (f : underlying A E ⟶ B.right)
+    (hbase : base A E ≫ f = B.hom)
+    (hgen : generator A E ≫ (sheafForget J).map f = assign) :
+    f = (evaluation B E assign).right := by
+  exact congrArg Under.Hom.right
+    (hom_ext (Under.homMk f hbase) (evaluation B E assign)
+      (hgen.trans (evaluation_generator B E assign).symm))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The ordinary polynomial presheaf, before sheafification. Both coefficients
+and variable labels are restricted along the given arrow of the site. -/
+def polynomialPresheaf (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w)) :
+    Cᵒᵖ ⥤ CommRingCat.{w} where
+  obj U := CommRingCat.of (MvPolynomial (E.obj.obj U) (A.obj.obj U))
+  map i := CommRingCat.ofHom ((MvPolynomial.map (A.obj.map i).hom).comp
+    (MvPolynomial.rename (R := A.obj.obj _) (fun x ↦ E.obj.map i x)).toRingHom)
+  map_id U := by
+    apply CommRingCat.hom_ext
+    apply MvPolynomial.ringHom_ext <;> intro x <;> simp
+  map_comp i j := by
+    apply CommRingCat.hom_ext
+    apply MvPolynomial.ringHom_ext <;> intro x <;> simp
+
+omit [HasWeakSheafify J CommRingCat.{w}] in
+@[simp] theorem polynomialPresheaf_map_C (A : Sheaf J CommRingCat.{w})
+    (E : Sheaf J (Type w)) {U V : Cᵒᵖ} (i : U ⟶ V) (a : A.obj.obj U) :
+    (polynomialPresheaf A E).map i (MvPolynomial.C a) =
+      MvPolynomial.C ((A.obj.map i).hom a) := by
+  change ((MvPolynomial.map (A.obj.map i).hom).comp
+    (MvPolynomial.rename (fun x ↦ E.obj.map i x)).toRingHom) (MvPolynomial.C a) = _
+  simp
+
+omit [HasWeakSheafify J CommRingCat.{w}] in
+@[simp] theorem polynomialPresheaf_map_X (A : Sheaf J CommRingCat.{w})
+    (E : Sheaf J (Type w)) {U V : Cᵒᵖ} (i : U ⟶ V) (x : E.obj.obj U) :
+    (polynomialPresheaf A E).map i (MvPolynomial.X x) =
+      MvPolynomial.X (E.obj.map i x) := by
+  change ((MvPolynomial.map (A.obj.map i).hom).comp
+    (MvPolynomial.rename (fun x ↦ E.obj.map i x)).toRingHom) (MvPolynomial.X x) = _
+  simp
+
+/-- The coefficient inclusion in the polynomial presheaf. -/
+def polynomialBase (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w)) :
+    A.obj ⟶ polynomialPresheaf A E where
+  app U := CommRingCat.ofHom MvPolynomial.C
+  naturality {U V} i := by
+    apply CommRingCat.hom_ext
+    apply RingHom.ext
+    intro a
+    exact (polynomialPresheaf_map_C A E i a).symm
+
+/-- The variable inclusion in the polynomial presheaf. -/
+def polynomialGenerator (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w)) :
+    E.obj ⟶ polynomialPresheaf A E ⋙ forget CommRingCat where
+  app U := ↾fun x ↦ MvPolynomial.X x
+  naturality {U V} i := by
+    ext x
+    exact (polynomialPresheaf_map_X A E i x).symm
+
+/-- Evaluate the polynomial presheaf at a coefficient map and a natural
+assignment of its variable labels. -/
+def polynomialDesc (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w))
+    {T : Sheaf J CommRingCat.{w}} (b : A ⟶ T) (g : E ⟶ (sheafForget J).obj T) :
+    polynomialPresheaf A E ⟶ T.obj where
+  app U := CommRingCat.ofHom (MvPolynomial.eval₂Hom (b.hom.app U).hom
+    (fun x ↦ g.hom.app U x))
+  naturality {U V} i := by
+    apply CommRingCat.hom_ext
+    apply MvPolynomial.ringHom_ext
+    · intro a
+      change MvPolynomial.eval₂Hom (b.hom.app V).hom (fun x ↦ g.hom.app V x)
+          ((polynomialPresheaf A E).map i (MvPolynomial.C a)) =
+        T.obj.map i (MvPolynomial.eval₂Hom (b.hom.app U).hom
+          (fun x ↦ g.hom.app U x) (MvPolynomial.C a))
+      rw [polynomialPresheaf_map_C]
+      exact (MvPolynomial.eval₂Hom_C _ _ _).trans
+        ((CategoryTheory.congr_fun (b.hom.naturality i) a).trans
+          (congrArg (T.obj.map i) (MvPolynomial.eval₂Hom_C _ _ a).symm))
+    · intro x
+      change MvPolynomial.eval₂Hom (b.hom.app V).hom (fun x ↦ g.hom.app V x)
+          ((polynomialPresheaf A E).map i (MvPolynomial.X x)) =
+        T.obj.map i (MvPolynomial.eval₂Hom (b.hom.app U).hom
+          (fun x ↦ g.hom.app U x) (MvPolynomial.X x))
+      rw [polynomialPresheaf_map_X]
+      exact (MvPolynomial.eval₂Hom_X' _ _ _).trans
+        ((CategoryTheory.congr_fun (g.hom.naturality i) x).trans
+          (congrArg (T.obj.map i) (MvPolynomial.eval₂Hom_X' _ _ x).symm))
+
+/-- The specified comparison evaluates polynomials at the canonical sheaf
+coefficients and generators. -/
+def polynomialUnit (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w)) :
+    polynomialPresheaf A E ⟶ (underlying A E).obj :=
+  polynomialDesc A E (base A E) (generator A E)
+
+@[simp] theorem polynomialUnit_C (A : Sheaf J CommRingCat.{w})
+    (E : Sheaf J (Type w)) (U : Cᵒᵖ) (a : A.obj.obj U) :
+    (polynomialUnit A E).app U (MvPolynomial.C a) = (base A E).hom.app U a := by
+  exact MvPolynomial.eval₂Hom_C _ _ a
+
+@[simp] theorem polynomialUnit_X (A : Sheaf J CommRingCat.{w})
+    (E : Sheaf J (Type w)) (U : Cᵒᵖ) (x : E.obj.obj U) :
+    (polynomialUnit A E).app U (MvPolynomial.X x) = (generator A E).hom.app U x := by
+  exact MvPolynomial.eval₂Hom_X' _ _ x
+
+/-- The coefficients in the sheafification of the polynomial presheaf. -/
+def polynomialSheafBase (A : Sheaf J CommRingCat.{w})
+    (E : Sheaf J (Type w)) :
+    A ⟶ (presheafToSheaf J CommRingCat).obj (polynomialPresheaf A E) :=
+  ⟨polynomialBase A E ≫ toSheafify J (polynomialPresheaf A E)⟩
+
+/-- The variables in the sheafification of the polynomial presheaf. -/
+def polynomialSheafGenerator (A : Sheaf J CommRingCat.{w})
+    (E : Sheaf J (Type w)) :
+    E ⟶ (sheafForget J).obj
+      ((presheafToSheaf J CommRingCat).obj (polynomialPresheaf A E)) :=
+  ⟨polynomialGenerator A E ≫
+    Functor.whiskerRight (toSheafify J (polynomialPresheaf A E)) (forget CommRingCat)⟩
+
+/-- Evaluate the free-algebra sheaf in the sheafified polynomial model. -/
+def toPolynomialSheaf (A : Sheaf J CommRingCat.{w})
+    (E : Sheaf J (Type w)) :
+    underlying A E ⟶ (presheafToSheaf J CommRingCat).obj (polynomialPresheaf A E) :=
+  (evaluation (Under.mk (polynomialSheafBase A E)) E (polynomialSheafGenerator A E)).right
+
+/-- Descend polynomial evaluation to the categorical free-algebra sheaf. -/
+def fromPolynomialSheaf (A : Sheaf J CommRingCat.{w})
+    (E : Sheaf J (Type w)) :
+    (presheafToSheaf J CommRingCat).obj (polynomialPresheaf A E) ⟶ underlying A E :=
+  ⟨sheafifyLift J (polynomialUnit A E) (underlying A E).property⟩
+
+theorem polynomialUnit_fromPolynomialSheaf (A : Sheaf J CommRingCat.{w})
+    (E : Sheaf J (Type w)) :
+    toSheafify J (polynomialPresheaf A E) ≫ (fromPolynomialSheaf A E).hom =
+      polynomialUnit A E := toSheafify_sheafifyLift _ _ _
+
+theorem polynomialUnit_toPolynomialSheaf (A : Sheaf J CommRingCat.{w})
+    (E : Sheaf J (Type w)) :
+    polynomialUnit A E ≫ (toPolynomialSheaf A E).hom =
+      toSheafify J (polynomialPresheaf A E) := by
+  apply NatTrans.ext
+  funext U
+  apply CommRingCat.hom_ext
+  apply MvPolynomial.ringHom_ext
+  · intro a
+    change (toPolynomialSheaf A E).hom.app U ((polynomialUnit A E).app U (MvPolynomial.C a)) = _
+    rw [polynomialUnit_C]
+    exact (congrArg (fun k ↦ k.hom.app U a)
+      (evaluation_base (Under.mk (polynomialSheafBase A E)) E
+        (polynomialSheafGenerator A E)))
+  · intro x
+    change (toPolynomialSheaf A E).hom.app U ((polynomialUnit A E).app U (MvPolynomial.X x)) = _
+    rw [polynomialUnit_X]
+    exact (congrArg (fun k ↦ k.hom.app U x)
+      (evaluation_generator (Under.mk (polynomialSheafBase A E)) E
+        (polynomialSheafGenerator A E)))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The categorical free algebra is the sheafification of the ordinary
+polynomial presheaf. The two maps are evaluation and sheafification descent. -/
+def polynomialSheafIso (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w)) :
+    (presheafToSheaf J CommRingCat).obj (polynomialPresheaf A E) ≅ underlying A E where
+  hom := fromPolynomialSheaf A E
+  inv := toPolynomialSheaf A E
+  hom_inv_id := by
+    apply Sheaf.hom_ext
+    apply sheafify_hom_ext _ _ _
+      ((presheafToSheaf J CommRingCat).obj (polynomialPresheaf A E)).property
+    change toSheafify J (polynomialPresheaf A E) ≫ (fromPolynomialSheaf A E).hom ≫
+      (toPolynomialSheaf A E).hom = toSheafify J (polynomialPresheaf A E) ≫ 𝟙 _
+    rw [← Category.assoc, polynomialUnit_fromPolynomialSheaf,
+      polynomialUnit_toPolynomialSheaf, Category.comp_id]
+  inv_hom_id := by
+    have hb : base A E ≫ toPolynomialSheaf A E ≫ fromPolynomialSheaf A E = base A E := by
+      rw [← Category.assoc, show base A E ≫ toPolynomialSheaf A E =
+        polynomialSheafBase A E from evaluation_base _ _ _]
+      apply Sheaf.hom_ext
+      change polynomialBase A E ≫ toSheafify J (polynomialPresheaf A E) ≫
+        (fromPolynomialSheaf A E).hom = _
+      rw [polynomialUnit_fromPolynomialSheaf]
+      ext U a
+      exact polynomialUnit_C A E U a
+    have hg : generator A E ≫ (sheafForget J).map
+        (toPolynomialSheaf A E ≫ fromPolynomialSheaf A E) = generator A E := by
+      rw [Functor.map_comp, ← Category.assoc,
+        show generator A E ≫ (sheafForget J).map (toPolynomialSheaf A E) =
+          polynomialSheafGenerator A E from evaluation_generator _ _ _]
+      ext U x
+      exact (congrArg (fun k ↦ k.app U (MvPolynomial.X x))
+        (polynomialUnit_fromPolynomialSheaf A E)).trans (polynomialUnit_X A E U x)
+    have h := hom_ext
+      (Under.homMk (toPolynomialSheaf A E ≫ fromPolynomialSheaf A E) hb)
+      (𝟙 (obj A E)) (by simpa using hg)
+    exact congrArg Under.Hom.right h
+
+/-- The polynomial comparison is exactly the sheafification unit followed by
+the explicit free-algebra identification. -/
+theorem polynomialUnit_eq (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w)) :
+    polynomialUnit A E = toSheafify J (polynomialPresheaf A E) ≫
+      (polynomialSheafIso A E).hom.hom :=
+  (polynomialUnit_fromPolynomialSheaf A E).symm
+
+instance polynomialUnit_isLocallyInjective [J.WEqualsLocallyBijective CommRingCat.{w}]
+    (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w)) :
+    Presheaf.IsLocallyInjective J (polynomialUnit A E) := by
+  rw [polynomialUnit_eq]
+  infer_instance
+
+instance polynomialUnit_isLocallySurjective [J.WEqualsLocallyBijective CommRingCat.{w}]
+    (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w)) :
+    Presheaf.IsLocallySurjective J (polynomialUnit A E) := by
+  rw [polynomialUnit_eq]
+  infer_instance
+
+/-- Forgetting commutativity retains the local injectivity of the polynomial unit. -/
+instance polynomialUnit_ring_isLocallyInjective [J.WEqualsLocallyBijective CommRingCat.{w}]
+    (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w)) :
+    Presheaf.IsLocallyInjective J
+      (Functor.whiskerRight (polynomialUnit A E) (forget₂ CommRingCat.{w} RingCat.{w})) where
+  equalizerSieve_mem x y h := Presheaf.equalizerSieve_mem J (polynomialUnit A E) x y h
+
+/-- Forgetting commutativity retains the local surjectivity of the polynomial unit. -/
+instance polynomialUnit_ring_isLocallySurjective [J.WEqualsLocallyBijective CommRingCat.{w}]
+    (A : Sheaf J CommRingCat.{w}) (E : Sheaf J (Type w)) :
+    Presheaf.IsLocallySurjective J
+      (Functor.whiskerRight (polynomialUnit A E) (forget₂ CommRingCat.{w} RingCat.{w})) where
+  imageSieve_mem x := Presheaf.imageSieve_mem J (polynomialUnit A E) x
 
 namespace Presentation
 
@@ -185,25 +435,95 @@ noncomputable abbrev generator
     generators B ⟶ (CategoryTheory.sheafForget J).obj (underlying A B) :=
   FreeAlgebra.generator A (generators B)
 
+/-- Evaluation of the ordinary polynomial presheaf, before sheafification. -/
+def polynomialEvaluation (A : Sheaf J CommRingCat.{w}) (B : Under A) :
+    polynomialPresheaf A (generators B) ⟶ B.right.obj :=
+  polynomialDesc A (generators B) B.hom (𝟙 _)
+
+/-- The polynomial unit comparison intertwines the two specified evaluations. -/
+theorem polynomialUnit_evaluation (A : Sheaf J CommRingCat.{w}) (B : Under A) :
+    polynomialUnit A (generators B) ≫ (map A B).hom = polynomialEvaluation A B := by
+  apply NatTrans.ext
+  funext U
+  apply CommRingCat.hom_ext
+  apply MvPolynomial.ringHom_ext
+  · intro a
+    change (map A B).hom.app U ((polynomialUnit A (generators B)).app U (MvPolynomial.C a)) =
+      MvPolynomial.eval₂Hom (B.hom.hom.app U).hom id (MvPolynomial.C a)
+    rw [polynomialUnit_C, MvPolynomial.eval₂Hom_C]
+    exact congrArg (fun k ↦ k.hom.app U a) (evaluation_base B (generators B) (𝟙 _))
+  · intro x
+    change (map A B).hom.app U ((polynomialUnit A (generators B)).app U (MvPolynomial.X x)) =
+      MvPolynomial.eval₂Hom (B.hom.hom.app U).hom id (MvPolynomial.X x)
+    rw [polynomialUnit_X, MvPolynomial.eval₂Hom_X']
+    exact congrArg (fun k ↦ k.hom.app U x)
+      (evaluation_generator B (generators B) (𝟙 _))
+
 /-- Evaluating a bracket generator gives the section that labels it. -/
 @[simp, stacks 08TH "evaluation", stacks 08TU "evaluation"]
 theorem generator_map
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
     generator A B ≫ (CategoryTheory.sheafForget J).map (map A B) =
-      𝟙 (generators B) := sorry
+      𝟙 (generators B) := FreeAlgebra.evaluation_generator B _ _
 
 /-- Evaluation after the coefficient map recovers the algebra structure map. -/
 @[simp, stacks 08TU "coefficient evaluation"]
 theorem base_map
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
-    base A B ≫ map A B = B.hom := sorry
+    base A B ≫ map A B = B.hom := FreeAlgebra.evaluation_base B _ _
 
 /-- The canonical polynomial presentation map is locally surjective. -/
 @[stacks 08TU "canonical presentation is locally surjective"]
 instance map_isLocallySurjective
     (A : Sheaf J CommRingCat.{w}) (B : Under A) :
-    Sheaf.IsLocallySurjective (map A B) := sorry
+    Sheaf.IsLocallySurjective (map A B) := FreeAlgebra.evaluation_isLocallySurjective B _ _
 
 end Presentation
+
+end CategoryTheory.Sheaf.FreeAlgebra
+
+namespace CategoryTheory.Sheaf.FreeAlgebra
+
+universe r s z
+
+/-- The coefficient-and-variable universe-lift comparison for polynomial rings.
+Constants and variables are both decoded, evaluated, and lifted to the target carrier. -/
+def polynomialULift {R : Type r} [CommRing R] {σ : Type s} :
+    MvPolynomial (ULift.{z} σ) (ULift.{z} R) →+*
+      ULift.{z} (MvPolynomial σ R) :=
+  MvPolynomial.eval₂Hom
+    (((ULift.ringEquiv : ULift.{z} (MvPolynomial σ R) ≃+* MvPolynomial σ R).symm.toRingHom.comp
+      MvPolynomial.C).comp (ULift.ringEquiv : ULift.{z} R ≃+* R).toRingHom)
+    (fun x ↦ ULift.up (MvPolynomial.X x.down))
+
+@[simp] theorem polynomialULift_C {R : Type r} [CommRing R] {σ : Type s}
+    (a : ULift.{z} R) :
+    polynomialULift (σ := σ) (MvPolynomial.C a) = ULift.up (MvPolynomial.C a.down) := by
+  simp only [polynomialULift, MvPolynomial.eval₂Hom_C]
+  rfl
+
+@[simp] theorem polynomialULift_X {R : Type r} [CommRing R] {σ : Type s}
+    (x : ULift.{z} σ) :
+    polynomialULift (R := R) (MvPolynomial.X x) = ULift.up (MvPolynomial.X x.down) := by
+  simp [polynomialULift]
+
+/-- Lift the native bracket generator sectionwise. This is a presheaf map;
+no sheafification or choice of generators is involved in universe lifting. -/
+def generatorULiftPresheaf {C : Type c} [Category.{v} C] {J : GrothendieckTopology C}
+    [HasWeakSheafify J CommRingCat.{w}]
+    (A : Sheaf J CommRingCat.{w}) (B : Under A) :
+    (B.right.obj ⋙ CommRingCat.universeLift.{w, z} ⋙ forget CommRingCat) ⟶
+      ((Presentation.underlying A B).obj ⋙ CommRingCat.universeLift.{w, z} ⋙
+        forget CommRingCat) :=
+  Functor.whiskerRight (Presentation.generator A B).hom uliftFunctor.{z, w}
+
+/-- Lifted bracket generators are computed by decoding the label and lifting the bracket. -/
+@[simp] theorem generatorULiftPresheaf_app
+    {C : Type c} [Category.{v} C] {J : GrothendieckTopology C}
+    [HasWeakSheafify J CommRingCat.{w}]
+    (A : Sheaf J CommRingCat.{w}) (B : Under A) (U : Cᵒᵖ)
+    (x : ULift.{z} (B.right.obj.obj U)) :
+    (generatorULiftPresheaf A B).app U x =
+      ULift.up ((Presentation.generator A B).hom.app U x.down) := rfl
 
 end CategoryTheory.Sheaf.FreeAlgebra

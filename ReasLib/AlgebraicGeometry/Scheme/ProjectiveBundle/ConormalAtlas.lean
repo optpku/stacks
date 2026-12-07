@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sheaves.SheafCondition.Sites
@@ -85,7 +79,9 @@ theorem spec {S : SymmetricPresentation π ℰ} {T : Scheme.{u}}
       C.standardOpen.augmentationMorphism ≫ C.standardOpen.targetCoordinate.hom =
         C.standardOpen.sourceCoordinate.hom ≫ C.standardOpen.restrictedSection ∧
       C.standardOpen.restrictedSection ≫ C.standardOpen.ambientOpen.ι =
-        C.carrierOpen.ι ≫ σ.baseChangeSection := sorry
+        C.carrierOpen.ι ≫ σ.baseChangeSection :=
+  ⟨C.quotientChart_spec, C.standardOpen.sectionAugmentation_comm,
+    C.standardOpen.restrictedSection_comm⟩
 
 /-- The quotient-trivialization kernel is canonically transported to the kernel used by the
 split quotient chart. -/
@@ -219,7 +215,9 @@ theorem fractionClass_changeGenerator {S : SymmetricPresentation π ℰ}
           AlgebraicGeometry.Proj.SymmetricQuotientChart
             (T.presheaf.obj (op (A.chartAt f σ i).carrierOpen))
             (((Scheme.Modules.pullback f).obj ℰ).val.obj
-              (op (A.chartAt f σ i).carrierOpen))).symmetricQuotientFractionClass k) := sorry
+              (op (A.chartAt f σ i).carrierOpen))).symmetricQuotientFractionClass k) := by
+  exact congrArg (A.chartAt f σ i).standardOpen.conormalTransport
+    ((A.chartAt f σ i).quotientChart.symmetricQuotientFraction_changeLift s' hs' k)
 
 /-- The basis-local conormal maps commute with restriction between local quotient charts. -/
 theorem localLinearMap_naturality {S : SymmetricPresentation π ℰ}
@@ -301,7 +299,10 @@ theorem spec {S : SymmetricPresentation π ℰ} (A : ConormalAtlas S)
       ∀ i : A.basisIndex f σ,
         Function.Bijective
           (AlgebraicGeometry.Proj.symmetricQuotientKernelToConormal
-            (A.chartAt f σ i).quotientChart) := sorry
+            (A.chartAt f σ i).quotientChart) := by
+  refine ⟨A.basis_isBasis f σ, fun i ↦ ?_⟩
+  exact AlgebraicGeometry.Proj.symmetricQuotientKernelToConormal_isIso
+    (A.chartAt f σ i).quotientChart
 
 /-- A module morphism agreeing with the local fraction maps on the atlas basis is the global
 atlas map. -/

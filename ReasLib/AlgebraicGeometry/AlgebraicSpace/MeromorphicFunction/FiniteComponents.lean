@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -15,6 +9,8 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Affine
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FiniteComponents
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.WeaklyAssociatedPoints
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.MeromorphicFunction.Stalk
+public import ReasLib.CategoryTheory.Sites.DenseSubsite.Basic
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.MeromorphicFunction.AffineDescent
 
 /-!
 # Meromorphic functions with locally finite irreducible components
@@ -34,6 +30,51 @@ noncomputable section
 universe u
 
 namespace AlgebraicGeometry.AlgebraicSpace
+
+/- The specified small-site sheafification unit is invertible once the
+   affine restriction is proved to be a sheaf. -/
+theorem affineEtale_toSheafify_isIso_of_finite_components
+    {S : Scheme.{u}} {X : AlgebraicSpace S}
+    [HasFiniteIrreducibleComponentsOnCompactOpens X]
+    (hweak : X.weakAss ⊆ codimZeroPoints X) (U : affineEtaleSite X) :
+    IsIso ((toSheafify (smallEtaleTopology X)
+      (regularStructureSections X).localizationPresheaf).app (op U.obj)) := by
+  exact (affineEtaleInclusion X).isIso_toSheafify_app_of_restriction_isSheaf
+    (affineEtaleTopology X) (smallEtaleTopology X)
+    (regularStructureSections X).localizationPresheaf
+    (affineEtale_localizationPresheaf_isSheaf hweak) (op U)
+
+/-- On an affine étale chart, the specified sheafification unit identifies the
+objectwise localization with meromorphic sections as algebras over the actual
+structure sections. Its inverse is the inverse of this unit component. -/
+noncomputable def affineEtale_meromorphicFunctionSheafEquiv
+    {S : Scheme.{u}} {X : AlgebraicSpace S}
+    [HasFiniteIrreducibleComponentsOnCompactOpens X]
+    (hweak : X.weakAss ⊆ codimZeroPoints X) (U : affineEtaleSite X) :
+    (regularStructureSections X).localizationPresheaf.obj (op U.obj) ≃ₐ[
+      (commStructureSheafLift X).obj.obj (op U.obj)]
+      (meromorphicFunctionSheaf X).obj.obj (op U.obj) := by
+  letI := affineEtale_toSheafify_isIso_of_finite_components hweak U
+  refine { (asIso ((toSheafify (smallEtaleTopology X)
+    (regularStructureSections X).localizationPresheaf).app
+      (op U.obj))).commRingCatIsoToRingEquiv with
+    commutes' := ?_ }
+  intro r
+  exact congrArg (fun η ↦ (η.app (op U.obj)).hom r)
+    (toSheafify_naturality (smallEtaleTopology X)
+      (regularStructureSections X).toLocalizationPresheaf)
+
+/-- The forward comparison is the actual sheafification map on fractions. -/
+@[simp]
+theorem affineEtale_meromorphicFunctionSheafEquiv_apply
+    {S : Scheme.{u}} {X : AlgebraicSpace S}
+    [HasFiniteIrreducibleComponentsOnCompactOpens X]
+    (hweak : X.weakAss ⊆ codimZeroPoints X) (U : affineEtaleSite X)
+    (s : (regularStructureSections X).localizationPresheaf.obj (op U.obj)) :
+    affineEtale_meromorphicFunctionSheafEquiv hweak U s =
+      ((toSheafify (smallEtaleTopology X)
+        (regularStructureSections X).localizationPresheaf).app (op U.obj)).hom s :=
+  rfl
 
 /-- If weakly associated points have codimension zero and compact opens have finitely many
 irreducible components, the meromorphic-function algebra is quasi-coherent over the
@@ -55,7 +96,11 @@ theorem meromorphicFunctionSheaf_isLocalization_of_isAffine {S : Scheme.{u}}
     (hweak : X.weakAss ⊆ codimZeroPoints X) (U : affineEtaleSite X) :
     IsLocalization (nonZeroDivisors ((commStructureSheafLift X).obj.obj (op U.obj)))
       ((meromorphicFunctionSheaf X).obj.obj (op U.obj)) :=
-  sorry
+  by
+    rw [← regularStructureSections_eq_nonZeroDivisors U]
+    exact IsLocalization.isLocalization_of_algEquiv
+      ((regularStructureSections X).obj (op U.obj))
+      (affineEtale_meromorphicFunctionSheafEquiv hweak U)
 
 /-- If weakly associated points have codimension zero and compact opens have finitely many
 irreducible components, the denominator stalk at each geometric point consists exactly of

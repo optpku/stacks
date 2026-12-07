@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.ModuleAdjunction
+public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Cocontinuous.StructureIso
+public import ReasLib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings.Iso
 public import ReasLib.CategoryTheory.Sites.Topos.Cocontinuous
 public import ReasLib.CategoryTheory.Sites.Family.Simplicial.Cartesian
 public import ReasLib.AlgebraicGeometry.RingedSite.Localization.Simplicial
@@ -78,7 +74,7 @@ abbrev modulePullback :
 /-- `modulePullback` is module pullback along `toAmbient`. -/
 theorem modulePullback_eq :
     modulePullback K = (toAmbient K).modulePullback :=
-  sorry
+  rfl
 
 /-- Direct image `a_*` of `O`-modules along the ringed augmentation `a`. -/
 abbrev modulePushforward :
@@ -88,7 +84,7 @@ abbrev modulePushforward :
 /-- `modulePushforward` is module pushforward along `toAmbient`. -/
 theorem modulePushforward_eq :
     modulePushforward K = (toAmbient K).modulePushforward :=
-  sorry
+  rfl
 
 
 /-- Restriction of an `O`-module on `((C / K)_total, O)` to the degree-`n` site,
@@ -101,7 +97,7 @@ abbrev moduleComponent (n : SimplexCategory) :
 /-- `moduleComponent n` is module pullback along the stage inclusion `g_n`. -/
 theorem moduleComponent_eq (n : SimplexCategory) :
     moduleComponent K n = (stageIncl K n).modulePullback :=
-  sorry
+  rfl
 
 /-- Relocalization `u_φ : C / K_n ⥤ C / K_m` is continuous for the inherited topologies. -/
 instance diagramMap_isContinuous {m n : SimplexCategory} (φ : m ⟶ n) :
@@ -133,7 +129,7 @@ theorem typeComponent_eq (n : SimplexCategory) :
       (Grothendieck.ι (overSiteDiagram K) (op n)).sheafPushforwardContinuous (Type w)
         (overTopology X.siteTopology (K.obj (op n)))
         (overSiteTotalTopology X.siteTopology K) :=
-  sorry
+  rfl
 
 /-- Type-valued comparison `(u_φ ⋙ ι_m)⁻¹ G ⟶ ι_n⁻¹ G` obtained from `ιNatTrans`. -/
 private def typeTransition {m n : SimplexCategory} (φ : m ⟶ n)
@@ -191,6 +187,58 @@ def stageMap_cocontinuousContinuousIso {m n : SimplexCategory} (φ : m ⟶ n) :
   CocontinuousPullback.comparisonIso.{w} (overMap (K.map φ.op))
     (overTopology X.siteTopology (K.obj (op n)))
     (overTopology X.siteTopology (K.obj (op m)))
+
+/-- Identify a module component with restriction of its underlying sheaf, using
+reverse scalar restriction along the displayed structure-ring isomorphism. -/
+def moduleComponentUnderlyingIso (F : SheafOfModules.{w} (ringSheaf K))
+    (n : SimplexCategory) :
+    (Sheaf.InternalModule.ToInternal.underlying
+        (AtSR.ringSheaf (K.obj (op n)))).obj
+      ((moduleComponent K n).obj F) ≅
+      (typeComponent K n).obj
+        ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K)).obj F) :=
+  let e := @Cocontinuous.structureMapIso (AtSR.site (K.obj (op n)))
+    (site K) (Grothendieck.ι (overSiteDiagram K) (op n))
+    (stageIncl_isCocontinuous K n)
+    inferInstance inferInstance inferInstance inferInstance
+    ((sheafToPresheaf (overTopology X.siteTopology (K.obj (op n)))
+      RingCat.{w}).mapIso (stageRingIso K n).symm)
+  let N := (moduleInverseImageComponent K n).obj F
+  ((Sheaf.InternalModule.ToInternal.underlying
+      ((stageIncl K n).toTopos.ringInverseImage.obj
+        (ringSheaf K))).mapIso
+    (SheafOfModules.ChangeOfRings.extendRestrictUnitIso e N)).symm ≪≫
+      moduleInverseImage_underlyingIso K F n
+
+/-- Identify module pullback along a simplex operator with continuous restriction
+of its underlying sheaf, using the actual reverse coefficient map. -/
+def modulePullbackUnderlyingIso {m n : SimplexCategory} (φ : m ⟶ n)
+    (M : SheafOfModules.{w} (AtSR.ringSheaf (K.obj (op m)))) :
+    (Sheaf.InternalModule.ToInternal.underlying
+        (AtSR.ringSheaf (K.obj (op n)))).obj
+      ((stageMap K φ).modulePullback.obj M) ≅
+      ((overMap (K.map φ.op)).sheafPushforwardContinuous (Type w)
+        (overTopology X.siteTopology (K.obj (op n)))
+        (overTopology X.siteTopology (K.obj (op m)))).obj
+          ((Sheaf.InternalModule.ToInternal.underlying
+            (AtSR.ringSheaf (K.obj (op m)))).obj M) :=
+  let e := @Cocontinuous.structureMapIso (AtSR.site (K.obj (op n)))
+    (AtSR.site (K.obj (op m))) (overMap (K.map φ.op))
+    (AtSR.overMap_isCocontinuous_site (K.map φ.op))
+    inferInstance inferInstance inferInstance inferInstance
+    ((sheafToPresheaf (overTopology X.siteTopology (K.obj (op n)))
+      RingCat.{w}).mapIso (AtSR.mapRingSheafIso (K.map φ.op)).symm)
+  let N := ((stageMap K φ).toTopos.moduleInverseImage
+    (AtSR.ringSheaf (K.obj (op m)))).obj M
+  ((Sheaf.InternalModule.ToInternal.underlying
+      ((stageMap K φ).toTopos.ringInverseImage.obj
+        (AtSR.ringSheaf (K.obj (op m))))).mapIso
+    (SheafOfModules.ChangeOfRings.extendRestrictUnitIso e N)).symm ≪≫
+      ((stageMap K φ).toTopos.moduleInverseImageForgetIso
+        (AtSR.ringSheaf (K.obj (op m)))).app M ≪≫
+      (stageMap_cocontinuousContinuousIso K φ).app
+        ((Sheaf.InternalModule.ToInternal.underlying
+          (AtSR.ringSheaf (K.obj (op m)))).obj M)
 
 /-- Restriction along `u_φ ⋙ ι_m` identifies with the composite of fiber restriction
 and stage restriction. -/
@@ -302,6 +350,42 @@ def moduleTransitionDirect {m n : SimplexCategory} (φ : m ⟶ n)
         (stageIncl K m).structureMap).counit.app
       ((stageMap K φ).modulePushforward.obj ((moduleComponent K n).obj F))
 
+/-- The stage scalar-extension unit carries the actual direct comparison back to
+its geometric comparison. This is the scalar adjunction triangle, so the
+underlying formula retains the original unit, not an unrelated isomorphism. -/
+theorem moduleTransitionDirect_unit {m n : SimplexCategory} (φ : m ⟶ n)
+    (F : SheafOfModules.{w} (ringSheaf K)) :
+    (SheafOfModules.ChangeOfRings.extendRestrictAdjunction
+        (stageIncl K m).structureMap).unit.app
+        ((moduleInverseImageComponent K m).obj F) ≫
+      (SheafOfModules.restrictScalars (stageIncl K m).structureMap).map
+        (moduleTransitionDirect K φ F) = moduleTransitionDirect_geom K φ F := by
+  let adj := SheafOfModules.ChangeOfRings.extendRestrictAdjunction
+    (stageIncl K m).structureMap
+  change adj.homEquiv _ _ (moduleTransitionDirect K φ F) = _
+  change adj.homEquiv _ _ ((adj.homEquiv _ _).symm
+    (moduleTransitionDirect_geom K φ F)) = _
+  exact Equiv.apply_symm_apply _ _
+
+/-- The underlying scalar-unit formula for the actual direct comparison. -/
+private theorem moduleTransitionDirect_unit_underlying
+    {m n : SimplexCategory} (φ : m ⟶ n)
+    (F : SheafOfModules.{w} (ringSheaf K)) :
+    (Sheaf.InternalModule.ToInternal.underlying
+        ((stageIncl K m).toTopos.ringInverseImage.obj (ringSheaf K))).map
+      ((SheafOfModules.ChangeOfRings.extendRestrictAdjunction
+          (stageIncl K m).structureMap).unit.app
+        ((moduleInverseImageComponent K m).obj F)) ≫
+      (Sheaf.InternalModule.ToInternal.underlying
+        (AtSR.ringSheaf (K.obj (op m)))).map (moduleTransitionDirect K φ F) =
+      moduleTransitionDirect_underlying K φ F := by
+  have h := congrArg
+    ((Sheaf.InternalModule.ToInternal.underlying
+      ((stageIncl K m).toTopos.ringInverseImage.obj (ringSheaf K))).map)
+    (moduleTransitionDirect_unit K φ F)
+  ext V x
+  exact congrArg (fun a ↦ a.hom.app V x) h
+
 /-- The source comparison `F(φ) : f_φ^* F_m ⟶ F_n` of `O`-modules. -/
 def moduleTransition {m n : SimplexCategory} (φ : m ⟶ n)
     (F : SheafOfModules.{w} (ringSheaf K)) :
@@ -311,6 +395,69 @@ def moduleTransition {m n : SimplexCategory} (φ : m ⟶ n)
       ((moduleComponent K m).obj F) ((moduleComponent K n).obj F)).symm
     (moduleTransitionDirect K φ F)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Forgetting the scalar adjunction mate of the module transition recovers
+the mate for the underlying topos, through the fixed forgetful comparisons. -/
+private theorem moduleTransition_underlying_mate {m n : SimplexCategory} (φ : m ⟶ n)
+    (F : SheafOfModules.{w} (ringSheaf K)) :
+    let f := stageMap K φ
+    let M := (moduleComponent K m).obj F
+    let N := (moduleComponent K n).obj F
+    let U := Sheaf.InternalModule.ToInternal.underlying
+      (f.toTopos.ringInverseImage.obj (AtSR.ringSheaf (K.obj (op m))))
+    U.map ((SheafOfModules.ChangeOfRings.extendRestrictAdjunction
+          f.structureMap).unit.app
+        ((f.toTopos.moduleInverseImage (AtSR.ringSheaf (K.obj (op m)))).obj M)) ≫
+      (Sheaf.InternalModule.ToInternal.underlying
+        (AtSR.ringSheaf (K.obj (op n)))).map (moduleTransition K φ F) =
+      (f.toTopos.moduleInverseImageForgetIso
+        (AtSR.ringSheaf (K.obj (op m)))).hom.app M ≫
+        (f.toTopos.adjunction.homEquiv _ _).symm
+          ((Sheaf.InternalModule.ToInternal.underlying
+            (AtSR.ringSheaf (K.obj (op m)))).map
+              (moduleTransitionDirect K φ F) ≫
+            (ToposHom.ModulePushforward.forgetIso f).hom.app N) := by
+  dsimp only
+  let f := stageMap K φ
+  let M := (moduleComponent K m).obj F
+  let N := (moduleComponent K n).obj F
+  let R := AtSR.ringSheaf (K.obj (op m))
+  let U := Sheaf.InternalModule.ToInternal.underlying (f.toTopos.ringInverseImage.obj R)
+  have h : (ToposHom.ModulePullback.scalarAdjunction f).homEquiv _ _
+      (moduleTransition K φ F) =
+      ((f.toTopos.moduleAdjunction R).homEquiv _ _).symm
+        (moduleTransitionDirect K φ F ≫ f.moduleRightComparison.inv.app N) := by
+    unfold moduleTransition ToposHom.moduleAdjunction
+    rw [Adjunction.homEquiv_ofNatIsoRight_symm_apply]
+    unfold ToposHom.moduleCompositeAdjunction
+    erw [Adjunction.comp_homEquiv (f.toTopos.moduleAdjunction R)
+      (ToposHom.ModulePullback.scalarAdjunction f)]
+    exact Equiv.apply_symm_apply _ _
+  change U.map ((ToposHom.ModulePullback.scalarAdjunction f).homEquiv _ _
+    (moduleTransition K φ F)) = _
+  rw [h]
+  unfold MorphismOfTopoiIn.moduleAdjunction
+  rw [Adjunction.mkOfHomEquiv_homEquiv]
+  change U.map (f.toTopos.moduleUnmate R M _
+    (moduleTransitionDirect K φ F ≫ f.moduleRightComparison.inv.app N)) = _
+  change f.toTopos.moduleUnmateUnderlying R M _
+    (moduleTransitionDirect K φ F ≫ f.moduleRightComparison.inv.app N) = _
+  have hc : (Sheaf.InternalModule.ToInternal.underlying R).map
+        (f.moduleRightComparison.inv.app N) =
+      (ToposHom.ModulePushforward.forgetIso f).hom.app N ≫
+        f.moduleRightCompositeForgetIso.inv.app N := by
+    ext V x
+    rfl
+  unfold MorphismOfTopoiIn.moduleUnmateUnderlying
+  apply congrArg (fun a ↦
+    (f.toTopos.moduleInverseImageForgetIso R).hom.app M ≫
+      (f.toTopos.adjunction.homEquiv _ _).symm a)
+  erw [Functor.map_comp, hc, Category.assoc]
+  change _ ≫ _ ≫ f.moduleRightCompositeForgetIso.inv.app N ≫
+    f.moduleRightCompositeForgetIso.hom.app N = _
+  simp
+  rfl
+
 /-- The adjunction mate of `moduleTransition` is `moduleTransitionDirect`. -/
 theorem moduleTransition_homEquiv {m n : SimplexCategory} (φ : m ⟶ n)
     (F : SheafOfModules.{w} (ringSheaf K)) :
@@ -318,7 +465,128 @@ theorem moduleTransition_homEquiv {m n : SimplexCategory} (φ : m ⟶ n)
         ((moduleComponent K m).obj F) ((moduleComponent K n).obj F))
       (moduleTransition K φ F) =
     moduleTransitionDirect K φ F :=
-  sorry
+  Equiv.apply_symm_apply _ _
+
+set_option maxHeartbeats 600000 in
+set_option backward.isDefEq.respectTransparency false in
+/-- The full underlying comparison for the module transition. The change-of-rings
+units cancel through the scalar adjunction, and the geometric adjunction leaves
+exactly the restriction map induced by `ιNatTrans`. -/
+theorem moduleTransition_underlying {m n : SimplexCategory} (φ : m ⟶ n)
+    (F : SheafOfModules.{w} (ringSheaf K)) :
+    let H := (Sheaf.InternalModule.ToInternal.underlying (ringSheaf K)).obj F
+    let u := (overMap (K.map φ.op)).sheafPushforwardContinuous (Type w)
+      (overTopology X.siteTopology (K.obj (op n)))
+      (overTopology X.siteTopology (K.obj (op m)))
+    u.map (moduleComponentUnderlyingIso K F m).inv ≫
+      (modulePullbackUnderlyingIso K φ ((moduleComponent K m).obj F)).inv ≫
+      (Sheaf.InternalModule.ToInternal.underlying
+        (AtSR.ringSheaf (K.obj (op n)))).map (moduleTransition K φ F) ≫
+      (moduleComponentUnderlyingIso K F n).hom =
+      (typeComponentCompIso K φ).hom.app H ≫ typeTransition K φ H := by
+  dsimp only
+  let f := stageMap K φ
+  let M := (moduleComponent K m).obj F
+  let N := (moduleComponent K n).obj F
+  let H := (Sheaf.InternalModule.ToInternal.underlying (ringSheaf K)).obj F
+  let Um := Sheaf.InternalModule.ToInternal.underlying (AtSR.ringSheaf (K.obj (op m)))
+  let Un := Sheaf.InternalModule.ToInternal.underlying (AtSR.ringSheaf (K.obj (op n)))
+  let u := (overMap (K.map φ.op)).sheafPushforwardContinuous (Type w)
+    (overTopology X.siteTopology (K.obj (op n)))
+    (overTopology X.siteTopology (K.obj (op m)))
+  let c := stageMap_cocontinuousContinuousIso K φ
+  let Cₘ := moduleComponentUnderlyingIso K F m
+  let Cₙ := moduleComponentUnderlyingIso K F n
+  let B := modulePullbackUnderlyingIso K φ M
+  let d := Um.map (moduleTransitionDirect K φ F) ≫
+    (ToposHom.ModulePushforward.forgetIso f).hom.app N
+  have hp : B.inv ≫ Un.map (moduleTransition K φ F) =
+      c.inv.app (Um.obj M) ≫ (f.toTopos.adjunction.homEquiv _ _).symm d := by
+    have h := moduleTransition_underlying_mate K φ F
+    convert (congrArg
+        (fun a ↦ (stageMap_cocontinuousContinuousIso K φ).inv.app (Um.obj M) ≫
+          ((f.toTopos.moduleInverseImageForgetIso
+            (AtSR.ringSheaf (K.obj (op m)))).app M).inv ≫ a) h) using 1 <;>
+      simp [B, modulePullbackUnderlyingIso, c, f, M, N, Um, Un, d,
+        Category.assoc] <;> rfl
+  have hd : Cₘ.inv ≫ d =
+      typeTransitionDirect K φ H ≫ f.toTopos.pushforward.map Cₙ.inv := by
+    let A := Sheaf.InternalModule.ToInternal.underlying
+      ((stageIncl K m).toTopos.ringInverseImage.obj (ringSheaf K))
+    let η := (SheafOfModules.ChangeOfRings.extendRestrictAdjunction
+      (stageIncl K m).structureMap).unit.app ((moduleInverseImageComponent K m).obj F)
+    calc
+      Cₘ.inv ≫ d = (moduleInverseImage_underlyingIso K F m).inv ≫
+          (A.map η ≫ Um.map (moduleTransitionDirect K φ F)) ≫
+          (ToposHom.ModulePushforward.forgetIso f).hom.app N := by
+        simp [Cₘ, d, moduleComponentUnderlyingIso, A, η, Category.assoc]
+        rfl
+      _ = (moduleInverseImage_underlyingIso K F m).inv ≫
+          moduleTransitionDirect_underlying K φ F ≫
+          (ToposHom.ModulePushforward.forgetIso f).hom.app N := by
+        rw [moduleTransitionDirect_unit_underlying]
+      _ = _ := by
+        simp [moduleTransitionDirect_underlying, restrictScalars_underlyingIso,
+          Cₙ, moduleComponentUnderlyingIso, f, N, H, Category.assoc]
+        erw [Category.id_comp, Iso.inv_hom_id_app, Category.comp_id]
+        rfl
+  calc
+    _ = u.map Cₘ.inv ≫ c.inv.app (Um.obj M) ≫
+        (f.toTopos.adjunction.homEquiv _ _).symm d ≫ Cₙ.hom := by
+      simpa only [Category.assoc] using
+        congrArg (fun a ↦ u.map Cₘ.inv ≫ a ≫ Cₙ.hom) hp
+    _ = c.inv.app ((typeComponent K m).obj H) ≫
+        f.toTopos.inverseImage.map Cₘ.inv ≫
+        (f.toTopos.adjunction.homEquiv _ _).symm d ≫ Cₙ.hom := by
+      convert (congrArg
+        (fun a ↦ a ≫ (f.toTopos.adjunction.homEquiv _ _).symm d ≫ Cₙ.hom)
+        (c.inv.naturality Cₘ.inv)) using 1 <;>
+        simp only [Category.assoc] <;> rfl
+    _ = c.inv.app ((typeComponent K m).obj H) ≫
+        (f.toTopos.adjunction.homEquiv _ _).symm (Cₘ.inv ≫ d) ≫ Cₙ.hom := by
+      simpa only [Category.assoc] using
+        congrArg (fun a ↦ c.inv.app ((typeComponent K m).obj H) ≫ a ≫ Cₙ.hom)
+          (f.toTopos.adjunction.homEquiv_naturality_left_symm Cₘ.inv d).symm
+    _ = c.inv.app ((typeComponent K m).obj H) ≫
+        (f.toTopos.adjunction.homEquiv _ _).symm
+          (typeTransitionDirect K φ H ≫ f.toTopos.pushforward.map Cₙ.inv) ≫
+        Cₙ.hom := by
+      erw [hd]
+      rfl
+    _ = c.inv.app ((typeComponent K m).obj H) ≫
+        (c.hom.app ((typeComponent K m).obj H) ≫
+          (typeComponentCompIso K φ).hom.app H ≫ typeTransition K φ H) ≫
+        Cₙ.inv ≫ Cₙ.hom := by
+      rw [Adjunction.homEquiv_naturality_right_symm]
+      change _ ≫ (_ ≫ Cₙ.inv) ≫ Cₙ.hom = _
+      rw [show (f.toTopos.adjunction.homEquiv _ _).symm
+          (typeTransitionDirect K φ H) = _ from Equiv.symm_apply_apply _ _]
+      simp only [Category.assoc]
+      rfl
+    _ = _ := by
+      simp [Category.assoc]
+      rfl
+
+/-- After forgetting to presheaves, the transported module comparison is the
+specified Grothendieck restriction transition. No cartesianness is needed. -/
+theorem moduleTransition_underlying_transitionDirect
+    {m n : SimplexCategory} (φ : m ⟶ n)
+    (F : SheafOfModules.{w} (ringSheaf K)) :
+    let u := (overMap (K.map φ.op)).sheafPushforwardContinuous (Type w)
+      (overTopology X.siteTopology (K.obj (op n)))
+      (overTopology X.siteTopology (K.obj (op m)))
+    (sheafToPresheaf (overTopology X.siteTopology (K.obj (op n))) (Type w)).map
+      (u.map (moduleComponentUnderlyingIso K F m).inv ≫
+        (modulePullbackUnderlyingIso K φ ((moduleComponent K m).obj F)).inv ≫
+        (Sheaf.InternalModule.ToInternal.underlying
+          (AtSR.ringSheaf (K.obj (op n)))).map (moduleTransition K φ F) ≫
+        (moduleComponentUnderlyingIso K F n).hom) =
+      Grothendieck.Sheaf.transitionDirect (overSiteDiagram K)
+        (overSitePrecoverage X.siteTopology K) (Type w) φ
+          ((Sheaf.InternalModule.ToInternal.underlying (ringSheaf K)).obj F) := by
+  dsimp only
+  rw [moduleTransition_underlying]
+  rfl
 
 /-- An `O`-module on `((C / K)_total, O)` is cartesian when the simplex-operator comparison
 `F(φ) : f_φ^* F_m ⟶ F_n` is an isomorphism for every simplex operator `φ`. -/
@@ -332,7 +600,7 @@ class IsCartesian (F : SheafOfModules.{w} (ringSheaf K)) : Prop where
 theorem isCartesian_iff (F : SheafOfModules.{w} (ringSheaf K)) :
     IsCartesian K F ↔
       ∀ {m n : SimplexCategory} (φ : m ⟶ n), IsIso (moduleTransition K φ F) :=
-  sorry
+  ⟨fun h ↦ h.isIso_transition, fun h ↦ ⟨h⟩⟩
 
 /-- Cartesianness of an `O`-module is equivalent to cartesianness of its underlying
 type-valued sheaf on `(C / K)_total`. -/
@@ -367,7 +635,7 @@ def transitionIso (F : SheafOfModules.{w} (ringSheaf K)) [IsCartesian K F]
 theorem transitionIso_hom (F : SheafOfModules.{w} (ringSheaf K)) [IsCartesian K F]
     {m n : SimplexCategory} (φ : m ⟶ n) :
     (transitionIso K F φ).hom = moduleTransition K φ F :=
-  sorry
+  rfl
 
 /-- The object property of being a cartesian `O`-module on `((C / K)_total, O)`. -/
 abbrev cartesianProperty : ObjectProperty (SheafOfModules.{w} (ringSheaf K)) :=
@@ -378,7 +646,7 @@ abbrev Cartesian := (cartesianProperty K).FullSubcategory
 
 /-- The underlying module of an object of `Cartesian` is cartesian. -/
 theorem cartesian_isCartesian (F : Cartesian K) : IsCartesian K F.obj :=
-  sorry
+  F.property
 
 /-- Inverse image `a^* F` of an `O_C`-module is a cartesian `O`-module. -/
 instance modulePullback_isCartesian (F : SheafOfModules.{w} X.structureSheaf) :

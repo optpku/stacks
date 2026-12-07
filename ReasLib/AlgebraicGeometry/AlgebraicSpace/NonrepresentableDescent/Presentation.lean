@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -99,17 +93,28 @@ def galConj (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
 /-- The chosen Galois element is not the identity. -/
 theorem galConj_ne_one (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
     (hdeg : Module.finrank k k' = 2) :
-    galConj k k' hdeg ≠ 1 := sorry
+    galConj k k' hdeg ≠ 1 := by
+  letI : FiniteDimensional k k' := FiniteDimensional.of_finrank_eq_succ hdeg
+  have hcard : Nat.card Gal(k'/k) = 2 := (IsGalois.card_aut_eq_finrank k k').trans hdeg
+  exact Classical.epsilon_spec ((Nat.card_eq_two_iff' (1 : Gal(k'/k))).mp hcard).exists
 
 /-- Every Galois element is the identity or `galConj`. -/
 theorem eq_one_or_galConj (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
     (hdeg : Module.finrank k k' = 2) (σ : Gal(k'/k)) :
-    σ = 1 ∨ σ = galConj k k' hdeg := sorry
+    σ = 1 ∨ σ = galConj k k' hdeg := by
+  classical
+  by_cases hσ : σ = 1
+  · exact Or.inl hσ
+  · letI : FiniteDimensional k k' := FiniteDimensional.of_finrank_eq_succ hdeg
+    have hcard : Nat.card Gal(k'/k) = 2 := (IsGalois.card_aut_eq_finrank k k').trans hdeg
+    obtain ⟨τ, _, hτ⟩ := (Nat.card_eq_two_iff' (1 : Gal(k'/k))).mp hcard
+    exact Or.inr ((hτ σ hσ).trans (hτ _ (galConj_ne_one k k' hdeg)).symm)
 
 /-- Any nontrivial Galois element equals `galConj`. -/
 theorem galConj_unique (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']
     (hdeg : Module.finrank k k' = 2) {σ : Gal(k'/k)} (hσ : σ ≠ 1) :
-    σ = galConj k k' hdeg := sorry
+    σ = galConj k k' hdeg :=
+  (eq_one_or_galConj k k' hdeg σ).resolve_left hσ
 
 /-- The ring homomorphism of the Galois action on `k'[x]`. -/
 def galActRingHom (k k' : Type u) [Field k] [Field k'] [Algebra k k'] [IsGalois k k']

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
@@ -269,6 +263,6 @@ def spaceOverRingIso (Λ : CommRingCat.{u}) (X : AlgebraicSpace (Spec Λ)) :
 /-- The forward map of `spaceOverRingIso` is the inverse of `spaceOverRingCompare`. -/
 theorem spaceOverRingIso_hom (Λ : CommRingCat.{u}) (X : AlgebraicSpace (Spec Λ)) :
     (spaceOverRingIso Λ X).hom = CategoryTheory.inv (spaceOverRingCompare Λ X) :=
-  sorry
+  rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Cotangent

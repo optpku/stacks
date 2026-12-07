@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -58,13 +52,15 @@ the ordinary termwise pullback of `G` is an isomorphism. -/
       (internalHomPushforwardBaseChangeMap g' f' f g sq H_X H_X' E G))
 
 /- Lemma 36.26.5 (2): if `f` is quasi-compact and quasi-separated, `E` is
-pseudo-coherent, and `G` is bounded with quasi-coherent terms flat over `S`, then the
+pseudo-coherent, `g` is flat, and `G` is bounded with quasi-coherent terms flat over `S`, then the
 canonical comparison from `Lg^* Rf_* RHom(E, Q(G))` to the corresponding base-changed
 internal Hom formed using the ordinary termwise pullback of `G` is an isomorphism. -/
+-- Printed (2) is false: Z/4 → Z/2 with f = id, E = Z/2, G = O has nonzero Tor₁.
 @[stacks 08IE] #check
   (AlgebraicGeometry.Scheme.DerivedQCoh.pushforwardInternalHomBaseChange_isIso_of_isPseudoCoherent :
   ∀ {X' X S' S : Scheme.{u}}
     (g' : X' ⟶ X) (f' : X' ⟶ S') (f : X ⟶ S) (g : S' ⟶ S)
+    [Flat g]
     [QuasiCompact f] [QuasiSeparated f]
     [KFlat.HomotopyTensorDescends X.toRingedSpace]
     [KFlat.TensorDescends X.toRingedSpace]

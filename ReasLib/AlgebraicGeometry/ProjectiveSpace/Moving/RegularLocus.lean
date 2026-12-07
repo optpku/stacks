@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Moving
@@ -55,7 +49,7 @@ theorem existsMovingIntersectionCycleOnRegularLocus
           (∀ j, Z' j ≠ Z) ∧
           @intersectionCycleOnOpen X.left (ProjectiveSpace.VectorSpace.scheme k V) _ C
               (iX.left : X.left ⟶ ProjectiveSpace.VectorSpace.scheme k V)
-              h_iX X.regularOpen hproper =
+              h_iX X.regularOpen hproper _ =
             CycleGroup.toAlgebraicCycle
               ((X.regularOpen.ι ≫ X.hom).relativeDimensionFunction (fun _ ↦ 0)) (d : ℤ)
               (Z.associatedCycle

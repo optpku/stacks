@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.BivariantClass.Additive
 public import ReasLib.AlgebraicGeometry.BivariantClass.Composition
 
 @[expose] public section
@@ -53,12 +48,6 @@ theorem ext
     (h : ∀ i, U i ≤ f.left ⁻¹ᵁ V (a i))
     {c d : Completion delta f U V a h} (heq : ∀ i p, c i p = d i p) : c = d := by
   funext i
-  -- Local instance justification (defeq pin): DFinsupp.ext must use the component degree monoids fixed by Nonnegative, including their pointwise zeros.
-  letI : ∀ p : ℕ, AddCommMonoid
-      (BivariantClass delta (ComponentRestriction.hom f (U i) (V (a i)) (h i))
-        (p : ℤ)) :=
-    fun p ↦ (pointwiseAddCommGroup delta
-      (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)).toAddCommMonoid
   exact DFinsupp.ext (heq i)
 
 /-- Global nonnegative families whose restriction to each source component is nonzero in
@@ -69,9 +58,6 @@ def componentwiseFiniteSubgroup
     (f : X ⟶ Y) {I : Type v} {J : Type w}
     (U : I → X.left.Opens) (V : J → Y.left.Opens) (a : I → J)
     (h : ∀ i, U i ≤ f.left ⁻¹ᵁ V (a i)) :=
-  -- Local instance justification (defeq pin): the subgroup laws on degree families must reduce to pointwiseZero, pointwiseAdd and pointwiseNeg for restriction.
-  letI : ∀ p : ℕ, AddCommGroup (BivariantClass delta f (p : ℤ)) :=
-    fun p ↦ pointwiseAddCommGroup delta f (p : ℤ)
   ({ carrier := {c | ∀ i, {p : ℕ | ComponentRestriction.restrict delta f (p : ℤ)
         (U i) (V (a i)) (h i) (c p) ≠
           pointwiseZero delta
@@ -94,9 +80,6 @@ def componentwiseFiniteSubgroup
        change ComponentRestriction.restrict delta f (p : ℤ) (U i) (V (a i)) (h i)
          (pointwiseAdd delta f (p : ℤ) (c p) (d p)) = _
        rw [ComponentRestriction.restrict_add, hmem.1, hmem.2]
-       -- Local instance justification (defeq pin): zero_add must use pointwiseAdd and pointwiseZero after rewriting restrict_add.
-       letI := pointwiseAddCommGroup delta
-         (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)
        exact zero_add (0 : BivariantClass delta
          (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ))
      neg_mem' := by
@@ -109,12 +92,6 @@ def componentwiseFiniteSubgroup
            pointwiseZero delta
              (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ) :=
          not_ne_iff.mp hmem
-       -- Local instance justification (defeq pin): map_neg for components must use the product of the explicit component groups so its negation reduces to pointwiseNeg.
-       letI : ∀ j, AddCommGroup
-           (BivariantClass delta (ComponentRestriction.hom f (U j) (V (a j)) (h j))
-             (p : ℤ)) :=
-         fun j ↦ pointwiseAddCommGroup delta
-           (ComponentRestriction.hom f (U j) (V (a j)) (h j)) (p : ℤ)
        have hn := congrFun
          (map_neg (ComponentRestriction.components delta f (p : ℤ) U V a h) (c p)) i
        apply hp
@@ -199,25 +176,9 @@ noncomputable def componentsEquiv
     (hU_clopen : ∀ i, IsClopen (U i : Set X.left))
     (hV_clopen : ∀ j, IsClopen (V j : Set Y.left))
     (h : ∀ i, U i ≤ f.left ⁻¹ᵁ V (a i)) :
-    @AddEquiv
-      (BivariantClass delta f p)
+    BivariantClass delta f p ≃+
       (∀ i, BivariantClass delta
-        (ComponentRestriction.hom f (U i) (V (a i)) (h i)) p)
-      ({ add := pointwiseAdd delta f p } : Add (BivariantClass delta f p))
-      (@Pi.instAdd I
-        (fun i ↦ BivariantClass delta
-          (ComponentRestriction.hom f (U i) (V (a i)) (h i)) p)
-        (fun i ↦ ({ add := (pointwiseAdd delta
-          (ComponentRestriction.hom f (U i) (V (a i)) (h i)) p) } :
-            Add (BivariantClass delta
-              (ComponentRestriction.hom f (U i) (V (a i)) (h i)) p)))) :=
-  -- Local instance justification (defeq pin): AddEquiv structure syntax and components.map_add' must use the source pointwiseAdd specified in the result type.
-  letI := pointwiseAddCommGroup delta f p
-  -- Local instance justification (defeq pin): AddEquiv structure syntax must use the product of component pointwiseAdd operations specified in the result type.
-  letI : ∀ i, AddCommGroup
-      (BivariantClass delta (ComponentRestriction.hom f (U i) (V (a i)) (h i)) p) :=
-    fun i ↦ pointwiseAddCommGroup delta
-      (ComponentRestriction.hom f (U i) (V (a i)) (h i)) p
+        (ComponentRestriction.hom f (U i) (V (a i)) (h i)) p) :=
   { toFun := ComponentRestriction.components delta f p U V a h
     invFun := ComponentRestriction.assemble delta f p U V a hU_cover hV_cover
       hU_disjoint hV_disjoint hU_clopen hV_clopen h
@@ -240,17 +201,8 @@ def globalFamily
     (hV_clopen : ∀ j, IsClopen (V j : Set Y.left))
     (h : ∀ i, U i ≤ f.left ⁻¹ᵁ V (a i))
     (c : Completion delta f U V a h) : ∀ p : ℕ, BivariantClass delta f (p : ℤ) :=
-  fun p ↦ (@AddEquiv.toEquiv _ _
-    ({ add := pointwiseAdd delta f (p : ℤ) } : Add (BivariantClass delta f (p : ℤ)))
-    (@Pi.instAdd I
-      (fun i ↦ BivariantClass delta
-        (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ))
-      (fun i ↦ ({ add := (pointwiseAdd delta
-        (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)) } :
-          Add (BivariantClass delta
-            (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)))))
-    (componentsEquiv delta f (p : ℤ) U V a hU_cover hV_cover hU_disjoint
-      hV_disjoint hU_clopen hV_clopen h)).symm.toFun (fun i ↦ c i p)
+  fun p ↦ (componentsEquiv delta f (p : ℤ) U V a hU_cover hV_cover hU_disjoint
+    hV_disjoint hU_clopen hV_clopen h).symm (fun i ↦ c i p)
 
 /-- The global family associated to a completion is componentwise finite. -/
 theorem globalFamily_mem
@@ -266,15 +218,6 @@ theorem globalFamily_mem
     (h : ∀ i, U i ≤ f.left ⁻¹ᵁ V (a i)) (c : Completion delta f U V a h) :
     globalFamily delta f U V a hU_cover hV_cover hU_disjoint hV_disjoint
       hU_clopen hV_clopen h c ∈ componentwiseFiniteSubgroup delta f U V a h := by
-  -- Local instance justification (defeq pin): apply_symm_apply must view componentsEquiv with its explicit global pointwiseAdd operation in each degree.
-  letI : ∀ p : ℕ, AddCommGroup (BivariantClass delta f (p : ℤ)) :=
-    fun p ↦ pointwiseAddCommGroup delta f (p : ℤ)
-  -- Local instance justification (defeq pin): apply_symm_apply must use the component pointwiseAdd operations matching componentsEquiv and the Nonnegative coefficients.
-  letI : ∀ i, ∀ p : ℕ, AddCommGroup
-      (BivariantClass delta (ComponentRestriction.hom f (U i) (V (a i)) (h i))
-        (p : ℤ)) :=
-    fun i p ↦ pointwiseAddCommGroup delta
-      (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)
   intro i
   have heq (p : ℕ) : ComponentRestriction.restrict delta f (p : ℤ)
       (U i) (V (a i)) (h i)
@@ -310,28 +253,12 @@ def toGlobal
   map_zero' := by
     apply Subtype.ext
     funext p
-    -- Local instance justification (defeq pin): assemble.map_zero' must reduce the global zero to pointwiseZero in this degree.
-    letI := pointwiseAddCommGroup delta f (p : ℤ)
-    -- Local instance justification (defeq pin): assemble.map_zero' must use the product zeros matching the component Nonnegative direct sums.
-    letI : ∀ i, AddCommGroup
-        (BivariantClass delta (ComponentRestriction.hom f (U i) (V (a i)) (h i))
-          (p : ℤ)) :=
-      fun i ↦ pointwiseAddCommGroup delta
-        (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)
     exact (ComponentRestriction.assemble delta f (p : ℤ) U V a hU_cover hV_cover
       hU_disjoint hV_disjoint hU_clopen hV_clopen h).map_zero'
   map_add' := by
     intro c d
     apply Subtype.ext
     funext p
-    -- Local instance justification (defeq pin): assemble.map_add' must reduce global addition to pointwiseAdd in this degree.
-    letI := pointwiseAddCommGroup delta f (p : ℤ)
-    -- Local instance justification (defeq pin): assemble.map_add' must use the product additions matching the component Nonnegative direct sums.
-    letI : ∀ i, AddCommGroup
-        (BivariantClass delta (ComponentRestriction.hom f (U i) (V (a i)) (h i))
-          (p : ℤ)) :=
-      fun i ↦ pointwiseAddCommGroup delta
-        (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)
     exact (ComponentRestriction.assemble delta f (p : ℤ) U V a hU_cover hV_cover
       hU_disjoint hV_disjoint hU_clopen hV_clopen h).map_add'
         (fun i ↦ c i p) (fun i ↦ d i p)
@@ -354,12 +281,6 @@ def fromGlobal
     (U : I → X.left.Opens) (V : J → Y.left.Opens) (a : I → J)
     (h : ∀ i, U i ≤ f.left ⁻¹ᵁ V (a i)) :
     Global delta f U V a h →+ Completion delta f U V a h :=
-  -- Local instance justification (defeq pin): DirectSum.mk and DirectSum.ext must use the degree monoids and zeros fixed by the component Nonnegative carrier.
-  letI : ∀ i : I, ∀ p : ℕ, AddCommMonoid
-      (BivariantClass delta
-        (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)) :=
-    fun i p ↦ (pointwiseAddCommGroup delta
-      (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)).toAddCommMonoid
   { toFun := fun c i ↦
       DirectSum.mk
         (fun p : ℕ ↦ BivariantClass delta
@@ -391,12 +312,6 @@ private theorem fromGlobal_apply
     (c : Global delta f U V a h) (i : I) (p : ℕ) :
     fromGlobal delta f U V a h c i p =
       ComponentRestriction.restrict delta f (p : ℤ) (U i) (V (a i)) (h i) (c.1 p) := by
-  -- Local instance justification (defeq pin): the DirectSum.mk expression in change must use the same degree monoids as fromGlobal and the component Nonnegative carrier.
-  letI : ∀ q : ℕ, AddCommMonoid
-      (BivariantClass delta (ComponentRestriction.hom f (U i) (V (a i)) (h i))
-        (q : ℤ)) :=
-    fun q ↦ (pointwiseAddCommGroup delta
-      (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (q : ℤ)).toAddCommMonoid
   change DirectSum.mk
     (fun q : ℕ ↦ BivariantClass delta
       (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (q : ℤ))
@@ -425,14 +340,6 @@ def globalEquiv
       intro c
       apply ext delta f U V a h
       intro i p
-      -- Local instance justification (defeq pin): componentsEquiv.apply_symm_apply must use the global pointwise addition matching the assembled globalFamily.
-      letI := pointwiseAddCommGroup delta f (p : ℤ)
-      -- Local instance justification (defeq pin): componentsEquiv.apply_symm_apply must use the component product addition matching the restricted Nonnegative coefficients.
-      letI : ∀ i, AddCommGroup
-          (BivariantClass delta (ComponentRestriction.hom f (U i) (V (a i)) (h i))
-            (p : ℤ)) :=
-        fun i ↦ pointwiseAddCommGroup delta
-          (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)
       rw [fromGlobal_apply]
       exact congrFun ((componentsEquiv delta f (p : ℤ) U V a hU_cover hV_cover
         hU_disjoint hV_disjoint hU_clopen hV_clopen h).apply_symm_apply
@@ -441,14 +348,6 @@ def globalEquiv
       intro c
       apply Subtype.ext
       funext p
-      -- Local instance justification (defeq pin): componentsEquiv.injective must use the global pointwise addition matching the Global carrier in this degree.
-      letI := pointwiseAddCommGroup delta f (p : ℤ)
-      -- Local instance justification (defeq pin): componentsEquiv.apply_symm_apply must use the component product addition matching fromGlobal in this degree.
-      letI : ∀ i, AddCommGroup
-          (BivariantClass delta (ComponentRestriction.hom f (U i) (V (a i)) (h i))
-            (p : ℤ)) :=
-        fun i ↦ pointwiseAddCommGroup delta
-          (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)
       apply (componentsEquiv delta f (p : ℤ) U V a hU_cover hV_cover hU_disjoint
         hV_disjoint hU_clopen hV_clopen h).injective
       funext i
@@ -520,11 +419,6 @@ def degreeRestriction
     (f : X ⟶ Y) (p : ℕ) {I : Type v} {J : Type w}
     (U : I → X.left.Opens) (V : J → Y.left.Opens) (a : I → J)
     (h : ∀ i, U i ≤ f.left ⁻¹ᵁ V (a i)) (i : I) :=
-  -- Local instance justification (defeq pin): the additive-map laws restrict_zero and restrict_add use the source pointwiseZero and pointwiseAdd.
-  letI := pointwiseAddCommGroup delta f (p : ℤ)
-  -- Local instance justification (defeq pin): the additive-map laws restrict_zero and restrict_add use the restricted component pointwiseZero and pointwiseAdd.
-  letI := pointwiseAddCommGroup delta
-    (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)
   ({ toFun := fun c ↦ ComponentRestriction.restrict delta f (p : ℤ)
         (U i) (V (a i)) (h i) c
      map_zero' := ComponentRestriction.restrict_zero delta f (p : ℤ)
@@ -544,15 +438,6 @@ def completeComponent
     BivariantClass.Nonnegative delta f →+
       BivariantClass.Nonnegative delta
         (ComponentRestriction.hom f (U i) (V (a i)) (h i)) :=
-  -- Local instance justification (defeq pin): DirectSum.map must use the source degree monoids and zeros fixed by Nonnegative.
-  letI : ∀ p : ℕ, AddCommMonoid (BivariantClass delta f (p : ℤ)) :=
-    fun p ↦ (pointwiseAddCommGroup delta f (p : ℤ)).toAddCommMonoid
-  -- Local instance justification (defeq pin): DirectSum.map must use the target degree monoids and zeros fixed by the restricted Nonnegative carrier.
-  letI : ∀ p : ℕ, AddCommMonoid
-      (BivariantClass delta
-        (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)) :=
-    fun p ↦ (pointwiseAddCommGroup delta
-      (ComponentRestriction.hom f (U i) (V (a i)) (h i)) (p : ℤ)).toAddCommMonoid
   DirectSum.map fun p ↦ degreeRestriction delta f p U V a h i
 
 /-- Complete an ordinary nonnegative bivariant class by restricting to every component. -/

@@ -1,13 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Scheme.DeRham.Gysin.ClosedImmersion
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Adjunction.Complex
+public import ReasLib.Algebra.Homology.Embedding.UpNatMonoidal
+public import ReasLib.Algebra.Homology.Embedding.Functor
+public import ReasLib.AlgebraicGeometry.Scheme.DeRham.Gysin
+public import ReasLib.AlgebraicGeometry.Scheme.Differentials.ExteriorPower.BaseChange
 public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham.Map
+public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham.Wedge
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DeRham.Wedge
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.SheafificationAdjunction
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.SheafificationMonoidal
@@ -22,6 +21,74 @@ open scoped AlgebraicGeometry
 noncomputable section
 
 universe u
+
+namespace AlgebraicGeometry.Scheme.DeRham.Gysin
+
+open SheafOfModules.RingedSite.ExteriorPower
+
+variable {X S : Scheme.{u}}
+
+/-- The presented algebraic form maps to its standard exterior-power realization. -/
+noncomputable def algebraicFormToExterior {A B : CommRingCat.{u}} (g : A ⟶ B) (p : ℕ) :
+    CommRingCat.DeRham.form g p ⟶
+      (CommRingCat.KaehlerDifferential g).exteriorPower p :=
+  -- Local instance justification (defeq pin): both comparisons must use the algebra structure canonically induced by `g`.
+  letI := g.hom.toAlgebra
+  match p with
+  | 0 =>
+      KaehlerDifferential.DeRham.toExterior A B 0 ≫
+        (ModuleCat.exteriorPower.iso₀ (CommRingCat.KaehlerDifferential g)).inv
+  | 1 =>
+      KaehlerDifferential.DeRham.toExterior A B 1 ≫
+        (ModuleCat.exteriorPower.iso₁ (CommRingCat.KaehlerDifferential g)).inv
+  | p + 2 => KaehlerDifferential.DeRham.toExterior A B (p + 2)
+
+/-- The sectionwise presented-form evaluation is natural under restriction. -/
+theorem presentedFormToExteriorApp_naturality (f : X ⟶ S) (p : ℕ)
+    {U V : X.Opensᵒᵖ} (r : U ⟶ V) :
+    (PresheafOfModules.DeRham.form
+          (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom p).map r ≫
+        (ModuleCat.restrictScalars (X.𝒪.obj.map r).hom).map
+          (algebraicFormToExterior
+            ((RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom.app V) p) =
+      (algebraicFormToExterior
+          ((RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom.app U) p) ≫
+        (PresheafOfModules.ExteriorPower.presheaf X.𝒪.obj
+          (PresheafOfModules.DifferentialsConstruction.relativeDifferentials'
+            (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom) p).map r := sorry
+
+/-- The canonical presheaf map from presented relative forms to exterior powers of the
+sectionwise relative-differential modules. -/
+noncomputable def presentedFormToExteriorPresheaf (f : X ⟶ S) (p : ℕ) :
+    PresheafOfModules.DeRham.form
+        (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom p ⟶
+      PresheafOfModules.ExteriorPower.presheaf X.𝒪.obj
+        (PresheafOfModules.DifferentialsConstruction.relativeDifferentials'
+          (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom) p where
+  app U := algebraicFormToExterior
+    ((RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom.app U) p
+  naturality r := presentedFormToExteriorApp_naturality f p r
+
+/-- The canonical presheaf map from presented relative forms to the exterior powers of the
+sheafified relative-differential module. -/
+noncomputable def formToExteriorPresheaf (f : X ⟶ S) (p : ℕ) :
+    PresheafOfModules.DeRham.form
+        (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom p ⟶
+      PresheafOfModules.ExteriorPower.presheaf X.𝒪.obj Ω[f.toShHom].val p :=
+  presentedFormToExteriorPresheaf f p ≫
+    PresheafOfModules.ExteriorPower.hom X.𝒪.obj
+      (moduleSheafificationUnitToVal X.𝒪
+        (PresheafOfModules.DifferentialsConstruction.relativeDifferentials'
+          (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom).hom)) p
+
+/-- The canonical sheafified comparison from presented relative forms to exterior powers of
+the relative-differential sheaf. -/
+noncomputable def formToExterior (f : X ⟶ S) (p : ℕ) :
+    RingedSpace.DeRham.form f.toLRSHom.toShHom p ⟶
+      sheaf X.𝒪 Ω[f.toShHom] p :=
+  (moduleSheafification X.𝒪).map (formToExteriorPresheaf f p)
+
+end AlgebraicGeometry.Scheme.DeRham.Gysin
 
 namespace AlgebraicGeometry.Scheme.RelativeDifferentials
 
@@ -219,6 +286,56 @@ def formExteriorIso {S X : Scheme.{u}} (g : X ⟶ S) (p : ℕ) :
   hom_inv_id := formToExterior_exteriorToForm g p
   inv_hom_id := exteriorToForm_formToExterior g p
 
+/-- Forgetting scalars identifies a de Rham term over `g⁻¹𝒪_S` with the additive
+sheaf of the presented form over `𝒪_X`. Both maps are the identity on sections. -/
+def termFormAdditiveIso {S X : Scheme.{u}} (g : X ⟶ S) (p : ℕ) :
+    (SheafOfModules.toSheaf
+      (TopCat.Sheaf.ringSheafOfComm
+        (RingedSpace.DeRham.coefficients g.toLRSHom.toShHom))).obj
+      (RingedSpace.DeRham.term g.toLRSHom.toShHom p) ≅
+    (SheafOfModules.toSheaf X.ringCatSheaf).obj
+      (RingedSpace.DeRham.form g.toLRSHom.toShHom p) :=
+  Iso.refl _
+
+/-- The specified coefficient comparison from additive presented de Rham terms to the
+additive sheaf underlying `Λ[p] Ω`. Its inverse uses the explicit alternating wedge map
+`exteriorToForm`, rather than selecting an isomorphism from an existence theorem. -/
+def termExteriorAdditiveIso {S X : Scheme.{u}} (g : X ⟶ S) (p : ℕ) :
+    (SheafOfModules.toSheaf
+      (TopCat.Sheaf.ringSheafOfComm
+        (RingedSpace.DeRham.coefficients g.toLRSHom.toShHom))).obj
+      (RingedSpace.DeRham.term g.toLRSHom.toShHom p) ≅
+    (SheafOfModules.toSheaf X.ringCatSheaf).obj (Λ[p] Ω[g.toShHom]) :=
+  termFormAdditiveIso g p ≪≫
+    (SheafOfModules.toSheaf X.ringCatSheaf).mapIso (formExteriorIso g p)
+
+/-- The coefficient comparison evaluates the specified presented-to-exterior map. -/
+theorem termExteriorAdditiveIso_hom_app {S X : Scheme.{u}} (g : X ⟶ S) (p : ℕ)
+    (U : X.Opensᵒᵖ) :
+    (termExteriorAdditiveIso g p).hom.hom.app U =
+      (forget₂ (ModuleCat (X.𝒪.obj.obj U)) AddCommGrpCat).map
+        ((Scheme.DeRham.Gysin.formToExterior g p).val.app U) := rfl
+
+/-- The inverse coefficient comparison evaluates the explicit alternating wedge map. -/
+theorem termExteriorAdditiveIso_inv_app {S X : Scheme.{u}} (g : X ⟶ S) (p : ℕ)
+    (U : X.Opensᵒᵖ) :
+    (termExteriorAdditiveIso g p).inv.hom.app U =
+      (forget₂ (ModuleCat (X.𝒪.obj.obj U)) AddCommGrpCat).map
+        ((exteriorToForm g p).val.app U) := rfl
+
+/-- The presented-to-exterior comparison commutes with restriction to smaller opens. -/
+theorem termExteriorAdditiveIso_hom_naturality {S X : Scheme.{u}}
+    (g : X ⟶ S) (p : ℕ) {U V : X.Opensᵒᵖ} (r : U ⟶ V) :
+    ((termExteriorAdditiveIso g p).hom.hom.app U) ≫
+        ((SheafOfModules.toSheaf X.ringCatSheaf).obj
+          (Λ[p] Ω[g.toShHom])).1.map r =
+      ((SheafOfModules.toSheaf
+        (TopCat.Sheaf.ringSheafOfComm
+          (RingedSpace.DeRham.coefficients g.toLRSHom.toShHom))).obj
+        (RingedSpace.DeRham.term g.toLRSHom.toShHom p)).1.map r ≫
+        (termExteriorAdditiveIso g p).hom.hom.app V :=
+  ((termExteriorAdditiveIso g p).hom.hom.naturality r).symm
+
 /-- The canonical square comparing absolute and relative forms for a scheme over a base. -/
 theorem absoluteToRelativeSquare {S X : Scheme.{u}} (g : X ⟶ S) :
     CommSq (𝟙 X) g (terminal.from X) (terminal.from S) := by
@@ -267,3 +384,4 @@ noncomputable def absoluteToRelativeTerm {S X : Scheme.{u}}
         absoluteToRelativeForm g p ≫ (formExteriorIso g p).inv))
 
 end AlgebraicGeometry.Scheme.RelativeDifferentials
+

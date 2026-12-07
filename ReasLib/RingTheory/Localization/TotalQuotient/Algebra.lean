@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Localization.TotalQuotient
@@ -33,7 +27,9 @@ variable [CommRing R] [CommRing S] [Algebra R S] [Module.Flat R S]
 theorem totalQuotientAlgMap_commutes (r : R) :
     totalQuotientMap (algebraMap R S) algebraMap_nonZeroDivisors_le_comap_of_flat
         (algebraMap R (totalQuotientRing R) r) =
-      algebraMap R (totalQuotientRing S) r := sorry
+      algebraMap R (totalQuotientRing S) r := by
+  rw [totalQuotientMap_apply]
+  exact (IsScalarTower.algebraMap_apply R S (totalQuotientRing S) r).symm
 
 /-- The total-quotient-ring map induced by a flat `R`-algebra `S`, viewed as an `R`-algebra
 homomorphism. -/

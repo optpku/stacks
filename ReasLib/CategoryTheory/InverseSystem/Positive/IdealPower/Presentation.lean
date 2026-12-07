@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.InverseSystem.Positive.IdealPower
@@ -72,7 +66,10 @@ def termInclusion {I : Ideal A} {F : PNatInverseSystem C}
 theorem Presentation.mono_termInclusion
     {I : Ideal A} {F : PNatInverseSystem C}
     (P : Presentation I F) (n : ℕ) :
-    Mono (termInclusion P n) := sorry
+    Mono (termInclusion P n) := by
+  cases n with
+  | zero => exact inferInstanceAs (Mono (𝟙 (F.stage 1)))
+  | succ n => exact (P.isQuotient.1 (Nat.succPNat n)).1
 
 /-- Extract the universal-property identification of every positive term in a presentation. -/
 theorem Presentation.isSMulSubobject
@@ -90,6 +87,28 @@ theorem Presentation.shortExact
 theorem Presentation.epi_degreeTransition
     {I : Ideal A} {F : PNatInverseSystem C}
     (P : Presentation I F) (d n : ℕ) :
-    Epi (F.degreeTransition d n) := sorry
+    Epi (F.degreeTransition d n) := by
+  obtain ⟨hι, hse⟩ := P.isQuotient.2
+  have aux : ∀ (m : ℕ) (hnm : n ≤ m),
+      Epi (OrderDualInverseSystem.transitionMap F (Nat.succPNat_mono hnm)) := by
+    intro m hnm
+    induction m, hnm using Nat.le_induction with
+    | base =>
+        change Epi (F.map (𝟙 (OrderDual.toDual (Nat.succPNat n))))
+        rw [F.map_id]
+        infer_instance
+    | succ m hnm ih =>
+        have hcomp :
+            OrderDualInverseSystem.transitionMap F
+                (Nat.succPNat_mono (hnm.trans (Nat.le_succ m))) =
+              F.stepMap (Nat.succPNat m) ≫
+                OrderDualInverseSystem.transitionMap F (Nat.succPNat_mono hnm) :=
+          F.map_comp
+            (homOfLE (OrderDual.toDual_le_toDual.mpr
+              (PNat.lt_succ_self (Nat.succPNat m)).le))
+            (homOfLE (OrderDual.toDual_le_toDual.mpr (Nat.succPNat_mono hnm)))
+        rw [hcomp]
+        exact epi_comp' (hse (Nat.succPNat m)).epi_g ih
+  exact aux (d + n) (Nat.le_add_left n d)
 
 end CategoryTheory.PNatInverseSystem.IdealPower

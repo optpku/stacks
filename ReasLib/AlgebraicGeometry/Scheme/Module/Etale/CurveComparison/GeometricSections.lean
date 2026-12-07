@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.AmbientBaseChange
@@ -21,10 +15,21 @@ universe u
 
 namespace AlgebraicGeometry.SchemeOverField.AmbientGeometry
 open AlgebraicGeometry.Scheme.AmbientAssociatedSheaf
-variable (Λ : Type (u + 1)) [CommRing Λ] [Finite Λ]
+section Pullback
+
+variable (Λ : Type (u + 1)) [Ring Λ]
 variable [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{u + 1} Λ)]
 variable [∀ {Y Z : Scheme.{u}} (f : Y ⟶ Z) (F : Z.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} Λ),
     (smallEtalePullback f).op.HasLeftKanExtension F]
+
+/-- Sections of module sheaves are evaluation at the identity étale object.
+This construction needs neither commutativity nor finiteness of the coefficient ring;
+it is definitionally the `AmbientAssociatedSheaf.sections` functor in that special case. -/
+def moduleSections {X : Scheme.{u}} :
+    Sheaf X.smallEtaleTopology (ModuleCat.{u + 1} Λ) ⥤ ModuleCat.{u + 1} Λ :=
+  sheafToPresheaf _ _ ⋙
+    (CategoryTheory.evaluation X.Etaleᵒᵖ (ModuleCat.{u + 1} Λ)).obj
+      (op (AlgebraicGeometry.Scheme.Etale.globalEtale X))
 
 /-- The actual inverse-image functor on module sheaves. -/
 def modulePullback {Y Z : Scheme.{u}} (f : Y ⟶ Z) :
@@ -46,7 +51,7 @@ def modulePullbackComp {A B C : Scheme.{u}} (p : B ⟶ A) (q : C ⟶ B) :
 
 /-- Pullback of sections uses the geometric adjunction unit and the identity-object pullback iso. -/
 def sectionsPullback {Y Z : Scheme.{u}} (f : Y ⟶ Z) :
-    sections (X := Z) Λ ⟶ modulePullback Λ f ⋙ sections (X := Y) Λ where
+    moduleSections (X := Z) Λ ⟶ modulePullback Λ f ⋙ moduleSections (X := Y) Λ where
   app F :=
     ((sheafToPresheaf Z.smallEtaleTopology (ModuleCat.{u + 1} Λ)).map
       ((smallEtalePullback_sheafAdjunction f (ModuleCat.{u + 1} Λ)).unit.app F)).app
@@ -71,11 +76,11 @@ def galoisDescentIso (σ : Gal(AlgebraicClosure k/k))
 /-- The geometric Galois action on sections is defined before any comparison with invariants. -/
 def geometricSectionsEnd (σ : Gal(AlgebraicClosure k/k))
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} Λ)) :
-    (sections Λ).obj ((modulePullback Λ (geometricToArithmeticHom X)).obj F) ⟶
-      (sections Λ).obj ((modulePullback Λ (geometricToArithmeticHom X)).obj F) :=
+    (moduleSections Λ).obj ((modulePullback Λ (geometricToArithmeticHom X)).obj F) ⟶
+      (moduleSections Λ).obj ((modulePullback Λ (geometricToArithmeticHom X)).obj F) :=
   (sectionsPullback Λ (FieldExtension.Galois.map k (AlgebraicClosure k) X.hom σ)).app
       ((modulePullback Λ (geometricToArithmeticHom X)).obj F) ≫
-    (sections Λ).map (galoisDescentIso Λ X σ F).hom
+    (moduleSections Λ).map (galoisDescentIso Λ X σ F).hom
 
 /-- Identity acts identically on the actual geometric section module. -/
 theorem geometricSectionsEnd_one
@@ -87,6 +92,14 @@ theorem geometricSectionsEnd_mul (σ τ : Gal(AlgebraicClosure k/k))
     (F : Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} Λ)) :
     geometricSectionsEnd Λ X (σ * τ) F =
       geometricSectionsEnd Λ X τ F ≫ geometricSectionsEnd Λ X σ F := sorry
+
+end Pullback
+
+variable (Λ : Type (u + 1)) [CommRing Λ] [Finite Λ]
+variable [∀ Y : Scheme.{u}, HasWeakSheafify Y.smallEtaleTopology (ModuleCat.{u + 1} Λ)]
+variable [∀ {Y Z : Scheme.{u}} (f : Y ⟶ Z) (F : Z.Etaleᵒᵖ ⥤ ModuleCat.{u + 1} Λ),
+    (smallEtalePullback f).op.HasLeftKanExtension F]
+variable {k : Type u} [Field k] (X : SchemeOverField k)
 
 variable [ConnectedSpace X.left] [ConnectedSpace (geometricBaseChange X)]
 variable [ConnectedSpace (Spec (CommRingCat.of k))]

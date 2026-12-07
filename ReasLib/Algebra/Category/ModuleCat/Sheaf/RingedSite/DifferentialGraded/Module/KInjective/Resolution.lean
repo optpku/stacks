@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Module.KInjective.Basic
@@ -59,7 +53,7 @@ structure Resolution {𝒜 : DGA(𝒪)} (M : Mod(𝒜, d)) where
 
 /-- A functorial K-injective resolution consists of a DG-module endofunctor, a comparison from
 the identity, and the quasi-isomorphism and injectivity specifications of every value. -/
-@[stacks 0FT0]
+@[stacks 0FT0 "functorial resolution data"]
 structure ResolutionFunctor (𝒜 : DGA(𝒪)) where
   /-- The functor assigning a K-injective replacement. -/
   toFunctor : Mod(𝒜, d) ⥤ Mod(𝒜, d)
@@ -114,7 +108,7 @@ theorem map_comp {𝒜 : DGA(𝒪)} (R : ResolutionFunctor 𝒜)
     R.map (f ≫ g) = R.map f ≫ R.map g := sorry
 
 /-- Functorial graded-injective K-injective resolutions exist for DG module sheaves. -/
-@[stacks 0FT0 "existence"]
+@[stacks 0FT0]
 theorem nonempty (𝒜 : DGA(𝒪)) :
     Nonempty (ResolutionFunctor 𝒜) := sorry
 

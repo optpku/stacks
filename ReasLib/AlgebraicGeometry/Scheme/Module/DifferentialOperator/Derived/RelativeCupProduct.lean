@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Adjunction
@@ -52,7 +46,7 @@ theorem coefficientDerivedTensor_def {Z W : Scheme.{u}} (f : Z ⟶ W)
       (@CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.functor
         (RingedSite.ModuleCat.{u} (coefficientSite f)) _ _
         (RingedSite.Hom.moduleCat_hasDerivedCategory (coefficientSite f))
-        _ _ _ _ _ _ _ _) := sorry
+        _ _ _ _ _ _ _ _) := rfl
 
 /-- The canonical derived-tensor counit in the tensor-then-localize presentation. -/
 noncomputable abbrev coefficientTensorCounit {Z W : Scheme.{u}} (f : Z ⟶ W)
@@ -97,7 +91,7 @@ theorem coefficientTensorCounit_def {Z W : Scheme.{u}} (f : Z ⟶ W)
         (@CategoryTheory.DerivedCategory.DerivedTensor.Bifunctor.sourceFunctorIso
           (RingedSite.ModuleCat.{u} (coefficientSite f)) _ _
           (RingedSite.Hom.moduleCat_hasDerivedCategory (coefficientSite f))
-          _ _ _ _ _ _ _).inv := sorry
+          _ _ _ _ _ _ _).inv := rfl
 
 /-- The universal-property condition selecting the canonical pullback/tensor comparison. -/
 abbrev PullbackTensorTargetIsLeftDerived
@@ -558,7 +552,7 @@ theorem derivedExternalToTotal_eq
         (RingedSite.Hom.moduleLocalization
           (coefficientSite (pullback.fst a b ≫ a))).map
           ((HomotopyCategory.quotient _ (up ℤ)).map
-            (externalComparison a b T hT F G)) := sorry
+            (externalComparison a b T hT F G)) := rfl
 
 section
 
@@ -694,7 +688,7 @@ theorem map_eq
         ((RingedSite.Hom.modulePullbackDerived.{u} (rightCoefficientHom a b)).obj
           (coefficientObject b G)) ≫
       (RingedSite.Hom.modulePushforwardDerived.{u} (fiberCoefficientHom a b)).map
-        (derivedExternalToTotal a b T hT F G) := sorry
+        (derivedExternalToTotal a b T hT F G) := rfl
 
 end
 

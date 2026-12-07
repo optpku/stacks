@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Yoneda
@@ -30,9 +24,10 @@ namespace RepresentablePresheaf
 subscripted binder directly as notation, the reusable surface form is `h[U]`. -/
 scoped notation:max "h[" U "]" => yoneda.obj U
 
-/-- Evaluation at the identity gives an equivalence between natural transformations from a
-representable presheaf and elements of the target presheaf, natural in both arguments. -/
-def homEquiv {C : Type u} [Category.{v} C] {U : C} {F : Cᵒᵖ ⥤ Type v} :
+/-- Compatibility alias for `CategoryTheory.yonedaEquiv`. Use the canonical mathlib API
+for evaluation at the identity. -/
+@[deprecated CategoryTheory.yonedaEquiv (since := "2026-11-19")]
+abbrev homEquiv {C : Type u} [Category.{v} C] {U : C} {F : Cᵒᵖ ⥤ Type v} :
     (yoneda.obj U ⟶ F) ≃ F.obj (Opposite.op U) :=
   CategoryTheory.yonedaEquiv
 

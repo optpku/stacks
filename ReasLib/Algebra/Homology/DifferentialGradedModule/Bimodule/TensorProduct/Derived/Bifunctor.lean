@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.Derived
@@ -37,10 +31,15 @@ set_option maxHeartbeats 1000000 in
 noncomputable def derivedBifunctor (A : CochainDGAlgebra.{u, x} R)
     (B : CochainDGAlgebra.{u, y} R) :
     DifferentialGradedBimodule.Derived.Category.{u, w, x, y} A B ⥤
-      (DifferentialGradedModule.Derived.Category.{u, v} A ⥤
-        DifferentialGradedModule.Derived.Category.{u, max v w} B) :=
-  Localization.lift (derivedBimoduleFunctor.{u, v, w, x, y} A B)
-    (derivedBimoduleFunctor_inverts.{u, x, y, w, v} A B)
+      (DifferentialGradedModule.Derived.Category.{u, max v w x} A ⥤
+        DifferentialGradedModule.Derived.Category.{u, max v w x} B) :=
+  let F : DifferentialGradedBimodule.{u, w, x, y} A B ⥤
+      (DifferentialGradedModule.Derived.Category.{u, max v w x} A ⥤
+        DifferentialGradedModule.Derived.Category.{u, max v w x} B) :=
+    derivedBimoduleFunctor.{u, v, w, x, y} A B
+  have hF : (DifferentialGradedBimodule.quasiIso A B).IsInvertedBy F :=
+    derivedBimoduleFunctor_inverts.{u, v, w, x, y} A B
+  Localization.lift F hF
     (DifferentialGradedBimodule.Derived.fromBimodules.{u, w, x, y} A B)
 
 set_option maxHeartbeats 1000000 in
@@ -52,8 +51,13 @@ noncomputable def derivedBifunctorFactors (A : CochainDGAlgebra.{u, x} R)
     DifferentialGradedBimodule.Derived.fromBimodules.{u, w, x, y} A B ⋙
         derivedBifunctor.{u, v, w, x, y} A B ≅
       derivedBimoduleFunctor.{u, v, w, x, y} A B :=
-  Localization.fac (derivedBimoduleFunctor.{u, v, w, x, y} A B)
-    (derivedBimoduleFunctor_inverts.{u, x, y, w, v} A B)
+  let F : DifferentialGradedBimodule.{u, w, x, y} A B ⥤
+      (DifferentialGradedModule.Derived.Category.{u, max v w x} A ⥤
+        DifferentialGradedModule.Derived.Category.{u, max v w x} B) :=
+    derivedBimoduleFunctor.{u, v, w, x, y} A B
+  have hF : (DifferentialGradedBimodule.quasiIso A B).IsInvertedBy F :=
+    derivedBimoduleFunctor_inverts.{u, v, w, x, y} A B
+  Localization.fac F hF
     (DifferentialGradedBimodule.Derived.fromBimodules.{u, w, x, y} A B)
 
 /-- derivedBifunctor is the chosen localization lift of the strict derived tensor parameter
@@ -102,7 +106,7 @@ noncomputable instance derivedBifunctorObjCommShift
     (W := DifferentialGradedBimodule.quasiIso A B)
     (F := derivedBimoduleFunctor.{u, v, w, x, y} A B)
     (F' := derivedBifunctor.{u, v, w, x, y} A B)
-    (fun X ↦ derivedFunctor_commShift.{u, v, w, x, y} X) N
+    (fun X ↦ derivedFunctor_commShift.{u, max v w x, w, x, y} X) N
 
 /-- Fixing a derived bimodule gives a triangulated derived tensor functor. -/
 @[stacks 09S3 "triangulated derived tensor at a derived bimodule"]
@@ -117,7 +121,7 @@ noncomputable def derivedBifunctorObjIso
     (N : DifferentialGradedBimodule.{u, w, x, y} A B) :
     (derivedBifunctor.{u, v, w, x, y} A B).obj
         (DifferentialGradedBimodule.Derived.object.{u, w, x, y} N) ≅
-      derivedFunctor.{u, v, w, x, y} N :=
+      derivedFunctor.{u, max v w x, w, x, y} N :=
   (derivedBifunctorFactors.{u, v, w, x, y} A B).app N
 
 /-- The forward strict-representative comparison is natural in a bimodule morphism. -/
@@ -126,15 +130,15 @@ theorem derivedBifunctorObjIso.hom_naturality
     {N N' : DifferentialGradedBimodule.{u, w, x, y} A B} (f : N ⟶ N') :
     (derivedBifunctor.{u, v, w, x, y} A B).map
           ((DifferentialGradedBimodule.Derived.fromBimodules.{u, w, x, y} A B).map f) ≫
-        (derivedBifunctorObjIso N').hom =
-      (derivedBifunctorObjIso N).hom ≫ derivedNatTrans f := sorry
+        (derivedBifunctorObjIso.{u, v, w, x, y} N').hom =
+      (derivedBifunctorObjIso.{u, v, w, x, y} N).hom ≫ derivedNatTrans.{u, max v w x, w, x, y} f := sorry
 
 /-- The inverse strict-representative comparison is natural in a bimodule morphism. -/
 @[reassoc (attr := simp), stacks 09S3 "inverse naturality of the strict derived tensor comparison"]
 theorem derivedBifunctorObjIso.inv_naturality
     {N N' : DifferentialGradedBimodule.{u, w, x, y} A B} (f : N ⟶ N') :
-    derivedNatTrans f ≫ (derivedBifunctorObjIso N').inv =
-      (derivedBifunctorObjIso N).inv ≫
+    derivedNatTrans.{u, max v w x, w, x, y} f ≫ (derivedBifunctorObjIso.{u, v, w, x, y} N').inv =
+      (derivedBifunctorObjIso.{u, v, w, x, y} N).inv ≫
         (derivedBifunctor.{u, v, w, x, y} A B).map
           ((DifferentialGradedBimodule.Derived.fromBimodules.{u, w, x, y} A B).map f) := sorry
 
@@ -145,8 +149,8 @@ theorem derivedBifunctor_map_fromBimodules
     {N N' : DifferentialGradedBimodule.{u, w, x, y} A B} (f : N ⟶ N') :
     (derivedBifunctor.{u, v, w, x, y} A B).map
         ((DifferentialGradedBimodule.Derived.fromBimodules.{u, w, x, y} A B).map f) =
-      (derivedBifunctorObjIso N).hom ≫ derivedNatTrans f ≫
-        (derivedBifunctorObjIso N').inv := sorry
+      (derivedBifunctorObjIso.{u, v, w, x, y} N).hom ≫ derivedNatTrans.{u, max v w x, w, x, y} f ≫
+        (derivedBifunctorObjIso.{u, v, w, x, y} N').inv := sorry
 
 variable (N : DifferentialGradedBimodule.Derived.Category.{u, w, x, y} A B)
 

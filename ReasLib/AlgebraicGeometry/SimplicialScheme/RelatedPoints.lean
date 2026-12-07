@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -43,14 +37,14 @@ theorem self_mem_relatedPoints {Y : SimplicialObject Scheme.{u}} (y : Y _⦋0⦌
 a Čech nerve is an equivalence relation. -/
 theorem relatedPoints_equivalence {X S : Scheme.{u}} (f : X ⟶ S)
     (Y : SimplicialObject Scheme.{u}) (π : Y ⟶ f.simplicialScheme)
-    [SimplicialObject.IsCartesian π] :
+    (hπ : SimplicialObject.IsCartesian π) :
     Equivalence (fun y y' : Y _⦋0⦌ ↦ y' ∈ relatedPoints y) := sorry
 
 /-- Two related-point classes of a simplicial scheme cartesian over a Čech nerve are equal
 if their intersection is nonempty. -/
 theorem relatedPoints_eq_of_inter_nonempty {X S : Scheme.{u}} (f : X ⟶ S)
     (Y : SimplicialObject Scheme.{u}) (π : Y ⟶ f.simplicialScheme)
-    [SimplicialObject.IsCartesian π] (y y' : Y _⦋0⦌) :
+    (hπ : SimplicialObject.IsCartesian π) (y y' : Y _⦋0⦌) :
     (relatedPoints y ∩ relatedPoints y').Nonempty → relatedPoints y = relatedPoints y' := sorry
 
 /-- For a quasi-compact morphism, the degree-zero points related to any point of a cartesian
@@ -58,7 +52,7 @@ theorem relatedPoints_eq_of_inter_nonempty {X S : Scheme.{u}} (f : X ⟶ S)
 theorem isCompact_relatedPoints {X S : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f]
     (Y : SimplicialObject Scheme.{u})
     (π : Y ⟶ (CategoryTheory.Arrow.mk f).cechNerve)
-    [SimplicialObject.IsCartesian π] (y : Y _⦋0⦌) :
+    (hπ : SimplicialObject.IsCartesian π) (y : Y _⦋0⦌) :
     IsCompact (relatedPoints y) := sorry
 
 end AlgebraicGeometry

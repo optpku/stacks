@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Module.Pushforward.Composition
@@ -107,7 +101,7 @@ instance etaleModulePushforwardContinuous_additive {U V : Scheme.{u}} (f : U ⟶
     [(etaleModulePushforward f Λ).Additive] :
     ((smallEtalePullback f).sheafPushforwardContinuous
       (ModuleCat.{u} Λ) V.smallEtaleTopology U.smallEtaleTopology).Additive :=
-  inferInstanceAs (etaleModulePushforward f Λ).Additive
+  etaleModulePushforward_additive_canonical f Λ
 
 
 end AlgebraicGeometry.Scheme.Etale

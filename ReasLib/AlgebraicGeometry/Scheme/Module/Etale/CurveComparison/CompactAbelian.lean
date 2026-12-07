@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.CompactRepresentationDuality
@@ -143,6 +137,7 @@ instance : Abelian (Cat Λ G) := abelianOfEquivalence (equivalence Λ G).inverse
 /-- These projectives are compact duals of ambient injectives, not finite or
 all-discrete projective substitutes. -/
 theorem dual_projective (M : DiscreteModuleCat Λ G) [Injective M] :
-    Projective (dual Λ G M) := by sorry
+    Projective (dual Λ G M) := by
+  exact ((equivalence Λ G).map_projective_iff (Opposite.op M)).2 inferInstance
 
 end CompactRepresentation

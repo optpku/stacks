@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Bimodule.TensorProduct.Derived
@@ -33,19 +27,19 @@ variable {A : Type uA} {B : Type uB} [Ring A] [Ring B] [Algebra R A] [Algebra R 
 
 /-- Derived tensoring by a DG bimodule between the degree-zero DGA models of `A` and `B`,
 transported to ordinary derived categories of right modules.  The algebra carriers, source-module
-carrier, and bimodule carrier may live in independent universes; the target module carrier is the
-maximum of the source-module and bimodule carriers.
+carrier, and bimodule carrier may live in independent universes. Both ordinary derived
+categories use the actual common carrier `max v w uA` of the DG tensor model.
 Allowing an arbitrary DG bimodule is essential: a tilting complex need not be concentrated in
 degree zero. -/
 @[stacks 09SC "derived tensor functor for ordinary algebras"]
 noncomputable def ordinaryDerivedFunctor
     (N : DifferentialGradedBimodule.{u, w, uA, uB}
       (CochainDGAlgebra.ofAlgebra R A) (CochainDGAlgebra.ofAlgebra R B)) :
-    DerivedCategory (ModuleCat.{v} (Aᵐᵒᵖ)) ⥤
-      DerivedCategory (ModuleCat.{max v w} (Bᵐᵒᵖ)) :=
-  DifferentialGradedModule.DegreeZero.toDerived.{u, uA, v} R A ⋙
-    derivedFunctor.{u, v, w, uA, uB} N ⋙
-    DifferentialGradedModule.DegreeZero.fromDerived.{u, uB, max v w} R B
+    DerivedCategory (ModuleCat.{max v w uA} (Aᵐᵒᵖ)) ⥤
+      DerivedCategory (ModuleCat.{max v w uA} (Bᵐᵒᵖ)) :=
+  DifferentialGradedModule.DegreeZero.toDerived.{u, uA, max v w uA} R A ⋙
+    derivedFunctor.{u, max v w uA, w, uA, uB} N ⋙
+    DifferentialGradedModule.DegreeZero.fromDerived.{u, uB, max v w uA} R B
 
 /-- The ordinary derived tensor functor transported from the DG model is `R`-linear. -/
 @[stacks 09SC "linearity of the ordinary derived tensor functor"]
@@ -61,9 +55,9 @@ noncomputable instance ordinaryDerivedFunctor_commShift
       (CochainDGAlgebra.ofAlgebra R A) (CochainDGAlgebra.ofAlgebra R B)) :
     (ordinaryDerivedFunctor.{u, uA, uB, v, w} N).CommShift ℤ :=
   Functor.CommShift.comp
-    (DifferentialGradedModule.DegreeZero.toDerived.{u, uA, v} R A ⋙
-      derivedFunctor.{u, v, w, uA, uB} N)
-    (DifferentialGradedModule.DegreeZero.fromDerived.{u, uB, max v w} R B)
+    (DifferentialGradedModule.DegreeZero.toDerived.{u, uA, max v w uA} R A ⋙
+      derivedFunctor.{u, max v w uA, w, uA, uB} N)
+    (DifferentialGradedModule.DegreeZero.fromDerived.{u, uB, max v w uA} R B)
 
 /-- The transported ordinary derived tensor functor preserves distinguished triangles. -/
 @[stacks 09SC "triangulated ordinary derived tensor functor"]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
@@ -110,11 +104,11 @@ theorem AffineLineInvolution.not_relativelyRepresentable_toAffineLine
   let F : Over (AffineLineInvolution.base k) ⥤
       (Over (AffineLineInvolution.base k))ᵒᵖ ⥤ Type (u + 1) := uliftYoneda.{u + 1}
   let P : MorphismProperty (Over (AffineLineInvolution.base k)) :=
-    MorphismProperty.over (@IsImmersion)
+    MorphismProperty.over (@AlgebraicGeometry.IsImmersion)
   let R := P.relative F
   haveI : P.IsStableUnderBaseChange := {
     of_isPullback sq hg :=
-      MorphismProperty.of_isPullback (P := @IsImmersion)
+      MorphismProperty.of_isPullback (P := @AlgebraicGeometry.IsImmersion)
         (sq.map (Over.forget (AffineLineInvolution.base k))) hg }
   -- A representable morphism to a represented target has represented source.
   let a := h.pullback (𝟙 _)
@@ -125,7 +119,7 @@ theorem AffineLineInvolution.not_relativelyRepresentable_toAffineLine
   let e : F.obj a ≅ (AffineLineInvolution.sheafOfPoints k).obj := asIso (h.fst (𝟙 _))
   -- The diagonal of a scheme over the base is an immersion.
   have hd : P (diag a) := by
-    change IsImmersion (diag a).left
+    change AlgebraicGeometry.IsImmersion (diag a).left
     let c := Over.prodLeftIsoPullback a a
     have hc : (diag a).left ≫ c.hom = pullback.diagonal a.hom := by
       apply pullback.hom_ext
@@ -133,10 +127,10 @@ theorem AffineLineInvolution.not_relativelyRepresentable_toAffineLine
           congrArg (fun f : a ⟶ a ↦ f.left) (prod.lift_fst (𝟙 a) (𝟙 a))
       · simpa [c, diag, ← Over.comp_left] using
           congrArg (fun f : a ⟶ a ↦ f.left) (prod.lift_snd (𝟙 a) (𝟙 a))
-    have hd' : IsImmersion ((diag a).left ≫ c.hom) := by
+    have hd' : AlgebraicGeometry.IsImmersion ((diag a).left ≫ c.hom) := by
       rw [hc]
       infer_instance
-    exact (MorphismProperty.cancel_right_of_respectsIso @IsImmersion _ c.hom).mp hd'
+    exact (MorphismProperty.cancel_right_of_respectsIso @AlgebraicGeometry.IsImmersion _ c.hom).mp hd'
   have hd' : R (F.map (diag a) ≫ prodComparison F a a) :=
     MorphismProperty.RespectsIso.postcomp R _ _ (MorphismProperty.relative_map hd)
   have hc : F.map (diag a) ≫ prodComparison F a a = diag (F.obj a) := by

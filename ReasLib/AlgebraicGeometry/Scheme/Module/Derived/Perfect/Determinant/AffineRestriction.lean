@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Perfect.Determinant.ScalarChange
@@ -116,9 +110,20 @@ def lineComparison (K : Perfect X) {U V : X.affineOpens} (h : V.1 ≤ U.1) :
     (ObjectProperty.ι _).mapIso
       ((CanonicalRingDeterminant.determinantFunctor Γ(X, V.1)).map ⟨affineComparison X K h⟩).iso
 
-/-- Affine determinant restriction is the ordinary scalar-adjoint transpose. -/
+/-- Affine determinant restriction is the ordinary scalar-adjoint transpose.
+Its implementation is exposed by `lineRestriction_eq_homEquiv`; keeping the restriction map
+irreducible prevents elaboration from unfolding the scalar comparison inside section identities. -/
+@[irreducible]
 def lineRestriction (K : Perfect X) {U V : X.affineOpens} (h : V.1 ≤ U.1) :
     line X K U ⟶ (ModuleCat.restrictScalars (ringMap X h)).obj (line X K V) :=
   (ModuleCat.extendRestrictScalarsAdj (ringMap X h)).homEquiv _ _ (lineComparison X K h).hom
+
+/-- The direct restriction formula is the scalar-adjoint transpose of the line comparison. -/
+theorem lineRestriction_eq_homEquiv (K : Perfect X) {U V : X.affineOpens} (h : V.1 ≤ U.1) :
+    lineRestriction X K h =
+      (ModuleCat.extendRestrictScalarsAdj (ringMap X h)).homEquiv _ _
+        (lineComparison X K h).hom := by
+  unfold lineRestriction
+  rfl
 
 end ActualAffineRestriction

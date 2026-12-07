@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.InternalHom.Adjunction
@@ -25,6 +19,29 @@ universe u
 namespace AlgebraicGeometry.GroupoidsOver
 
 variable {S : Scheme.{u}} {X : GroupoidsOver S}
+
+/-- The underlying presheaf of the topology restriction is scalar restriction along
+the inverse of the structure-presheaf comparison. The maps are the identity on sections. -/
+def restrictionPresheafIso (F : fppfModules X) :
+    ((restriction X).obj F).val ≅
+      (PresheafOfModules.restrictScalars (fppfToEtaleStructurePresheafIso X).inv).obj
+        F.val :=
+  PresheafOfModules.isoMk
+    (fun U ↦ (ModuleCat.restrictScalarsCongr
+      (show ((etaleToFppfStructureSheafMap X).hom.app U).hom =
+        ((fppfToEtaleStructurePresheafIso X).inv.app U).hom from rfl)).app
+          (F.val.obj U))
+    (fun {_ _} _ ↦ by ext x; rfl)
+
+/-- The comparison preserves each section. -/
+@[simp]
+theorem restrictionPresheafIso_hom_app (F : fppfModules X) (U : X.totalᵒᵖ)
+    (x : F.val.obj U) : (restrictionPresheafIso F).hom.app U x = x := rfl
+
+/-- The inverse comparison also preserves each section. -/
+@[simp]
+theorem restrictionPresheafIso_inv_app (F : fppfModules X) (U : X.totalᵒᵖ)
+    (x : F.val.obj U) : (restrictionPresheafIso F).inv.app U x = x := rfl
 
 /-- Finite presentation is preserved by restriction from the fppf topology to the étale topology. -/
 instance restriction_isFinitePresentation [AlgebraicStack X]
@@ -58,10 +75,13 @@ def moduleSheafHomRestrictionPresheafIso [AlgebraicStack X] (F G : fppfModules X
     [F.IsFinitePresentation] :
     ((restriction X).obj (moduleSheafHomFppf F G)).val ≅
       (moduleSheafHomEtale ((restriction X).obj F) ((restriction X).obj G)).val :=
+  restrictionPresheafIso (moduleSheafHomFppf F G) ≪≫
   PresheafOfModules.Restriction.compComponentIso'
     (fppfToEtaleStructurePresheafIso X).inv (fppfToEtaleStructurePresheafIso X).hom
-    (𝟙 _) (fppfToEtaleStructurePresheafIso X).inv_hom_id _ ≪≫
-  (PresheafOfModules.Restriction.idComponentIso' (𝟙 _) rfl _).symm
+    (𝟙 _) (fppfToEtaleStructurePresheafIso X).inv_hom_id
+    (moduleSheafHomEtale ((restriction X).obj F) ((restriction X).obj G)).val ≪≫
+  (PresheafOfModules.Restriction.idComponentIso' (𝟙 _) rfl
+    (moduleSheafHomEtale ((restriction X).obj F) ((restriction X).obj G)).val).symm
 
 /-- The canonical topology-comparison maps for internal Hom are mutually inverse. -/
 theorem moduleSheafHom_restrictionIso_laws [AlgebraicStack X]
@@ -69,7 +89,9 @@ theorem moduleSheafHom_restrictionIso_laws [AlgebraicStack X]
     (moduleSheafHomRestrictionPresheafIso F G).hom ≫
         (moduleSheafHomRestrictionPresheafIso F G).inv = 𝟙 _ ∧
     (moduleSheafHomRestrictionPresheafIso F G).inv ≫
-        (moduleSheafHomRestrictionPresheafIso F G).hom = 𝟙 _ := sorry
+        (moduleSheafHomRestrictionPresheafIso F G).hom = 𝟙 _ :=
+  ⟨(moduleSheafHomRestrictionPresheafIso F G).hom_inv_id,
+    (moduleSheafHomRestrictionPresheafIso F G).inv_hom_id⟩
 
 /-- Restriction of the fppf internal Hom is canonically the étale internal Hom. -/
 def moduleSheafHom_restrictionIso [AlgebraicStack X] (F G : fppfModules X)
@@ -85,6 +107,8 @@ def moduleSheafHom_restrictionIso [AlgebraicStack X] (F G : fppfModules X)
 def restrictionRoundtripPresheafIso (F : fppfModules X) :
     (PresheafOfModules.restrictScalars (fppfToEtaleStructurePresheaf X)).obj
       ((restriction X).obj F).val ≅ F.val :=
+  (PresheafOfModules.restrictScalars (fppfToEtaleStructurePresheaf X)).mapIso
+    (restrictionPresheafIso F) ≪≫
   PresheafOfModules.Restriction.compComponentIso'
     (fppfToEtaleStructurePresheafIso X).hom (fppfToEtaleStructurePresheafIso X).inv
     (𝟙 _) (fppfToEtaleStructurePresheafIso X).hom_inv_id F.val ≪≫
@@ -101,7 +125,8 @@ def restrictionHomInv {F G : fppfModules X}
 theorem restrictionHomEquiv_laws (F G : fppfModules X) :
     (∀ f : F ⟶ G, restrictionHomInv ((restriction X).map f) = f) ∧
     (∀ f : (restriction X).obj F ⟶ (restriction X).obj G,
-      (restriction X).map (restrictionHomInv f) = f) := sorry
+      (restriction X).map (restrictionHomInv f) = f) := by
+  constructor <;> intro f <;> ext U x <;> rfl
 
 /-- Morphisms between fppf modules are the morphisms between their étale restrictions. -/
 def restrictionHomEquiv (F G : fppfModules X) :

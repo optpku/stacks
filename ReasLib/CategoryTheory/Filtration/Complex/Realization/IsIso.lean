@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.Realization
@@ -42,10 +36,5 @@ noncomputable instance sequenceMap_isIso (f : S ⟶ T) [IsIso f.filteredMap] :
 @[stacks 012C "page-component isomorphism transport for realization maps"]
 noncomputable instance sequenceMap_f_isIso (f : S ⟶ T) (r : ℤ) (hr : 0 ≤ r)
     (p q : ℤ) [IsIso f.filteredMap] : IsIso ((f.sequenceMap.hom r hr).f (p, q)) := sorry
-
-variable (f : S ⟶ T) [IsIso f.filteredMap]
-#synth IsIso f
-#synth IsIso f.sequenceMap
-#synth IsIso ((f.sequenceMap.hom 1).f (0, 0))
 
 end CategoryTheory.FilteredComplex.SpectralSequence.Realization

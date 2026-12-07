@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -102,7 +96,7 @@ theorem isCoherent_of_isInvertible
 
 /-- Invertible modules on locally Noetherian schemes are canonically coherent. -/
 instance instIsCoherentOfIsInvertible
-    (ℒ : X.Modules) [Invertible ℒ] :
+    {Y : Scheme.{u}} [IsLocallyNoetherian Y] (ℒ : Y.Modules) [Invertible ℒ] :
     ℒ.IsCoherent := sorry
 
 /-- A finite locally free module on a locally Noetherian scheme is coherent. -/
@@ -114,7 +108,8 @@ theorem isCoherent_of_isFiniteLocallyFree
 
 /-- Finite locally free modules on a locally Noetherian scheme are canonically coherent. -/
 instance instIsCoherentOfIsFiniteLocallyFree
-    (ℱ : X.Modules) [SheafOfModules.IsFiniteLocallyFree ℱ] :
+    {Y : Scheme.{u}} [IsLocallyNoetherian Y] (ℱ : Y.Modules)
+    [SheafOfModules.IsFiniteLocallyFree ℱ] :
     ℱ.IsCoherent := sorry
 
 /-- A module of fixed finite local rank on a locally Noetherian scheme is coherent. -/

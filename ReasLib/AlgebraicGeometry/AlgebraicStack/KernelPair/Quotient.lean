@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.Reindex
@@ -14,6 +8,7 @@ public import ReasLib.CategoryTheory.Fibered.Stack.Stackification
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoid.Quotient.Small
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.KernelPair.Groupoid
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.CanonicalHom
+public import ReasLib.CategoryTheory.Fibered.Groupoids.KernelPair.Equivalence
 
 /-! # Morphisms from kernel-pair quotient stacks -/
 
@@ -124,8 +119,12 @@ private def fPreKernelComparison [AlgebraicStack X] (hU : IsRepresentableByAlgeb
       (fiberFunctor f a.base).obj (kernelPairSource f hU φ) where
   hom := ⟨(fiberComparisonIso f hU φ).hom, sorry⟩
   inv := ⟨(fiberComparisonIso f hU φ).inv, sorry⟩
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    apply Subtype.ext
+    exact (fiberComparisonIso f hU φ).hom_inv_id
+  inv_hom_id := by
+    apply Subtype.ext
+    exact (fiberComparisonIso f hU φ).inv_hom_id
 
 /-- The kernel-pair source and the presented source of a prestack arrow have equal
 values in the representing presheaf. -/
@@ -222,7 +221,7 @@ private def fPreTargetUIso [AlgebraicStack X] (hU : IsRepresentableByAlgebraicSp
 
 /-- The switched comparison isomorphism `α : f(φ.base⁎ b) ≅ f(a)` obtained by transporting the
 kernel-pair comparison of `φ.fiber` to the presented objects of `U`. -/
-private def fPreAlpha [AlgebraicStack X] (hU : IsRepresentableByAlgebraicSpace U)
+def fPreAlpha [AlgebraicStack X] (hU : IsRepresentableByAlgebraicSpace U)
     {a b : (SmallQuotient.preQuotient (groupoid f hU)).total} (φ : a ⟶ b) :
     (fiberFunctor f a.base).obj
         (Chosen.reindexObj U.p φ.base
@@ -244,7 +243,7 @@ private def fPreSwitched [AlgebraicStack X] (hU : IsRepresentableByAlgebraicSpac
     (fPreAlpha f hU φ)
 
 /-- Selected-cleavage comparison `φ.base⁎ (f(b)) ≅ f(φ.base⁎ b)` for `f`. -/
-private def fPreReindexIso [AlgebraicStack X] (hU : IsRepresentableByAlgebraicSpace U)
+def fPreReindexIso [AlgebraicStack X] (hU : IsRepresentableByAlgebraicSpace U)
     {a b : (SmallQuotient.preQuotient (groupoid f hU)).total} (φ : a ⟶ b) :
     Chosen.reindexObj X.p φ.base (fPreObjFiber f hU b) ≅
       (fiberFunctor f a.base).obj
@@ -284,7 +283,8 @@ theorem fPreTotal_map_eq [AlgebraicStack X] (hU : IsRepresentableByAlgebraicSpac
     (fPreTotal f hU).map φ =
       (canonicalHom f (fPreSwitched f hU φ)).1 ≫
         (fPreReindexIso f hU φ).inv.1 ≫
-        Chosen.cartesianHom X.p φ.base (fPreObjFiber f hU b) := sorry
+        Chosen.cartesianHom X.p φ.base (fPreObjFiber f hU b) := by
+  exact Category.assoc _ _ _
 
 /-- The prestack map `[U /ₚ R] ⟶ X` commutes strictly with the projections to `Over S`. -/
 theorem fPreTotal_w [AlgebraicStack X] (hU : IsRepresentableByAlgebraicSpace U) :
@@ -343,3 +343,30 @@ theorem fCan_fullyFaithful [AlgebraicStack X]
   sorry
 
 end AlgebraicGeometry.AlgebraicStack
+
+namespace AlgebraicGeometry
+
+/-- The action of `fCan` on a quotient arrow represented by the switched comparison
+`(b, a, α)` is `α.inv`, after the stackification comparison and the selected
+reindexing identifications. Here `α = fPreAlpha f hU φ` is obtained from the
+kernel-pair point underlying `φ.fiber`, rather than from the image under `fCan`.
+
+The formula holds for every prestack arrow `φ`, including arrows over nonidentity
+base maps. The cartesian lift accounts for that base map. The comparison components
+are necessary because the selected stackification lift agrees with `fPre` up to
+isomorphism, rather than strictly on objects. -/
+@[stacks 04TG]
+theorem canonicalHom_eq_inv {S : Scheme.{u}} {X U : GroupoidsOver S} (f : U ⟶ X)
+    [AlgebraicStack X] (hU : IsRepresentableByAlgebraicSpace U)
+    {a b : (SmallQuotient.preQuotient (AlgebraicStack.groupoid f hU)).total}
+    (φ : a ⟶ b) :
+    (toFunctor (AlgebraicStack.fCan f hU)).map
+        ((SmallQuotient.stackificationPresentation (AlgebraicStack.groupoid f hU)).comparison.toFunctor.map φ) ≫
+      (AlgebraicStack.fCanLift_comparison f hU).hom.hom.toNatTrans.app b =
+    (AlgebraicStack.fCanLift_comparison f hU).hom.hom.toNatTrans.app a ≫
+      (((AlgebraicStack.fPreAlpha f hU φ).inv.1 ≫
+          (AlgebraicStack.fPreReindexIso f hU φ).inv.1) ≫
+        Chosen.cartesianHom X.p φ.base (AlgebraicStack.fPreObjFiber f hU b)) := by
+  exact (AlgebraicStack.fCanLift_comparison f hU).hom.hom.toNatTrans.naturality φ
+
+end AlgebraicGeometry

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
@@ -131,21 +125,91 @@ def etaleDerivedSupported_inverseImageAdjunction :
     (Functor.rightUnitor _).symm
     (etaleDerivedDirectImage.toSupportedCompιIso i).symm
 
-/-- The unit of the supported inverse-image adjunction is an isomorphism. -/
-instance isIso_unit_etaleDerivedSupported_inverseImageAdjunction :
-    IsIso (etaleDerivedSupported_inverseImageAdjunction i).unit :=
-  sorry
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
+omit [Etale (closedImmersionComplementι i)] [Abelian (EtaleSheaf (closedImmersionComplement i))] in
+/-- The counit of the exact derived inverse-image adjunction of a closed immersion is
+invertible: the sheaf counit is invertible by full faithfulness, hence so is the
+termwise counit on complexes and its localization. -/
+theorem isIso_counit_etaleDerivedInverseImageAdjunction : IsIso (etaleDerivedInverseImageAdjunction i).counit := by
+  let adj := sheafAdjunction AddCommGrpCat.{u + 1} i
+  let adjC := adj.mapHomologicalComplexAdjunction (ComplexShape.up ℤ)
+  have hC (K : CochainComplex (EtaleSheaf Z) ℤ) : IsIso (adjC.counit.app K) := by
+    apply HomologicalComplex.Hom.isIso_of_components
+  have hQ (K : CochainComplex (EtaleSheaf Z) ℤ) :
+      IsIso ((etaleDerivedInverseImageAdjunction i).counit.app (DerivedCategory.Q.obj K)) := by
+    change IsIso ((adjC.localization _ _ _ _ _ _).counit.app _)
+    rw [Adjunction.localization_counit_app]
+    letI := hC K
+    exact IsIso.comp_isIso' (by infer_instance)
+      (IsIso.comp_isIso' (by infer_instance) (by infer_instance))
+  have hD (K : EtaleDerived Z) : IsIso ((etaleDerivedInverseImageAdjunction i).counit.app K) := by
+    obtain ⟨L, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
+      (DerivedCategory.Q : CochainComplex (EtaleSheaf Z) ℤ ⥤ _) K
+    exact (NatTrans.isIso_app_iff_of_iso _ e).mp (hQ L)
+  exact NatIso.isIso_of_isIso_app _
 
-/-- The counit of the supported inverse-image adjunction is an isomorphism. -/
+
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
+/-- On a supported object the unit is invertible by the essential-image
+characterization and full faithfulness of exact derived direct image. -/
+instance isIso_unit_etaleDerivedSupported_inverseImageAdjunction :
+    IsIso (etaleDerivedSupported_inverseImageAdjunction i).unit := by
+  letI := isIso_counit_etaleDerivedInverseImageAdjunction i
+  let adj := etaleDerivedInverseImageAdjunction i
+  letI := adj.faithful_R_of_epi_counit_app
+  letI := adj.full_R_of_isSplitMono_counit_app
+  have h (K : EtaleDerivedSupported i) :
+      IsIso ((etaleDerivedSupported_inverseImageAdjunction i).unit.app K) := by
+    have hK : (etaleDerivedDirectImage i).essImage K.obj :=
+      (etaleDerivedDirectImage_mem_essImage_iff_supported i K.obj).mpr K.property
+    have hUnit : IsIso (adj.unit.app K.obj) :=
+      (adj.isIso_unit_app_iff_mem_essImage).mpr hK
+    rw [← isIso_iff_of_reflects_iso _ (EtaleDerivedSupported.inclusion i)]
+    change IsIso ((etaleDerivedSupportedOn i).ι.map
+      (((etaleDerivedInverseImageAdjunction i).restrictFullyFaithful _ _ _ _).unit.app K))
+    rw [Adjunction.map_restrictFullyFaithful_unit_app]
+    exact IsIso.comp_isIso' hUnit
+      (IsIso.comp_isIso' (by infer_instance) (by infer_instance))
+  exact NatIso.isIso_of_isIso_app _
+
+set_option backward.isDefEq.respectTransparency false in
+set_option backward.defeqAttrib.useBackward true in
+/-- The supported counit is invertible since restriction along the fully faithful
+inclusions preserves the exact derived counit up to the specified comparison isomorphisms. -/
 instance isIso_counit_etaleDerivedSupported_inverseImageAdjunction :
-    IsIso (etaleDerivedSupported_inverseImageAdjunction i).counit :=
-  sorry
+    IsIso (etaleDerivedSupported_inverseImageAdjunction i).counit := by
+  letI := isIso_counit_etaleDerivedInverseImageAdjunction i
+  have h (K : EtaleDerived Z) :
+      IsIso ((etaleDerivedSupported_inverseImageAdjunction i).counit.app K) := by
+    change IsIso ((𝟭 (EtaleDerived Z)).map _)
+    change IsIso ((𝟭 (EtaleDerived Z)).map
+      (((etaleDerivedInverseImageAdjunction i).restrictFullyFaithful _ _ _ _).counit.app K))
+    rw [Adjunction.map_restrictFullyFaithful_counit_app]
+    exact IsIso.comp_isIso' (by infer_instance)
+      (IsIso.comp_isIso' (by infer_instance) (by infer_instance))
+  exact NatIso.isIso_of_isIso_app _
 
 /-- Lifted derived small-étale direct image is an equivalence onto `D_|Z|(X_étale)`,
 with specified inverse `etaleDerivedSupported.inverseImage`. -/
 instance etaleDerivedDirectImage.toSupported_isEquivalence :
     (etaleDerivedDirectImage.toSupported i).IsEquivalence :=
   (etaleDerivedSupported_inverseImageAdjunction i).toEquivalence.isEquivalence_inverse
+
+/-- The equivalence of Stacks, Tag 0AEI, with the specified quasi-inverse `i⁻¹`
+restricted to the supported subcategory. -/
+def closedImmersion_etaleSupportedEquivalence :
+    EtaleDerived Z ≌ EtaleDerivedSupported i :=
+  (etaleDerivedSupported_inverseImageAdjunction i).toEquivalence.symm
+
+theorem closedImmersion_etaleSupportedEquivalence_functor :
+    (closedImmersion_etaleSupportedEquivalence i).functor =
+      etaleDerivedDirectImage.toSupported i := rfl
+
+theorem closedImmersion_etaleSupportedEquivalence_inverse :
+    (closedImmersion_etaleSupportedEquivalence i).inverse =
+      etaleDerivedSupported.inverseImage i := rfl
 
 /-- Every total right-derived model of closed-immersion sheaf pushforward is naturally
 isomorphic to its exact action on derived categories. -/
@@ -155,13 +219,12 @@ def closedImmersion_etaleDerivedDirectImage_eq_underived
   closedModel.iso (etaleDerivedDirectImage_rightDerivedModel i)
 
 
-/-- The inverse of supported derived direct image is naturally isomorphic to restricted
-derived inverse image. -/
+/-- The specified quasi-inverse `i⁻¹` of Stacks, Tag 0AEI, is restricted derived
+inverse image. -/
 def closedImmersion_etaleSupported_quasiInverse :
-    (etaleDerivedDirectImage.toSupported i).inv ≅ etaleDerivedSupported.inverseImage i :=
-  Adjunction.leftAdjointUniq
-    (etaleDerivedDirectImage.toSupported i).asEquivalence.symm.toAdjunction
-    (etaleDerivedSupported_inverseImageAdjunction i)
+    (closedImmersion_etaleSupportedEquivalence i).inverse ≅
+      etaleDerivedSupported.inverseImage i :=
+  Iso.refl _
 
 
 /-- The total right-derived functor of sections with support, computed by K-injectives. -/
@@ -201,9 +264,8 @@ sections with support. -/
 def closedImmersion_etaleSupported_quasiInverse_sections :
     etaleDerivedSupported.inverseImage i ≅
       EtaleDerivedSupported.inclusion i ⋙ etaleDerivedSectionsWithSupport i :=
-  (closedImmersion_etaleSupported_quasiInverse i).symm ≪≫
-    Adjunction.rightAdjointUniq
-      (etaleDerivedDirectImage.toSupported i).asEquivalence.toAdjunction
-      (etaleDerivedSupported_sectionsAdjunction i)
+  Adjunction.rightAdjointUniq
+    (closedImmersion_etaleSupportedEquivalence i).toAdjunction
+    (etaleDerivedSupported_sectionsAdjunction i)
 
 end AlgebraicGeometry.AlgebraicSpace

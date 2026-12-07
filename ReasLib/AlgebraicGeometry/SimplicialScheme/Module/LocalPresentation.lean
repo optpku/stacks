@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.SimplicialScheme.QCoh.Basic
@@ -12,6 +6,7 @@ public import ReasLib.Algebra.Category.ModuleCat.Sheaf.PushforwardContinuous.Col
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import ReasLib.CategoryTheory.Sites.Over.Continuity
 
 /-!
 # Local presentation construction for simplex restriction
@@ -108,7 +103,25 @@ instance sliceFunctor_isContinuous {n : SimplexCategoryᵒᵖ}
       ((CategoryTheory.SimplicialObject.zariskiTopology (forgetToTop.obj U)).over X) := by
   letI := CategoryTheory.SimplicialObject.fiber_isContinuous (forgetToTop.obj U) n
   -- Slice continuity is the same identity-stage covering calculation.
-  sorry
+  let hpost : (Over.post (X := W) (DiagramOpens.fiber (forgetToTop.obj U) n)).IsContinuous
+      ((Opens.grothendieckTopology ((forgetToTop.obj U).obj n)).over W)
+      ((CategoryTheory.SimplicialObject.zariskiTopology (forgetToTop.obj U)).over
+        ((DiagramOpens.fiber (forgetToTop.obj U) n).obj W)) :=
+    Functor.IsContinuous.overPost (u := DiagramOpens.fiber (forgetToTop.obj U) n)
+      (J := Opens.grothendieckTopology ((forgetToTop.obj U).obj n))
+      (K := CategoryTheory.SimplicialObject.zariskiTopology (forgetToTop.obj U)) W
+  let hmap : ∀ {Y Z : DiagramOpens (forgetToTop.obj U)} (f : Y ⟶ Z),
+      (Over.map f).IsContinuous
+        ((CategoryTheory.SimplicialObject.zariskiTopology (forgetToTop.obj U)).over Y)
+        ((CategoryTheory.SimplicialObject.zariskiTopology (forgetToTop.obj U)).over Z) :=
+    fun {_ _} f ↦ inferInstance
+  exact @Functor.isContinuous_comp _ _ _ _ _ _
+    (Over.post (X := W) (DiagramOpens.fiber (forgetToTop.obj U) n)) (Over.map a)
+    ((Opens.grothendieckTopology ((forgetToTop.obj U).obj n)).over W)
+    ((CategoryTheory.SimplicialObject.zariskiTopology (forgetToTop.obj U)).over
+      ((DiagramOpens.fiber (forgetToTop.obj U) n).obj W))
+    ((CategoryTheory.SimplicialObject.zariskiTopology (forgetToTop.obj U)).over X)
+    hpost (hmap a)
 
 instance sliceFunctor_isCocontinuous {n : SimplexCategoryᵒᵖ}
     {X : DiagramOpens (forgetToTop.obj U)}
@@ -316,7 +329,16 @@ def generatorSection (c : Chart U q (op n))
     ((pullbackModule U φ (F := F)).over (targetOpen U φ q c)).sections :=
   PresheafOfModules.sectionsMk
     (fun T ↦ (pullbackModule U φ (F := F)).val.map T.unop.hom.op
-      (generatorImage U φ q c j)) (by sorry)
+      (generatorImage U φ q c j)) (by
+        intro X Y f
+        change (pullbackModule U φ (F := F)).val.map f.unop.left.op
+            ((pullbackModule U φ (F := F)).val.map X.unop.hom.op
+              (generatorImage U φ q c j)) =
+          (pullbackModule U φ (F := F)).val.map Y.unop.hom.op
+            (generatorImage U φ q c j)
+        rw [← (pullbackModule U φ (F := F)).val.map_comp_apply]
+        exact (pullbackModule U φ (F := F)).val.congr_map_apply
+          (congrArg Quiver.Hom.op (Over.w f.unop)) _)
 
 /-- The generator map of the reverse, on the identical set of presentation generators. -/
 def generatorMap (c : Chart U q (op n)) :

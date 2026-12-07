@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Algebra.TensorProduct.RightAlgebra
@@ -29,8 +23,7 @@ variable {M : Type uM} [AddCommGroup M] [_root_.Module S M]
 
 namespace DirectedLocalHomApproximation.Module
 
-/-- Helper for Lemma 10.128.3: the canonical map from a stage module to the limit module sends
-`m` to the image of `1 ⊗ m` under the final base-change equivalence. -/
+/-- Helper for Lemma 10.128.3: use the specified compatible module-colimit cocone. -/
 @[stacks 00R6 "stage module limit map"]
 noncomputable def stage_module_to_limit_fun
     (A : DirectedLocalHomApproximation.Module f M) (i : A.Λ) :
@@ -38,10 +31,22 @@ noncomputable def stage_module_to_limit_fun
       (DirectedLocalHomApproximation.targetStageToLimitHom
         A.toDirectedLocalHomApproximation i).toAlgebra
     A.moduleStage i → M :=
-  let _ : Algebra (A.SStage i) S :=
-    (DirectedLocalHomApproximation.targetStageToLimitHom
-      A.toDirectedLocalHomApproximation i).toAlgebra
-  fun m ↦ A.finalBaseChange i (1 ⊗ₜ[A.SStage i] m)
+  A.moduleToLimit i
+
+/-- The cocone map is recovered by the canonical final base change on `1 ⊗ m`. -/
+@[simp] theorem stage_module_to_limit_fun_eq_finalBaseChange
+    (A : DirectedLocalHomApproximation.Module f M) (i : A.Λ) (m : A.moduleStage i) :
+    let _ : Algebra (A.SStage i) S := (A.targetStageToLimitHom i).toAlgebra
+    stage_module_to_limit_fun A i m = A.finalBaseChange i (1 ⊗ₜ[A.SStage i] m) := by
+  simp [stage_module_to_limit_fun]
+
+/-- These are the maps of one compatible cocone, including across distinct stages. -/
+theorem stage_module_to_limit_fun_comp
+    (A : DirectedLocalHomApproximation.Module f M) {i j : A.Λ} (h : i ≤ j)
+    (m : A.moduleStage i) :
+    stage_module_to_limit_fun A j (A.moduleMap h m) =
+      stage_module_to_limit_fun A i m :=
+  A.moduleToLimit_comp h m
 
 /-- Helper for Lemma 10.128.3: the stage-to-limit module map is additive. -/
 @[stacks 00R6 "stage module limit map additivity"]
@@ -51,8 +56,17 @@ lemma stage_module_to_limit_fun_map_add
     let _ : Algebra (A.SStage i) S :=
       (DirectedLocalHomApproximation.targetStageToLimitHom
         A.toDirectedLocalHomApproximation i).toAlgebra
+    let _ : _root_.Module (A.SStage i) M :=
+      _root_.Module.compHom M
+        (DirectedLocalHomApproximation.targetStageToLimitHom
+          A.toDirectedLocalHomApproximation i)
     stage_module_to_limit_fun A i (m + n) =
-      stage_module_to_limit_fun A i m + stage_module_to_limit_fun A i n := sorry
+      stage_module_to_limit_fun A i m + stage_module_to_limit_fun A i n := by
+  letI : _root_.Module (A.SStage i) M :=
+    _root_.Module.compHom M
+      (DirectedLocalHomApproximation.targetStageToLimitHom
+        A.toDirectedLocalHomApproximation i)
+  exact (A.moduleToLimit i).map_add m n
 
 /-- Helper for Lemma 10.128.3: the stage-to-limit module map is linear over the source-stage ring
 when the limit module is viewed through the canonical neutral `sourceToLimit` map. -/
@@ -89,6 +103,13 @@ noncomputable def stage_module_to_limit
   { toFun := stage_module_to_limit_fun A i
     map_add' := stage_module_to_limit_fun_map_add (A := A) (i := i)
     map_smul' := stage_module_to_limit_fun_map_smul (A := A) (i := i) }
+
+/-- Restricting to source-stage scalars retains the same compatible cocone maps. -/
+theorem stage_module_to_limit_comp
+    (A : DirectedLocalHomApproximation.Module f M) {i j : A.Λ} (h : i ≤ j)
+    (m : A.moduleStage i) :
+    stage_module_to_limit A j (A.moduleMap h m) = stage_module_to_limit A i m :=
+  A.moduleToLimit_comp h m
 
 /-- Helper for Lemma 10.128.3: the ambient tensor transport from the raw stage tensor to the
 limit-side tensor over `R`, obtained by first sending `M_i` to `M` and then extending the ideal.

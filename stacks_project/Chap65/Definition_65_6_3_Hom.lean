@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism
@@ -23,13 +17,13 @@ universe u
 namespace AlgebraicGeometry.AlgebraicSpace
 
 /-- The component of a morphism of algebraic spaces at an object of `(Over S)ᵒᵖ`. -/
-def hom_app {S : Scheme.{u}} {F F' : AlgebraicSpace S} (f : Hom F F')
+def hom_app {S : Scheme.{u}} {F F' : AlgebraicSpace S} (f : F ⟶ F')
     (T : (Over S)ᵒᵖ) : F.functorOfPoints.obj T ⟶ F'.functorOfPoints.obj T :=
   f.app T
 
 /-- The component of `hom_app f` at `T` is the component of the underlying natural
 transformation. -/
-theorem hom_app_def {S : Scheme.{u}} {F F' : AlgebraicSpace S} (f : Hom F F')
+theorem hom_app_def {S : Scheme.{u}} {F F' : AlgebraicSpace S} (f : F ⟶ F')
     (T : (Over S)ᵒᵖ) : hom_app f T = f.app T :=
   rfl
 

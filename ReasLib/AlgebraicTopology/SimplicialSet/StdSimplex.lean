@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplex
@@ -82,10 +76,8 @@ theorem _root_.SSet.yonedaEquiv_apply
       f.app (Opposite.op ⦋n⦌) (objEquiv.symm (𝟙 ⦋n⦌)) := sorry
 
 /-- Example 14.11.2: the unique top-dimensional nondegenerate simplex of `Δ[n]` is the
-identity simplex. -/
+identity simplex. Compatibility alias for `SSet.stdSimplex.nonDegenerate_top_dim`. -/
 @[stacks 0176]
-theorem nonDegenerate.eq_singleton_identity (n : ℕ) :
-    (Δ[n] : SSet.{u}).nonDegenerate n =
-      {objEquiv.symm (𝟙 ⦋n⦌)} := sorry
+alias nonDegenerate.eq_singleton_identity := nonDegenerate_top_dim
 
 end SSet.stdSimplex

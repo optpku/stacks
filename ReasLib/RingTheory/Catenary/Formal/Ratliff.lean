@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -23,7 +17,7 @@ typeclass instance.
 @stack 0AW6
 -/
 
-universe u v
+universe u
 
 namespace UniversallyCatenaryRing
 
@@ -31,15 +25,14 @@ variable {A : Type u} [CommRing A] [IsLocalRing A]
 
 /-- Proposition 15.110.5 (current Stacks numbering: Proposition 15.111.5,
 Ratliff, tag `0AW6`): a Noetherian local ring is universally catenary if and
-only if it is formally catenary. The test universe must contain the universe
-of the source ring. -/
+only if it is formally catenary. -/
 @[stacks 0AW6 "Ratliff formal/universal catenarity equivalence"]
 theorem iff_formallyCatenary :
-    UniversallyCatenaryRing.{u, max u v} A ↔ IsFormallyCatenaryRing A := by
+    UniversallyCatenaryRing A ↔ IsFormallyCatenaryRing A := by
   constructor
   · intro hA
     exact Classical.byContradiction fun hformal ↦
-      (IsFormallyCatenaryRing.not_universally.{u, v} hformal) hA
+      (IsFormallyCatenaryRing.not_universally.{u} hformal) hA
   · intro hA
     letI : IsFormallyCatenaryRing A := hA
     infer_instance

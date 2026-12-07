@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -21,9 +15,8 @@ namespace AlgebraicGeometry.Scheme
 /- Definition 59.20.1: for `τ` equal to fppf, syntomic, smooth, étale, or
 Zariski, a family of morphisms of schemes with fixed target is a `τ`-covering
 when its members have the corresponding morphism property and their images
-jointly cover the target. The fppf branch follows this passage's literal
-finite-presentation condition, rather than the locally finite-presentation
-condition in the referenced fppf definition and canonical precoverage. -/
+jointly cover the target. The fppf branch uses flatness and local finite
+presentation, as in the general fppf covering definition. -/
 @[stacks 03X8] #check (AlgebraicGeometry.Scheme.StandardCovering :
   {T : Scheme.{u}} → (τ : StandardTopology) → {ι : Type v} →
     (X : ι → Scheme.{u}) → (f : ∀ i, X i ⟶ T) → Prop)
@@ -40,6 +33,6 @@ condition in the referenced fppf definition and canonical precoverage. -/
           | .etale => Etale (f i)
           | .smooth => Smooth (f i)
           | .syntomic => Syntomic (f i)
-          | .fppf => Flat (f i) ∧ Scheme.Hom.FinitePresentation (f i))
+          | .fppf => Flat (f i) ∧ LocallyOfFinitePresentation (f i))
 
 end AlgebraicGeometry.Scheme

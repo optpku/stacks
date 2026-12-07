@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.Coefficients
@@ -32,7 +26,8 @@ def etaleModuleGlobalSectionsPushforwardIso :
         (sheafSections Y.smallEtaleTopology (ModuleCat.{u} Λ)).obj
           (op (globalEtale Y)) :=
   NatIso.ofComponents
-    (fun F ↦ F.obj.mapIso (Iso.op (globalEtalePullbackIso f))) sorry
+    (fun F ↦ F.obj.mapIso (Iso.op (globalEtalePullbackIso f)))
+    (fun φ ↦ (φ.hom.naturality (Iso.op (globalEtalePullbackIso f)).hom).symm)
 
 variable [HasSheafify (smallEtaleTopology X) (ModuleCat.{u} Λ)]
 variable [∀ U : X.Etale,
@@ -137,6 +132,39 @@ def etaleDerivedGammaPushforward :
 an isomorphism. -/
 instance etaleDerivedGammaPushforward_isIso :
     IsIso (etaleDerivedGammaPushforward f (Λ := Λ)) := sorry
+
+/-- The Leray isomorphism, with its forward map fixed to the specified comparison.
+The inverse uses the named `etaleDerivedGammaPushforward_isIso` certificate. -/
+def etaleDerivedGammaPushforwardIso :
+    etaleDerivedGamma X Λ ≅ etaleDerivedPushforward f ⋙ etaleDerivedGamma Y Λ :=
+  asIso (etaleDerivedGammaPushforward f (Λ := Λ))
+
+/-- Evaluate the sheaf-valued derived pushforward by derived global sections.
+In particular, this is the target comparison over a separably closed spectrum;
+no field hypothesis is needed for the Leray comparison itself. -/
+def etaleDerivedPushforwardGammaIso :
+    etaleDerivedPushforward f ⋙ etaleDerivedGamma Y Λ ≅ etaleDerivedGamma X Λ :=
+  (etaleDerivedGammaPushforwardIso f).symm
+
+@[simp]
+theorem etaleDerivedGammaPushforwardIso_hom :
+    (etaleDerivedGammaPushforwardIso f (Λ := Λ)).hom =
+      etaleDerivedGammaPushforward f := rfl
+
+/-- The target comparison is normalized against the actual Leray map. -/
+@[reassoc (attr := simp)]
+theorem etaleDerivedGammaPushforward_targetComparison :
+    etaleDerivedGammaPushforward f (Λ := Λ) ≫
+        (etaleDerivedPushforwardGammaIso f).hom = 𝟙 _ :=
+  (etaleDerivedGammaPushforwardIso f).hom_inv_id
+
+/-- Objectwise normalization of the comparison used on the Künneth target. -/
+@[reassoc (attr := simp)]
+theorem etaleDerivedGammaPushforward_targetComparison_app
+    (E : DerivedCategory (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ))) :
+    (etaleDerivedGammaPushforward f (Λ := Λ)).app E ≫
+        (etaleDerivedPushforwardGammaIso f).hom.app E = 𝟙 _ :=
+  (etaleDerivedGammaPushforwardIso f).hom_inv_id_app E
 
 end AlgebraicGeometry.Scheme.Etale
 

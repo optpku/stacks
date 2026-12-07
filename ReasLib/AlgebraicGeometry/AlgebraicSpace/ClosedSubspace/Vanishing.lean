@@ -1,15 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.GeneratedSubobject
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Submodule
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.GlobalSections
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.GlobalSections.Germ
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.AtlasCharts
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ClosedSubspace.Ideal
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
@@ -31,7 +25,7 @@ namespace AlgebraicGeometry.AlgebraicSpace
 the structure atlas. -/
 def atlasUnitSection {S : Scheme.{u}} (X : AlgebraicSpace S) (f : globalSectionsRing X) :
     (SheafOfModules.unit (structureSheaf X)).val.obj (op (SmallEtale.AtlasCharts.atlasObject X)) :=
-  (globalSectionsRing_ι X).hom f
+  (globalSectionsToStructureSheaf (SmallEtale.AtlasCharts.atlasObject X)).hom f
 
 /-- The smallest restriction-stable family of submodules containing the given
 atlas sections. Its infimum is computed pointwise in the presheaf-submodule

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.NoncommLocalHom
 
@@ -40,16 +34,57 @@ def underlyingIso :
         (NoncommLocalHom.obj h hc Y F J) ≅ NoncommLocalHom.underlying h Y F J where
   hom := ObjectProperty.homMk
     { app := fun U ↦ (sectionIso h hc Y F J U).hom
-      naturality := sorry }
+      naturality := by
+        intro U V f
+        apply ModuleCat.hom_ext
+        apply LinearMap.ext
+        intro α
+        rfl }
   inv := ObjectProperty.homMk
     { app := fun U ↦ (sectionIso h hc Y F J U).inv
-      naturality := sorry }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+      naturality := by
+        intro U V f
+        apply ModuleCat.hom_ext
+        apply LinearMap.ext
+        intro α
+        rfl }
+  hom_inv_id := by
+    apply ObjectProperty.hom_ext
+    apply NatTrans.ext
+    funext U
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro α
+    rfl
+  inv_hom_id := by
+    apply ObjectProperty.hom_ext
+    apply NatTrans.ext
+    funext U
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro α
+    rfl
 
 /-- No choice of a comparison map is hidden in scalar rebundling. -/
 theorem sectionIso_hom_apply (U : Y.Etaleᵒᵖ)
     (α : NoncommLocalHom.Carrier h Y F J hc U) :
     (sectionIso h hc Y F J U).hom.hom α = α := rfl
+
+/-- The inverse coefficient bridge also keeps the actual local transformation. -/
+theorem sectionIso_inv_apply (U : Y.Etaleᵒᵖ)
+    (α : (NoncommLocalHom.underlying h Y F J).obj.obj U) :
+    (sectionIso h hc Y F J U).inv.hom α = α := rfl
+
+/-- Coefficient rebundling commutes with restriction to each smaller chart. -/
+theorem sectionIso_naturality {U V : Y.Etaleᵒᵖ} (f : U ⟶ V) :
+    (ModuleCat.restrictScalars (NoncommLocalHom.opScalarHom h hc)).map
+        ((NoncommLocalHom.obj h hc Y F J).obj.map f) ≫
+      (sectionIso h hc Y F J V).hom =
+    (sectionIso h hc Y F J U).hom ≫
+      (NoncommLocalHom.underlying h Y F J).obj.map f := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro α
+  rfl
 
 end NoncommLocalHomCoefficient

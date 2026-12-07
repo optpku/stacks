@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Compactification.Composition
@@ -152,20 +146,29 @@ def squareMap :
             (ModuleCat.{u} Λ)).mapDerivedCategory ⋙
         (etaleDerivedPushforward C.P_bar.obj.right.hom :
           DerivedCategory (Sheaf C.P_bar.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ)) ⥤
-            DerivedCategory (Sheaf C.P_g.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ))) :=
-  (whiskerLeft
-      (etaleDerivedPushforward (X := (CompDiagram.interior X g C)) (Y := Y) (CompDiagram.toBase X g C))
-      (extensionByZeroDerivedIsoLowerShriekModule (U := Y) (T := C.P_g.obj.right.left) (Of.ι C.P_g) Λ).hom ≫
-    (@etaleDerivedLowerShriekPushforward C.P_bar.obj.right.left C.P_g.obj.right.left
-      (CompDiagram.interior X g C) Y C.P_bar.obj.right.hom
-      (CompDiagram.toBase X g C) (Of.ι C.P_g)
-      (CompDiagram.openImmersion X g C) (CompDiagram.square X g C)
-      inferInstance (CompDiagram.isProper_toBase X g C)) Λ ≫
-    whiskerRight
-      (extensionByZeroDerivedIsoLowerShriekModule (U := (CompDiagram.interior X g C)) (T := C.P_bar.obj.right.left)
-          (CompDiagram.openImmersion X g C) Λ).inv
-      (etaleDerivedPushforward C.P_bar.obj.right.hom))
-
+            DerivedCategory (Sheaf C.P_g.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ))) := by
+  letI : HasRightDerivedFunctor
+      (RightDerived.Cochain.toDerived
+        ((smallEtalePullback C.P_bar.obj.right.hom).sheafPushforwardContinuous
+          (ModuleCat.{u} Λ) C.P_g.obj.right.left.smallEtaleTopology
+          C.P_bar.obj.right.left.smallEtaleTopology))
+      (HomologicalComplex.quasiIso
+        (Sheaf C.P_bar.obj.right.left.smallEtaleTopology (ModuleCat.{u} Λ))
+        (ComplexShape.up ℤ)) :=
+    instHasRightDerived_sheafPushforwardContinuous C.P_bar.obj.right.hom Λ
+  exact
+    (whiskerLeft
+        (etaleDerivedPushforward (X := (CompDiagram.interior X g C)) (Y := Y) (CompDiagram.toBase X g C))
+        (extensionByZeroDerivedIsoLowerShriekModule (U := Y) (T := C.P_g.obj.right.left) (Of.ι C.P_g) Λ).hom ≫
+      (@etaleDerivedLowerShriekPushforward C.P_bar.obj.right.left C.P_g.obj.right.left
+        (CompDiagram.interior X g C) Y C.P_bar.obj.right.hom
+        (CompDiagram.toBase X g C) (Of.ι C.P_g)
+        (CompDiagram.openImmersion X g C) (CompDiagram.square X g C)
+        inferInstance (CompDiagram.isProper_toBase X g C)) Λ ≫
+      whiskerRight
+        (extensionByZeroDerivedIsoLowerShriekModule (U := (CompDiagram.interior X g C)) (T := C.P_bar.obj.right.left)
+            (CompDiagram.openImmersion X g C) Λ).inv
+        (etaleDerivedPushforward C.P_bar.obj.right.hom))
 
 /-- Derived identification `j_! ⋙ j'_! ⟶ (j' ∘ j)_!` in the extension-by-zero
 model. -/

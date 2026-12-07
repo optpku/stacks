@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.PreRelation
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.UniversallyInjective
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Monomorphism
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.PreRelation.Pairings
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Lambda
@@ -46,7 +41,7 @@ theorem fieldExtensionOverMap_eq {S : Scheme.{u}} {k : Type u} (K : Type u)
     [Field k] [Field K] [Algebra k K] (σ : Spec (.of k) ⟶ S) :
     fieldExtensionOverMap K σ =
       ofOverHomMk (Spec.map (CommRingCat.ofHom (algebraMap k K))) rfl :=
-  sorry
+  rfl
 
 /-- Restriction of a `B`-point along a field extension `K/k`. -/
 def restrictAlongFieldExtension {S : Scheme.{u}} {B : AlgebraicSpace S} {Y : Over B}
@@ -61,7 +56,7 @@ theorem restrictAlongFieldExtension_comp {S : Scheme.{u}} {B : AlgebraicSpace S}
     {Y : Over B} {k : Type u} (K : Type u) [Field k] [Field K] [Algebra k K]
     {σ : Spec (.of k) ⟶ S} {τ : ofOver (Over.mk σ) ⟶ B} (f : Over.mk τ ⟶ Y) :
     restrictAlongFieldExtension K f = Over.homMk (fieldExtensionOverMap K σ) rfl ≫ f :=
-  sorry
+  rfl
 
 namespace PreRelation
 
@@ -85,7 +80,7 @@ theorem setTheoreticPointRel_iff {S : Scheme.{u}} {B : AlgebraicSpace S} {U : Ov
         (r : Over.mk (fieldExtensionOverMap K σ ≫ τ) ⟶ P.left),
         r ≫ P.s = restrictAlongFieldExtension K x ∧
           r ≫ P.t = restrictAlongFieldExtension K y :=
-  sorry
+  Iff.rfl
 
 /-- A pre-relation is a set-theoretic pre-equivalence relation when `~_R` is an
 equivalence relation on `U(k)` for every algebraically closed field `k` over `B`. -/
@@ -100,7 +95,7 @@ theorem isSetTheoreticPreEquivalence_iff {S : Scheme.{u}} {B : AlgebraicSpace S}
     IsSetTheoreticPreEquivalence P ↔
       ∀ {k : Type u} [Field k] [IsAlgClosed k] {σ : Spec (.of k) ⟶ S}
         (τ : ofOver (Over.mk σ) ⟶ B), Equivalence (P.setTheoreticPointRel τ) :=
-  sorry
+  Iff.rfl
 
 /-- A pre-relation is a set-theoretic equivalence relation when its defining map is
 universally injective and it is a set-theoretic pre-equivalence relation. -/
@@ -123,13 +118,19 @@ theorem isSetTheoreticEquivalence_iff {S : Scheme.{u}} {B : AlgebraicSpace S}
     {U : Over B} (P : PreRelation U) :
     IsSetTheoreticEquivalence P ↔
       UniversallyInjective P.hom.left ∧ IsSetTheoreticPreEquivalence P :=
-  sorry
+  by
+  constructor
+  · intro h
+    exact ⟨h.universallyInjective, h.isSetTheoreticPreEquivalence⟩
+  · rintro ⟨hinj, hpre⟩
+    exact ⟨hinj, hpre⟩
 
 /-- The two defining conditions of a set-theoretic equivalence relation. -/
 theorem isSetTheoreticEquivalence_spec {S : Scheme.{u}} {B : AlgebraicSpace S}
     {U : Over B} (P : PreRelation U) [IsSetTheoreticEquivalence P] :
     UniversallyInjective P.hom.left ∧ IsSetTheoreticPreEquivalence P :=
-  sorry
+  ⟨IsSetTheoreticEquivalence.universallyInjective,
+    IsSetTheoreticEquivalence.isSetTheoreticPreEquivalence⟩
 
 /-- A pre-equivalence relation is a set-theoretic pre-equivalence relation. -/
 theorem isSetTheoreticPreEquivalence_of_isPreEquivalence {S : Scheme.{u}}
@@ -141,7 +142,15 @@ theorem isSetTheoreticPreEquivalence_of_isPreEquivalence {S : Scheme.{u}}
 instance isSetTheoreticEquivalence_of_isEquivalenceRelation {S : Scheme.{u}}
     {B : AlgebraicSpace S} {U : Over B} (P : PreRelation U)
     [IsEquivalenceRelation P.t P.s] : P.IsSetTheoreticEquivalence :=
-  sorry
+  by
+    have h := (isEquivalenceRelation_iff P).mp (inferInstance : IsEquivalenceRelation P.t P.s)
+    letI : Mono P.hom := h.1
+    have hu : UniversallyInjective P.hom.left := by
+      apply (universallyInjective_iff_injective_of_isPullback P.hom.left).mpr
+      intro Z Q g pZ pX sq
+      letI : Mono pZ := sq.mono_fst_of_mono
+      exact Points.map_injective_of_mono pZ
+    exact ⟨hu, isSetTheoreticPreEquivalence_of_isPreEquivalence P h.2⟩
 
 /-- A pre-relation is a set-theoretic equivalence relation exactly when its defining map
 is universally injective and its point image contains the images of the diagonal, flip,

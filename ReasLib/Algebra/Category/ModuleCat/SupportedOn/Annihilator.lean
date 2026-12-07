@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.SupportedOn.ClosedSupport
@@ -21,15 +15,18 @@ universe u
 
 namespace CategoryTheory.ModuleCat.SupportedOn
 
-/-- For a finite module over a Noetherian ring admitting a dualizing complex, an ideal
+/-- For a finite module over a Noetherian ring admitting a canonical dualizing complex, an ideal
 supported in `T'` annihilates supported local cohomology through degree `s` exactly when the
 corresponding localized depth-plus-dimension inequality holds along every chain `p ⊆ q` with
-`p ∉ T'` and `q ∈ T`. -/
+`p ∉ T'` and `q ∈ T`.
+
+The explicit `CanonicalClosedPresentation` pins the dualizing-complex hypothesis to the
+canonical module `RHom` comparison and its regular degree-zero unit. -/
 theorem exists_annihilator_localCohomology_iff_depth_add_quotientDim
     {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex H)
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
+    (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsCanonicalDualizingComplex C)
     (T T' : Set (PrimeSpectrum A))
     (hT : StableUnderSpecialization T) (hT' : StableUnderSpecialization T')
     (hTT' : T ⊆ T') (s : ℕ)
@@ -48,12 +45,14 @@ theorem exists_annihilator_localCohomology_iff_depth_add_quotientDim
 
 /-- Under a depth-plus-dimension bound along every chain below `p` and every point of
 `V(I)` above that chain, an element outside `p` annihilates supported local cohomology
-through degree `s`. -/
+through degree `s`.
+
+The dualizing-complex witness is relative to the explicit canonical `RHom` presentation. -/
 theorem exists_annihilator_not_mem
     {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-    (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex H)
+    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
+    (hdual : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsCanonicalDualizingComplex C)
     (I : Ideal A) (M : Type u) [AddCommGroup M] [Module A M] [Module.Finite A M]
     (p : PrimeSpectrum A) (s : ℕ)
     (hp : p ∉ PrimeSpectrum.zeroLocus (I : Set A))

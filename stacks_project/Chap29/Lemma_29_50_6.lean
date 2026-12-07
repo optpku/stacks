@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Morphism.Birational.GenericPointStalk
@@ -23,7 +17,7 @@ their generic-point local rings over the stalk at their common image in `S` are 
       [IrreducibleSpace X] [IrreducibleSpace Y]
       [LocallyOfFinitePresentation (X ↘ S)] [LocallyOfFinitePresentation (Y ↘ S)],
       List.TFAE
-        [ AlgebraicGeometry.Scheme.BirationalOver (X ↘ S) (Y ↘ S)
+        [ AlgebraicGeometry.Scheme.IsBirationalOverByDominantMaps (X ↘ S) (Y ↘ S)
         , AlgebraicGeometry.HasIsomorphicNonemptyOpenSubschemesOver S X Y
         , AlgebraicGeometry.HasIsomorphicGenericPointsOver S X Y
         ])

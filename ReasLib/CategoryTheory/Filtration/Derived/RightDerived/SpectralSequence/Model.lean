@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived
@@ -36,7 +30,7 @@ variable (F : A ⥤ B) [F.Additive] [F.PreservesMonomorphisms]
 /-- Applying a monomorphism-preserving additive functor degreewise to filtered complexes. -/
 @[stacks 0BKK "functor on filtered complexes underlying the right-derived model"]
 noncomputable abbrev filteredFunctor : FilteredComplex A ⥤ FilteredComplex B :=
-  (FilteredObject.mapFunctor F).mapHomologicalComplex (up ℤ)
+  (DecreasingFilteredObject.mapFunctor F).mapHomologicalComplex (up ℤ)
 
 /-- Applying an additive functor degreewise to an explicit filtered K-injective resolution gives
 the filtered model for its right-derived spectral sequence. -/

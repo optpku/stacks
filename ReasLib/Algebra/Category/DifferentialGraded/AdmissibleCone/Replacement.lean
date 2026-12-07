@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.AdmissibleCone.Factorization
@@ -33,7 +27,7 @@ variable [HasBinaryBiproducts (Comp R A)]
 
 /-- A finite row has an admissibly monic replacement with displayed homotopy-retract
 comparisons. -/
-theorem exists_withRetracts (C : B.AdmissibleCones)
+theorem exists_withRetracts [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones)
     {n : ℕ} (X : ComposableArrows (Comp R A) n) :
     ∃ (Y : ComposableArrows (Comp R A) n) (ι : Y ⟶ X)
       (r : ∀ i : Fin (n + 1), HomotopyRetract (Y.obj i) (X.obj i)),
@@ -43,7 +37,7 @@ theorem exists_withRetracts (C : B.AdmissibleCones)
 /-- Lemma 22.27.7 (09QN): every finite row has an admissibly monic replacement whose
 comparison is componentwise a homotopy equivalence. -/
 @[stacks 09QN]
-theorem exists_admissibleMono (C : B.AdmissibleCones)
+theorem exists_admissibleMono [ShiftCompatibility R A] [B.IsCanonical] (C : B.AdmissibleCones)
     {n : ℕ} (X : ComposableArrows (Comp R A) n) :
     ∃ (Y : ComposableArrows (Comp R A) n) (ι : Y ⟶ X),
       ComposableArrows.arrowProperty Comp.admissibleMonomorphisms Y ∧

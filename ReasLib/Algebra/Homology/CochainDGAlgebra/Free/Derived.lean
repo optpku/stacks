@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainDGAlgebra.Free.Resolution
@@ -45,7 +39,8 @@ noncomputable def triangulatedEquivalence :
 @[simp, stacks 09S6 "forward functor of a free resolution equivalence"]
 theorem triangulatedEquivalence_functor :
     P.triangulatedEquivalence.functor =
-      CochainDGAlgebra.Hom.Derived.extension P.π := sorry
+      CochainDGAlgebra.Hom.Derived.extension.{u, v, 0} P.π := by
+  rfl
 
 /-- The inverse functor of the resolution equivalence is derived restriction of scalars. -/
 @[simp, stacks 09S6 "inverse functor of a free resolution equivalence"]

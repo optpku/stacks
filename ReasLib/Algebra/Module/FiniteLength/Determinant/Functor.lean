@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
@@ -35,7 +29,7 @@ def moduleProperty (R : Type u) [CommRing R] : ObjectProperty (ModuleCat.{v} R) 
 
 /-- Membership in `moduleProperty R` is finite length of the underlying module. -/
 theorem mem_moduleProperty_iff (R : Type u) [CommRing R] (M : ModuleCat.{v} R) :
-    moduleProperty R M ↔ IsFiniteLength R M := sorry
+    moduleProperty R M ↔ IsFiniteLength R M := Iff.rfl
 
 /-- The property of a vector-space object that its dimension is exactly one. -/
 def lineProperty (κ : Type u) [Field κ] : ObjectProperty (ModuleCat.{v} κ) :=
@@ -44,7 +38,7 @@ def lineProperty (κ : Type u) [Field κ] : ObjectProperty (ModuleCat.{v} κ) :=
 /-- Membership in `lineProperty κ` is the assertion that the underlying vector space has
 dimension one. -/
 theorem mem_lineProperty_iff (κ : Type u) [Field κ] (L : ModuleCat.{v} κ) :
-    lineProperty κ L ↔ Module.finrank κ L = 1 := sorry
+    lineProperty κ L ↔ Module.finrank κ L = 1 := Iff.rfl
 
 /-- The groupoid of finite-length `R`-module objects and their isomorphisms. -/
 abbrev ModuleCore (R : Type u) [CommRing R] :=
@@ -62,7 +56,7 @@ def line (X : (moduleProperty.{u, v} R).FullSubcategory) :
     (lineProperty.{u, max u v} (IsLocalRing.ResidueField R)).FullSubcategory :=
   ⟨ModuleCat.of (IsLocalRing.ResidueField R)
       (Module.FiniteLengthDeterminant R X.obj X.property),
-    finrank_eq_one_of_isFiniteLength R X.obj X.property⟩
+    finrank_eq_one (R := R) X.obj X.property⟩
 
 /-- The module underlying `line R X` is the determinant space of `X`. -/
 theorem line_obj (X : (moduleProperty.{u, v} R).FullSubcategory) :
@@ -109,11 +103,23 @@ def coreLineMap {X Y : ModuleCore.{u, v} R} (f : X ⟶ Y) :
 
 /-- The determinant assignment preserves identity morphisms in the module core. -/
 theorem coreLineMap_id (X : ModuleCore.{u, v} R) :
-    coreLineMap R (𝟙 X) = 𝟙 (coreLine R X) := sorry
+    coreLineMap R (𝟙 X) = 𝟙 (coreLine R X) := by
+  apply Core.hom_ext
+  apply ObjectProperty.hom_ext
+  apply ModuleCat.hom_ext
+  exact congrArg LinearEquiv.toLinearMap
+    (Module.FiniteLengthDeterminant.mapEquiv_refl X.of.property)
 
 /-- The determinant assignment preserves composition in the module core. -/
 theorem coreLineMap_comp {X Y Z : ModuleCore.{u, v} R} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    coreLineMap R (f ≫ g) = coreLineMap R f ≫ coreLineMap R g := sorry
+    coreLineMap R (f ≫ g) = coreLineMap R f ≫ coreLineMap R g := by
+  apply Core.hom_ext
+  apply ObjectProperty.hom_ext
+  apply ModuleCat.hom_ext
+  exact congrArg LinearEquiv.toLinearMap
+    (Module.FiniteLengthDeterminant.mapEquiv_trans X.of.property Y.of.property Z.of.property
+      ((moduleProperty R).ι.mapIso f.iso).toLinearEquiv
+      ((moduleProperty R).ι.mapIso g.iso).toLinearEquiv).symm
 
 /-- The determinant functor from finite-length modules and isomorphisms to one-dimensional
 residue-field vector spaces and isomorphisms. -/

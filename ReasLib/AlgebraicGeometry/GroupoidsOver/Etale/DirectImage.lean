@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Etale.Module
@@ -59,10 +53,6 @@ instance etaleTopology_hasSheafCompose_ring_type (X : GroupoidsOver S) :
     X.etaleTopology.HasSheafCompose (forget RingCat.{u}) where
   isSheaf P hP := sorry
 
-/-- The supplied cartesian total functor is a morphism of inherited étale sites. -/
-instance toFunctor_isMorphismOfSites_etale {X Y : GroupoidsOver S} (h : X ⟶ Y) :
-    IsMorphismOfSites X.etaleTopology Y.etaleTopology (toFunctor h) := sorry
-
 /-- The cartesian total functor of a CFG morphism is continuous for the inherited étale topologies. -/
 instance toCartesianBasedFunctor_isContinuous_etale {X Y : GroupoidsOver S} (h : X ⟶ Y) :
     (toCartesianBasedFunctor h).toFunctor.IsContinuous X.etaleTopology Y.etaleTopology :=
@@ -78,7 +68,16 @@ instance toCartesianBasedFunctor_isCocontinuous_etale {X Y : GroupoidsOver S} (h
 /-- A CFG morphism is continuous for the associated étale topologies. -/
 instance toFunctor_isContinuous_etale {X Y : GroupoidsOver S} (h : X ⟶ Y) :
     (toFunctor h).IsContinuous X.etaleTopology Y.etaleTopology :=
-  (toFunctor_isMorphismOfSites_etale h).toIsContinuous
+  CartesianBasedFunctor.inheritedTopology.isContinuous
+    (toCartesianBasedFunctor h) (StandardTopology.etale.overTopology S)
+
+/-- A representably flat CFG total functor is a morphism of inherited étale sites.
+The general CFG functor is only continuous and cocontinuous (Stacks, tag 06NW);
+its associated topos morphism does not require representable flatness. -/
+instance toFunctor_isMorphismOfSites_etale {X Y : GroupoidsOver S} (h : X ⟶ Y)
+    [RepresentablyFlat (toFunctor h)] :
+    IsMorphismOfSites X.etaleTopology Y.etaleTopology (toFunctor h) :=
+  IsMorphismOfSites.mk' _ _ _
 
 /-- A CFG morphism followed by the target projection is étale-continuous. -/
 instance toFunctor_comp_p_isContinuous_etale {X Y : GroupoidsOver S} (h : X ⟶ Y) :
@@ -125,8 +124,10 @@ instance etaleSiteHom_structureSheafMap_isIso {X Y : GroupoidsOver S} (h : X ⟶
   unfold etaleSiteHom_structureSheafMap
   infer_instance
 
-/-- A CFG morphism induces a morphism of étale ringed sites in the inverse-image direction. -/
-def etaleSiteHom {X Y : GroupoidsOver S} (h : X ⟶ Y) :
+/-- A representably flat CFG total functor induces an inverse-direction morphism
+of étale ringed sites. General CFG module inverse image uses continuity directly. -/
+def etaleSiteHom {X Y : GroupoidsOver S} (h : X ⟶ Y)
+    [RepresentablyFlat (toFunctor h)] :
     RingedSite.Hom (etaleRingedSite Y) (etaleRingedSite X) where
   base := toFunctor h
   isMorphismOfSites := toFunctor_isMorphismOfSites_etale h
@@ -136,10 +137,11 @@ def etaleSiteHom {X Y : GroupoidsOver S} (h : X ⟶ Y) :
 def etaleModuleInverseImage {X Y : GroupoidsOver S} (h : X ⟶ Y) :
     SheafOfModules.{u} (etaleRingedSite Y).structureSheaf ⥤
       SheafOfModules.{u} (etaleRingedSite X).structureSheaf :=
-  (etaleSiteHom h).modulePushforward.{u}
+  SheafOfModules.pushforward.{u} (etaleSiteHom_structureSheafMap h)
 
 /-- Étale module inverse image is module pushforward along the induced ringed-site morphism. -/
-theorem etaleModuleInverseImage_eq {X Y : GroupoidsOver S} (h : X ⟶ Y) :
+theorem etaleModuleInverseImage_eq {X Y : GroupoidsOver S} (h : X ⟶ Y)
+    [RepresentablyFlat (toFunctor h)] :
     etaleModuleInverseImage h = (etaleSiteHom h).modulePushforward.{u} := rfl
 
 /-- The structure sheaf on the source is obtained from the target by continuous precomposition. -/

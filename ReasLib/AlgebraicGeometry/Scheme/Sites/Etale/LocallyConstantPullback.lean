@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Pullback
@@ -64,6 +58,7 @@ theorem smallEtalePullback_isLocallyConstantWith
   let F := smallEtalePullback f
   letI : PreservesFiniteLimits F :=
     inferInstanceAs (PreservesFiniteLimits (MorphismProperty.Over.pullback @Etale ⊤ f))
+  letI : RepresentablyFlat F := flat_of_preservesFiniteLimits F
   letI : ∀ Q : X.Etaleᵒᵖ ⥤ D, F.op.HasPointwiseLeftKanExtension Q := fun Q T ↦ by
     change HasColimit (CostructuredArrow.proj F.op T ⋙ Q)
     infer_instance

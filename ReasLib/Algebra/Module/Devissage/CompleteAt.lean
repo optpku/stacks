@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Support
@@ -143,6 +137,43 @@ structure CompleteAt (R : Type u) [CommRing R] (S : FGAlgCat.{u} R)
 
 namespace CompleteAt
 
+/-- A complete dévissage at an arbitrary prime, allowing the empty chain for the
+zero module.  `CompleteAt` retains the nonempty-chain interface.  The zero case
+requires the whole module to vanish, not just its localization at the prime;
+for a finite module outside its support this can be achieved by shrinking first. -/
+inductive WithZero (R : Type u) [CommRing R] (S : FGAlgCat.{u} R)
+    (N : FGModuleCat.{u} S.obj) (r : PrimeSpectrum R) (q : PrimeSpectrum S.obj)
+    (hq : r.asIdeal = q.asIdeal.comap (algebraMap R S.obj)) : Type (u + 1) where
+  /-- The empty chain is a dévissage of the zero module. -/
+  | zero (isZero : Subsingleton N)
+  /-- A nonempty complete dévissage is also a dévissage allowing the empty chain. -/
+  | ofCompleteAt (D : CompleteAt R S N r q hq)
+
+namespace WithZero
+
+/-- The number of stages, including zero for the empty chain. -/
+def length {R : Type u} [CommRing R] {S : FGAlgCat.{u} R}
+    {N : FGModuleCat.{u} S.obj} {r : PrimeSpectrum R} {q : PrimeSpectrum S.obj}
+    {hq : r.asIdeal = q.asIdeal.comap (algebraMap R S.obj)} :
+    WithZero R S N r q hq → ℕ
+  | .zero _ => 0
+  | .ofCompleteAt D => D.toComplete.last + 1
+
+@[simp]
+theorem length_zero {R : Type u} [CommRing R] {S : FGAlgCat.{u} R}
+    {N : FGModuleCat.{u} S.obj} {r : PrimeSpectrum R} {q : PrimeSpectrum S.obj}
+    {hq : r.asIdeal = q.asIdeal.comap (algebraMap R S.obj)} (h : Subsingleton N) :
+    (WithZero.zero h : WithZero R S N r q hq).length = 0 := rfl
+
+@[simp]
+theorem length_ofCompleteAt {R : Type u} [CommRing R] {S : FGAlgCat.{u} R}
+    {N : FGModuleCat.{u} S.obj} {r : PrimeSpectrum R} {q : PrimeSpectrum S.obj}
+    {hq : r.asIdeal = q.asIdeal.comap (algebraMap R S.obj)}
+    (D : CompleteAt R S N r q hq) :
+    (WithZero.ofCompleteAt D).length = D.toComplete.last + 1 := rfl
+
+end WithZero
+
 /-- Construct a complete dévissage at `q` from an explicit complete dévissage, its lifted
 primes, and all defining compatibility laws. -/
 def ofComplete {R : Type u} [CommRing R] {S : FGAlgCat.{u} R}
@@ -240,7 +271,7 @@ theorem residueFieldMap_def {R : Type u} [CommRing R] {S : FGAlgCat.{u} R}
     (D : CompleteAt R S N r q hq) (i : Fin (D.toComplete.last + 1)) :
     D.residueFieldMap i =
       Ideal.ResidueField.map r.asIdeal (D.stagePrime i).asIdeal
-        (algebraMap R (D.toComplete.stage i).B) (D.stagePrime_comap i) := sorry
+        (algebraMap R (D.toComplete.stage i).B) (D.stagePrime_comap i) := rfl
 
 /-- At every stage, the distinguished prime lies over `r`, and its lifted prime is the unique
 prime above it. -/

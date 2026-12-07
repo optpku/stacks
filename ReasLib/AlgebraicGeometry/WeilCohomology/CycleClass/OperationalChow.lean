@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.CycleClass.ChernCharacter
@@ -43,7 +37,43 @@ def pullback {k : Type u} [Field k] {V : Type w} [Category.{z} V]
       intro i j a b
       change DirectSum.of _ (i + j) _ = DirectSum.of _ i _ * DirectSum.of _ j _
       rw [DirectSum.of_mul_of]
-      congr 1)
+      apply congrArg (DirectSum.of
+        (ChowCohomology.Nonnegative.degree (fun _ ↦ 0) (scheme.obj X).hom) (i + j))
+      have h := ChowCohomology.restrictMul (fun _ ↦ 0) (scheme.map f) a b
+      simp only [AddMonoidHom.comp_apply, DirectSum.of_mul_of] at h
+      have hmul := congrArg (fun c ↦ c ((i : ℤ) + (j : ℤ))) h
+      simp only [DirectSum.of_eq_same] at hmul
+      change ChowCohomology.restrictDegree (fun _ ↦ 0) (scheme.map f) ↑(i + j)
+          (BivariantClass.Nonnegative.castGrading _ (ChowCohomology.Nonnegative.degree_add i j)
+            (ChowCohomology.mul _ _ a b)) =
+        BivariantClass.Nonnegative.castGrading _ (ChowCohomology.Nonnegative.degree_add i j)
+          (ChowCohomology.mul _ _
+            (ChowCohomology.restrictDegree _ (scheme.map f) ↑i a)
+            (ChowCohomology.restrictDegree _ (scheme.map f) ↑j b))
+      have hcast (n m : ℤ) (e : n = m)
+          (c : ChowCohomology.degree (fun _ ↦ 0) (scheme.obj Y).hom n) :
+          ChowCohomology.restrictDegree (fun _ ↦ 0) (scheme.map f) m
+              (BivariantClass.Nonnegative.castGrading _ e c) =
+            BivariantClass.Nonnegative.castGrading _ e
+              (ChowCohomology.restrictDegree (fun _ ↦ 0) (scheme.map f) n c) := by
+        cases e
+        rfl
+      rw [hcast]
+      exact congrArg (BivariantClass.Nonnegative.castGrading (fun _ ↦ 0)
+        (ChowCohomology.Nonnegative.degree_add i j)) hmul)
+
+/-- Operational Chow pullback acts on each homogeneous summand by restriction. -/
+@[simp]
+theorem pullback_of {k : Type u} [Field k] {V : Type w} [Category.{z} V]
+    (scheme : V ⥤ SchemeOverField k) {X Y : V} (f : X ⟶ Y)
+    [Variety (scheme.obj X)] [Variety (scheme.obj Y)] (i : ℕ)
+    (a : ChowCohomology.Nonnegative.degree (fun _ ↦ 0) (scheme.obj Y).hom i) :
+    pullback scheme f (DirectSum.of
+        (ChowCohomology.Nonnegative.degree (fun _ ↦ 0) (scheme.obj Y).hom) i a) =
+      DirectSum.of
+        (ChowCohomology.Nonnegative.degree (fun _ ↦ 0) (scheme.obj X).hom) i
+        (ChowCohomology.restrictDegree (fun _ ↦ 0) (scheme.map f) (i : ℤ) a) := by
+  simp only [pullback, DirectSum.toSemiring_of, AddMonoidHom.comp_apply]
 
 /-- Operational Chow pullback along an identity is the identity. -/
 theorem pullback_id {k : Type u} [Field k] {V : Type w} [Category.{z} V]
@@ -132,7 +162,8 @@ theorem rationalComponent_tmul
     (r : ℚ) :
     gamma.rationalComponent X i (a ⊗ₜ[ℤ] r) =
       r • gamma.app X (DirectSum.of
-        (ChowCohomology.Nonnegative.degree (fun _ ↦ 0) (scheme.obj X).hom) i a) := sorry
+        (ChowCohomology.Nonnegative.degree (fun _ ↦ 0) (scheme.obj X).hom) i a) := by
+  simp only [rationalComponent, TensorProduct.lift.tmul, LinearMap.mk₂_apply]
 
 /-- A cycle-class rule factors the canonical operational-Chow Chern character
 coefficientwise through a cohomological Chern character. -/

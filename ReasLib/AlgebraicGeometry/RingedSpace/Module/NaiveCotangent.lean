@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.MorphismDifferentials
@@ -56,21 +50,27 @@ of `𝒪_X` over `f⁻¹𝒪_Y`. -/
 theorem naiveCotangent_X_negOne (f : X ⟶ Y) :
     (NL[f]).X (-1) =
       conormalSource
-        (FreeAlgebra.Presentation.map _ (inverseImageStructureSheafUnder f)) := sorry
+        (FreeAlgebra.Presentation.map _ (inverseImageStructureSheafUnder f)) := by
+  exact SheafOfModules.RingedSite.NaiveCotangent.X_negOne _
+    (inverseImageStructureSheafUnder f)
 
 /-- The degree `0` term of `NL[f]` is its canonical base-changed relative-differentials term. -/
 theorem naiveCotangent_X_zero (f : X ⟶ Y) :
     (NL[f]).X 0 =
       conormalTensorTerm
         (FreeAlgebra.Presentation.base _ (inverseImageStructureSheafUnder f))
-        (FreeAlgebra.Presentation.map _ (inverseImageStructureSheafUnder f)) := sorry
+        (FreeAlgebra.Presentation.map _ (inverseImageStructureSheafUnder f)) := by
+  exact SheafOfModules.RingedSite.NaiveCotangent.X_zero _
+    (inverseImageStructureSheafUnder f)
 
 /-- The differential `NL[f]^{-1} ⟶ NL[f]^0` is the conormal map of the canonical presentation. -/
 theorem naiveCotangent_d_negOne_zero (f : X ⟶ Y) :
     (NL[f]).d (-1) 0 =
       conormalMap
         (FreeAlgebra.Presentation.base _ (inverseImageStructureSheafUnder f))
-        (FreeAlgebra.Presentation.map _ (inverseImageStructureSheafUnder f)) := sorry
+        (FreeAlgebra.Presentation.map _ (inverseImageStructureSheafUnder f)) := by
+  exact SheafOfModules.RingedSite.NaiveCotangent.d_negOne_zero _
+    (inverseImageStructureSheafUnder f)
 
 namespace NaiveCotangent
 
@@ -109,12 +109,16 @@ noncomputable abbrev homologyMapZeroIso (f : X ⟶ Y) :
 @[simp, stacks 08TN "augmentation homology forward-inverse law"]
 theorem homologyMap_comp_zeroInv (f : X ⟶ Y) :
     HomologicalComplex.homologyMap (augmentation f) 0 ≫
-      homologyMapZeroInv f = 𝟙 _ := sorry
+      homologyMapZeroInv f = 𝟙 _ := by
+  exact SheafOfModules.RingedSite.NaiveCotangent.Augmentation.homologyMap_comp_zeroInv _
+    (inverseImageStructureSheafUnder f)
 
 /-- The named augmentation homology inverse followed by the map is the identity. -/
 @[simp, stacks 08TN "augmentation homology inverse-forward law"]
 theorem homologyMapZeroInv_comp (f : X ⟶ Y) :
-    homologyMapZeroInv f ≫ HomologicalComplex.homologyMap (augmentation f) 0 = 𝟙 _ := sorry
+    homologyMapZeroInv f ≫ HomologicalComplex.homologyMap (augmentation f) 0 = 𝟙 _ := by
+  exact SheafOfModules.RingedSite.NaiveCotangent.Augmentation.homologyMapZeroInv_comp _
+    (inverseImageStructureSheafUnder f)
 
 end Augmentation
 
@@ -126,7 +130,9 @@ theorem augmentation_f_zero (f : X ⟶ Y) :
           (FreeAlgebra.Presentation.base _ (inverseImageStructureSheafUnder f))
           (FreeAlgebra.Presentation.map _ (inverseImageStructureSheafUnder f)) ≫
         (SheafOfModules.RingedSite.NaiveCotangent.differentialsIso _
-          (inverseImageStructureSheafUnder f)).hom := sorry
+          (inverseImageStructureSheafUnder f)).hom := by
+  exact SheafOfModules.RingedSite.NaiveCotangent.augmentation_f_zero _
+    (inverseImageStructureSheafUnder f)
 
 /-- The degree-zero homology of `NL[f]` is canonically the sheaf `Ω[X/Y]` of relative
 differentials. -/
@@ -134,22 +140,6 @@ differentials. -/
 noncomputable abbrev homologyZeroIso (f : X ⟶ Y) :
     (RingedSpace.naiveCotangent f).homology 0 ≅ RingedSpace.Hom.differentials f :=
   SheafOfModules.RingedSite.NaiveCotangent.homologyZeroIso _
-    (inverseImageStructureSheafUnder f)
-
-/-- The named inverse of the canonical augmentation map on degree-zero homology. -/
-@[stacks 08TN "augmentation homology inverse"]
-noncomputable abbrev homologyMapZeroInv (f : X ⟶ Y) :
-    (RingedSpace.NaiveCotangent.differentialsComplex f).homology 0 ⟶
-      (RingedSpace.naiveCotangent f).homology 0 :=
-  SheafOfModules.RingedSite.NaiveCotangent.Augmentation.homologyMapZeroInv _
-    (inverseImageStructureSheafUnder f)
-
-/-- The literal degree-zero augmentation homology isomorphism for a ringed-space morphism. -/
-@[stacks 08TN "augmentation homology isomorphism"]
-noncomputable abbrev homologyMapZeroIso (f : X ⟶ Y) :
-    (RingedSpace.naiveCotangent f).homology 0 ≅
-      (RingedSpace.NaiveCotangent.differentialsComplex f).homology 0 :=
-  SheafOfModules.RingedSite.NaiveCotangent.Augmentation.homologyMapZeroIso _
     (inverseImageStructureSheafUnder f)
 
 /-- The canonical degree-zero homology map for a ringed-space morphism. -/
@@ -169,22 +159,30 @@ noncomputable abbrev homologyZeroInv (f : X ⟶ Y) :
 /-- The canonical degree-zero homology map followed by its named inverse is the identity. -/
 @[simp, stacks 08TN "degree-zero homology forward-inverse law"]
 theorem homologyZeroMap_comp_inv (f : X ⟶ Y) :
-    homologyZeroMap f ≫ homologyZeroInv f = 𝟙 _ := sorry
+    homologyZeroMap f ≫ homologyZeroInv f = 𝟙 _ := by
+  exact SheafOfModules.RingedSite.NaiveCotangent.homologyZeroMap_comp_inv _
+    (inverseImageStructureSheafUnder f)
 
 /-- The named degree-zero homology inverse followed by the forward map is the identity. -/
 @[simp, stacks 08TN "degree-zero homology inverse-forward law"]
 theorem homologyZeroInv_comp_map (f : X ⟶ Y) :
-    homologyZeroInv f ≫ homologyZeroMap f = 𝟙 _ := sorry
+    homologyZeroInv f ≫ homologyZeroMap f = 𝟙 _ := by
+  exact SheafOfModules.RingedSite.NaiveCotangent.homologyZeroInv_comp_map _
+    (inverseImageStructureSheafUnder f)
 
 /-- The forward projection of the ringed-space degree-zero homology isomorphism. -/
 @[simp, stacks 08TN "degree-zero homology isomorphism hom"]
 theorem homologyZeroIso_hom (f : X ⟶ Y) :
-    (homologyZeroIso f).hom = homologyZeroMap f := sorry
+    (homologyZeroIso f).hom = homologyZeroMap f := by
+  exact SheafOfModules.RingedSite.NaiveCotangent.homologyZeroIso_hom _
+    (inverseImageStructureSheafUnder f)
 
 /-- The inverse projection of the ringed-space degree-zero homology isomorphism. -/
 @[simp, stacks 08TN "degree-zero homology isomorphism inverse"]
 theorem homologyZeroIso_inv (f : X ⟶ Y) :
-    (homologyZeroIso f).inv = homologyZeroInv f := sorry
+    (homologyZeroIso f).inv = homologyZeroInv f := by
+  exact SheafOfModules.RingedSite.NaiveCotangent.homologyZeroIso_inv _
+    (inverseImageStructureSheafUnder f)
 
 end NaiveCotangent
 

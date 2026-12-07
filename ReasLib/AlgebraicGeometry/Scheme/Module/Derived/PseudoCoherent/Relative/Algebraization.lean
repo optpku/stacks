@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.CommRingCat.InverseSystem
@@ -58,7 +52,7 @@ theorem exists_pseudoCoherentOver_withProperSupport_of_thickenings
         (MorphismProperty.of_isPullback (P := @LocallyOfFiniteType)
           (h_pullback n).flip (inferInstanceAs (LocallyOfFiniteType f))) (Kn n))
     (h_support : ∀ n, ∃ Z : TopologicalSpace.Closeds (Xn n),
-      ClosedSubset.IsProperOver (q n) Z ∧
+      ClosedSubset.ReducedIsProperOver (q n) Z ∧
         RingedSpace.ModuleDerived.IsSupportedOn (Kn n) (Z : Set (Xn n)))
     [∀ n, HasPair (RingedSpace.opensRingedSiteHom (i n).toShHom)]
     (φ : ∀ n, Kn (n + 1) ⟶

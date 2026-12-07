@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Adjunction.LeftExact
@@ -49,7 +43,7 @@ structure SpecialSite
   /-- The carrier of the replacement site. -/
   carrier : Type (max (max u₁ v₁) (max u₂ v₂))
   /-- The category structure on the replacement carrier. -/
-  [category : Category carrier]
+  [category : Category.{max (max (max u₁ u₂) v₁) v₂} carrier]
   /-- The replacement Grothendieck topology. -/
   topology : GrothendieckTopology carrier
   /-- The replacement topology is subcanonical. -/
@@ -71,17 +65,23 @@ structure SpecialSite
   /-- The target functor maps terminal objects to terminal objects. -/
   targetMapsTerminal :
     ∀ X : D, Limits.IsTerminal X → Nonempty (Limits.IsTerminal (target.obj X))
-  /-- With pullbacks on the original target site, the target functor is continuous. -/
-  targetIsContinuous_of_hasPullbacks : Limits.HasPullbacks D → target.IsContinuous K topology
-  /-- The lower morphism of topoi in the factorization. -/
-  lower :
-    MorphismOfTopoiIn.{u₂, max (max u₁ v₁) (max u₂ v₂), v₂,
-      max (max u₁ v₁) (max u₂ v₂), max (max u₁ v₁) (max u₂ v₂)} K topology
+  /-- Continuity does not require pullbacks on the original target site. -/
+  [targetIsContinuous : target.IsContinuous K topology]
+  /-- The lower inverse image, with its finite-limit-preservation property. -/
+  lowerInverseImageFunctor :
+    Sheaf K (Type (max (max u₁ v₁) (max u₂ v₂))) ⥤ₗ
+      Sheaf topology (Type (max (max u₁ v₁) (max u₂ v₂)))
+  /-- The lower direct image is the restriction functor induced by `target`.
+  This adjunction ties the lower inverse image to the site presentation. -/
+  lowerAdjunction :
+    lowerInverseImageFunctor.obj ⊣
+      target.sheafPushforwardContinuous
+        (Type (max (max u₁ v₁) (max u₂ v₂))) K topology
   /-- The inverse-image factorization square. -/
   square :
     CatCommSq
       (𝟭 (Sheaf K (Type (max (max u₁ v₁) (max u₂ v₂)))))
-      lower.inverseImageFunctor.obj
+      lowerInverseImageFunctor.obj
       f.inverseImageFunctor.obj
       (source.sheafPushforwardContinuous
         (Type (max (max u₁ v₁) (max u₂ v₂))) J topology)
@@ -90,8 +90,64 @@ attribute [instance] SpecialSite.category
 attribute [instance] SpecialSite.subcanonical
 attribute [instance] SpecialSite.finiteLimits
 attribute [instance] SpecialSite.sourceSpecial
+attribute [instance] SpecialSite.targetIsContinuous
 
 namespace SpecialSite
+
+variable {f : MorphismOfTopoiIn.{u₂, u₁, v₂, v₁, max (max u₁ v₁) (max u₂ v₂)} K J}
+
+/-- The lower morphism uses the continuous direct image of `target`, rather than
+an unrelated right adjoint. -/
+def lower (F : SpecialSite (J := J) (K := K) f) :
+    MorphismOfTopoiIn.{u₂, max (max u₁ v₁) (max u₂ v₂), v₂,
+      max (max u₁ v₁) (max u₂ v₂), max (max u₁ v₁) (max u₂ v₂)} K F.topology where
+  inverseImageFunctor := F.lowerInverseImageFunctor
+  pushforward := F.target.sheafPushforwardContinuous
+    (Type (max (max u₁ v₁) (max u₂ v₂))) K F.topology
+  adjunction := F.lowerAdjunction
+
+/-- The lower direct image is definitionally the one induced by `target`. -/
+@[simp]
+theorem lower_pushforward (F : SpecialSite (J := J) (K := K) f) :
+    F.lower.pushforward = F.target.sheafPushforwardContinuous
+      (Type (max (max u₁ v₁) (max u₂ v₂))) K F.topology := rfl
+
+/-- Compatibility with the former conditional continuity interface. -/
+theorem targetIsContinuous_of_hasPullbacks (F : SpecialSite (J := J) (K := K) f) :
+    Limits.HasPullbacks D → F.target.IsContinuous K F.topology :=
+  fun _ => F.targetIsContinuous
+
+/-- Mathlib's sheaf pullback along `target`. Its right-adjoint existence is
+exhibited by the recorded adjunction, so no sheafification assumption is needed. -/
+noncomputable abbrev targetSheafPullback (F : SpecialSite (J := J) (K := K) f) :=
+  letI := F.lowerAdjunction.isRightAdjoint
+  F.target.sheafPullback (Type (max (max u₁ v₁) (max u₂ v₂))) K F.topology
+
+/-- Uniqueness of left adjoints identifies the lower inverse image with the
+canonical sheaf pullback along `target`. -/
+noncomputable def lowerInverseImageIso (F : SpecialSite (J := J) (K := K) f) :
+    F.lower.inverseImageFunctor.obj ≅ F.targetSheafPullback :=
+  letI := F.lowerAdjunction.isRightAdjoint
+  Adjunction.leftAdjointUniq F.lowerAdjunction
+    (F.target.sheafAdjunctionContinuous
+      (Type (max (max u₁ v₁) (max u₂ v₂))) K F.topology)
+
+/-- The canonical target pullback preserves finite limits unconditionally. -/
+theorem targetSheafPullback_preservesFiniteLimits
+    (F : SpecialSite (J := J) (K := K) f) :
+    PreservesFiniteLimits F.targetSheafPullback :=
+  preservesFiniteLimits_of_natIso F.lowerInverseImageIso
+
+/-- The target sheaf pullback is exact: it preserves finite limits and, as a
+left adjoint, finite colimits. -/
+theorem targetSheafPullback_exact (F : SpecialSite (J := J) (K := K) f) :
+    exactFunctor _ _ F.targetSheafPullback := by
+  refine ⟨F.targetSheafPullback_preservesFiniteLimits, ?_⟩
+  change PreservesFiniteColimits F.targetSheafPullback
+  letI := F.lowerAdjunction.isRightAdjoint
+  letI := (F.target.sheafAdjunctionContinuous
+    (Type (max (max u₁ v₁) (max u₂ v₂))) K F.topology).leftAdjoint_preservesColimits
+  infer_instance
 
 /-- The source-facing conditions carried by a special-site factorization. -/
 theorem spec
@@ -102,13 +158,20 @@ theorem spec
       PreservesLimitsOfShape WalkingCospan F.target ∧
       (∀ X : D, Limits.IsTerminal X → Nonempty (Limits.IsTerminal (F.target.obj X))) ∧
       (Limits.HasPullbacks D → F.target.IsContinuous K F.topology) ∧
+      F.target.IsContinuous K F.topology ∧
+      exactFunctor _ _ F.targetSheafPullback ∧
+      Nonempty (F.lower.inverseImageFunctor.obj ≅ F.targetSheafPullback) ∧
       Nonempty
         (CatCommSq
           (𝟭 (Sheaf K (Type (max (max u₁ v₁) (max u₂ v₂)))))
           F.lower.inverseImageFunctor.obj
           f.inverseImageFunctor.obj
           (F.source.sheafPushforwardContinuous
-            (Type (max (max u₁ v₁) (max u₂ v₂))) J F.topology)) := sorry
+            (Type (max (max u₁ v₁) (max u₂ v₂))) J F.topology)) := by
+  exact ⟨F.sourceSpecial, F.targetContinuous, F.targetPreservesPullbacks,
+    F.targetMapsTerminal, F.targetIsContinuous_of_hasPullbacks,
+    F.targetIsContinuous, F.targetSheafPullback_exact, ⟨F.lowerInverseImageIso⟩,
+    ⟨F.square⟩⟩
 
 /-- Lemma 7.29.6 (03A2): a morphism of topoi admits a special-site
 factorization in the representable universe. -/

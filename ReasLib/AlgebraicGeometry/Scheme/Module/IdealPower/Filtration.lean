@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.IdealPower.Product
@@ -111,20 +105,20 @@ theorem map_preserves (I : X.IdealSheafData) {M N : X.Modules} (f : M ⟶ N) (q 
 
 /-- The functor sending a scheme module to its ideal-power filtered object. -/
 noncomputable def filtered (I : X.IdealSheafData) :
-    X.Modules ⥤ FilteredObject X.Modules where
+    X.Modules ⥤ DecreasingFilteredObject X.Modules where
   obj M :=
     { obj := M
       filtration := filtration I M }
   map f :=
     { hom := f
       preserves := map_preserves I f }
-  map_id _ := FilteredObject.Hom.ext rfl
-  map_comp _ _ := FilteredObject.Hom.ext rfl
+  map_id _ := DecreasingFilteredObject.Hom.ext rfl
+  map_comp _ _ := DecreasingFilteredObject.Hom.ext rfl
 
 /-- The ideal-power filtration functor preserves zero morphisms. -/
 instance filtered_preservesZeroMorphisms (I : X.IdealSheafData) :
     (filtered I).PreservesZeroMorphisms where
-  map_zero _ _ := FilteredObject.Hom.ext rfl
+  map_zero _ _ := DecreasingFilteredObject.Hom.ext rfl
 
 /-- The underlying object of the ideal-power filtered module is the original module. -/
 theorem filtered_obj (I : X.IdealSheafData) (M : X.Modules) :
@@ -140,7 +134,7 @@ namespace IdealPowerComplex
 
 /-- A cochain complex with the ideal-power filtration placed on every term. -/
 noncomputable def filtered (I : X.IdealSheafData) (K : CochainComplex X.Modules ℤ) :
-    CochainComplex (FilteredObject X.Modules) ℤ :=
+    CochainComplex (DecreasingFilteredObject X.Modules) ℤ :=
   ((IdealPowerFiltration.filtered I).mapHomologicalComplex (ComplexShape.up ℤ)).obj K
 
 /-- Forgetting the ideal-power filtration canonically recovers the original complex. -/

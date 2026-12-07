@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Cat
@@ -34,82 +28,63 @@ namespace SemiRepresentableFamily
 
 namespace Over
 
-/-- An indexed family of arrows in `C` with a fixed common target `U`. -/
-@[stacks 0396 "fixed-target indexed family",
-  stacks 01G0 "semi-representable family over an object"]
-structure Obj (U : C) where
-  index : Type w
-  obj : index → CategoryTheory.Over U
+/-! Fixed-target families are owned by the formal-coproduct category in `C / U`.
+The cross-universe adapter below is retained for APIs whose two index universes differ. -/
+@[stacks 0396 "fixed-target indexed family", stacks 01G0 "semi-representable family over an object"]
+abbrev Obj (U : C) := Limits.FormalCoproduct.{w} (CategoryTheory.Over U)
 
-/-- A reindexing map between fixed-target families, together with component maps in `C / U`. -/
-@[stacks 00VT "morphism of fixed-target families",
-  stacks 01G0 "morphism of semi-representable families over an object"]
+/-- A cross-universe adapter for a family morphism. Same-universe morphisms use the canonical
+`FormalCoproduct.Hom`, whose fields are `f` (index map) and `φ` (components). -/
 structure Hom {U : C} (𝒰 : Obj.{w₁} U) (𝒱 : Obj.{w₂} U) where
-  α : 𝒰.index → 𝒱.index
-  f : ∀ i : 𝒰.index, 𝒰.obj i ⟶ 𝒱.obj (α i)
+  α : 𝒰.I → 𝒱.I
+  f : ∀ i : 𝒰.I, 𝒰.obj i ⟶ 𝒱.obj (α i)
 
-/-- The identity componentwise reindexing of a fixed-target family. -/
-@[stacks 00VT "identity morphism of fixed-target families"]
-def Hom.id (𝒰 : Obj.{w} U) : Hom 𝒰 𝒰 where
+namespace Hom
+
+/-- Convert a canonical same-universe morphism to the cross-universe adapter. -/
+def ofCanonical {U : C} {𝒰 𝒱 : Obj.{w} U} (φ : 𝒰 ⟶ 𝒱) : Hom 𝒰 𝒱 where
+  α := φ.f
+  f := φ.φ
+
+def id (𝒰 : Obj.{w} U) : Hom 𝒰 𝒰 where
   α := fun i ↦ i
   f := fun i ↦ 𝟙 (𝒰.obj i)
 
-/-- Compose componentwise reindexings whose index types may lie in different universes. -/
-@[stacks 00VT "composition of fixed-target family morphisms"]
-def Hom.comp {𝒰 : Obj.{w₁} U} {𝒱 : Obj.{w₂} U} {𝒲 : Obj.{w₃} U}
+def comp {𝒰 : Obj.{w₁} U} {𝒱 : Obj.{w₂} U} {𝒲 : Obj.{w₃} U}
     (φ : Hom 𝒰 𝒱) (ψ : Hom 𝒱 𝒲) : Hom 𝒰 𝒲 where
-  α := fun i ↦ ψ.α (φ.α i)
+  α := ψ.α ∘ φ.α
   f := fun i ↦ φ.f i ≫ ψ.f (φ.α i)
 
-/-- Composing the identity reindexing with a family morphism leaves that morphism unchanged. -/
-theorem Hom.id_comp {𝒰 : Obj.{w₁} U} {𝒱 : Obj.{w₂} U} (φ : Hom 𝒰 𝒱) :
-    Hom.comp (Hom.id 𝒰) φ = φ := by
-  cases φ
-  simp [Hom.comp, Hom.id]
+theorem id_comp {𝒰 : Obj.{w₁} U} {𝒱 : Obj.{w₂} U} (φ : Hom 𝒰 𝒱) :
+    comp (id 𝒰) φ = φ := by cases φ; simp [comp, id, Function.comp_def]
 
-/-- Composing a family morphism with the identity reindexing leaves that morphism unchanged. -/
-theorem Hom.comp_id {𝒰 : Obj.{w₁} U} {𝒱 : Obj.{w₂} U} (φ : Hom 𝒰 𝒱) :
-    Hom.comp φ (Hom.id 𝒱) = φ := by
-  cases φ
-  simp [Hom.comp, Hom.id]
+theorem comp_id {𝒰 : Obj.{w₁} U} {𝒱 : Obj.{w₂} U} (φ : Hom 𝒰 𝒱) :
+    comp φ (id 𝒱) = φ := by cases φ; simp [comp, id, Function.comp_def]
 
-/-- Composition of componentwise reindexings of fixed-target families is associative. -/
-theorem Hom.assoc {𝒰 : Obj.{w} U} {𝒱 : Obj.{w₁} U}
+theorem comp_assoc {𝒰 : Obj.{w} U} {𝒱 : Obj.{w₁} U}
     {𝒲 : Obj.{w₂} U} {𝒵 : Obj.{w₃} U}
     (φ : Hom 𝒰 𝒱) (ψ : Hom 𝒱 𝒲) (χ : Hom 𝒲 𝒵) :
-    Hom.comp (Hom.comp φ ψ) χ = Hom.comp φ (Hom.comp ψ χ) := by
-  cases φ
-  cases ψ
-  cases χ
-  simp [Hom.comp, Category.assoc]
+    comp (comp φ ψ) χ = comp φ (comp ψ χ) := by cases φ; cases ψ; cases χ; simp [comp, id, Function.comp_def, Category.assoc]
 
-/-- Fixed-target families form the category whose morphisms reindex the family and
-provide a slice morphism at every component. -/
-@[stacks 01G0 "category of semi-representable families over an object",
-  stacks 01G0 "quiver of semi-representable families over an object"]
-def category (U : C) : Cat.{max w v, max (w + 1) u v} :=
-  ⟨Obj.{w} U, {
-    Hom := fun 𝒰 𝒱 ↦ Hom 𝒰 𝒱
-    id := fun 𝒰 ↦ Hom.id 𝒰
-    comp := fun φ ψ ↦ Hom.comp φ ψ
-    id_comp := Hom.id_comp
-    comp_id := Hom.comp_id
-    assoc := Hom.assoc
-  }⟩
+end Hom
+
+/-- The carrier of the canonical fixed-target formal-coproduct category. -/
+abbrev category (U : C) : Cat.{max w v, max (w + 1) u v} :=
+  ⟨Limits.FormalCoproduct.{w} (CategoryTheory.Over U), inferInstance⟩
 
 end Over
 
 /-- The carrier of the category of indexed families of arrows with common target `U`. -/
-abbrev Over (U : C) : Type (max (w + 1) u v) := Over.category.{w} U
+abbrev Over (U : C) : Type (max (w + 1) u v) := Limits.FormalCoproduct.{w} (CategoryTheory.Over U)
 
 namespace Over
 
 /-- The index type of a fixed-target family of arrows. -/
-abbrev index (𝒰 : SemiRepresentableFamily.Over.{w} U) : Type w := Obj.index 𝒰
+abbrev index (𝒰 : SemiRepresentableFamily.Over.{w} U) : Type w := 𝒰.I
 
 /-- The slice object of a fixed-target family at a specified index. -/
 abbrev obj (𝒰 : SemiRepresentableFamily.Over.{w} U) (i : 𝒰.index) :
-    CategoryTheory.Over U := Obj.obj 𝒰 i
+    CategoryTheory.Over U := Limits.FormalCoproduct.obj 𝒰 i
 
 /-- Construct a fixed-target family from an index type and its slice objects. -/
 def mk (index : Type w) (obj : index → CategoryTheory.Over U) :
@@ -120,13 +95,13 @@ component morphisms. -/
 @[simp, stacks 01G0 "composition readout for family morphisms"]
 theorem Hom.comp_left {U : C} {𝒰 𝒱 𝒲 : SemiRepresentableFamily.Over.{w} U}
     (φ : 𝒰 ⟶ 𝒱) (ψ : 𝒱 ⟶ 𝒲) (i : 𝒰.index) :
-    ((φ ≫ ψ).f i).left = (φ.f i).left ≫ (ψ.f (φ.α i)).left := rfl
+    ((φ ≫ ψ).φ i).left = (φ.φ i).left ≫ (ψ.φ (φ.f i)).left := rfl
 
 /-- Build a fixed-target family from an explicit indexed family of arrows. -/
 @[stacks 0396 "family built from explicit arrows"]
 def ofArrows {I : Type w₁} (Uᵢ : I → C) (π : ∀ i : I, Uᵢ i ⟶ U) :
     SemiRepresentableFamily.Over.{w₁} U where
-  index := I
+  I := I
   obj := fun i ↦ CategoryTheory.Over.mk (π i)
 
 /-- The singleton fixed-target family associated to one arrow. -/
@@ -190,7 +165,7 @@ def map {U V : C}
     (F : CategoryTheory.Over U ⥤ CategoryTheory.Over V)
     (𝒰 : SemiRepresentableFamily.Over.{w₁} U) :
     SemiRepresentableFamily.Over.{w₁} V where
-  index := 𝒰.index
+  I := 𝒰.index
   obj := fun i ↦ F.obj (𝒰.obj i)
 
 /-- The members of a componentwise-mapped family are the corresponding images. -/
@@ -301,7 +276,7 @@ as a fallback presentation; cardinal bounds should instead be recorded with a sm
 generating family when one is available. -/
 def ofUncurry {U : C} (R : Presieve U) : R.GeneratingFamily where
   family :=
-    { index := R.uncurry
+    { I := R.uncurry
       obj := fun i ↦ CategoryTheory.Over.mk i.1.2 }
   generates := ofArrows_uncurry_eq R
 

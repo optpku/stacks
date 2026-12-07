@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -142,8 +136,9 @@ ideal is the Berthelot–Ogus decomposition ideal. -/
               C.restrictIdeal J = C.decompositionIdeal)
 
 /- Lemma 38.43.14 (9): if `M` has a locally bounded termwise finite locally free
-representative, then its canonical derived eta-pullback has a globally bounded termwise finite
+representative, then its canonical derived eta-pullback has a locally bounded termwise finite
 locally free representative. -/
+-- Printed Stacks (9) is false: on X = ⨿ₙ Spec k, D = ∅, M|ₙ = k[n], no global bound exists.
 @[stacks 0F9Y] #check
   (AlgebraicGeometry.Scheme.IsGoodTripleModification.existsBoundedEtaPullbackRepresentative :
     {X X' : Scheme.{u}} → (D : X.IdealSheafData) →
@@ -160,5 +155,6 @@ locally free representative. -/
           IsIsomorphic (DerivedCategory.Q.obj Q)
               ((functor (D.comap b).toSubobject).obj
                 ((RingedSpace.modulePullbackDerived b.toLRSHom.toShHom).obj M)) ∧
-            _root_.CochainComplex.bounded X'.toRingedSpace.Modules Q ∧
+            RingedSpace.CochainComplex.IsLocallyBoundedAbove Q ∧
+            RingedSpace.CochainComplex.IsLocallyBoundedBelow Q ∧
             ∀ i : ℤ, SheafOfModules.IsFiniteLocallyFree (Q.X i))

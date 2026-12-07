@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
@@ -157,6 +151,38 @@ private theorem exists_etale_residue_lift
   simp [τs, IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq]
 
 
+/-- An étale algebra map into the residue field of a henselian local ring lifts.
+The proof uses standard-étale presentations and the henselian root-lifting property. -/
+theorem exists_etaleResidueLift
+    {R A T : Type*} [CommRing R] [CommRing A] [CommRing T]
+    [Algebra R A] [Algebra R T] [HenselianLocalRing T] [Algebra.Etale R A]
+    (τ : A →ₐ[R] ResidueField T) :
+    ∃ f : A →ₐ[R] T, ∀ a, residue T (f a) = τ a :=
+  exists_etale_residue_lift τ
+
+/-- Maps from an étale algebra into a local ring are determined by their residues.
+This also proves naturality of residue-compatible lifts without choosing a presentation. -/
+theorem etaleResidueLift_unique
+    {R A T : Type*} [CommRing R] [CommRing A] [CommRing T]
+    [Algebra R A] [Algebra R T] [IsLocalRing T] [Algebra.Etale R A]
+    (f g : A →ₐ[R] T) (h : ∀ a, residue T (f a) = residue T (g a)) : f = g :=
+  etaleHom_ext f g h
+
+/-- A henselian lift, selected only from the fully proved standard-étale lifting theorem. -/
+noncomputable def etaleResidueLift
+    {R A T : Type*} [CommRing R] [CommRing A] [CommRing T]
+    [Algebra R A] [Algebra R T] [HenselianLocalRing T] [Algebra.Etale R A]
+    (τ : A →ₐ[R] ResidueField T) : A →ₐ[R] T :=
+  (exists_etaleResidueLift τ).choose
+
+theorem etaleResidueLift_spec
+    {R A T : Type*} [CommRing R] [CommRing A] [CommRing T]
+    [Algebra R A] [Algebra R T] [HenselianLocalRing T] [Algebra.Etale R A]
+    (τ : A →ₐ[R] ResidueField T) (a : A) :
+    residue T (etaleResidueLift τ a) = τ a :=
+  (exists_etaleResidueLift τ).choose_spec a
+
+
 section
 
 variable {R : Type u} [CommRing R]
@@ -216,7 +242,7 @@ theorem maximalIdealEquiv_comp
   ext x
   simp [CommAlgCat.Over.Target.Localization.baseResidueMap]
 
-private theorem equiv_apply_residue_base (coordinate : Coordinate (R := R) (K := K) hbase Rsh)
+theorem equiv_apply_residue_base (coordinate : Coordinate (R := R) (K := K) hbase Rsh)
     (r : R) :
     coordinate.equiv
       (residue Rsh (algebraMap (Localization.AtPrime p) Rsh
@@ -295,7 +321,7 @@ def IsLift
           (maximalIdeal Rsh) (ringHom hbase A f) hq) =
       CommAlgCat.Over.Target.Localization.residueFieldMap A.obj
 
-private theorem isLift_iff_residue
+theorem isLift_iff_residue
     {Rsh : Type v} [CommRing Rsh]
     [Algebra (Localization.AtPrime p) Rsh]
     [IsStrictHenselizationOf (Localization.AtPrime p) Rsh]
@@ -444,18 +470,16 @@ theorem unique
 
 end Lift
 
-/-- The localized pointed-etale lifting theorem for a chosen strict
-henselization. -/
-@[stacks 04GW "unique localized pointed-etale lift"]
-theorem existsUnique_lift
+/-- Construct the localized pointed-etale lift from henselian root lifting.
+The data is built before any use of the residue-condition and uniqueness proofs. -/
+@[stacks 04GW "construction of a localized pointed-etale lift"]
+noncomputable def liftOfCoordinate
     {Rsh : Type v} [CommRing Rsh]
     [Algebra (Localization.AtPrime p) Rsh]
     [IsStrictHenselizationOf (Localization.AtPrime p) Rsh]
     (coordinate : Coordinate (R := R) (K := K) hbase Rsh)
     (A : CommAlgCat.Over.Etale.category R K) :
-    ∃! f : CommAlgCat.Over.Target.Localization.object hbase A.obj ⟶
-      CommAlgCat.of (Localization.AtPrime p) Rsh,
-      IsLift (hbase := hbase) coordinate A f := by
+    Lift (hbase := hbase) coordinate A := by
   letI : Algebra R Rsh := Algebra.restrictScalars R (Localization.AtPrime p) Rsh
   letI : IsScalarTower R (Localization.AtPrime p) Rsh := .of_algebraMap_eq' rfl
   letI : Algebra.Etale R A.obj.left := RingHom.etale_algebraMap.mp A.property
@@ -470,7 +494,8 @@ theorem existsUnique_lift
               (algebraMap R (Localization.AtPrime p) r)))
         rw [RingEquiv.apply_symm_apply, Coordinate.equiv_apply_residue_base hbase coordinate]
         exact A.obj.hom.hom.commutes r }
-  obtain ⟨f₀, hf₀⟩ := exists_etale_residue_lift τ
+  let f₀ := etaleResidueLift τ
+  have hf₀ := etaleResidueLift_spec τ
   have hpoint (a : A.obj.left) :
       coordinate.equiv (residue Rsh (f₀ a)) = CommAlgCat.Over.Target.map A.obj a := by
     rw [hf₀]
@@ -517,9 +542,26 @@ theorem existsUnique_lift
         (algebraMap A.obj.left (CommAlgCat.Over.Target.kernel A.obj).ResidueField a)
     rw [IsLocalization.lift_eq, Ideal.ResidueField.lift_algebraMap]
     exact hpoint a
-  obtain ⟨hq, hr⟩ := hf
-  exact ⟨f, ⟨hq, hr⟩, fun g hg =>
-    Lift.unique hbase coordinate A ⟨f, hq, hr⟩ g hg⟩
+  refine ⟨f, ?_, ?_⟩
+  · obtain ⟨hq, _⟩ := hf
+    exact hq
+  · obtain ⟨_, hr⟩ := hf
+    exact hr
+
+/-- The localized pointed-etale lifting theorem for a chosen strict henselization. -/
+@[stacks 04GW "unique localized pointed-etale lift"]
+theorem existsUnique_lift
+    {Rsh : Type v} [CommRing Rsh]
+    [Algebra (Localization.AtPrime p) Rsh]
+    [IsStrictHenselizationOf (Localization.AtPrime p) Rsh]
+    (coordinate : Coordinate (R := R) (K := K) hbase Rsh)
+    (A : CommAlgCat.Over.Etale.category R K) :
+    ∃! f : CommAlgCat.Over.Target.Localization.object hbase A.obj ⟶
+      CommAlgCat.of (Localization.AtPrime p) Rsh,
+      IsLift (hbase := hbase) coordinate A f := by
+  let lift := liftOfCoordinate hbase coordinate A
+  exact ⟨lift.hom, Lift.spec hbase coordinate A lift,
+    fun g hg => Lift.unique hbase coordinate A lift g hg⟩
 
 /-! ### The localized presentation -/
 
@@ -695,22 +737,16 @@ theorem sourceIsColimit [Small.{v} R]
 
 end Presentation
 
-/-- Existence of presentation data is stated propositionally; the shared layer
-does not manufacture a public non-Prop witness from Classical.choose. -/
-@[stacks 04GW "existence of a pointed-etale strict-henselization presentation"]
-theorem exists_presentation
+/-- Any family of residue-compatible lifts is natural, by uniqueness of each lift. -/
+theorem lifts_naturality
     {Rsh : Type v} [CommRing Rsh]
     [Algebra (Localization.AtPrime p) Rsh]
     [IsStrictHenselizationOf (Localization.AtPrime p) Rsh]
-    (coordinate : Coordinate (R := R) (K := K) hbase Rsh) :
-    Nonempty (Presentation (hbase := hbase) coordinate) := by
-  classical
-  have hlift (A : CommAlgCat.Over.Etale.category R K) :
-      Nonempty (Lift (hbase := hbase) coordinate A) := by
-    obtain ⟨f, ⟨hq, hr⟩, _⟩ := existsUnique_lift hbase coordinate A
-    exact ⟨⟨f, hq, hr⟩⟩
-  let lifts (A : CommAlgCat.Over.Etale.category R K) := Classical.choice (hlift A)
-  refine ⟨{ lift := lifts, naturality := ?_ }⟩
+    (coordinate : Coordinate (R := R) (K := K) hbase Rsh)
+    (lifts : ∀ A : CommAlgCat.Over.Etale.category R K, Lift (hbase := hbase) coordinate A) :
+    ∀ {A B : CommAlgCat.Over.Etale.category R K} (f : A ⟶ B),
+      CommAlgCat.Over.Target.Localization.morphism hbase f.hom ≫ (lifts B).hom =
+        (lifts A).hom := by
   intro A B f
   apply Lift.unique hbase coordinate A (lifts A)
   apply (isLift_iff_residue hbase coordinate A _).mpr
@@ -748,6 +784,30 @@ theorem exists_presentation
   rw [Ideal.ResidueField.lift_algebraMap] at h
   exact h.trans (congrArg
     (fun k : A.obj.left ⟶ CommAlgCat.of R K => k.hom a) f.hom.w)
+
+/-- The residue-compatible presentation determined by a supplied coordinate.
+Its maps are constructed by `liftOfCoordinate`, using henselian root lifting
+and localization; they are uniquely characterized by residue compatibility.
+In particular this construction does not use the deferred colimit assertions. -/
+@[stacks 04GW "construction of a pointed-etale strict-henselization presentation"]
+noncomputable def presentationOfCoordinate
+    {Rsh : Type v} [CommRing Rsh]
+    [Algebra (Localization.AtPrime p) Rsh]
+    [IsStrictHenselizationOf (Localization.AtPrime p) Rsh]
+    (coordinate : Coordinate (R := R) (K := K) hbase Rsh) :
+    Presentation (hbase := hbase) coordinate := by
+  let lifts := liftOfCoordinate hbase coordinate
+  exact { lift := lifts, naturality := lifts_naturality hbase coordinate lifts }
+
+/-- A supplied coordinate admits a pointed-etale presentation. -/
+@[stacks 04GW "existence of a pointed-etale strict-henselization presentation"]
+theorem exists_presentation
+    {Rsh : Type v} [CommRing Rsh]
+    [Algebra (Localization.AtPrime p) Rsh]
+    [IsStrictHenselizationOf (Localization.AtPrime p) Rsh]
+    (coordinate : Coordinate (R := R) (K := K) hbase Rsh) :
+    Nonempty (Presentation (hbase := hbase) coordinate) :=
+  ⟨presentationOfCoordinate hbase coordinate⟩
 
 end
 

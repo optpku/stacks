@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
@@ -52,20 +46,34 @@ abbrev Modules := (GradedModuleSheaf.isQuasicoherent calA).FullSubcategory
 
 The line bundle and its invertibility instance are explicit parameters, while the structure stores
 the positive degree and every homogeneous component of the graded map `ψ`. -/
-structure RelativeProjTestQuadruple
+abbrev RelativeProjTestQuadruple
     {T : Scheme.{u}} [MonoidalCategory T.Modules] (f : T ⟶ S)
-    (lineBundle : T.Modules) [Scheme.Modules.Invertible lineBundle] where
-  /-- The positive Veronese degree. -/
-  degree : ℕ
-  /-- The Veronese degree is positive. -/
-  positive : 1 ≤ degree
-  /-- The degreewise components of `ψ : calA^(d) ⟶ f_* (⊕ n, lineBundle^⊗n)`. -/
-  psi : ∀ n : ℕ, calA (Int.ofNat (n * degree)) ⟶
-    (Scheme.Modules.pushforward f).obj (Scheme.Modules.tensorPowerInt lineBundle (n : ℤ))
+    (lineBundle : T.Modules) [Scheme.Modules.Invertible lineBundle] :=
+  Scheme.Modules.RelativeProjTestQuadruple f calA lineBundle
 
 namespace RelativeProjTestQuadruple
 
-/-- Explicit comparison data saying that `r : T ⟶ X` is associated to a test quadruple. -/
+/-- The homogeneous maps `f* calA_(n d) ⟶ lineBundle^⊗n`, transposed from `psi`
+by the canonical pullback-pushforward adjunction. -/
+def pullbackPsi
+    {T : Scheme.{u}} [MonoidalCategory T.Modules] {f : T ⟶ S}
+    {lineBundle : T.Modules} [Scheme.Modules.Invertible lineBundle]
+    (quadruple : RelativeProjTestQuadruple calA f lineBundle) (n : ℕ) :
+    (Scheme.Modules.pullback f).obj (calA (Int.ofNat (n * quadruple.degree))) ⟶
+      Scheme.Modules.tensorPowerInt lineBundle (n : ℤ) :=
+  Scheme.Modules.relativeProjPullbackPsi f calA lineBundle quadruple.degree quadruple.psi n
+
+/-- The degree-one surjectivity condition, exposed for consumers that work with the
+natural-number Veronese presentation. -/
+abbrev IsDegreeOneSurjective
+    {T : Scheme.{u}} [MonoidalCategory T.Modules] {f : T ⟶ S}
+    {lineBundle : T.Modules} [Scheme.Modules.Invertible lineBundle]
+    (quadruple : RelativeProjTestQuadruple calA f lineBundle) : Prop :=
+  Scheme.Modules.RelativeProjPsiDegreeOneSurjective f calA lineBundle
+    quadruple.degree quadruple.psi
+
+/-- The graded-algebra comparison and universal-`ψ` diagram for the associated morphism
+of a test quadruple (Stacks, Lemma `tie-up-psi`). -/
 structure AssociatedTo
     {X T : Scheme.{u}} [MonoidalCategory T.Modules] {f : T ⟶ S}
     {lineBundle : T.Modules} [Scheme.Modules.Invertible lineBundle]
@@ -93,6 +101,42 @@ structure AssociatedTo
     (Scheme.Modules.pullback r).obj
         (presentation.twistAlgebra (n * Int.ofNat quadruple.degree)) ≅
       Scheme.Modules.tensorPowerInt lineBundle n
+  /-- The degreewise comparison preserves the graded unit. -/
+  twistIso_map_one : ∀ U : (T.Opens)ᵒᵖ,
+    (((twistIso 0).hom).val.app U).hom
+        ((Scheme.Modules.GradedAlgebra.pullback r
+          (presentation.twistAlgebra.reindex
+            (AddMonoidHom.mulRight (quadruple.degree : ℤ)))).one U) =
+      (Scheme.Modules.tensorPowerIntGradedAlgebra lineBundle).one U
+  /-- The degreewise comparison preserves multiplication in every integer degree. -/
+  twistIso_map_mul : ∀ (U : (T.Opens)ᵒᵖ) (n m : ℤ)
+      (a : ((Scheme.Modules.pullback r).obj
+        (presentation.twistAlgebra (n * (quadruple.degree : ℤ)))).val.obj U)
+      (b : ((Scheme.Modules.pullback r).obj
+        (presentation.twistAlgebra (m * (quadruple.degree : ℤ)))).val.obj U),
+    (((twistIso (n + m)).hom).val.app U).hom
+        ((Scheme.Modules.GradedAlgebra.pullback r
+          (presentation.twistAlgebra.reindex
+            (AddMonoidHom.mulRight (quadruple.degree : ℤ)))).mul U n m a b) =
+      (Scheme.Modules.tensorPowerIntGradedAlgebra lineBundle).mul U n m
+        ((((twistIso n).hom).val.app U).hom a)
+        ((((twistIso m).hom).val.app U).hom b)
+  /-- Pulling back the universal map in degree `n*d` and then comparing twists gives
+  exactly the original quadruple's `ψ`, not a separately supplied comparison map. -/
+  psi_compat : ∀ n : ℕ,
+    (Scheme.Modules.pullbackCongr over_base).inv.app
+        (calA (Int.ofNat (n * quadruple.degree))) ≫
+      (Scheme.Modules.pullbackComp r π).inv.app
+        (calA (Int.ofNat (n * quadruple.degree))) ≫
+      (Scheme.Modules.pullback r).map
+        (((Scheme.Modules.pullbackPushforwardAdjunction π).homEquiv _ _).symm
+          (presentation.psi.hom (n * quadruple.degree))) ≫
+      eqToHom (congrArg
+        (fun k : ℤ ↦ (Scheme.Modules.pullback r).obj (presentation.twistAlgebra k))
+        (Int.natCast_mul n quadruple.degree)) ≫
+      (twistIso (n : ℤ)).hom =
+        Scheme.Modules.relativeProjPullbackPsi f calA lineBundle
+          quadruple.degree quadruple.psi n
 
 end RelativeProjTestQuadruple
 
@@ -138,9 +182,6 @@ structure AssociatedModuleFunctor
             (sectionRestrict h).gradedAddHom d x)
     (presentation : RelativeProjTwistPresentation calA A σ sectionGrading P sectionGradingIso
       sectionRestrict sectionProjDomainTop sectionDegreeZeroIso π) where
-  /-- The graded relative-tensor operation used in formula 27.17.0.1. -/
-  relativeTensor : ∀ T : Scheme.{u}, GradedObject ℤ T.Modules → GradedObject ℤ T.Modules →
-    GradedObject ℤ T.Modules → GradedObject ℤ T.Modules
   /-- The functor `M ↦ M̃`. -/
   functor : Modules calA ⥤ X.Modules
   /-- Formula 27.17.0.1 as a functor for every test quadruple. -/
@@ -152,8 +193,8 @@ structure AssociatedModuleFunctor
     (lineBundle : T.Modules) [Scheme.Modules.Invertible lineBundle]
     (quadruple : RelativeProjTestQuadruple calA f lineBundle) (M : Modules calA),
     (localFunctor f lineBundle quadruple).obj M =
-      Scheme.Modules.relativeProjTilde f (fun n ↦ calA n) (fun n ↦ M.obj n)
-        lineBundle (relativeTensor T)
+      Scheme.Modules.relativeProjTilde f calA M.1 lineBundle
+        quadruple.degree quadruple.psi quadruple.psi_isAlgebraHom
   /-- Pullback along an associated morphism has the canonical local formula. -/
   localIso : ∀ {T : Scheme.{u}} [MonoidalCategory T.Modules] (f : T ⟶ S)
     (lineBundle : T.Modules) [Scheme.Modules.Invertible lineBundle]
@@ -228,8 +269,9 @@ theorem localTildeFunctor_obj
     (localTildeFunctor calA hqc A σ sectionGrading P sectionGradingIso sectionRestrict
       sectionRestrict_spec sectionProjDomainTop sectionDegreeZeroIso π construction f
       lineBundle quadruple).obj M =
-      Scheme.Modules.relativeProjTilde f (fun n ↦ calA n) (fun n ↦ M.obj n)
-        lineBundle (construction.relativeTensor T) := sorry
+      Scheme.Modules.relativeProjTilde f calA M.1 lineBundle
+        quadruple.degree quadruple.psi quadruple.psi_isAlgebraHom :=
+  construction.localFunctor_obj f lineBundle quadruple M
 
 /-- The canonical local comparison with formula 27.17.0.1. -/
 def associatedLocalIso

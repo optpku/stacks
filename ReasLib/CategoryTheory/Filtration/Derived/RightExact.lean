@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.ImageMap
@@ -20,7 +14,7 @@ open CategoryTheory CategoryTheory.Limits
 noncomputable section
 universe v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.FiniteDerived.Minus.RightExact
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived.Minus.RightExact
 
 variable {A : Type u₁} {B : Type u₂}
   [_root_.CategoryTheory.Category.{v₁} A]
@@ -31,7 +25,7 @@ variable {A : Type u₁} {B : Type u₂}
 filtered-projective objects. Its source is the bounded-above homotopy category of finite filtered-projective objects. -/
 noncomputable def homotopy (G : A ⥤ᵣ B) :
     HomotopyCategory.Minus (Finite.FilteredProjective.category A) ⥤
-      HomotopyCategory.Minus (FilteredObject.Finite.category B) :=
+      HomotopyCategory.Minus (DecreasingFilteredObject.Finite.category B) :=
   (Finite.FilteredProjective.inclusion A ⋙ Finite.imageMapFunctor G.obj).mapHomotopyCategoryMinus
 
 /-- Objectwise computation for the bounded-above homotopy functor induced by `G`. -/
@@ -82,5 +76,5 @@ theorem diagramIso_hom_app (G : A ⥤ᵣ B) [EnoughProjectives A]
           (Minus.FilteredProjective.isEquivalence A hA)).unitInv.app K) :=
   sorry
 
-end CategoryTheory.FilteredObject.FiniteDerived.Minus.RightExact
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived.Minus.RightExact
 

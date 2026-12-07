@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Dominant.Integral
 
 /-!
 # Function-field maps of scheme morphisms
@@ -34,7 +30,8 @@ namespace AlgebraicGeometry.Scheme.Hom
 generic point of its target. -/
 theorem map_genericPoint_eq_of_isDominant
     {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIntegral X] [IsIntegral Y] [IsDominant f] :
-    f (genericPoint X) = genericPoint Y := sorry
+    f (genericPoint X) = genericPoint Y :=
+  (AlgebraicGeometry.isDominant_iff_map_genericPoint_eq f).mp inferInstance
 
 /-- The map on function fields induced by a morphism of integral schemes that sends the generic
 point of its source to the generic point of its target. -/
@@ -51,7 +48,7 @@ theorem functionFieldMap_def
     (h_generic : f (genericPoint X) = genericPoint Y) :
     f.functionFieldMap h_generic =
       ((Y.presheaf.stalkCongr (.of_eq h_generic.symm)).hom ≫
-        f.stalkMap (genericPoint X)).hom := sorry
+        f.stalkMap (genericPoint X)).hom := rfl
 
 /-- The function-field map induced by a composite is the composite of the induced
 function-field maps. -/
@@ -73,14 +70,42 @@ noncomputable def functionFieldAlgebra
     Algebra Y.functionField X.functionField :=
   (f.functionFieldMap h_generic).toAlgebra
 
-/-- The transcendence degree of the source function field over the target function field,
-computed using the algebra structure induced by a generic-point preserving morphism. -/
+/-- The cardinal transcendence degree of the induced function-field extension.
+Unlike a natural-number projection, this retains infinite transcendence degrees
+(Stacks, Tag 030G). -/
+noncomputable def functionFieldTrdegCardinal
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIntegral X] [IsIntegral Y]
+    (h_generic : f (genericPoint X) = genericPoint Y) : Cardinal.{u} :=
+  -- Select the algebra induced by this morphism, avoiding competing algebra structures.
+  letI : Algebra Y.functionField X.functionField := f.functionFieldAlgebra h_generic
+  Algebra.trdeg Y.functionField X.functionField
+
+/-- A locally finite-type morphism induces a function-field extension of finite
+transcendence degree. -/
+theorem functionFieldTrdegCardinal_lt_aleph0
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIntegral X] [IsIntegral Y]
+    [LocallyOfFiniteType f]
+    (h_generic : f (genericPoint X) = genericPoint Y) :
+    f.functionFieldTrdegCardinal h_generic < Cardinal.aleph0 := sorry
+
+/-- The natural-number transcendence degree of the induced function-field extension.
+The locally finite-type hypothesis ensures that the cardinal degree is finite;
+see `natCast_functionFieldTrdeg`. For arbitrary morphisms use
+`functionFieldTrdegCardinal`. -/
 noncomputable def functionFieldTrdeg
     {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIntegral X] [IsIntegral Y]
+    [LocallyOfFiniteType f]
     (h_generic : f (genericPoint X) = genericPoint Y) : ℕ :=
-  -- Local instance justification (instance diamond): distinct morphisms can induce competing algebra structures on the same pair of function fields.
-  letI : Algebra Y.functionField X.functionField := f.functionFieldAlgebra h_generic
-  Cardinal.toNat (Algebra.trdeg Y.functionField X.functionField)
+  Cardinal.toNat (f.functionFieldTrdegCardinal h_generic)
+
+/-- The finite-type natural-number interface agrees with the cardinal degree. -/
+theorem natCast_functionFieldTrdeg
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIntegral X] [IsIntegral Y]
+    [LocallyOfFiniteType f]
+    (h_generic : f (genericPoint X) = genericPoint Y) :
+    (f.functionFieldTrdeg h_generic : Cardinal.{u}) =
+      f.functionFieldTrdegCardinal h_generic :=
+  Cardinal.cast_toNat_of_lt_aleph0 (f.functionFieldTrdegCardinal_lt_aleph0 h_generic)
 
 /-- The algebra map of `functionFieldAlgebra` is `functionFieldMap`. -/
 theorem algebraMap_functionFieldAlgebra

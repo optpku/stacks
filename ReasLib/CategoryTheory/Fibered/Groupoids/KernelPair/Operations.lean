@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Groupoids.Hom.OneCell
@@ -133,7 +127,19 @@ def tripleUnitApp (f : U ⟶ X) (a : (tripleProduct f).total) :
   BasedCategory.PseudoPullback.mkIso
     (Iso.refl (BasedCategory.PseudoPullback.baseObj a))
     (Iso.refl (BasedCategory.PseudoPullback.fstObj a))
-    (Iso.refl (BasedCategory.PseudoPullback.sndObj a)) sorry sorry sorry
+    (Iso.refl (BasedCategory.PseudoPullback.sndObj a))
+    (by exact IsHomLift.id (BasedCategory.PseudoPullback.fiberObj a).fst.2)
+    (by exact IsHomLift.id (BasedCategory.PseudoPullback.fiberObj a).snd.2)
+    (by
+      constructor
+      change (toFunctor (pr1 f ≫ f)).map (𝟙 _) ≫ _ =
+        _ ≫ (toFunctor f).map (𝟙 _)
+      simp only [Functor.map_id, Category.id_comp, Category.comp_id]
+      symm
+      change BasedCategory.PseudoPullback.comparison a =
+        𝟙 _ ≫ (toFunctor f).map (𝟙 _) ≫
+          𝟙 _ ≫ (𝟙 _ ≫ BasedCategory.PseudoPullback.comparison a) ≫ 𝟙 _
+      simp)
 
 /-- The normalized second pair returns to the original pair by its stored
 middle isomorphism and the identity map on its last object. -/
@@ -144,7 +150,33 @@ def tripleCounitSecondApp (f : U ⟶ X) (a : (composablePairs f).total) :
     (BasedCategory.PseudoPullback.sndBaseIso a).symm
     (BasedCategory.PseudoPullback.comparisonIsoApp a)
     (Iso.refl (BasedCategory.PseudoPullback.sndObj
-      (BasedCategory.PseudoPullback.sndObj a))) sorry sorry sorry
+      (BasedCategory.PseudoPullback.sndObj a)))
+    (by
+      change U.p.IsHomLift
+        (eqToHom (BasedCategory.PseudoPullback.fiberObj a).snd.2.symm)
+        (BasedCategory.PseudoPullback.comparison a)
+      haveI := BasedCategory.PseudoPullback.comparisonIsoApp.hom.isHomLift a
+      simpa only [Category.id_comp] using
+        (IsHomLift.lift_comp_eqToHom U.p
+          (𝟙 (BasedCategory.PseudoPullback.baseObj a))
+          (BasedCategory.PseudoPullback.comparison a)
+          (BasedCategory.PseudoPullback.fiberObj a).snd.2.symm))
+    (by
+      exact IsHomLift.id_lift_eqToHom_codomain
+        (BasedCategory.PseudoPullback.fiberObj a).snd.2.symm
+        (BasedCategory.PseudoPullback.fiberObj
+          (BasedCategory.PseudoPullback.sndObj a)).snd.2)
+    (by
+      constructor
+      change (toFunctor f).map (BasedCategory.PseudoPullback.comparison a) ≫
+          BasedCategory.PseudoPullback.comparison
+            (BasedCategory.PseudoPullback.sndObj a) =
+        (𝟙 _ ≫ (𝟙 _ ≫ (toFunctor f).map
+          (BasedCategory.PseudoPullback.comparison a) ≫
+          𝟙 _ ≫ BasedCategory.PseudoPullback.comparison
+            (BasedCategory.PseudoPullback.sndObj a) ≫ 𝟙 _)) ≫
+          (toFunctor f).map (𝟙 _)
+      simp)
 
 /-- The counit retains the first pair and uses the original stored middle
 isomorphism to identify the second pair. -/
@@ -153,14 +185,56 @@ def tripleCounitApp (f : U ⟶ X) (a : (composablePairs f).total) :
   BasedCategory.PseudoPullback.mkIso
     (Iso.refl (BasedCategory.PseudoPullback.baseObj a))
     (Iso.refl (BasedCategory.PseudoPullback.fstObj a))
-    (tripleCounitSecondApp f a) sorry sorry sorry
+    (tripleCounitSecondApp f a)
+    (by exact IsHomLift.id (BasedCategory.PseudoPullback.fiberObj a).fst.2)
+    (by
+      apply IsHomLift.of_fac' (kernelPair f).p _ _ rfl
+        (BasedCategory.PseudoPullback.fiberObj a).snd.2
+      change (eqToHom (BasedCategory.PseudoPullback.fiberObj a).snd.2.symm) =
+        eqToHom rfl ≫ 𝟙 _ ≫
+          eqToHom (BasedCategory.PseudoPullback.fiberObj a).snd.2.symm
+      simp)
+    (by
+      constructor
+      change (toFunctor (pr1 f)).map (𝟙 _) ≫
+          BasedCategory.PseudoPullback.comparison a =
+        (𝟙 _) ≫ BasedCategory.PseudoPullback.comparison a
+      simp)
 
 def tripleQuasiInverse (f : U ⟶ X) :
     BasedFunctor.QuasiInverse
       (FiberedCategoryOver.Groupoids.toBasedFunctor (tripleForward f)) where
   inverse := FiberedCategoryOver.Groupoids.toBasedFunctor (tripleBackward f)
-  unitIso := BasedNatIso.ofComponents (tripleUnitApp f) sorry sorry
-  counitIso := BasedNatIso.ofComponents (tripleCounitApp f) sorry sorry
+  unitIso := BasedNatIso.ofComponents (tripleUnitApp f) (by
+    intro a b φ
+    apply BasedCategory.PseudoPullback.hom_ext
+    · change BasedCategory.PseudoPullback.fstMap φ ≫ 𝟙 _ =
+        𝟙 _ ≫ BasedCategory.PseudoPullback.fstMap φ
+      simp
+    · change BasedCategory.PseudoPullback.sndMap φ ≫ 𝟙 _ =
+        𝟙 _ ≫ BasedCategory.PseudoPullback.sndMap φ
+      simp) (by
+    intro a
+    have h := Functor.IsHomLift.map (p := (tripleProduct f).p) (tripleUnitApp f a).hom
+    rw [show (tripleProduct f).p.map (tripleUnitApp f a).hom = 𝟙 _ by rfl] at h
+    exact h)
+  counitIso := BasedNatIso.ofComponents (tripleCounitApp f) (by
+    intro a b φ
+    apply BasedCategory.PseudoPullback.hom_ext
+    · change BasedCategory.PseudoPullback.fstMap φ ≫ 𝟙 _ =
+        𝟙 _ ≫ BasedCategory.PseudoPullback.fstMap φ
+      simp
+    · apply BasedCategory.PseudoPullback.hom_ext
+      · exact BasedCategory.PseudoPullback.comparisonIsoApp.naturality _ _ φ
+      · change BasedCategory.PseudoPullback.sndMap
+            (BasedCategory.PseudoPullback.sndMap φ) ≫ 𝟙 _ =
+          𝟙 _ ≫ BasedCategory.PseudoPullback.sndMap
+            (BasedCategory.PseudoPullback.sndMap φ)
+        simp) (by
+    intro a
+    have h := Functor.IsHomLift.map (p := (composablePairs f).p) (tripleCounitApp f a).hom
+    rw [show (composablePairs f).p.map (tripleCounitApp f a).hom = 𝟙 _ by rfl] at h
+    exact h)
 
 def tripleEquiv (f : U ⟶ X) :
     tripleProduct f ≌ composablePairs f :=

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Bounded
@@ -46,13 +40,13 @@ namespace inclusion
 @[simp, stacks 06UQ "derived cohomology-in inclusion object"]
 theorem obj_obj {P Q : ObjectProperty A} (h : P ≤ Q)
     (X : DerivedCategory.CohomologyIn P) :
-    ((inclusion h).obj X).obj = X.obj := sorry
+    ((inclusion h).obj X).obj = X.obj := rfl
 
 /-- The underlying morphism of a cohomology-in inclusion is unchanged. -/
 @[simp, stacks 06UQ "derived cohomology-in inclusion morphism"]
 theorem map_hom {P Q : ObjectProperty A} (h : P ≤ Q)
     {X Y : DerivedCategory.CohomologyIn P} (f : X ⟶ Y) :
-    ((inclusion h).map f).hom = f.hom := sorry
+    ((inclusion h).map f).hom = f.hom := rfl
 
 /-- Composing a cohomology-in inclusion with the ambient inclusion recovers the original
 ambient inclusion. -/
@@ -65,12 +59,14 @@ noncomputable def compιIso {P Q : ObjectProperty A} (h : P ≤ Q) :
 /-- A cohomology-in inclusion is full. -/
 @[stacks 06UQ "full derived cohomology-in inclusion"]
 instance full {P Q : ObjectProperty A} (h : P ≤ Q) :
-    (inclusion h).Full := sorry
+    (inclusion h).Full :=
+  inferInstanceAs ((ObjectProperty.ιOfLE (monotone h)).Full)
 
 /-- A cohomology-in inclusion is faithful. -/
 @[stacks 06UQ "faithful derived cohomology-in inclusion"]
 instance faithful {P Q : ObjectProperty A} (h : P ≤ Q) :
-    (inclusion h).Faithful := sorry
+    (inclusion h).Faithful :=
+  inferInstanceAs ((ObjectProperty.ιOfLE (monotone h)).Faithful)
 
 end inclusion
 
@@ -91,13 +87,13 @@ namespace inclusion
 @[simp, stacks 06UQ "bounded-below cohomology-in inclusion object"]
 theorem obj_obj {P Q : ObjectProperty A} (h : P ≤ Q)
     (X : DerivedCategory.Plus.CohomologyIn P) :
-    ((inclusion h).obj X).obj = X.obj := sorry
+    ((inclusion h).obj X).obj = X.obj := rfl
 
 /-- The underlying bounded-below morphism of a cohomology-in inclusion is unchanged. -/
 @[simp, stacks 06UQ "bounded-below cohomology-in inclusion morphism"]
 theorem map_hom {P Q : ObjectProperty A} (h : P ≤ Q)
     {X Y : DerivedCategory.Plus.CohomologyIn P} (f : X ⟶ Y) :
-    ((inclusion h).map f).hom = f.hom := sorry
+    ((inclusion h).map f).hom = f.hom := rfl
 
 /-- The bounded-below cohomology-in inclusion commutes with the canonical full-subcategory
 inclusions. -/
@@ -110,12 +106,14 @@ noncomputable def compιIso {P Q : ObjectProperty A} (h : P ≤ Q) :
 /-- A bounded-below cohomology-in inclusion is full. -/
 @[stacks 06UQ "full bounded-below cohomology-in inclusion"]
 instance full {P Q : ObjectProperty A} (h : P ≤ Q) :
-    (inclusion h).Full := sorry
+    (inclusion h).Full :=
+  inferInstanceAs ((ObjectProperty.ιOfLE (monotone h)).Full)
 
 /-- A bounded-below cohomology-in inclusion is faithful. -/
 @[stacks 06UQ "faithful bounded-below cohomology-in inclusion"]
 instance faithful {P Q : ObjectProperty A} (h : P ≤ Q) :
-    (inclusion h).Faithful := sorry
+    (inclusion h).Faithful :=
+  inferInstanceAs ((ObjectProperty.ιOfLE (monotone h)).Faithful)
 
 end inclusion
 
@@ -136,13 +134,13 @@ namespace inclusion
 @[simp, stacks 06UQ "bounded-above cohomology-in inclusion object"]
 theorem obj_obj {P Q : ObjectProperty A} (h : P ≤ Q)
     (X : DerivedCategory.Minus.CohomologyIn P) :
-    ((inclusion h).obj X).obj = X.obj := sorry
+    ((inclusion h).obj X).obj = X.obj := rfl
 
 /-- The underlying bounded-above morphism of a cohomology-in inclusion is unchanged. -/
 @[simp, stacks 06UQ "bounded-above cohomology-in inclusion morphism"]
 theorem map_hom {P Q : ObjectProperty A} (h : P ≤ Q)
     {X Y : DerivedCategory.Minus.CohomologyIn P} (f : X ⟶ Y) :
-    ((inclusion h).map f).hom = f.hom := sorry
+    ((inclusion h).map f).hom = f.hom := rfl
 
 /-- The bounded-above cohomology-in inclusion commutes with the canonical full-subcategory
 inclusions. -/
@@ -155,12 +153,14 @@ noncomputable def compιIso {P Q : ObjectProperty A} (h : P ≤ Q) :
 /-- A bounded-above cohomology-in inclusion is full. -/
 @[stacks 06UQ "full bounded-above cohomology-in inclusion"]
 instance full {P Q : ObjectProperty A} (h : P ≤ Q) :
-    (inclusion h).Full := sorry
+    (inclusion h).Full :=
+  inferInstanceAs ((ObjectProperty.ιOfLE (monotone h)).Full)
 
 /-- A bounded-above cohomology-in inclusion is faithful. -/
 @[stacks 06UQ "faithful bounded-above cohomology-in inclusion"]
 instance faithful {P Q : ObjectProperty A} (h : P ≤ Q) :
-    (inclusion h).Faithful := sorry
+    (inclusion h).Faithful :=
+  inferInstanceAs ((ObjectProperty.ιOfLE (monotone h)).Faithful)
 
 end inclusion
 
@@ -181,13 +181,13 @@ namespace inclusion
 @[simp, stacks 06UQ "bounded cohomology-in inclusion object"]
 theorem obj_obj {P Q : ObjectProperty A} (h : P ≤ Q)
     (X : DerivedCategory.Bounded.CohomologyIn P) :
-    ((inclusion h).obj X).obj = X.obj := sorry
+    ((inclusion h).obj X).obj = X.obj := rfl
 
 /-- The underlying bounded morphism of a cohomology-in inclusion is unchanged. -/
 @[simp, stacks 06UQ "bounded cohomology-in inclusion morphism"]
 theorem map_hom {P Q : ObjectProperty A} (h : P ≤ Q)
     {X Y : DerivedCategory.Bounded.CohomologyIn P} (f : X ⟶ Y) :
-    ((inclusion h).map f).hom = f.hom := sorry
+    ((inclusion h).map f).hom = f.hom := rfl
 
 /-- The bounded cohomology-in inclusion commutes with the canonical full-subcategory
 inclusions. -/
@@ -200,12 +200,14 @@ noncomputable def compιIso {P Q : ObjectProperty A} (h : P ≤ Q) :
 /-- A bounded cohomology-in inclusion is full. -/
 @[stacks 06UQ "full bounded cohomology-in inclusion"]
 instance full {P Q : ObjectProperty A} (h : P ≤ Q) :
-    (inclusion h).Full := sorry
+    (inclusion h).Full :=
+  inferInstanceAs ((ObjectProperty.ιOfLE (monotone h)).Full)
 
 /-- A bounded cohomology-in inclusion is faithful. -/
 @[stacks 06UQ "faithful bounded cohomology-in inclusion"]
 instance faithful {P Q : ObjectProperty A} (h : P ≤ Q) :
-    (inclusion h).Faithful := sorry
+    (inclusion h).Faithful :=
+  inferInstanceAs ((ObjectProperty.ιOfLE (monotone h)).Faithful)
 
 end inclusion
 

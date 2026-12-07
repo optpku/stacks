@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
@@ -83,6 +77,7 @@ noncomputable def closedPoint
     (hκA : ResidueField A ≃ₐ[k] k)
     (hκB : ResidueField B ≃ₐ[k] k) :
     PrimeSpectrum (A ⊗[k] B) :=
+  letI : IsLocalRing k := Field.instIsLocalRing k
   Algebra.TensorProduct.LocalTarget.tensorPrime
     (residueAlgHom (A := A) hκA) (residueAlgHom (A := B) hκB)
 
@@ -210,6 +205,7 @@ theorem pairIdeal_le_iff_pair_eq
 /-- For every pair of minimal primes, exactly one minimal prime of `C` lies over the pair ideal. -/
 @[stacks 06DU "unique minimal prime over a pair"]
 theorem existsUnique_minimalPrime_over_pair
+    [IsAlgClosed k]
     (p : minimalPrimes A) (q : minimalPrimes B) :
     ∃! r : minimalPrimes C, pairIdeal hκA hκB p q ≤ r.1 := sorry
 -- Proof strategy: pass to the tensor product of the two domain quotients, use
@@ -219,7 +215,7 @@ theorem existsUnique_minimalPrime_over_pair
 /-- Lemma 15.108.4: contraction along the two structural maps gives a bijection between minimal
 primes of `C` and pairs of minimal primes of `A` and `B`. -/
 @[stacks 06DU "Lemma 15.108.4"]
-theorem bijective_minimalPrimes :
+theorem bijective_minimalPrimes [IsAlgClosed k] :
     Function.Bijective
       (fun r : minimalPrimes C ↦ minimalPrimePair hκA hκB r) := sorry
 -- Proof strategy: use `existsUnique_minimalPrime_over_pair` for every target pair and

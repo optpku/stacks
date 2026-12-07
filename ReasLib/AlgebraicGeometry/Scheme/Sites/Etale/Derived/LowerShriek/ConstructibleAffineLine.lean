@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
@@ -76,21 +70,13 @@ shriek along the relative affine-line projection sends a constructible torsion �
 module sheaf placed in degree zero to an object with constructible cohomology. -/
 theorem lowerShriek_affineLine_constructible
     (hF_cons :
-      Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)).left.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {_} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+      Sheaf.IsConstructibleEtaleModule F)
     (hF_tors :
       Sheaf.IsLocallyTorsion
         ((sheafCompose (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)).left.smallEtaleTopology
             (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).obj F)) :
     DerivedCategory.cohomologyIn
-      (Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            Y.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {_} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))
+      (fun F ↦ Sheaf.IsConstructibleEtaleModule F)
       ((etaleDerivedLowerShriek (Λ := Λ) (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)) P).obj
         ((DerivedCategory.singleFunctor
             (Sheaf (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)).left.smallEtaleTopology
@@ -102,21 +88,13 @@ torsion étale module sheaf along the affine-line projection over an affine sche
 constructible over a commutative Noetherian coefficient ring. -/
 theorem lowerShriek_affineLine_homology_constructible
     (hF_cons :
-      Sheaf.IsConstructibleEtaleModule
-        (fun {Z} g ↦
-          ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-            (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)).left.smallEtaleTopology Z.smallEtaleTopology).obj)
-        (fun {_} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+      Sheaf.IsConstructibleEtaleModule F)
     (hF_tors :
       Sheaf.IsLocallyTorsion
         ((sheafCompose (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)).left.smallEtaleTopology
             (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).obj F))
     (n : ℤ) :
-    Sheaf.IsConstructibleEtaleModule
-      (fun {Z} g ↦
-        ((smallEtalePullback g).sheafPullback (ModuleCat.{u} Λ)
-          Y.smallEtaleTopology Z.smallEtaleTopology).obj)
-      (fun {_} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)
+    Sheaf.IsConstructibleEtaleModule 
       ((DerivedCategory.homologyFunctor
           (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) n).obj
         ((etaleDerivedLowerShriek (Λ := Λ) (Over.mk (𝔸(ULift.{u} (Fin 1); Y) ↘ Y)) P).obj

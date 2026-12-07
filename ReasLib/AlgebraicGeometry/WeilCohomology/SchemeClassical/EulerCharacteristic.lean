@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.SchemeClassical.Degree
 public import ReasLib.AlgebraicGeometry.WeilCohomology.SchemeClassical.Diagonal
+public import Mathlib.Algebra.BigOperators.Finprod
 
 @[expose] public section
 noncomputable section
@@ -40,7 +35,13 @@ variable (T : SchemeClassicalTheory k F TateLine V dimension product fst snd poi
 in the relative dimension functions below; no extra assumption is introduced. -/
 local instance representedSmoothEuler (X : V) : Smooth (T.scheme.obj X).hom := T.smooth X
 
-/-- The alternating cohomological dimension sum equals the degree of the diagonal self-intersection. -/
+/-- The alternating cohomological dimension sum over all integer degrees equals the
+degree of the diagonal self-intersection (Stacks, Tag 0FHS).
+
+The sum is a `finsum`: the diagonal's finite Künneth expansion and Poincaré
+duality imply finite support. Axioms (A)–(C) do not imply vanishing outside
+`[0, 2 * d]` (see Stacks, Tag 0FHZ). The exponent `i.natAbs` gives the
+sign of an integer degree, including negative degrees. -/
 theorem eulerChar_eq_diagonalDegree
     {X : V} {d : ℕ} (hX : T.IsNonemptyEquidimensional X d)
     (diagonal : X ⟶ product X X)
@@ -82,12 +83,15 @@ theorem eulerChar_eq_diagonalDegree
                 (@SchemeOverField.closedPoint_relativeDimensionFunction_eq_zero k _
                   (T.scheme.obj (product X X))
                   (T.projective (product X X)).isProper.toLocallyOfFiniteType p))) :
-    (∑ i : Fin (2 * d + 1), (-1 : ℤ) ^ (i : ℕ) *
-      (Module.finrank F (Hgrade X ((i : ℤ))) : ℤ)) =
+    (∑ᶠ i : ℤ, (-1 : ℤ) ^ i.natAbs *
+      (Module.finrank F (Hgrade X i) : ℤ)) =
       @ChowGroup.degree k _ (T.scheme.obj (product X X))
         (T.projective (product X X)).isProper (chowTopEquivProduct diagonalSelfIntersection) := sorry
 
-/-- The degree of the diagonal self-intersection equals the degree of the top tangent Chern cap. -/
+/-- The degree of the diagonal self-intersection equals the degree of the top tangent Chern cap.
+Both degrees use the theory's geometric Chow comparison, which respects cap product and
+proper pushforward. The supplied self-intersection identity is the intersection-theoretic
+input: the normal bundle of the diagonal is the tangent bundle (Stacks, Tag `0FHS`). -/
 theorem diagonalDegree_eq_topChernDegree
     {X : V} {d : ℕ} (hX : T.IsNonemptyEquidimensional X d)
     (diagonal : X ⟶ product X X)
@@ -100,23 +104,9 @@ theorem diagonalDegree_eq_topChernDegree
     (tangentTopChernCap : CHgrade X (d : ℤ))
     (diagonalSelfIntersection_eq_pushforward_topChern :
       (diagonalSelfIntersection : CH (product X X)) = cyclePushforward diagonal tangentTopChernCap)
-    (chowTopEquivProduct : CHgrade (product X X) ((d + d : ℕ) : ℤ) ≃+
-      @ChowGroup (T.scheme.obj (product X X)).left
-        (@LocallyOfFiniteType.isLocallyNoetherian _ _ (T.scheme.obj (product X X)).hom
-          (T.projective (product X X)).isProper.toLocallyOfFiniteType inferInstance)
-        ((T.scheme.obj (product X X)).hom.relativeDimensionFunction (fun _ : Spec (CommRingCat.of k) ↦ 0))
-        (@Scheme.Hom.instIsDimensionFunctionRelativeDimensionFunction _ _ (T.scheme.obj (product X X)).hom inferInstance
-          (T.projective (product X X)).isProper.toLocallyOfFiniteType (fun _ : Spec (CommRingCat.of k) ↦ 0) inferInstance) 0)
-    (chowTopEquivX : CHgrade X (d : ℤ) ≃+
-      @ChowGroup (T.scheme.obj X).left
-        (@LocallyOfFiniteType.isLocallyNoetherian _ _ (T.scheme.obj X).hom
-          (T.projective X).isProper.toLocallyOfFiniteType inferInstance)
-        ((T.scheme.obj X).hom.relativeDimensionFunction (fun _ : Spec (CommRingCat.of k) ↦ 0))
-        (@Scheme.Hom.instIsDimensionFunctionRelativeDimensionFunction _ _ (T.scheme.obj X).hom inferInstance
-          (T.projective X).isProper.toLocallyOfFiniteType (fun _ : Spec (CommRingCat.of k) ↦ 0) inferInstance) 0)
     : @ChowGroup.degree k _ (T.scheme.obj (product X X)) (T.projective (product X X)).isProper
-        (chowTopEquivProduct diagonalSelfIntersection) =
+        (T.chowTopEquiv (T.product_isNonemptyEquidimensional hX hX) diagonalSelfIntersection) =
       @ChowGroup.degree k _ (T.scheme.obj X) (T.projective X).isProper
-        (chowTopEquivX tangentTopChernCap) := sorry
+        (T.chowTopEquiv hX tangentTopChernCap) := sorry
 
 end WeilCohomology.SchemeClassicalTheory

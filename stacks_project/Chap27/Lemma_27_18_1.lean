@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -28,4 +22,4 @@ sections. -/
       (φ : P𝒜.algebra ⟶ Pℬ.algebra),
       ∃! rφ : RelativeProjMap P𝒜 Pℬ φ,
         ∀ W : S.affineOpens,
-          Nonempty (RelativeProjMap.AffineChartCompatibility P𝒜 Pℬ φ rφ W))
+          Nonempty (RelativeProjMap.CanonicalAffineChartCompatibility P𝒜 Pℬ φ rφ W))

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.PostnikovSystem.Total.Basic
@@ -34,14 +28,14 @@ variable {D : Type u} [Category.{v} D] [Limits.HasZeroObject D] [HasShift D ℤ]
 @[stacks 0D7Z "tail of a total finite Postnikov system"]
 def tailObj {n : ℕ} (P : Total D (n + 1)) : Total D n where
   base := P.base.δ₀
-  system := P.system.tail
+  obj := P.system.tail
 
 /-- Remove the first stage from a morphism in the total category of finite Postnikov systems. -/
 @[stacks 0D7Z "tail of a total finite Postnikov-system morphism"]
 def tailMap {n : ℕ} {P Q : Total D (n + 1)} (f : P ⟶ Q) :
     tailObj P ⟶ tailObj Q where
   base := ComposableArrows.δ₀Functor.map f.base
-  systemMap := PostnikovSystem.Morphism.tail f.systemMap
+  displayed := PostnikovSystem.Morphism.tail f.systemMap
 
 /-- Truncating the identity total morphism gives the identity of the truncated object. -/
 @[simp, stacks 0D7Z]

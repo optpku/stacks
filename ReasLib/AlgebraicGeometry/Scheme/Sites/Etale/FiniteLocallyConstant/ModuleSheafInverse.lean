@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.FiniteLocallyConstant.Forward
@@ -90,7 +84,22 @@ def smallAction
 theorem smallAction_continuous
     (M : (finiteTypeDiscreteModule Λ (Aut (GeometricPoint.finiteFiber xbar))).FullSubcategory)
     [Finite M.obj.obj.V] :
-    (smallAction Λ xbar M).IsContinuous := sorry
+    (smallAction Λ xbar M).IsContinuous := by
+  letI : DiscreteTopology
+      ((forget₂ (Action FintypeCat (Aut (GeometricPoint.finiteFiber xbar))) TopCat).obj
+        (smallAction Λ xbar M)) := by
+    change DiscreteTopology (smallAction Λ xbar M).V
+    infer_instance
+  apply continuousSMul_iff_stabilizer_isOpen.mpr
+  intro m
+  have h := M.obj.property ((carrierEquiv Λ xbar M).symm m)
+  convert h using 1
+  ext g
+  change carrierEquiv Λ xbar M
+      ((M.obj.obj.ρ g).hom ((carrierEquiv Λ xbar M).symm m)) = m ↔
+    (M.obj.obj.ρ g).hom ((carrierEquiv Λ xbar M).symm m) =
+      (carrierEquiv Λ xbar M).symm m
+  exact (carrierEquiv Λ xbar M).apply_eq_iff_eq_symm_apply
 
 /-- The finite continuous set underlying the coefficient representation. -/
 def moduleSet
@@ -128,7 +137,35 @@ def pairAction
 theorem pairAction_continuous
     (M : (finiteTypeDiscreteModule Λ (Aut (GeometricPoint.finiteFiber xbar))).FullSubcategory)
     [Finite M.obj.obj.V] :
-    (pairAction Λ xbar M).IsContinuous := sorry
+    (pairAction Λ xbar M).IsContinuous := by
+  letI : (smallAction Λ xbar M).IsContinuous := smallAction_continuous Λ xbar M
+  letI : DiscreteTopology
+      ((forget₂ (Action FintypeCat (Aut (GeometricPoint.finiteFiber xbar))) TopCat).obj
+        (smallAction Λ xbar M)) := by
+    change DiscreteTopology (smallAction Λ xbar M).V
+    infer_instance
+  letI : DiscreteTopology
+      ((forget₂ (Action FintypeCat (Aut (GeometricPoint.finiteFiber xbar))) TopCat).obj
+        (pairAction Λ xbar M)) := by
+    change DiscreteTopology (pairAction Λ xbar M).V
+    infer_instance
+  apply continuousSMul_iff_stabilizer_isOpen.mpr
+  intro p
+  have h₁ := stabilizer_isOpen
+    (M := Aut (GeometricPoint.finiteFiber xbar))
+    (X := (forget₂ (Action FintypeCat (Aut (GeometricPoint.finiteFiber xbar))) TopCat).obj
+      (smallAction Λ xbar M)) p.1
+  have h₂ := stabilizer_isOpen
+    (M := Aut (GeometricPoint.finiteFiber xbar))
+    (X := (forget₂ (Action FintypeCat (Aut (GeometricPoint.finiteFiber xbar))) TopCat).obj
+      (smallAction Λ xbar M)) p.2
+  convert h₁.inter h₂ using 1
+  ext g
+  change (((smallAction Λ xbar M).ρ g).hom p.1,
+    ((smallAction Λ xbar M).ρ g).hom p.2) = p ↔
+      ((smallAction Λ xbar M).ρ g).hom p.1 = p.1 ∧
+      ((smallAction Λ xbar M).ρ g).hom p.2 = p.2
+  exact Prod.ext_iff
 
 /-- The finite continuous pair object for coefficient addition. -/
 def pairSet
@@ -242,10 +279,6 @@ def pairSections (U : X.Etaleᵒᵖ) :
   fun s ↦ (((setSheafMap xbar (pairFst Λ xbar M)).hom.app U) s,
     ((setSheafMap xbar (pairSnd Λ xbar M)).hom.app U) s)
 
-/-- The inverse set equivalence and the sheaf inclusion preserve the specified finite product. -/
-theorem pairSections_bijective (U : X.Etaleᵒᵖ) :
-    Function.Bijective (pairSections Λ xbar M U) := sorry
-
 omit [HasWeakSheafify X.smallEtaleTopology (Type (u + 1))]
   [∀ U : X.Etale, HasWeakSheafify (X.smallEtaleTopology.over U) (Type (u + 1))] in
 /-- The explicit pair action is a product, with coordinatewise pairing as its lift. -/
@@ -253,9 +286,26 @@ def pairSetIsLimit :
     IsLimit (BinaryFan.mk (pairFst Λ xbar M) (pairSnd Λ xbar M)) where
   lift s := ObjectProperty.homMk
     { hom := FintypeCat.homMk fun a ↦ ((BinaryFan.fst s).hom.hom a, (BinaryFan.snd s).hom.hom a)
-      comm := fun _ ↦ sorry }
-  fac := sorry
-  uniq := sorry
+      comm := fun g ↦ by
+        apply FintypeCat.hom_ext
+        intro a
+        exact Prod.ext
+          (ConcreteCategory.congr_hom ((BinaryFan.fst s).hom.comm g) a)
+          (ConcreteCategory.congr_hom ((BinaryFan.snd s).hom.comm g) a) }
+  fac := by
+    rintro s ⟨j⟩
+    cases j <;> rfl
+  uniq := by
+    intro s m hm
+    apply ObjectProperty.hom_ext
+    apply Action.Hom.ext
+    apply FintypeCat.hom_ext
+    intro a
+    apply Prod.ext
+    · exact ConcreteCategory.congr_hom
+        (congrArg (fun f ↦ f.hom.hom) (hm ⟨WalkingPair.left⟩)) a
+    · exact ConcreteCategory.congr_hom
+        (congrArg (fun f ↦ f.hom.hom) (hm ⟨WalkingPair.right⟩)) a
 
 omit [Ring Λ]
   [HasWeakSheafify X.smallEtaleTopology (Type (u + 1))]
@@ -265,8 +315,17 @@ def unitSetIsTerminal : IsTerminal (unitSet xbar) :=
   IsTerminal.ofUniqueHom
     (fun S ↦ ObjectProperty.homMk
       { hom := FintypeCat.homMk fun _ ↦ PUnit.unit
-        comm := fun _ ↦ sorry })
-    (fun _ _ ↦ sorry)
+        comm := fun _ ↦ by
+          apply FintypeCat.hom_ext
+          intro a
+          rfl })
+    (fun _ _ ↦ by
+      apply ObjectProperty.hom_ext
+      apply Action.Hom.ext
+      apply FintypeCat.hom_ext
+      intro a
+      change (_ : PUnit.{u + 1}) = _
+      exact Subsingleton.elim _ _)
 
 /-- Forgetting finite étaleness preserves the native finite limits over the base. -/
 instance finiteEtaleToEtale_preservesFiniteLimits :
@@ -333,13 +392,56 @@ def pairSectionsEquiv (U : X.Etaleᵒᵖ) :
     (setSheaf xbar (pairSet Λ xbar M)).obj.obj U ≃ Sections Λ xbar M U × Sections Λ xbar M U where
   toFun := pairSections Λ xbar M U
   invFun := pairSectionsInverse Λ xbar M U
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := by
+    intro s
+    let l := mapIsLimitOfPreservesOfIsLimit (setEvaluation xbar U)
+      (pairFst Λ xbar M) (pairSnd Λ xbar M) (pairSetIsLimit Λ xbar M)
+    have h : (↾fun _ : PUnit.{u + 2} ↦
+        pairSectionsInverse Λ xbar M U (pairSections Λ xbar M U s)) =
+        (↾fun _ : PUnit.{u + 2} ↦ s) := by
+      apply l.hom_ext
+      rintro ⟨j⟩
+      cases j
+      · apply ConcreteCategory.hom_ext
+        intro a
+        exact ConcreteCategory.congr_hom
+          (l.fac (Types.binaryProductCone (Sections Λ xbar M U) (Sections Λ xbar M U))
+            ⟨WalkingPair.left⟩) (pairSections Λ xbar M U s)
+      · apply ConcreteCategory.hom_ext
+        intro a
+        exact ConcreteCategory.congr_hom
+          (l.fac (Types.binaryProductCone (Sections Λ xbar M U) (Sections Λ xbar M U))
+            ⟨WalkingPair.right⟩) (pairSections Λ xbar M U s)
+    exact ConcreteCategory.congr_hom h PUnit.unit
+  right_inv := by
+    intro p
+    let l := mapIsLimitOfPreservesOfIsLimit (setEvaluation xbar U)
+      (pairFst Λ xbar M) (pairSnd Λ xbar M) (pairSetIsLimit Λ xbar M)
+    apply Prod.ext
+    · exact ConcreteCategory.congr_hom
+        (l.fac (Types.binaryProductCone (Sections Λ xbar M U) (Sections Λ xbar M U))
+          ⟨WalkingPair.left⟩) p
+    · exact ConcreteCategory.congr_hom
+        (l.fac (Types.binaryProductCone (Sections Λ xbar M U) (Sections Λ xbar M U))
+          ⟨WalkingPair.right⟩) p
+
+/-- The inverse set equivalence and the sheaf inclusion preserve the specified finite product. -/
+theorem pairSections_bijective (U : X.Etaleᵒᵖ) :
+    Function.Bijective (pairSections Λ xbar M U) :=
+  (pairSectionsEquiv Λ xbar M U).bijective
 
 /-- Sections of the sheaf of the one-point action form a singleton. -/
 theorem unitSections_bijective (U : X.Etaleᵒᵖ) :
     Function.Bijective (fun _ : (setSheaf xbar (unitSet xbar)).obj.obj U ↦ PUnit.unit :
-      (setSheaf xbar (unitSet xbar)).obj.obj U → PUnit.{1}) := sorry
+      (setSheaf xbar (unitSet xbar)).obj.obj U → PUnit.{1}) := by
+  letI : Unique ((setSheaf xbar (unitSet xbar)).obj.obj U) :=
+    Types.isTerminalEquivUnique _
+      ((unitSetIsTerminal xbar).isTerminalObj (setEvaluation xbar U))
+  constructor
+  · intro _ _ _
+    exact Subsingleton.elim _ _
+  · intro y
+    exact ⟨default, Subsingleton.elim _ _⟩
 
 /-- The canonical unique section of the one-point sheaf. -/
 def unitSection (U : X.Etaleᵒᵖ) : (setSheaf xbar (unitSet xbar)).obj.obj U :=

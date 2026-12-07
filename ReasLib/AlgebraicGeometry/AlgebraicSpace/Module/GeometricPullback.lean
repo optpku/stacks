@@ -1,21 +1,15 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.InverseImage.Construction
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.CommutativeRingView
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.Basic
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.ConcreteHom
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module
 
-/-! # Original-universe module pullback with actual geometric and scalar data
+/-! # Module pullback through the canonical small étale geometric morphism
 
-The structure map is built from actual scheme pullback of functions on each
-étale square, extended through the specified Kan/sheafification adjunction.
-No old large-site direct-image construction enters these definitions.
+The geometric and ringed-topos data are owned by `EtaleTopos` and
+`EtaleRingedTopos`. The auxiliary square presheaf formulas retain their
+explicit scheme pullbacks and the proved Kan generator computation.
 -/
 
 @[expose] public section
@@ -45,21 +39,13 @@ def squareRingMap (sq : EtaleSquare f) :
       (structureSheaf X).obj.obj (op sq.left) :=
   (forget₂ CommRingCat RingCat).map sq.map.left.appTop
 
-/-- For the specified square-colimit/sheafification functor, finite limits
-are preserved. Étale neighbourhoods admit common refinements locally;
-sheafification is left exact. This is a genuine geometric property of a
-fixed functor, not the assertion that some suitable functor exists. -/
-theorem inverse_leftExact : PreservesFiniteLimits (Geometric.inverse f) := by
-  sorry
+/-- Left exactness of the canonical inverse image. -/
+theorem inverse_leftExact : PreservesFiniteLimits (Geometric.inverse f) :=
+  EtaleTopos.leftExact f
 
-/-- Both underlying functors and their adjunction are the new explicit ones. -/
-def topos : MorphismOfTopoiIn (smallEtaleTopology Y) (smallEtaleTopology X) := by
-  -- Local instance justification (defeq pin): Package the already specified squarewise geometric inverse image of f as left exact, without changing its functor data.
-  letI := inverse_leftExact f
-  exact
-    { inverseImageFunctor := LeftExactFunctor.of (Geometric.inverse f)
-      pushforward := Geometric.direct f
-      adjunction := Geometric.adjunction f }
+/-- Reuse the canonical geometric morphism, including its adjunction. -/
+abbrev topos : MorphismOfTopoiIn (smallEtaleTopology Y) (smallEtaleTopology X) :=
+  EtaleRingedTopos.topos f
 
 /-- The original structure sheaf with only its ring operations forgotten. -/
 abbrev structureType (Z : AlgebraicSpace S) : Sheaf (smallEtaleTopology Z) (Type u) :=
@@ -91,51 +77,29 @@ theorem presheafFunctions_on_square (a : Square f) :
   rw [Adjunction.homEquiv_unit, Functor.lanAdjunction_unit] at h
   exact h
 
-/-- Extend through small-site sheafification, using the actual target sheaf. -/
-def smallFunctions :
-    (SquareKan.inverse f).obj
-        ((TypeComparison.comparison Y).functor.obj (structureType Y)) ⟶
-      (TypeComparison.comparison X).functor.obj (structureType X) :=
-  ((sheafificationAdjunction (topology X) (Type u)).homEquiv _ _).symm
-    (presheafFunctions f)
+/-- The inverse-image structure map from the canonical ringed-topos owner. -/
+abbrev structureMap : (topos f).ringInverseImage.obj (structureSheaf Y) ⟶ structureSheaf X :=
+  (EtaleRingedTopos.ringedHom f).structureMap
 
-/-- The inverse-image-form structure map of type sheaves on the original site. -/
-def functions : (topos f).inverseImage.obj (structureType Y) ⟶ structureType X :=
-  (TypeComparison.comparison X).inverse.map (smallFunctions f) ≫
-    (TypeComparison.comparison X).unitIso.inv.app (structureType X)
-
-/-- The actual underlying function on the canonically transported ring sheaf. -/
+/-- Its actual underlying section function. -/
 def ringFunctions :
     (sheafCompose (smallEtaleTopology X) (forget RingCat.{u})).obj
         ((topos f).ringInverseImage.obj (structureSheaf Y)) ⟶ structureType X :=
-  (topos f).ringInverseImageForgetIso.hom.app (structureSheaf Y) ≫ functions f
+  (sheafCompose (smallEtaleTopology X) (forget RingCat.{u})).map (structureMap f)
 
-/-- The canonical functions above preserve the four ring operations because
-each square uses the scheme pullback ring homomorphism and the inverse image
-preserves finite products. These are laws of the specified function. -/
-def ringFunctionsApp (U : (smallEtaleSite X)ᵒᵖ) :
+/-- The same structure map on the canonical inverse image of type sheaves. -/
+def functions : (topos f).inverseImage.obj (structureType Y) ⟶ structureType X :=
+  (topos f).ringInverseImageForgetIso.inv.app (structureSheaf Y) ≫ ringFunctions f
+
+/-- The canonical ring map on each section ring. -/
+abbrev ringFunctionsApp (U : (smallEtaleSite X)ᵒᵖ) :
     ((topos f).ringInverseImage.obj (structureSheaf Y)).obj.obj U ⟶
-      (structureSheaf X).obj.obj U := by
-  let R : RingCat.{u} := ((topos f).ringInverseImage.obj (structureSheaf Y)).obj.obj U
-  let T : RingCat.{u} := (structureSheaf X).obj.obj U
-  let g : R →+* T :=
-    { toFun := fun x ↦ (ringFunctions f).hom.app U x
-      map_one' := by sorry
-      map_mul' := by sorry
-      map_zero' := by sorry
-      map_add' := by sorry }
-  exact @RingCat.ofHom R T (inferInstance : Ring R) (inferInstance : Ring T) g
+      (structureSheaf X).obj.obj U :=
+  (structureMap f).hom.app U
 
-/-- The ring-valued map has the same specified section functions. -/
-def structureMap : (topos f).ringInverseImage.obj (structureSheaf Y) ⟶ structureSheaf X :=
-  ObjectProperty.homMk
-    { app := ringFunctionsApp f
-      naturality := by sorry }
-
-/-- Ringed-topos data are now explicit on both geometric and coefficient stages. -/
-def ringed : RingedSite.ToposHom (ringedSite X) (ringedSite Y) where
-  toTopos := topos f
-  structureMap := structureMap f
+/-- Reuse the canonical ringed-topos morphism. -/
+abbrev ringed : RingedSite.ToposHom (ringedSite X) (ringedSite Y) :=
+  EtaleRingedTopos.ringedHom f
 
 /-- Pullback of a commutative ring sheaf has commutative multiplication. -/
 theorem source_mul_comm (U : (smallEtaleSite X)ᵒᵖ)

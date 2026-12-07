@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Grothendieck
@@ -53,7 +47,8 @@ variable {η : p ⟶ q}
 theorem exists_data {W : C} {𝒰 : SemiRepresentableFamily.Over.{w'} W} {x : p.obj W}
     (hη : η.CoverLift 𝒰 x) :
     ∃ i : 𝒰.index, ∃ y : q.obj (𝒰.obj i).left,
-      q.map (𝒰.obj i).hom y = η.app W x := sorry
+      q.map (𝒰.obj i).hom y = η.app W x := by
+  exact hη
 
 end CoverLift
 
@@ -65,7 +60,18 @@ variable {η : p ⟶ q}
 theorem exists_lift (hη : η.FiniteCoverLifts J)
     {W : C} (𝒰 : SemiRepresentableFamily.Over.{w'} W) [Finite 𝒰.index]
     (h𝒰 : 𝒰.toSieve ∈ J W) (x : p.obj W) :
-    η.CoverLift 𝒰 x := sorry
+    η.CoverLift 𝒰 x := by
+  let 𝒱 : SemiRepresentableFamily.Over W :=
+    { I := ULift (Fin (Nat.card 𝒰.index))
+      obj := fun i ↦ (SemiRepresentableFamily.Over.finReindex 𝒰).obj i.down }
+  have h𝒱 : 𝒱.toSieve = 𝒰.toSieve := by
+    refine Eq.trans ?_ (SemiRepresentableFamily.Over.finReindex_toSieve 𝒰)
+    apply congrArg Sieve.generate
+    exact Presieve.ofArrows_comp_eq_of_surjective
+      (fun i ↦ ((SemiRepresentableFamily.Over.finReindex 𝒰).obj i).hom)
+      (fun i ↦ ⟨ULift.up i, rfl⟩)
+  obtain ⟨i, y, hy⟩ := hη 𝒱 (h𝒱.symm ▸ h𝒰) x
+  exact ⟨(Finite.equivFin 𝒰.index).symm i.down, y, hy⟩
 
 end FiniteCoverLifts
 
@@ -92,7 +98,18 @@ theorem exists_lift (hp : p.FiniteCoverLifts J)
     {W : C} (𝒰 : SemiRepresentableFamily.Over.{w'} W) [Finite 𝒰.index]
     (h𝒰 : 𝒰.toSieve ∈ J W) (x : p.obj W) :
     ∃ i : 𝒰.index, ∃ y : p.obj (𝒰.obj i).left,
-      p.map (𝒰.obj i).hom y = x := sorry
+      p.map (𝒰.obj i).hom y = x := by
+  let 𝒱 : SemiRepresentableFamily.Over W :=
+    { I := ULift (Fin (Nat.card 𝒰.index))
+      obj := fun i ↦ (SemiRepresentableFamily.Over.finReindex 𝒰).obj i.down }
+  have h𝒱 : 𝒱.toSieve = 𝒰.toSieve := by
+    refine Eq.trans ?_ (SemiRepresentableFamily.Over.finReindex_toSieve 𝒰)
+    apply congrArg Sieve.generate
+    exact Presieve.ofArrows_comp_eq_of_surjective
+      (fun i ↦ ((SemiRepresentableFamily.Over.finReindex 𝒰).obj i).hom)
+      (fun i ↦ ⟨ULift.up i, rfl⟩)
+  obtain ⟨i, y, hy⟩ := hp 𝒱 (h𝒱.symm ▸ h𝒰) x
+  exact ⟨(Finite.equivFin 𝒰.index).symm i.down, y, hy⟩
 
 end FiniteCoverLifts
 
@@ -112,7 +129,7 @@ structure Request (J : GrothendieckTopology C) (p : C ⥤ Type w) where
   obj : Fin n → CategoryTheory.Over W
   /-- The stored finite family generates a `J`-covering sieve. -/
   h𝒰 : (SemiRepresentableFamily.Over.toSieve
-    ({ index := Fin n, obj := obj } : SemiRepresentableFamily.Over.{0} W)) ∈ J W
+    ({ I := Fin n, obj := obj } : SemiRepresentableFamily.Over.{0} W)) ∈ J W
   /-- The section to be lifted locally. -/
   f : p.obj W
 
@@ -120,7 +137,7 @@ namespace Request
 
 /-- The finite covering family carried by a finite-cover lifting request. -/
 abbrev cover (r : Request J p) : SemiRepresentableFamily.Over.{0} r.W where
-  index := Fin r.n
+  I := Fin r.n
   obj := r.obj
 
 /-- Form the canonical finite-indexed request represented by an arbitrary finite covering
@@ -156,7 +173,17 @@ theorem ofFamily_is_realized_iff {W : C}
     (h𝒰 : 𝒰.toSieve ∈ J W) (f : p.obj W) :
     (ofFamily 𝒰 h𝒰 f).is_realized ↔
       ∃ i : 𝒰.index, ∃ y : p.obj (𝒰.obj i).left,
-        p.map (𝒰.obj i).hom y = f := sorry
+        p.map (𝒰.obj i).hom y = f := by
+  change (∃ i : Fin (Nat.card 𝒰.index),
+    ∃ y : p.obj (𝒰.obj ((Finite.equivFin 𝒰.index).symm i)).left,
+      p.map (𝒰.obj ((Finite.equivFin 𝒰.index).symm i)).hom y = f) ↔ _
+  constructor
+  · rintro ⟨i, y, hy⟩
+    exact ⟨(Finite.equivFin 𝒰.index).symm i, y, hy⟩
+  · rintro ⟨i, y, hy⟩
+    refine ⟨Finite.equivFin 𝒰.index i, ?_⟩
+    rw [(Finite.equivFin 𝒰.index).symm_apply_apply i]
+    exact ⟨y, hy⟩
 
 /-- Transport a finite-cover lifting request along a natural transformation. -/
 def map (r : Request J p) {q : C ⥤ Type w} (η : p ⟶ q) :
@@ -171,20 +198,25 @@ def map (r : Request J p) {q : C ⥤ Type w} (η : p ⟶ q) :
 transformation leaves the request unchanged. -/
 @[simp]
 theorem map_id (r : Request J p) :
-    r.map (𝟙 p) = r := sorry
+    r.map (𝟙 p) = r := by
+  cases r
+  rfl
 
 /-- Transporting a finite-cover lifting request through two natural
 transformations agrees with transport through their composite. -/
 @[simp]
 theorem map_comp {q s : C ⥤ Type w} (r : Request J p)
     (η : p ⟶ q) (θ : q ⟶ s) :
-    (r.map η).map θ = r.map (η ≫ θ) := sorry
+    (r.map η).map θ = r.map (η ≫ θ) := by
+  rfl
 
 /-- Transport of a finite-cover lifting request respects equality of natural
 transformations. -/
 theorem map_congr {q : C ⥤ Type w} (r : Request J p)
     {η η' : p ⟶ q} (hη : η = η') :
-    r.map η = r.map η' := sorry
+    r.map η = r.map η' := by
+  cases hη
+  rfl
 
 /-- `r` is solved by `η` when the transported request is realized in the
 target functor.  This packages the recurring refinement-stage condition
@@ -197,41 +229,76 @@ def is_solved_by (r : Request J p) {q : C ⥤ Type w} (η : p ⟶ q) : Prop :=
 of the transported finite-cover request. -/
 theorem is_realized_map_iff_cover_lift {q : C ⥤ Type w}
     (r : Request J p) (η : p ⟶ q) :
-    (r.map η).is_realized ↔ η.CoverLift r.cover r.f := sorry
+    (r.map η).is_realized ↔ η.CoverLift r.cover r.f := by
+  rfl
 
 /-- A request is solved by a natural transformation exactly when the image of
 its stored section admits a lift through its stored finite cover. -/
 @[simp]
 theorem is_solved_by_iff_cover_lift {q : C ⥤ Type w}
     (r : Request J p) (η : p ⟶ q) :
-    r.is_solved_by η ↔ η.CoverLift r.cover r.f := sorry
+    r.is_solved_by η ↔ η.CoverLift r.cover r.f := by
+  rfl
 
 /-- Realization of a finite-cover lifting request persists after transport
 along a natural transformation. -/
 theorem is_realized_map (r : Request J p) {q : C ⥤ Type w}
     (η : p ⟶ q) :
-    r.is_realized → (r.map η).is_realized := sorry
+    r.is_realized → (r.map η).is_realized := by
+  rintro ⟨i, y, hy⟩
+  refine ⟨i, η.app (r.cover.obj i).left y, ?_⟩
+  exact (η.naturality_apply (r.cover.obj i).hom y).symm.trans
+    (congrArg (η.app r.W) hy)
 
 /-- A request solved after one natural transformation remains solved after
 postcomposition. -/
 theorem is_solved_by_comp {q s : C ⥤ Type w} (r : Request J p)
     (η : p ⟶ q) (θ : q ⟶ s) :
-    r.is_solved_by η → r.is_solved_by (η ≫ θ) := sorry
+    r.is_solved_by η → r.is_solved_by (η ≫ θ) := by
+  intro h
+  change (r.map (η ≫ θ)).is_realized
+  rw [← map_comp]
+  exact is_realized_map (r.map η) θ h
 
 /-- A request already realized in its source functor is solved by every
 natural transformation out of that functor. -/
 theorem is_solved_by_of_is_realized (r : Request J p) {q : C ⥤ Type w}
-    (η : p ⟶ q) : r.is_realized → r.is_solved_by η := sorry
+    (η : p ⟶ q) : r.is_realized → r.is_solved_by η := by
+  exact is_realized_map r η
 
 /-- Realization of every canonical finite-cover request is equivalent to finite-cover lifting
 of the underlying functor. -/
 theorem all_realized_iff (p : C ⥤ Type w) :
-    (∀ r : Request J p, r.is_realized) ↔ Functor.FiniteCoverLifts.{u, v, w, w'} p J := sorry
+    (∀ r : Request J p, r.is_realized) ↔ Functor.FiniteCoverLifts.{u, v, w, w'} p J := by
+  constructor
+  · intro h W 𝒰 _ h𝒰 f
+    exact (ofFamily_is_realized_iff 𝒰 h𝒰 f).1 (h (ofFamily 𝒰 h𝒰 f))
+  · intro hp r
+    let 𝒰 : SemiRepresentableFamily.Over.{w'} r.W :=
+      { I := ULift.{w'} r.cover.index, obj := fun i ↦ r.cover.obj i.down }
+    have h𝒰 : 𝒰.toSieve = r.cover.toSieve := by
+      apply congrArg Sieve.generate
+      exact Presieve.ofArrows_comp_eq_of_surjective
+        (fun i ↦ (r.cover.obj i).hom) (fun i ↦ ⟨ULift.up i, rfl⟩)
+    obtain ⟨i, y, hy⟩ := hp 𝒰 (h𝒰.symm ▸ r.h𝒰) r.f
+    exact ⟨i.down, y, hy⟩
 
 /-- Solving every canonical source request by a natural transformation is equivalent to its
 finite-cover lifting property. -/
 theorem all_solved_by_iff {q : C ⥤ Type w} (η : p ⟶ q) :
-    (∀ r : Request J p, r.is_solved_by η) ↔ NatTrans.FiniteCoverLifts.{u, v, w, w'} η J := sorry
+    (∀ r : Request J p, r.is_solved_by η) ↔ NatTrans.FiniteCoverLifts.{u, v, w, w'} η J := by
+  constructor
+  · intro h W 𝒰 _ h𝒰 f
+    exact (ofFamily_is_realized_iff 𝒰 h𝒰 (η.app W f)).1 (h (ofFamily 𝒰 h𝒰 f))
+  · intro hη r
+    let 𝒰 : SemiRepresentableFamily.Over.{w'} r.W :=
+      { I := ULift.{w'} r.cover.index, obj := fun i ↦ r.cover.obj i.down }
+    have h𝒰 : 𝒰.toSieve = r.cover.toSieve := by
+      apply congrArg Sieve.generate
+      exact Presieve.ofArrows_comp_eq_of_surjective
+        (fun i ↦ (r.cover.obj i).hom) (fun i ↦ ⟨ULift.up i, rfl⟩)
+    obtain ⟨i, y, hy⟩ := hη 𝒰 (h𝒰.symm ▸ r.h𝒰) r.f
+    exact ⟨i.down, y, hy⟩
 
 end Request
 
@@ -244,11 +311,13 @@ variable {J : GrothendieckTopology C} {p : C ⥤ Type w}
 
 /-- Finite-cover requests for `p` are small in the universe generated by the site, its homs, and
 the values of `p`. -/
-theorem small (p : C ⥤ Type w) : Small.{max u v w} (Request J p) := sorry
+theorem small (p : C ⥤ Type w) : Small.{max u v w} (Request J p) := by
+  infer_instance
 
 /-- Transfer the canonical smallness of finite-cover requests to any larger target universe. -/
 theorem small_of_univLE (p : C ⥤ Type w) [UnivLE.{max u v w, q}] :
-    Small.{q} (Request J p) := sorry
+    Small.{q} (Request J p) := by
+  infer_instance
 
 /-! A schedule is a canonical small code type for requests. Its universe is an explicit part of
 the API, so a downstream transfinite construction may choose its own indexing universe. -/
@@ -267,7 +336,8 @@ noncomputable def decode (p : C ⥤ Type w) [UnivLE.{max u v w, q}] :
 
 /-- Every finite-cover request has a canonical small code. -/
 theorem decode_surjective (p : C ⥤ Type w) [UnivLE.{max u v w, q}] :
-    Function.Surjective (decode (J := J) p) := sorry
+    Function.Surjective (decode (J := J) p) := by
+  exact (equivShrink (Request J p)).symm.surjective
 
 /-- A chosen well-order of the request codes. -/
 noncomputable def well_order (p : C ⥤ Type w) [UnivLE.{max u v w, q}] :
@@ -276,7 +346,9 @@ noncomputable def well_order (p : C ⥤ Type w) [UnivLE.{max u v w, q}] :
 
 /-- The canonical request-code ordering is a well-order. -/
 instance well_order_is_well_order (p : C ⥤ Type w) [UnivLE.{max u v w, q}] :
-    IsWellOrder (model (J := J) p) (well_order (J := J) p) := sorry
+    IsWellOrder (model (J := J) p) (well_order (J := J) p) := by
+  change IsWellOrder _ WellOrderingRel
+  infer_instance
 
 /-- The linear order underlying the canonical request-code well-order. -/
 @[reducible] noncomputable def linear_order (p : C ⥤ Type w) [UnivLE.{max u v w, q}] :
@@ -292,7 +364,8 @@ noncomputable instance instLinearOrder (p : C ⥤ Type w) [UnivLE.{max u v w, q}
 
 /-- The canonical request-code well-order is well-founded. -/
 theorem well_founded (p : C ⥤ Type w) [UnivLE.{max u v w, q}] :
-    WellFounded (well_order (J := J) p) := sorry
+    WellFounded (well_order (J := J) p) := by
+  exact (well_order_is_well_order (J := J) p).wf
 
 /-- The strict order induced by the canonical schedule order is well-founded. -/
 noncomputable instance instWellFoundedLt (p : C ⥤ Type w) [UnivLE.{max u v w, q}] :
@@ -325,6 +398,8 @@ variable {p q : C ⥤ Type w} {J : GrothendieckTopology C}
 /-- Finite-cover lifting of a target functor induces finite-cover lifting along every map into
 that target. -/
 theorem of_target (η : p ⟶ q) (hq : Functor.FiniteCoverLifts.{u, v, w, w'} q J) :
-    NatTrans.FiniteCoverLifts.{u, v, w, w'} η J := sorry
+    NatTrans.FiniteCoverLifts.{u, v, w, w'} η J := by
+  intro W 𝒰 _ h𝒰 x
+  exact hq 𝒰 h𝒰 (η.app W x)
 
 end CategoryTheory.NatTrans.FiniteCoverLifts

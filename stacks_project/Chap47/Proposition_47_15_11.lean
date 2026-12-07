@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.EssentiallyFiniteType
@@ -25,8 +19,8 @@ then every essentially finite type algebra over it has a dualizing complex. -/
       [IsNoetherianRing A] [Algebra.EssFiniteType A B]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
       [MonoidalCategory (DerivedCategory (ModuleCat.{u} B))]
-      (HA : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
-      (HB : MonoidalClosed (DerivedCategory (ModuleCat.{u} B)))
-      (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsDualizingComplex HA),
+      (CA : DerivedCategory.CanonicalClosedPresentation (A := A))
+      (CB : DerivedCategory.CanonicalClosedPresentation (A := B))
+      (hA : ∃ ω : DerivedCategory (ModuleCat.{u} A), ω.IsCanonicalDualizingComplex CA),
       letI : IsNoetherianRing B := Algebra.EssFiniteType.isNoetherianRing A B
-      ∃ η : DerivedCategory (ModuleCat.{u} B), η.IsDualizingComplex HB)
+      ∃ η : DerivedCategory (ModuleCat.{u} B), η.IsCanonicalDualizingComplex CB)

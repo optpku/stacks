@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.Dual.Defs
@@ -48,12 +42,13 @@ theorem bijective_of_localized_bijective_or_depth_ge_two_and_not_mem_associatedP
           p.asIdeal ∉ associatedPrimes R N)) :
     Function.Bijective f := sorry
 
-/-- A linear map from a finite module to a torsion-free module is bijective when it is locally
+/-- A linear map from a nonzero finite module to a torsion-free module is bijective when it is locally
 bijective at every prime where the source does not already have depth at least two. -/
+-- The printed Stacks statement is false: M = 0, N = R has infinite source depth but 0 → R is not bijective.
 @[stacks 0AV9 "local depth criterion for bijectivity"]
 theorem bijective_of_localized_bijective_or_depth_ge_two
     {R : Type u} [CommRing R] [IsDomain R] [IsNoetherianRing R]
-    {M : Type v} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    {M : Type v} [AddCommGroup M] [Module R M] [Module.Finite R M] [Nontrivial M]
     {N : Type w} [AddCommGroup N] [Module R N] [Module.IsTorsionFree R N]
     (f : M →ₗ[R] N)
     (h : ∀ p : PrimeSpectrum R,

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.GlobalSections.LimitSurjectivity
 
 /-!
 # McQuillan affine formal algebraic spaces
@@ -37,10 +32,7 @@ class IsMcQuillanAffine {S : Scheme.{u}} (X : (Over S)ᵒᵖ ⥤ Type u) : Prop 
   exists_surjective_limit_colimit :
     ∃ (Λ : Type u) (_ : Preorder Λ) (_ : IsDirected Λ (· ≤ ·)) (D : Λ ⥤ Over S),
       IsDirectedAffineThickeningColimit D X ∧
-        ∀ (i : Λ) (x : (Γ((D.obj i).left, ⊤) : Type u)),
-          ∃ s : (j : Λ) → (Γ((D.obj j).left, ⊤) : Type u),
-            (∀ {j k : Λ} (f : j ⟶ k), (D.map f).left.appTop (s k) = s j) ∧
-              s i = x
+        Scheme.GlobalSections.IsSurjectiveLimit (D ⋙ Over.forget S)
 
 namespace IsMcQuillanAffine
 
@@ -49,10 +41,7 @@ presentation with surjective inverse-limit projections on global sections. -/
 theorem spec {S : Scheme.{u}} (X : (Over S)ᵒᵖ ⥤ Type u) [IsMcQuillanAffine X] :
     ∃ (Λ : Type u) (_ : Preorder Λ) (_ : IsDirected Λ (· ≤ ·)) (D : Λ ⥤ Over S),
       IsDirectedAffineThickeningColimit D X ∧
-        ∀ (i : Λ) (x : (Γ((D.obj i).left, ⊤) : Type u)),
-          ∃ s : (j : Λ) → (Γ((D.obj j).left, ⊤) : Type u),
-            (∀ {j k : Λ} (f : j ⟶ k), (D.map f).left.appTop (s k) = s j) ∧
-              s i = x :=
+        Scheme.GlobalSections.IsSurjectiveLimit (D ⋙ Over.forget S) :=
   sorry
 
 /-- A functor of points is a McQuillan affine formal algebraic space if and
@@ -63,10 +52,7 @@ theorem iff {S : Scheme.{u}} (X : (Over S)ᵒᵖ ⥤ Type u) :
       IsFormalAlgebraicSpace X ∧
       ∃ (Λ : Type u) (_ : Preorder Λ) (_ : IsDirected Λ (· ≤ ·)) (D : Λ ⥤ Over S),
         IsDirectedAffineThickeningColimit D X ∧
-          ∀ (i : Λ) (x : (Γ((D.obj i).left, ⊤) : Type u)),
-            ∃ s : (j : Λ) → (Γ((D.obj j).left, ⊤) : Type u),
-              (∀ {j k : Λ} (f : j ⟶ k), (D.map f).left.appTop (s k) = s j) ∧
-                s i = x :=
+          Scheme.GlobalSections.IsSurjectiveLimit (D ⋙ Over.forget S) :=
   sorry
 
 /-- The representable functor of an affine scheme over `S` is a McQuillan

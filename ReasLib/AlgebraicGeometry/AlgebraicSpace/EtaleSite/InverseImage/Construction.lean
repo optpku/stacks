@@ -1,20 +1,14 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.InverseImage.SquareKan
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.InverseImage.TypeComparison
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.SheafAdjunction
 
-/-! # Geometric inverse image on the original Type u site
+/-! # Compatibility names for the canonical Type u geometric inverse image
 
-Data are restriction to specified atlas charts, the explicit square-colimit
-inverse image, and small-index Ran back to the original site. The owner
-comparison evaluates old sections on the actual square maps; it is never
-chosen from an existence assertion about arbitrary functors.
+`EtaleTopos` owns the inverse image, direct image, and adjunction on the
+original small étale site. Square Kan extensions remain presheaf utilities;
+they do not supply a second geometric morphism of these topoi.
 -/
 
 @[expose] public section
@@ -32,22 +26,18 @@ open Squares
 
 variable {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
 
-/-- The actual inverse image in the original universe and on the original site. -/
-def inverse : Sheaf (smallEtaleTopology Y) (Type u) ⥤
+/-- Compatibility name for the canonical inverse image on the original site. -/
+abbrev inverse : Sheaf (smallEtaleTopology Y) (Type u) ⥤
     Sheaf (smallEtaleTopology X) (Type u) :=
-  (TypeComparison.comparison Y).functor ⋙ SquareKan.inverse f ⋙
-    (TypeComparison.comparison X).inverse
+  EtaleTopos.inverseImage f
 
-/-- Compatible-section direct image transported by the same specified sites. -/
-def direct : Sheaf (smallEtaleTopology X) (Type u) ⥤
+/-- Compatibility name for the same canonical direct image. -/
+abbrev direct : Sheaf (smallEtaleTopology X) (Type u) ⥤
     Sheaf (smallEtaleTopology Y) (Type u) :=
-  (TypeComparison.comparison X).functor ⋙ SquareKan.direct f ⋙
-    (TypeComparison.comparison Y).inverse
+  EtaleTopos.directImage f
 
-/-- Composition of explicit adjunctions; no admitted adjoint-existence field. -/
-def adjunction : inverse f ⊣ direct f :=
-  ((TypeComparison.comparison Y).toAdjunction.comp
-    (SquareKan.adjunction f)).comp
-      (TypeComparison.comparison X).symm.toAdjunction
+/-- The canonical adjunction, including its specified unit and counit. -/
+abbrev adjunction : inverse f ⊣ direct f :=
+  EtaleTopos.adjunction f
 
 end AlgebraicGeometry.AlgebraicSpace.PullbackFactory.Geometric

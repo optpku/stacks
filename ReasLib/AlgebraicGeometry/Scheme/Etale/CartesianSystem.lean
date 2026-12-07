@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
@@ -50,7 +44,8 @@ theorem CartesianEtaleSystem.spec (U : CartesianEtaleSystem D) :
     (∀ i, Etale (U.π.app i)) ∧
       ∀ {i j : J} (hij : i ⟶ j),
         IsPullback (U.functor.map hij) (U.π.app i) (U.π.app j) (D.map hij).left :=
-  sorry
+  by
+  exact ⟨U.etale, U.isPullback⟩
 
 /-- The comparison morphism of pullbacks `X_i ×_X U ⟶ X_j ×_X U` along `hij : i ⟶ j`. -/
 def etalePullbackMap (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left) {i j : J}
@@ -65,14 +60,17 @@ def etalePullbackMap (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left) {i j 
 /-- The pullback comparison maps preserve identities. -/
 theorem etalePullbackMap_id (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left) (i : J) :
     etalePullbackMap c f (𝟙 i) = 𝟙 (pullback (c.ι.app i).left f) :=
-  sorry
+  by
+  apply pullback.hom_ext <;> simp [etalePullbackMap]
 
 /-- The pullback comparison maps preserve composition. -/
 theorem etalePullbackMap_comp (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left)
     {i j k : J} (hij : i ⟶ j) (hjk : j ⟶ k) :
     etalePullbackMap c f (hij ≫ hjk) =
       etalePullbackMap c f hij ≫ etalePullbackMap c f hjk :=
-  sorry
+  by
+  apply pullback.hom_ext <;> simp [etalePullbackMap, pullback.map, pullback.lift_fst, pullback.lift_snd,
+    Functor.map_comp, Category.assoc, pullback.lift_fst_assoc]
 
 /-- The diagram `i ↦ X_i ×_X U` of pullbacks along a cocone. -/
 def etalePullbackDiagram (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left) :
@@ -85,27 +83,40 @@ def etalePullbackDiagram (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left) :
 /-- The object of `etalePullbackDiagram c f` at `i` is the pullback `X_i ×_X U`. -/
 theorem etalePullbackDiagram_obj (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left) (i : J) :
     (etalePullbackDiagram c f).obj i = pullback (c.ι.app i).left f :=
-  sorry
+  by
+  rfl
 
 /-- The first projections of the pullback diagram are natural in the indexing morphisms. -/
 theorem etalePullbackFst_naturality (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left)
     {i j : J} (hij : i ⟶ j) :
     etalePullbackMap c f hij ≫ pullback.fst (c.ι.app j).left f =
       pullback.fst (c.ι.app i).left f ≫ (D.map hij).left :=
-  sorry
+  by
+  simp [etalePullbackMap, pullback.map, pullback.lift_fst]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The first projection from each pullback in an étale pullback diagram is étale. -/
 theorem etalePullbackFst_etale (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left)
     (hf : Etale f) (i : J) :
     Etale (pullback.fst (c.ι.app i).left f) :=
-  sorry
+  by
+  letI : Etale f := hf
+  exact MorphismProperty.pullback_fst (c.ι.app i).left f hf
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Each transition square in an étale pullback diagram is a pullback square. -/
 theorem etalePullbackMap_isPullback (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left)
     {i j : J} (hij : i ⟶ j) :
     IsPullback (etalePullbackMap c f hij) (pullback.fst (c.ι.app i).left f)
       (pullback.fst (c.ι.app j).left f) (D.map hij).left :=
-  sorry
+  by
+  have hw : (D.map hij).left ≫ (c.ι.app j).left = (c.ι.app i).left :=
+    congrArg (fun φ : D.obj i ⟶ c.pt ↦ φ.left) (c.w hij)
+  refine IsPullback.of_right (h₁₂ := pullback.snd (c.ι.app j).left f)
+    (h₂₂ := (c.ι.app j).left) ?_ (etalePullbackFst_naturality c f hij)
+    (IsPullback.of_hasPullback (c.ι.app j).left f).flip
+  simpa only [etalePullbackMap, pullback.map, pullback.lift_snd, Category.comp_id, hw] using
+    (IsPullback.of_hasPullback (c.ι.app i).left f).flip
 
 /-- The cartesian étale system obtained by pulling back an étale morphism `V ⟶ X` along the
 cocone legs `X_i ⟶ X`. -/
@@ -120,17 +131,20 @@ def ofEtalePullback (c : Cocone D) (V : c.pt.left.Etale) : CartesianEtaleSystem 
 /-- The underlying functor of `ofEtalePullback c V` is the pullback diagram along `V.hom`. -/
 theorem ofEtalePullback_functor (c : Cocone D) (V : c.pt.left.Etale) :
     (ofEtalePullback c V).functor = etalePullbackDiagram c V.hom :=
-  sorry
+  by
+  rfl
 
 /-- The object of `ofEtalePullback c V` at `i` is the pullback `X_i ×_X V`. -/
 theorem ofEtalePullback_obj (c : Cocone D) (V : c.pt.left.Etale) (i : J) :
     (ofEtalePullback c V).functor.obj i = pullback (c.ι.app i).left V.hom :=
-  sorry
+  by
+  rfl
 
 /-- The projection of `ofEtalePullback c V` at `i` is `pullback.fst`. -/
 theorem ofEtalePullback_π (c : Cocone D) (V : c.pt.left.Etale) (i : J) :
     (ofEtalePullback c V).π.app i = pullback.fst (c.ι.app i).left V.hom :=
-  sorry
+  by
+  rfl
 
 /-- A cartesian étale system lies in the essential image of pullback from `X.Etale` when it is
 isomorphic over `D` to `ofEtalePullback c V` for some `V : c.pt.left.Etale`. -/
@@ -143,14 +157,16 @@ theorem isInEtaleEssImage_iff (c : Cocone D) (U : CartesianEtaleSystem D) :
     IsInEtaleEssImage c U ↔
       ∃ (V : c.pt.left.Etale) (e : U.functor ≅ (ofEtalePullback c V).functor),
         U.π = e.hom ≫ (ofEtalePullback c V).π :=
-  sorry
+  by
+  rfl
 
 /-- The second projections of the pullback diagram form a cocone. -/
 theorem etalePullbackSnd_naturality (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left)
     {i j : J} (hij : i ⟶ j) :
     etalePullbackMap c f hij ≫ pullback.snd (c.ι.app j).left f =
       pullback.snd (c.ι.app i).left f :=
-  sorry
+  by
+  simp [etalePullbackMap, pullback.map, pullback.lift_snd]
 
 /-- The cocone `U_i ⟶ U` with legs `pullback.snd : X_i ×_X U ⟶ U`. -/
 def etalePullbackCocone (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left) :
@@ -163,22 +179,27 @@ def etalePullbackCocone (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left) :
 /-- The apex of `etalePullbackCocone c f` is `U`. -/
 theorem etalePullbackCocone_pt (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left) :
     (etalePullbackCocone c f).pt = U :=
-  sorry
+  by
+  rfl
 
 /-- The `i`-th leg of `etalePullbackCocone c f` is `pullback.snd`. -/
 theorem etalePullbackCocone_ι (c : Cocone D) {U : Scheme.{u}} (f : U ⟶ c.pt.left) (i : J) :
     (etalePullbackCocone c f).ι.app i = pullback.snd (c.ι.app i).left f :=
-  sorry
+  by
+  rfl
 
 /-- The canonical morphism `∐ X_i ⟶ X` induced by a cocone in `Over S`. -/
 def coproductToColimit [Small.{u} J] (c : Cocone D) :
     (∐ fun i : J ↦ (D.obj i).left) ⟶ c.pt.left :=
   Sigma.desc fun i ↦ (c.ι.app i).left
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Precomposition of `coproductToColimit c` with the `i`-th summand inclusion is the cocone
 leg `X_i ⟶ X`. -/
 theorem coproductToColimit_ι [Small.{u} J] (c : Cocone D) (i : J) :
     Sigma.ι (fun j : J ↦ (D.obj j).left) i ≫ coproductToColimit c = (c.ι.app i).left :=
-  sorry
+  by
+  exact Sigma.ι_desc (f := fun j : J ↦ (D.obj j).left) (P := c.pt.left)
+    (fun i ↦ (c.ι.app i).left) i
 
 end AlgebraicGeometry.Scheme

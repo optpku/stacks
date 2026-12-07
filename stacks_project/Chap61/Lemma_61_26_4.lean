@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.ProEtale.OpenImmersion
@@ -41,6 +35,8 @@ restrict back to the identity, and both functors are fully faithful. -/
 #check (AlgebraicGeometry.Scheme.ProEt.idIso_extensionByZero_comp_restrictionSheaf_hom j A :
   (idIso_extensionByZero_comp_restrictionSheaf j A).hom = (extensionByZero_adjunction j A).unit)
 
+#check (AlgebraicGeometry.Scheme.ProEt.idIso_extensionByZero_comp_restrictionSheaf_inv_app j A)
+
 #check (AlgebraicGeometry.Scheme.ProEt.extensionByZero_unit_isIso_of_isOpenImmersion j A :
   IsIso (extensionByZero_adjunction j A).unit)
 
@@ -58,6 +54,8 @@ variable [∀ F : U.ProEtᵒᵖ ⥤ A, (restriction j).op.HasPointwiseRightKanEx
 
 #check (AlgebraicGeometry.Scheme.ProEt.directImage_comp_restrictionSheaf_isoId_hom j A :
   (directImage_comp_restrictionSheaf_isoId j A).hom = (directImage_adjunction j A).counit)
+
+#check (AlgebraicGeometry.Scheme.ProEt.directImage_comp_restrictionSheaf_isoId_inv_app_hom j A)
 
 #check (AlgebraicGeometry.Scheme.ProEt.directImage_counit_isIso_of_isOpenImmersion j A :
   IsIso (directImage_adjunction j A).counit)

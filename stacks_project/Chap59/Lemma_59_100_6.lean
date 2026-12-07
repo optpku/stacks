@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Fppf.EtaleInverseImage
@@ -72,6 +66,14 @@ a_Y⁻¹(Rf_small,* K) ≅ Rf_big,fppf,*(a_X⁻¹ K). -/
 
 /- Lemma 59.100.6 (5): for proper f and K in D⁺(X_étale) with torsion cohomology sheaves,
 a_Y⁻¹(Rf_small,* K) ≅ Rf_big,fppf,*(a_X⁻¹ K). -/
+@[stacks 0DDS]
+#check (AlgebraicGeometry.Scheme.FppfEtale.proper_torsion_derivedPushforward_isIso :
+    ∀ {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f]
+    (K : DerivedCategory.Plus (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}))
+    (hK : DerivedCategory.Plus.cohomologyIn
+      (Sheaf.torsion X.smallEtaleTopology) K),
+    IsIso ((derivedPushforwardComparison f).app K))
+
 @[stacks 0DDS]
 #check (AlgebraicGeometry.Scheme.FppfEtale.proper_torsion_derivedPushforward :
     ∀ {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f]

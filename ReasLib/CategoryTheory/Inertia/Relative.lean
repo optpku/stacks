@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.CategoryTheory.InducedCategory
@@ -90,7 +84,10 @@ attribute [stacks 034I "relative inertia kernel field"] RelativeInertia.mapAut_e
 bridge used by categorical constructions, which are stated in terms of ordinary morphisms. -/
 @[simp, stacks 034I "relative-inertia kernel condition on morphisms"]
 theorem RelativeInertia.mapAut_hom {F : S ⥤ S'} (X : RelativeInertia F) :
-    F.map X.aut.hom = 𝟙 (F.obj X.obj) := sorry
+    F.map X.aut.hom = 𝟙 (F.obj X.obj) := by
+  have h := congrArg Iso.hom X.mapAut_eq_one
+  change (F.mapAut X.obj X.aut).hom = (1 : Aut (F.obj X.obj)).hom at h
+  exact h
 /- Proof strategy: apply congruence to the `Iso.hom` projection of `X.mapAut_eq_one`, then unfold
 `Functor.mapAut` and the neutral element of `Aut`. -/
 
@@ -127,28 +124,33 @@ Proof strategy: project the generic `Inertia.hom.naturality` equation through th
 category. -/
 @[reassoc, stacks 034I "relative inertia intertwining readout"]
 theorem RelativeInertia.hom.naturality {X Y : RelativeInertia F} (f : X ⟶ Y) :
-    X.aut.hom ≫ RelativeInertia.hom f = RelativeInertia.hom f ≫ Y.aut.hom := sorry
+    X.aut.hom ≫ RelativeInertia.hom f = RelativeInertia.hom f ≫ Y.aut.hom := by
+  exact Inertia.hom.naturality f.hom
 
 /-- The underlying arrow of a relative-inertia morphism also intertwines the inverse
 automorphisms. -/
 @[reassoc, stacks 034I "relative inertia inverse intertwining readout"]
 theorem RelativeInertia.hom.invNaturality {X Y : RelativeInertia F} (f : X ⟶ Y) :
     X.aut.inv ≫ RelativeInertia.hom f =
-      RelativeInertia.hom f ≫ Y.aut.inv := sorry
+      RelativeInertia.hom f ≫ Y.aut.inv := by
+  exact Inertia.hom.invNaturality f.hom
 
 /-- Relative-inertia morphisms are determined by their underlying arrows.
 
 Proof strategy: apply `InducedCategory.hom_ext`, then `Inertia.hom_ext`. -/
 @[ext, stacks 034I "relative inertia underlying-arrow extensionality"]
 theorem RelativeInertia.hom_ext {X Y : RelativeInertia F} (f g : X ⟶ Y)
-    (h : RelativeInertia.hom f = RelativeInertia.hom g) : f = g := sorry
+    (h : RelativeInertia.hom f = RelativeInertia.hom g) : f = g := by
+  apply InducedCategory.hom_ext
+  exact Inertia.hom_ext _ _ h
 
 /-- The underlying arrow of an identity relative-inertia morphism is an identity.
 
 Proof strategy: use `Inertia.hom_id` through the induced category. -/
 @[simp, stacks 034I "relative inertia identity underlying arrow"]
 theorem RelativeInertia.hom_id (X : RelativeInertia F) :
-    RelativeInertia.hom (𝟙 X) = 𝟙 X.obj := sorry
+    RelativeInertia.hom (𝟙 X) = 𝟙 X.obj := by
+  rfl
 
 /-- The underlying arrow of a composite relative-inertia morphism is the composite of the
 underlying arrows.
@@ -157,7 +159,8 @@ Proof strategy: use `Inertia.hom_comp` through the induced category. -/
 @[simp, stacks 034I "relative inertia composition underlying arrow"]
 theorem RelativeInertia.hom_comp {X Y Z : RelativeInertia F}
     (f : X ⟶ Y) (g : Y ⟶ Z) :
-    RelativeInertia.hom (f ≫ g) = RelativeInertia.hom f ≫ RelativeInertia.hom g := sorry
+    RelativeInertia.hom (f ≫ g) = RelativeInertia.hom f ≫ RelativeInertia.hom g := by
+  rfl
 
 /-- A relative-inertia morphism is invertible when its underlying arrow is invertible.
 
@@ -165,7 +168,15 @@ Proof strategy: first lift invertibility to the generic inertia morphism, then u
 faithful induced-category structure. -/
 @[stacks 034I "relative inertia invertibility from underlying arrow"]
 theorem RelativeInertia.isIso_of_hom_isIso {X Y : RelativeInertia F} (f : X ⟶ Y)
-    [IsIso (RelativeInertia.hom f)] : IsIso f := sorry
+    [IsIso (RelativeInertia.hom f)] : IsIso f := by
+  letI : IsIso f.hom := Inertia.isIso_of_hom_isIso f.hom
+  refine ⟨⟨InducedCategory.homMk (inv f.hom), ?_, ?_⟩⟩
+  · apply InducedCategory.hom_ext
+    change f.hom ≫ inv f.hom = 𝟙 _
+    exact IsIso.hom_inv_id f.hom
+  · apply InducedCategory.hom_ext
+    change inv f.hom ≫ f.hom = 𝟙 _
+    exact IsIso.inv_hom_id f.hom
 
 /-- Package an ambient isomorphism compatible with the chosen automorphisms as an isomorphism
 of relative-inertia objects. The relative kernel proofs are inherited object properties and add
@@ -184,7 +195,7 @@ theorem RelativeInertia.isoMk.hom {X Y : RelativeInertia F}
     (e : X.obj ≅ Y.obj)
     (naturality : X.aut.hom ≫ e.hom = e.hom ≫ Y.aut.hom) :
     RelativeInertia.hom (RelativeInertia.isoMk F e naturality).hom =
-      e.hom := sorry
+      e.hom := by rfl
 
 /-- The underlying inverse arrow of `RelativeInertia.isoMk` is the supplied ambient inverse
 arrow. -/
@@ -193,7 +204,7 @@ theorem RelativeInertia.isoMk.inv {X Y : RelativeInertia F}
     (e : X.obj ≅ Y.obj)
     (naturality : X.aut.hom ≫ e.hom = e.hom ≫ Y.aut.hom) :
     RelativeInertia.hom (RelativeInertia.isoMk F e naturality).inv =
-      e.inv := sorry
+      e.inv := by rfl
 
 /-- Forget only the relative kernel condition, retaining the inertia object. -/
 @[stacks 034I "relative inertia to absolute inertia"]
@@ -205,7 +216,8 @@ def RelativeInertia.toInertiaFunctor : RelativeInertia F ⥤ Inertia S :=
 Proof strategy: unfold `toInertiaFunctor`. -/
 @[simp, stacks 034I "relative inertia to absolute inertia object"]
 theorem RelativeInertia.toInertiaFunctor.obj (X : RelativeInertia F) :
-    (RelativeInertia.toInertiaFunctor F).obj X = X.toInertia := sorry
+    (RelativeInertia.toInertiaFunctor F).obj X = X.toInertia := by
+  rfl
 
 /-- Forget the automorphism from a relative-inertia object. -/
 @[stacks 042H "abstract relative-inertia forgetful functor"]
@@ -217,14 +229,16 @@ def RelativeInertia.forget : RelativeInertia F ⥤ S :=
 Proof strategy: unfold `forget` and `toInertiaFunctor`. -/
 @[simp, stacks 042H "abstract relative-inertia forgetful object"]
 theorem RelativeInertia.forget.obj (X : RelativeInertia F) :
-    (RelativeInertia.forget F).obj X = X.obj := sorry
+    (RelativeInertia.forget F).obj X = X.obj := by
+  rfl
 
 /-- Forgetting a relative-inertia morphism returns its underlying arrow.
 
 Proof strategy: unfold `forget`, `toInertiaFunctor`, and `RelativeInertia.hom`. -/
 @[simp, stacks 042H "abstract relative-inertia forgetful arrow"]
 theorem RelativeInertia.forget.map {X Y : RelativeInertia F} (f : X ⟶ Y) :
-    (RelativeInertia.forget F).map f = RelativeInertia.hom f := sorry
+    (RelativeInertia.forget F).map f = RelativeInertia.hom f := by
+  rfl
 
 /-- Project relative inertia to any category receiving the source category. -/
 @[stacks 034I "abstract relative-inertia projection"]
@@ -236,18 +250,21 @@ def RelativeInertia.projection (p : S ⥤ C) : RelativeInertia F ⥤ C :=
 Proof strategy: unfold `projection` and use `forget.obj`. -/
 @[simp, stacks 034I "abstract relative-inertia projection on objects"]
 theorem RelativeInertia.projection.obj (p : S ⥤ C) (X : RelativeInertia F) :
-    (RelativeInertia.projection F p).obj X = p.obj X.obj := sorry
+    (RelativeInertia.projection F p).obj X = p.obj X.obj := by
+  rfl
 
 /-- The relative-inertia projection maps underlying arrows through the chosen base functor.
 
 Proof strategy: unfold `projection` and use `forget.map`. -/
 @[simp, stacks 034I "abstract relative-inertia projection on arrows"]
 theorem RelativeInertia.projection.map (p : S ⥤ C) {X Y : RelativeInertia F} (f : X ⟶ Y) :
-    (RelativeInertia.projection F p).map f = p.map (RelativeInertia.hom f) := sorry
+    (RelativeInertia.projection F p).map f = p.map (RelativeInertia.hom f) := by
+  rfl
 
 /-- Identity automorphisms satisfy the relative-inertia object condition. -/
 private theorem RelativeInertia.identitySection.impl.mapAut_eq_one (X : S) :
-    F.mapAut X (1 : Aut X) = 1 := sorry
+    F.mapAut X (1 : Aut X) = 1 := by
+  exact (F.mapAut X).map_one
 /- Proof strategy: use the monoid-homomorphism law `map_one`. -/
 
 /-- The relative neutral object is the generic inertia identity-section object equipped with the
@@ -267,7 +284,9 @@ def RelativeInertia.identitySection.map {X Y : S} (f : X ⟶ Y) :
 /-- The neutral-section map preserves identities. -/
 private theorem RelativeInertia.identitySection.impl.map_id (X : S) :
     RelativeInertia.identitySection.map F (𝟙 X) =
-      𝟙 (RelativeInertia.identitySection.obj F X) := sorry
+      𝟙 (RelativeInertia.identitySection.obj F X) := by
+  apply RelativeInertia.hom_ext
+  rfl
 /- Proof strategy: apply `RelativeInertia.hom_ext`; both underlying arrows are identities. -/
 
 /-- The neutral-section map preserves composition. -/
@@ -275,7 +294,9 @@ private theorem RelativeInertia.identitySection.impl.map_comp
     {X Y Z : S} (f : X ⟶ Y) (g : Y ⟶ Z) :
     RelativeInertia.identitySection.map F (f ≫ g) =
       RelativeInertia.identitySection.map F f ≫
-        RelativeInertia.identitySection.map F g := sorry
+        RelativeInertia.identitySection.map F g := by
+  apply RelativeInertia.hom_ext
+  rfl
 /- Proof strategy: apply `RelativeInertia.hom_ext`; the underlying arrows agree definitionally. -/
 
 /-- The neutral section of relative inertia, selecting the identity automorphism at every object. -/
@@ -289,31 +310,49 @@ def RelativeInertia.identitySection : S ⥤ RelativeInertia F where
 /-- The neutral section is a right inverse to the relative-inertia structure functor. -/
 @[simp, stacks 04Z3 "abstract relative-inertia identity-section round trip"]
 theorem RelativeInertia.identitySection.comp_forget :
-    RelativeInertia.identitySection F ⋙ RelativeInertia.forget F = 𝟭 S := sorry
+    RelativeInertia.identitySection F ⋙ RelativeInertia.forget F = 𝟭 S := by
+  rfl
 /- Proof strategy: apply functor extensionality; both object and morphism maps are identities. -/
 
 /-- The neutral section selects the identity automorphism. -/
 @[simp, stacks 04Z3 "abstract relative-inertia identity automorphism"]
 theorem RelativeInertia.identitySection.obj.aut (X : S) :
-    ((RelativeInertia.identitySection F).obj X).aut = 1 := sorry
+    ((RelativeInertia.identitySection F).obj X).aut = 1 := by
+  rfl
 /- Proof strategy: unfold `RelativeInertia.identitySection`. -/
 
 /-- The relative neutral section retains the underlying object. -/
 @[simp, stacks 04Z3 "abstract relative-inertia identity-section object"]
 theorem RelativeInertia.identitySection.obj.underlying (X : S) :
-    ((RelativeInertia.identitySection F).obj X).obj = X := sorry
+    ((RelativeInertia.identitySection F).obj X).obj = X := by
+  rfl
 
 /-- The relative neutral section retains the underlying arrow. -/
 @[simp, stacks 04Z3 "abstract relative-inertia identity-section arrow"]
 theorem RelativeInertia.identitySection.map.hom {X Y : S} (f : X ⟶ Y) :
-    RelativeInertia.hom ((RelativeInertia.identitySection F).map f) = f := sorry
+    RelativeInertia.hom ((RelativeInertia.identitySection F).map f) = f := by
+  rfl
 
 namespace RelativeInertia.forget
 
 /-- If the defining functor is faithful, forgetting a relative-inertia automorphism is an
 equivalence: the kernel condition forces that automorphism to be the identity. -/
 instance isEquivalenceOfFaithful [F.Faithful] :
-    (RelativeInertia.forget F).IsEquivalence := sorry
+    (RelativeInertia.forget F).IsEquivalence := by
+  constructor
+  · constructor
+    intro X Y f g h
+    apply RelativeInertia.hom_ext
+    exact h
+  · constructor
+    intro X Y f
+    refine ⟨RelativeInertia.homMk (F := F) f ?_, rfl⟩
+    apply F.map_injective
+    simp only [Functor.map_comp, RelativeInertia.mapAut_hom, Category.id_comp,
+      Category.comp_id]
+  · apply Functor.essSurj_of_surj
+    intro X
+    exact ⟨RelativeInertia.identitySection.obj F X, rfl⟩
 /- Proof strategy: use `RelativeInertia.identitySection F` as a quasi-inverse. Faithfulness of
 `F` identifies every selected kernel automorphism with the identity, giving the remaining
 objectwise isomorphism. -/
@@ -327,7 +366,20 @@ private theorem RelativeInertia.Map.obj_mapAut_eq_one
     [Category S₁] [Category S₁'] [Category S₂] [Category S₂']
     {F₁ : S₁ ⥤ S₁'} {F₂ : S₂ ⥤ S₂'} (G : S₁ ⥤ S₂) (G' : S₁' ⥤ S₂')
     (τ : F₁ ⋙ G' ≅ G ⋙ F₂) (X : RelativeInertia F₁) :
-    F₂.mapAut (G.obj X.obj) (G.mapIso X.aut) = 1 := sorry
+    F₂.mapAut (G.obj X.obj) (G.mapIso X.aut) = 1 := by
+  apply Aut.ext
+  apply (cancel_epi (τ.hom.app X.obj)).1
+  change τ.hom.app X.obj ≫ (G ⋙ F₂).map X.aut.hom =
+    τ.hom.app X.obj ≫ 𝟙 _
+  calc
+    τ.hom.app X.obj ≫ (G ⋙ F₂).map X.aut.hom =
+        (F₁ ⋙ G').map X.aut.hom ≫ τ.hom.app X.obj :=
+      (τ.hom.naturality X.aut.hom).symm
+    _ = τ.hom.app X.obj ≫ 𝟙 _ := by
+      change G'.map (F₁.map X.aut.hom) ≫ τ.hom.app X.obj =
+        τ.hom.app X.obj ≫ 𝟙 _
+      rw [X.mapAut_hom]
+      simp
 /- Proof strategy: apply `Aut.ext`, use naturality of `τ` on `X.aut.hom`, and finish with the
 hom-level bridge `X.mapAut_hom`. -/
 
@@ -357,7 +409,10 @@ private theorem RelativeInertia.Map.map_id
     [Category S₁] [Category S₁'] [Category S₂] [Category S₂']
     {F₁ : S₁ ⥤ S₁'} {F₂ : S₂ ⥤ S₂'} (G : S₁ ⥤ S₂) (G' : S₁' ⥤ S₂')
     (τ : F₁ ⋙ G' ≅ G ⋙ F₂) (X : RelativeInertia F₁) :
-    RelativeInertia.Map.map G G' τ (𝟙 X) = 𝟙 (RelativeInertia.Map.obj G G' τ X) := sorry
+    RelativeInertia.Map.map G G' τ (𝟙 X) = 𝟙 (RelativeInertia.Map.obj G G' τ X) := by
+  apply RelativeInertia.hom_ext
+  change G.map (RelativeInertia.hom (𝟙 X)) = 𝟙 _
+  simp
 /- Proof strategy: apply `RelativeInertia.hom_ext` and use `G.map_id`. -/
 
 /-- The induced map on relative inertia preserves composition. -/
@@ -368,7 +423,11 @@ private theorem RelativeInertia.Map.map_comp
     (τ : F₁ ⋙ G' ≅ G ⋙ F₂) {X Y Z : RelativeInertia F₁}
     (f : X ⟶ Y) (g : Y ⟶ Z) :
     RelativeInertia.Map.map G G' τ (f ≫ g) =
-      RelativeInertia.Map.map G G' τ f ≫ RelativeInertia.Map.map G G' τ g := sorry
+      RelativeInertia.Map.map G G' τ f ≫ RelativeInertia.Map.map G G' τ g := by
+  apply RelativeInertia.hom_ext
+  change G.map (RelativeInertia.hom (f ≫ g)) =
+    G.map (RelativeInertia.hom f) ≫ G.map (RelativeInertia.hom g)
+  simp
 /- Proof strategy: apply `RelativeInertia.hom_ext` and use `G.map_comp`. -/
 
 /-- An invertibly commuting square induces a functor on relative inertia. -/
@@ -392,7 +451,8 @@ theorem RelativeInertia.map.obj.underlying
     [Category S₁] [Category S₁'] [Category S₂] [Category S₂']
     {F₁ : S₁ ⥤ S₁'} {F₂ : S₂ ⥤ S₂'} (G : S₁ ⥤ S₂) (G' : S₁' ⥤ S₂')
     (τ : F₁ ⋙ G' ≅ G ⋙ F₂) (X : RelativeInertia F₁) :
-    ((RelativeInertia.map G G' τ).obj X).obj = G.obj X.obj := sorry
+    ((RelativeInertia.map G G' τ).obj X).obj = G.obj X.obj := by
+  rfl
 /- Proof strategy: unfold the object component of `RelativeInertia.map`. -/
 
 /-- The induced inertia functor maps the chosen automorphism by `G.mapIso`. -/
@@ -402,7 +462,8 @@ theorem RelativeInertia.map.obj.aut
     [Category S₁] [Category S₁'] [Category S₂] [Category S₂']
     {F₁ : S₁ ⥤ S₁'} {F₂ : S₂ ⥤ S₂'} (G : S₁ ⥤ S₂) (G' : S₁' ⥤ S₂')
     (τ : F₁ ⋙ G' ≅ G ⋙ F₂) (X : RelativeInertia F₁) :
-    ((RelativeInertia.map G G' τ).obj X).aut = G.mapIso X.aut := sorry
+    ((RelativeInertia.map G G' τ).obj X).aut = G.mapIso X.aut := by
+  rfl
 /- Proof strategy: unfold the object component of `RelativeInertia.map`. -/
 
 /-- The induced inertia functor maps an underlying arrow by `G.map`. -/
@@ -413,7 +474,8 @@ theorem RelativeInertia.map.hom
     {F₁ : S₁ ⥤ S₁'} {F₂ : S₂ ⥤ S₂'} (G : S₁ ⥤ S₂) (G' : S₁' ⥤ S₂')
     (τ : F₁ ⋙ G' ≅ G ⋙ F₂) {X Y : RelativeInertia F₁} (f : X ⟶ Y) :
     RelativeInertia.hom ((RelativeInertia.map G G' τ).map f) =
-      G.map (RelativeInertia.hom f) := sorry
+      G.map (RelativeInertia.hom f) := by
+  rfl
 /- Proof strategy: unfold the morphism component of `RelativeInertia.map`. -/
 
 variable (p : S ⥤ C)
@@ -422,7 +484,10 @@ variable (p' : S' ⥤ C)
 
 /-- A relative-inertia automorphism is vertical over the common base. -/
 theorem RelativeInertia.base_eq_id (comm : F ⋙ p' = p)
-    (X : RelativeInertia F) : p.map X.aut.hom = 𝟙 (p.obj X.obj) := sorry
+    (X : RelativeInertia F) : p.map X.aut.hom = 𝟙 (p.obj X.obj) := by
+  rw [← comm]
+  change p'.map (F.map X.aut.hom) = 𝟙 _
+  rw [X.mapAut_hom, p'.map_id]
 /- Proof strategy: apply `p'.map` to `X.mapAut_hom` and transport across `comm`. -/
 
 end CategoryTheory

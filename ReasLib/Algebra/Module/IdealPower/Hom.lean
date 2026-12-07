@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
@@ -53,7 +47,7 @@ noncomputable def powerHomTransition (I : Ideal R) (M : Type v) [AddCommGroup M]
 theorem powerHomTransition_apply (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
     (n : ℕ) (φ : I.powerHom M n) :
     (I.powerHomTransition M n).hom φ =
-      φ.comp (Submodule.inclusion (Ideal.pow_le_pow_right n.le_succ)) := sorry
+      φ.comp (Submodule.inclusion (Ideal.pow_le_pow_right n.le_succ)) := rfl
 
 /-- The sequential diagram `n ↦ Hom_R(I^n, M)`. -/
 noncomputable def powerHomDiagram (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M] :
@@ -72,7 +66,7 @@ noncomputable def powerHomMap (I : Ideal R) {M N : Type v}
 theorem powerHomMap_apply (I : Ideal R) {M N : Type v}
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     (f : M →ₗ[R] N) (n : ℕ) (φ : I.powerHom M n) :
-    I.powerHomMap f n φ = f.comp φ := sorry
+    I.powerHomMap f n φ = f.comp φ := rfl
 
 /-- The map of additive groups induced by postcomposition on the `n`-th ideal-power Hom module. -/
 noncomputable def powerHomStageMap (I : Ideal R) {M N : Type v}
@@ -86,7 +80,11 @@ theorem powerHomStageMap_naturality (I : Ideal R) {M N : Type v}
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     (f : M →ₗ[R] N) (n : ℕ) :
     I.powerHomTransition M n ≫ I.powerHomStageMap f (n + 1) =
-      I.powerHomStageMap f n ≫ I.powerHomTransition N n := sorry
+      I.powerHomStageMap f n ≫ I.powerHomTransition N n := by
+  apply AddCommGrpCat.ext
+  intro φ
+  ext x
+  rfl
 
 /-- The diagram-level successor naturality condition induced by a map of ideal-power Hom stages. -/
 theorem powerHomDiagramMap_naturality (I : Ideal R) {M N : Type v}
@@ -95,7 +93,10 @@ theorem powerHomDiagramMap_naturality (I : Ideal R) {M N : Type v}
     (I.powerHomDiagram M).map (homOfLE (Nat.le_succ n)) ≫
         I.powerHomStageMap f (n + 1) =
       I.powerHomStageMap f n ≫
-        (I.powerHomDiagram N).map (homOfLE (Nat.le_succ n)) := sorry
+        (I.powerHomDiagram N).map (homOfLE (Nat.le_succ n)) := by
+  dsimp only [powerHomDiagram, Functor.ofSequence]
+  simpa only [Functor.OfSequence.map_le_succ] using
+    I.powerHomStageMap_naturality f n
 
 /-- The natural transformation between ideal-power Hom diagrams induced by postcomposition with
 a linear map. -/
@@ -112,42 +113,60 @@ noncomputable def powerHomDiagramMap (I : Ideal R) {M N : Type v}
 theorem powerHomDiagramMap_app (I : Ideal R) {M N : Type v}
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     (f : M →ₗ[R] N) (n : ℕ) :
-    (I.powerHomDiagramMap f).app n = I.powerHomStageMap f n := sorry
+    (I.powerHomDiagramMap f).app n = I.powerHomStageMap f n := rfl
 
 /-- Postcomposition by the identity is the identity on an ideal-power Hom module. -/
 @[simp]
 theorem powerHomMap_id (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
     (n : ℕ) :
-    I.powerHomMap (LinearMap.id : M →ₗ[R] M) n = LinearMap.id := sorry
+    I.powerHomMap (LinearMap.id : M →ₗ[R] M) n = LinearMap.id := by
+  ext φ x
+  rfl
 
 /-- Postcomposition on ideal-power Hom modules preserves composition. -/
 theorem powerHomMap_comp (I : Ideal R) {M N P : Type v}
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     [AddCommGroup P] [Module R P] (f : M →ₗ[R] N) (g : N →ₗ[R] P) (n : ℕ) :
-    I.powerHomMap (g.comp f) n = (I.powerHomMap g n).comp (I.powerHomMap f n) := sorry
+    I.powerHomMap (g.comp f) n = (I.powerHomMap g n).comp (I.powerHomMap f n) := by
+  ext φ x
+  rfl
 
 /-- The stage map induced by the identity is the identity. -/
 @[simp]
 theorem powerHomStageMap_id (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
     (n : ℕ) :
-    I.powerHomStageMap (LinearMap.id : M →ₗ[R] M) n = 𝟙 _ := sorry
+    I.powerHomStageMap (LinearMap.id : M →ₗ[R] M) n = 𝟙 _ := by
+  apply AddCommGrpCat.ext
+  intro φ
+  ext x
+  rfl
 
 /-- The stage maps induced by linear maps preserve composition. -/
 theorem powerHomStageMap_comp (I : Ideal R) {M N P : Type v}
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     [AddCommGroup P] [Module R P] (f : M →ₗ[R] N) (g : N →ₗ[R] P) (n : ℕ) :
-    I.powerHomStageMap (g.comp f) n = I.powerHomStageMap f n ≫ I.powerHomStageMap g n := sorry
+    I.powerHomStageMap (g.comp f) n = I.powerHomStageMap f n ≫ I.powerHomStageMap g n := by
+  apply AddCommGrpCat.ext
+  intro φ
+  ext x
+  rfl
 
 /-- The ideal-power Hom diagram map induced by the identity is the identity natural transformation. -/
 @[simp]
 theorem powerHomDiagramMap_id (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M] :
-    I.powerHomDiagramMap (LinearMap.id : M →ₗ[R] M) = 𝟙 _ := sorry
+    I.powerHomDiagramMap (LinearMap.id : M →ₗ[R] M) = 𝟙 _ := by
+  apply NatTrans.ext
+  funext n
+  exact I.powerHomStageMap_id M n
 
 /-- The ideal-power Hom diagram maps induced by linear maps preserve composition. -/
 theorem powerHomDiagramMap_comp (I : Ideal R) {M N P : Type v}
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     [AddCommGroup P] [Module R P] (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
-    I.powerHomDiagramMap (g.comp f) = I.powerHomDiagramMap f ≫ I.powerHomDiagramMap g := sorry
+    I.powerHomDiagramMap (g.comp f) = I.powerHomDiagramMap f ≫ I.powerHomDiagramMap g := by
+  apply NatTrans.ext
+  funext n
+  exact I.powerHomStageMap_comp f g n
 
 end HomSystem
 
@@ -192,7 +211,7 @@ theorem powerQuotientHomTransition_apply (I : Ideal R) (M : Type v)
     [AddCommGroup M] [Module R M] (n : ℕ) (φ : I.powerQuotientHom M n) :
     (I.powerQuotientHomTransition M n).hom φ =
       (I.powerQuotientHomQuotientMap M n).comp
-        (φ.comp (I.powerQuotientHomRestriction n)) := sorry
+        (φ.comp (I.powerQuotientHomRestriction n)) := rfl
 
 /-- The sequential diagram `n ↦ Hom_R(I^n, M / M_n)`. -/
 noncomputable def powerQuotientHomDiagram (I : Ideal R) (M : Type v)

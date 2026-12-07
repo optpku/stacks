@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DedekindDifferent.Integrality
@@ -32,7 +26,7 @@ of every element of `B` belongs to the canonical image of `A`. -/
 @[stacks 0BW1] #check
   (dedekindTrace_mem_base_of_flat (A := A) (B := B) h_regular :
     ∀ b : B,
-      Algebra.trace (FractionRing A) (B ⊗[A] FractionRing A)
+      Algebra.FiniteProjective.traceOrZero (FractionRing A) (B ⊗[A] FractionRing A)
           (algebraMap B (B ⊗[A] FractionRing A) b) ∈
         (algebraMap A (FractionRing A)).range)
 
@@ -47,7 +41,7 @@ of every element of `B` belongs to the canonical image of `A`. -/
 @[stacks 0BW1] #check
   (dedekindTrace_mem_base_of_isNormalRing (A := A) (B := B) h_regular :
     ∀ b : B,
-      Algebra.trace (FractionRing A) (B ⊗[A] FractionRing A)
+      Algebra.FiniteProjective.traceOrZero (FractionRing A) (B ⊗[A] FractionRing A)
           (algebraMap B (B ⊗[A] FractionRing A) b) ∈
         (algebraMap A (FractionRing A)).range)
 
@@ -60,7 +54,7 @@ is equivalent to membership of `1` in the complementary module. -/
   (dedekindTrace_mem_base_iff_one_mem_complementary
       (A := A) (B := B) h_regular :
     (∀ b : B,
-        Algebra.trace (FractionRing A) (B ⊗[A] FractionRing A)
+        Algebra.FiniteProjective.traceOrZero (FractionRing A) (B ⊗[A] FractionRing A)
             (algebraMap B (B ⊗[A] FractionRing A) b) ∈
           (algebraMap A (FractionRing A)).range) ↔
       (1 : B ⊗[A] FractionRing A) ∈

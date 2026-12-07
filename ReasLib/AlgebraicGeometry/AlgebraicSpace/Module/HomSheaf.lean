@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Sheaf
@@ -66,7 +60,7 @@ def overFunctor (f : X ⟶ B) (F G : X.Modules) [F.IsQuasicoherent]
 theorem overFunctor_obj (f : X ⟶ B) (F G : X.Modules) [F.IsQuasicoherent]
     [G.IsQuasicoherent] (U : Over S) :
     (overFunctor f F G).obj (op U) = SpaceHom f F G (ofOver U) :=
-  sorry
+  rfl
 
 /-- The presheaf `overFunctor f F G` is an fppf sheaf on `Over S`. -/
 theorem overFunctor_isSheaf (f : X ⟶ B) (F G : X.Modules) [F.IsQuasicoherent]
@@ -84,7 +78,7 @@ pairs on `ofOver U`. -/
 theorem homSheaf_obj (f : X ⟶ B) (F G : X.Modules) [F.IsQuasicoherent]
     [G.IsQuasicoherent] (U : Over S) :
     (homSheaf f F G).obj.obj (op U) = SpaceHom f F G (ofOver U) :=
-  sorry
+  rfl
 
 /-- The component of the canonical comparison at a scheme `U` over `S`, sending a
 `U`-point of `T` to the pullback pair `(h ∘ a, a^* u)`. -/
@@ -118,7 +112,7 @@ theorem toSheafHom_app (f : X ⟶ B) (F G : X.Modules) [F.IsQuasicoherent]
     [G.IsQuasicoherent] {T : AlgebraicSpace S} (p : SpaceHom f F G T)
     (U : (Over S)ᵒᵖ) (x : (AlgebraicSpace.toSheaf.obj T).obj.obj U) :
     (toSheafHom f F G T p).hom.app U x = toSheafHomApp f F G p U x :=
-  sorry
+  rfl
 
 /-- The component of the situation morphism `Hom(F, G) ⟶ B` at a scheme `U` over
 `S`, sending a pair `(h, u)` to the `U`-point of `B` determined by `h`. -/
@@ -133,7 +127,13 @@ private theorem homSheafToBase_naturality (f : X ⟶ B) (F G : X.Modules)
     (overFunctor f F G).map φ ≫ TypeCat.ofHom (homSheafToBaseApp f F G V) =
       TypeCat.ofHom (homSheafToBaseApp f F G U) ≫
         (AlgebraicSpace.toSheaf.obj B).obj.map φ :=
-  sorry
+  by
+    apply ConcreteCategory.hom_ext
+    intro p
+    apply ULift.ext
+    change yonedaEquiv (yoneda.map φ.unop ≫ p.hom) =
+      B.functorOfPoints.map φ (yonedaEquiv p.hom)
+    exact (yonedaEquiv_naturality' p.hom φ).symm
 
 /-- The situation morphism `Hom(F, G) ⟶ B` of fppf sheaves on `(Sch/S)_fppf`,
 sending a pair `(h, u)` to `h`. -/
@@ -149,7 +149,7 @@ theorem homSheafToBase_app (f : X ⟶ B) (F G : X.Modules) [F.IsQuasicoherent]
     [G.IsQuasicoherent] (U : (Over S)ᵒᵖ)
     (p : SpaceHom f F G (ofOver U.unop)) :
     (homSheafToBase f F G).hom.app U p = homSheafToBaseApp f F G U p :=
-  sorry
+  rfl
 
 /-- For any algebraic space `T` over `S`, the canonical pullback construction
 identifies pairs consisting of `h : T ⟶ B` and a module morphism `F_T ⟶ G_T`

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Ideal.Quotient
@@ -45,7 +39,8 @@ noncomputable abbrev quotientComparison (π : A ⟶ Q) :
 /-- The quotient projection followed by `quotientComparison π` is `π`. -/
 @[reassoc, simp, stacks 0B8S "quotient comparison factorization"]
 theorem projection_comp_quotientComparison (π : A ⟶ Q) :
-    IdealSheaf.Quotient.projection (subobject π) ≫ quotientComparison π = π := sorry
+    IdealSheaf.Quotient.projection (subobject π) ≫ quotientComparison π = π :=
+  IdealSheaf.Quotient.projection_comp_lift (subobject π) π le_rfl
 
 /-- `quotientComparison π` is the unique map from `A / ker π` whose composite with the
 quotient projection is `π`. -/
@@ -53,7 +48,8 @@ quotient projection is `π`. -/
 theorem quotientComparison_unique (π : A ⟶ Q)
     (f : IdealSheaf.Quotient.sheaf (subobject π) ⟶ Q)
     (hf : IdealSheaf.Quotient.projection (subobject π) ≫ f = π) :
-    f = quotientComparison π := sorry
+    f = quotientComparison π :=
+  IdealSheaf.Quotient.lift_unique (subobject π) π le_rfl f hf
 
 section LocalComparison
 
@@ -61,13 +57,28 @@ section LocalComparison
 @[stacks 0B8S "local injectivity of the quotient comparison"]
 instance quotientComparison_isLocallyInjective (π : A ⟶ Q)
     [hW : J.WEqualsLocallyBijective CommRingCat.{w}] :
-    Sheaf.IsLocallyInjective (quotientComparison π) := sorry
+    Sheaf.IsLocallyInjective (quotientComparison π) := by
+  let g := IdealSheaf.Quotient.presheafLift (subobject π) π le_rfl
+  have hg : Presheaf.IsLocallyInjective J g := by
+    apply Presheaf.isLocallyInjective_of_injective
+    intro U
+    change Function.Injective (Ideal.Quotient.lift _ (π.hom.app U).hom _)
+    apply RingHom.lift_injective_of_ker_le_ideal
+    exact le_of_eq (sections_eq_sectionIdeal π U).symm
+  change Presheaf.IsLocallyInjective J
+    (sheafifyLift J g Q.property)
+  apply (Presheaf.comp_isLocallyInjective_iff J (toSheafify J _)
+    (sheafifyLift J g Q.property)).mp
+  rw [toSheafify_sheafifyLift]
+  exact hg
 
 /-- A locally surjective morphism induces a locally surjective quotient comparison. -/
 @[stacks 0B8S "local surjectivity of the quotient comparison"]
 instance quotientComparison_isLocallySurjective (π : A ⟶ Q)
     [Sheaf.IsLocallySurjective π] :
-    Sheaf.IsLocallySurjective (quotientComparison π) := sorry
+    Sheaf.IsLocallySurjective (quotientComparison π) := by
+  exact Presheaf.isLocallySurjective_of_isLocallySurjective_fac J
+    (congrArg (fun f : A ⟶ Q => f.hom) (projection_comp_quotientComparison π))
 
 /-- The underlying type-valued quotient comparison, retaining the original map on sections. -/
 abbrev quotientComparisonTypes (π : A ⟶ Q) :=
@@ -92,51 +103,44 @@ instance quotientComparisonTypes_isLocallySurjective (π : A ⟶ Q)
   letI := quotientComparison_isLocallySurjective π
   infer_instance
 
-/-- A target section is lifted locally to actual quotient sections and those sections are
-amalgamated using the quotient sheaf condition. The function is independent of inverse laws. -/
-def quotientInverseSection (π : A ⟶ Q)
-    [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π]
-    (U : Cᵒᵖ) (q : Q.obj.obj U) : (IdealSheaf.Quotient.sheaf (subobject π)).obj.obj U :=
-  Presheaf.LocalIsoDescent.app J (quotientComparisonTypes π) (𝟙 (quotientTypeSheaf π).obj)
-    (quotientTypeSheaf π).property q
-
-/-- The local quotient lifts form the specified ring map on each section object. -/
-def quotientInverseApp (π : A ⟶ Q)
-    [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π]
-    (U : Cᵒᵖ) : Q.obj.obj U ⟶ (IdealSheaf.Quotient.sheaf (subobject π)).obj.obj U :=
-  CommRingCat.ofHom
-    { toFun := quotientInverseSection π U
-      map_zero' := sorry
-      map_one' := sorry
-      map_add' := sorry
-      map_mul' := sorry }
-
-/-- The concrete inverse comparison obtained by sheaf amalgamation of quotient sections. -/
-def quotientComparisonInv (π : A ⟶ Q)
-    [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π] :
-    Q ⟶ IdealSheaf.Quotient.sheaf (subobject π) :=
-  ⟨{ app := quotientInverseApp π, naturality := sorry }⟩
-
-/-- The first-isomorphism comparison has explicit section functions in both directions. -/
-@[stacks 0B8S "actual quotient comparison isomorphism"]
-def quotientComparisonIso (π : A ⟶ Q)
-    [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π] :
-    IdealSheaf.Quotient.sheaf (subobject π) ≅ Q where
-  hom := quotientComparison π
-  inv := quotientComparisonInv π
-  hom_inv_id := sorry
-  inv_hom_id := sorry
-
-/-- The first isomorphism theorem uses the specified local-lift inverse. -/
+/-- The canonical comparison is invertible. Its inverse is uniquely determined by
+`quotientComparison π`; no family of quotient lifts is selected here. -/
 @[stacks 0B8S "first isomorphism theorem for a locally surjective ring-sheaf morphism"]
 instance quotientComparison_isIso (π : A ⟶ Q)
     [hW : J.WEqualsLocallyBijective CommRingCat.{w}]
-    [Sheaf.IsLocallySurjective π] : IsIso (quotientComparison π) :=
-  (quotientComparisonIso π).isIso_hom
+    [Sheaf.IsLocallySurjective π] : IsIso (quotientComparison π) := by
+  exact (Sheaf.isLocallyBijective_iff_isIso (quotientComparison π)).mp
+    ⟨inferInstance, inferInstance⟩
+
+/-- The inverse of the specified canonical comparison, evaluated on a section.
+The only inverse choice is the unique inverse of `quotientComparison π`.
+Both local bijectivity certificates above are proved independently of this inverse. -/
+def quotientInverseSection (π : A ⟶ Q)
+    [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π]
+    (U : Cᵒᵖ) (q : Q.obj.obj U) : (IdealSheaf.Quotient.sheaf (subobject π)).obj.obj U :=
+  (inv (quotientComparison π)).hom.app U q
+
+/-- The component ring homomorphism of the unique inverse comparison. -/
+def quotientInverseApp (π : A ⟶ Q)
+    [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π]
+    (U : Cᵒᵖ) : Q.obj.obj U ⟶ (IdealSheaf.Quotient.sheaf (subobject π)).obj.obj U :=
+  (inv (quotientComparison π)).hom.app U
+
+/-- The unique inverse of the canonical quotient comparison. -/
+def quotientComparisonInv (π : A ⟶ Q)
+    [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π] :
+    Q ⟶ IdealSheaf.Quotient.sheaf (subobject π) :=
+  inv (quotientComparison π)
+
+/-- The canonical quotient comparison and its unique inverse. -/
+@[stacks 0B8S "actual quotient comparison isomorphism"]
+def quotientComparisonIso (π : A ⟶ Q)
+    [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π] :
+    IdealSheaf.Quotient.sheaf (subobject π) ≅ Q :=
+  asIso (quotientComparison π)
 
 /-- The quotient comparison upgraded to an isomorphism using a caller-supplied invertibility
-certificate. For the locally surjective instance, that certificate stores the local-lift inverse
-of `quotientComparisonIso`. -/
+certificate. The inverse is uniquely determined by this canonical forward map. -/
 @[stacks 0B8S "quotient comparison isomorphism"]
 noncomputable def quotientIso (π : A ⟶ Q)
     (h : IsIso (quotientComparison π)) :
@@ -146,20 +150,20 @@ noncomputable def quotientIso (π : A ⟶ Q)
 /-- The forward map of `quotientIso π h` is the canonical quotient comparison. -/
 @[simp, stacks 0B8S "quotient comparison isomorphism forward map"]
 theorem quotientIso_hom (π : A ⟶ Q) (h : IsIso (quotientComparison π)) :
-    (quotientIso π h).hom = quotientComparison π := sorry
+    (quotientIso π h).hom = quotientComparison π := rfl
 
-/-- Under local surjectivity, every invertibility certificate has the specified local-lift
+/-- Under local surjectivity, every invertibility certificate has the same unique
 inverse. This also specifies the value selected by the generic certificate interface. -/
 @[simp]
 theorem quotientIso_inv (π : A ⟶ Q)
     [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π]
     (h : IsIso (quotientComparison π)) :
-    (quotientIso π h).inv = quotientComparisonInv π := sorry
+    (quotientIso π h).inv = quotientComparisonInv π := rfl
 
 /-- The quotient comparison isomorphism is independent of the chosen invertibility certificate. -/
 @[stacks 0B8S "quotient comparison isomorphism proof independence"]
 theorem quotientIso_eq (π : A ⟶ Q) (h₁ h₂ : IsIso (quotientComparison π)) :
-    quotientIso π h₁ = quotientIso π h₂ := sorry
+    quotientIso π h₁ = quotientIso π h₂ := rfl
 
 /-- The quotient comparison viewed as an isomorphism of the underlying `RingCat`-valued sheaves. -/
 @[stacks 0B8S "underlying ring-sheaf quotient comparison isomorphism"]
@@ -168,12 +172,29 @@ noncomputable abbrev quotientRingIso (π : A ⟶ Q)
     ringSheaf J (IdealSheaf.Quotient.sheaf (subobject π)) ≅ ringSheaf J Q :=
   (sheafCompose J (forget₂ CommRingCat.{w} RingCat.{w})).mapIso (quotientIso π h)
 
-/-- The scalar-transport inverse acts on sections by the actual local quotient amalgamation. -/
+/-- The scalar-transport inverse acts on sections by the unique inverse comparison. -/
 @[simp]
 theorem quotientRingIso_inv_app (π : A ⟶ Q)
     [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π]
     (h : IsIso (quotientComparison π)) (U : Cᵒᵖ) (q : Q.obj.obj U) :
-    (quotientRingIso π h).inv.hom.app U q = quotientInverseSection π U q := sorry
+    (quotientRingIso π h).inv.hom.app U q = quotientInverseSection π U q := rfl
+
+/-- Applying the canonical quotient comparison after its inverse recovers a section. -/
+@[simp]
+theorem quotientComparison_inverseSection (π : A ⟶ Q)
+    [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π]
+    (U : Cᵒᵖ) (q : Q.obj.obj U) :
+    (quotientComparison π).hom.app U (quotientInverseSection π U q) = q := by
+  exact congrArg (fun f : Q ⟶ Q => f.hom.app U q) (IsIso.inv_hom_id (quotientComparison π))
+
+/-- The inverse comparison recovers every section of the quotient sheaf. -/
+@[simp]
+theorem quotientInverseSection_comparison (π : A ⟶ Q)
+    [J.WEqualsLocallyBijective CommRingCat.{w}] [Sheaf.IsLocallySurjective π]
+    (U : Cᵒᵖ) (q : (IdealSheaf.Quotient.sheaf (subobject π)).obj.obj U) :
+    quotientInverseSection π U ((quotientComparison π).hom.app U q) = q := by
+  exact congrArg (fun f : IdealSheaf.Quotient.sheaf (subobject π) ⟶
+      IdealSheaf.Quotient.sheaf (subobject π) => f.hom.app U q) (IsIso.hom_inv_id (quotientComparison π))
 
 end LocalComparison
 

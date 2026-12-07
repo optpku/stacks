@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.FinitePresentation.Relative
@@ -36,7 +30,8 @@ theorem isFinitePresentationOver_iff_affineOpenSections
       ∀ ⦃U : X.Opens⦄, IsAffineOpen U →
         ∀ ⦃V : S.Opens⦄, IsAffineOpen V → ∀ e : U ≤ f ⁻¹ᵁ V,
           @Module.FinitePresentationRelativeTo
-            Γ(S, V) Γ(X, U) Γ(F, U) _ _ (Scheme.Hom.sectionsAlgebra f V U e) _ _ := sorry
+            Γ(S, V) Γ(X, U) Γ(F, U) _ _ (Scheme.Hom.sectionsAlgebra f V U e) _ _ := by
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨inferInstance, h⟩⟩
 
 namespace IsFinitePresentationOver
 

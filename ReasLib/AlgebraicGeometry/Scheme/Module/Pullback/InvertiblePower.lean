@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.InvertiblePower.Graded
@@ -25,6 +19,8 @@ open SheafOfModules.RingedSite
 open scoped AlgebraicGeometry
 
 noncomputable section
+
+set_option backward.isDefEq.respectTransparency false
 
 universe u
 
@@ -77,7 +73,11 @@ noncomputable def pullbackInvertiblePowerMul
 theorem pullbackInvertiblePower_one_map {U V : (X.Opens)ᵒᵖ} (i : U ⟶ V) :
     ((pullbackInvertiblePower f L 0).val.map i).hom
         (pullbackInvertiblePowerOne f L U) =
-      pullbackInvertiblePowerOne f L V := sorry
+      pullbackInvertiblePowerOne f L V := by
+  unfold pullbackInvertiblePowerOne
+  rw [← PresheafOfModules.naturality_apply]
+  congr 1
+  exact map_one (X.sheaf.obj.map i).hom
 
 /-- Multiplication of pulled-back integral-power sections commutes with restriction maps. -/
 theorem pullbackInvertiblePower_mul_map {U V : (X.Opens)ᵒᵖ} (i : U ⟶ V)
@@ -87,7 +87,14 @@ theorem pullbackInvertiblePower_mul_map {U V : (X.Opens)ᵒᵖ} (i : U ⟶ V)
         (pullbackInvertiblePowerMul f L U m n x y) =
       pullbackInvertiblePowerMul f L V m n
         (((pullbackInvertiblePower f L m).val.map i).hom x)
-        (((pullbackInvertiblePower f L n).val.map i).hom y) := sorry
+        (((pullbackInvertiblePower f L n).val.map i).hom y) := by
+  unfold pullbackInvertiblePowerMul
+  change ((pullbackInvertiblePower f L (m + n)).val.map i).hom
+    ((pullbackInvertiblePowerMulHom f L m n).val.app U
+      (tensorSection X.sheaf U x y)) = _
+  rw [← PresheafOfModules.naturality_apply]
+  exact congrArg (fun z ↦ (pullbackInvertiblePowerMulHom f L m n).val.app V z)
+    (tensorSection_map X.sheaf i x y)
 
 /-- Multiplication of pulled-back integral-power sections is associative. -/
 theorem pullbackInvertiblePower_mul_assoc

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.MappingCone.Bounded
@@ -81,53 +75,96 @@ noncomputable def map
     obj K₁ L₁ ⟶ obj K₂ L₂ :=
   biprod.map a (coconeMap b)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The map of split-epimorphic factorization objects induced by identities is the identity. -/
 @[simp, stacks 0642]
 theorem map_id (K L : CochainComplex C ℤ) :
-    map (𝟙 K) (𝟙 L) = 𝟙 (obj K L) := sorry
+    map (𝟙 K) (𝟙 L) = 𝟙 (obj K L) := by
+  have h : coconeMap (𝟙 L) = 𝟙 (mappingCocone (𝟙 L)) := by
+    change (CochainComplex.shiftFunctor C (-1)).map
+      (mappingCone.map (𝟙 L) (𝟙 L) (𝟙 L) (𝟙 L) (by simp)) = 𝟙 _
+    rw [mappingCone.map_id, CategoryTheory.Functor.map_id]
+  dsimp only [map]
+  rw [h]
+  apply biprod.hom_ext <;> simp
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Maps of split-epimorphic factorization objects respect composition. -/
 @[stacks 0642]
 theorem map_comp
     {K₁ L₁ K₂ L₂ K₃ L₃ : CochainComplex C ℤ}
     (a₁ : K₁ ⟶ K₂) (b₁ : L₁ ⟶ L₂)
     (a₂ : K₂ ⟶ K₃) (b₂ : L₂ ⟶ L₃) :
-    map (a₁ ≫ a₂) (b₁ ≫ b₂) = map a₁ b₁ ≫ map a₂ b₂ := sorry
+    map (a₁ ≫ a₂) (b₁ ≫ b₂) = map a₁ b₁ ≫ map a₂ b₂ := by
+  apply biprod.hom_ext
+  · simp [map, Category.assoc]
+  · simp only [map, Category.assoc, biprod.map_snd, biprod.map_snd_assoc]
+    dsimp only [coconeMap, coconeMapRaw]
+    rw [mappingCone.map_comp (𝟙 L₁) (𝟙 L₂) (𝟙 L₃) b₁ b₁ (by simp) b₂ b₂ (by simp),
+      CategoryTheory.Functor.map_comp]
 
 /-- The source projection is natural with respect to maps of factorization objects. -/
 @[simp, stacks 0642]
 theorem map_comp_projection
     {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
     (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) :
-    map a b ≫ projection K₂ L₂ = projection K₁ L₁ ≫ a := sorry
+    map a b ≫ projection K₂ L₂ = projection K₁ L₁ ≫ a := by
+  simp [map, projection]
 
 /-- The source section is natural with respect to maps of factorization objects. -/
 @[simp, stacks 0642]
 theorem section_comp_map
     {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
     (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) :
-    section_ K₁ L₁ ≫ map a b = a ≫ section_ K₂ L₂ := sorry
+    section_ K₁ L₁ ≫ map a b = a ≫ section_ K₂ L₂ := by
+  simp [map, section_]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The factorization map is natural with respect to a commuting square of cochain maps. -/
 @[stacks 0642]
 theorem desc_naturality
     {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
     {α₁ : K₁ ⟶ L₁} {α₂ : K₂ ⟶ L₂}
     (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (h : α₁ ≫ b = a ≫ α₂) :
-    map a b ≫ desc α₂ = desc α₁ ≫ b := sorry
+    map a b ≫ desc α₂ = desc α₁ ≫ b := by
+  apply biprod.hom_ext'
+  · simpa [map, desc] using h.symm
+  · simp only [map, desc, biprod.inr_map_assoc, biprod.inr_desc, biprod.inr_desc_assoc]
+    have hb (p q : ℤ) (hpq : p + 1 = q) :
+        (mappingCone.map (𝟙 L₁) (𝟙 L₂) b b (by simp)).f p ≫
+            (mappingCone.fst (𝟙 L₂)).1.v p q hpq =
+          (mappingCone.fst (𝟙 L₁)).1.v p q hpq ≫ b.f q := by
+      apply mappingCone.ext_from (𝟙 L₁) q p hpq <;>
+        simp [mappingCone.map, Category.assoc]
+    ext n
+    simpa [coconeMap, coconeMapRaw, mappingCocone.fst,
+      HomComplex.Cochain.leftShift_v (n := 1) _ _ _ _ _ n _ (n + -1) (by omega)]
+      using hb (n + -1) n (by omega)
 
 /-- The canonical section followed by the projection is the identity on the source summand. -/
 @[simp, stacks 0642 "projection-section computation"]
 theorem section_comp_projection (K L : CochainComplex C ℤ) :
-    section_ K L ≫ projection K L = 𝟙 K := sorry
+    section_ K L ≫ projection K L = 𝟙 K := by
+  simp [section_, projection]
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The explicit homotopy from the projection-section composite to the identity of the
 split-epimorphic factorization object. -/
 noncomputable def coconeHomotopy
     (L : CochainComplex C ℤ) : Homotopy (𝟙 (mappingCocone (𝟙 L))) 0 where
   hom := (mappingCone.homotopyToZeroOfId L).shift (-1) |>.hom
-  zero := sorry
-  comm := sorry
+  zero := ((mappingCone.homotopyToZeroOfId L).shift (-1)).zero
+  comm n := by
+    let M : CochainComplex C ℤ := (mappingCone (𝟙 L))⟦(-1 : ℤ)⟧
+    change 𝟙 (M.X n) =
+      dNext (C := M) (D := M) n ((mappingCone.homotopyToZeroOfId L).shift (-1)).hom +
+      prevD (C := M) (D := M) n ((mappingCone.homotopyToZeroOfId L).shift (-1)).hom +
+      (0 : M.X n ⟶ M.X n)
+    exact ((mappingCone.homotopyToZeroOfId L).shift (-1)).comm n
 
 /-- The biproduct projection followed by its section and the contractible summand add to the
 identity. -/
@@ -138,7 +175,8 @@ theorem projection_section_sum
         ((biprod.snd : obj K L ⟶ mappingCocone (𝟙 L)) ≫
           𝟙 (mappingCocone (𝟙 L)) ≫
           (biprod.inr : mappingCocone (𝟙 L) ⟶ obj K L)) =
-      𝟙 (obj K L) := sorry
+      𝟙 (obj K L) := by
+  simp [projection, section_]
 
 /-- The zero end of the contracted summand contributes nothing to the biproduct projection. -/
 @[stacks 0642 "projection-section zero computation"]
@@ -148,7 +186,8 @@ theorem projection_section_zero
         ((biprod.snd : obj K L ⟶ mappingCocone (𝟙 L)) ≫
           (0 : mappingCocone (𝟙 L) ⟶ mappingCocone (𝟙 L)) ≫
           (biprod.inr : mappingCocone (𝟙 L) ⟶ obj K L)) =
-      projection K L ≫ section_ K L := sorry
+      projection K L ≫ section_ K L := by
+  simp
 
 /-- The projection-section composite contracts the mapping-cocone summand. -/
 @[stacks 0642 "split-epimorphic factorization contraction"]
@@ -177,12 +216,17 @@ noncomputable def homotopyEquiv (K L : CochainComplex C ℤ) :
 /-- Every component of the canonical split-epimorphic factorization map is split epic. -/
 @[stacks 0642 "termwise split epimorphism of the factorization map"]
 theorem desc_f_isSplitEpi (α : K ⟶ L) (n : ℤ) :
-    IsSplitEpi ((desc α).f n) := sorry
+    IsSplitEpi ((desc α).f n) := by
+  exact IsSplitEpi.mk'
+    { section_ := (mappingCocone.inl (𝟙 L)).v n n (add_zero n) ≫
+        (biprod.inr : mappingCocone (𝟙 L) ⟶ obj K L).f n
+      id := by simp [desc, Category.assoc] }
 
 /-- The factorization map restricts to the original map on the first biproduct summand. -/
 @[simp, stacks 0642 "factorization map on the first summand"]
 theorem section_comp_desc (α : K ⟶ L) :
-    section_ K L ≫ desc α = α := sorry
+    section_ K L ≫ desc α = α := by
+  simp [section_, desc]
 
 /-- Source-compatible name for the split-epimorphic factorization package. -/
 @[stacks 0642]
@@ -192,35 +236,78 @@ theorem factorization_spec (α : K ⟶ L) :
         (𝟙 (obj K L)),
       (∀ n : ℤ, IsSplitEpi ((desc α).f n)) ∧
         section_ K L ≫ desc α = α ∧
-        section_ K L ≫ projection K L = 𝟙 K := sorry
+        section_ K L ≫ projection K L = 𝟙 K := by
+  exact ⟨projectionHomotopy K L, fun n ↦ desc_f_isSplitEpi α n,
+    section_comp_desc α, section_comp_projection K L⟩
 
 /-- The shifted identity mapping cocone preserves bounded-below complexes. -/
 @[stacks 0642]
 theorem cocone_id_plus (hL : CochainComplex.plus C L) :
-    CochainComplex.plus C (mappingCocone (𝟙 L)) := sorry
+    CochainComplex.plus C (mappingCocone (𝟙 L)) := by
+  obtain ⟨l, hl⟩ := hL
+  letI := hl
+  refine ⟨l, ?_⟩
+  rw [isStrictlyGE_iff]
+  intro n hn
+  change IsZero ((mappingCone (𝟙 L)).X (n + -1))
+  rw [mappingCone.isZero_X_iff]
+  exact ⟨L.isZero_of_isStrictlyGE l _ (by omega),
+    L.isZero_of_isStrictlyGE l _ (by omega)⟩
 
 /-- The shifted identity mapping cocone preserves bounded-above complexes. -/
 @[stacks 0642]
 theorem cocone_id_bounded_above (hL : CochainComplex.minus C L) :
-    CochainComplex.minus C (mappingCocone (𝟙 L)) := sorry
+    CochainComplex.minus C (mappingCocone (𝟙 L)) := by
+  obtain ⟨l, hl⟩ := hL
+  letI := hl
+  refine ⟨l + 1, ?_⟩
+  rw [isStrictlyLE_iff]
+  intro n hn
+  change IsZero ((mappingCone (𝟙 L)).X (n + -1))
+  rw [mappingCone.isZero_X_iff]
+  exact ⟨L.isZero_of_isStrictlyLE l _ (by omega),
+    L.isZero_of_isStrictlyLE l _ (by omega)⟩
 
 /-- The split-epimorphic factorization object is bounded below when both inputs are. -/
 @[stacks 0642]
 theorem plus
     (hK : CochainComplex.plus C K) (hL : CochainComplex.plus C L) :
-    CochainComplex.plus C (obj K L) := sorry
+    CochainComplex.plus C (obj K L) := by
+  obtain ⟨k, hk⟩ := hK
+  obtain ⟨l, hl⟩ := cocone_id_plus hL
+  letI := hk
+  letI := hl
+  refine ⟨min k l, ?_⟩
+  rw [isStrictlyGE_iff]
+  intro n hn
+  refine IsZero.of_iso ?_ (biprodXIso K (mappingCocone (𝟙 L)) n)
+  rw [biprod_isZero_iff]
+  exact ⟨K.isZero_of_isStrictlyGE k n (by omega),
+    (mappingCocone (𝟙 L)).isZero_of_isStrictlyGE l n (by omega)⟩
 
 /-- The split-epimorphic factorization object is bounded above when both inputs are. -/
 @[stacks 0642]
 theorem bounded_above
     (hK : CochainComplex.minus C K) (hL : CochainComplex.minus C L) :
-    CochainComplex.minus C (obj K L) := sorry
+    CochainComplex.minus C (obj K L) := by
+  obtain ⟨k, hk⟩ := hK
+  obtain ⟨l, hl⟩ := cocone_id_bounded_above hL
+  letI := hk
+  letI := hl
+  refine ⟨max k l, ?_⟩
+  rw [isStrictlyLE_iff]
+  intro n hn
+  refine IsZero.of_iso ?_ (biprodXIso K (mappingCocone (𝟙 L)) n)
+  rw [biprod_isZero_iff]
+  exact ⟨K.isZero_of_isStrictlyLE k n (by omega),
+    (mappingCocone (𝟙 L)).isZero_of_isStrictlyLE l n (by omega)⟩
 
 /-- The split-epimorphic factorization object is bounded when both inputs are. -/
 @[stacks 0642]
 theorem bounded
     (hK : CochainComplex.bounded C K) (hL : CochainComplex.bounded C L) :
-    CochainComplex.bounded C (obj K L) := sorry
+    CochainComplex.bounded C (obj K L) := by
+  exact ⟨plus hK.1 hL.1, bounded_above hK.2 hL.2⟩
 
 end SplitEpiFactorization
 

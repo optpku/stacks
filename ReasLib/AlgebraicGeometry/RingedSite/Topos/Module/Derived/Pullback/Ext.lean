@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Module.Derived.Pullback.CellModel
@@ -103,7 +97,8 @@ def mapExt {K L : Hom.ModuleDerived.{w} (ofCommRingSheaf JY OY)}
 /-- Ext transport applies derived pullback and then its shift comparison. -/
 theorem mapExt_apply {K L : Hom.ModuleDerived.{w} (ofCommRingSheaf JY OY)}
     {n : ℤ} (ξ : Ext⁽n⁾(K, L)) :
-    mapExt g ξ = (functor g).map ξ ≫ (shiftIso g n).hom.app L := sorry
+    mapExt g ξ = (functor g).map ξ ≫ (shiftIso g n).hom.app L := by
+  rfl
 
 /-- Ext transport sends the zero class to zero. -/
 theorem mapExt_zero {K L : Hom.ModuleDerived.{w} (ofCommRingSheaf JY OY)} (n : ℤ) :

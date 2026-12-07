@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.LocalCohomology.FormalFibers
@@ -21,7 +15,7 @@ above `n`, and every formal fiber of every local ring of `A` satisfies `(S_n)`,
 then local cohomology supported on `V(I)` is finite in every degree at most `n`. -/
 @[stacks 0BJW] #check
   (Module.LocalCohomology.cohomology_finite_of_le_cutoff_of_serreFormalFibers :
-    ∀ {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    ∀ {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
       (I : Ideal A) [AddCommGroup M] [Module A M] [Module.Finite A M]
       (n : ℕ)
       (h_cutoff : (.some (n : ℕ∞) : WithBot ℕ∞) < Module.LocalCohomology.cutoff I M)
@@ -39,7 +33,7 @@ of every local ring of `A` satisfies `(S_{s - 1})`, then local cohomology
 supported on `V(I)` is not finite in degree `s`. -/
 @[stacks 0BJW] #check
   (Module.LocalCohomology.cohomology_not_finite_of_cutoff_of_serreFormalFibers :
-    ∀ {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    ∀ {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
       (I : Ideal A) [AddCommGroup M] [Module A M] [Module.Finite A M]
       (s : ℕ)
       (hs : Module.LocalCohomology.cutoff I M = (.some (s : ℕ∞) : WithBot ℕ∞))

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -30,9 +24,10 @@ def quotientByIdeal (f : R →+* A) (I : Ideal R) :
     R ⧸ I →+* A ⧸ I.map f :=
   Ideal.quotientMap (I.map f) f Ideal.le_comap_map
 
-/-- The homomorphism induced by `f` on quotients by compatible source and
-target ideals. Compatibility is stated map-first as `I.map f ≤ J`. -/
-def quotientByIdeals (f : R →+* A) (I : Ideal R) (J : Ideal A)
+/-- Migration alias for `Ideal.quotientMap`. Replace `f.quotientByIdeals I J hIJ`
+by `Ideal.quotientMap J f (Ideal.map_le_iff_le_comap.mp hIJ)`. -/
+@[deprecated Ideal.quotientMap (since := "2026-11-20")]
+abbrev quotientByIdeals (f : R →+* A) (I : Ideal R) (J : Ideal A)
     (hIJ : I.map f ≤ J) : R ⧸ I →+* A ⧸ J :=
   Ideal.quotientMap J f (Ideal.map_le_iff_le_comap.mp hIJ)
 
@@ -51,14 +46,6 @@ class of its image. -/
 theorem quotientByIdeal_mk (f : R →+* A) (I : Ideal R) (x : R) :
     f.quotientByIdeal I (Ideal.Quotient.mk I x) =
       Ideal.Quotient.mk (I.map f) (f x) := sorry
-
-/-- A quotient map by compatible ideals sends the class of `x` to the class
-of `f x`. -/
-@[simp]
-theorem quotientByIdeals_mk (f : R →+* A) (I : Ideal R) (J : Ideal A)
-    (hIJ : I.map f ≤ J) (x : R) :
-    f.quotientByIdeals I J hIJ (Ideal.Quotient.mk I x) =
-      Ideal.Quotient.mk J (f x) := sorry
 
 /-- Quotienting a ring homomorphism commutes with the canonical quotient maps. -/
 theorem quotientByIdeal_comp_mk (f : R →+* A) (I : Ideal R) :

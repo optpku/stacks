@@ -1,12 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.InternalHom
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.InternalHom.Functor
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.Monoidal
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Flat.Point
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -29,15 +25,23 @@ universe u
 namespace AlgebraicGeometry.RingedSpace.modulePullbackDerived.InternalHom.Stalk
 
 variable {X : RingedSpace.{u}} (x : X)
-variable [MonoidalCategory (ModuleDerived X)] [MonoidalClosed (ModuleDerived X)]
-variable [MonoidalCategory (ModuleDerived (pointRingedSpace x))]
-variable [MonoidalClosed (ModuleDerived (pointRingedSpace x))]
-variable [(modulePullbackDerived (pointInclusion x)).Monoidal]
+variable [ModuleDerived.KFlat.HomotopyTensorDescends X]
+variable [ModuleDerived.KFlat.TensorDescends X]
+variable [ModuleDerived.KFlat.IsLocalization X]
+variable [ModuleDerived.KFlat.HomotopyTensorDescends (pointRingedSpace x)]
+variable [ModuleDerived.KFlat.TensorDescends (pointRingedSpace x)]
+variable [ModuleDerived.KFlat.IsLocalization (pointRingedSpace x)]
 
 /-- The canonical point-inclusion model for the comparison from the stalk of a derived internal
 Hom to the derived internal Hom of the stalks. -/
 @[stacks 0GM8 "canonical stalk comparison"]
 noncomputable abbrev comparison (K M : ModuleDerived X) :=
+  letI : MonoidalClosed (ModuleDerived X) :=
+    ModuleDerived.InternalHom.canonicalClosed X
+  letI : MonoidalClosed (ModuleDerived (pointRingedSpace x)) :=
+    ModuleDerived.InternalHom.canonicalClosed (pointRingedSpace x)
+  letI : (modulePullbackDerived (pointInclusion x)).Monoidal :=
+    modulePullbackDerived.opensSiteMonoidal (pointInclusion x)
   modulePullbackDerived.InternalHom.comparison (pointInclusion x) K M
 
 /-- Lemma 20.51.4 (1): the derived internal-Hom stalk comparison is an isomorphism when its

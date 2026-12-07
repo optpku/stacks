@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.StructureSheaf
-public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.FourierMukai
+public import Mathlib.AlgebraicGeometry.Pullbacks
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.Pullback
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent.Tensor
 
 @[expose] public section
 

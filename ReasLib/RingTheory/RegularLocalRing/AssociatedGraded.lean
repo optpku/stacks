@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Ideal.AssociatedGraded.Presentation
@@ -116,6 +110,36 @@ end IsLocalRing.IsRegularSystemOfParameters
 namespace IsRegularLocalRing
 
 variable {R : Type u} [CommRing R] [IsRegularLocalRing R]
+
+/-- A parameter family can be constructed directly from a minimal finite
+set of generators of the maximal ideal. This forward existence statement
+does not require an equivalence characterizing regular local rings. -/
+theorem exists_regularSystemOfParameters {d : ℕ}
+    (hdim : ringKrullDim R = d) :
+    ∃ x : Fin d → maximalIdeal R, IsRegularSystemOfParameters x := by
+  classical
+  obtain ⟨s, hcard, hs⟩ :=
+    (IsNoetherian.noetherian (maximalIdeal R)).exists_span_finset_card_eq_spanFinrank
+  have hsd : s.card = d := by
+    have h := spanFinrank_maximalIdeal (R := R)
+    rw [hdim, ← hcard] at h
+    exact_mod_cast h
+  let e := s.equivFinOfCardEq hsd
+  let x : Fin d → maximalIdeal R := fun i ↦
+    ⟨(e.symm i : R), hs.le (Ideal.subset_span (e.symm i).property)⟩
+  have hx : parameterIdeal x = maximalIdeal R := by
+    change Ideal.span _ = _
+    apply Eq.trans (b := Ideal.span (s : Set R)) ?_ hs
+    apply congrArg (Ideal.span (α := R))
+    ext r
+    constructor
+    · rintro ⟨i, rfl⟩
+      exact (e.symm i).property
+    · intro hr
+      exact ⟨e ⟨r, hr⟩, by simp [x]⟩
+  refine ⟨x, ⟨⟨inferInstance, hdim, ?_⟩, hx⟩⟩
+  change (parameterIdeal x).radical = maximalIdeal R
+  rw [hx, Ideal.IsPrime.radical (inferInstance : (maximalIdeal R).IsPrime)]
 
 /-- The associated graded ring of a `d`-dimensional regular local ring is a
 polynomial algebra in `d` variables over its residue field. -/

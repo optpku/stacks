@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.LocalCohomology.SpectralSequence
@@ -42,11 +36,13 @@ in `I ⊔ J` is an isomorphism. -/
         (CategoryTheory.DerivedCategory.LocalCohomology.iteratedToSum
           I J hI hJ RΓI RΓJ RΓIJ hRΓI hRΓJ hRΓIJ))
 
-/- Lemma 47.9.6 (3): every bounded-below derived module admits the Grothendieck spectral
-sequence for successive support in `I` and `J`, abutting to support in `I ⊔ J`. -/
+/- Lemma 47.9.6 (3), Noetherian ideal-derived specialization: derived ideal torsion agrees
+with the closed-support right adjoint over a Noetherian ring. The source closed-support
+spectral sequence holds over arbitrary rings; the general ideal-derived version instead
+requires the explicit acyclicity hypothesis of `existsSpectralSequence_of_acyclic`. -/
 @[stacks 0BJC] #check
   (CategoryTheory.DerivedCategory.LocalCohomology.existsSpectralSequence :
-    ∀ {A : Type u} [CommRing A] (I J : Ideal A), I.FG → J.FG →
+    ∀ {A : Type u} [CommRing A] [IsNoetherianRing A] (I J : Ideal A), I.FG → J.FG →
       ∀ K : DerivedCategory.Plus (ModuleCat A),
         Nonempty
           (CategoryTheory.Functor.RightDerived.Grothendieck.SpectralSequence

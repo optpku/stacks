@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.CategoricalPullback.Pseudofunctor.Construction
@@ -86,7 +80,7 @@ theorem Pullback.Cone.iso.app
     (T : IndexedFunctor v K (Pullback.pseudofunctor L R))
     (U : E) :
     IndexedFunctor.isoApp (Pullback.Cone.iso L R T) U =
-      Pullback.Cone.isoApp L R T U := sorry
+      Pullback.Cone.isoApp L R T U := by rfl
 
 /-- The categorical-pullback cone encoded by an indexed functor into the pointwise pullback. -/
 @[stacks 0040 "cone object induced by a pointwise categorical pseudo-pullback"]
@@ -107,7 +101,7 @@ theorem Pullback.Cone.obj.fst
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (T : IndexedFunctor v K (Pullback.pseudofunctor L R)) :
     (Pullback.Cone.obj L R T).fst =
-      T.comp (Pullback.Fst.indexedFunctor L R) := sorry
+      T.comp (Pullback.Fst.indexedFunctor L R) := by rfl
 
 /-- The second indexed functor in the cone encoded by a functor into the pointwise pullback is
 postcomposition with the second projection. -/
@@ -117,7 +111,7 @@ theorem Pullback.Cone.obj.snd
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (T : IndexedFunctor v K (Pullback.pseudofunctor L R)) :
     (Pullback.Cone.obj L R T).snd =
-      T.comp (Pullback.Snd.indexedFunctor L R) := sorry
+      T.comp (Pullback.Snd.indexedFunctor L R) := by rfl
 
 /-- The structural isomorphism in the cone encoded by a functor into the pointwise pullback is
 the canonical indexed compatibility isomorphism. -/
@@ -126,7 +120,7 @@ theorem Pullback.Cone.obj.iso
     {K : LocallyDiscrete Eᵒᵖ ⥤ᵖ Cat.{vK, uK}}
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (T : IndexedFunctor v K (Pullback.pseudofunctor L R)) :
-    (Pullback.Cone.obj L R T).iso = Pullback.Cone.iso L R T := sorry
+    (Pullback.Cone.obj L R T).iso = Pullback.Cone.iso L R T := by rfl
 
 /-- Compatibility of the two projected modifications induced by a modification between indexed
 functors into a pointwise pullback. -/
@@ -140,7 +134,25 @@ theorem Pullback.Cone.map.w
         (Pullback.Cone.iso L R S).hom =
       (Pullback.Cone.iso L R T).hom ≫
         (postcomp v K R).map
-          (postcompHom α (Pullback.Snd.indexedFunctor L R)) := sorry
+          (postcompHom α (Pullback.Snd.indexedFunctor L R)) := by
+  apply Hom.ext
+  funext U
+  apply NatTrans.ext
+  funext x
+  change (L.app (v.obj U)).map (((α.app U).app x).fst) ≫
+      (Pullback.Cone.isoApp L R S U).hom.app x =
+    (Pullback.Cone.isoApp L R T U).hom.app x ≫
+      (R.app (v.obj U)).map (((α.app U).app x).snd)
+  have hT : (Pullback.Cone.isoApp L R T U).hom.app x =
+      ((T.app U).obj x).iso.hom := by
+    change (𝟙 _ ≫ ((T.app U).obj x).iso.hom ≫ 𝟙 _) = _
+    simp
+  have hS : (Pullback.Cone.isoApp L R S U).hom.app x =
+      ((S.app U).obj x).iso.hom := by
+    change (𝟙 _ ≫ ((S.app U).obj x).iso.hom ≫ 𝟙 _) = _
+    simp
+  rw [hT, hS]
+  exact (α.app U).app x |>.w
 
 /-- A modification into the pointwise pullback induces a morphism of its two projected
 categorical-pullback cones. -/
@@ -164,7 +176,7 @@ theorem Pullback.Cone.map.fst
     {T S : IndexedFunctor v K (Pullback.pseudofunctor L R)}
     (α : T ⟶ S) :
     (Pullback.Cone.map L R α).fst =
-      postcompHom α (Pullback.Fst.indexedFunctor L R) := sorry
+      postcompHom α (Pullback.Fst.indexedFunctor L R) := by rfl
 
 /-- The second component of the cone morphism induced by an indexed modification is its
 postcomposition with the second projection. -/
@@ -175,14 +187,17 @@ theorem Pullback.Cone.map.snd
     {T S : IndexedFunctor v K (Pullback.pseudofunctor L R)}
     (α : T ⟶ S) :
     (Pullback.Cone.map L R α).snd =
-      postcompHom α (Pullback.Snd.indexedFunctor L R) := sorry
+      postcompHom α (Pullback.Snd.indexedFunctor L R) := by rfl
 
 /-- The projected-cone construction preserves identity modifications. -/
 theorem Pullback.Cone.map.id
     {K : LocallyDiscrete Eᵒᵖ ⥤ᵖ Cat.{vK, uK}}
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (T : IndexedFunctor v K (Pullback.pseudofunctor L R)) :
-    Pullback.Cone.map L R (𝟙 T) = 𝟙 (Pullback.Cone.obj L R T) := sorry
+    Pullback.Cone.map L R (𝟙 T) = 𝟙 (Pullback.Cone.obj L R T) := by
+  apply CategoricalPullback.hom_ext
+  · exact postcompHom_id T (Pullback.Fst.indexedFunctor L R)
+  · exact postcompHom_id T (Pullback.Snd.indexedFunctor L R)
 
 /-- The projected-cone construction preserves composition of modifications. -/
 theorem Pullback.Cone.map.comp
@@ -191,7 +206,10 @@ theorem Pullback.Cone.map.comp
     {T S Q : IndexedFunctor v K (Pullback.pseudofunctor L R)}
     (α : T ⟶ S) (β : S ⟶ Q) :
     Pullback.Cone.map L R (α ≫ β) =
-      Pullback.Cone.map L R α ≫ Pullback.Cone.map L R β := sorry
+      Pullback.Cone.map L R α ≫ Pullback.Cone.map L R β := by
+  apply CategoricalPullback.hom_ext
+  · exact postcompHom_comp α β (Pullback.Fst.indexedFunctor L R)
+  · exact postcompHom_comp α β (Pullback.Snd.indexedFunctor L R)
 
 variable (K : LocallyDiscrete Eᵒᵖ ⥤ᵖ Cat.{vK, uK}) in
 /-- Indexed functors into a pointwise categorical pullback map functorially to compatible pairs
@@ -213,7 +231,7 @@ theorem Pullback.Cone.functor.obj
     {K : LocallyDiscrete Eᵒᵖ ⥤ᵖ Cat.{vK, uK}}
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (T : IndexedFunctor v K (Pullback.pseudofunctor L R)) :
-    (Pullback.Cone.functor K L R).obj T = Pullback.Cone.obj L R T := sorry
+    (Pullback.Cone.functor K L R).obj T = Pullback.Cone.obj L R T := by rfl
 
 /-- The first leg of the cone functor's object action is postcomposition with the first indexed
 projection. -/
@@ -223,7 +241,7 @@ theorem Pullback.Cone.functor.obj.fst
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (T : IndexedFunctor v K (Pullback.pseudofunctor L R)) :
     ((Pullback.Cone.functor K L R).obj T).fst =
-      T.comp (Pullback.Fst.indexedFunctor L R) := sorry
+      T.comp (Pullback.Fst.indexedFunctor L R) := by rfl
 
 /-- The second leg of the cone functor's object action is postcomposition with the second
 indexed projection. -/
@@ -233,7 +251,7 @@ theorem Pullback.Cone.functor.obj.snd
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (T : IndexedFunctor v K (Pullback.pseudofunctor L R)) :
     ((Pullback.Cone.functor K L R).obj T).snd =
-      T.comp (Pullback.Snd.indexedFunctor L R) := sorry
+      T.comp (Pullback.Snd.indexedFunctor L R) := by rfl
 
 /-- The structural isomorphism of the cone functor's object action is the canonical indexed
 compatibility isomorphism. -/
@@ -243,7 +261,7 @@ theorem Pullback.Cone.functor.obj.iso
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     (T : IndexedFunctor v K (Pullback.pseudofunctor L R)) :
     ((Pullback.Cone.functor K L R).obj T).iso =
-      Pullback.Cone.iso L R T := sorry
+      Pullback.Cone.iso L R T := by rfl
 
 /-- The morphism action of the pointwise-pullback cone functor is projection of indexed
 modifications. -/
@@ -253,7 +271,7 @@ theorem Pullback.Cone.functor.map
     (L : IndexedFunctor u F H) (R : IndexedFunctor u G H)
     {T S : IndexedFunctor v K (Pullback.pseudofunctor L R)}
     (α : T ⟶ S) :
-    (Pullback.Cone.functor K L R).map α = Pullback.Cone.map L R α := sorry
+    (Pullback.Cone.functor K L R).map α = Pullback.Cone.map L R α := by rfl
 
 end Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor
 

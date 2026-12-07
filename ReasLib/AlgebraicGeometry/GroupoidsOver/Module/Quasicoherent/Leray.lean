@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.Cohomology
@@ -30,6 +24,7 @@ first-quadrant Leray spectral sequence with second page
 `H^p(Y, R^q f_{QCoh,*} F)`, converging to `H^{p + q}(X, F)`. -/
 theorem exists_leraySpectralSequence {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) (F : QCoh X)
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
     [HasSheafify (ringedSite X).siteTopology AddCommGrpCat.{u + 1}]
     [HasExt.{u + 1} (Sheaf (ringedSite X).siteTopology AddCommGrpCat.{u + 1})]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -38,9 +32,9 @@ universe u
   ∀ {S : Scheme.{u}} {B : AlgebraicSpace S} (G : GrpCat.{u})
     (T T' : Over S) (baseMap : AlgebraicGeometry.AlgebraicSpace.ofOver T ⟶ B)
     (baseMap' : AlgebraicGeometry.AlgebraicSpace.ofOver T' ⟶ B)
-    (testMap : T' ⟶ T) (h_over : ofOverMap testMap ≫ baseMap = baseMap')
+    (testMap : T' ⟶ T) (h_over : AlgebraicSpace.ofOverMap testMap ≫ baseMap = baseMap')
     (point : Over.mk baseMap ⟶ (AlgebraicGeometry.ConstantGroup.space B G).X),
     AlgebraicGeometry.ConstantGroup.homMulEquiv G T' baseMap'
-        (Over.homMk (V := Over.mk baseMap) (ofOverMap testMap) h_over ≫ point) =
+        (Over.homMk (V := Over.mk baseMap) (AlgebraicSpace.ofOverMap testMap) h_over ≫ point) =
       AlgebraicGeometry.ConstantGroup.pointsMap G testMap
         (AlgebraicGeometry.ConstantGroup.homMulEquiv G T baseMap point))

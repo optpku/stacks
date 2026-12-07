@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.VirtualNormalBundle.ClosedImmersion
@@ -47,8 +41,8 @@ noncomputable def globalClassConvolution
           (BivariantClass.Nonnegative.antidiagonalDegree n ij)
           (BivariantClass.comp delta
             (overHom (i ≫ j ≫ p) (j ≫ p) i rfl) (overHom (j ≫ p) p j rfl)
-            (globalClassOfRank delta (i ≫ j ≫ p) (j ≫ p) i rfl V' D' ij.1.1)
-            (globalClassOfRank delta (j ≫ p) p j rfl V'' D'' ij.1.2)))
+            (globalClassOfRankWithDeformation delta (i ≫ j ≫ p) (j ≫ p) i rfl V' D' ij.1.1)
+            (globalClassOfRankWithDeformation delta (j ≫ p) p j rfl V'' D'' ij.1.2)))
 
 /-- The homogeneous convolution is the transported finite sum of compositions over all
 pairs of nonnegative degrees with total degree `n`. -/
@@ -75,13 +69,27 @@ theorem globalClassConvolution_apply
               (BivariantClass.Nonnegative.antidiagonalDegree n ij)
               (BivariantClass.comp delta
                 (overHom (i ≫ j ≫ p) (j ≫ p) i rfl) (overHom (j ≫ p) p j rfl)
-                (globalClassOfRank delta (i ≫ j ≫ p) (j ≫ p) i rfl V' D' ij.1.1)
-                (globalClassOfRank delta (j ≫ p) p j rfl V'' D'' ij.1.2))) := rfl
+                (globalClassOfRankWithDeformation delta (i ≫ j ≫ p) (j ≫ p) i rfl V' D' ij.1.1)
+                (globalClassOfRankWithDeformation delta (j ≫ p) p j rfl V'' D'' ij.1.2))) := rfl
+
+/-- The homogeneous convolution formed from the canonical Rees deformations. -/
+noncomputable def canonicalGlobalClassConvolution
+    {S Z Y X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
+    (j : Y ⟶ X) [IsClosedImmersion j] [LocallyOfFiniteType (j ≫ p)]
+    (i : Z ⟶ Y) [IsClosedImmersion i] [LocallyOfFiniteType (i ≫ j ≫ p)]
+    (V' : VirtualNormalBundle i)
+    (V'' : VirtualNormalBundle j)
+    (n : ℕ) :
+    BivariantClass delta (overHom (i ≫ j ≫ p) p (i ≫ j) rfl) (n : ℤ) :=
+  globalClassConvolution delta p j i V'
+    (ClosedDeformation.canonicalClosedDeformation (i ≫ j ≫ p) (j ≫ p) i rfl V')
+    V'' (ClosedDeformation.canonicalClosedDeformation (j ≫ p) p j rfl V'') n
 
 /-- For nested closed immersions, compatible virtual normal bundles whose duals form a
 short exact sequence over the conormal transitivity sequence have completed Gysin classes
 satisfying the composition identity in every nonnegative degree. -/
-theorem closedClass_comp
+theorem closedClassWithDeformation_comp
     {S Z Y X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
     [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
     (j : Y ⟶ X) [IsClosedImmersion j] [LocallyOfFiniteType (j ≫ p)]
@@ -103,7 +111,35 @@ theorem closedClass_comp
     (h_right :
       CommSq proj V.map V'.map (projection i j))
     (n : ℕ) :
-    globalClassOfRank delta (i ≫ j ≫ p) p (i ≫ j) rfl V D n =
+    globalClassOfRankWithDeformation delta (i ≫ j ≫ p) p (i ≫ j) rfl V D n =
       globalClassConvolution delta p j i V' D' V'' D'' n := sorry
+
+/-- Composition identity for canonical Rees deformations. -/
+theorem closedClass_comp
+    {S Z Y X : Scheme.{u}} [UniversallyCatenary S] (delta : S → ℤ)
+    [IsDimensionFunction delta] (p : X ⟶ S) [LocallyOfFiniteType p]
+    (j : Y ⟶ X) [IsClosedImmersion j] [LocallyOfFiniteType (j ≫ p)]
+    (i : Z ⟶ Y) [IsClosedImmersion i] [LocallyOfFiniteType (i ≫ j ≫ p)]
+    (V : VirtualNormalBundle (i ≫ j))
+    (V' : VirtualNormalBundle i)
+    (V'' : VirtualNormalBundle j)
+    (incl :
+      (Scheme.Modules.pullback i).obj (Scheme.Modules.dual V''.module) ⟶
+        Scheme.Modules.dual V.module)
+    (proj : Scheme.Modules.dual V.module ⟶ Scheme.Modules.dual V'.module)
+    (hzero : incl ≫ proj = 0) (hshort : (ShortComplex.mk incl proj hzero).ShortExact)
+    (h_left :
+      CommSq incl ((Scheme.Modules.pullback i).map V''.map) V.map
+        (baseChange i j))
+    (h_right :
+      CommSq proj V.map V'.map (projection i j))
+    (n : ℕ) :
+    globalClassOfRank delta (i ≫ j ≫ p) p (i ≫ j) rfl V n =
+      canonicalGlobalClassConvolution delta p j i V' V'' n := by
+  exact closedClassWithDeformation_comp delta p j i V
+    (ClosedDeformation.canonicalClosedDeformation (i ≫ j ≫ p) p (i ≫ j) rfl V)
+    V' (ClosedDeformation.canonicalClosedDeformation (i ≫ j ≫ p) (j ≫ p) i rfl V')
+    V'' (ClosedDeformation.canonicalClosedDeformation (j ≫ p) p j rfl V'')
+    incl proj hzero hshort h_left h_right n
 
 end AlgebraicGeometry.Scheme.Hom.VirtualNormalBundle

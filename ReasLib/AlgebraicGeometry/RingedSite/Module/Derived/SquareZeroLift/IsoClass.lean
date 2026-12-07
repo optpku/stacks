@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.SquareZeroLift
@@ -121,7 +115,7 @@ noncomputable def obstruction (L L' : Lift π h_sq K₀) :
 theorem obstruction_mk (L L' : Lift π h_sq K₀) :
     obstruction π h_sq K₀ L L' =
       L.iso.inv ≫ mapObstruction π h_sq (L.iso.hom ≫ L'.iso.inv) ≫
-        ((L'.iso.hom ▷ kernelIdeal0Single π h_sq)⟦(1 : ℤ)⟧') := sorry
+        ((L'.iso.hom ▷ kernelIdeal0Single π h_sq)⟦(1 : ℤ)⟧') := rfl
 
 /-- The obstruction of a lift against itself vanishes. -/
 theorem obstruction_self (L : Lift π h_sq K₀) :
@@ -159,5 +153,64 @@ theorem isoClass_isTorsor (hK : K₀.IsBoundedAbove) (L0 : Lift π h_sq K₀) :
           obstruction π h_sq K₀ L L' := sorry
 
 end
+
+namespace Canonical
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+variable [J.HasSheafCompose (forget₂ CommRingCat.{w} RingCat.{w})]
+variable [UnivLE.{max u v, w}]
+variable [HasWeakSheafify J AddCommGrpCat.{w}]
+variable [J.WEqualsLocallyBijective AddCommGrpCat.{w}]
+variable [HasWeakSheafify J CommRingCat.{w}]
+variable [J.WEqualsLocallyBijective CommRingCat.{w}]
+
+variable {𝒪 𝒪₀ : Sheaf J CommRingCat.{w}} (π : 𝒪 ⟶ 𝒪₀)
+variable [Sheaf.IsLocallySurjective π]
+variable (h_sq : KernelIdeal.IsSquareZero π)
+variable [MonoidalPreadditive (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))]
+variable [MonoidalPreadditive (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))]
+variable [∀ K L : CochainComplex (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)) ℤ,
+  HomologicalComplex.HasMapBifunctor K L
+    (curriedTensor (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪))) (up ℤ)]
+variable [∀ K L : CochainComplex (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) ℤ,
+  HomologicalComplex.HasMapBifunctor K L
+    (curriedTensor (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))) (up ℤ)]
+variable [@DerivedTensor.Right.Has (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)) _ _ _ _ _ _]
+variable [@DerivedTensor.Left.Has (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)) _ _ _ _ _ _]
+variable [@DerivedTensor.Right.Has (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) _ _ _ _ _ _]
+variable [@DerivedTensor.Left.Has (ModuleCat.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)) _ _ _ _ _ _]
+variable [Functor.HasRightDerivedFunctor
+  (modulePushforwardToDerived.{w} (sameSiteHom π))
+  (ModuleQis.{w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))]
+variable [DerivedAdjunction.HasPair.{w} (sameSiteHom π)]
+variable [KFlat.HomotopyTensorDescends 𝒪]
+variable [KFlat.TensorDescends 𝒪]
+variable [KFlat.IsLocalization 𝒪]
+variable [KFlat.HomotopyTensorDescends 𝒪₀]
+variable [KFlat.TensorDescends 𝒪₀]
+variable [KFlat.IsLocalization 𝒪₀]
+variable [Tensor.Has 𝒪₀]
+-- All source-facing constructions use the same fixed comparison certificates.
+attribute [local instance] tensorO0Monoidal pushforwardSingleUnit_isIso
+  tensorPushforwardHom_isIso
+
+variable [(pushforwardO0 π).CommShift ℤ]
+variable [∀ (L : ModuleDerived.{w, u, v, w}
+    (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪)), (tensorLeft L).CommShift ℤ]
+variable (K₀ : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀))
+
+/-- Comparison obstruction computed using the fixed canonical tensorator. -/
+noncomputable abbrev obstruction (L L' : Lift π h_sq K₀) :=
+  ModuleDerived.obstruction π h_sq K₀ L L'
+
+/-- Stacks 0DIZ (2), with all projection-formula certificates internal. -/
+theorem isoClass_isTorsor (hK : K₀.IsBoundedAbove) (L0 : Lift π h_sq K₀) :
+    ∃! t : AddTorsor (Ext⁽(1 : ℤ)⁾(K₀, K₀ ⊗ kernelIdeal0Single π h_sq)) (IsoClass π h_sq K₀),
+      ∀ L L' : Lift π h_sq K₀,
+        t.toVSub.vsub (IsoClass.mk π h_sq K₀ L') (IsoClass.mk π h_sq K₀ L) =
+          obstruction π h_sq K₀ L L' :=
+  ModuleDerived.isoClass_isTorsor π h_sq K₀ hK L0
+
+end Canonical
 
 end RingedSite.Hom.ModuleDerived

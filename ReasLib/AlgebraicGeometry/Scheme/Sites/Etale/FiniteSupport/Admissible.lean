@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
@@ -23,7 +17,7 @@ closed. This is the index category of `colim_Z H_Z(F)`.
 
 @[expose] public section
 
-open CategoryTheory Opposite
+open CategoryTheory CategoryTheory.Limits Opposite
 open AlgebraicGeometry AlgebraicGeometry.Scheme
 open TopologicalSpace
 open scoped AlgebraicGeometry
@@ -65,13 +59,87 @@ def AdmissiblePresentation.toIndex {V : Y.Etale} (A : AdmissiblePresentation f V
 abbrev Admissible (V : Y.Etale) :=
   Order.Induced (AdmissiblePresentation.toIndex f (V := V))
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The reduced induced support maps canonically into any immersion with that image.
+It is the reduced closed subscheme of the given presentation, even if the latter
+has nilpotents. -/
+def reducedSupportToPresentation {W T : Scheme.{u}} (i : T ⟶ W) [IsImmersion i] :
+    LocallyClosedReduction.scheme ⟨Set.range i, i.isLocallyClosed_range⟩ ⟶ T :=
+  IsClosedImmersion.lift i.liftCoborder
+    (LocallyClosedReduction.ιToAmbientOpen ⟨Set.range i, i.isLocallyClosed_range⟩) (by
+      have h : i.liftCoborder.ker ≤
+          LocallyClosedReduction.ideal ⟨Set.range i, i.isLocallyClosed_range⟩ := by
+        apply IdealSheafData.le_support_iff_le_vanishingIdeal.mp
+        intro x hx
+        obtain ⟨t, ht⟩ := hx
+        have heq : i.liftCoborder t = x := by
+          apply i.coborderRange.ι.isEmbedding.injective
+          exact (congrArg (fun k : T ⟶ W ↦ k t) i.liftCoborder_ι).trans ht
+        rw [← heq]
+        exact i.liftCoborder.range_subset_ker_support ⟨t, rfl⟩
+      exact h.trans (IdealSheafData.ker_subschemeι _).ge)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The reduced closed support inclusion commutes with the immersion into the ambient scheme. -/
+@[reassoc (attr := simp)]
+theorem reducedSupportToPresentation_ι {W T : Scheme.{u}}
+    (i : T ⟶ W) [IsImmersion i] :
+    reducedSupportToPresentation i ≫ i =
+      LocallyClosedReduction.ι ⟨Set.range i, i.isLocallyClosed_range⟩ := by
+  calc
+    reducedSupportToPresentation i ≫ i =
+        reducedSupportToPresentation i ≫ (i.liftCoborder ≫ i.coborderRange.ι) :=
+      congrArg (fun k : T ⟶ W ↦ reducedSupportToPresentation i ≫ k)
+        i.liftCoborder_ι.symm
+    _ = LocallyClosedReduction.ι ⟨Set.range i, i.isLocallyClosed_range⟩ := by
+      rw [← Category.assoc, reducedSupportToPresentation, IsClosedImmersion.lift_fac]
+      rfl
+
+/-- Reduction preserves the points of an immersed support. -/
+theorem reducedSupportToPresentation_surjective {W T : Scheme.{u}}
+    (i : T ⟶ W) [IsImmersion i] :
+    Function.Surjective (reducedSupportToPresentation i) := by
+  intro t
+  have ht : i t ∈ Set.range
+      (LocallyClosedReduction.ι ⟨Set.range i, i.isLocallyClosed_range⟩) := by
+    rw [LocallyClosedReduction.range_ι]
+    exact ⟨t, rfl⟩
+  obtain ⟨z, hz⟩ := ht
+  refine ⟨z, i.isEmbedding.injective ?_⟩
+  simpa only [← Scheme.Hom.comp_apply, reducedSupportToPresentation_ι] using hz
+
+/-- Passing from an immersed scheme to its reduced induced support is a closed immersion. -/
+theorem reducedSupportToPresentation_isClosedImmersion {W T : Scheme.{u}}
+    (i : T ⟶ W) [IsImmersion i] :
+    IsClosedImmersion (reducedSupportToPresentation i) := by
+  have : IsImmersion (reducedSupportToPresentation i ≫ i) := by
+    rw [reducedSupportToPresentation_ι]
+    infer_instance
+  have : IsImmersion (reducedSupportToPresentation i) := .of_comp _ i
+  apply IsClosedImmersion.of_isPreimmersion
+  rw [Set.range_eq_univ.mpr (reducedSupportToPresentation_surjective i)]
+  exact isClosed_univ
+
 /-- Eligibility of a locally closed support is equivalent to finiteness of its reduced
 induced scheme over the base. -/
 theorem eligible_iff_isFinite (V : Y.Etale)
     (Z : LocallyCloseds (baseChangeScheme f V)) :
     FiniteSupportColimit.Eligible f V Z ↔
-      IsFinite (LocallyClosedReduction.ι Z ≫ baseChangeToBase f V) :=
-  sorry
+      IsFinite (LocallyClosedReduction.ι Z ≫ baseChangeToBase f V) := by
+  constructor
+  · rintro ⟨T, i, hi, hfin, hZ⟩
+    letI := hi
+    letI := hfin
+    have heq : Z = ⟨Set.range i, i.isLocallyClosed_range⟩ := by
+      apply Subtype.ext
+      exact hZ.symm
+    subst Z
+    letI := reducedSupportToPresentation_isClosedImmersion i
+    rw [← reducedSupportToPresentation_ι, Category.assoc]
+    infer_instance
+  · intro h
+    exact ⟨_, LocallyClosedReduction.ι Z, inferInstance, h,
+      LocallyClosedReduction.range_ι Z⟩
 
 /-- Recover the reduced support presentation from a canonical finite-support index. -/
 def Admissible.ofIndex {V : Y.Etale} (A : FiniteSupportColimit.Index f V) :
@@ -189,20 +257,75 @@ theorem baseChangeSchemeMap_eq {V' V : Y.Etale} (g : V' ⟶ V) :
     baseChangeSchemeMap f g = ((smallEtalePullback f).map g).left :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
+omit [LocallyQuasiFinite f] in
+/-- The maps of the ambient base changes form the expected Cartesian square. -/
+theorem baseChangeSchemeMap_isPullback {V' V : Y.Etale} (g : V' ⟶ V) :
+    IsPullback (baseChangeToBase f V') (baseChangeSchemeMap f g)
+      g.left (baseChangeToBase f V) := by
+  have hfst : baseChangeSchemeMap f g ≫ baseChangeToBase f V =
+      baseChangeToBase f V' ≫ g.left := pullback.lift_fst _ _ _
+  have hsnd : baseChangeSchemeMap f g ≫ baseChangeToSource f V =
+      baseChangeToSource f V' := pullback.lift_snd _ _ _
+  apply IsPullback.of_bot _ hfst.symm (IsPullback.of_hasPullback V.hom f)
+  change IsPullback (baseChangeToBase f V')
+    (baseChangeSchemeMap f g ≫ baseChangeToSource f V) (g.left ≫ V.hom) f
+  rw [hsnd]
+  have hg : g.left ≫ V.hom = V'.hom := g.w
+  rw [hg]
+  exact IsPullback.of_hasPullback V'.hom f
+
+omit [LocallyQuasiFinite f] in
+/-- Eligibility is preserved by inverse image in the étale base. The witness is
+scheme-theoretic base change of the original immersion, before reduction. -/
+theorem eligible_preimage {V' V : Y.Etale} (g : V' ⟶ V)
+    (Z : LocallyCloseds (baseChangeScheme f V))
+    (hZ : FiniteSupportColimit.Eligible f V Z) :
+    FiniteSupportColimit.Eligible f V'
+      ⟨baseChangeSchemeMap f g ⁻¹' Z,
+        Z.property.preimage (baseChangeSchemeMap f g).continuous⟩ := by
+  obtain ⟨T, i, hi, hfin, hrange⟩ := hZ
+  letI := hi
+  refine ⟨pullback i (baseChangeSchemeMap f g),
+    pullback.snd i (baseChangeSchemeMap f g), inferInstance, ?_, ?_⟩
+  · exact MorphismProperty.of_isPullback
+      ((IsPullback.of_hasPullback i (baseChangeSchemeMap f g)).paste_vert
+        (baseChangeSchemeMap_isPullback f g).flip) hfin
+  · rw [Scheme.Pullback.range_snd, hrange]
+
 /-- Inverse image of an admissible support along `X_{V'} ⟶ X_V`. -/
 def Admissible.pullback {V' V : Y.Etale} (g : V' ⟶ V) (A : Admissible f V) :
     Admissible f V' where
-  subset := ⟨baseChangeSchemeMap f g ⁻¹' A.subset, sorry⟩
+  subset := ⟨baseChangeSchemeMap f g ⁻¹' A.subset,
+    A.subset.property.preimage (baseChangeSchemeMap f g).continuous⟩
   ambient := baseChangeSchemeMap f g ⁻¹ᵁ A.ambient
-  subset_le_ambient := sorry
-  isClosed_in_ambient := sorry
-  toBase_isFinite := sorry
+  subset_le_ambient := fun _ hx ↦ A.subset_le_ambient hx
+  isClosed_in_ambient := by
+    exact A.isClosed_in_ambient.preimage
+      (((baseChangeSchemeMap f g).continuous.comp continuous_subtype_val).subtype_mk
+        (fun x ↦ x.property))
+  toBase_isFinite :=
+    (eligible_iff_isFinite f V' _).mp
+      (eligible_preimage f g A.subset
+        ((eligible_iff_isFinite f V _).mpr A.toBase_isFinite))
+
+/-- The inverse-image support is exactly the image of the scheme-theoretic
+base change of the original reduced support. Its reduced induced structure maps
+into this base change by `reducedSupportToPresentation`, a closed immersion;
+no claim that arbitrary base change preserves reducedness is needed. -/
+theorem Admissible.pullback_subset_range {V' V : Y.Etale} (g : V' ⟶ V)
+    (A : Admissible f V) :
+    ((Admissible.pullback f g A).subset : Set (baseChangeScheme f V')) =
+      Set.range (pullback.snd (LocallyClosedReduction.ι A.subset)
+        (baseChangeSchemeMap f g)) := by
+  rw [Scheme.Pullback.range_snd, LocallyClosedReduction.range_ι]
+  rfl
 
 /-- Pullback of admissible supports is monotone. -/
 theorem Admissible.pullback_mono {V' V : Y.Etale} (g : V' ⟶ V)
     {A B : Admissible f V} (h : A ≤ B) :
     Admissible.pullback f g A ≤ Admissible.pullback f g B :=
-  sorry
+  ⟨fun _ hx ↦ h.1 hx, fun _ hx ↦ h.2 hx⟩
 
 /-- The functor on admissible supports induced by inverse image along
 `X_{V'} ⟶ X_V`. -/

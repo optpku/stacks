@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpace.Line.AwayOne
@@ -43,7 +37,9 @@ abbrev polynomial (i : Fin 2) : MvPolynomial (Fin 2) R :=
 
 /-- The product polynomial `(Y - X)Tᵢ` has degree two. -/
 @[stacks 01JE "degree of a complement-of-one chart-part equation"]
-theorem polynomial_mem_grading_two (i : Fin 2) : polynomial R i ∈ grading R 2 := sorry
+theorem polynomial_mem_grading_two (i : Fin 2) : polynomial R i ∈ grading R 2 := by
+  exact SetLike.mul_mem_graded (y_sub_x_mem_grading_one R)
+    (MvPolynomial.isHomogeneous_X R i)
 
 /-- The part of `D₊(Y - X)` in the `i`-th standard chart. -/
 @[stacks 01JE "complement-of-one chart part"]
@@ -54,7 +50,9 @@ abbrev partOpen (i : Fin 2) : (scheme R).Opens :=
 @[simp, stacks 01JE "complement-of-one chart-part intersection"]
 theorem partOpen_eq (i : Fin 2) :
     partOpen R i =
-      awayOne R ⊓ (ProjectiveSpace.coordinateBasicOpen (R := R) 1 i : (scheme R).Opens) := sorry
+      awayOne R ⊓ (ProjectiveSpace.coordinateBasicOpen (R := R) 1 i : (scheme R).Opens) := by
+  exact ProjectiveSpectrum.basicOpen_mul (grading R) (y R - x R)
+    (ProjectiveLine.coordinate R i)
 
 /-- The degree-zero homogeneous localization representing sections on the `i`-th chart part. -/
 @[stacks 01JE "complement-of-one chart-part ring"]
@@ -81,7 +79,8 @@ noncomputable abbrev sectionsComparison (i : Fin 2) :
 /-- The canonical chart-part comparison agrees with Mathlib's `Proj.awayToSection` map. -/
 @[simp, stacks 01JE "complement-of-one chart-part comparison readout"]
 theorem sectionsComparison_eq_awayToSection (i : Fin 2) :
-    sectionsComparison R i = Proj.awayToSection (grading R) (polynomial R i) := sorry
+    sectionsComparison R i = Proj.awayToSection (grading R) (polynomial R i) := by
+  rfl
 
 /-- Localization from the ring of `D₊(Y - X)` to the ring of its `i`-th chart part, as an
 algebra homomorphism over the degree-zero part of the homogeneous coordinate ring. -/
@@ -100,7 +99,8 @@ noncomputable abbrev fromAwayOne (i : Fin 2) : AwayOne.ring R →+* ring R i :=
 /-- The chart-part localization ring map is the underlying map of its algebra-hom owner. -/
 @[simp, stacks 01JE "chart-part localization algebra-map bridge"]
 theorem fromAwayOneAlgHom_toRingHom (i : Fin 2) :
-    (fromAwayOneAlgHom R i).toRingHom = fromAwayOne R i := sorry
+    (fromAwayOneAlgHom R i).toRingHom = fromAwayOne R i := by
+  rfl
 
 /-- Restriction of sections on `D₊(Y - X)` to its part in the `i`-th standard chart. -/
 @[stacks 01JE "restrict complement-of-one sections to a chart part"]
@@ -131,13 +131,16 @@ noncomputable abbrev fromChart (i : Fin 2) :
 /-- The standard-chart localization ring map is the underlying map of its algebra-hom owner. -/
 @[simp, stacks 01JE "standard-chart localization algebra-map bridge"]
 theorem fromChartAlgHom_toRingHom (i : Fin 2) :
-    (fromChartAlgHom R i).toRingHom = fromChart R i := sorry
+    (fromChartAlgHom R i).toRingHom = fromChart R i := by
+  rfl
 
 /-- Homogeneous localization and sheaf restriction agree on every indexed chart part. -/
 @[reassoc, stacks 01JE "complement-of-one indexed restriction compatibility"]
 theorem fromAwayOne_sectionsComparison (i : Fin 2) :
     CommRingCat.ofHom (fromAwayOne R i) ≫ sectionsComparison R i =
-      AwayOne.ringSectionsComparison R ≫ restrict R i := sorry
+      AwayOne.ringSectionsComparison R ≫ restrict R i := by
+  convert! Proj.awayMap_awayToSection (grading R) (MvPolynomial.isHomogeneous_X R i)
+    (f := y R - x R) (x := polynomial R i) rfl using 1
 
 /-- Restriction of sections from the `i`-th standard chart to its indexed chart part. -/
 @[stacks 01JE "restrict a standard chart to a complement-of-one chart part"]
@@ -154,7 +157,10 @@ comparison. -/
 @[reassoc, stacks 01JE "indexed chart restriction comparison"]
 theorem fromChart_sectionsComparison (i : Fin 2) :
     restrictChart R i =
-      CommRingCat.ofHom (fromChart R i) ≫ sectionsComparison R i := sorry
+      CommRingCat.ofHom (fromChart R i) ≫ sectionsComparison R i := by
+  convert! (Proj.awayMap_awayToSection (grading R) (y_sub_x_mem_grading_one R)
+    (f := ProjectiveLine.coordinate R i) (x := polynomial R i)
+    (mul_comm (y R - x R) (ProjectiveLine.coordinate R i))).symm using 1
 
 end Part
 
@@ -189,12 +195,14 @@ abbrev yPart : (scheme R).Opens :=
 /-- The product basic-open presentation of the `X`-part agrees with the corresponding
 intersection. -/
 @[simp, stacks 01JE "complement-of-one X-part intersection"]
-theorem xPart_eq : xPart R = awayOne R ⊓ chartX R := sorry
+theorem xPart_eq : xPart R = awayOne R ⊓ chartX R := by
+  exact Part.partOpen_eq R 0
 
 /-- The product basic-open presentation of the `Y`-part agrees with the corresponding
 intersection. -/
 @[simp, stacks 01JE "complement-of-one Y-part intersection"]
-theorem yPart_eq : yPart R = awayOne R ⊓ chartY R := sorry
+theorem yPart_eq : yPart R = awayOne R ⊓ chartY R := by
+  exact Part.partOpen_eq R 1
 
 /-- Restriction of sections on `D₊(Y - X)` to its part in the `X`-chart. -/
 @[stacks 01JE "restrict complement-of-one sections to the X-chart"]
@@ -239,7 +247,8 @@ noncomputable abbrev fromAwayOne : AwayOne.ring R →+* ring R :=
 /-- The specialized `X`-part ring map is the underlying map of its algebra-hom owner. -/
 @[simp, stacks 01JE "X-part restriction algebra/ring bridge"]
 theorem fromAwayOneAlgHom_toRingHom :
-    (fromAwayOneAlgHom R).toRingHom = fromAwayOne R := sorry
+    (fromAwayOneAlgHom R).toRingHom = fromAwayOne R := by
+  rfl
 
 /-- Localization from the `X`-chart ring to the ring of `D₊((Y - X)X)`, as an algebra
 homomorphism over the degree-zero homogeneous coordinate ring. -/
@@ -255,20 +264,36 @@ noncomputable abbrev fromXChart : XChart.ring R →+* ring R :=
 /-- The specialized `X`-chart ring map is the underlying map of its algebra-hom owner. -/
 @[simp, stacks 01JE "X-chart restriction algebra/ring bridge"]
 theorem fromXChartAlgHom_toRingHom :
-    (fromXChartAlgHom R).toRingHom = fromXChart R := sorry
+    (fromXChartAlgHom R).toRingHom = fromXChart R := by
+  rfl
 
 /-- The two affine coordinates satisfy `(Y / X - 1) * (X / (Y - X)) = 1` in the explicit
 homogeneous-localization ring of the `X`-part. -/
 @[stacks 01JE "complement-of-one coordinate relation on the X-part"]
 theorem coordinate_relation :
     (fromXChart R (XChart.coordinate R) - 1) *
-        fromAwayOne R (AwayOne.coordinate R) = 1 := sorry
+        fromAwayOne R (AwayOne.coordinate R) = 1 := by
+  apply HomogeneousLocalization.val_injective (Submonoid.powers (polynomial R))
+  simp only [fromXChart, fromXChartAlgHom, fromAwayOne, fromAwayOneAlgHom,
+    Part.fromChartAlgHom, Part.fromAwayOneAlgHom, XChart.coordinate, AwayOne.coordinate,
+    HomogeneousLocalization.Away.isLocalizationElem,
+    HomogeneousLocalization.awayMapₐ, HomogeneousLocalization.awayMap_mk,
+    HomogeneousLocalization.val_mul, HomogeneousLocalization.val_sub,
+    HomogeneousLocalization.val_one, HomogeneousLocalization.Away.val_mk]
+  rw [← Localization.mk_one, Localization.sub_mk, Localization.mk_mul,
+    Localization.mk_eq_mk_iff, Localization.r_iff_exists]
+  use 1
+  simp only [OneMemClass.coe_one, one_mul, Submonoid.coe_mul, mul_one, pow_one,
+    Part.polynomial, ProjectiveLine.coordinate, ProjectiveSpace.coordinate,
+    x, y]
+  ring
 
 /-- Homogeneous localization and sheaf restriction from `D₊(Y - X)` agree on the `X`-part. -/
 @[stacks 01JE "complement-of-one restriction compatibility on the X-part"]
 theorem fromAwayOne_sectionsComparison :
     CommRingCat.ofHom (fromAwayOne R) ≫ sectionsComparison R =
-      AwayOne.ringSectionsComparison R ≫ restrictX R := sorry
+      AwayOne.ringSectionsComparison R ≫ restrictX R := by
+  exact Part.fromAwayOne_sectionsComparison R 0
 
 end XPart
 
@@ -303,7 +328,8 @@ noncomputable abbrev fromAwayOne : AwayOne.ring R →+* ring R :=
 /-- The specialized `Y`-part ring map is the underlying map of its algebra-hom owner. -/
 @[simp, stacks 01JE "Y-part restriction algebra/ring bridge"]
 theorem fromAwayOneAlgHom_toRingHom :
-    (fromAwayOneAlgHom R).toRingHom = fromAwayOne R := sorry
+    (fromAwayOneAlgHom R).toRingHom = fromAwayOne R := by
+  rfl
 
 /-- Localization from the `Y`-chart ring to the ring of `D₊((Y - X)Y)`, as an algebra
 homomorphism over the degree-zero homogeneous coordinate ring. -/
@@ -319,7 +345,8 @@ noncomputable abbrev fromYChart : YChart.ring R →+* ring R :=
 /-- The specialized `Y`-chart ring map is the underlying map of its algebra-hom owner. -/
 @[simp, stacks 01JE "Y-chart restriction algebra/ring bridge"]
 theorem fromYChartAlgHom_toRingHom :
-    (fromYChartAlgHom R).toRingHom = fromYChart R := sorry
+    (fromYChartAlgHom R).toRingHom = fromYChart R := by
+  rfl
 
 /-- The two affine coordinates satisfy `(1 - X / Y) * (X / (Y - X)) = X / Y` in the explicit
 homogeneous-localization ring of the `Y`-part. -/
@@ -327,13 +354,28 @@ homogeneous-localization ring of the `Y`-part. -/
 theorem coordinate_relation :
     (1 - fromYChart R (YChart.coordinate R)) *
         fromAwayOne R (AwayOne.coordinate R) =
-      fromYChart R (YChart.coordinate R) := sorry
+      fromYChart R (YChart.coordinate R) := by
+  apply HomogeneousLocalization.val_injective (Submonoid.powers (polynomial R))
+  simp only [fromYChart, fromYChartAlgHom, fromAwayOne, fromAwayOneAlgHom,
+    Part.fromChartAlgHom, Part.fromAwayOneAlgHom, YChart.coordinate, AwayOne.coordinate,
+    HomogeneousLocalization.Away.isLocalizationElem,
+    HomogeneousLocalization.awayMapₐ, HomogeneousLocalization.awayMap_mk,
+    HomogeneousLocalization.val_mul, HomogeneousLocalization.val_sub,
+    HomogeneousLocalization.val_one, HomogeneousLocalization.Away.val_mk]
+  rw [← Localization.mk_one, Localization.sub_mk, Localization.mk_mul,
+    Localization.mk_eq_mk_iff, Localization.r_iff_exists]
+  use 1
+  simp only [OneMemClass.coe_one, one_mul, Submonoid.coe_mul, mul_one, pow_one,
+    polynomial, Part.polynomial, ProjectiveLine.coordinate, ProjectiveSpace.coordinate,
+    x, y]
+  ring
 
 /-- Homogeneous localization and sheaf restriction from `D₊(Y - X)` agree on the `Y`-part. -/
 @[stacks 01JE "complement-of-one restriction compatibility on the Y-part"]
 theorem fromAwayOne_sectionsComparison :
     CommRingCat.ofHom (fromAwayOne R) ≫ sectionsComparison R =
-      AwayOne.ringSectionsComparison R ≫ restrictY R := sorry
+      AwayOne.ringSectionsComparison R ≫ restrictY R := by
+  exact Part.fromAwayOne_sectionsComparison R 1
 
 end YPart
 
@@ -354,7 +396,8 @@ noncomputable abbrev restrictAwayOne :
 theorem restrictAwayOne_eq :
     restrictAwayOne R =
       CommRingCat.ofHom (AwayOne.XPart.fromXChart R) ≫
-        AwayOne.XPart.sectionsComparison R := sorry
+        AwayOne.XPart.sectionsComparison R := by
+  exact AwayOne.Part.fromChart_sectionsComparison R 0
 
 end XChart
 
@@ -373,7 +416,8 @@ noncomputable abbrev restrictAwayOne :
 theorem restrictAwayOne_eq :
     restrictAwayOne R =
       CommRingCat.ofHom (AwayOne.YPart.fromYChart R) ≫
-        AwayOne.YPart.sectionsComparison R := sorry
+        AwayOne.YPart.sectionsComparison R := by
+  exact AwayOne.Part.fromChart_sectionsComparison R 1
 
 end YChart
 
@@ -382,7 +426,19 @@ end YChart
 @[stacks 01JE "complement-of-one coordinate on the X-chart"]
 theorem AwayOne.coordinateSection_restrictX :
     ((XChart.restrictAwayOne R).hom (XChart.coordinate R) - 1) *
-        (AwayOne.restrictX R).hom (AwayOne.coordinateSection R) = 1 := sorry
+        (AwayOne.restrictX R).hom (AwayOne.coordinateSection R) = 1 := by
+  have h := congrArg (AwayOne.XPart.sectionsComparison R).hom
+    (AwayOne.XPart.coordinate_relation R)
+  have hrestrict := congrArg (fun f ↦ f.hom (AwayOne.coordinate R))
+    (AwayOne.XPart.fromAwayOne_sectionsComparison R)
+  change (AwayOne.XPart.sectionsComparison R).hom
+      (AwayOne.XPart.fromAwayOne R (AwayOne.coordinate R)) =
+    (AwayOne.restrictX R).hom
+      ((AwayOne.ringSectionsComparison R).hom (AwayOne.coordinate R)) at hrestrict
+  rw [AwayOne.ringSectionsComparison_coordinate] at hrestrict
+  rw [XChart.restrictAwayOne_eq]
+  simpa only [map_mul, map_sub, map_one, CommRingCat.hom_comp,
+    CommRingCat.hom_ofHom, RingHom.comp_apply, hrestrict] using h
 
 /-- On the `Y`-part of `D₊(Y - X)`, the section `s = X / (Y - X)` satisfies
 `(1 - X / Y) * s = X / Y`. -/
@@ -390,6 +446,18 @@ theorem AwayOne.coordinateSection_restrictX :
 theorem AwayOne.coordinateSection_restrictY :
     (1 - (YChart.restrictAwayOne R).hom (YChart.coordinate R)) *
         (AwayOne.restrictY R).hom (AwayOne.coordinateSection R) =
-      (YChart.restrictAwayOne R).hom (YChart.coordinate R) := sorry
+      (YChart.restrictAwayOne R).hom (YChart.coordinate R) := by
+  have h := congrArg (AwayOne.YPart.sectionsComparison R).hom
+    (AwayOne.YPart.coordinate_relation R)
+  have hrestrict := congrArg (fun f ↦ f.hom (AwayOne.coordinate R))
+    (AwayOne.YPart.fromAwayOne_sectionsComparison R)
+  change (AwayOne.YPart.sectionsComparison R).hom
+      (AwayOne.YPart.fromAwayOne R (AwayOne.coordinate R)) =
+    (AwayOne.restrictY R).hom
+      ((AwayOne.ringSectionsComparison R).hom (AwayOne.coordinate R)) at hrestrict
+  rw [AwayOne.ringSectionsComparison_coordinate] at hrestrict
+  rw [YChart.restrictAwayOne_eq]
+  simpa only [map_mul, map_sub, map_one, CommRingCat.hom_comp,
+    CommRingCat.hom_ofHom, RingHom.comp_apply, hrestrict] using h
 
 end AlgebraicGeometry.ProjectiveLine

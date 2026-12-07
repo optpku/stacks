@@ -1,20 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.DeligneSystem.Restriction
-public import ReasLib.CategoryTheory.Pro.RepresentedHom
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.DeligneSystem.ExtensionByZeroRestriction
 
 /-!
 # The specified pro-object map for restriction between open complements
 
-The map is the fully faithful pro-realization of restriction on represented Hom.
-It does not choose a morphism from an existence theorem or accept presentation
-compatibility as an input.
+The map is the component of the canonical extension-by-zero restriction natural
+transformation. Its action on represented Hom is the existing restriction map.
 -/
 
 @[expose] public section
@@ -40,42 +32,45 @@ composition comparison of open pullbacks. -/
 def openRestrictionHomAction (L : Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf])
     (a : (extensionByZero j).obj K ⟶ Pro.yoneda.obj L) :
     (extensionByZero (i ≫ j)).obj ((restriction i).obj K) ⟶ Pro.yoneda.obj L :=
-  (Equiv.ofBijective
-    (extensionByZeroHomMap (i ≫ j) ((restriction i).obj K) L)
-    (extensionByZeroHomMap_bijective (i ≫ j) ((restriction i).obj K) L)).symm
-      ((restriction i).map (extensionByZeroHomMap j K L a) ≫
-        (restrictionCompIso i j).hom.app L)
+  extensionByZeroRestrictionHomApp i j K L a
 
 /-- The represented-Hom operation is natural in the constant target. -/
 def openRestrictionRealization :
     ((Pro.inclusion Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf]).obj
       ((extensionByZero j).obj K)).unop ⟶
     ((Pro.inclusion Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf]).obj
-      ((extensionByZero (i ≫ j)).obj ((restriction i).obj K))).unop where
-  app L := TypeCat.ofHom fun x ↦
-    Pro.homYonedaEquiv ((extensionByZero (i ≫ j)).obj ((restriction i).obj K)) L
-      (openRestrictionHomAction i j K L
-        ((Pro.homYonedaEquiv ((extensionByZero j).obj K) L).symm x))
-  naturality := sorry
+      ((extensionByZero (i ≫ j)).obj ((restriction i).obj K))).unop :=
+  ((Pro.inclusion Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf]).map
+    ((extensionByZeroRestriction i j).app K)).unop
 
-/-- The geometric extension-by-zero restriction is the pro-morphism whose
-fully faithful realization is the specified restriction on represented Hom. -/
+/-- The geometric extension-by-zero restriction is the component of the existing
+canonical restriction natural transformation. -/
 def canonicalOpenRestriction :
     (extensionByZero (i ≫ j)).obj ((restriction i).obj K) ⟶
       (extensionByZero j).obj K :=
-  Pro.inclusion.fullyFaithful.preimage (openRestrictionRealization i j K).op
+  (extensionByZeroRestriction i j).app K
 
 /-- The constructed morphism acts on represented Hom by the actual
 restriction operation used in its definition. -/
 theorem canonicalOpenRestriction_comp
     (L : Dᵇ[SheafOfModules.isCoherent X.ringCatSheaf])
     (a : (extensionByZero j).obj K ⟶ Pro.yoneda.obj L) :
-    canonicalOpenRestriction i j K ≫ a = openRestrictionHomAction i j K L a := sorry
+    canonicalOpenRestriction i j K ≫ a = openRestrictionHomAction i j K L a := by
+  exact extensionByZeroRestriction_comp i j K L a
 
 /-- The constructed pro-morphism satisfies the existing geometric
 restriction specification, with the restricted complex taken literally. -/
 theorem canonicalOpenRestriction_isRestriction :
     IsExtensionByZeroRestriction i j K ((restriction i).obj K) (Iso.refl _)
-      (canonicalOpenRestriction i j K) := sorry
+      (canonicalOpenRestriction i j K) := by
+  intro L a
+  rw [canonicalOpenRestriction_comp]
+  change (extensionByZeroHomEquiv (i ≫ j) ((restriction i).obj K) L)
+      ((extensionByZeroHomEquiv (i ≫ j) ((restriction i).obj K) L).symm
+        ((restriction i).map (extensionByZeroHomMap j K L a) ≫
+          (restrictionCompIso i j).hom.app L)) = _
+  simpa using (extensionByZeroHomEquiv (i ≫ j) ((restriction i).obj K) L).apply_symm_apply
+    ((restriction i).map (extensionByZeroHomMap j K L a) ≫
+      (restrictionCompIso i j).hom.app L)
 
 end AlgebraicGeometry.Scheme.ModuleDerived.DeligneSystem

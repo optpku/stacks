@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap37.Lemma_37_7_6_BaseChange
@@ -43,6 +37,13 @@ along a formally unramified closed part, the canonical conormal comparison is an
 @[stacks 04F8] #check
   (AlgebraicGeometry.Thickening.IsUniversalFirstOrder.conormalMap_epi
     g T U k leftSq rightSq :
-      Epi (Scheme.Hom.Conormal.map leftSq.toCommSq))
+      Epi (Scheme.Hom.Conormal.map
+        (⟨by
+          have hw := congrArg
+            (fun a : ((Thickening.Over.map g).obj T).left ⟶ U.right ↦ a.left)
+            (MorphismProperty.Arrow.w k)
+          change k.left.left ≫ U.hom.left = T.hom.left ≫ k.right.left at hw
+          exact hw⟩ :
+          CommSq k.left.left T.hom.left U.hom.left k.right.left)))
 
 end AlgebraicGeometry.Thickening.IsUniversalFirstOrder

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -42,10 +36,36 @@ theorem moduleGlobalSectionsFunctor_obj {S : Scheme.{u}} (X : AlgebraicSpace S)
     (moduleGlobalSectionsFunctor X).obj F = moduleGlobalSections X F :=
   rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Global sections as an `A`-module is an additive functor. -/
 instance moduleGlobalSectionsFunctor.additive {S : Scheme.{u}} (X : AlgebraicSpace S) :
     (moduleGlobalSectionsFunctor X).Additive :=
-  sorry
+  by
+    letI : (Modules.pushforward (toSpecGamma X)).Additive :=
+      RingedSite.ToposHom.modulePushforward_additive (ringedToposHom (toSpecGamma X))
+    letI : ((schemeEtaleRingedHom (specGammaOver X)).modulePushforward.{u}).Additive :=
+      { map_add := by intros; rfl }
+    letI : ((smallEtaleToOpensRingedHom (specGammaOver X).left).modulePushforward.{u}).Additive :=
+      { map_add := by intros; rfl }
+    letI : (opensToSchemeModules (specGammaOver X).left).Additive :=
+      { map_add := by intros; rfl }
+    letI : (Modules.toScheme (specGammaOver X)).Additive := by
+      unfold Modules.toScheme
+      infer_instance
+    letI : (Scheme.Modules.pushforward (specGamma_fst X)).Additive := inferInstance
+    letI : (moduleSpecΓFunctor (R := globalSectionsRing X)).Additive :=
+      { map_add := by intros; rfl }
+    constructor
+    intro M N g h
+    change (moduleSpecΓFunctor (R := globalSectionsRing X)).map
+      ((Scheme.Modules.pushforward (specGamma_fst X)).map
+        ((Modules.toScheme (specGammaOver X)).map
+          ((Modules.pushforward (toSpecGamma X)).map (g + h)))) = _
+    rw [Functor.map_add (Modules.pushforward (toSpecGamma X)),
+      Functor.map_add (Modules.toScheme (specGammaOver X)),
+      Functor.map_add (Scheme.Modules.pushforward (specGamma_fst X)),
+      Functor.map_add (moduleSpecΓFunctor (R := globalSectionsRing X))]
+    rfl
 
 /-- The standard derived-category structure on modules over `Γ(X, 𝒪_X)`. -/
 instance instHasDerivedCategory_globalSectionsModuleCat {S : Scheme.{u}}

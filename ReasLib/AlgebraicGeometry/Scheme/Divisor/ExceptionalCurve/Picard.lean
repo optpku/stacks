@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
@@ -34,10 +28,12 @@ noncomputable def degreeFromProjectiveLine {X : Scheme.{u}} (E : X.IdealSheafDat
     [IsExceptionalCurveFirstKind E] {k : Type u} [Field k]
     (e : ProjectiveSpace.scheme k 1 ≅ E.subscheme) : X.PicardGroup →+ ℤ where
   toFun x :=
-    Scheme.Modules.curveDegreeOfInvertible (ProjectiveSpace.toSpec k 1)
+    @Scheme.Modules.curveDegreeOfInvertible k _ _ (ProjectiveSpace.toSpec k 1) _
       (ProjectiveSpace.topologicalKrullDim_scheme_eq k 1).le
       ((Scheme.Modules.pullback (e.hom ≫ E.subschemeι)).obj
         (Scheme.PicardGroup.repr x))
+      (Scheme.Modules.Invertible.pullback (e.hom ≫ E.subschemeι)
+        (MonoidalCategory.PicardGroup.reprIsInvertible x))
   map_zero' := sorry
   map_add' := sorry
 
@@ -46,10 +42,12 @@ theorem degreeFromProjectiveLine_apply {X : Scheme.{u}} (E : X.IdealSheafData)
     [IsExceptionalCurveFirstKind E] {k : Type u} [Field k]
     (e : ProjectiveSpace.scheme k 1 ≅ E.subscheme) (x : X.PicardGroup) :
     degreeFromProjectiveLine E e x =
-      Scheme.Modules.curveDegreeOfInvertible (ProjectiveSpace.toSpec k 1)
+      @Scheme.Modules.curveDegreeOfInvertible k _ _ (ProjectiveSpace.toSpec k 1) _
         (ProjectiveSpace.topologicalKrullDim_scheme_eq k 1).le
         ((Scheme.Modules.pullback (e.hom ≫ E.subschemeι)).obj
-          (Scheme.PicardGroup.repr x)) := sorry
+          (Scheme.PicardGroup.repr x))
+        (Scheme.Modules.Invertible.pullback (e.hom ≫ E.subschemeι)
+          (MonoidalCategory.PicardGroup.reprIsInvertible x)) := sorry
 
 /-- The degree homomorphism obtained by restricting Picard classes to an exceptional curve. -/
 noncomputable def degree {X : Scheme.{u}} (E : X.IdealSheafData)

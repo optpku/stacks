@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
@@ -32,7 +26,7 @@ namespace CategoryTheory.GradedObject.InternalHom
 variable {I : Type w} [AddCommGroup I]
 
 /-- The source degrees selected in graded currying add to the target degree. -/
-theorem curryDegree (i n : I) : i + n = i + n := sorry
+theorem curryDegree (i n : I) : i + n = i + n := rfl
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [MonoidalClosed C]
 variable [HasProductsOfShape I C]
@@ -65,8 +59,16 @@ noncomputable def functor (X : GradedObject I C) :
     GradedObject I C ⥤ GradedObject I C where
   obj := obj X
   map := map X
-  map_id := sorry
-  map_comp := sorry
+  map_id Y := by
+    funext n
+    apply Pi.hom_ext
+    intro i
+    simp [map, Pi.lift_π]
+  map_comp f g := by
+    funext n
+    apply Pi.hom_ext
+    intro i
+    simp [map, Category.assoc, Pi.lift_π, Pi.lift_π_assoc]
 
 /-- Currying a graded map degreewise into the defining products. -/
 noncomputable def curry {X Y Z : GradedObject I C} (f : X ⊗ Z ⟶ Y) :
@@ -83,21 +85,80 @@ noncomputable def uncurry {X Y Z : GradedObject I C} (f : Z ⟶ obj X Y) :
       (X i ◁ Pi.π (family X Y j) i) ≫
         (ihom.ev (X i)).app (Y (i + j)) ≫ eqToHom (congrArg Y h)
 
+set_option backward.isDefEq.respectTransparency false in
+/-- Uncurrying after currying fixes every homogeneous tensor summand. -/
+@[simp] theorem uncurry_curry {X Y Z : GradedObject I C} (f : X ⊗ Z ⟶ Y) :
+    uncurry (curry f) = f := by
+  funext n
+  apply GradedObject.Monoidal.tensorObj_ext
+  intro i j h
+  subst n
+  simp only [uncurry, GradedObject.Monoidal.ι_tensorObjDesc,
+    eqToHom_refl, Category.comp_id, ← whiskerLeft_comp_assoc]
+  simp only [curry, Pi.lift_π]
+  exact MonoidalClosed.uncurry_curry
+    (GradedObject.Monoidal.ιTensorObj X Z i j (i + j) rfl ≫ f (i + j))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Currying after uncurrying fixes every projection of the internal Hom. -/
+@[simp] theorem curry_uncurry {X Y Z : GradedObject I C} (f : Z ⟶ obj X Y) :
+    curry (uncurry f) = f := by
+  funext n
+  apply Pi.hom_ext
+  intro i
+  simp only [curry, Pi.lift_π]
+  simp only [uncurry,
+    GradedObject.Monoidal.ι_tensorObjDesc, eqToHom_refl, Category.comp_id,
+    ← whiskerLeft_comp_assoc]
+  exact MonoidalClosed.curry_uncurry (f n ≫ Pi.π (family X Y n) i)
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Uncurrying is natural in the graded tensor factor. -/
+theorem uncurry_naturality_left {X Y Z Z' : GradedObject I C}
+    (f : Z ⟶ Z') (g : Z' ⟶ obj X Y) :
+    uncurry (f ≫ g) = X ◁ f ≫ uncurry g := by
+  funext n
+  apply GradedObject.Monoidal.tensorObj_ext
+  intro i j h
+  subst n
+  change GradedObject.Monoidal.ιTensorObj X Z i j (i + j) rfl ≫
+      uncurry (f ≫ g) (i + j) =
+    GradedObject.Monoidal.ιTensorObj X Z i j (i + j) rfl ≫
+      GradedObject.Monoidal.tensorHom (𝟙 X) f (i + j) ≫ uncurry g (i + j)
+  simp only [uncurry, Category.assoc, GradedObject.Monoidal.ι_tensorHom_assoc,
+    GradedObject.Monoidal.ι_tensorObjDesc, eqToHom_refl, Category.comp_id]
+  change X i ◁ (f j ≫ g j) ≫ X i ◁ Pi.π (family X Y j) i ≫
+      (ihom.ev (X i)).app (Y (i + j)) =
+    (𝟙 (X i) ⊗ₘ f j) ≫ X i ◁ g j ≫ X i ◁ Pi.π (family X Y j) i ≫
+      (ihom.ev (X i)).app (Y (i + j))
+  simp only [MonoidalCategory.id_tensorHom, whiskerLeft_comp, Category.assoc]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Currying is natural in the graded target. -/
+theorem curry_naturality_right {X Y Y' Z : GradedObject I C}
+    (f : X ⊗ Z ⟶ Y) (g : Y ⟶ Y') :
+    curry (f ≫ g) = curry f ≫ map X g := by
+  funext n
+  apply Pi.hom_ext
+  intro i
+  simp [curry, map, Category.assoc, Pi.lift_π, Pi.lift_π_assoc,
+    MonoidalClosed.curry_natural_right]
+
 /-- The degreewise tensor/internal-Hom equivalence for graded objects. -/
 @[stacks 0FR6 "graded tensor-Hom equivalence"]
 noncomputable def homEquiv (X Z Y : GradedObject I C) :
     (X ⊗ Z ⟶ Y) ≃ (Z ⟶ obj X Y) where
   toFun := curry
   invFun := uncurry
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := uncurry_curry
+  right_inv := curry_uncurry
 
 /-- The graded tensor/internal-Hom equivalence is natural in source and target. -/
 noncomputable def coreHomEquiv (X : GradedObject I C) :
     Adjunction.CoreHomEquiv (tensorLeft X) (functor X) where
   homEquiv Z Y := homEquiv X Z Y
-  homEquiv_naturality_left_symm := sorry
-  homEquiv_naturality_right := sorry
+  homEquiv_naturality_left_symm f g := uncurry_naturality_left f g
+  homEquiv_naturality_right f g := curry_naturality_right f g
 
 /-- Tensoring by a graded object is left adjoint to its explicitly constructed graded internal
 Hom functor. -/

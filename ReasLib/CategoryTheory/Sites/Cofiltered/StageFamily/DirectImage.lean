@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Cofiltered.StageFamily.Colimit
@@ -25,7 +19,7 @@ open CategoryTheory
 open CategoryTheory.Limits
 open Opposite
 
-universe u uI uC vC w
+universe uI uC vC w
 
 namespace CategoryTheory
 
@@ -155,16 +149,17 @@ theorem comparison_ι
     [ColimitSheafPullback S A]
     [HasColimitsOfShape S.Iᵒᵖ (Sheaf S.colimitTopology A)]
     (F : Sheaf S.colimitTopology A) (i : S.Iᵒᵖ) :
-    colimit.ι (StageFamily.diagram (family F)) i ≫ comparison F = counit F i.unop := sorry
+    colimit.ι (StageFamily.diagram (family F)) i ≫ comparison F = counit F i.unop :=
+  colimit.ι_desc (counitCocone F) i
 
 /-- Lemma 7.18.5 (0EXJ): the direct-image colimit comparison for a set-valued sheaf on the
 colimit site is an isomorphism. -/
 @[stacks 0EXJ]
 theorem comparison_isIso
-    {S : CofilteredSiteDiagram.{u, u, u}}
-    [ColimitSheafPullback S (Type u)]
-    [HasColimitsOfShape S.Iᵒᵖ (Sheaf S.colimitTopology (Type u))]
-    (F : Sheaf S.colimitTopology (Type u)) :
+    {S : CofilteredSiteDiagram.{uI, uC, vC}}
+    [ColimitSheafPullback S (Type (max uI uC vC w))]
+    [HasColimitsOfShape S.Iᵒᵖ (Sheaf S.colimitTopology (Type (max uI uC vC w)))]
+    (F : Sheaf S.colimitTopology (Type (max uI uC vC w))) :
     IsIso (comparison F) := sorry
 
 attribute [instance] comparison_isIso

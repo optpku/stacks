@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
@@ -298,19 +292,19 @@ theorem relativelyRepresentable_iff {S : Scheme.{u}} {T U : Thickening S}
     intro Z a
     let a' : ofOver Z ⟶ U.right := a
     -- Form the test pullback and then its thickening by the closed source.
-    let P := ReasLibPullback.pullbackOver g.right a'
+    let P := AlgebraicGeometry.AlgebraicSpace.pullbackOver g.right a'
       U.right.isSheaf U.right.representableDiagonal
-    let pX : P ⟶ T.right := ReasLibPullback.pullbackOverFst g.right a'
+    let pX : P ⟶ T.right := AlgebraicGeometry.AlgebraicSpace.pullbackOverFst g.right a'
       U.right.isSheaf U.right.representableDiagonal
-    let pZ : P ⟶ ofOver Z := ReasLibPullback.pullbackOverSnd g.right a'
+    let pZ : P ⟶ ofOver Z := AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd g.right a'
       U.right.isSheaf U.right.representableDiagonal
-    let Q := ReasLibPullback.pullbackOver T.hom pX
+    let Q := AlgebraicGeometry.AlgebraicSpace.pullbackOver T.hom pX
       T.right.isSheaf T.right.representableDiagonal
-    let qX : Q ⟶ T.left := ReasLibPullback.pullbackOverFst T.hom pX
+    let qX : Q ⟶ T.left := AlgebraicGeometry.AlgebraicSpace.pullbackOverFst T.hom pX
       T.right.isSheaf T.right.representableDiagonal
-    let i : Q ⟶ P := ReasLibPullback.pullbackOverSnd T.hom pX
+    let i : Q ⟶ P := AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd T.hom pX
       T.right.isSheaf T.right.representableDiagonal
-    have hq : IsPullback qX i T.hom pX := ReasLibPullback.isPullback T.hom pX
+    have hq : IsPullback qX i T.hom pX := AlgebraicGeometry.AlgebraicSpace.isPullback T.hom pX
     have hp' : IsPullback (C := (CategoryTheory.Over S)ᵒᵖ ⥤ Type u)
         (pX : P.functorOfPoints ⟶ T.right.functorOfPoints) pZ g.right a :=
       IsPullback.of_hasPullback (C := (CategoryTheory.Over S)ᵒᵖ ⥤ Type u) g.right a

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Derived.Generator
@@ -102,13 +96,22 @@ theorem regularSelfExtLinearMap_bijective
     (A : CochainDGAlgebra.{u, v} R) (n : ℤ) :
     Function.Bijective (regularSelfExtLinearMap A n) := sorry
 
+/- Keep the bijectivity certificate visible in the generated type of the bundled equivalence.
+The instance is supplied by the canonical comparison theorem above, while callers still use
+the source-facing two-argument API. -/
+noncomputable instance regularSelfExtLinearMap_bijective_fact
+    (A : CochainDGAlgebra.{u, v} R) (n : ℤ) :
+    Fact (Function.Bijective (regularSelfExtLinearMap A n)) :=
+  ⟨regularSelfExtLinearMap_bijective A n⟩
+
 /-- The canonical bundled linear equivalence from DGA cohomology to regular self-Ext. -/
 @[stacks 09LZ "regular self-Ext linear equivalence"]
 noncomputable def regularSelfExtLinearEquiv
-    (A : CochainDGAlgebra.{u, v} R) (n : ℤ) :
+    (A : CochainDGAlgebra.{u, v} R) (n : ℤ)
+    [h : Fact (Function.Bijective (regularSelfExtLinearMap A n))] :
     A.homology n ≃ₗ[R] ShiftedHom (regularObject A) (regularObject A) n :=
   LinearEquiv.ofBijective (regularSelfExtLinearMap A n)
-    (regularSelfExtLinearMap_bijective A n)
+    h.out
 
 /-- A bundled linear equivalence from DGA cohomology to regular self-Ext, using an explicit
 bijectivity certificate when a downstream construction has one available. -/

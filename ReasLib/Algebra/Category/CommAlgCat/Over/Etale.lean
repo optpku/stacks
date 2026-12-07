@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
@@ -94,22 +88,61 @@ noncomputable def tensorObj (A B : category R T) : category R T where
 /-- The first factor maps to the common pointed tensor product by `a ↦ a ⊗ 1`. -/
 noncomputable def tensorInl (A B : category R T) : A ⟶ tensorObj A B :=
   ObjectProperty.homMk (Over.homMk
-    (CommAlgCat.ofHom Algebra.TensorProduct.includeLeft) (by sorry))
+    (CommAlgCat.ofHom Algebra.TensorProduct.includeLeft) (by
+      apply CommAlgCat.hom_ext
+      ext a
+      change A.obj.hom.hom a * B.obj.hom.hom 1 = A.obj.hom.hom a
+      rw [map_one, mul_one]))
 
 /-- The second factor maps to the common pointed tensor product by `b ↦ 1 ⊗ b`. -/
 noncomputable def tensorInr (A B : category R T) : B ⟶ tensorObj A B :=
   ObjectProperty.homMk (Over.homMk
-    (CommAlgCat.ofHom Algebra.TensorProduct.includeRight) (by sorry))
+    (CommAlgCat.ofHom Algebra.TensorProduct.includeRight) (by
+      apply CommAlgCat.hom_ext
+      ext b
+      change A.obj.hom.hom 1 * B.obj.hom.hom b = B.obj.hom.hom b
+      rw [map_one, one_mul]))
 
 /-- The ideal enforcing equality of two parallel pointed algebra maps. -/
 def coequalizerIdeal {A B : category R T} (f g : A ⟶ B) : Ideal B.obj.left :=
   Ideal.span (Set.range fun a : A.obj.left ↦ f.hom.left.hom a - g.hom.left.hom a)
 
+/-- Differences on finitely many algebra generators generate the difference ideal. -/
+theorem coequalizerIdeal_fg {A B : category R T} (f g : A ⟶ B) :
+    (coequalizerIdeal f g).FG := by
+  classical
+  letI : Algebra.Etale R A.obj.left := RingHom.etale_algebraMap.mp A.property
+  obtain ⟨s, hs⟩ := (inferInstance : Algebra.FiniteType R A.obj.left).out
+  let d : A.obj.left → B.obj.left := fun a => f.hom.left.hom a - g.hom.left.hom a
+  let J : Ideal B.obj.left := Ideal.span (d '' (s : Set A.obj.left))
+  have heq : (Ideal.Quotient.mkₐ R J).comp f.hom.left.hom =
+      (Ideal.Quotient.mkₐ R J).comp g.hom.left.hom := by
+    apply AlgHom.ext_of_adjoin_eq_top hs
+    intro a ha
+    exact Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨a, ha, rfl⟩)
+  have hJ : coequalizerIdeal f g = J := by
+    apply le_antisymm
+    · apply Ideal.span_le.mpr
+      rintro _ ⟨a, rfl⟩
+      exact Ideal.Quotient.eq.mp (AlgHom.congr_fun heq a)
+    · apply Ideal.span_mono
+      rintro _ ⟨a, _, rfl⟩
+      exact ⟨a, rfl⟩
+  rw [hJ]
+  exact Submodule.fg_span ((Finset.finite_toSet s).image d)
+
 /-- The target map descends through the difference ideal because both maps
 are morphisms over the same target. -/
 noncomputable def coequalizerTargetMap {A B : category R T} (f g : A ⟶ B) :
     B.obj.left ⧸ coequalizerIdeal f g →ₐ[R] T :=
-  Ideal.Quotient.liftₐ (coequalizerIdeal f g) B.obj.hom.hom (by sorry)
+  Ideal.Quotient.liftₐ (coequalizerIdeal f g) B.obj.hom.hom (by
+    change coequalizerIdeal f g ≤ RingHom.ker B.obj.hom.hom.toRingHom
+    apply Ideal.span_le.mpr
+    rintro _ ⟨a, rfl⟩
+    change B.obj.hom.hom (f.hom.left.hom a - g.hom.left.hom a) = 0
+    rw [map_sub, sub_eq_zero]
+    exact (congrArg (fun h => h.hom a) (Over.w f.hom)).trans
+      (congrArg (fun h => h.hom a) (Over.w g.hom)).symm)
 
 /-- Quotienting by the differences of two parallel maps gives a pointed
 etale algebra. This is the algebraic coequalizer underlying the tensor
@@ -119,17 +152,58 @@ noncomputable def coequalizerObj {A B : category R T} (f g : A ⟶ B) :
     category R T where
   obj := Over.mk (CommAlgCat.ofHom (coequalizerTargetMap f g))
   property := by
-    sorry
+    letI : Algebra.Etale R A.obj.left := RingHom.etale_algebraMap.mp A.property
+    letI : Algebra.Etale R B.obj.left := RingHom.etale_algebraMap.mp B.property
+    let J := coequalizerIdeal f g
+    letI : Algebra.FinitePresentation R (B.obj.left ⧸ J) :=
+      Algebra.FinitePresentation.quotient (coequalizerIdeal_fg f g)
+    have heq : (Ideal.Quotient.mkₐ R J).comp f.hom.left.hom =
+        (Ideal.Quotient.mkₐ R J).comp g.hom.left.hom := by
+      ext a
+      exact Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨a, rfl⟩)
+    haveI : Algebra.FormallyEtale R (B.obj.left ⧸ J) := by
+      apply Algebra.FormallyEtale.iff_comp_bijective.mpr
+      intro C _ _ I hI
+      constructor
+      · exact Algebra.FormallyUnramified.comp_injective I hI
+      · intro q
+        obtain ⟨l, hl⟩ := Algebra.FormallySmooth.comp_surjective R B.obj.left I hI
+          (q.comp (Ideal.Quotient.mkₐ R J))
+        have hlfg : l.comp f.hom.left.hom = l.comp g.hom.left.hom := by
+          apply Algebra.FormallyUnramified.comp_injective I hI
+          rw [← AlgHom.comp_assoc, ← AlgHom.comp_assoc, hl]
+          exact congrArg (fun h => q.comp h) heq
+        have hJl : ∀ b, b ∈ J → l b = 0 := by
+          change J ≤ RingHom.ker l.toRingHom
+          apply Ideal.span_le.mpr
+          rintro _ ⟨a, rfl⟩
+          change l (f.hom.left.hom a - g.hom.left.hom a) = 0
+          rw [map_sub, sub_eq_zero]
+          exact AlgHom.congr_fun hlfg a
+        refine ⟨Ideal.Quotient.liftₐ J l hJl, ?_⟩
+        apply Ideal.Quotient.algHom_ext
+        ext b
+        exact AlgHom.congr_fun hl b
+    exact RingHom.etale_algebraMap.mpr
+      (show Algebra.Etale R (B.obj.left ⧸ J) from ⟨inferInstance, inferInstance⟩)
 
 /-- The canonical quotient map to the pointed coequalizing algebra. -/
 noncomputable def coequalizerπ {A B : category R T} (f g : A ⟶ B) :
     B ⟶ coequalizerObj f g :=
   ObjectProperty.homMk (Over.homMk
-    (CommAlgCat.ofHom (Ideal.Quotient.mkₐ R (coequalizerIdeal f g))) (by sorry))
+    (CommAlgCat.ofHom (Ideal.Quotient.mkₐ R (coequalizerIdeal f g))) (by
+      apply CommAlgCat.hom_ext
+      ext b
+      rfl))
 
 /-- The quotient map coequalizes the original parallel maps. -/
 theorem coequalizer_condition {A B : category R T} (f g : A ⟶ B) :
-    f ≫ coequalizerπ f g = g ≫ coequalizerπ f g := sorry
+    f ≫ coequalizerπ f g = g ≫ coequalizerπ f g := by
+  apply ObjectProperty.hom_ext
+  apply Over.OverMorphism.ext
+  apply CommAlgCat.hom_ext
+  ext a
+  exact Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨a, rfl⟩)
 
 /-- The base point is the structural algebra map after undoing the universe transport. -/
 @[simp]

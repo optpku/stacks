@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Basic
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Representable.Property
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Unramified
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Unramified.QuasiFinite
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.LocallyQuasiFinite
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Proper
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.QuasiCompact
@@ -57,7 +52,9 @@ theorem of_relativelyRepresentableByAlgebraicSpaces
 /-- The identity morphism of an algebraic stack is DM. -/
 instance id {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X] :
     DM (𝟙 X) :=
-  sorry
+  of_relativelyRepresentableByAlgebraicSpaces
+    (Groupoids.Hom.relativelyRepresentable_toSpaces
+      (FiberedCategoryOver.Groupoids.relativelyRepresentable.id_mem X))
 
 /-- The relative 2-diagonal of a DM morphism of algebraic stacks is
 unramified. -/
@@ -65,7 +62,7 @@ theorem spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) [DM f] :
     Groupoids.Hom.has (@AlgebraicSpace.Unramified S)
       (Hom.diagonal.{u + 1, u, u + 1} f) :=
-  sorry
+  DM.unramified_diagonal
 
 end DM
 
@@ -86,12 +83,15 @@ namespace QuasiDM
 instance of_DM {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) [DM f] :
     QuasiDM f :=
-  sorry
+  { locallyQuasiFinite_diagonal :=
+      fun U y Fy fy hfy ↦ by
+        letI : AlgebraicSpace.Unramified fy := (DM.spec f) y Fy fy hfy
+        infer_instance }
 
 /-- The identity morphism of an algebraic stack is quasi-DM. -/
 instance id {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X] :
     QuasiDM (𝟙 X) :=
-  sorry
+  QuasiDM.of_DM (𝟙 X)
 
 /-- The relative 2-diagonal of a quasi-DM morphism of algebraic stacks is
 locally quasi-finite. -/
@@ -99,7 +99,7 @@ theorem spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) [QuasiDM f] :
     Groupoids.Hom.has (@AlgebraicSpace.LocallyQuasiFinite S)
       (Hom.diagonal.{u + 1, u, u + 1} f) :=
-  sorry
+  QuasiDM.locallyQuasiFinite_diagonal
 
 end QuasiDM
 
@@ -126,7 +126,7 @@ theorem spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) [Separated f] :
     Groupoids.Hom.has (@AlgebraicSpace.Proper S)
       (Hom.diagonal.{u + 1, u, u + 1} f) :=
-  sorry
+  Separated.proper_diagonal
 
 end Separated
 
@@ -150,12 +150,19 @@ namespace QuasiSeparated
 instance of_separated {S : Scheme.{u}} {X Y : GroupoidsOver S}
     [AlgebraicStack X] [AlgebraicStack Y] (f : X ⟶ Y) [Separated f] :
     QuasiSeparated f :=
-  sorry
+  { quasiCompact_diagonal := by
+      intro U y Fy fy hfy
+      letI : AlgebraicSpace.Proper fy := (Separated.spec f) y Fy fy hfy
+      exact inferInstance
+    quasiSeparated_diagonal := by
+      intro U y Fy fy hfy
+      letI : AlgebraicSpace.Proper fy := (Separated.spec f) y Fy fy hfy
+      exact inferInstance }
 
 /-- The identity morphism of an algebraic stack is quasi-separated. -/
 instance id {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X] :
     QuasiSeparated (𝟙 X) :=
-  sorry
+  QuasiSeparated.of_separated (𝟙 X)
 
 /-- A morphism of algebraic stacks is quasi-separated if and only if its
 relative 2-diagonal is quasi-compact and quasi-separated. -/
@@ -165,8 +172,12 @@ theorem iff {S : Scheme.{u}} {X Y : GroupoidsOver S}
       Groupoids.Hom.has (@AlgebraicSpace.QuasiCompact S)
           (Hom.diagonal.{u + 1, u, u + 1} f) ∧
         Groupoids.Hom.has (@AlgebraicSpace.QuasiSeparated S)
-          (Hom.diagonal.{u + 1, u, u + 1} f) :=
-  sorry
+          (Hom.diagonal.{u + 1, u, u + 1} f) := by
+    constructor
+    · intro h
+      exact ⟨h.quasiCompact_diagonal, h.quasiSeparated_diagonal⟩
+    · rintro ⟨hqc, hqs⟩
+      exact ⟨hqc, hqs⟩
 
 /-- The relative 2-diagonal of a quasi-separated morphism of algebraic stacks
 is quasi-compact and quasi-separated. -/
@@ -175,8 +186,8 @@ theorem spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
     Groupoids.Hom.has (@AlgebraicSpace.QuasiCompact S)
         (Hom.diagonal.{u + 1, u, u + 1} f) ∧
       Groupoids.Hom.has (@AlgebraicSpace.QuasiSeparated S)
-        (Hom.diagonal.{u + 1, u, u + 1} f) :=
-  sorry
+        (Hom.diagonal.{u + 1, u, u + 1} f) := by
+    exact ⟨QuasiSeparated.quasiCompact_diagonal, QuasiSeparated.quasiSeparated_diagonal⟩
 
 end QuasiSeparated
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -12,7 +6,7 @@ public import ReasLib.Algebra.Homology.ShortComplex.IdealPower
 @[expose] public section
 
 /-!
-# Lemma 15.101.1: ideal-power homology comparison
+# Lemma 15.102.1: ideal-power homology comparison
 
 @stack 0EGU
 -/
@@ -22,7 +16,7 @@ open CategoryTheory.Limits
 open CategoryTheory.ShortComplex.IdealPower
 
 /-
-Lemma 15.101.1 (0EGU): let `A` be a Noetherian ring, let `I` be an ideal of `A`, and let `S` be
+Lemma 15.102.1 (0EGU): let `A` be a Noetherian ring, let `I` be an ideal of `A`, and let `S` be
 a short complex of finite `A`-modules.  The canonical maps
 
 `H(S) / I ^ (n + 1) H(S) ⟶ H(S / I ^ (n + 1) S)`
@@ -77,7 +71,7 @@ leaf; this file is only the source-facing recall boundary.
 @[stacks 0EGU "uniform image stabilization for ideal-power homology"]
 #check @FiniteTerms.existsImageStabilization
 
-/- Part (5): one bound for all comparison kernels and cokernels. -/
+/- Part (6): one bound for all comparison kernels and cokernels. -/
 @[stacks 0EGU "kernel bound for ideal-power homology comparison"]
 #check @Comparison.HasKernelBound
 @[stacks 0EGU "cokernel bound for ideal-power homology comparison"]
@@ -87,7 +81,7 @@ leaf; this file is only the source-facing recall boundary.
 @[stacks 0EGU "uniform annihilation for ideal-power homology comparison"]
 #check @FiniteTerms.existsUniformBound
 
-/- Part (6): compatibility on the `I ^ c`-part of each shifted stage. -/
+/- Part (5): compatibility on the `I ^ c`-part of each shifted stage. -/
 @[stacks 0EGU "quotient of the ambient-to-stage homology map"]
 #check @Comparison.toStageQuotient
 @[stacks 0EGU "power compatibility for shifted ideal-power homology comparison"]

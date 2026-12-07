@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Basic
@@ -106,7 +100,7 @@ theorem quotientDepth_eq_two (k : Type u) [Field k] :
 
 /-- The coordinate ideal has depth three over the maximal ideal. -/
 theorem idealDepth_eq_three (k : Type u) [Field k] :
-    Ideal.depth (IsLocalRing.maximalIdeal (Ring k)) (ideal k) = 3 := sorry
+    Ideal.regularSequenceDepth (IsLocalRing.maximalIdeal (Ring k)) (ideal k) = 3 := sorry
 
 /-- The inclusion of the negative divisor sheaf, on global sections over the coordinate ring. -/
 def idealGlobalSectionsInclusion (k : Type u) [Field k] :

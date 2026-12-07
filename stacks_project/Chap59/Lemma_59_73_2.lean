@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.Ind
@@ -26,11 +20,7 @@ namespace CategoryTheory.Sheaf
       [HasWeakSheafify X.smallEtaleTopology (Type (u + 1))]
       (F : Sheaf X.smallEtaleTopology (Type (u + 1))),
       ObjectProperty.ind.{u + 1}
-        (fun G ↦ IsConstructibleEtaleSet
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} G ↦ IsFiniteLocallyConstant G) G) F)
+        (fun G ↦ IsConstructibleEtaleSet G) F)
 
 /- Lemma 59.73.2 (2): on a quasi-compact quasi-separated scheme `X`, every torsion abelian
 sheaf on `Xₑₜ` is a filtered colimit of constructible abelian sheaves. -/
@@ -41,11 +31,7 @@ sheaf on `Xₑₜ` is a filtered colimit of constructible abelian sheaves. -/
       (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}),
       IsLocallyTorsion F →
         ObjectProperty.ind.{u + 1}
-          (fun G ↦ IsConstructibleEtaleAddCommGrp
-            (fun {Y} f ↦
-              ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-                X.smallEtaleTopology Y.smallEtaleTopology).obj)
-            (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) G) F)
+          (fun G ↦ IsConstructibleEtaleAddCommGrp.{u, u + 1} G) F)
 
 /- Lemma 59.73.2 (3): on a quasi-compact quasi-separated scheme `X` and a Noetherian ring `Λ`,
 every sheaf of `Λ`-modules on `Xₑₜ` is a filtered colimit of constructible sheaves of `Λ`-modules. -/
@@ -61,10 +47,6 @@ every sheaf of `Λ`-modules on `Xₑₜ` is a filtered colimit of constructible 
         (Scheme.smallEtalePullback f).op.HasLeftKanExtension P]
       (F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)),
       ObjectProperty.ind.{max (u + 1) w}
-        (fun G ↦ IsConstructibleEtaleModule
-          (fun {Y} f ↦
-            ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-              X.smallEtaleTopology Y.smallEtaleTopology).obj)
-          (fun {Y} G ↦ IsFiniteTypeLocallyConstantModule G) G) F)
+        (fun G ↦ IsConstructibleEtaleModule G) F)
 
 end CategoryTheory.Sheaf

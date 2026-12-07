@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.LocallyRingedSpace.IdealSubobject.Kernel
@@ -91,10 +85,17 @@ theorem IsClosedImmersion.source_spec (h : IsClosedImmersion i) :
 
 end
 
-/-- A composite of closed immersions of locally ringed spaces is a closed immersion. -/
-@[stacks 01HK "composition of closed immersions", instance]
+/-- A composite of closed immersions of locally ringed spaces is a closed immersion if the
+kernel ideal of the first morphism is of finite type. Finitely many local generators of this
+kernel can be lifted on a common neighbourhood; together with local generators of the second
+kernel, they generate the composite kernel.
+
+Without the finite-type hypothesis this fails for general locally ringed spaces. The
+unrestricted composition result in Stacks, Tags 02V0 and 01QS, concerns schemes. -/
+@[instance]
 theorem IsClosedImmersion.comp {X Y Z : LocallyRingedSpace.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
-    [IsClosedImmersion f] [IsClosedImmersion g] :
+    [IsClosedImmersion f] [IsClosedImmersion g]
+    [SheafOfModules.IsFiniteType (Hom.kernelIdealSheaf f)] :
     IsClosedImmersion (f ≫ g) := sorry
 
 variable {X Z : LocallyRingedSpace.{u}} (i : Z ⟶ X) [IsClosedImmersion i]

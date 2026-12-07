@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.Naturality.Precomposition.Pseudofunctor.Basic
@@ -42,7 +36,7 @@ pseudofunctor. -/
 @[simp]
 theorem precomp.obj
     (K : Pseudofunctor A B) (F : Pseudofunctor B D) :
-    (precomp D K).obj F = K.comp F := sorry
+    (precomp D K).obj F = K.comp F := by rfl
 
 /-- The `1`-morphism action of functor-bicategory precomposition is precomposition of strong
 transformations. -/
@@ -50,7 +44,7 @@ transformations. -/
 theorem precomp.map
     (K : Pseudofunctor A B) {F G : Pseudofunctor B D}
     (η : F ⟶ G) :
-    (precomp D K).map η = η.precomp K := sorry
+    (precomp D K).map η = η.precomp K := by rfl
 
 /-- The `2`-morphism action of functor-bicategory precomposition is precomposition of
 modifications. -/
@@ -58,14 +52,14 @@ modifications. -/
 theorem precomp.map₂
     (K : Pseudofunctor A B) {F G : Pseudofunctor B D}
     {η θ : F ⟶ G} (Γ : η ⟶ θ) :
-    (precomp D K).map₂ Γ = StrongTrans.Hom.precomp Γ K := sorry
+    (precomp D K).map₂ Γ = StrongTrans.Hom.precomp Γ K := by rfl
 
 /-- A precomposed pseudofunctor acts on objects by applying the original pseudofunctor to
 the image under the fixed pseudofunctor. -/
 @[simp]
 theorem precomp.composite.obj
     (K : Pseudofunctor A B) (F : Pseudofunctor B D) (a : A) :
-    ((precomp D K).obj F).obj a = F.obj (K.obj a) := sorry
+    ((precomp D K).obj F).obj a = F.obj (K.obj a) := by rfl
 
 /-- A precomposed pseudofunctor acts on `1`-morphisms by applying the two pseudofunctors in
 sequence. -/
@@ -73,7 +67,7 @@ sequence. -/
 theorem precomp.composite.map
     (K : Pseudofunctor A B) (F : Pseudofunctor B D)
     {a b : A} (f : a ⟶ b) :
-    ((precomp D K).obj F).map f = F.map (K.map f) := sorry
+    ((precomp D K).obj F).map f = F.map (K.map f) := by rfl
 
 /-- A precomposed pseudofunctor acts on `2`-morphisms by applying the two pseudofunctors in
 sequence. -/
@@ -81,7 +75,7 @@ sequence. -/
 theorem precomp.composite.map₂
     (K : Pseudofunctor A B) (F : Pseudofunctor B D)
     {a b : A} {f g : a ⟶ b} (γ : f ⟶ g) :
-    ((precomp D K).obj F).map₂ γ = F.map₂ (K.map₂ γ) := sorry
+    ((precomp D K).obj F).map₂ γ = F.map₂ (K.map₂ γ) := by rfl
 
 /-- The hom-functor of a precomposed pseudofunctor is the composite of the two
 hom-functors. -/
@@ -89,7 +83,7 @@ hom-functors. -/
 theorem precomp.composite.mapFunctor
     (K : Pseudofunctor A B) (F : Pseudofunctor B D) (a b : A) :
     ((precomp D K).obj F).mapFunctor a b =
-      K.mapFunctor a b ⋙ F.mapFunctor (K.obj a) (K.obj b) := sorry
+      K.mapFunctor a b ⋙ F.mapFunctor (K.obj a) (K.obj b) := by rfl
 
 /-- The unit comparison of a precomposed pseudofunctor is the image of the first unit
 comparison followed by the second unit comparison. -/
@@ -97,7 +91,7 @@ comparison followed by the second unit comparison. -/
 theorem precomp.composite.mapId
     (K : Pseudofunctor A B) (F : Pseudofunctor B D) (a : A) :
     ((precomp D K).obj F).mapId a =
-      F.map₂Iso (K.mapId a) ≪≫ F.mapId (K.obj a) := sorry
+      F.map₂Iso (K.mapId a) ≪≫ F.mapId (K.obj a) := by rfl
 
 /-- The composition comparison of a precomposed pseudofunctor is the image of the first
 composition comparison followed by the second composition comparison. -/
@@ -107,7 +101,7 @@ theorem precomp.composite.mapComp
     {a b c : A} (f : a ⟶ b) (g : b ⟶ c) :
     ((precomp D K).obj F).mapComp f g =
       F.map₂Iso (K.mapComp f g) ≪≫
-        F.mapComp (K.map f) (K.map g) := sorry
+        F.mapComp (K.map f) (K.map g) := by rfl
 
 /-- A precomposed strong transformation has the component of the original transformation at
 the image object. -/
@@ -115,7 +109,7 @@ the image object. -/
 theorem precomp.map.app
     (K : Pseudofunctor A B) {F G : Pseudofunctor B D}
     (η : F ⟶ G) (a : A) :
-    ((precomp D K).map η).app a = η.app (K.obj a) := sorry
+    ((precomp D K).map η).app a = η.app (K.obj a) := by rfl
 
 /-- Naturality of a precomposed strong transformation is the original naturality
 isomorphism at the image `1`-morphism. -/
@@ -124,7 +118,7 @@ theorem precomp.map.naturality
     (K : Pseudofunctor A B) {F G : Pseudofunctor B D}
     (η : F ⟶ G) {a b : A} (f : a ⟶ b) :
     ((precomp D K).map η).naturality f =
-      η.naturality (K.map f) := sorry
+      η.naturality (K.map f) := by rfl
 
 /-- A precomposed modification has the component of the original modification at the image
 object. -/
@@ -133,7 +127,7 @@ theorem precomp.map₂.app
     (K : Pseudofunctor A B) {F G : Pseudofunctor B D}
     {η θ : F ⟶ G} (Γ : η ⟶ θ) (a : A) :
     ((precomp D K).map₂ Γ).as.app a =
-      Γ.as.app (K.obj a) := sorry
+      Γ.as.app (K.obj a) := by rfl
 
 /-- The naturality square of a precomposed modification is the naturality square of the
 explicitly precomposed underlying modification. -/
@@ -142,7 +136,7 @@ theorem precomp.map₂.naturality
     (K : Pseudofunctor A B) {F G : Pseudofunctor B D}
     {η θ : F ⟶ G} (Γ : η ⟶ θ) {a b : A} (f : a ⟶ b) :
     ((precomp D K).map₂ Γ).as.naturality f =
-      (Γ.as.precomp K).naturality f := sorry
+      (Γ.as.precomp K).naturality f := by rfl
 
 end Precomposition
 

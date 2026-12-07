@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Final
@@ -409,7 +403,7 @@ theorem of_whiskerInitial {I : Type uI} {J : Type uJ} {C : Type uC}
 
 /-- Essential constancy of a cofiltered-oriented diagram is detected by restriction along an
 initial functor from a cofiltered category. -/
-@[stacks 05PV "initial reindexing of essentially constant diagrams"]
+@[stacks 0A1T "essential constancy under an initial functor"]
 theorem whiskerInitial_iff {I : Type uI} {J : Type uJ} {C : Type uC}
     [Category.{vI} I] [Category.{vJ} J] [Category.{vC} C] [IsCofiltered I]
     (H : I ⥤ J) [H.Initial] (M : J ⥤ C) :

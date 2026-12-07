@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Abelian
@@ -12,6 +6,9 @@ public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.InternalHom
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Tensor.Properties
 public import ReasLib.CategoryTheory.ObjectProperty.WeakSerre
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Quasicoherent
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.InternalHom
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Properties
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.UniverseLift
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.StructureSheaf.CommRing
 
 /-!
@@ -94,6 +91,26 @@ instance isQuasicoherent_tensor
     (SheafOfModules.RingedSite.moduleTensor F G).IsQuasicoherent :=
   sorry
 
+/-- The lifted internal-Hom assertion and its specialization to the native module category.
+
+The first conjunct retains the universe-lifted formulation needed by the local-Hom
+construction.  The second conjunct exposes the original `X.Modules` conclusion and the
+canonical lift comparison, so the lifted statement cannot be used without a transport back to
+the native owner.
+-/
+theorem isQuasicoherent_internalHom_transport
+    {S : Scheme.{u}} (X : AlgebraicSpace S) :
+    (∀ (F G : SheafOfModules.RingedSite.ringedSiteModuleCategory.{u + 1, u, u + 1, u + 1}
+        (smallEtaleTopology X) (commStructureSheafLift X))
+        (_ : F.IsFinitePresentation) (_ : G.IsQuasicoherent),
+      ((ihom F).obj G).IsQuasicoherent) ∧
+      (∀ (F G : X.Modules) (_ : F.IsFinitePresentation) (_ : G.IsQuasicoherent),
+        (AlgebraicGeometry.AlgebraicSpace.Modules.InternalHom.obj F G).IsQuasicoherent ∧
+          Nonempty (Modules.liftModule
+              (AlgebraicGeometry.AlgebraicSpace.Modules.InternalHom.obj F G) ≅
+            Modules.internalHom F G)) := by
+  sorry
+
 /-- Internal Hom from a finitely presented module to a quasi-coherent module on the small étale
 site of an algebraic space is quasi-coherent. -/
 instance isQuasicoherent_internalHom
@@ -101,7 +118,14 @@ instance isQuasicoherent_internalHom
       (smallEtaleTopology X) (commStructureSheafLift X))
     [F.IsFinitePresentation] [G.IsQuasicoherent] :
     ((ihom F).obj G).IsQuasicoherent :=
-  sorry
+  isQuasicoherent_internalHom_transport X |>.1 F G inferInstance inferInstance
+
+/-- Internal Hom from a finitely presented module to a quasi-coherent module on an algebraic
+space is quasi-coherent in the native `X.Modules` category. -/
+instance isQuasicoherent_internalHom_native
+    (F G : X.Modules) [F.IsFinitePresentation] [G.IsQuasicoherent] :
+    (AlgebraicGeometry.AlgebraicSpace.Modules.InternalHom.obj F G).IsQuasicoherent :=
+  (isQuasicoherent_internalHom_transport X |>.2 F G inferInstance inferInstance).1
 
 end Modules
 

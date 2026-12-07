@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.AlgebraicGeometry.Scheme.Module.GradedSections.Localization.QuasiCompact
@@ -56,3 +50,9 @@ nonvanishing trivialization. -/
       AlgebraicGeometry.Scheme.Modules.GradedSections.localizedTwistedComparison L F s
           (AlgebraicGeometry.Scheme.Modules.GradedSections.localizedTwistedMk L F s n m) =
         AlgebraicGeometry.Scheme.Modules.GradedSections.localizedTwistedFractionValue L F s n m)
+
+/- The final assertion of 01PW is an isomorphism of rings, with the specified canonical
+comparison as its forward map. -/
+@[stacks 01PW] #check
+  AlgebraicGeometry.Scheme.Modules.GradedSections.localizedSectionRingIso
+#check AlgebraicGeometry.Scheme.Modules.GradedSections.localizedSectionRingComparison_apply_fraction

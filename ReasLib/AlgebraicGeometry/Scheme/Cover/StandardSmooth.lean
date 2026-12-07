@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Cover.AffineFamily
@@ -65,7 +59,8 @@ theorem StandardSmoothCovering.source_spec
     {T : Scheme.{u}} [IsAffine T] (𝒰 : StandardSmoothCovering T) :
     (∀ j, IsAffine (𝒰.U j)) ∧
       (∀ j, RingHom.IsStandardSmooth (CommRingCat.Hom.hom (Scheme.Hom.appTop (𝒰.map j)))) ∧
-        (∀ t : T, ∃ j, t ∈ Set.range (𝒰.map j)) := sorry
+        (∀ t : T, ∃ j, t ∈ Set.range (𝒰.map j)) :=
+  ⟨𝒰.isAffine, 𝒰.isStandardSmooth, 𝒰.cover⟩
 
 /-- The finite affine family underlying a standard smooth covering. -/
 def StandardSmoothCovering.toAffineFamily
@@ -81,12 +76,13 @@ covering is its original chart map. -/
 @[simp]
 theorem StandardSmoothCovering.toAffineFamily_map
     {T : Scheme.{u}} [IsAffine T] (𝒰 : StandardSmoothCovering T) (j : Fin 𝒰.n) :
-    𝒰.toAffineFamily.map j = 𝒰.map j := sorry
+    𝒰.toAffineFamily.map j = 𝒰.map j := rfl
 
 /-- The global-sections map of a standard smooth chart is standard smooth. -/
 theorem StandardSmoothCovering.appTop_isStandardSmooth
     {T : Scheme.{u}} [IsAffine T] (𝒰 : StandardSmoothCovering T) (j : Fin 𝒰.n) :
-    RingHom.IsStandardSmooth (CommRingCat.Hom.hom (Scheme.Hom.appTop (𝒰.map j))) := sorry
+    RingHom.IsStandardSmooth (CommRingCat.Hom.hom (Scheme.Hom.appTop (𝒰.map j))) :=
+  𝒰.isStandardSmooth j
 
 /-- The fixed-target family associated to a standard smooth covering. -/
 abbrev StandardSmoothCovering.toOverFamily
@@ -97,21 +93,29 @@ abbrev StandardSmoothCovering.toOverFamily
 /-- Every chart map in a standard smooth covering is smooth. -/
 theorem StandardSmoothCovering.smooth_map
     {T : Scheme.{u}} [IsAffine T] (𝒰 : StandardSmoothCovering T) (j : Fin 𝒰.n) :
-    Smooth (𝒰.map j) := sorry
+    Smooth (𝒰.map j) := by
+  letI := 𝒰.isAffine j
+  exact (HasRingHomProperty.iff_of_isAffine (P := @Smooth)).mpr
+    (𝒰.isStandardSmooth j).smooth
 
 /-- The union of the chart images of a standard smooth covering is all of the target. -/
 theorem StandardSmoothCovering.iUnion_range_eq_univ
     {T : Scheme.{u}} [IsAffine T] (𝒰 : StandardSmoothCovering T) :
-    (⋃ j, Set.range (𝒰.map j)) = Set.univ := sorry
+    (⋃ j, Set.range (𝒰.map j)) = Set.univ := by
+  ext t
+  simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
+  exact 𝒰.cover t
 
 /-- A standard smooth covering generates a covering presieve in the smooth precoverage. -/
 theorem StandardSmoothCovering.mem_smooth_precoverage
     {T : Scheme.{u}} [IsAffine T] (𝒰 : StandardSmoothCovering T) :
-    Presieve.ofArrows 𝒰.U 𝒰.map ∈ (Scheme.precoverage @Smooth).coverings T := sorry
+    Presieve.ofArrows 𝒰.U 𝒰.map ∈ (Scheme.precoverage @Smooth).coverings T := by
+  exact (Scheme.ofArrows_mem_precoverage_iff @Smooth).mpr ⟨𝒰.cover, 𝒰.smooth_map⟩
 
 /-- A standard smooth covering induces a canonical smooth covering family. -/
 theorem StandardSmoothCovering.smoothCovering
     {T : Scheme.{u}} [IsAffine T] (𝒰 : StandardSmoothCovering T) :
-    Scheme.SmoothCovering (𝒰.toOverFamily.obj) := sorry
+    Scheme.SmoothCovering (𝒰.toOverFamily.obj) :=
+  𝒰.mem_smooth_precoverage
 
 end AlgebraicGeometry

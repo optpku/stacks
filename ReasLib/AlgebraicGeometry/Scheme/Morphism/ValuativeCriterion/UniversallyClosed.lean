@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
@@ -27,9 +21,11 @@ namespace AlgebraicGeometry
 variable {X Y : Scheme.{u}}
 
 /-- A universally closed morphism satisfies the existence part of the valuative criterion. -/
-@[stacks 01KF "universally closed implies valuative existence"]
 theorem UniversallyClosed.valuativeCriterion
     (f : X ⟶ Y) [UniversallyClosed f] :
-    ValuativeCriterion.Existence f := sorry
+    ValuativeCriterion.Existence f := by
+  have h : UniversallyClosed f := inferInstance
+  rw [UniversallyClosed.eq_valuativeCriterion] at h
+  exact h.1
 
 end AlgebraicGeometry

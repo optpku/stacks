@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.HomotopyColimit.Presentation.Iso.Definition
@@ -46,7 +40,10 @@ theorem symm_toCoconeComm {K L : ℕ ⥤ D} {e : K ≅ L} {X Y : D}
     (Φ : HomotopyColimit.Presentation.Iso e P Q) :
     CommSq Q.toCocone
       (ColimitCocone.Discrete.map Q.coproduct P.coproduct e.inv.app)
-      Φ.iso.inv P.toCocone := sorry
+      Φ.iso.inv P.toCocone := by
+  exact CommSq.vert_inv
+    (g := ColimitCocone.Discrete.mapIso P.coproduct Q.coproduct e.app)
+    (h := Φ.iso) Φ.toCoconeComm
 
 /-- Connecting-map compatibility for the inverse of a compatible presentation
 isomorphism. -/
@@ -55,7 +52,11 @@ theorem symm_connectingComm {K L : ℕ ⥤ D} {e : K ≅ L} {X Y : D}
     (Φ : HomotopyColimit.Presentation.Iso e P Q) :
     CommSq Q.connecting Φ.iso.inv
       ((ColimitCocone.Discrete.map Q.coproduct P.coproduct e.inv.app)⟦(1 : ℤ)⟧')
-      P.connecting := sorry
+      P.connecting := by
+  exact CommSq.vert_inv (g := Φ.iso)
+    (h := (shiftFunctor D (1 : ℤ)).mapIso
+      (ColimitCocone.Discrete.mapIso P.coproduct Q.coproduct e.app))
+    Φ.connectingComm
 
 /-- Invert a compatible isomorphism of telescope presentations. -/
 @[stacks 0CRH]
@@ -80,44 +81,51 @@ def trans {K L M : ℕ ⥤ D} {e : K ≅ L} {f : L ≅ M} {X Y Z : D}
 /-- The object isomorphism of the identity presentation isomorphism is the identity. -/
 @[simp]
 theorem refl_iso {K : ℕ ⥤ D} {X : D} (P : HomotopyColimit.Presentation K X) :
-    (refl P).iso = CategoryTheory.Iso.refl X := sorry
+    (refl P).iso = CategoryTheory.Iso.refl X := by
+  rfl
 
 /-- The forward object map of the identity presentation isomorphism is the identity. -/
 @[simp]
 theorem refl_iso_hom {K : ℕ ⥤ D} {X : D}
-    (P : HomotopyColimit.Presentation K X) : (refl P).iso.hom = 𝟙 X := sorry
+    (P : HomotopyColimit.Presentation K X) : (refl P).iso.hom = 𝟙 X := by
+  rfl
 
 /-- The inverse object map of the identity presentation isomorphism is the identity. -/
 @[simp]
 theorem refl_iso_inv {K : ℕ ⥤ D} {X : D}
-    (P : HomotopyColimit.Presentation K X) : (refl P).iso.inv = 𝟙 X := sorry
+    (P : HomotopyColimit.Presentation K X) : (refl P).iso.inv = 𝟙 X := by
+  rfl
 
 /-- Forgetting the identity presentation isomorphism gives the identity presentation
 morphism. -/
 @[simp]
 theorem refl_toHom {K : ℕ ⥤ D} {X : D} (P : HomotopyColimit.Presentation K X) :
-    (refl P).toHom = HomotopyColimit.Presentation.Hom.id P := sorry
+    (refl P).toHom = HomotopyColimit.Presentation.Hom.id P := by
+  rfl
 
 /-- The object isomorphism of an inverse presentation isomorphism is the inverse object
 isomorphism. -/
 @[simp]
 theorem symm_iso {K L : ℕ ⥤ D} {e : K ≅ L} {X Y : D}
     {P : HomotopyColimit.Presentation K X} {Q : HomotopyColimit.Presentation L Y}
-    (Φ : HomotopyColimit.Presentation.Iso e P Q) : Φ.symm.iso = Φ.iso.symm := sorry
+    (Φ : HomotopyColimit.Presentation.Iso e P Q) : Φ.symm.iso = Φ.iso.symm := by
+  rfl
 
 /-- The forward object map of an inverse presentation isomorphism is the original inverse
 map. -/
 @[simp]
 theorem symm_iso_hom {K L : ℕ ⥤ D} {e : K ≅ L} {X Y : D}
     {P : HomotopyColimit.Presentation K X} {Q : HomotopyColimit.Presentation L Y}
-    (Φ : HomotopyColimit.Presentation.Iso e P Q) : Φ.symm.iso.hom = Φ.iso.inv := sorry
+    (Φ : HomotopyColimit.Presentation.Iso e P Q) : Φ.symm.iso.hom = Φ.iso.inv := by
+  rfl
 
 /-- The inverse object map of an inverse presentation isomorphism is the original forward
 map. -/
 @[simp]
 theorem symm_iso_inv {K L : ℕ ⥤ D} {e : K ≅ L} {X Y : D}
     {P : HomotopyColimit.Presentation K X} {Q : HomotopyColimit.Presentation L Y}
-    (Φ : HomotopyColimit.Presentation.Iso e P Q) : Φ.symm.iso.inv = Φ.iso.hom := sorry
+    (Φ : HomotopyColimit.Presentation.Iso e P Q) : Φ.symm.iso.inv = Φ.iso.hom := by
+  rfl
 
 /-- The object isomorphism of a composite presentation isomorphism is the composite object
 isomorphism. -/
@@ -128,7 +136,8 @@ theorem trans_iso
     {R : HomotopyColimit.Presentation M Z}
     (Φ : HomotopyColimit.Presentation.Iso e P Q)
     (Ψ : HomotopyColimit.Presentation.Iso f Q R) :
-    (Φ.trans Ψ).iso = Φ.iso ≪≫ Ψ.iso := sorry
+    (Φ.trans Ψ).iso = Φ.iso ≪≫ Ψ.iso := by
+  rfl
 
 /-- The forward object map of a composite presentation isomorphism is the composite of its
 forward object maps. -/
@@ -139,7 +148,8 @@ theorem trans_iso_hom
     {R : HomotopyColimit.Presentation M Z}
     (Φ : HomotopyColimit.Presentation.Iso e P Q)
     (Ψ : HomotopyColimit.Presentation.Iso f Q R) :
-    (Φ.trans Ψ).iso.hom = Φ.iso.hom ≫ Ψ.iso.hom := sorry
+    (Φ.trans Ψ).iso.hom = Φ.iso.hom ≫ Ψ.iso.hom := by
+  rfl
 
 /-- The inverse object map of a composite presentation isomorphism is the reverse composite
 of its inverse object maps. -/
@@ -150,7 +160,8 @@ theorem trans_iso_inv
     {R : HomotopyColimit.Presentation M Z}
     (Φ : HomotopyColimit.Presentation.Iso e P Q)
     (Ψ : HomotopyColimit.Presentation.Iso f Q R) :
-    (Φ.trans Ψ).iso.inv = Ψ.iso.inv ≫ Φ.iso.inv := sorry
+    (Φ.trans Ψ).iso.inv = Ψ.iso.inv ≫ Φ.iso.inv := by
+  rfl
 
 /-- Forgetting a composite presentation isomorphism gives the composite of the forgotten
 presentation morphisms. -/
@@ -161,6 +172,7 @@ theorem trans_toHom
     {R : HomotopyColimit.Presentation M Z}
     (Φ : HomotopyColimit.Presentation.Iso e P Q)
     (Ψ : HomotopyColimit.Presentation.Iso f Q R) :
-    (Φ.trans Ψ).toHom = Φ.toHom.comp Ψ.toHom := sorry
+    (Φ.trans Ψ).toHom = Φ.toHom.comp Ψ.toHom := by
+  rfl
 
 end CategoryTheory.HomotopyColimit.Presentation.Iso

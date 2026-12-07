@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Admissible.Triangle
@@ -40,7 +34,7 @@ def deshiftConnectingHom (sigma : GradedSplitting S) : shift S.X₃ (-1) ⟶ S.X
     (Shift.addApp S.X₁ 1 (-1)).inv ≫ (Shift.zeroApp S.X₁).hom
 
 /-- Reindexing identifies degree `n` with degree `(n + 1) - 1` in a shift down and back up. -/
-theorem deshiftedThirdIndex (n : ℤ) : n = (n + 1) + (-1) := sorry
+theorem deshiftedThirdIndex (n : ℤ) : n = (n + 1) + (-1) := by omega
 
 /-- The last map of the deshifted associated triangle is `S.g`, transported into
 `(shift (shift S.X₃ (-1)) 1)`. -/
@@ -101,7 +95,7 @@ def deshiftedConeIso (sigma : GradedSplitting S) :
 theorem deshiftedConeIso_hom_hom (sigma : GradedSplitting S) (n : ℤ) :
     (deshiftedConeIso S sigma).hom.hom n =
       (sigma.retractionApp n).prod
-        (ModuleCat.castLinearMap (congrArg S.X₃.X (deshiftedThirdIndex n)) (S.g.hom n)) := sorry
+        (ModuleCat.castLinearMap (congrArg S.X₃.X (deshiftedThirdIndex n)) (S.g.hom n)) := rfl
 
 /-- The inverse splitting identification is `(a, m) ↦ S.f a + sigma.s m`. -/
 @[simp]
@@ -110,7 +104,7 @@ theorem deshiftedConeIso_inv_hom (sigma : GradedSplitting S) (n : ℤ) :
       (S.f.hom n).coprod
         ((sigma.sectionApp n).comp
           (ModuleCat.castLinearMap (congrArg S.X₃.X (deshiftedThirdIndex n).symm)
-            LinearMap.id)) := sorry
+            LinearMap.id)) := rfl
 
 /-- The module-level isomorphism of triangles of Lemma 22.9.2: the identity on the first two
 vertices and the splitting identification `deshiftedConeIso` on the third. -/
@@ -121,7 +115,7 @@ def deshiftedTriangleIso (sigma : GradedSplitting S) :
 /-- The third component of the Lemma 22.9.2 comparison is the splitting identification. -/
 @[simp]
 theorem deshiftedTriangleIso_hom_hom₃ (sigma : GradedSplitting S) :
-    (deshiftedTriangleIso S sigma).hom.hom₃ = (deshiftedConeIso S sigma).hom := sorry
+    (deshiftedTriangleIso S sigma).hom.hom₃ = (deshiftedConeIso S sigma).hom := rfl
 
 /-- Lemma 22.9.2 (09KC), with a chosen graded splitting: the triangle
 `(S.X₃[-1], S.X₁, S.X₂, δ[-1], S.f, S.g)` is isomorphic in the intrinsic DG homotopy category to

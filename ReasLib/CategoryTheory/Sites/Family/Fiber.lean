@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Family
@@ -28,7 +22,7 @@ variable { 𝒱 : SemiRepresentableFamily.Over.{w₂} U}
 indices map to `j`. -/
 def fiber (φ : Hom 𝒰 𝒱) (j : 𝒱.index) :
     SemiRepresentableFamily.Over.{w₁} (𝒱.obj j).left where
-  index := { i : 𝒰.index // φ.α i = j }
+  I := { i : 𝒰.index // φ.α i = j }
   obj := fun ⟨i, h⟩ ↦ h ▸ CategoryTheory.Over.mk (φ.f i).left
 
 /-- The source object of a member of `φ.fiber j` is the corresponding source-family

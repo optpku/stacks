@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
@@ -82,7 +76,10 @@ theorem homologyNatTrans_naturality
     (DerivedCategory.homologyFunctor 𝒜 i).map f ≫
         (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncGEπ a).app L) =
       (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncGEπ a).app K) ≫
-        (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncGE a).map f) := sorry
+        (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncGE a).map f) := by
+  simpa only [Functor.comp_map, Functor.map_comp, Functor.id_map,
+    Functor.comp_obj, Functor.id_obj] using
+    congrArg ((DerivedCategory.homologyFunctor 𝒜 i).map) ((t.truncGEπ a).naturality f)
 
 variable (𝒜) in
 /-- Stacks 08J5 and 0H72: the canonical lower-truncation projections induce
@@ -100,21 +97,24 @@ induced by the canonical truncation projection. -/
 @[simp, stacks 08J5, stacks 0H72]
 theorem homologyNatTrans_app (a i : ℤ) (K : DerivedCategory 𝒜) :
     (homologyNatTrans 𝒜 a i).app K =
-      (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncGEπ a).app K) := sorry
+      (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncGEπ a).app K) := rfl
 
 /-- Every component of the lower-truncation homology transformation is an
 isomorphism. -/
 @[stacks 08J5, stacks 0H72]
 theorem homologyNatTrans_app_isIso (a i : ℤ) (h : a ≤ i)
     (K : DerivedCategory 𝒜) :
-    IsIso ((homologyNatTrans 𝒜 a i).app K) := sorry
+    IsIso ((homologyNatTrans 𝒜 a i).app K) := homologyMap_isIso K a i h
 
 variable (𝒜) in
 /-- In the stable degree range, the lower-truncation homology transformation
 is an isomorphism of functors. -/
 @[stacks 08J5, stacks 0H72]
 theorem homologyNatTrans_isIso (a i : ℤ) (h : a ≤ i) :
-    IsIso (homologyNatTrans 𝒜 a i) := sorry
+    IsIso (homologyNatTrans 𝒜 a i) := by
+  apply (NatTrans.isIso_iff_isIso_app _).mpr
+  intro K
+  exact homologyNatTrans_app_isIso a i h K
 
 end TruncGE
 
@@ -126,7 +126,20 @@ to the original object induces an isomorphism on homology in every degree
 @[stacks 08J5]
 theorem homologyMap_isIso
     (K : DerivedCategory 𝒜) (b i : ℤ) (h : i < b) :
-    IsIso ((DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncLTι b).app K)) := sorry
+    IsIso ((DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncLTι b).app K)) := by
+  have h₀ := DerivedCategory.isZero_of_isGE ((t.truncGE b).obj K) b (i - 1) (by omega)
+  have h₁ := DerivedCategory.isZero_of_isGE ((t.truncGE b).obj K) b i h
+  haveI : Mono ((DerivedCategory.homologyFunctor 𝒜 i).map
+      ((t.truncLTι b).app K)) :=
+    (DerivedCategory.HomologySequence.mono_homologyMap_mor₁_iff
+      ((t.triangleLTGE b).obj K) (t.triangleLTGE_distinguished b K) (i - 1) i).2
+      (h₀.eq_of_src _ _)
+  haveI : Epi ((DerivedCategory.homologyFunctor 𝒜 i).map
+      ((t.truncLTι b).app K)) :=
+    (DerivedCategory.HomologySequence.epi_homologyMap_mor₁_iff
+      ((t.triangleLTGE b).obj K) (t.triangleLTGE_distinguished b K) i).2
+      (h₁.eq_of_tgt _ _)
+  exact isIso_of_mono_of_epi _
 
 /-- Naturality of the homology maps induced by the canonical upper-truncation
 inclusions, in the forward direction used by natural transformations. -/
@@ -136,7 +149,10 @@ theorem homologyNatTrans_naturality
     (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncLT b).map f) ≫
         (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncLTι b).app L) =
       (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncLTι b).app K) ≫
-        (DerivedCategory.homologyFunctor 𝒜 i).map f := sorry
+        (DerivedCategory.homologyFunctor 𝒜 i).map f := by
+  simpa only [Functor.comp_map, Functor.map_comp, Functor.id_map,
+    Functor.comp_obj, Functor.id_obj] using
+    congrArg ((DerivedCategory.homologyFunctor 𝒜 i).map) ((t.truncLTι b).naturality f)
 
 variable (𝒜) in
 /-- Stacks 08J5: the canonical upper-truncation inclusions induce a natural
@@ -154,21 +170,24 @@ induced by the canonical truncation inclusion. -/
 @[simp, stacks 08J5]
 theorem homologyNatTrans_app (b i : ℤ) (K : DerivedCategory 𝒜) :
     (homologyNatTrans 𝒜 b i).app K =
-      (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncLTι b).app K) := sorry
+      (DerivedCategory.homologyFunctor 𝒜 i).map ((t.truncLTι b).app K) := rfl
 
 /-- Every component of the upper-truncation homology transformation is an
 isomorphism. -/
 @[stacks 08J5]
 theorem homologyNatTrans_app_isIso (b i : ℤ) (h : i < b)
     (K : DerivedCategory 𝒜) :
-    IsIso ((homologyNatTrans 𝒜 b i).app K) := sorry
+    IsIso ((homologyNatTrans 𝒜 b i).app K) := homologyMap_isIso K b i h
 
 variable (𝒜) in
 /-- In the stable degree range, the upper-truncation homology transformation
 is an isomorphism of functors. -/
 @[stacks 08J5]
 theorem homologyNatTrans_isIso (b i : ℤ) (h : i < b) :
-    IsIso (homologyNatTrans 𝒜 b i) := sorry
+    IsIso (homologyNatTrans 𝒜 b i) := by
+  apply (NatTrans.isIso_iff_isIso_app _).mpr
+  intro K
+  exact homologyNatTrans_app_isIso b i h K
 
 end TruncLT
 
@@ -186,7 +205,7 @@ Prefer `DerivedCategory.TruncGE.homologyMap_isIso` with `a = i`. -/
 theorem isIso_homologyMap_truncGEπ
     (K : DerivedCategory A) (i : ℤ) :
     IsIso ((DerivedCategory.homologyFunctor A i).map
-      ((t.truncGEπ i).app K)) := sorry
+      ((t.truncGEπ i).app K)) := TruncGE.homologyMap_isIso K i i le_rfl
 
 variable {𝒜 : Type u} [Category.{v} 𝒜] [Abelian 𝒜] [HasDerivedCategory.{w} 𝒜]
 
@@ -196,7 +215,7 @@ Prefer `DerivedCategory.TruncGE.homologyMap_isIso`. -/
 theorem isIso_homologyMap_truncGEπ_of_le
     (K : DerivedCategory 𝒜) (a i : ℤ) (h : a ≤ i) :
     IsIso ((DerivedCategory.homologyFunctor 𝒜 i).map
-      ((t.truncGEπ a).app K)) := sorry
+      ((t.truncGEπ a).app K)) := TruncGE.homologyMap_isIso K a i h
 
 variable {A : Type u} [Category.{v} A] [Abelian A] [HasDerivedCategory.{w} A]
 
@@ -207,7 +226,7 @@ Prefer `DerivedCategory.TruncLT.homologyMap_isIso` with the inequality
 theorem isIso_homologyMap_truncLTι
     (K : DerivedCategory A) (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
     IsIso ((DerivedCategory.homologyFunctor A n₀).map
-      ((t.truncLTι n₁).app K)) := sorry
+      ((t.truncLTι n₁).app K)) := TruncLT.homologyMap_isIso K n₁ n₀ (by omega)
 
 end Compatibility
 

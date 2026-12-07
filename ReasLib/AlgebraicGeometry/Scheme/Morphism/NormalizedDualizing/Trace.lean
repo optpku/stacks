@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.NormalizedDualizing.RightAdjoint
@@ -28,6 +22,7 @@ namespace AlgebraicGeometry.Scheme.DerivedQCoh
 
 variable {S : Scheme.{u}} [hS : IsNoetherian S]
 variable {X Y : Scheme.FiniteTypeOver S} (f : X ⟶ Y) [hProper : IsProper f.hom.left]
+local instance : Scheme.Hom.FiniteType Y.obj.hom := Scheme.FiniteTypeOver.instFiniteType Y
 variable [MonoidalCategory (RingedSpace.ModuleDerived S.toRingedSpace)]
   [HS : MonoidalClosed (RingedSpace.ModuleDerived S.toRingedSpace)]
 variable [homotopyTensorX : HomotopyTensorDescends
@@ -50,43 +45,116 @@ variable (ωS : RingedSpace.ModuleDerived S.toRingedSpace)
   (hωS : ωS.IsDualizingComplex HS)
 variable (ωX : DerivedQCoh X.obj.left) (ωY : DerivedQCoh Y.obj.left)
 
-/-- The canonical comparison identifies the right adjoint of proper pushforward on the target
-with the normalized dualizing complex on the source. -/
+/-- Descend the local normalization maps for the specified actual right adjoint. The
+normalization of the source relative to the target is supplied as data, as in the
+transitivity step in Stacks; no global comparison or invertibility is an input. -/
+noncomputable def normalizedDualizingRightAdjointHom
+    (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
+      (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
+    (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
+      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj) :
+    A.right.obj ωY ⟶ ωX :=
+  NormalizedComparison.hom f.hom.left HY HX ωX ωY
+    (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) N A
+
+/-- The fixed locally normalized comparison is invertible. -/
+theorem normalizedDualizingRightAdjointHom_isIso
+    (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
+      (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
+    (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
+      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj) :
+    IsIso (normalizedDualizingRightAdjointHom f ωS hωS ωX ωY hX hY A N) :=
+  NormalizedComparison.hom_isIso f.hom.left HY HX ωX ωY
+    (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) N A
+
+/-- Package the fixed descended comparison, using only its unique inverse. -/
 noncomputable def normalizedDualizingRightAdjointIso
     (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
     (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
-      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj) :
-    (pushforwardCohomologyIn f.hom.left).rightAdjoint.obj ωY ≅ ωX := by
-  let a := (pushforwardCohomologyIn f.hom.left).rightAdjoint
-  let adj := Adjunction.ofIsLeftAdjoint (pushforwardCohomologyIn f.hom.left)
-  exact Classical.choice
-    (Hom.NormalizedDualizingComplex.RelativeTo.isIsomorphic_rightAdjoint_of_isProper
-      f HS HX HY ωS hωS ωX ωY hX hY a adj)
+      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj) :
+    A.right.obj ωY ≅ ωX :=
+  @asIso _ _ _ _ (normalizedDualizingRightAdjointHom f ωS hωS ωX ωY hX hY A N)
+    (normalizedDualizingRightAdjointHom_isIso f ωS hωS ωX ωY hX hY A N)
 
-/-- The trace of a proper morphism on normalized dualizing complexes is the counit of the
-canonical pushforward right adjunction transported across the normalized comparison. -/
+/-- The named global comparison commutes with every supplied local normalization. -/
+theorem normalizedDualizingRightAdjointHom_normalization
+    (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
+      (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
+    (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
+      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj)
+    (i : N.cover.index) :
+    (RingedSpace.moduleRestrictionToOpenDerived X.obj.left.toRingedSpace (N.cover.opens i)).map
+        (normalizedDualizingRightAdjointHom f ωS hωS ωX ωY hX hY A N).hom ≫
+      (NormalizedComparison.sourceNormalizationIso f.hom.left HY HX ωX ωY
+        (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) N i).hom =
+      (NormalizedComparison.localNormalizationIso f.hom.left HY HX ωX ωY
+        (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) N A i).hom :=
+  NormalizedComparison.hom_normalization f.hom.left HY HX ωX ωY
+    (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) N A i
+
+/-- Uniqueness is relative to the actual local normalization data. -/
+theorem normalizedDualizingRightAdjointHom_unique
+    (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
+      (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
+    (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
+      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj)
+    (g : A.right.obj ωY ⟶ ωX)
+    (hg : ∀ i,
+      (RingedSpace.moduleRestrictionToOpenDerived X.obj.left.toRingedSpace
+          (N.cover.opens i)).map g.hom ≫
+        (NormalizedComparison.sourceNormalizationIso f.hom.left HY HX ωX ωY
+          (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) N i).hom =
+        (NormalizedComparison.localNormalizationIso f.hom.left HY HX ωX ωY
+          (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) N A i).hom) :
+    g = normalizedDualizingRightAdjointHom f ωS hωS ωX ωY hX hY A N :=
+  NormalizedComparison.hom_unique f.hom.left HY HX ωX ωY
+    (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) N A g hg
+
+/-- The trace of a proper morphism on normalized dualizing complexes is the specified
+pushforward counit transported across the descended normalized comparison. -/
 noncomputable def normalizedDualizingTrace
     (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
     (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
-      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj) :
+      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj) :
     (pushforwardCohomologyIn f.hom.left).obj ωX ⟶ ωY := by
-  let a := (pushforwardCohomologyIn f.hom.left).rightAdjoint
-  let adj := Adjunction.ofIsLeftAdjoint (pushforwardCohomologyIn f.hom.left)
   let e := normalizedDualizingRightAdjointIso f ωS hωS ωX ωY hX hY
-  exact (pushforwardCohomologyIn f.hom.left).map e.inv ≫ adj.counit.app ωY
+    A N
+  exact (pushforwardCohomologyIn f.hom.left).map e.inv ≫ A.adjunction.counit.app ωY
 
-/-- The normalized trace is the counit transported along the canonical comparison. -/
+/-- The normalized trace is the specified counit transported along the descended comparison. -/
 theorem normalizedDualizingTrace_eq
     (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
     (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
-      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj) :
-    normalizedDualizingTrace f ωS hωS ωX ωY hX hY =
+      (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj) :
+    normalizedDualizingTrace f ωS hωS ωX ωY hX hY A N =
       (pushforwardCohomologyIn f.hom.left).map
-          (normalizedDualizingRightAdjointIso f ωS hωS ωX ωY hX hY).inv ≫
-        (Adjunction.ofIsLeftAdjoint (pushforwardCohomologyIn f.hom.left)).counit.app ωY := sorry
+          (normalizedDualizingRightAdjointIso f ωS hωS ωX ωY hX hY
+            A N).inv ≫
+        A.adjunction.counit.app ωY := rfl
 
 /-- The normalized dualizing Hom equivalence identifies maps into the source dualizing complex
 with maps from their proper pushforward into the target dualizing complex. -/
@@ -95,12 +163,14 @@ noncomputable def normalizedDualizingHomEquiv
       (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
     (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj)
     (L : DerivedQCoh X.obj.left) :
     (L ⟶ ωX) ≃ ((pushforwardCohomologyIn f.hom.left).obj L ⟶ ωY) := by
-  let a := (pushforwardCohomologyIn f.hom.left).rightAdjoint
-  let adj := Adjunction.ofIsLeftAdjoint (pushforwardCohomologyIn f.hom.left)
   let e := normalizedDualizingRightAdjointIso f ωS hωS ωX ωY hX hY
-  exact ((Iso.refl L).homCongr e.symm).trans (adj.homEquiv L ωY).symm
+    A N
+  exact ((Iso.refl L).homCongr e.symm).trans (A.adjunction.homEquiv L ωY).symm
 
 /-- The normalized dualizing Hom equivalence sends a morphism to its pushforward followed by
 the normalized dualizing trace. -/
@@ -109,10 +179,15 @@ theorem normalizedDualizingHomEquiv_apply
       (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
     (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj)
     (L : DerivedQCoh X.obj.left) (g : L ⟶ ωX) :
-    normalizedDualizingHomEquiv f ωS hωS ωX ωY hX hY L g =
+    normalizedDualizingHomEquiv f ωS hωS ωX ωY hX hY A N L g =
       (pushforwardCohomologyIn f.hom.left).map g ≫
-        normalizedDualizingTrace f ωS hωS ωX ωY hX hY := sorry
+        normalizedDualizingTrace f ωS hωS ωX ωY hX hY A N := by
+  simp [normalizedDualizingHomEquiv, normalizedDualizingTrace,
+    Adjunction.homEquiv_counit, Functor.map_comp, Category.assoc]
 
 variable
   [derivedAdjunction : HasPair
@@ -121,46 +196,51 @@ variable
     (RingedSpace.modulePullbackDerived (toShHom (toLRSHom f.hom.left)))]
 
 /-- The sheafy normalized dualizing trace comparison is obtained by transporting the source
-internal Hom along the canonical normalized comparison and applying the sheafy trace. -/
+internal Hom along the descended normalized comparison and applying the specified sheafy trace. -/
 noncomputable def normalizedDualizingSheafyTraceMap
     (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
     (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj)
     (L : DerivedQCoh X.obj.left) :
     (RingedSpace.moduleDerivedPushforward (toShHom (toLRSHom f.hom.left))).obj
         ((ihom L.obj).obj ωX.obj) ⟶
       (ihom ((RingedSpace.moduleDerivedPushforward (toShHom (toLRSHom f.hom.left))).obj
         L.obj)).obj ωY.obj := by
-  let a := (pushforwardCohomologyIn f.hom.left).rightAdjoint
-  let adj := Adjunction.ofIsLeftAdjoint (pushforwardCohomologyIn f.hom.left)
   let e := normalizedDualizingRightAdjointIso f ωS hωS ωX ωY hX hY
+    A N
   exact
     (RingedSpace.moduleDerivedPushforward (toShHom (toLRSHom f.hom.left))).map
         ((ihom L.obj).map ((inclusion X.obj.left).map e.inv)) ≫
       @uncoheratedSheafyTraceMap X.obj.left Y.obj.left f.hom.left
         inferInstance inferInstance inferInstance
         homotopyTensorX tensorX localizationX homotopyTensorY tensorY localizationY
-        HX HY derivedAdjunction pullbackMonoidal a adj L ωY
+        HX HY derivedAdjunction pullbackMonoidal A.right A.adjunction L ωY
 
-/-- The sheafy normalized dualizing trace comparison is transport followed by the canonical
+/-- The sheafy normalized dualizing trace comparison is transport followed by the specified
 uncoherated sheafy trace map. -/
 theorem normalizedDualizingSheafyTraceMap_eq
     (hX : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ X.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
     (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj)
     (L : DerivedQCoh X.obj.left) :
-    normalizedDualizingSheafyTraceMap f ωS hωS ωX ωY hX hY L =
+    normalizedDualizingSheafyTraceMap f ωS hωS ωX ωY hX hY A N L =
       (RingedSpace.moduleDerivedPushforward (toShHom (toLRSHom f.hom.left))).map
           ((ihom L.obj).map ((inclusion X.obj.left).map
-            (normalizedDualizingRightAdjointIso f ωS hωS ωX ωY hX hY).inv)) ≫
+            (normalizedDualizingRightAdjointIso f ωS hωS ωX ωY hX hY
+              A N).inv)) ≫
         @uncoheratedSheafyTraceMap X.obj.left Y.obj.left f.hom.left
           inferInstance inferInstance inferInstance
           homotopyTensorX tensorX localizationX homotopyTensorY tensorY localizationY
           HX HY derivedAdjunction pullbackMonoidal
-          (pushforwardCohomologyIn f.hom.left).rightAdjoint
-          (Adjunction.ofIsLeftAdjoint (pushforwardCohomologyIn f.hom.left)) L ωY := sorry
+          A.right A.adjunction L ωY := rfl
 
 /-- The normalized dualizing sheafy trace comparison is invertible. -/
 theorem normalizedDualizingSheafyTraceMapIsIso
@@ -168,7 +248,11 @@ theorem normalizedDualizingSheafyTraceMapIsIso
       (Scheme.FiniteTypeOver.instFiniteType X) _ HS _ HX ωS hωS ωX.obj)
     (hY : @Hom.NormalizedDualizingComplex.RelativeTo _ _ _ Y.obj.hom
       (Scheme.FiniteTypeOver.instFiniteType Y) _ HS _ HY ωS hωS ωY.obj)
+    (A : PlusRightAdjoint f.hom.left)
+    (N : Hom.NormalizedDualizingComplex.RelativeData f.hom.left HY HX ωY.obj
+      (Hom.NormalizedDualizingComplex.RelativeTo.isDualizing hY) ωX.obj)
     (L : DerivedQCoh X.obj.left) :
-    IsIso (normalizedDualizingSheafyTraceMap f ωS hωS ωX ωY hX hY L) := sorry
+    IsIso (normalizedDualizingSheafyTraceMap f ωS hωS ωX ωY hX hY
+      A N L) := sorry
 
 end AlgebraicGeometry.Scheme.DerivedQCoh

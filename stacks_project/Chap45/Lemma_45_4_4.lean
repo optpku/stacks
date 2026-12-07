@@ -1,11 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.CategoryTheory.Idempotents.Karoubi
+public import ReasLib.AlgebraicGeometry.Correspondence.GradedCategory
 import StacksCheckRecall
 public import ReasLib.AlgebraicGeometry.ChowMotive.ProjectiveLine
 
@@ -25,7 +21,8 @@ motive `𝟙 = (Spec k, 1, 0)`. The motive `(X, c₂, 0)` is isomorphic to the m
   {k : Type u} → [Field k] →
     (x : SchemeOverField.point k ⟶ ProjectiveSpace.schemeOver k 1) →
       ChowMotive.ProjectiveLine.pointProjectorMotive x ≅
-        𝟙_ (ChowMotive k (fun _ ↦ Correspondence.GradedCategory k)))
+        𝟙_ (CategoryTheory.Idempotents.Karoubi
+        (AlgebraicGeometry.Correspondence.GradedCategory k)))
 
 #check (ChowMotive.ProjectiveLine.tateProjectorIsoTwist :
   {k : Type u} → [Field k] →

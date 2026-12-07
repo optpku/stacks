@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.CategoryTheory.MorphismProperty.Local.Preadditive
+public import ReasLib.CategoryTheory.MorphismProperty.Localization.LeftFractionColimit.Comparison
 
 /-!
 # Orthogonal Objects and Triangulated Localization
@@ -21,7 +16,7 @@ operations.
 
 @[expose] public section
 
-universe v u
+universe v u vD uD
 
 namespace CategoryTheory.ObjectProperty
 
@@ -231,6 +226,137 @@ theorem lift_sub {X Y Z : C} {g : Y ⟶ Z} (hg : P.trW g)
   symm
   apply lift_unique hg hX (f - k)
   simp only [Preadditive.sub_comp, lift_fac]
+
+section Localization
+
+set_option backward.isDefEq.respectTransparency false
+
+open MorphismProperty.LeftFraction.Localization
+
+variable {D : Type uD} [Category.{vD} D] (L : C ⥤ D)
+  [L.IsLocalization P.trW] [P.trW.HasLeftCalculusOfFractions]
+
+/-- A localized numerator out of a left-orthogonal object is lifted through its
+actual denominator. -/
+noncomputable def localizationHomInv.cocone (X Y : C) (hX : P.leftOrthogonal X) :
+    (homDiagram P.trW X Y).CoconeTypes where
+  pt := X ⟶ Y
+  ι s φ := lift s.prop hX φ.down
+  ι_naturality := by
+    intro s s' a
+    funext φ
+    change lift s'.prop hX (φ.down ≫ a.right) = lift s.prop hX φ.down
+    symm
+    apply lift_unique s'.prop hX
+    calc
+      lift s.prop hX φ.down ≫ s'.hom =
+          lift s.prop hX φ.down ≫ (s.hom ≫ a.right) :=
+        congrArg (fun k => lift s.prop hX φ.down ≫ k) (MorphismProperty.Under.w a).symm
+      _ = (lift s.prop hX φ.down ≫ s.hom) ≫ a.right := (Category.assoc _ _ _).symm
+      _ = φ.down ≫ a.right := congrArg (fun k => k ≫ a.right) (lift_fac s.prop hX φ.down)
+
+/-- Explicit inversion of localization on Hom out of a left-orthogonal source:
+represent a morphism by a fraction and lift its numerator through its denominator.
+No inverse function is chosen from a bijectivity assertion. -/
+noncomputable def localizationHomInv {X Y : C} (hX : P.leftOrthogonal X)
+    (g : L.obj X ⟶ L.obj Y) : X ⟶ Y :=
+  (homDiagram P.trW X Y).descColimitType (localizationHomInv.cocone X Y hX)
+    ((homColimit.typeEquivTo L P.trW X Y).symm g)
+
+/-- On a fraction, the inverse of localization is the orthogonal lift of its
+numerator through the specified denominator. -/
+@[simp]
+theorem localizationHomInv_fraction {X Y : C} (hX : P.leftOrthogonal X)
+    (s : MorphismProperty.Under P.trW ⊤ Y) (φ : (homDiagram P.trW X Y).obj s) :
+    localizationHomInv L hX
+      ((fraction P.trW X Y s φ).map L (CategoryTheory.Localization.inverts L P.trW)) =
+      lift s.prop hX φ.down := by
+  rw [localizationHomInv, ← homColimit.typeEquivTo.apply_ιColimitType L P.trW X Y s φ,
+    Equiv.symm_apply_apply]
+  rfl
+
+/-- Localizing the orthogonal lift recovers the localized morphism. -/
+@[simp]
+theorem map_localizationHomInv {X Y : C} (hX : P.leftOrthogonal X)
+    (g : L.obj X ⟶ L.obj Y) : L.map (localizationHomInv L hX g) = g := by
+  obtain ⟨s, φ, h⟩ := (homDiagram P.trW X Y).ιColimitType_jointly_surjective
+    ((homColimit.typeEquivTo L P.trW X Y).symm g)
+  have hg : (fraction P.trW X Y s φ).map L
+      (CategoryTheory.Localization.inverts L P.trW) = g := by
+    rw [← homColimit.typeEquivTo.apply_ιColimitType L P.trW X Y s φ, h,
+      Equiv.apply_symm_apply]
+  rw [← hg, localizationHomInv_fraction]
+  letI := CategoryTheory.Localization.inverts L P.trW s.hom s.prop
+  apply (cancel_mono (L.map s.hom)).mp
+  rw [← L.map_comp, lift_fac]
+  simpa only [fraction, eqToHom_refl, Category.id_comp] using
+    ((fraction P.trW X Y s φ).map_comp_map_s L
+      (CategoryTheory.Localization.inverts L P.trW)).symm
+
+/-- The inverse of localization recovers an ordinary morphism. -/
+@[simp]
+theorem localizationHomInv_map {X Y : C} (hX : P.leftOrthogonal X) (g : X ⟶ Y) :
+    localizationHomInv L hX (L.map g) = g := by
+  let s : MorphismProperty.Under P.trW ⊤ Y :=
+    MorphismProperty.Under.mk ⊤ (𝟙 Y) (P.trW.id_mem Y)
+  have hg : (fraction P.trW X Y s (ULift.up g)).map L
+      (CategoryTheory.Localization.inverts L P.trW) = L.map g := by
+    change (MorphismProperty.LeftFraction.ofHom P.trW (𝟙 X ≫ g)).map L
+      (CategoryTheory.Localization.inverts L P.trW) = L.map g
+    rw [MorphismProperty.LeftFraction.map_ofHom, Category.id_comp]
+  rw [← hg, localizationHomInv_fraction]
+  symm
+  apply lift_unique s.prop hX
+  exact Category.comp_id g
+
+/-- Localization is fully faithful on Hom with a left-orthogonal source, even
+when the target is arbitrary. Both maps are the concrete localization/lifting maps. -/
+noncomputable def localizationHomEquiv {X Y : C} (hX : P.leftOrthogonal X) :
+    (X ⟶ Y) ≃ (L.obj X ⟶ L.obj Y) where
+  toFun := L.map
+  invFun := localizationHomInv L hX
+  left_inv := localizationHomInv_map L hX
+  right_inv := map_localizationHomInv L hX
+
+@[simp]
+theorem localizationHomEquiv_apply {X Y : C} (hX : P.leftOrthogonal X) (g : X ⟶ Y) :
+    localizationHomEquiv L hX g = L.map g := rfl
+
+@[simp]
+theorem localizationHomEquiv_symm_apply {X Y : C} (hX : P.leftOrthogonal X)
+    (g : L.obj X ⟶ L.obj Y) :
+    (localizationHomEquiv L hX).symm g = localizationHomInv L hX g := rfl
+
+/-- The localized Hom correspondence is contravariantly natural in its
+left-orthogonal source. -/
+theorem localizationHomEquiv_naturality_left {X' X Y : C}
+    (hX' : P.leftOrthogonal X') (hX : P.leftOrthogonal X)
+    (a : X' ⟶ X) (g : X ⟶ Y) :
+    localizationHomEquiv L hX' (a ≫ g) = L.map a ≫ localizationHomEquiv L hX g :=
+  L.map_comp a g
+
+/-- The localized Hom correspondence is covariantly natural in its target. -/
+theorem localizationHomEquiv_naturality_right {X Y Y' : C}
+    (hX : P.leftOrthogonal X) (g : X ⟶ Y) (b : Y ⟶ Y') :
+    localizationHomEquiv L hX (g ≫ b) = localizationHomEquiv L hX g ≫ L.map b :=
+  L.map_comp g b
+
+/-- Inverse naturality in the left-orthogonal source. -/
+theorem localizationHomInv_naturality_left {X' X Y : C}
+    (hX' : P.leftOrthogonal X') (hX : P.leftOrthogonal X)
+    (a : X' ⟶ X) (g : L.obj X ⟶ L.obj Y) :
+    localizationHomInv L hX' (L.map a ≫ g) = a ≫ localizationHomInv L hX g := by
+  apply (localizationHomEquiv L hX').injective
+  simp only [localizationHomEquiv_apply, map_localizationHomInv, L.map_comp]
+
+/-- Inverse naturality in the arbitrary target. -/
+theorem localizationHomInv_naturality_right {X Y Y' : C}
+    (hX : P.leftOrthogonal X) (g : L.obj X ⟶ L.obj Y) (b : Y ⟶ Y') :
+    localizationHomInv L hX (g ≫ L.map b) = localizationHomInv L hX g ≫ b := by
+  apply (localizationHomEquiv L hX).injective
+  simp only [localizationHomEquiv_apply, map_localizationHomInv, L.map_comp]
+
+end Localization
 
 end leftOrthogonal
 

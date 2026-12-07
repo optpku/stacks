@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Finiteness.Ideal
@@ -49,12 +43,12 @@ theorem isIdealOfDefinition_closure_map {A : Type u} {B : Type v}
           exact map_mem_closure (f := fun x : B ↦ x * b) (continuous_mul_const b) (ih ha)
             (fun x hx ↦ Ideal.mul_mem_mul hx hb)
         exact closure_minimal hab (isClosed_closure.preimage (continuous_const_mul a)) hb
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, inferInstance, inferInstance⟩
   · exact (Ideal.map φ I).closure.toAddSubgroup.isOpen_of_mem_nhds
       (htaut.mem_iff.mpr ⟨I, hI.1, Set.Subset.rfl⟩)
   · intro U hU
     obtain ⟨K, hK, hKU⟩ := htaut.mem_iff.mp hU
-    obtain ⟨n, hn⟩ := hI.2 _ (hK.mem_nhds K.zero_mem)
+    obtain ⟨n, hn⟩ := hI.2.1 _ (hK.mem_nhds K.zero_mem)
     refine ⟨n, ?_⟩
     have hp : (Ideal.map φ I).closure ^ n ≤ (Ideal.map φ (I ^ n)).closure := by
       simpa only [Ideal.map_pow] using hpow n
@@ -109,7 +103,7 @@ theorem exists_fg_isIdealOfDefinition {φ : A →+* B} (hcont : Continuous φ)
     ∃ J : Ideal B, J.FG ∧ TopologicalRing.Ideal.IsIdealOfDefinition J := by
   obtain ⟨I, hIfg, hI⟩ := hAfg
   have hmap := isAdic_iff.mp (isAdic_map hcont htaut hIfg hI)
-  refine ⟨Ideal.map φ I, hIfg.map φ, ?_, hmap.2⟩
+  refine ⟨Ideal.map φ I, hIfg.map φ, ?_, hmap.2, inferInstance, inferInstance⟩
   simpa only [pow_one] using hmap.1 1
 
 /-- A continuous taut homomorphism from a pre-adic ring with a finitely generated ideal

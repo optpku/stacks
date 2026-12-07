@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.GradedObject
@@ -78,7 +72,7 @@ abbrev toGradedObject {𝒜 : DGA(𝒪)} (M : GradedModule 𝒜) : GradedObject 
 /-- Evaluation of the underlying graded object is evaluation of the stored degreewise family. -/
 @[simp]
 theorem toGradedObject_apply {𝒜 : DGA(𝒪)} (M : GradedModule 𝒜) (n : ℤ) :
-    M.toGradedObject n = M.obj n := sorry
+    M.toGradedObject n = M.obj n := rfl
 
 /-- A graded module evaluates to its degreewise family. -/
 instance instCoeFun {𝒜 : DGA(𝒪)} :
@@ -88,7 +82,7 @@ instance instCoeFun {𝒜 : DGA(𝒪)} :
 /-- Evaluation of a graded module is its stored degreewise object. -/
 @[simp]
 theorem coe_apply {𝒜 : DGA(𝒪)} (M : GradedModule 𝒜) (n : ℤ) :
-    M n = M.obj n := sorry
+    M n = M.obj n := rfl
 
 /-- A morphism of graded modules is a degreewise family compatible with the right action. -/
 @[ext]
@@ -110,35 +104,45 @@ instance instCoeFunHom {𝒜 : DGA(𝒪)} {M N : GradedModule 𝒜} :
 @[simp]
 theorem hom_coe_apply {𝒜 : DGA(𝒪)} {M N : GradedModule 𝒜}
     (f : Hom M N) (n : ℤ) :
-    f n = f.hom n := sorry
+    f n = f.hom n := rfl
 
 /-- Degreewise maps determine a graded-module morphism. -/
 theorem hom_injective {𝒜 : DGA(𝒪)} {M N : GradedModule 𝒜} :
-    Function.Injective (fun f : Hom M N ↦ f.hom) := sorry
+    Function.Injective (fun f : Hom M N ↦ f.hom) := by
+  intro f g h
+  cases f
+  cases g
+  cases h
+  rfl
 
 namespace Hom
 
 /-- The identity graded-module morphism. -/
 def id {𝒜 : DGA(𝒪)} (M : GradedModule 𝒜) : Hom M M where
   hom := fun n ↦ 𝟙 (M.obj n)
-  comm := sorry
+  comm := by
+    intro n m
+    simp only [id_whiskerRight, Category.comp_id, Category.id_comp]
 
 /-- Composition of graded-module morphisms. -/
 def comp {𝒜 : DGA(𝒪)} {M N P : GradedModule 𝒜}
     (f : Hom M N) (g : Hom N P) : Hom M P where
   hom := fun n ↦ f.hom n ≫ g.hom n
-  comm := sorry
+  comm := by
+    intro n m
+    rw [← Category.assoc, f.comm, Category.assoc, g.comm,
+      comp_whiskerRight, Category.assoc]
 
 /-- The identity morphism is degreewise the identity. -/
 @[simp]
 theorem id_hom {𝒜 : DGA(𝒪)} (M : GradedModule 𝒜) (n : ℤ) :
-    (id M).hom n = 𝟙 (M.obj n) := sorry
+    (id M).hom n = 𝟙 (M.obj n) := rfl
 
 /-- Composition is computed degreewise. -/
 @[simp]
 theorem comp_hom {𝒜 : DGA(𝒪)} {M N P : GradedModule 𝒜}
     (f : Hom M N) (g : Hom N P) (n : ℤ) :
-    (comp f g).hom n = f.hom n ≫ g.hom n := sorry
+    (comp f g).hom n = f.hom n ≫ g.hom n := rfl
 
 end Hom
 
@@ -147,9 +151,21 @@ instance instCategory (𝒜 : DGA(𝒪)) : Category (GradedModule 𝒜) where
   Hom M N := Hom M N
   id := Hom.id
   comp f g := Hom.comp f g
-  id_comp := sorry
-  comp_id := sorry
-  assoc := sorry
+  id_comp := by
+    intro M N f
+    apply hom_injective
+    funext n
+    exact Category.id_comp (f.hom n)
+  comp_id := by
+    intro M N f
+    apply hom_injective
+    funext n
+    exact Category.comp_id (f.hom n)
+  assoc := by
+    intro M N P Q f g h
+    apply hom_injective
+    funext n
+    exact Category.assoc (f.hom n) (g.hom n) (h.hom n)
 
 end GradedModule
 

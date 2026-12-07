@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.TensorUnit
@@ -73,15 +67,14 @@ noncomputable def biduality {Z X : Scheme.{u}} (i : Z ⟶ X) :
 /-- Reverse arrow on a finite locally free conormal sheaf.
 
 The first factor is the inverse of the dualized normal/conormal comparison.  The second factor is
-the concrete finite-coordinate inverse assembled from the local-generator witness supplied by
-`IsFiniteLocallyFree.exists_data` and the underlying module-sheaf amalgamation.
+the concrete finite-coordinate inverse assembled from the explicitly supplied local-generator witness and the underlying module-sheaf amalgamation.
 -/
-noncomputable def bidualityIsoForward {Z X : Scheme.{u}} (i : Z ⟶ X)
-    [IsFiniteLocallyFree (conormalSheaf i)] :
+noncomputable def bidualityIsoForwardWithData {Z X : Scheme.{u}} (i : Z ⟶ X)
+    (q : (conormalSheaf i).LocalGeneratorsData) [q.IsLocallyFreeData] [q.IsFiniteType] :
     conormalSheaf i ≅ Scheme.Modules.dual (normalSheaf i) := by
   let e := normalSheafIsoDualConormal i
   let d := SheafOfModules.IsFiniteLocallyFree.finiteFreeBidualIso
-    (X := Z.toRingedSpace) (conormalSheaf i)
+    (X := Z.toRingedSpace) (conormalSheaf i) q
   exact
     { hom := biduality i
       inv := (dualMapIso e).inv ≫ d.inv
@@ -90,8 +83,23 @@ noncomputable def bidualityIsoForward {Z X : Scheme.{u}} (i : Z ⟶ X)
 
 /-- A finite locally free conormal sheaf has an invertible canonical biduality map. -/
 instance biduality_isIso {Z X : Scheme.{u}} (i : Z ⟶ X)
-    [IsFiniteLocallyFree (conormalSheaf i)] : IsIso (biduality i) :=
-  (bidualityIsoForward i).isIso_hom
+    [hE : IsFiniteLocallyFree (conormalSheaf i)] : IsIso (biduality i) := by
+  obtain ⟨q, hfree, hfinite⟩ := hE.exists_data
+  letI := hfree
+  letI := hfinite
+  exact (bidualityIsoForwardWithData i q).isIso_hom
+
+/-- The normal/conormal identification is independent of finite local coordinates. -/
+theorem bidualityIsoForwardWithData_independent {Z X : Scheme.{u}} (i : Z ⟶ X)
+    (q p : (conormalSheaf i).LocalGeneratorsData)
+    [q.IsLocallyFreeData] [q.IsFiniteType] [p.IsLocallyFreeData] [p.IsFiniteType] :
+    bidualityIsoForwardWithData i q = bidualityIsoForwardWithData i p := Iso.ext rfl
+
+/-- The canonical biduality isomorphism uses the unique inverse of `biduality`. -/
+noncomputable def bidualityIsoForward {Z X : Scheme.{u}} (i : Z ⟶ X)
+    [IsFiniteLocallyFree (conormalSheaf i)] :
+    conormalSheaf i ≅ Scheme.Modules.dual (normalSheaf i) :=
+  asIso (biduality i)
 
 /-- The canonical identification of the dual normal sheaf with the conormal sheaf. -/
 noncomputable def bidualityIso {Z X : Scheme.{u}} (i : Z ⟶ X) (r : ℕ)

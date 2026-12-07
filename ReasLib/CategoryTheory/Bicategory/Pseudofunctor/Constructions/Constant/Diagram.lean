@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.Constructions.Constant.StrongTrans
@@ -46,7 +40,10 @@ private theorem constDiagram.mapId.naturality (X : B) :
       (const J X).map h ◁ (Iso.refl (𝟙 X)).hom ≫
         ((Pseudofunctor.StrongTrans.id (const J X)).naturality h).hom =
         ((constMap J (𝟙 X)).naturality h).hom ≫
-          (Iso.refl (𝟙 X)).hom ▷ (const J X).map h := sorry
+          (Iso.refl (𝟙 X)).hom ▷ (const J X).map h := by
+  intros
+  simp [constMap, const, Pseudofunctor.StrongTrans.id, Category.assoc]
+  bicategory_coherence
 /- Proof strategy: unfold `constMap` and normalize the identity transformation unitors by
 bicategory coherence. -/
 
@@ -62,7 +59,10 @@ private theorem constDiagram.mapComp.naturality {X Y Z : B}
       (const J X).map h ◁ (Iso.refl (f ≫ g)).hom ≫
         ((constMap J f ≫ constMap J g).naturality h).hom =
         ((constMap J (f ≫ g)).naturality h).hom ≫
-          (Iso.refl (f ≫ g)).hom ▷ (const J Z).map h := sorry
+          (Iso.refl (f ≫ g)).hom ▷ (const J Z).map h := by
+  intro a b h
+  simp [constMap, const, Category.assoc]
+  bicategory_coherence
 /- Proof strategy: unfold strong-transformation composition and `constMap`; componentwise
 both sides are `f ≫ g`, and the rest is bicategory coherence. -/
 
@@ -86,7 +86,16 @@ private theorem constDiagram.map₂.whiskerLeft
       (constDiagram.prelax J B).map₂ (f ◁ η) =
         (constDiagram.mapComp.iso f g).hom ≫
           (constDiagram.prelax J B).map f ◁ (constDiagram.prelax J B).map₂ η ≫
-          (constDiagram.mapComp.iso f h).inv := sorry
+          (constDiagram.mapComp.iso f h).inv := by
+  intro X Y Z f g h η
+  dsimp only [constDiagram.prelax, PrelaxFunctor.mkOfHomFunctors,
+    PrelaxFunctorStruct.mkOfHomPrefunctors, constMapFunctor, Functor.toPrefunctor,
+    PrelaxFunctorStruct.map₂, constDiagram.mapComp.iso, StrongTrans.isoMk,
+    StrongTrans.homCategory, StrongTrans.Modification.vcomp]
+  apply StrongTrans.homCategory.ext
+  intro a
+  change f ◁ η = 𝟙 _ ≫ (f ◁ η) ≫ 𝟙 _
+  simp
 /- Proof strategy: evaluate modifications componentwise, unfold `constMap₂`, and use the
 ambient left-whiskering law. -/
 
@@ -98,7 +107,15 @@ private theorem constDiagram.map₂.whiskerRight
       (constDiagram.prelax J B).map₂ (η ▷ h) =
         (constDiagram.mapComp.iso f h).hom ≫
           (constDiagram.prelax J B).map₂ η ▷ (constDiagram.prelax J B).map h ≫
-          (constDiagram.mapComp.iso g h).inv := sorry
+          (constDiagram.mapComp.iso g h).inv := by
+  intro X Y Z f g η h
+  dsimp only [constDiagram.prelax, PrelaxFunctor.mkOfHomFunctors,
+    PrelaxFunctorStruct.mkOfHomPrefunctors, constMapFunctor, Functor.toPrefunctor,
+    PrelaxFunctorStruct.map₂, constDiagram.mapComp.iso, StrongTrans.isoMk]
+  apply StrongTrans.homCategory.ext
+  intro a
+  change η ▷ h = 𝟙 _ ≫ (η ▷ h) ≫ 𝟙 _
+  simp
 /- Proof strategy: evaluate modifications componentwise, unfold `constMap₂`, and use the
 ambient right-whiskering law. -/
 
@@ -113,7 +130,18 @@ private theorem constDiagram.map₂.associator
           (α_ ((constDiagram.prelax J B).map f) ((constDiagram.prelax J B).map g)
             ((constDiagram.prelax J B).map h)).hom ≫
           (constDiagram.prelax J B).map f ◁ (constDiagram.mapComp.iso g h).inv ≫
-          (constDiagram.mapComp.iso f (g ≫ h)).inv := sorry
+          (constDiagram.mapComp.iso f (g ≫ h)).inv := by
+  intro W X Y Z f g h
+  dsimp only [constDiagram.prelax, PrelaxFunctor.mkOfHomFunctors,
+    PrelaxFunctorStruct.mkOfHomPrefunctors, constMapFunctor, Functor.toPrefunctor,
+    PrelaxFunctorStruct.map₂, constDiagram.mapComp.iso, StrongTrans.isoMk,
+    StrongTrans.homCategory, StrongTrans.Modification.vcomp]
+  apply StrongTrans.homCategory.ext
+  intro a
+  simp
+  change (α_ f g h).hom =
+    𝟙 _ ≫ (𝟙 _ ▷ h) ≫ (α_ f g h).hom ≫ (f ◁ 𝟙 _) ≫ 𝟙 _
+  simp
 /- Proof strategy: evaluate modifications at each object of `J`; comparison components are
 identities, leaving ambient associator coherence. -/
 
@@ -125,7 +153,17 @@ private theorem constDiagram.map₂.leftUnitor
       (constDiagram.prelax J B).map₂ (λ_ f).hom =
         (constDiagram.mapComp.iso (𝟙 X) f).hom ≫
           (constDiagram.mapId.iso X).hom ▷ (constDiagram.prelax J B).map f ≫
-          (λ_ ((constDiagram.prelax J B).map f)).hom := sorry
+          (λ_ ((constDiagram.prelax J B).map f)).hom := by
+  intro X Y f
+  dsimp only [constDiagram.prelax, PrelaxFunctor.mkOfHomFunctors,
+    PrelaxFunctorStruct.mkOfHomPrefunctors, constMapFunctor, Functor.toPrefunctor,
+    PrelaxFunctorStruct.map₂, constDiagram.mapComp.iso, constDiagram.mapId.iso,
+    StrongTrans.isoMk, StrongTrans.homCategory, StrongTrans.Modification.vcomp]
+  apply StrongTrans.homCategory.ext
+  intro a
+  simp
+  change (λ_ f).hom = 𝟙 _ ≫ (𝟙 _ ▷ f) ≫ (λ_ f).hom
+  simp
 /- Proof strategy: evaluate componentwise and reduce to the ambient triangle coherence for the
 identity comparison and left unitor. -/
 
@@ -137,7 +175,17 @@ private theorem constDiagram.map₂.rightUnitor
       (constDiagram.prelax J B).map₂ (ρ_ f).hom =
         (constDiagram.mapComp.iso f (𝟙 Y)).hom ≫
           (constDiagram.prelax J B).map f ◁ (constDiagram.mapId.iso Y).hom ≫
-          (ρ_ ((constDiagram.prelax J B).map f)).hom := sorry
+          (ρ_ ((constDiagram.prelax J B).map f)).hom := by
+  intro X Y f
+  dsimp only [constDiagram.prelax, PrelaxFunctor.mkOfHomFunctors,
+    PrelaxFunctorStruct.mkOfHomPrefunctors, constMapFunctor, Functor.toPrefunctor,
+    PrelaxFunctorStruct.map₂, constDiagram.mapComp.iso, constDiagram.mapId.iso,
+    StrongTrans.isoMk, StrongTrans.homCategory, StrongTrans.Modification.vcomp]
+  apply StrongTrans.homCategory.ext
+  intro a
+  simp
+  change (ρ_ f).hom = 𝟙 _ ≫ (f ◁ 𝟙 _) ≫ (ρ_ f).hom
+  simp
 /- Proof strategy: evaluate componentwise and reduce to the ambient triangle coherence for the
 identity comparison and right unitor. -/
 
@@ -161,49 +209,49 @@ variable (J) in
 /-- The object action of the varying constant-diagram pseudofunctor is `const`. -/
 @[simp]
 theorem constDiagram.obj (X : B) :
-    (constDiagram J B).obj X = const J X := sorry
+    (constDiagram J B).obj X = const J X := rfl
 
 variable (J) in
 /-- The `1`-morphism action of the varying constant-diagram pseudofunctor is `constMap`. -/
 @[simp]
 theorem constDiagram.map {X Y : B} (f : X ⟶ Y) :
-    (constDiagram J B).map f = constMap J f := sorry
+    (constDiagram J B).map f = constMap J f := rfl
 
 variable (J) in
 /-- The `2`-morphism action of the varying constant-diagram pseudofunctor is `constMap₂`. -/
 @[simp]
 theorem constDiagram.map₂ {X Y : B} {f g : X ⟶ Y} (η : f ⟶ g) :
-    (constDiagram J B).map₂ η = constMap₂ J η := sorry
+    (constDiagram J B).map₂ η = constMap₂ J η := rfl
 
 variable (J) in
 /-- The hom functor of the varying constant-diagram pseudofunctor is `constMapFunctor`. -/
 @[simp]
 theorem constDiagram.mapFunctor (X Y : B) :
-    (constDiagram J B).mapFunctor X Y = constMapFunctor J X Y := sorry
+    (constDiagram J B).mapFunctor X Y = constMapFunctor J X Y := rfl
 
 /-- The forward component of the identity comparison for varying constant diagrams is an
 identity `2`-morphism. -/
 @[simp]
 theorem constDiagram.mapId.hom.app (X : B) (a : J) :
-    ((constDiagram J B).mapId X).hom.as.app a = 𝟙 (𝟙 X) := sorry
+    ((constDiagram J B).mapId X).hom.as.app a = 𝟙 (𝟙 X) := rfl
 
 /-- The inverse component of the identity comparison for varying constant diagrams is an
 identity `2`-morphism. -/
 @[simp]
 theorem constDiagram.mapId.inv.app (X : B) (a : J) :
-    ((constDiagram J B).mapId X).inv.as.app a = 𝟙 (𝟙 X) := sorry
+    ((constDiagram J B).mapId X).inv.as.app a = 𝟙 (𝟙 X) := rfl
 
 /-- The forward component of the composition comparison for varying constant diagrams is an
 identity `2`-morphism. -/
 @[simp]
 theorem constDiagram.mapComp.hom.app {X Y Z : B} (f : X ⟶ Y) (g : Y ⟶ Z) (a : J) :
-    ((constDiagram J B).mapComp f g).hom.as.app a = 𝟙 (f ≫ g) := sorry
+    ((constDiagram J B).mapComp f g).hom.as.app a = 𝟙 (f ≫ g) := rfl
 
 /-- The inverse component of the composition comparison for varying constant diagrams is an
 identity `2`-morphism. -/
 @[simp]
 theorem constDiagram.mapComp.inv.app {X Y Z : B} (f : X ⟶ Y) (g : Y ⟶ Z) (a : J) :
-    ((constDiagram J B).mapComp f g).inv.as.app a = 𝟙 (f ≫ g) := sorry
+    ((constDiagram J B).mapComp f g).inv.as.app a = 𝟙 (f ≫ g) := rfl
 
 end ConstantDiagramImplementation
 

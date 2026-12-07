@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Subcanonical
@@ -266,10 +260,14 @@ site reduction. -/
 @[stacks 03CR "(1)-(6)"]
 theorem existsSiteReduction : Nonempty (SiteReduction f) := sorry
 
-/-- Lemma 18.7.2 (03CR), clause (7): a site reduction can simultaneously make any two chosen
-families of sheaves representable. -/
+/-- Lemma 18.7.2 (03CR), clause (7): a site reduction can simultaneously make two chosen
+small families of sheaves representable. Since `SiteReduction` keeps replacement objects in
+`Type u` and morphisms in `Type v`, the indices must be `u`-small and the sheaf-value universe
+must fit in both replacement universes. These bounds allow the full-subcategory construction
+of 03CI/03CJ without changing the universes of the replacement sites. -/
 @[stacks 03CR "(7)"]
 theorem existsSiteReductionRepresenting {I : Type uI} {G : Type uG}
+    [Small.{u} I] [Small.{u} G] [UnivLE.{w, u}] [UnivLE.{w, v}]
     (Fs : I → Sheaf X.siteTopology (Type w))
     (Gs : G → Sheaf Y.siteTopology (Type w)) :
     ∃ R : SiteReduction f, SiteReduction.Represents (f := f) R Fs Gs := sorry

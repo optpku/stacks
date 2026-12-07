@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent.Relative.Perfect.Tensor
 import StacksCheckRecall
@@ -39,7 +33,7 @@ object of `D(A)` is perfect relative to `R`. -/
   (hK.tensor_isPerfectOver_of_flat_of_finitePresentation hM :
     (DerivedCategory.DerivedTensor.Bifunctor.obj K M).IsPerfectOver R)
 
-/- The reusable conclusions hold under weaker hypotheses. -/
+/- The reusable conclusions use the same flat finite-presentation domain. -/
 #check @DerivedCategory.IsPerfect.isPerfectOver
 #check @DerivedCategory.IsPerfect.tensor_isPerfectOver
 

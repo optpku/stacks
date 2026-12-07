@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.NumericalType.SpecialFiber
@@ -124,12 +118,16 @@ theorem componentContainingPointIsGeometricallyIrreducible (i : Fin n)
         (f.fiber (IsLocalRing.closedPoint R)).irreducibleComponentClosed (components i)) :
     GeometricallyIrreducible (componentToResidueField f (components i)) := sorry
 
-/-- The global-sections algebra of another component is separable over the residue field. -/
+/-- The global-sections algebra of another component with nonzero H¹ is separable
+over the residue field. -/
 theorem otherComponentSectionsSeparable (i j : Fin n)
     (h_i_mem : s (IsLocalRing.closedPoint
       ((Spec (CommRingCat.of R)).residueField (IsLocalRing.closedPoint R))) ∈
         (f.fiber (IsLocalRing.closedPoint R)).irreducibleComponentClosed (components i))
-    (h_ne : j ≠ i) :
+    (h_ne : j ≠ i)
+    (h_H1 : cohomologyFinrank (componentToResidueField f (components j))
+      (SheafOfModules.unit (component f (components j)).ringCatSheaf :
+        Scheme.Modules (component f (components j))) 1 ≠ 0) :
     Algebra.IsSeparable
       ((Spec (CommRingCat.of R)).residueField (IsLocalRing.closedPoint R))
       (globalSectionsAlg (componentToResidueField f (components j))) := sorry

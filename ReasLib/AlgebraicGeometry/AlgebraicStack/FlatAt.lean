@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.TwoFibreProduct.FullSubbicategory.Basic
@@ -56,7 +50,7 @@ theorem HasFlatComparison.iff {S : Scheme.{u}} {X Y : GroupoidsOver S}
             Nonempty
               (φ ≫ TwoFibreProduct.snd.{u + 1, u, u + 1, u} f b ≅
                 AlgebraicSpace.toGroupoids.map h) :=
-  sorry
+  Iff.rfl
 
 /-- A flat comparison 1-morphism into `TwoFibreProduct.apex f b` witnesses
 `HasFlatComparison`. -/
@@ -70,7 +64,7 @@ theorem HasFlatComparison.of {S : Scheme.{u}} {X Y : GroupoidsOver S}
       (φ ≫ TwoFibreProduct.snd.{u + 1, u, u + 1, u} f b ≅
         AlgebraicSpace.toGroupoids.map h)) :
     HasFlatComparison f a b h :=
-  sorry
+  ⟨φ, hφ, hfst, hsnd⟩
 
 /-- A flat comparison supplies a 1-morphism `φ` to `TwoFibreProduct.apex f b`
 that is flat and 2-isomorphic to the given legs. -/
@@ -83,7 +77,7 @@ theorem HasFlatComparison.spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
           Nonempty
             (φ ≫ TwoFibreProduct.snd.{u + 1, u, u + 1, u} f b ≅
               AlgebraicSpace.toGroupoids.map h) :=
-  sorry
+  hφ
 
 /-- A 2-commutative algebraic-space square over `f` whose target leg `b` is
 flat and whose comparison into `TwoFibreProduct.apex f b` is flat. -/
@@ -102,7 +96,7 @@ theorem IsFlatAtPointSquare.iff {S : Scheme.{u}} {X Y : GroupoidsOver S}
     IsFlatAtPointSquare f a b h ↔
       Nonempty (a ≫ f ≅ AlgebraicSpace.toGroupoids.map h ≫ b) ∧
         Groupoids.Hom.Flat b ∧ HasFlatComparison f a b h :=
-  sorry
+  Iff.rfl
 
 /-- A 2-commutative square with flat target leg and flat comparison is an
 `IsFlatAtPointSquare`. -/
@@ -112,7 +106,7 @@ theorem IsFlatAtPointSquare.of {S : Scheme.{u}} {X Y : GroupoidsOver S}
     (hsq : Nonempty (a ≫ f ≅ AlgebraicSpace.toGroupoids.map h ≫ b))
     (hb : Groupoids.Hom.Flat b) (hφ : HasFlatComparison f a b h) :
     IsFlatAtPointSquare f a b h :=
-  sorry
+  ⟨hsq, hb, hφ⟩
 
 /-- An `IsFlatAtPointSquare` 2-commutes, has flat target leg, and has flat
 comparison into `TwoFibreProduct.apex f b`. -/
@@ -121,7 +115,7 @@ theorem IsFlatAtPointSquare.spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
     {b : V.toGroupoids ⟶ Y} {h : U ⟶ V} (hsq : IsFlatAtPointSquare f a b h) :
     Nonempty (a ≫ f ≅ AlgebraicSpace.toGroupoids.map h ≫ b) ∧
       Groupoids.Hom.Flat b ∧ HasFlatComparison f a b h :=
-  sorry
+  hsq
 
 /-- There exists a 2-commutative algebraic-space square over `f` through `x`
 with flat target leg, flat comparison, and top arrow flat at the chosen
@@ -142,7 +136,7 @@ theorem existsFlatAtPointSquare.iff {S : Scheme.{u}} {X Y : GroupoidsOver S}
         (h : U ⟶ V) (u : AlgebraicSpace.Points U),
         IsFlatAtPointSquare f a b h ∧ Points.mapSpace a u = x ∧
           AlgebraicSpace.FlatAt h u :=
-  sorry
+  Iff.rfl
 
 /-- A flat-at-a-point test square through `x` whose top arrow is flat at `u`
 witnesses `existsFlatAtPointSquare`. -/
@@ -152,7 +146,7 @@ theorem existsFlatAtPointSquare.of {S : Scheme.{u}} {X Y : GroupoidsOver S}
     (h : U ⟶ V) (u : AlgebraicSpace.Points U)
     (hsq : IsFlatAtPointSquare f a b h) (hx : Points.mapSpace a u = x)
     (hh : AlgebraicSpace.FlatAt h u) : existsFlatAtPointSquare f x :=
-  sorry
+  ⟨U, V, a, b, h, u, hsq, hx, hh⟩
 
 /-- A witness of `existsFlatAtPointSquare` supplies a flat-at-a-point test
 square through `x` whose top arrow is flat at the chosen point of `U`. -/
@@ -163,7 +157,7 @@ theorem existsFlatAtPointSquare.spec {S : Scheme.{u}} {X Y : GroupoidsOver S}
       (h : U ⟶ V) (u : AlgebraicSpace.Points U),
       IsFlatAtPointSquare f a b h ∧ Points.mapSpace a u = x ∧
         AlgebraicSpace.FlatAt h u :=
-  sorry
+  hf
 
 /-- Every 2-commutative algebraic-space square over `f` through `x` with flat
 target leg and flat comparison has top arrow flat at the chosen point of
@@ -184,7 +178,7 @@ theorem forallFlatAtPointSquare.iff {S : Scheme.{u}} {X Y : GroupoidsOver S}
         (h : U ⟶ V) (u : AlgebraicSpace.Points U),
         IsFlatAtPointSquare f a b h → Points.mapSpace a u = x →
           AlgebraicSpace.FlatAt h u :=
-  sorry
+  Iff.rfl
 
 /-- The universal flat-at-a-point square condition yields
 `forallFlatAtPointSquare`. -/
@@ -195,7 +189,7 @@ theorem forallFlatAtPointSquare.of {S : Scheme.{u}} {X Y : GroupoidsOver S}
       IsFlatAtPointSquare f a b h → Points.mapSpace a u = x →
         AlgebraicSpace.FlatAt h u) :
     forallFlatAtPointSquare f x :=
-  sorry
+  hP
 
 /-- Under `forallFlatAtPointSquare`, the top arrow of a flat-at-a-point test
 square through `x` is flat at the chosen point of `U`. -/
@@ -205,7 +199,7 @@ theorem forallFlatAtPointSquare.apply {S : Scheme.{u}} {X Y : GroupoidsOver S}
     (a : U.toGroupoids ⟶ X) (b : V.toGroupoids ⟶ Y) (h : U ⟶ V)
     (u : AlgebraicSpace.Points U) (hsq : IsFlatAtPointSquare f a b h)
     (hx : Points.mapSpace a u = x) : AlgebraicSpace.FlatAt h u :=
-  sorry
+  hf U V a b h u hsq hx
 
 /-- For a morphism of algebraic stacks and a source point, the top arrow is
 flat at every point above it in every 2-commutative algebraic-space square

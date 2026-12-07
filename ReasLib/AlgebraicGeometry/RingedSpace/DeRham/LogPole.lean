@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.DeRham
@@ -53,7 +47,7 @@ theorem differentialSpan_def {S X : Scheme.{u}} (f : X ⟶ S)
           (TopCat.Sheaf.RelativeDifferentials.Stalk.target
             (RingedSpace.DeRham.structureMap f.toLRSHom.toShHom) x)
           inferInstance inferInstance (ModuleCat.isModule _)
-          (CommRingCat.KaehlerDifferential.d a)) := sorry
+          (CommRingCat.KaehlerDifferential.d a)) := rfl
 
 /-- The de Rham complex with logarithmic poles along `i` is defined when multiplication by
 `da` is split injective for every stalkwise local equation `a`, and every relative form sheaf
@@ -108,7 +102,9 @@ theorem iff_stalkConditions {S X Y : Scheme.{u}} (f : X ⟶ S) (i : Y ⟶ X)
             (RingedSpace.Hom.idealSheafSubobject i.toShHom) (i.base y) a →
           IsSMulRegular
             (RingedSpace.stalkModuleCat (RingedSpace.DeRham.form f.toLRSHom.toShHom p)
-              (i.base y)) a := sorry
+              (i.base y)) a := by
+  exact ⟨fun h ↦ ⟨h.differential_split, h.form_torsionFree⟩,
+    fun h ↦ ⟨h.1, h.2⟩⟩
 
 end IsDefined
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.SheafEquiv
@@ -72,8 +66,13 @@ variable [∀ U : (Opens X)ᵒᵖ, HasLimitsOfShape (StructuredArrow U (basisOpe
 public noncomputable abbrev basisSiteSheafComparisonEquiv (hB : Opens.IsBasis B) :
     BasisSiteSheaf C B ≌ TopCat.Sheaf C X :=
   -- Local instance justification (defeq pin): the upstream dense-subsite equivalence requires the cover-density class determined by the explicit basis proof; do not register a global instance.
-  letI : (basisOpenInclusion B).IsCoverDense (Opens.grothendieckTopology X) :=
-    basisOpenInclusion_isCoverDense hB
+  letI : (basisOpenInclusion B).IsCoverDense (Opens.grothendieckTopology X) := by
+    apply (TopCat.Opens.coverDense_iff_isBasis _).2
+    have hrange : Set.range (basisOpenInclusion B).obj = B := by
+      ext U
+      exact ⟨fun ⟨V, hV⟩ ↦ hV ▸ V.property, fun hU ↦ ⟨⟨U, hU⟩, rfl⟩⟩
+    rw [hrange]
+    exact hB
   (basisOpenInclusion B).sheafInducedTopologyEquivOfIsCoverDense
     (Opens.grothendieckTopology X) C
 
@@ -110,7 +109,7 @@ public noncomputable def extendRestrictSheafIso (F : TopCat.Sheaf C X)
 
 /-- The presheaf underlying basis restriction is precomposition with the basis inclusion. -/
 theorem restrict_presheaf (hB : Opens.IsBasis B) (F : TopCat.Sheaf C X) :
-    (restrict hB F).presheaf = (basisOpenInclusion B).op ⋙ F.presheaf := sorry
+    (restrict hB F).presheaf = (basisOpenInclusion B).op ⋙ F.presheaf := rfl
 
 /-- The presheaf-level unit comparison obtained by forgetting the sheaf condition from the
 canonical dense-subsite unit.  This is the single owner of the restriction comparison; the
@@ -165,7 +164,8 @@ theorem restrictExtendHom_naturality (F : BasisSiteSheaf C B)
     (i : U ⟶ V) :
     F.presheaf.map i ≫ F.restrictExtendComponentHom hB V =
       F.restrictExtendComponentHom hB U ≫
-        ((basisOpenInclusion B).op ⋙ (F.extend hB).presheaf).map i := sorry
+        ((basisOpenInclusion B).op ⋙ (F.extend hB).presheaf).map i := by
+  exact (F.restrictExtendIso hB).hom.naturality i
 
 -- Proof sketch: this is the componentwise naturality of the inverse of the unit transformation of
 -- the dense-subsite comparison equivalence.
@@ -176,7 +176,8 @@ theorem restrictExtendInv_naturality (F : BasisSiteSheaf C B)
     (i : U ⟶ V) :
     ((basisOpenInclusion B).op ⋙ (F.extend hB).presheaf).map i ≫
         F.restrictExtendComponentInv hB V =
-      F.restrictExtendComponentInv hB U ≫ F.presheaf.map i := sorry
+      F.restrictExtendComponentInv hB U ≫ F.presheaf.map i := by
+  exact (F.restrictExtendIso hB).inv.naturality i
 
 -- Proof sketch: these are the componentwise inverse identities of the unit isomorphism of the
 -- dense-subsite comparison equivalence.
@@ -186,7 +187,8 @@ theorem restrictExtend_component_hom_inv_id (F : BasisSiteSheaf C B)
     (hB : Opens.IsBasis B)
     (U : (BasisOpen B)ᵒᵖ) :
     F.restrictExtendComponentHom hB U ≫ F.restrictExtendComponentInv hB U =
-      𝟙 (F.presheaf.obj U) := sorry
+      𝟙 (F.presheaf.obj U) := by
+  exact (F.restrictExtendIso hB).hom_inv_id_app U
 
 -- Proof sketch: these are the componentwise inverse identities of the unit isomorphism of the
 -- dense-subsite comparison equivalence.
@@ -196,7 +198,8 @@ theorem restrictExtend_component_inv_hom_id (F : BasisSiteSheaf C B)
     (hB : Opens.IsBasis B)
     (U : (BasisOpen B)ᵒᵖ) :
     F.restrictExtendComponentInv hB U ≫ F.restrictExtendComponentHom hB U =
-      𝟙 (((basisOpenInclusion B).op ⋙ (F.extend hB).presheaf).obj U) := sorry
+      𝟙 (((basisOpenInclusion B).op ⋙ (F.extend hB).presheaf).obj U) := by
+  exact (F.restrictExtendIso hB).inv_hom_id_app U
 
 /-- The basis stalk diagram of `F` is canonically isomorphic to the basis-neighborhood diagram
 obtained from `F.extend`. -/
@@ -261,13 +264,24 @@ abbrev stalkComparison (F : BasisSiteSheaf C B) (hB : Opens.IsBasis B) (x : X) :
     F.stalk x ⟶ Presheaf.stalk (F.extend hB).presheaf x :=
   (F.stalkComparisonIso hB x).hom
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The basis-stalk comparison carries the colimit injection of a basis neighborhood to the germ
 of the corresponding section of the extended sheaf. -/
 theorem stalkComparison_ι (F : BasisSiteSheaf C B)
     (hB : Opens.IsBasis B) (W : BasisOpen B) (y : W.1) :
     colimit.ι (F.stalkDiagram y.1) (op ⟨W, y.2⟩) ≫ F.stalkComparison hB y.1 =
       F.restrictExtendComponentHom hB (op W) ≫
-        (F.extend hB).presheaf.germ W.1 y.1 y.2 := sorry
+        (F.extend hB).presheaf.germ W.1 y.1 y.2 := by
+  letI := basisOpenNhdsToOpenNhds_final hB y.1
+  simp [stalkComparison, stalkComparisonIso, stalkDiagramIso,
+    restrictExtendComponentHom, basisOpenNhdsInclusionIso, Category.assoc,
+    Functor.Final.ι_colimitIso_hom, TopCat.Presheaf.germ]
+  all_goals
+    change (F.restrictExtendSheafIso hB).hom.hom.app (op W) ≫
+      𝟙 _ ≫ (F.extend hB).presheaf.germ W.1 y.1 y.2 =
+        (F.restrictExtendSheafIso hB).hom.hom.app (op W) ≫
+          (F.extend hB).presheaf.germ W.1 y.1 y.2
+    rw [Category.id_comp]
 
 end BasisSiteSheaf
 
@@ -281,7 +295,9 @@ namespace BasisSiteSheaf
 to the stalk of the extended sheaf `F_x^{ext}` is an isomorphism. -/
 theorem stalkComparison_isIso (F : BasisSiteSheaf C B)
     (hB : Opens.IsBasis B) (x : X) :
-    IsIso (stalkComparison F hB x) := sorry
+    IsIso (stalkComparison F hB x) := by
+  change IsIso (F.stalkComparisonIso hB x).hom
+  infer_instance
 
 end BasisSiteSheaf
 

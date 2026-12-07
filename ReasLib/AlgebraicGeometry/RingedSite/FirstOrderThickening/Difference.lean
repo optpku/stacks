@@ -1,10 +1,5 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
+public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import ReasLib.AlgebraicGeometry.RingedSite.FirstOrderThickening.Solution
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.NaiveCotangent.Presentation.Ext
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Differentials.Conormal.SquareZero
@@ -78,6 +73,7 @@ abbrev liftedComplex :=
   Presentation.complex (FreeAlgebra.base O_B' (generators S₁ S₂)) (eval S₁ S₂)
 
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Reduction of the common polynomial presentation along the fixed base extension. -/
 def basePresentationHom :
     Presentation.Hom (FreeAlgebra.base O_B' (generators S₁ S₂)) (eval S₁ S₂)
@@ -88,8 +84,20 @@ def basePresentationHom :
     (Under.mk (π ≫ FreeAlgebra.base O_B (generators S₁ S₂)))
     (generators S₁ S₂) (FreeAlgebra.generator O_B (generators S₁ S₂))).right
   target := 𝟙 O
-  baseSq := ⟨sorry⟩
-  targetSq := ⟨sorry⟩
+  baseSq := ⟨by
+    exact (FreeAlgebra.evaluation
+        (Under.mk (π ≫ FreeAlgebra.base O_B (generators S₁ S₂)))
+        (generators S₁ S₂) (FreeAlgebra.generator O_B (generators S₁ S₂))).w.symm⟩
+  targetSq := ⟨by
+    rw [Category.comp_id]
+    apply FreeAlgebra.evaluation_unique (Under.mk (π ≫ fSharp))
+      (generators S₁ S₂) (assignment S₁ S₂)
+    · rw [← Category.assoc, FreeAlgebra.evaluation_base]
+      change (π ≫ FreeAlgebra.base O_B (generators S₁ S₂)) ≫ _ = π ≫ fSharp
+      rw [Category.assoc, FreeAlgebra.evaluation_base]
+      rfl
+    · rw [Functor.map_comp, ← Category.assoc, FreeAlgebra.evaluation_generator]
+      exact FreeAlgebra.evaluation_generator _ _ _⟩
 
 /-- The conormal comparison induced by reduction of the base ring sheaf. -/
 def conormalComparison : (liftedComplex S₁ S₂).X (-1) ⟶
@@ -97,6 +105,7 @@ def conormalComparison : (liftedComplex S₁ S₂).X (-1) ⟶
   ((extendComplexIdIso O).inv.app (liftedComplex S₁ S₂) ≫
     Presentation.Hom.map (basePresentationHom S₁ S₂)).f (-1)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Evaluation of the common presentation in the front extension. -/
 def frontPresentationHom :
     Presentation.Hom (FreeAlgebra.base O_B' (generators S₁ S₂)) (eval S₁ S₂)
@@ -105,9 +114,20 @@ def frontPresentationHom :
   middle := (FreeAlgebra.evaluation (Under.mk S₁.structureMap)
     (generators S₁ S₂) (frontAssignment S₁ S₂)).right
   target := 𝟙 O
-  baseSq := ⟨sorry⟩
-  targetSq := ⟨sorry⟩
+  baseSq := ⟨by
+    rw [Category.comp_id]
+    exact (FreeAlgebra.evaluation (Under.mk S₁.structureMap)
+      (generators S₁ S₂) (frontAssignment S₁ S₂)).w.symm⟩
+  targetSq := ⟨by
+    rw [Category.comp_id]
+    apply FreeAlgebra.evaluation_unique (Under.mk (π ≫ fSharp))
+      (generators S₁ S₂) (assignment S₁ S₂)
+    · rw [← Category.assoc, FreeAlgebra.evaluation_base]
+      exact S₁.commutes
+    · rw [Functor.map_comp, ← Category.assoc, FreeAlgebra.evaluation_generator]
+      rfl⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Evaluation of the common presentation in the back extension. -/
 def backPresentationHom :
     Presentation.Hom (FreeAlgebra.base O_B' (generators S₁ S₂)) (eval S₁ S₂)
@@ -116,8 +136,20 @@ def backPresentationHom :
   middle := (FreeAlgebra.evaluation (Under.mk S₂.structureMap)
     (generators S₁ S₂) (backAssignment S₁ S₂)).right
   target := 𝟙 O
-  baseSq := ⟨sorry⟩
-  targetSq := ⟨sorry⟩
+  baseSq := ⟨by
+    rw [Category.comp_id]
+    exact (FreeAlgebra.evaluation (Under.mk S₂.structureMap)
+      (generators S₁ S₂) (backAssignment S₁ S₂)).w.symm⟩
+  targetSq := ⟨by
+    rw [Category.comp_id]
+    apply FreeAlgebra.evaluation_unique (Under.mk (π ≫ fSharp))
+      (generators S₁ S₂) (assignment S₁ S₂)
+    · rw [← Category.assoc, FreeAlgebra.evaluation_base]
+      exact S₂.commutes
+    · rw [Functor.map_comp, ← Category.assoc, FreeAlgebra.evaluation_generator]
+      change (sheafForget J).map (Limits.pullback.snd S₁.proj S₂.proj ≫ S₂.proj) =
+        (sheafForget J).map (Limits.pullback.fst S₁.proj S₂.proj ≫ S₁.proj)
+      exact congrArg (sheafForget J).map (Limits.pullback.condition (f := S₁.proj) (g := S₂.proj)).symm⟩
 
 /-- The two genuine evaluations are subtracted after their specified kernel identifications. -/
 def liftedDifference : (liftedComplex S₁ S₂).X (-1) ⟶ G :=
@@ -138,18 +170,62 @@ annihilates the kernel of the conormal quotient. -/
 theorem kernel_comp_difference :
     kernel.ι (conormalComparison S₁ S₂) ≫ liftedDifference S₁ S₂ = 0 := sorry
 
-/-- Descend the evaluation difference along the specified epimorphic conormal comparison. -/
+/-- Descend the evaluation difference along the specified conormal comparison.
+Mathlib's `epiDesc` uses the unique inverse of the canonical coimage-to-target map
+(`Abelian.factorThruCoimage`), followed by the cokernel eliminator. In particular,
+its data is pinned to this comparison and the back-minus-front evaluation difference. -/
 def conormalDifferenceOf (he : Epi (conormalComparison S₁ S₂)) :
     (Presentation.ofGenerators (generators S₁ S₂) (assignment S₁ S₂)).X (-1) ⟶ G :=
   @Abelian.epiDesc _ _ _ _ _ (conormalComparison S₁ S₂) he _
     (liftedDifference S₁ S₂) (kernel_comp_difference S₁ S₂)
 
+/-- The descended map is pinned to the back-minus-front evaluation difference. -/
+@[reassoc]
+theorem conormalComparison_comp_conormalDifferenceOf
+    (he : Epi (conormalComparison S₁ S₂)) :
+    conormalComparison S₁ S₂ ≫ conormalDifferenceOf S₁ S₂ he =
+      liftedDifference S₁ S₂ :=
+  @Abelian.comp_epiDesc _ _ _ _ _ (conormalComparison S₁ S₂) he _
+    (liftedDifference S₁ S₂) (kernel_comp_difference S₁ S₂)
+
 /-- The common-generator map covers O since both projections are locally surjective. -/
-theorem assignment_locallySurjective : IsLocallySurjective (assignment S₁ S₂) := sorry
+theorem assignment_locallySurjective : IsLocallySurjective (assignment S₁ S₂) := by
+  letI := S₁.proj_locallySurjective
+  letI := S₂.proj_locallySurjective
+  constructor
+  intro U s
+  apply J.superset_covering ?_
+    (J.intersection_covering (Presheaf.imageSieve_mem J S₁.proj.hom s)
+      (Presheaf.imageSieve_mem J S₂.proj.hom s))
+  intro V g hg
+  obtain ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ := hg
+  let F : Sheaf J CommRingCat.{w} ⥤ Type w :=
+    sheafToPresheaf J CommRingCat.{w} ⋙
+      (CategoryTheory.evaluation Cᵒᵖ CommRingCat.{w}).obj (op V) ⋙
+        CategoryTheory.forget CommRingCat.{w}
+  have hp := (IsPullback.of_hasPullback S₁.proj S₂.proj).map F
+  obtain ⟨p, hp₁, hp₂⟩ := Types.exists_of_isPullback hp x y (hx.trans hy.symm)
+  refine ⟨p, ?_⟩
+  change S₁.proj.hom.app (op V)
+    ((Limits.pullback.fst S₁.proj S₂.proj).hom.app (op V) p) = _
+  change (Limits.pullback.fst S₁.proj S₂.proj).hom.app (op V) p = x at hp₁
+  rw [hp₁, hx]
+  rfl
 
 /-- The polynomial evaluation on common generators locally covers the target. -/
 theorem evaluation_locallySurjective : IsLocallySurjective
-    (FreeAlgebra.evaluation (Under.mk fSharp) (generators S₁ S₂) (assignment S₁ S₂)).right := sorry
+    (FreeAlgebra.evaluation (Under.mk fSharp) (generators S₁ S₂) (assignment S₁ S₂)).right := by
+  have h := Presentation.evaluation_generator_eq (generators S₁ S₂) (assignment S₁ S₂)
+  constructor
+  intro U s
+  have hs : Presheaf.imageSieve (assignment S₁ S₂).hom s ∈ J U :=
+    (assignment_locallySurjective S₁ S₂).imageSieve_mem s
+  apply J.superset_covering ?_ hs
+  intro V g hg
+  obtain ⟨x, hx⟩ := hg
+  refine ⟨(FreeAlgebra.generator O_B (generators S₁ S₂)).hom.app (op V) x, ?_⟩
+  have hh := congrArg (fun k ↦ k.hom.app (op V) x) h
+  exact hh.trans hx
 
 /-- Certificates for the fixed common presentation and its canonical comparison. -/
 structure Certificates where
@@ -164,6 +240,15 @@ structure Certificates where
   /-- The canonical presentation comparison is a quasi-isomorphism. -/
   quasiIso : QuasiIso (Presentation.toCanonicalMap (generators S₁ S₂)
     (Difference.assignment S₁ S₂))
+
+/-- The canonical certificate family for the common presentation of two solutions. -/
+def canonicalCertificates : Certificates S₁ S₂ where
+  epi := conormalComparison_epi S₁ S₂
+  assignment := assignment_locallySurjective S₁ S₂
+  evaluation := evaluation_locallySurjective S₁ S₂
+  quasiIso := by
+    letI := evaluation_locallySurjective S₁ S₂
+    exact Presentation.toCanonicalMap_quasiIso _ _
 
 /-- The extension class of the descended back-minus-front conormal difference. -/
 def extClassOf (cert : Certificates S₁ S₂) :

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.KrullDimension.Zero
+public import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 public import Mathlib.RingTheory.LocalProperties.Reduced
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.RingTheory.Ideal.OfDefinition
@@ -23,6 +18,9 @@ localizing a commutative ring at a minimal prime.  The primary API is stated
 for an arbitrary ideal equipped with `IsMinimalPrime`; the `minimalPrimes R`
 namespace supplies the canonical indexed interface used by products over all
 minimal primes.
+
+For the radical of an ideal localized at a minimal prime, use
+`IsLocalization.AtPrime.radical_map_of_mem_minimalPrimes`.
 -/
 
 @[expose] public section
@@ -49,16 +47,6 @@ namespace Ideal
 section
 
 variable {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
-
-/-- Localizing an ideal at one of its minimal primes identifies the radical of
-the extended ideal with the extension of that prime.  This formulation is
-independent of a chosen `IsLocalRing` instance on the localization model. -/
-@[stacks 07FE "radical after localization at a minimal prime"]
-theorem radical_map_atPrime_of_minimal (I : Ideal R) (q : PrimeSpectrum R)
-    [IsLocalization.AtPrime A q.asIdeal]
-    (hq : q.asIdeal ∈ I.minimalPrimes) :
-    (I.map (algebraMap R A)).radical =
-      q.asIdeal.map (algebraMap R A) := sorry
 
 /-- Localizing an ideal at one of its minimal primes produces an ideal of
 definition in any localization model equipped with its local-ring structure. -/

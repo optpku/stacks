@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowGroup.Degree
@@ -137,7 +131,7 @@ theorem integral_cycleClass_eq_geometric_degree
     T.integral hX (T.cycleClass X alpha) =
       (@ChowGroup.degree k _ (T.scheme.obj X) (T.projective X).isProper
         (T.chowTopEquiv hX alpha) : F) := by
-  exact integral_cycleClass_eq_degree.{u, v, w, x, y, z, 0, 0, 0}
+  exact integral_cycleClass_eq_degree
     T hX (T.chowTopEquiv hX)
     (fun x _ ↦ T.closedPointClass_comparison hX x) alpha
 
@@ -150,7 +144,7 @@ theorem integral_comp_cycleClass_eq_geometric_degree
       (Int.castAddHom F).comp
         ((@ChowGroup.degree k _ (T.scheme.obj X) (T.projective X).isProper).comp
           (T.chowTopEquiv hX).toAddMonoidHom) := by
-  exact integral_comp_cycleClass_eq_degree.{u, v, w, x, y, z, 0, 0, 0}
+  exact integral_comp_cycleClass_eq_degree
     T hX (T.chowTopEquiv hX)
     (fun x _ ↦ T.closedPointClass_comparison hX x)
 

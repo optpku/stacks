@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -25,7 +19,7 @@ open scoped AlgebraicGeometry DirectSum
 
 noncomputable section
 
-universe u
+universe u v
 
 namespace AlgebraicGeometry.Proj
 
@@ -179,9 +173,50 @@ def SomeCommonMultipleCompatible (tau tau' : MorphismDatum 𝒜 T) : Prop :=
       ∃ hn' : n = a' * tau'.degree,
         CompatibleAt 𝒜 tau tau' n a a' hn hn'
 
+/-- The existence of a unique section-compatible isomorphism is independent of the supplied
+Serre presentation, since its actual algebra and homogeneous sections are fixed. -/
+theorem existsUnique_sectionMapCompatible_iff
+    (x : DegreeOpenFactorization 𝒜 T) (ℒ : T.Modules)
+    (ψ : GradedRing.Veronese 𝒜 x.degree →+* RingedSpace.GradedSections.ring ℒ)
+    (P Q : ProjTwistPresentation 𝒜) :
+    (∃! α : DegreeOpenFactorization.lineBundle 𝒜 P x ≅ ℒ,
+      DegreeOpenFactorization.SectionMapCompatible 𝒜 P x ℒ ψ α) ↔
+    (∃! α : DegreeOpenFactorization.lineBundle 𝒜 Q x ≅ ℒ,
+      DegreeOpenFactorization.SectionMapCompatible 𝒜 Q x ℒ ψ α) := by
+  rcases P with ⟨P⟩
+  rcases Q with ⟨Q⟩
+  rcases P with ⟨algP, qcP, zP, zoP, sP, aeP, seP, soP, szP, smP, slP, paP, pdP, pcP⟩
+  rcases Q with ⟨algQ, qcQ, zQ, zoQ, sQ, aeQ, seQ, soQ, szQ, smQ, slQ, paQ, pdQ, pcQ⟩
+  subst algP
+  subst algQ
+  have hs : sP = sQ := funext fun n ↦ eq_of_heq ((seP n).trans (seQ n).symm)
+  subst sQ
+  apply existsUnique_congr
+  intro α
+  constructor <;> rintro ⟨comparison, h1, hdeg⟩ <;>
+    exact ⟨{ iso := comparison.iso
+             map_one := comparison.map_one
+             map_mul := comparison.map_mul }, h1, hdeg⟩
+
 /-- A projective-spectrum morphism datum has a unique associated morphism. -/
 theorem existsUniqueAssociatedMorphism (tau : MorphismDatum 𝒜 T) :
-    ∃! phi : T ⟶ Proj 𝒜, AssociatedTo 𝒜 tau phi := sorry
+    ∃! phi : T ⟶ Proj 𝒜, AssociatedTo 𝒜 tau phi := by
+  letI := tau.lineBundle_invertible
+  let P := ProjTwistPresentation.serre 𝒜
+  obtain ⟨phiDegree, hphiDegree, huniq⟩ :=
+    existsUnique_degreeOpenMorphismAndTwistIso_of_veroneseSectionMap 𝒜 P tau.degree
+      tau.positive tau.lineBundle tau.sectionMap tau.preservesDegree tau.generates
+  have hcompat : degreeOpenTwistCompatibility 𝒜 tau.degree tau.lineBundle
+      tau.sectionMap phiDegree := by
+    intro hd Q
+    exact (existsUnique_sectionMapCompatible_iff 𝒜
+      { degree := tau.degree, positive := hd, map := phiDegree }
+      tau.lineBundle tau.sectionMap P Q).mp hphiDegree
+  refine ⟨phiDegree ≫ (Proj.degreeOpen 𝒜 tau.degree).ι,
+    ⟨phiDegree, rfl, hcompat⟩, ?_⟩
+  rintro phi ⟨phiDegree', rfl, hcompat'⟩
+  exact congrArg (fun f ↦ f ≫ (Proj.degreeOpen 𝒜 tau.degree).ι)
+    (huniq phiDegree' (hcompat' tau.positive P))
 
 /-- Compatibility at the least common multiple is equivalent to compatibility at the fixed
 product of the two degrees. -/
@@ -210,7 +245,12 @@ theorem equivalent_tfae
       Equivalent 𝒜 tau tau',
       SomeCommonMultipleCompatible 𝒜 tau tau',
       phi = phi'
-    ] := sorry
+    ] := by
+  simp only [List.tfae_cons_cons, List.tfae_singleton, and_true]
+  exact ⟨compatibleAtLcm_iff_equivalent 𝒜 tau tau',
+    equivalent_iff_someCommonMultipleCompatible 𝒜 tau tau',
+    (equivalent_iff_someCommonMultipleCompatible 𝒜 tau tau').symm.trans
+      (equivalent_iff_eq_associatedMorphism 𝒜 tau tau' hphi hphi')⟩
 
 end MorphismDatum
 
@@ -289,24 +329,200 @@ def Equivalent (tau tau' : DegreeOneMorphismDatum 𝒜 T) : Prop :=
           Scheme.Modules.globalSectionsMap (RingedSpace.TensorPower.mapIso beta n).hom =
         degreeMap 𝒜 tau' n
 
+open CategoryTheory.MonoidalCategory
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Concatenation with the first tensor power is the degree-one identification tensored
+with the identity, after the explicit degree transport. -/
+theorem tensorPowerWithDegreeZeroAddIso_one_hom
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] {U : C} (e : U ≅ 𝟙_ C) (L : C) (n : ℕ) :
+    (tensorPowerWithDegreeZeroAddIso e L 1 n).hom ≫
+      eqToHom (congrArg (tensorPowerWithDegreeZero U L) (Nat.one_add n)) =
+    (((Iso.refl L ⊗ᵢ e) ≪≫ ρ_ L).hom ▷ tensorPowerWithDegreeZero U L n) := by
+  simp only [tensorPowerWithDegreeZeroAddIso, Iso.trans_hom, tensorIso_hom,
+    Iso.refl_hom, eqToIso.hom, whiskerRightIso_hom, id_tensorHom,
+    whiskerLeft_comp, whiskerLeft_eqToHom, Category.assoc, eqToHom_trans,
+    eqToHom_refl, Category.id_comp, Category.comp_id]
+  change (α_ L U (tensorPowerWithDegreeZero U L n)).hom ≫
+      (L ◁ (e.hom ▷ tensorPowerWithDegreeZero U L n)) ≫
+      (L ◁ (λ_ (tensorPowerWithDegreeZero U L n)).hom) =
+    ((L ◁ e.hom) ≫ (ρ_ L).hom) ▷ tensorPowerWithDegreeZero U L n
+  rw [← associator_naturality_middle_assoc, triangle, comp_whiskerRight]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Iterating the first tensor power agrees with applying tensor powers to its canonical
+identification with the original module. -/
+theorem tensorPower_mulIso_one_hom {X : RingedSpace.{u}} (L : X.Modules) (n : ℕ) :
+    (RingedSpace.TensorPower.mulIso L 1 n).hom ≫
+      eqToHom (congrArg (RingedSpace.TensorPower.sheaf L) (Nat.mul_one n)) =
+    (RingedSpace.TensorPower.mapIso (RingedSpace.TensorPower.oneIso L) n).hom := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [RingedSpace.TensorPower.mulIso, Iso.trans_hom, tensorIso_hom,
+      Iso.refl_hom, eqToIso.hom, Category.assoc, eqToHom_trans]
+    calc
+      _ = (𝟙 _ ⊗ₘ (RingedSpace.TensorPower.mulIso L 1 n).hom) ≫
+          (RingedSpace.TensorPower.addIso L 1 (n * 1)).hom ≫
+          eqToHom (congrArg (RingedSpace.TensorPower.sheaf L) (Nat.one_add (n * 1))) ≫
+          (L ◁ eqToHom (congrArg (RingedSpace.TensorPower.sheaf L) (Nat.mul_one n))) := by
+        simp only [whiskerLeft_eqToHom, eqToHom_trans]
+        rfl
+      _ = (𝟙 _ ⊗ₘ (RingedSpace.TensorPower.mulIso L 1 n).hom) ≫
+          ((RingedSpace.TensorPower.oneIso L).hom ▷ RingedSpace.TensorPower.sheaf L (n * 1)) ≫
+          (L ◁ eqToHom (congrArg (RingedSpace.TensorPower.sheaf L) (Nat.mul_one n))) := by
+        rw [← Category.assoc (RingedSpace.TensorPower.addIso L 1 (n * 1)).hom]
+        rw [show (RingedSpace.TensorPower.addIso L 1 (n * 1)).hom ≫
+              eqToHom (congrArg (RingedSpace.TensorPower.sheaf L) (Nat.one_add (n * 1))) =
+            ((RingedSpace.TensorPower.oneIso L).hom ▷ RingedSpace.TensorPower.sheaf L (n * 1)) from
+          tensorPowerWithDegreeZeroAddIso_one_hom _ L (n * 1)]
+      _ = (RingedSpace.TensorPower.oneIso L).hom ⊗ₘ
+          ((RingedSpace.TensorPower.mulIso L 1 n).hom ≫
+            eqToHom (congrArg (RingedSpace.TensorPower.sheaf L) (Nat.mul_one n))) := by
+        simp only [← tensorHom_id, ← id_tensorHom, tensorHom_comp_tensorHom,
+          Category.id_comp, Category.comp_id]
+      _ = _ := by rw [ih]; rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The homogeneous degree map is unchanged by simultaneously transporting its input index
+and its tensor-power output index along an equality of degrees. -/
+theorem degreeMap_transport (tau : DegreeOneMorphismDatum 𝒜 T) (n k : ℕ) (hk : k = n) :
+    eqToHom (congrArg (fun j ↦ AddCommGrpCat.of (𝒜 j)) hk.symm) ≫
+      AddCommGrpCat.ofHom ((DirectSum.of (fun j : ℕ ↦ (𝒜 (j * 1) : Type u)) k).comp
+        (AddEquiv.toAddMonoidHom (AddEquiv.cast (M := fun j : ℕ ↦ (𝒜 j : Type u))
+          (Nat.mul_one k).symm))) ≫
+      AddCommGrpCat.ofHom tau.sectionMap.toAddMonoidHom ≫
+      AddCommGrpCat.ofHom (DirectSum.component ℤ ℕ
+        (fun j : ℕ ↦ RingedSpace.GradedSections.degree tau.lineBundle j) k).toAddMonoidHom ≫
+      (RingedSpace.moduleSectionsAsAbelianFunctor T.toRingedSpace ⊤).map
+        (eqToHom (congrArg (RingedSpace.TensorPower.sheaf tau.lineBundle) hk)) =
+      degreeMap 𝒜 tau n := by
+  subst k
+  simp only [eqToHom_refl, Category.id_comp]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- At degree one, the common-multiple map identifies with the original degree map via the
+canonical tensor-power isomorphism, including the transport from `n` to `n * 1`. -/
+theorem commonMultipleDegreeMap_one (tau : DegreeOneMorphismDatum 𝒜 T) (n : ℕ) :
+    eqToHom (congrArg (fun k ↦ AddCommGrpCat.of (𝒜 k)) (Nat.mul_one n).symm) ≫
+    MorphismDatum.commonMultipleDegreeMap 𝒜 tau.toMorphismDatum 1 1 rfl n ≫
+      Scheme.Modules.globalSectionsMap
+        (RingedSpace.TensorPower.mapIso (RingedSpace.TensorPower.oneIso tau.lineBundle) n).hom =
+      degreeMap 𝒜 tau n := by
+  let F := RingedSpace.moduleSectionsAsAbelianFunctor T.toRingedSpace ⊤
+  have h := tensorPower_mulIso_one_hom tau.lineBundle n
+  change _ ≫ _ ≫ F.map _ = _
+  rw [← h, F.map_comp]
+  simp only [MorphismDatum.commonMultipleDegreeMap, Category.assoc]
+  change eqToHom _ ≫ _ ≫ _ ≫ _ ≫ F.map
+    (RingedSpace.TensorPower.mulIso tau.lineBundle 1 n).inv ≫
+      F.map (RingedSpace.TensorPower.mulIso tau.lineBundle 1 n).hom ≫ F.map _ = _
+  rw [← F.map_comp_assoc, Iso.inv_hom_id, F.map_id, Category.id_comp]
+  exact degreeMap_transport 𝒜 tau n (n * 1) (Nat.mul_one n)
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Strict equivalence of degree-one data agrees with equivalence of the corresponding general
 morphism data. -/
 theorem equivalent_iff_toMorphismDatum_equivalent
     (tau tau' : DegreeOneMorphismDatum 𝒜 T) :
     Equivalent 𝒜 tau tau' ↔
-      MorphismDatum.Equivalent 𝒜 tau.toMorphismDatum tau'.toMorphismDatum := sorry
+      MorphismDatum.Equivalent 𝒜 tau.toMorphismDatum tau'.toMorphismDatum := by
+  let e := RingedSpace.TensorPower.oneIso tau.lineBundle
+  let e' := RingedSpace.TensorPower.oneIso tau'.lineBundle
+  change Equivalent 𝒜 tau tau' ↔
+    ∃ beta : RingedSpace.TensorPower.sheaf tau.lineBundle 1 ≅
+        RingedSpace.TensorPower.sheaf tau'.lineBundle 1,
+      ∀ n, MorphismDatum.commonMultipleDegreeMap 𝒜 tau.toMorphismDatum 1 1 rfl n ≫
+          Scheme.Modules.globalSectionsMap (RingedSpace.TensorPower.mapIso beta n).hom =
+        MorphismDatum.commonMultipleDegreeMap 𝒜 tau'.toMorphismDatum 1 1 rfl n
+  constructor
+  · rintro ⟨beta, hbeta⟩
+    refine ⟨e ≪≫ beta ≪≫ e'.symm, fun n ↦ ?_⟩
+    let F := RingedSpace.TensorPower.functor T.toRingedSpace n ⋙
+      RingedSpace.moduleSectionsAsAbelianFunctor T.toRingedSpace ⊤
+    let c := eqToHom (congrArg (fun k ↦ AddCommGrpCat.of (𝒜 k)) (Nat.mul_one n).symm)
+    let g := MorphismDatum.commonMultipleDegreeMap 𝒜 tau.toMorphismDatum 1 1 rfl n
+    let g' := MorphismDatum.commonMultipleDegreeMap 𝒜 tau'.toMorphismDatum 1 1 rfl n
+    have h := commonMultipleDegreeMap_one 𝒜 tau n
+    have h' := commonMultipleDegreeMap_one 𝒜 tau' n
+    change c ≫ g ≫ F.map e.hom = degreeMap 𝒜 tau n at h
+    change c ≫ g' ≫ F.map e'.hom = degreeMap 𝒜 tau' n at h'
+    change g ≫ F.map (e.hom ≫ beta.hom ≫ e'.inv) = g'
+    apply (cancel_epi c).mp
+    apply (cancel_mono (F.map e'.hom)).mp
+    have hc : F.map (e.hom ≫ beta.hom ≫ e'.inv) ≫ F.map e'.hom =
+        F.map e.hom ≫ F.map beta.hom := by
+      simp only [← F.map_comp, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    calc
+      _ = (c ≫ g ≫ F.map e.hom) ≫ F.map beta.hom := by
+        simp only [Category.assoc, hc]
+      _ = degreeMap 𝒜 tau' n := by rw [h]; exact hbeta n
+      _ = _ := by rw [← h']; simp only [Category.assoc]
+  · rintro ⟨beta, hbeta⟩
+    refine ⟨e.symm ≪≫ beta ≪≫ e', fun n ↦ ?_⟩
+    let F := RingedSpace.TensorPower.functor T.toRingedSpace n ⋙
+      RingedSpace.moduleSectionsAsAbelianFunctor T.toRingedSpace ⊤
+    let c := eqToHom (congrArg (fun k ↦ AddCommGrpCat.of (𝒜 k)) (Nat.mul_one n).symm)
+    let g := MorphismDatum.commonMultipleDegreeMap 𝒜 tau.toMorphismDatum 1 1 rfl n
+    let g' := MorphismDatum.commonMultipleDegreeMap 𝒜 tau'.toMorphismDatum 1 1 rfl n
+    have h := commonMultipleDegreeMap_one 𝒜 tau n
+    have h' := commonMultipleDegreeMap_one 𝒜 tau' n
+    change c ≫ g ≫ F.map e.hom = degreeMap 𝒜 tau n at h
+    change c ≫ g' ≫ F.map e'.hom = degreeMap 𝒜 tau' n at h'
+    change degreeMap 𝒜 tau n ≫ F.map (e.inv ≫ beta.hom ≫ e'.hom) = degreeMap 𝒜 tau' n
+    have hc : F.map e.hom ≫ F.map (e.inv ≫ beta.hom ≫ e'.hom) =
+        F.map beta.hom ≫ F.map e'.hom := by
+      simp only [← F.map_comp, ← Category.assoc, Iso.hom_inv_id, Category.id_comp]
+    calc
+      _ = (c ≫ g ≫ F.map e.hom) ≫ F.map (e.inv ≫ beta.hom ≫ e'.hom) := by rw [h]
+      _ = c ≫ g ≫ F.map beta.hom ≫ F.map e'.hom := by
+        simp only [Category.assoc, hc]
+      _ = c ≫ g' ≫ F.map e'.hom := by
+        have hb := hbeta n
+        change g ≫ F.map beta.hom = g' at hb
+        simpa only [Category.assoc] using
+          congrArg (fun f ↦ c ≫ f ≫ F.map e'.hom) hb
+      _ = _ := h'
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Strict equivalence of degree-one morphism data is reflexive. -/
 theorem equivalent_refl (tau : DegreeOneMorphismDatum 𝒜 T) :
-    Equivalent 𝒜 tau tau := sorry
+    Equivalent 𝒜 tau tau := by
+  refine ⟨Iso.refl _, fun n ↦ ?_⟩
+  change degreeMap 𝒜 tau n ≫
+    (RingedSpace.moduleSectionsAsAbelianFunctor T.toRingedSpace ⊤).map
+      ((RingedSpace.TensorPower.functor T.toRingedSpace n).map (𝟙 _)) = _
+  rw [(RingedSpace.TensorPower.functor T.toRingedSpace n).map_id]
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Strict equivalence of degree-one morphism data is symmetric. -/
 theorem equivalent_symm {tau tau' : DegreeOneMorphismDatum 𝒜 T} :
-    Equivalent 𝒜 tau tau' → Equivalent 𝒜 tau' tau := sorry
+    Equivalent 𝒜 tau tau' → Equivalent 𝒜 tau' tau := by
+  rintro ⟨beta, hbeta⟩
+  refine ⟨beta.symm, fun n ↦ ?_⟩
+  let F := RingedSpace.TensorPower.functor T.toRingedSpace n ⋙
+    RingedSpace.moduleSectionsAsAbelianFunctor T.toRingedSpace ⊤
+  change degreeMap 𝒜 tau' n ≫ F.map beta.inv = degreeMap 𝒜 tau n
+  have h := hbeta n
+  change degreeMap 𝒜 tau n ≫ F.map beta.hom = degreeMap 𝒜 tau' n at h
+  rw [← h, Category.assoc, ← F.map_comp, beta.hom_inv_id, F.map_id]
+  rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Strict equivalence of degree-one morphism data is transitive. -/
 theorem equivalent_trans {tau tau' tau'' : DegreeOneMorphismDatum 𝒜 T} :
-    Equivalent 𝒜 tau tau' → Equivalent 𝒜 tau' tau'' → Equivalent 𝒜 tau tau'' := sorry
+    Equivalent 𝒜 tau tau' → Equivalent 𝒜 tau' tau'' → Equivalent 𝒜 tau tau'' := by
+  rintro ⟨beta, hbeta⟩ ⟨gamma, hgamma⟩
+  refine ⟨beta ≪≫ gamma, fun n ↦ ?_⟩
+  let F := RingedSpace.TensorPower.functor T.toRingedSpace n ⋙
+    RingedSpace.moduleSectionsAsAbelianFunctor T.toRingedSpace ⊤
+  change degreeMap 𝒜 tau n ≫ F.map (beta.hom ≫ gamma.hom) = degreeMap 𝒜 tau'' n
+  have h := hbeta n
+  change degreeMap 𝒜 tau n ≫ F.map beta.hom = degreeMap 𝒜 tau' n at h
+  rw [F.map_comp, ← Category.assoc, h]
+  exact hgamma n
 
 /-- The canonical setoid of degree-one morphism data under strict equivalence. -/
 def setoid (T : Scheme.{u}) : Setoid (DegreeOneMorphismDatum 𝒜 T) where
@@ -328,13 +544,29 @@ theorem associatedTo_iff (tau : DegreeOneMorphismDatum 𝒜 T) (phi : T ⟶ Proj
 theorem equivalent_iff_associatedTo_iff
     {tau tau' : DegreeOneMorphismDatum 𝒜 T} (htau : Equivalent 𝒜 tau tau')
     (phi : T ⟶ Proj 𝒜) :
-    AssociatedTo 𝒜 tau phi ↔ AssociatedTo 𝒜 tau' phi := sorry
+    AssociatedTo 𝒜 tau phi ↔ AssociatedTo 𝒜 tau' phi := by
+  have hequiv := (equivalent_iff_toMorphismDatum_equivalent 𝒜 tau tau').mp htau
+  obtain ⟨psi, hpsi, huniq⟩ :=
+    MorphismDatum.existsUniqueAssociatedMorphism 𝒜 tau.toMorphismDatum
+  obtain ⟨psi', hpsi', huniq'⟩ :=
+    MorphismDatum.existsUniqueAssociatedMorphism 𝒜 tau'.toMorphismDatum
+  have heq :=
+    (MorphismDatum.equivalent_iff_eq_associatedMorphism 𝒜 _ _ hpsi hpsi').mp hequiv
+  constructor
+  · intro hphi
+    rw [huniq phi hphi, heq]
+    exact hpsi'
+  · intro hphi'
+    rw [huniq' phi hphi', ← heq]
+    exact hpsi
 
 /-- Strict equivalence of degree-one data is equivalent to equality of associated morphisms. -/
 theorem equivalent_iff_eq_associatedMorphism
     (tau tau' : DegreeOneMorphismDatum 𝒜 T) {phi phi' : T ⟶ Proj 𝒜}
     (hphi : AssociatedTo 𝒜 tau phi) (hphi' : AssociatedTo 𝒜 tau' phi') :
-    Equivalent 𝒜 tau tau' ↔ phi = phi' := sorry
+    Equivalent 𝒜 tau tau' ↔ phi = phi' := by
+  exact (equivalent_iff_toMorphismDatum_equivalent 𝒜 tau tau').trans
+    (MorphismDatum.equivalent_iff_eq_associatedMorphism 𝒜 _ _ hphi hphi')
 
 end DegreeOneMorphismDatum
 
@@ -356,12 +588,16 @@ def AssociatedTo (tau : DegreeOneMorphismDatumClass 𝒜 T) (phi : T ⟶ Proj �
 representative. -/
 theorem associatedTo_mk_iff (tau : DegreeOneMorphismDatum 𝒜 T) (phi : T ⟶ Proj 𝒜) :
     AssociatedTo 𝒜 (⟦tau⟧ : DegreeOneMorphismDatumClass 𝒜 T) phi ↔
-      DegreeOneMorphismDatum.AssociatedTo 𝒜 tau phi := sorry
+      DegreeOneMorphismDatum.AssociatedTo 𝒜 tau phi := Iff.rfl
 
 /-- Every strict-equivalence class of degree-one data has a unique associated morphism to the
 projective spectrum. -/
 theorem existsUniqueAssociatedMorphism (tau : DegreeOneMorphismDatumClass 𝒜 T) :
-    ∃! phi : T ⟶ Proj 𝒜, AssociatedTo 𝒜 tau phi := sorry
+    ∃! phi : T ⟶ Proj 𝒜, AssociatedTo 𝒜 tau phi := by
+  refine Quotient.inductionOn tau fun tau ↦ ?_
+  change ∃! phi : T ⟶ Proj 𝒜,
+    MorphismDatum.AssociatedTo 𝒜 tau.toMorphismDatum phi
+  exact MorphismDatum.existsUniqueAssociatedMorphism 𝒜 tau.toMorphismDatum
 
 /-- If the graded ring is generated in degree one, every morphism to its projective spectrum has
 a unique associated strict-equivalence class of degree-one data. -/
@@ -375,7 +611,8 @@ theorem associatedTo_bijective (hgenerated : GradedAlgebra.GeneratedBy 𝒜 1) :
     (∀ tau : DegreeOneMorphismDatumClass 𝒜 T,
       ∃! phi : T ⟶ Proj 𝒜, AssociatedTo 𝒜 tau phi) ∧
     (∀ phi : T ⟶ Proj 𝒜,
-      ∃! tau : DegreeOneMorphismDatumClass 𝒜 T, AssociatedTo 𝒜 tau phi) := sorry
+      ∃! tau : DegreeOneMorphismDatumClass 𝒜 T, AssociatedTo 𝒜 tau phi) := by
+  exact ⟨existsUniqueAssociatedMorphism 𝒜, existsUniqueOfMorphism 𝒜 hgenerated⟩
 
 end DegreeOneMorphismDatumClass
 

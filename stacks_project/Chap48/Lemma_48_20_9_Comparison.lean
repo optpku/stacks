@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Dualizing.NewUpperShriek.Proper
@@ -20,3 +14,41 @@ open scoped DerivedCategory.CohomologyIn
 #check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.dualizingTrace_isIsomorphic
 #check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.omega_isIsomorphic_upperShriek
 #check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.map_obj_isIsomorphic_upperShriek
+
+-- The actual general-input comparison and its component formula (Stacks 0AUE).
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.relativeNormalizationData
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properComparisonCounit
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properComparisonApp
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properComparisonApp_naturality
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properComparison
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properComparison_app
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properComparison_isIso
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properComparisonIso
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properComparisonIso_hom
+
+-- The separated general-`M` comparison is assembled from the same normalized map.
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedComparisonAmbientApp
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedComparisonApp
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedComparisonApp_naturality
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedComparison
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedComparison_app
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedComparison_omega
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedComparison_isIso
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedComparisonIso
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedComparisonIso_hom
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedComparison_app_hom
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.separatedOmegaEvaluation
+#check AlgebraicGeometry.Scheme.NewUpperShriekAssignment.map_obj_isIsomorphic_upperShriek_of_normalization
+
+-- Proper sheafy trace fixes the opens-site tensorator and the actual counit.
+#check @AlgebraicGeometry.Scheme.DerivedQCoh.canonicalUncoheratedSheafyTraceMap
+#check @AlgebraicGeometry.Scheme.DerivedQCoh.canonicalUncoheratedSheafyTraceMapIsIsoOfProper
+#check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properTraceCounit
+#check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properTraceMap_eq_counit
+#check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properOmegaIso
+#check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properTraceMap_omega
+#check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properNormalizedTrace_eq
+#check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properDualizingTraceMap_eq_trace
+#check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properDualizingTraceIso
+#check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properNormalizedSheafyTraceMap
+#check @AlgebraicGeometry.Scheme.NewUpperShriekAssignment.properNormalizedSheafyTraceMap_eq_trace

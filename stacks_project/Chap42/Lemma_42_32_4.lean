@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -32,10 +26,9 @@ with the zero scheme of a regular section of the pulled-back inverse line bundle
           ∃ e : X ≅ Scheme.AssociatedVectorBundle.zeroSchemeOver X ℒ P σ,
             e.hom.left ≫
                 @Scheme.zeroSchemeι
-                  (Scheme.AssociatedVectorBundle.totalOver X ℒ P).left _
+                  (Scheme.AssociatedVectorBundle.totalOver X ℒ P).left
                   (Scheme.AssociatedVectorBundle.inverseLine X ℒ P)
-                  (Scheme.Modules.Invertible.tensorRight_isEquivalence
-                    (Scheme.AssociatedVectorBundle.inverseLine_invertible X ℒ P)) σ =
+                  (Scheme.AssociatedVectorBundle.inverseLine_invertible X ℒ P) σ =
               Scheme.AssociatedVectorBundle.zeroSection X ℒ P)
 
 /- Lemma 42.32.4 (2): proper pushforward along the zero section preserves degree. -/
@@ -68,10 +61,9 @@ on the total space to degree `k` on the base. -/
       (e : X ≅ Scheme.AssociatedVectorBundle.zeroSchemeOver X ℒ P σ)
       (h_e : e.hom.left ≫
           @Scheme.zeroSchemeι
-            (Scheme.AssociatedVectorBundle.totalOver X ℒ P).left _
+            (Scheme.AssociatedVectorBundle.totalOver X ℒ P).left
             (Scheme.AssociatedVectorBundle.inverseLine X ℒ P)
-            (Scheme.Modules.Invertible.tensorRight_isEquivalence
-              (Scheme.AssociatedVectorBundle.inverseLine_invertible X ℒ P)) σ =
+            (Scheme.AssociatedVectorBundle.inverseLine_invertible X ℒ P) σ =
         Scheme.AssociatedVectorBundle.zeroSection X ℒ P) (k : ℤ),
       @RelativeChow S inferInstance δ inferInstance
           (Scheme.AssociatedVectorBundle.totalOver X ℒ P)
@@ -94,10 +86,9 @@ pullback along the associated line-bundle projection. -/
       (e : X ≅ Scheme.AssociatedVectorBundle.zeroSchemeOver X ℒ P σ)
       (h_e : e.hom.left ≫
           @Scheme.zeroSchemeι
-            (Scheme.AssociatedVectorBundle.totalOver X ℒ P).left _
+            (Scheme.AssociatedVectorBundle.totalOver X ℒ P).left
             (Scheme.AssociatedVectorBundle.inverseLine X ℒ P)
-            (Scheme.Modules.Invertible.tensorRight_isEquivalence
-              (Scheme.AssociatedVectorBundle.inverseLine_invertible X ℒ P)) σ =
+            (Scheme.AssociatedVectorBundle.inverseLine_invertible X ℒ P) σ =
         Scheme.AssociatedVectorBundle.zeroSection X ℒ P) (k : ℤ),
       (AlgebraicGeometry.ChowGroup.AssociatedVectorBundle.pullback
           δ X ℒ P σ h_regular e h_e k).comp
@@ -139,10 +130,9 @@ negative first Chern class of `ℒ`. -/
       (e : X ≅ Scheme.AssociatedVectorBundle.zeroSchemeOver X ℒ P σ)
       (h_e : e.hom.left ≫
           @Scheme.zeroSchemeι
-            (Scheme.AssociatedVectorBundle.totalOver X ℒ P).left _
+            (Scheme.AssociatedVectorBundle.totalOver X ℒ P).left
             (Scheme.AssociatedVectorBundle.inverseLine X ℒ P)
-            (Scheme.Modules.Invertible.tensorRight_isEquivalence
-              (Scheme.AssociatedVectorBundle.inverseLine_invertible X ℒ P)) σ =
+            (Scheme.AssociatedVectorBundle.inverseLine_invertible X ℒ P) σ =
         Scheme.AssociatedVectorBundle.zeroSection X ℒ P) (k : ℤ),
       (AlgebraicGeometry.ChowGroup.AssociatedVectorBundle.gysinAt
           δ X ℒ P σ h_regular e h_e k).comp

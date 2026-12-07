@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.OppositeLocallyDiscrete
@@ -148,6 +142,15 @@ theorem moduleDualizing (D : NewUpperShriekAssignment S H ωS hωS)
     @RingedSpace.ModuleDerived.IsDualizingComplex X.obj.left.toRingedSpace
       (D.omega X).obj.obj (D.monoidal X) (D.closed X) := sorry
 
+/-- The actual source normalization relative to the target needed by proper comparison.
+Constructing this datum from the normalization over `S` is the separate transitivity
+problem; a mere existential `RelativeTo` proof is not used to select it. -/
+abbrev relativeNormalizationData (D : NewUpperShriekAssignment S H ωS hωS)
+    {X Y : FiniteTypeOver S} (f : X ⟶ Y) :=
+  @Hom.NormalizedDualizingComplex.RelativeData Y.obj.left X.obj.left inferInstance
+    f.hom.left (FiniteTypeOver.instFiniteTypeHom f) (D.monoidal Y) (D.closed Y) (D.monoidal X) (D.closed X)
+    (D.omega Y).obj.obj (D.moduleDualizing Y) (D.omega X).obj.obj
+
 /-- The exceptional inverse-image functor assigned to `f` is exactly the existing
 duality-pullback-duality construction. -/
 noncomputable def map (D : NewUpperShriekAssignment S H ωS hωS)
@@ -179,10 +182,12 @@ noncomputable def coherentBidualIso (D : NewUpperShriekAssignment S H ωS hωS)
     (SheafOfModules.isCoherent X.obj.left.toRingedSpace.ringCatSheaf)).ι.mapIso
     ((@asIso _ _ _ _
       (@Scheme.IsDualizingComplex.coherentBidual X.obj.left inferInstance
-        (D.monoidal X) (D.braided X) (D.closed X) (D.omega X).obj.obj
+        (D.homotopyTensorDescends X) (D.tensorDescends X) (D.isLocalization X)
+        (D.closed X) (D.omega X).obj.obj
         (D.dualizing X))
       (@Scheme.IsDualizingComplex.coherentBidualIsIso X.obj.left inferInstance
-        (D.monoidal X) (D.braided X) (D.closed X) (D.omega X).obj.obj
+        (D.homotopyTensorDescends X) (D.tensorDescends X) (D.isLocalization X)
+        (D.closed X) (D.omega X).obj.obj
         (D.dualizing X))).app K)
 
 /-- Duality against the normalized complex selected by `D` is involutive on complexes
@@ -190,7 +195,8 @@ with coherent cohomology on `X`. -/
 theorem coherentDualityInvolutive (D : NewUpperShriekAssignment S H ωS hωS)
     (X : FiniteTypeOver S) :
     IsIso (@Scheme.IsDualizingComplex.coherentBidual X.obj.left inferInstance
-      (D.monoidal X) (D.braided X) (D.closed X) (D.omega X).obj.obj
+      (D.homotopyTensorDescends X) (D.tensorDescends X) (D.isLocalization X)
+        (D.closed X) (D.omega X).obj.obj
       (D.dualizing X)) := sorry
 
 /-- Duality against the normalized complex selected by `D` exchanges bounded-below and
@@ -198,7 +204,8 @@ bounded-above complexes with coherent cohomology on `X`. -/
 theorem plusDualityIsEquivalence (D : NewUpperShriekAssignment S H ωS hωS)
     (X : FiniteTypeOver S) :
     (@Scheme.IsDualizingComplex.plusDuality X.obj.left inferInstance
-      (D.monoidal X) (D.braided X) (D.closed X) (D.omega X).obj.obj
+      (D.homotopyTensorDescends X) (D.tensorDescends X) (D.isLocalization X)
+        (D.closed X) (D.omega X).obj.obj
       (D.dualizing X) inferInstance).IsEquivalence := sorry
 
 /-- Duality against the normalized complex selected by `D` is an anti-equivalence of
@@ -206,7 +213,8 @@ bounded complexes with coherent cohomology on `X`. -/
 theorem boundedDualityIsEquivalence (D : NewUpperShriekAssignment S H ωS hωS)
     (X : FiniteTypeOver S) :
     (@Scheme.IsDualizingComplex.boundedDuality X.obj.left inferInstance
-      (D.monoidal X) (D.braided X) (D.closed X) (D.omega X).obj.obj
+      (D.homotopyTensorDescends X) (D.tensorDescends X) (D.isLocalization X)
+        (D.closed X) (D.omega X).obj.obj
       (D.dualizing X) inferInstance).IsEquivalence := sorry
 
 /-- Forgetting boundedness and coherent cohomology from `map D f` gives the defining

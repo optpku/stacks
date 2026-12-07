@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Pseudofunctor.Naturality.StrongTrans.Category
@@ -43,21 +37,24 @@ variable {E F : Pseudofunctor J B}
 @[simp]
 theorem postcompose_obj
     (α : Pseudofunctor.StrongTrans E F) (S : PseudoCone E) :
-    (postcompose α).obj S = postcomposeObj α S := sorry
+    (postcompose α).obj S = postcomposeObj α S := by
+  rfl
 
 /-- The `1`-morphism action of pseudocone postcomposition is `postcomposeMap`. -/
 @[simp]
 theorem postcompose_map
     (α : Pseudofunctor.StrongTrans E F)
     {S T : PseudoCone E} (u : S ⟶ T) :
-    (postcompose α).map u = postcomposeMap α u := sorry
+    (postcompose α).map u = postcomposeMap α u := by
+  rfl
 
 /-- The `2`-morphism action of pseudocone postcomposition is `postcomposeMap₂`. -/
 @[simp]
 theorem postcompose_map₂
     (α : Pseudofunctor.StrongTrans E F)
     {S T : PseudoCone E} {u v : S ⟶ T} (η : u ⟶ v) :
-    (postcompose α).map₂ η = postcomposeMap₂ α η := sorry
+    (postcompose α).map₂ η = postcomposeMap₂ α η := by
+  rfl
 
 /-- The identity comparison is the canonical `ColaxCostructuredArrow` comparison
 field of `postcompose`. -/
@@ -66,7 +63,8 @@ theorem postcompose_mapId
     (α : Pseudofunctor.StrongTrans E F) (S : PseudoCone E) :
     (postcompose α).mapId S =
       ColaxCostructuredArrow.postcompose.mapId
-        (K := Pseudofunctor.constDiagram J B) (X := E) (Y := F) α S := sorry
+        (K := Pseudofunctor.constDiagram J B) (X := E) (Y := F) α S := by
+  rfl
 
 /-- The composition comparison is the canonical `ColaxCostructuredArrow`
 comparison field of `postcompose`. -/
@@ -76,20 +74,23 @@ theorem postcompose_mapComp
     {R S T : PseudoCone E} (u : R ⟶ S) (v : S ⟶ T) :
     (postcompose α).mapComp u v =
       ColaxCostructuredArrow.postcompose.mapComp
-        (K := Pseudofunctor.constDiagram J B) (X := E) (Y := F) α u v := sorry
+        (K := Pseudofunctor.constDiagram J B) (X := E) (Y := F) α u v := by
+  rfl
 
 /-- Postcomposition leaves the apex of a pseudocone unchanged. -/
 @[simp]
 theorem postcompose_obj_pt
     (α : Pseudofunctor.StrongTrans E F) (S : PseudoCone E) :
-    ((postcompose α).obj S).pt = S.pt := sorry
+    ((postcompose α).obj S).pt = S.pt := by
+  rfl
 
 /-- The transformation of a postcomposed pseudocone is vertical composition with the
 given diagram transformation. -/
 @[simp]
 theorem postcompose_obj_π
     (α : Pseudofunctor.StrongTrans E F) (S : PseudoCone E) :
-    ((postcompose α).obj S).π = S.π ≫ α := sorry
+    ((postcompose α).obj S).π = S.π ≫ α := by
+  rfl
 
 /-- Postcomposition leaves the apex map of a pseudocone morphism unchanged. -/
 @[simp]
@@ -97,7 +98,8 @@ theorem postcompose_map_map
     (α : Pseudofunctor.StrongTrans E F)
     {S T : PseudoCone E} (u : S ⟶ T) :
     PseudoCone.map ((postcompose α).map u) =
-      PseudoCone.map u := sorry
+      PseudoCone.map u := by
+  rfl
 
 /-- The comparison of a postcomposed pseudocone morphism is the explicit
 associator-and-whiskering composite `postcomposeFac`. -/
@@ -106,7 +108,8 @@ theorem postcompose_map_fac
     (α : Pseudofunctor.StrongTrans E F)
     {S T : PseudoCone E} (u : S ⟶ T) :
     PseudoCone.fac ((postcompose α).map u) =
-      postcomposeFac α u := sorry
+      postcomposeFac α u := by
+  exact ColaxCostructuredArrow.homMk_fac _ _
 
 /-- Postcomposition leaves the apex cell of a pseudocone `2`-morphism unchanged. -/
 @[simp]
@@ -114,7 +117,8 @@ theorem postcompose_map₂_map₂
     (α : Pseudofunctor.StrongTrans E F)
     {S T : PseudoCone E} {u v : S ⟶ T} (η : u ⟶ v) :
     PseudoCone.map₂ ((postcompose α).map₂ η) =
-      PseudoCone.map₂ η := sorry
+      PseudoCone.map₂ η := by
+  rfl
 
 /-- The forward identity comparison for pseudocone postcomposition has identity apex
 cell. -/
@@ -122,7 +126,8 @@ cell. -/
 theorem postcompose_mapId_hom_map₂
     (α : Pseudofunctor.StrongTrans E F) (S : PseudoCone E) :
     PseudoCone.map₂ ((postcompose α).mapId S).hom =
-      𝟙 (𝟙 S.pt) := sorry
+      𝟙 (𝟙 S.pt) := by
+  rfl
 
 /-- The inverse identity comparison for pseudocone postcomposition has identity apex
 cell. -/
@@ -130,7 +135,8 @@ cell. -/
 theorem postcompose_mapId_inv_map₂
     (α : Pseudofunctor.StrongTrans E F) (S : PseudoCone E) :
     PseudoCone.map₂ ((postcompose α).mapId S).inv =
-      𝟙 (𝟙 S.pt) := sorry
+      𝟙 (𝟙 S.pt) := by
+  rfl
 
 /-- The forward composition comparison for pseudocone postcomposition has identity apex
 cell. -/
@@ -139,7 +145,8 @@ theorem postcompose_mapComp_hom_map₂
     (α : Pseudofunctor.StrongTrans E F)
     {R S T : PseudoCone E} (u : R ⟶ S) (v : S ⟶ T) :
     PseudoCone.map₂ ((postcompose α).mapComp u v).hom =
-      𝟙 (PseudoCone.map u ≫ PseudoCone.map v) := sorry
+      𝟙 (PseudoCone.map u ≫ PseudoCone.map v) := by
+  rfl
 
 /-- The inverse composition comparison for pseudocone postcomposition has identity apex
 cell. -/
@@ -148,7 +155,8 @@ theorem postcompose_mapComp_inv_map₂
     (α : Pseudofunctor.StrongTrans E F)
     {R S T : PseudoCone E} (u : R ⟶ S) (v : S ⟶ T) :
     PseudoCone.map₂ ((postcompose α).mapComp u v).inv =
-      𝟙 (PseudoCone.map u ≫ PseudoCone.map v) := sorry
+      𝟙 (PseudoCone.map u ≫ PseudoCone.map v) := by
+  rfl
 
 /- Data and axiom audit (mathlib 4.32):
 

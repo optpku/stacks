@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
@@ -14,6 +8,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Immersion
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Separation.Diagonal
 
 /-!
@@ -40,8 +35,8 @@ private theorem mapDesc_property_of_diagonal {S : Scheme.{u}}
     (P : MorphismProperty ((Over S)ᵒᵖ ⥤ Type u)) [P.IsStableUnderBaseChange]
     (hh : P (pullback.diagonal (C := (Over S)ᵒᵖ ⥤ Type u) h)) :
     P (pullback.mapDesc f g h) := by
-  let sq := ReasLibPullback.isPullback f g
-  let sq' := ReasLibPullback.isPullback (f ≫ h) (g ≫ h)
+  let sq := AlgebraicGeometry.AlgebraicSpace.isPullback f g
+  let sq' := AlgebraicGeometry.AlgebraicSpace.isPullback (f ≫ h) (g ≫ h)
   let e : (pullback f g).functorOfPoints ≅
       pullback (C := (Over S)ᵒᵖ ⥤ Type u) f g :=
     { hom := sq.isoPullback.inv

@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Continuous
 public import ReasLib.CategoryTheory.Sites.Topos.Continuous
 public import ReasLib.CategoryTheory.Sites.Simplicial.SheafSystem
 public import ReasLib.CategoryTheory.Sites.Simplicial.MorphismDiagram
+public import ReasLib.CategoryTheory.Sites.Simplicial.LowerShriek
 
 /-!
 # Sheaves on the total site of a morphism diagram
@@ -55,7 +50,7 @@ instance instHasPushforwardFunctoriality_toposMap :
 /-- Restriction of a total sheaf to a stage satisfies the stage sheaf condition. -/
 theorem restrictToDegree_isSheaf (n : SimplexCategory) (F : Sheaf (topology C J) (Type w)) :
     Presheaf.IsSheaf (J n).toGrothendieck ((ofStage C n).op ⋙ F.obj) := by
-  sorry
+  exact (ofStage C n).op_comp_isSheaf (J n).toGrothendieck (topology C J) F
 
 /-- Restriction of a sheaf on `C_total` to the ordinary objects of the stage `C.obj n`. -/
 def restrictToDegree (n : SimplexCategory) :
@@ -92,7 +87,14 @@ private theorem toSheafSystemMap_naturality (F : Sheaf (topology C J) (Type w))
     ((restrictToDegree C J m).obj F).obj.map η ≫ toSheafSystemMapApp C J F φ W =
       toSheafSystemMapApp C J F φ V ≫
         ((toposMap C J φ).pushforward.obj ((restrictToDegree C J n).obj F)).obj.map η := by
-  sorry
+  change F.obj.map ((ofStage C m).op.map η) ≫
+      (F.obj.map (stageHom C φ W.unop).op ≫ 𝟙 _) =
+    (F.obj.map (stageHom C φ V.unop).op ≫ 𝟙 _) ≫
+      F.obj.map (((C.map φ).toFunctor ⋙ ofStage C n).op.map η)
+  simp only [Category.comp_id, ← F.obj.map_comp]
+  congr 1
+  apply Quiver.Hom.unop_inj
+  exact ((stageInclusionWhisker C φ).naturality η.unop).symm
 
 /-- The transition of `toSheafSystem` at `φ` is restriction of `F` along `stageHom φ`. -/
 def toSheafSystemMap (F : Sheaf (topology C J) (Type w)) {m n : SimplexCategory} (φ : m ⟶ n) :
@@ -219,7 +221,9 @@ private def unitIsoPresheaf (F : Sheaf (topology C J) (Type w)) :
 private theorem unitIsoPresheafInv_naturality (F : Sheaf (topology C J) (Type w))
     {W Z : (totalSite C)ᵒᵖ} (η : W ⟶ Z) :
     (((ofSheafSystem C J).obj ((toSheafSystem C J).obj F)).obj).map η ≫ 𝟙 _ = 𝟙 _ ≫ F.obj.map η := by
-  sorry
+  change @Eq (F.obj.obj W ⟶ F.obj.obj Z) _ _
+  simpa only [Category.comp_id, Category.id_comp] using
+    (unitIsoPresheaf_naturality C J F η).symm
 
 /-- Component of the inverse unit isomorphism on underlying presheaves. -/
 private def unitIsoPresheafInv (F : Sheaf (topology C J) (Type w)) :
@@ -232,7 +236,8 @@ private theorem unitIso_naturality {F H : Sheaf (topology C J) (Type w)} (α : F
     α ≫ ObjectProperty.homMk (unitIsoPresheaf C J H) =
       ObjectProperty.homMk (unitIsoPresheaf C J F) ≫
         (toSheafSystem C J ⋙ ofSheafSystem C J).map α := by
-  sorry
+  ext W x
+  rfl
 
 /-- The unit isomorphism of the sheaf-system equivalence, with identity components on sections. -/
 def unitIso :
@@ -262,7 +267,9 @@ private def counitIsoHomApp
 private theorem counitIsoInvApp_naturality (S : SheafSystem (fun n ↦ (J n).toGrothendieck) (fun φ ↦ toposMap C J φ)) (n : SimplexCategory)
     {V W : (C.obj n)ᵒᵖ} (η : V ⟶ W) :
     (S.obj n).obj.map η ≫ 𝟙 _ = 𝟙 _ ≫ (((ofSheafSystem C J ⋙ toSheafSystem C J).obj S).obj n).obj.map η := by
-  sorry
+  have h := counitIsoHomApp_naturality C J S n η
+  change @Eq ((S.obj n).obj.obj V ⟶ (S.obj n).obj.obj W) _ _ at h
+  simpa only [Category.comp_id, Category.id_comp] using h.symm
 
 /-- Stagewise sheaf morphism from `S` to the assembled-then-restricted system. -/
 private def counitIsoInvApp

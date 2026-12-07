@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -93,7 +87,7 @@ namespace AlgebraicGeometry.GroupoidScheme
     [Scheme.IsSeparated G.U.left],
     Scheme.IsSeparated M.left)
 
-/- Lemma 66.14.3 (5) -/
+/- Lemma 66.14.3, final sentence: action analogue of (1). -/
 @[stacks 0BBM] #check (AlgebraicGeometry.GroupoidScheme.quasiSeparated_hom_fppfQuotient_ofAction :
     ∀ {S : Scheme.{u}}
     (G : Grp (Over S)) (X : GroupScheme.Action G)
@@ -111,7 +105,7 @@ namespace AlgebraicGeometry.GroupoidScheme
     [QuasiSeparated X.X.hom],
     QuasiSeparated M.hom)
 
-/- Lemma 66.14.3 (6) -/
+/- Lemma 66.14.3, final sentence: action analogue of (2). -/
 @[stacks 0BBM] #check (AlgebraicGeometry.GroupoidScheme.quasiSeparatedSpace_fppfQuotient_ofAction :
     ∀ {S : Scheme.{u}}
     (G : Grp (Over S)) (X : GroupScheme.Action G)
@@ -129,7 +123,7 @@ namespace AlgebraicGeometry.GroupoidScheme
     [QuasiSeparatedSpace X.X.left],
     QuasiSeparatedSpace M.left)
 
-/- Lemma 66.14.3 (7) -/
+/- Lemma 66.14.3, final sentence: action analogue of (3). -/
 @[stacks 0BBM] #check (AlgebraicGeometry.GroupoidScheme.isSeparated_hom_fppfQuotient_ofAction :
     ∀ {S : Scheme.{u}}
     (G : Grp (Over S)) (X : GroupScheme.Action G)
@@ -147,7 +141,7 @@ namespace AlgebraicGeometry.GroupoidScheme
     [IsSeparated X.X.hom],
     IsSeparated M.hom)
 
-/- Lemma 66.14.3 (8) -/
+/- Lemma 66.14.3, final sentence: action analogue of (4). -/
 @[stacks 0BBM] #check (AlgebraicGeometry.GroupoidScheme.isSeparated_fppfQuotient_ofAction :
     ∀ {S : Scheme.{u}}
     (G : Grp (Over S)) (X : GroupScheme.Action G)

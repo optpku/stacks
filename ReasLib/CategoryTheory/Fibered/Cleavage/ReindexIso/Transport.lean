@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Cleavage.ReindexIso.Composition
@@ -44,7 +38,10 @@ theorem Reindex.congrIsoApp.hom.naturality
     {x y : Fiber p U} (φ : x ⟶ y) :
     (χ.reindex f).map φ ≫ (Reindex.congrIsoApp χ h y).hom =
       (Reindex.congrIsoApp χ h x).hom ≫
-        (χ.reindex g).map φ := sorry
+        (χ.reindex g).map φ := by
+  subst g
+  simp only [Reindex.congrIsoApp, eqToIso.hom, eqToHom_refl,
+    Category.comp_id, Category.id_comp]
 
 /-- Inverse naturality of reindexing transport along an equality of base arrows. -/
 theorem Reindex.congrIsoApp.inv.naturality
@@ -52,7 +49,10 @@ theorem Reindex.congrIsoApp.inv.naturality
     {x y : Fiber p U} (φ : x ⟶ y) :
     (χ.reindex g).map φ ≫ (Reindex.congrIsoApp χ h y).inv =
       (Reindex.congrIsoApp χ h x).inv ≫
-        (χ.reindex f).map φ := sorry
+        (χ.reindex f).map φ := by
+  subst g
+  simp only [Reindex.congrIsoApp, eqToIso.inv, eqToHom_refl,
+    Category.comp_id, Category.id_comp]
 
 /-- Equal base arrows induce naturally isomorphic reindexing functors. -/
 @[stacks 02XN]
@@ -67,14 +67,14 @@ objectwise transport. -/
 @[simp]
 theorem Reindex.congrIso.hom.app
     {U V : C} {f g : V ⟶ U} (h : f = g) (x : Fiber p U) :
-    (Reindex.congrIso χ h).hom.app x = (Reindex.congrIsoApp χ h x).hom := sorry
+    (Reindex.congrIso χ h).hom.app x = (Reindex.congrIsoApp χ h x).hom := rfl
 
 /-- The inverse component of the bundled equal-base comparison is its named
 objectwise transport. -/
 @[simp]
 theorem Reindex.congrIso.inv.app
     {U V : C} {f g : V ⟶ U} (h : f = g) (x : Fiber p U) :
-    (Reindex.congrIso χ h).inv.app x = (Reindex.congrIsoApp χ h x).inv := sorry
+    (Reindex.congrIso χ h).inv.app x = (Reindex.congrIsoApp χ h x).inv := rfl
 
 /-- Transporting a chosen reindexing object along an equality of base arrows identifies the
 corresponding chosen cartesian arrows. This is the stable transport interface for calculations
@@ -84,7 +84,9 @@ theorem Reindex.congrIsoApp.cartesian.eqToHom
     Fiber.fiberInclusion.map
         (eqToHom (congrArg (fun r ↦ χ.reindexObj r x) h)) ≫
       χ.cartesianHom g x =
-    χ.cartesianHom f x := sorry
+    χ.cartesianHom f x := by
+  subst g
+  simp only [eqToHom_refl, Functor.map_id, Category.id_comp]
 
 /-- The named reindexing comparison along equal base arrows is characterized by its composite
 with the chosen cartesian arrow. -/
@@ -92,7 +94,8 @@ with the chosen cartesian arrow. -/
 theorem Reindex.congrIsoApp.hom.fac
     {U V : C} {f g : V ⟶ U} (h : f = g) (x : Fiber p U) :
     (Reindex.congrIsoApp χ h x).hom.1 ≫ χ.cartesianHom g x =
-      χ.cartesianHom f x := sorry
+      χ.cartesianHom f x := by
+  exact Reindex.congrIsoApp.cartesian.eqToHom χ h x
 
 /-- The inverse reindexing comparison along equal base arrows carries the selected cartesian
 arrow over `f` to the selected cartesian arrow over `g`. -/
@@ -100,7 +103,10 @@ arrow over `f` to the selected cartesian arrow over `g`. -/
 theorem Reindex.congrIsoApp.inv.fac
     {U V : C} {f g : V ⟶ U} (h : f = g) (x : Fiber p U) :
     (Reindex.congrIsoApp χ h x).inv.1 ≫ χ.cartesianHom f x =
-      χ.cartesianHom g x := sorry
+      χ.cartesianHom g x := by
+  subst g
+  change 𝟙 _ ≫ χ.cartesianHom f x = χ.cartesianHom f x
+  exact Category.id_comp _
 
 /-- The objectwise composition comparison for a specified composite `gf`. It first transports
 reindexing along `gf` to reindexing along `g ≫ f`, then applies the canonical composition
@@ -121,7 +127,11 @@ theorem Reindex.specifiedCompIsoApp.hom.fac
     (Reindex.specifiedCompIsoApp χ f g gf hgf x).hom.1 ≫
         χ.cartesianHom g ((χ.reindex f).obj x) ≫
         χ.cartesianHom f x =
-      χ.cartesianHom gf x := sorry
+      χ.cartesianHom gf x := by
+  subst gf
+  set_option backward.isDefEq.respectTransparency false in
+    simpa only [Reindex.specifiedCompIsoApp, Reindex.congrIsoApp, eqToIso_refl,
+      Iso.refl_trans, reindex] using Reindex.compIsoApp.hom.fac χ f g x
 
 /-- The inverse specified-composite comparison factors the selected cartesian arrow over `gf`
 through the two iterated cartesian arrows. -/
@@ -132,7 +142,11 @@ theorem Reindex.specifiedCompIsoApp.inv.fac
     (Reindex.specifiedCompIsoApp χ f g gf hgf x).inv.1 ≫
         χ.cartesianHom gf x =
       χ.cartesianHom g ((χ.reindex f).obj x) ≫
-        χ.cartesianHom f x := sorry
+        χ.cartesianHom f x := by
+  subst gf
+  set_option backward.isDefEq.respectTransparency false in
+    simpa only [Reindex.specifiedCompIsoApp, Reindex.congrIsoApp, eqToIso_refl,
+      Iso.refl_trans, reindex] using Reindex.compIsoApp.inv.fac χ f g x
 
 /-- Naturality of the forward objectwise comparison over a specified composite. -/
 theorem Reindex.specifiedCompIsoApp.hom.naturality
@@ -141,7 +155,11 @@ theorem Reindex.specifiedCompIsoApp.hom.naturality
     (χ.reindex gf).map φ ≫
         (Reindex.specifiedCompIsoApp χ f g gf hgf y).hom =
       (Reindex.specifiedCompIsoApp χ f g gf hgf x).hom ≫
-        (χ.reindex f ⋙ χ.reindex g).map φ := sorry
+        (χ.reindex f ⋙ χ.reindex g).map φ := by
+  subst gf
+  set_option backward.isDefEq.respectTransparency false in
+    simpa only [Reindex.specifiedCompIsoApp, Reindex.congrIsoApp, eqToIso_refl,
+      Iso.refl_trans] using Reindex.compIsoApp.hom.naturality χ f g φ
 
 /-- Naturality of the inverse objectwise comparison over a specified composite. -/
 theorem Reindex.specifiedCompIsoApp.inv.naturality
@@ -150,7 +168,11 @@ theorem Reindex.specifiedCompIsoApp.inv.naturality
     (χ.reindex f ⋙ χ.reindex g).map φ ≫
         (Reindex.specifiedCompIsoApp χ f g gf hgf y).inv =
       (Reindex.specifiedCompIsoApp χ f g gf hgf x).inv ≫
-        (χ.reindex gf).map φ := sorry
+        (χ.reindex gf).map φ := by
+  subst gf
+  set_option backward.isDefEq.respectTransparency false in
+    simpa only [Reindex.specifiedCompIsoApp, Reindex.congrIsoApp, eqToIso_refl,
+      Iso.refl_trans] using Reindex.compIsoApp.inv.naturality χ f g φ
 
 /-- Conjugating direct reindexing along a specified composite gives successive reindexing. -/
 @[reassoc]
@@ -160,7 +182,9 @@ theorem Reindex.specifiedCompIsoApp.conjugation.toIterated
     (Reindex.specifiedCompIsoApp χ f g gf hgf x).inv ≫
         (χ.reindex gf).map φ ≫
         (Reindex.specifiedCompIsoApp χ f g gf hgf y).hom =
-      (χ.reindex f ⋙ χ.reindex g).map φ := sorry
+      (χ.reindex f ⋙ χ.reindex g).map φ := by
+  set_option backward.isDefEq.respectTransparency false in
+    rw [Reindex.specifiedCompIsoApp.hom.naturality, Iso.inv_hom_id_assoc]
 
 /-- Conjugating successive reindexing by the specified-composite comparison recovers direct
 reindexing. -/
@@ -171,7 +195,9 @@ theorem Reindex.specifiedCompIsoApp.conjugation.toComposite
     (Reindex.specifiedCompIsoApp χ f g gf hgf x).hom ≫
         (χ.reindex f ⋙ χ.reindex g).map φ ≫
         (Reindex.specifiedCompIsoApp χ f g gf hgf y).inv =
-      (χ.reindex gf).map φ := sorry
+      (χ.reindex gf).map φ := by
+  set_option backward.isDefEq.respectTransparency false in
+    rw [Reindex.specifiedCompIsoApp.inv.naturality, Iso.hom_inv_id_assoc]
 
 /-- A specified composite `gf = g ≫ f` induces a natural composition comparison between
 reindexing functors. -/
@@ -190,7 +216,7 @@ theorem Reindex.specifiedCompIso.hom.app
     {A B D : C} (f : B ⟶ D) (g : A ⟶ B) (gf : A ⟶ D)
     (hgf : g ≫ f = gf) (x : Fiber p D) :
     (Reindex.specifiedCompIso χ f g gf hgf).hom.app x =
-      (Reindex.specifiedCompIsoApp χ f g gf hgf x).hom := sorry
+      (Reindex.specifiedCompIsoApp χ f g gf hgf x).hom := rfl
 
 /-- The inverse component of the bundled specified-composite comparison is its named
 objectwise comparison. -/
@@ -199,7 +225,7 @@ theorem Reindex.specifiedCompIso.inv.app
     {A B D : C} (f : B ⟶ D) (g : A ⟶ B) (gf : A ⟶ D)
     (hgf : g ≫ f = gf) (x : Fiber p D) :
     (Reindex.specifiedCompIso χ f g gf hgf).inv.app x =
-      (Reindex.specifiedCompIsoApp χ f g gf hgf x).inv := sorry
+      (Reindex.specifiedCompIsoApp χ f g gf hgf x).inv := rfl
 
 end Functor.Cleavage
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Localization
@@ -50,11 +44,37 @@ variable (f : ToposHom (ofCommRingSheaf JC OC) (ofCommRingSheaf JB OB))
 variable (g : ToposHom (ofCommRingSheaf JD OD) (ofCommRingSheaf JC OC))
 variable [(SheafOfModules.restrictScalars.{u} g.structureMap).IsRightAdjoint]
 
+set_option maxHeartbeats 1600000 in
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The structure map of a composite is compatible with successive inverse image. -/
 theorem compStructureSquare :
     CommSq (MorphismOfTopoiIn.commRingInverseImageCompIso f.toTopos g.toTopos OB).inv
       (g.toTopos.commRingInverseImage.map (commRingStructureMap f))
-      (commRingStructureMap (g.comp f)) (Thickening.normalizedProjection g) := sorry
+      (commRingStructureMap (g.comp f)) (Thickening.normalizedProjection g) := by
+  constructor
+  apply (Sheaf.InternalCommRing.CommRingSheaves.fullyFaithfulForgetRing
+    (J := JD)).map_injective
+  simp [Thickening.normalizedProjection, commRingStructureMap,
+    ToposHom.comp, MorphismOfTopoiIn.commRingInverseImageCompIso,
+    Functor.FullyFaithful.map_preimage, Functor.map_comp, Category.assoc]
+  change g.toTopos.commRingInverseImageForgetRingIso.hom.app
+      (f.toTopos.commRingInverseImage.obj OB) ≫
+    g.toTopos.ringInverseImage.map (f.toTopos.commRingInverseImageForgetRingIso.hom.app OB) ≫
+    (f.toTopos.ringInverseImageCompIso g.toTopos).inv.app
+      (Sheaf.InternalCommRing.CommRingSheaves.forgetRing.obj OB) ≫
+    (f.toTopos.ringInverseImageCompIso g.toTopos).hom.app
+      (Sheaf.InternalCommRing.CommRingSheaves.forgetRing.obj OB) ≫
+    g.toTopos.ringInverseImage.map f.structureMap ≫ g.structureMap =
+    Sheaf.InternalCommRing.CommRingSheaves.forgetRing.map
+      (g.toTopos.commRingInverseImage.map (commRingStructureMap f)) ≫
+    g.toTopos.commRingInverseImageForgetRingIso.hom.app OC ≫ g.structureMap
+  rw [Iso.inv_hom_id_app_assoc]
+  simpa [commRingStructureMap, Functor.FullyFaithful.map_preimage, Functor.map_comp,
+    Functor.comp_map, Category.assoc] using
+    (congrArg (fun k ↦ k ≫ g.structureMap)
+      (g.toTopos.commRingInverseImageForgetRingIso.hom.naturality
+        (commRingStructureMap f))).symm
 
 set_option maxHeartbeats 1600000 in
 set_option synthInstance.maxHeartbeats 100000 in
@@ -83,7 +103,8 @@ theorem comparison_spec :
           (Discrete WalkingPair) _ inferInstance (by infer_instance))
         (hcolD := @CategoryTheory.Sheaf.instHasColimitsOfShape _ _ JD CommRingCat.{u} _
           (Discrete WalkingPair) _ inferInstance (by infer_instance)) g (commRingStructureMap f) ≫
-            SheafOfModules.RingedSite.NaiveCotangent.map (compStructureSquare f g)) := sorry
+            SheafOfModules.RingedSite.NaiveCotangent.map (compStructureSquare f g)) := by
+  rfl
 
 variable {F : ModuleCat.{u} (ofCommRingSheaf JC OC)}
 variable {G : ModuleCat.{u} (ofCommRingSheaf JD OD)}
@@ -110,7 +131,8 @@ theorem coeffDerived_spec (c : g.modulePullback.obj F ⟶ G) :
             g.modulePullback
             (@Functor.preservesZeroMorphisms_of_additive _ _ _ _ _ _
               g.modulePullback (modulePullback_additive g)) (ComplexShape.up ℤ) inferInstance (0 : ℤ)).hom.app F ≫
-              (CochainComplex.singleFunctor _ 0).map c) := sorry
+              (CochainComplex.singleFunctor _ 0).map c) := by
+  rfl
 
 /-- Pullback and coefficient postcomposition transport a relative extension class. -/
 def extOneMap (c : g.modulePullback.obj F ⟶ G)
@@ -133,22 +155,26 @@ theorem extOneMap_spec (c : g.modulePullback.obj F ⟶ G)
     (ξ : Ext⁽(1 : ℤ)⁾((DerivedCategory.Q (C := ModuleCat.{u} (ofCommRingSheaf JC OC))).obj NL[f],
       (DerivedCategory.Q (C := ModuleCat.{u} (ofCommRingSheaf JC OC))).obj ((CochainComplex.singleFunctor _ 0).obj F))) :
     extOneMap f g c ξ =
-      DerivedPullback.mapExt g ξ ≫ (shiftFunctor _ (1 : ℤ)).map (coeffDerived g c) := sorry
+      DerivedPullback.mapExt g ξ ≫ (shiftFunctor _ (1 : ℤ)).map (coeffDerived g c) := by
+  rfl
 
 /-- Contravariant Ext transport is precomposition by the cotangent comparison. -/
 theorem extOneComap_spec
     (ζ : Ext⁽(1 : ℤ)⁾((DerivedCategory.Q (C := ModuleCat.{u} (ofCommRingSheaf JD OD))).obj NL[g.comp f],
       (DerivedCategory.Q (C := ModuleCat.{u} (ofCommRingSheaf JD OD))).obj ((CochainComplex.singleFunctor _ 0).obj G))) :
-    extOneComap f g ζ = comparison f g ≫ ζ := sorry
+    extOneComap f g ζ = comparison f g ≫ ζ := by
+  rfl
 
 /-- Covariant transport preserves the zero extension class. -/
 theorem extOneMap_zero (c : g.modulePullback.obj F ⟶ G) :
     extOneMap f g c (0 : Ext⁽(1 : ℤ)⁾((DerivedCategory.Q (C := ModuleCat.{u} (ofCommRingSheaf JC OC))).obj NL[f],
-      (DerivedCategory.Q (C := ModuleCat.{u} (ofCommRingSheaf JC OC))).obj ((CochainComplex.singleFunctor _ 0).obj F))) = 0 := sorry
+      (DerivedCategory.Q (C := ModuleCat.{u} (ofCommRingSheaf JC OC))).obj ((CochainComplex.singleFunctor _ 0).obj F))) = 0 := by
+  simp only [extOneMap, DerivedPullback.mapExt_zero, zero_comp]
 
 /-- Contravariant transport preserves the zero extension class. -/
 theorem extOneComap_zero :
     extOneComap f g (0 : Ext⁽(1 : ℤ)⁾((DerivedCategory.Q (C := ModuleCat.{u} (ofCommRingSheaf JD OD))).obj NL[g.comp f],
-      (DerivedCategory.Q (C := ModuleCat.{u} (ofCommRingSheaf JD OD))).obj ((CochainComplex.singleFunctor _ 0).obj G))) = 0 := sorry
+      (DerivedCategory.Q (C := ModuleCat.{u} (ofCommRingSheaf JD OD))).obj ((CochainComplex.singleFunctor _ 0).obj G))) = 0 := by
+  simp only [extOneComap, comp_zero]
 
 end RingedSite.ToposHom.NaiveCotangent

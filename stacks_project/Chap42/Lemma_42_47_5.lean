@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -34,52 +28,28 @@ localized Newton class of `E₂`. -/
       (cover : Set.range (j₁ ≫ i₁').base ∪ Set.range i₂.base = Set.univ)
       (cover' : Set.range i₁'.base ∪ Set.range (j₂ ≫ i₂).base = Set.univ)
       (E₂ : RingedSpace.ModuleDerived X₂.toRingedSpace)
-      (perfect : RingedSpace.ModuleDerived.IsPerfect E₂) (p : ℕ)
+      (perfect : RingedSpace.ModuleDerived.IsPerfect E₂)
+    (defined : ∃ (Y : Scheme.{u}) (f : Y ⟶ X₂), IsEnvelope f ∧
+      RingedSpace.ModuleDerived.HasLocallyBoundedFiniteLocallyFreeRepresentative
+        ((RingedSpace.modulePullbackDerived f.toShHom).obj E₂))
+    (classes : ChernClass.Theory δ X.hom) (p : ℕ)
       (restrictionZero : IsZero
         ((RingedSpace.modulePullbackDerived (pullback.snd (j₁ ≫ i₁') i₂).toShHom).obj E₂))
       (restrictionZero' : IsZero
         ((RingedSpace.modulePullbackDerived (pullback.snd i₁' i₂).toShHom).obj E₂))
-      (newtonClass : RingedSpace.ModuleDerived X₂.toRingedSpace →
-        (q : ℕ) → AlgebraicGeometry.BivariantClass δ
-          (𝟙 (Over.mk (i₂ ≫ X.hom))) (q : ℤ))
-      (newtonClass' : RingedSpace.ModuleDerived X₂'.toRingedSpace →
-        (q : ℕ) → AlgebraicGeometry.BivariantClass δ
-          (𝟙 (Over.mk ((j₂ ≫ i₂) ≫ X.hom))) (q : ℤ))
-      (newtonClass_vanishes_after_pullback :
-        ∀ {Y : Over S} [LocallyOfFiniteType Y.hom]
-          (h₂ : Y ⟶ Over.mk (i₂ ≫ X.hom)) [LocallyOfFiniteType h₂.left],
-          IsZero ((RingedSpace.modulePullbackDerived h₂.left.toShHom).obj E₂) →
-            AlgebraicGeometry.BivariantClass.Vanishes δ
-              (AlgebraicGeometry.BivariantClass.restrict δ h₂ (𝟙 Y) h₂
-                IsPullback.of_id_snd (p : ℤ) (newtonClass E₂ p)))
-      (newtonClass_vanishes_after_pullback' :
-        ∀ {Y : Over S} [LocallyOfFiniteType Y.hom]
-          (h₂ : Y ⟶ Over.mk ((j₂ ≫ i₂) ≫ X.hom)) [LocallyOfFiniteType h₂.left],
-          IsZero ((RingedSpace.modulePullbackDerived h₂.left.toShHom).obj
-            ((RingedSpace.modulePullbackDerived j₂.toShHom).obj E₂)) →
-            AlgebraicGeometry.BivariantClass.Vanishes δ
-              (AlgebraicGeometry.BivariantClass.restrict δ h₂ (𝟙 Y) h₂
-                IsPullback.of_id_snd (p : ℤ)
-                (newtonClass'
-                  ((RingedSpace.modulePullbackDerived j₂.toShHom).obj E₂) p)))
-      (ambient_baseChange :
-        newtonClass' ((RingedSpace.modulePullbackDerived j₂.toShHom).obj E₂) p =
-          AlgebraicGeometry.BivariantClass.restrict δ
-            (Over.homMk j₂ (Category.assoc j₂ i₂ X.hom).symm :
-              Over.mk ((j₂ ≫ i₂) ≫ X.hom) ⟶ Over.mk (i₂ ≫ X.hom))
-            (𝟙 (Over.mk ((j₂ ≫ i₂) ≫ X.hom)))
-            (Over.homMk j₂ (Category.assoc j₂ i₂ X.hom).symm :
-              Over.mk ((j₂ ≫ i₂) ≫ X.hom) ⟶ Over.mk (i₂ ≫ X.hom))
-            IsPullback.of_id_snd (p : ℤ) (newtonClass E₂ p))
       (localized : AlgebraicGeometry.BivariantClass δ
         (Over.homMk i₂ : Over.mk (i₂ ≫ X.hom) ⟶ X) (p : ℤ))
       (localized' : AlgebraicGeometry.BivariantClass δ
         (Over.homMk (j₂ ≫ i₂) : Over.mk ((j₂ ≫ i₂) ≫ X.hom) ⟶ X) (p : ℤ))
       (hlocalized : AlgebraicGeometry.BivariantClass.IsLocalizedExtension δ X
-        (j₁ ≫ i₁') i₂ (p : ℤ) (newtonClass E₂ p) localized)
+        (j₁ ≫ i₁') i₂ (p : ℤ) (LocalizedChern.EnvelopeCaps.derivedClass δ (classes.reanchor (Over.mk (i₂ ≫ X.hom)))
+        E₂ perfect defined false p) localized)
       (hlocalized' : AlgebraicGeometry.BivariantClass.IsLocalizedExtension δ X
         i₁' (j₂ ≫ i₂) (p : ℤ)
-        (newtonClass' ((RingedSpace.modulePullbackDerived j₂.toShHom).obj E₂) p) localized'),
+        (LocalizedChern.EnvelopeCaps.derivedClass δ (classes.reanchor (Over.mk ((j₂ ≫ i₂) ≫ X.hom)))
+        ((RingedSpace.modulePullbackDerived j₂.toShHom).obj E₂)
+        (RingedSpace.modulePullbackDerived_isPerfect j₂.toShHom E₂ perfect)
+        (LocalizedChern.EnvelopeCaps.defined_pullback j₂ E₂ defined) false p) localized'),
       AlgebraicGeometry.BivariantClass.properPushforward δ
           (Over.homMk j₂ (Category.assoc j₂ i₂ X.hom).symm :
             Over.mk ((j₂ ≫ i₂) ≫ X.hom) ⟶ Over.mk (i₂ ≫ X.hom))
@@ -108,55 +78,29 @@ right-hand side is the localized class `c'_p(E₂) ∈ A^p(X₂ → X)`. -/
       (cover : Set.range (j₁ ≫ i₁').base ∪ Set.range i₂.base = Set.univ)
       (cover' : Set.range i₁'.base ∪ Set.range (j₂ ≫ i₂).base = Set.univ)
       (E₂ : RingedSpace.ModuleDerived X₂.toRingedSpace)
-      (perfect : RingedSpace.ModuleDerived.IsPerfect E₂) (p : ℕ)
+      (perfect : RingedSpace.ModuleDerived.IsPerfect E₂)
+    (defined : ∃ (Y : Scheme.{u}) (f : Y ⟶ X₂), IsEnvelope f ∧
+      RingedSpace.ModuleDerived.HasLocallyBoundedFiniteLocallyFreeRepresentative
+        ((RingedSpace.modulePullbackDerived f.toShHom).obj E₂))
+    (classes : ChernClass.Theory δ X.hom) (p : ℕ)
       (restrictionRank : Scheme.ModuleDerived.IsVectorBundleOfRankLTInDegree
         ((RingedSpace.modulePullbackDerived
           (pullback.snd (j₁ ≫ i₁') i₂).toShHom).obj E₂) 0 p)
       (restrictionRank' : Scheme.ModuleDerived.IsVectorBundleOfRankLTInDegree
         ((RingedSpace.modulePullbackDerived (pullback.snd i₁' i₂).toShHom).obj E₂) 0 p)
-      (chernClass : RingedSpace.ModuleDerived X₂.toRingedSpace →
-        (q : ℕ) → AlgebraicGeometry.BivariantClass δ
-          (𝟙 (Over.mk (i₂ ≫ X.hom))) (q : ℤ))
-      (chernClass' : RingedSpace.ModuleDerived X₂'.toRingedSpace →
-        (q : ℕ) → AlgebraicGeometry.BivariantClass δ
-          (𝟙 (Over.mk ((j₂ ≫ i₂) ≫ X.hom))) (q : ℤ))
-      (chernClass_vanishes_after_pullback :
-        ∀ {Y : Over S} [LocallyOfFiniteType Y.hom]
-          (h₂ : Y ⟶ Over.mk (i₂ ≫ X.hom)) [LocallyOfFiniteType h₂.left],
-          Scheme.ModuleDerived.IsVectorBundleOfRankLTInDegree
-              ((RingedSpace.modulePullbackDerived h₂.left.toShHom).obj E₂) 0 p →
-            AlgebraicGeometry.BivariantClass.Vanishes δ
-              (AlgebraicGeometry.BivariantClass.restrict δ h₂ (𝟙 Y) h₂
-                IsPullback.of_id_snd (p : ℤ) (chernClass E₂ p)))
-      (chernClass_vanishes_after_pullback' :
-        ∀ {Y : Over S} [LocallyOfFiniteType Y.hom]
-          (h₂ : Y ⟶ Over.mk ((j₂ ≫ i₂) ≫ X.hom)) [LocallyOfFiniteType h₂.left],
-          Scheme.ModuleDerived.IsVectorBundleOfRankLTInDegree
-              ((RingedSpace.modulePullbackDerived h₂.left.toShHom).obj
-                ((RingedSpace.modulePullbackDerived j₂.toShHom).obj E₂)) 0 p →
-            AlgebraicGeometry.BivariantClass.Vanishes δ
-              (AlgebraicGeometry.BivariantClass.restrict δ h₂ (𝟙 Y) h₂
-                IsPullback.of_id_snd (p : ℤ)
-                (chernClass'
-                  ((RingedSpace.modulePullbackDerived j₂.toShHom).obj E₂) p)))
-      (ambient_baseChange :
-        chernClass' ((RingedSpace.modulePullbackDerived j₂.toShHom).obj E₂) p =
-          AlgebraicGeometry.BivariantClass.restrict δ
-            (Over.homMk j₂ (Category.assoc j₂ i₂ X.hom).symm :
-              Over.mk ((j₂ ≫ i₂) ≫ X.hom) ⟶ Over.mk (i₂ ≫ X.hom))
-            (𝟙 (Over.mk ((j₂ ≫ i₂) ≫ X.hom)))
-            (Over.homMk j₂ (Category.assoc j₂ i₂ X.hom).symm :
-              Over.mk ((j₂ ≫ i₂) ≫ X.hom) ⟶ Over.mk (i₂ ≫ X.hom))
-            IsPullback.of_id_snd (p : ℤ) (chernClass E₂ p))
       (localized : AlgebraicGeometry.BivariantClass δ
         (Over.homMk i₂ : Over.mk (i₂ ≫ X.hom) ⟶ X) (p : ℤ))
       (localized' : AlgebraicGeometry.BivariantClass δ
         (Over.homMk (j₂ ≫ i₂) : Over.mk ((j₂ ≫ i₂) ≫ X.hom) ⟶ X) (p : ℤ))
       (hlocalized : AlgebraicGeometry.BivariantClass.IsLocalizedExtension δ X
-        (j₁ ≫ i₁') i₂ (p : ℤ) (chernClass E₂ p) localized)
+        (j₁ ≫ i₁') i₂ (p : ℤ) (LocalizedChern.EnvelopeCaps.derivedClass δ (classes.reanchor (Over.mk (i₂ ≫ X.hom)))
+        E₂ perfect defined true p) localized)
       (hlocalized' : AlgebraicGeometry.BivariantClass.IsLocalizedExtension δ X
         i₁' (j₂ ≫ i₂) (p : ℤ)
-        (chernClass' ((RingedSpace.modulePullbackDerived j₂.toShHom).obj E₂) p) localized'),
+        (LocalizedChern.EnvelopeCaps.derivedClass δ (classes.reanchor (Over.mk ((j₂ ≫ i₂) ≫ X.hom)))
+        ((RingedSpace.modulePullbackDerived j₂.toShHom).obj E₂)
+        (RingedSpace.modulePullbackDerived_isPerfect j₂.toShHom E₂ perfect)
+        (LocalizedChern.EnvelopeCaps.defined_pullback j₂ E₂ defined) true p) localized'),
       AlgebraicGeometry.BivariantClass.properPushforward δ
           (Over.homMk j₂ (Category.assoc j₂ i₂ X.hom).symm :
             Over.mk ((j₂ ≫ i₂) ≫ X.hom) ⟶ Over.mk (i₂ ≫ X.hom))

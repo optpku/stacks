@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -15,6 +9,22 @@ open AlgebraicGeometry CategoryTheory
 
 universe u
 
+noncomputable section
+
+local instance lemma48274CanonicalMonoidal {X : Scheme.{u}}
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] :
+    MonoidalCategory (RingedSpace.ModuleDerived X.toRingedSpace) :=
+  @RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂
+
+local instance lemma48274CanonicalSymmetric {X : Scheme.{u}}
+    [hX₀ : RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] :
+    SymmetricCategory (RingedSpace.ModuleDerived X.toRingedSpace) :=
+  @RingedSpace.ModuleDerived.symmetricCategory X.toRingedSpace hX₀ hX₁ hX₂
+
 /- Lemma 48.27.4
 For a proper morphism `f : X ⟶ Spec k` and a perfect complex `E` on `X`, the trace pairing
 `Hⁱ(X, ω_X ⊗ᴸ Eᵛ) × H⁻ⁱ(X, E) ⟶ k` given by `t((1_ω ⊗ ε)(ξ ∪ η))` is perfect in every
@@ -22,9 +32,11 @@ degree `i`. -/
 @[stacks 0FVY]
 #check (AlgebraicGeometry.Scheme.DerivedQCoh.ProperDualizingComplex.pairingWith_isPerfPair_of_perfect :
   {k : Type u} → [Field k] → {X : Scheme.{u}} →
-  [MonoidalCategory (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace)] →
-  [BraidedCategory (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace)] →
-  [MonoidalClosed (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace)] →
+  [hX₀ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace] →
+  [hX₁ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace] →
+  [hX₂ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] →
+  [HX : @MonoidalClosed (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace) _
+    (@AlgebraicGeometry.RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂)] →
   (e : AlgebraicGeometry.Scheme.DerivedQCoh.ProperDualizingComplex.fieldObject k ≅
     ModuleCat.of k k) →
   (f : X ⟶ Spec (CommRingCat.of k)) → [IsProper f] →

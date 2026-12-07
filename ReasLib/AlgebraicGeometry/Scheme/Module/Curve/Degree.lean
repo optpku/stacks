@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.KrullDimension
@@ -89,10 +83,12 @@ sheaf. -/
 theorem curveDegreeOfInvertible_eq_eulerCharacteristic_sub_structureSheaf
     (f : X ⟶ Spec (CommRingCat.of k)) [IsProper f]
     (hdim : topologicalKrullDim X ≤ 1) (ℒ : X.Modules) [Invertible ℒ] :
+    let _ : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
     curveDegreeOfInvertible f hdim ℒ =
       Scheme.Hom.eulerCharacteristic f ℒ -
         Scheme.Hom.eulerCharacteristic f
-          (SheafOfModules.unit X.ringCatSheaf : X.Modules) := sorry
+          (SheafOfModules.unit X.ringCatSheaf : X.Modules) := by
+  simp only [curveDegreeOfInvertible, curveDegree, Nat.cast_one, one_mul]
 
 /-- Curve degree is additive along a short exact complex of finite locally free modules of
 constant rank on a proper scheme over a field of topological Krull dimension at most one. -/

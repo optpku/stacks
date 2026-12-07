@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import ReasLib.CategoryTheory.MorphismProperty.Localization.Triangulated.Kernel
@@ -26,11 +20,17 @@ variable {D : Type u} [Category.{v} D] [HasZeroObject D] [HasShift D ℤ] [Pread
 
 variable (S : MorphismProperty D) [S.IsCompatibleWithTriangulation]
 
+section
+
+variable [S.HasLeftCalculusOfFractions] [S.HasRightCalculusOfFractions]
+
 /- Lemma 13.6.10 (1): the morphism property obtained from the kernel of localization at `S` is
 the canonical saturation of `S`. -/
 @[stacks 05RL] #check
   (MorphismProperty.Localization.kernel_trW_eq_saturation S :
     (Functor.kernel S.Q).trW = (MorphismProperty.saturation (C := D)) S)
+
+end
 
 /- Fixed-point form of part (1) for a saturated multiplicative system. -/
 section

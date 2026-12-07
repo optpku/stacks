@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.InternalHom
@@ -114,11 +108,13 @@ def modelComparisonMap (M N : max J O) :
 /-- The canonical comparison localizes actual precomposition by the replacement augmentation. -/
 def modelComparisonIso (M N : max J O) :
     objOfModels (injectiveModel M) (injectiveModel N) ≅ obj M N := by
-  apply Localization.isoOfHom DerivedCategory.Q
-    (HomologicalComplex.quasiIso (ringedSiteModuleCategory J O) (.up ℤ))
+  -- Use the actual inverse edge in the standard localization, rather than choosing an
+  -- inverse from an `IsIso` proof of the localized precomposition map.
+  exact Localization.Construction.wIso
+    (W := HomologicalComplex.quasiIso (ringedSiteModuleCategory J O) (.up ℤ))
     ((strictInternalHom.map (sourceToInjectiveModel M).op).app (injectiveModel N))
-  exact strictInternalHom_quasiIso_precomp
-    (sourceToInjectiveModel M) (sourceToInjectiveModel_quasiIso M) (injectiveModel N)
+    (strictInternalHom_quasiIso_precomp
+      (sourceToInjectiveModel M) (sourceToInjectiveModel_quasiIso M) (injectiveModel N))
 
 /-- Actual source precomposition becomes invertible in the derived category. -/
 instance modelComparisonMap_isIso (M N : max J O) :

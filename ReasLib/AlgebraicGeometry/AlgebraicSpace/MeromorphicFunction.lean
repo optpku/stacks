@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.Ring.Sheaf.Localization
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.StructureSheaf.CommRing
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.SheafificationCoefficients
 public import ReasLib.AlgebraicGeometry.Scheme.Module.RegularSection
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.EtaleFromScheme
 
 /-!
 # Meromorphic functions on algebraic spaces
@@ -101,12 +96,38 @@ theorem isRegularEtaleSection_mul {S : Scheme.{u}} {X : AlgebraicSpace S}
     letI := ht
     exact h.symm ▸ inferInstance
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- Restriction along a morphism of étale charts preserves regular structure sections. -/
 theorem isRegularEtaleSection_map {S : Scheme.{u}} {X : AlgebraicSpace S}
     {U V : smallEtaleSite X} (f : U ⟶ V)
     {s : (commStructureSheafLift X).obj.obj (op V)} (hs : IsRegularEtaleSection s) :
-    IsRegularEtaleSection (((commStructureSheafLift X).obj.map f.op).hom s) :=
-  sorry
+    IsRegularEtaleSection (((commStructureSheafLift X).obj.map f.op).hom s) := by
+  let Y := U.left.left
+  let Z := V.left.left
+  let g : Y ⟶ Z := f.left.left
+  letI : AlgebraicGeometry.Etale g := by
+    apply etale_of_comp U.hom V.hom f.left
+    · simpa using U.prop.of_etale (𝟙 _) (ofOver_id_presheaf_etale U.left)
+    · simpa using V.prop.of_etale (𝟙 _) (ofOver_id_presheaf_etale V.left)
+    · exact (smallEtaleSite.w f).symm
+  -- The restriction map is the universe lift of `g.appTop`, directed from `Z` to `Y`.
+  change Scheme.IsRegularStructureSection (g.appTop s.down)
+  change Scheme.IsRegularStructureSection s.down at hs
+  apply (RingedSpace.isRegularStructureSection_iff_stalkwise _).mpr
+  intro x
+  letI := (g.stalkMap x).hom.toAlgebra
+  letI : Module.Flat (Z.presheaf.stalk (g x)) (Y.presheaf.stalk x) :=
+    AlgebraicGeometry.Flat.stalkMap g x
+  have hr : IsSMulRegular (Z.presheaf.stalk (g x))
+      (Z.presheaf.germ ⊤ (g x) trivial s.down) :=
+    (RingedSpace.isRegularStructureSection_iff_stalkwise
+      (X := Z.toRingedSpace) s.down).mp hs (g x)
+  have h := hr.of_flat (S := Y.presheaf.stalk x)
+  change IsSMulRegular (Y.presheaf.stalk x)
+    (Y.presheaf.germ ⊤ x trivial (g.appTop s.down))
+  simpa only [RingHom.algebraMap_toAlgebra, Scheme.Hom.germ_stalkMap_apply,
+    Scheme.Hom.preimage_top] using h
 
 /-- The compatible family `S_X` of multiplicative sets of regular sections of `𝒪_X` on the small
 étale site. -/

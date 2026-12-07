@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.InducedCategory
@@ -53,26 +47,26 @@ def toInduced (F : A ⥤ B) : A ⥤ InducedCategory B F.obj where
 
 /-- The canonical factor through the induced category is the identity on
 objects. -/
-@[simp, stacks 02ZN]
+@[simp]
 theorem toInduced_obj (F : A ⥤ B) (X : A) :
     (toInduced F).obj X = X := sorry
 
 /-- The canonical factor maps a morphism by packaging its image in the
 induced category. -/
-@[simp, stacks 02ZN]
+@[simp]
 theorem toInduced_map (F : A ⥤ B) {X Y : A} (f : X ⟶ Y) :
     (toInduced F).map f =
       InducedCategory.homMk (F := F.obj) (F.map f) := sorry
 
 /-- Forgetting an induced morphism produced by `toInduced` recovers the
 original mapped morphism. -/
-@[simp, stacks 02ZN]
+@[simp]
 theorem toInduced_map_hom (F : A ⥤ B) {X Y : A} (f : X ⟶ Y) :
     ((toInduced F).map f).hom = F.map f := sorry
 
 /-- Composing the canonical factor with the fully faithful induced functor
 recovers the original functor. -/
-@[simp, stacks 02ZN]
+@[simp]
 theorem toInduced_comp_inducedFunctor (F : A ⥤ B) :
     toInduced F ⋙ inducedFunctor F.obj = F := sorry
 

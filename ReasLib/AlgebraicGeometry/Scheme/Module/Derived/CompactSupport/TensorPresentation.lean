@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.DeligneSystem.TensorComparison
@@ -48,8 +42,8 @@ def idealStageSingleIso (I : X.IdealSheafData) (n : OrderDual ℕ+) :
     (idealStage I n).obj ≅ DerivedCategory.Q.obj
       (DeligneSystem.TensorComparison.singleStage I ((OrderDual.ofDual n : ℕ+) : ℕ)) :=
   let F := IdealPowerFiltration.filtered I
-  let G : FilteredObject (RingedSpace.Modules X.toRingedSpace) ⥤ (RingedSpace.Modules X.toRingedSpace) :=
-    FilteredObject.Stage.functor (((OrderDual.ofDual n : ℕ+) : ℕ) : ℤ)
+  let G : DecreasingFilteredObject (RingedSpace.Modules X.toRingedSpace) ⥤ (RingedSpace.Modules X.toRingedSpace) :=
+    DecreasingFilteredObject.Stage.functor (((OrderDual.ofDual n : ℕ+) : ℕ) : ℤ)
   DerivedCategory.Q.mapIso
     ((G.mapHomologicalComplex (ComplexShape.up ℤ)).mapIso
         ((HomologicalComplex.singleMapHomologicalComplex F (ComplexShape.up ℤ) 0).app

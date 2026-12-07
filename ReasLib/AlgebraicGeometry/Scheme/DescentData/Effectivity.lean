@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.EssentialImage
@@ -35,16 +29,18 @@ abbrev IsEffective (D : DescentData X f) : Prop :=
 /-- A scheme descent datum is effective exactly when it is isomorphic to the canonical
 pullback datum of some scheme over the base. -/
 theorem isEffective_iff (D : DescentData X f) :
-    D.IsEffective ↔ ∃ U : Over S, Nonempty (ofObj X f U ≅ D) := sorry
+    D.IsEffective ↔ ∃ U : Over S, Nonempty (ofObj X f U ≅ D) := Iff.rfl
 
 namespace IsEffective
 
 /-- The canonical pullback descent datum of a scheme over the base is effective. -/
-theorem ofObj (U : Over S) : IsEffective (DescentData.ofObj X f U) := sorry
+theorem ofObj (U : Over S) : IsEffective (DescentData.ofObj X f U) :=
+  (overPseudofunctor.toDescentData f).obj_mem_essImage U
 
 /-- Effectivity is preserved by isomorphisms of scheme descent data. -/
 theorem ofIso {D E : DescentData X f} (e : D ≅ E) (hD : IsEffective D) :
-    IsEffective E := sorry
+    IsEffective E :=
+  Functor.essImage.ofIso e hD
 
 end IsEffective
 

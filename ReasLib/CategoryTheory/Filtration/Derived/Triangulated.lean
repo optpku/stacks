@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.Quotient
@@ -35,9 +29,11 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived
 
 variable (C : Type u) [_root_.CategoryTheory.Category.{v} C] [Abelian C]
+
+attribute [local instance] Finite.AssociatedGraded.homologyWithZero
 
 namespace Acyclic
 
@@ -45,14 +41,29 @@ namespace Acyclic
 the finite associated-graded functor. -/
 @[stacks 05S1 "finite filtered acyclic homological kernel"]
 theorem eqHomologicalKernel :
-    FilteredObject.Finite.Homotopy.acyclic C =
+    DecreasingFilteredObject.Finite.Homotopy.acyclic C =
       (Finite.AssociatedGraded.Homology.zero C).homologicalKernel := sorry
+
+/-- The homology-vanishing definition is the pullback of the abelian acyclic subcategory.
+This proof uses the defining vanishing condition, rather than an admitted comparison theorem. -/
+theorem eqInverseImageSubcategory :
+    DecreasingFilteredObject.Finite.Homotopy.acyclic C =
+      (HomotopyCategory.subcategoryAcyclic (GradedObject ℤ C)).inverseImage
+        (Finite.AssociatedGraded.homotopy C) := by
+  ext X
+  exact (HomotopyCategory.mem_subcategoryAcyclic_iff
+    ((Finite.AssociatedGraded.homotopy C).obj X)).symm
 
 /-- The Verdier morphism property of finite filtered acyclic complexes is the finite filtered
 quasi-isomorphism property. -/
 @[stacks 05S1 "finite filtered quasi-isomorphism"]
 theorem trW_eq_quasiIso :
-    (FilteredObject.Finite.Homotopy.acyclic C).trW = FilteredObject.Finite.Homotopy.quasiIso C := sorry
+    (DecreasingFilteredObject.Finite.Homotopy.acyclic C).trW = DecreasingFilteredObject.Finite.Homotopy.quasiIso C := by
+  rw [eqInverseImageSubcategory C]
+  ext X Y f
+  rw [ObjectProperty.inverseImage_trW_iff,
+    ← HomotopyCategory.quasiIso_eq_trW_subcategoryAcyclic]
+  rfl
 
 /-- The kernel of localization at finite filtered quasi-isomorphisms is the finite filtered
 acyclic subcategory. -/
@@ -60,9 +71,9 @@ acyclic subcategory. -/
 theorem kernel_eq :
     Functor.kernel
         ((Quotient.functor C) :
-          HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ) ⥤
+          HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ) ⥤
             Quotient.Category C) =
-      FilteredObject.Finite.Homotopy.acyclic C := sorry
+      DecreasingFilteredObject.Finite.Homotopy.acyclic C := sorry
 
 /-- Degree-zero homology after finite associated graded factors through the finite filtered
 derived localization. -/
@@ -74,17 +85,21 @@ theorem existsHomologyFactorization :
 /-- Finite filtered acyclic complexes form a strictly full subcategory. -/
 @[stacks 05S1 "finite filtered acyclic subcategory"]
 instance isClosedUnderIsomorphisms :
-    ObjectProperty.IsClosedUnderIsomorphisms (FilteredObject.Finite.Homotopy.acyclic C) := sorry
+    ObjectProperty.IsClosedUnderIsomorphisms (DecreasingFilteredObject.Finite.Homotopy.acyclic C) := by
+  rw [eqInverseImageSubcategory C]
+  infer_instance
 
 /-- Finite filtered acyclic complexes are stable under retracts. -/
 @[stacks 05S1 "finite filtered acyclic subcategory"]
 instance isStableUnderRetracts :
-    ObjectProperty.IsStableUnderRetracts (FilteredObject.Finite.Homotopy.acyclic C) := sorry
+    ObjectProperty.IsStableUnderRetracts (DecreasingFilteredObject.Finite.Homotopy.acyclic C) := sorry
 
 /-- Finite filtered acyclic complexes form a triangulated subcategory. -/
 @[stacks 05S1 "finite filtered acyclic subcategory"]
 instance isTriangulated :
-    ObjectProperty.IsTriangulated (FilteredObject.Finite.Homotopy.acyclic C) := sorry
+    ObjectProperty.IsTriangulated (DecreasingFilteredObject.Finite.Homotopy.acyclic C) := by
+  rw [eqInverseImageSubcategory C]
+  infer_instance
 
 end Acyclic
 
@@ -94,18 +109,26 @@ namespace QuasiIso
 Prop-valued Verdier input needed to enhance their already-constructed localization. -/
 @[stacks 05S2 "finite filtered quasi-isomorphism localization"]
 instance hasLeftCalculus :
-    (FilteredObject.Finite.Homotopy.quasiIso C).HasLeftCalculusOfFractions := sorry
+    (DecreasingFilteredObject.Finite.Homotopy.quasiIso C).HasLeftCalculusOfFractions := by
+  rw [← Acyclic.trW_eq_quasiIso C]
+  infer_instance
+
+/-- The dual Verdier calculus is constructed from the same triangulated acyclic property. -/
+instance hasRightCalculus :
+    (DecreasingFilteredObject.Finite.Homotopy.quasiIso C).HasRightCalculusOfFractions := by
+  rw [← Acyclic.trW_eq_quasiIso C]
+  infer_instance
 
 /-- Finite filtered quasi-isomorphisms are compatible with the triangulation of the finite
 filtered homotopy category. -/
 @[stacks 05S2 "finite filtered quasi-isomorphism localization"]
 instance compatibleWithTriangulation :
-    (FilteredObject.Finite.Homotopy.quasiIso C).IsCompatibleWithTriangulation := sorry
+    (DecreasingFilteredObject.Finite.Homotopy.quasiIso C).IsCompatibleWithTriangulation := sorry
 
 /-- Finite filtered quasi-isomorphisms form a saturated multiplicative system. -/
 @[stacks 05S1 "finite filtered quasi-isomorphism"]
 instance isSaturated :
-    IsSaturatedMultiplicativeSystem (FilteredObject.Finite.Homotopy.quasiIso C) := sorry
+    IsSaturatedMultiplicativeSystem (DecreasingFilteredObject.Finite.Homotopy.quasiIso C) := sorry
 
 end QuasiIso
 
@@ -184,7 +207,7 @@ localization lift. -/
 noncomputable instance commShift (h_inverts : AssociatedGraded.Inverts C) :
     (AssociatedGraded.lift C h_inverts).CommShift ℤ :=
   CategoryTheory.Localization.liftCommShift
-    (FilteredObject.Finite.Homotopy.quasiIso C) (Quotient.functor C) (AssociatedGraded.homotopy C) h_inverts
+    (DecreasingFilteredObject.Finite.Homotopy.quasiIso C) (Quotient.functor C) (AssociatedGraded.homotopy C) h_inverts
 
 /-- The finite derived associated-graded functor is exact once the finite filtered localization
 has its Verdier enhancement.  The descent certificate remains explicit because it is not
@@ -193,7 +216,7 @@ canonical data of the localization itself. -/
 instance isTriangulated (h_inverts : AssociatedGraded.Inverts C) :
     (AssociatedGraded.lift C h_inverts).IsTriangulated :=
   CategoryTheory.Localization.lift_isTriangulated
-    (FilteredObject.Finite.Homotopy.quasiIso C) (Quotient.functor C) (AssociatedGraded.homotopy C) h_inverts
+    (DecreasingFilteredObject.Finite.Homotopy.quasiIso C) (Quotient.functor C) (AssociatedGraded.homotopy C) h_inverts
 
 end Lift
 
@@ -280,4 +303,4 @@ end FacIso
 
 end GradedPiece
 
-end CategoryTheory.FilteredObject.FiniteDerived
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived

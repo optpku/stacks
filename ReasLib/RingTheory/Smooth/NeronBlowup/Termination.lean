@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.Length
@@ -40,12 +34,12 @@ closed center induced from the target DVR. -/
 @[stacks 0BJ6]
 structure CenteredSmoothPresentation (S : Algebra.DVR.Factorization R L) where
   /-- The underlying surjective presentation of `A → L`. -/
-  presentation : S.toTarget.SurjectivePresentation.{u, w, v, x}
+  presentation : Algebra.Extension.{x} R S.mid
   /-- The presenting algebra is finitely presented over the source DVR. -/
-  finitePresentation : Algebra.FinitePresentation R presentation.B
+  finitePresentation : Algebra.FinitePresentation R presentation.Ring
   /-- The presenting algebra is smooth at the prime induced by the closed point of `L`. -/
   smoothAtCenter :
-    Algebra.SmoothAtPrime R presentation.B presentation.closedCenterPoint
+    Algebra.SmoothAtPrime R presentation.Ring (presentation.closedCenterPoint S.toTarget)
 
 attribute [instance] CenteredSmoothPresentation.finitePresentation
 
@@ -56,10 +50,10 @@ is finitely presented and smooth at the induced closed center. -/
 @[stacks 0BJ6 "centered smooth presentation constructor"]
 def of
     {S : Algebra.DVR.Factorization R L}
-    (presentation : S.toTarget.SurjectivePresentation)
-    [Algebra.FinitePresentation R presentation.B]
+    (presentation : Algebra.Extension R S.mid)
+    [Algebra.FinitePresentation R presentation.Ring]
     (smoothAtCenter :
-      Algebra.SmoothAtPrime R presentation.B presentation.closedCenterPoint) :
+      Algebra.SmoothAtPrime R presentation.Ring (presentation.closedCenterPoint S.toTarget)) :
     S.CenteredSmoothPresentation where
   presentation := presentation
   finitePresentation := inferInstance
@@ -70,7 +64,7 @@ variable {S : Algebra.DVR.Factorization R L} (P : S.CenteredSmoothPresentation)
 /-- The base-changed conormal cokernel of a centered smooth presentation. -/
 @[stacks 0BJ6 "centered conormal cokernel"]
 abbrev ConormalCokernel :=
-  P.presentation.ConormalCokernel
+  P.presentation.ConormalCokernel L
 
 /-- The torsion submodule of the base-changed conormal cokernel. -/
 @[stacks 0BJ6 "centered conormal torsion"]
@@ -101,6 +95,12 @@ theorem defect_eq_zero_iff_torsion_eq_bot :
 theorem defect_eq_zero_iff_isTorsionFree :
     P.defect = 0 ↔ Module.IsTorsionFree L P.ConormalCokernel := sorry
 
+/-- Every DVR factorization admits a centered smooth presentation, for
+example one coming from a polynomial presentation. -/
+@[stacks 0BJ6 "centered smooth presentation existence"]
+theorem nonempty (S : Algebra.DVR.Factorization R L) :
+    Nonempty S.CenteredSmoothPresentation.{u, v, w, u} := sorry
+
 variable [IsExtensionOfDiscreteValuationRings R L]
 variable [IsExtensionOfDiscreteValuationRings.WeaklyUnramified R L]
 
@@ -110,12 +110,6 @@ closed center. -/
 theorem defect_eq_zero_iff_smoothAtClosedCenter
     (hgeneric : Algebra.SmoothAtPrime R S.mid S.genericPoint) :
     P.defect = 0 ↔ Algebra.SmoothAtPrime R S.mid S.closedPoint := sorry
-
-/-- Every DVR factorization admits a centered smooth presentation, for
-example one coming from a polynomial presentation. -/
-@[stacks 0BJ6 "centered smooth presentation existence"]
-theorem nonempty (S : Algebra.DVR.Factorization R L) :
-    Nonempty S.CenteredSmoothPresentation.{u, v, w, u} := sorry
 
 end CenteredSmoothPresentation
 

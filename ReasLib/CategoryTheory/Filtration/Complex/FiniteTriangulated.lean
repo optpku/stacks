@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.FiniteForget
@@ -28,32 +22,32 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 
 variable (C : Type u) [Category.{v} C] [Abelian C]
 
-namespace Finite.Homotopy
+namespace Finite.AssociatedGraded
 
-/-- The homotopy category of finite filtered cochain complexes is pretriangulated. -/
-@[stacks 05S1 "finite filtered homotopy category"]
-noncomputable instance pretriangulated :
-    Pretriangulated (HomotopyCategory (FilteredObject.Finite.category C) (up ℤ)) :=
-  inferInstance
+/-- The graded target has the canonical abelian homology package for any selected zero
+morphisms. The equality of zero structures transports the proved abelian construction. -/
+theorem homologyWithZero (hzero : HasZeroMorphisms (GradedObject ℤ C)) :
+    @CategoryWithHomology (GradedObject ℤ C) _ hzero := by
+  have hz : hzero =
+      @Preadditive.preadditiveHasZeroMorphisms (GradedObject ℤ C) _ inferInstance :=
+    Subsingleton.elim _ _
+  cases hz
+  exact categoryWithHomology_of_abelian
 
-/-- The homotopy category of finite filtered cochain complexes is triangulated. -/
-@[stacks 05S1 "finite filtered homotopy category"]
-noncomputable instance isTriangulated :
-    IsTriangulated (HomotopyCategory (FilteredObject.Finite.category C) (up ℤ)) :=
-  inferInstance
-
-end Finite.Homotopy
+end Finite.AssociatedGraded
 
 namespace Finite.AssociatedGraded.Homotopy
 
 /-- The finite associated-graded homotopy functor is triangulated. -/
 @[stacks 05S1 "finite filtered associated-graded homotopy functor"]
 noncomputable instance isTriangulated :
-    (Finite.AssociatedGraded.homotopy C).IsTriangulated := sorry
+    (Finite.AssociatedGraded.homotopy C).IsTriangulated :=
+  inferInstanceAs
+    (((Finite.AssociatedGraded.functor C).mapHomotopyCategory (up ℤ)).IsTriangulated)
 
 end Finite.AssociatedGraded.Homotopy
 
@@ -62,8 +56,10 @@ namespace Finite.Forget.Homotopy
 /-- The finite filtered forgetful homotopy functor is triangulated. -/
 @[stacks 05S1 "finite filtered forgetful homotopy functor"]
 noncomputable instance isTriangulated :
-    (Finite.Forget.homotopy C).IsTriangulated := sorry
+    (Finite.Forget.homotopy C).IsTriangulated :=
+  inferInstanceAs
+    (((Finite.Forget.functor C).mapHomotopyCategory (up ℤ)).IsTriangulated)
 
 end Finite.Forget.Homotopy
 
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject

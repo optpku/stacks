@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.EssentiallySmall
@@ -35,17 +29,18 @@ def coversLift (J : GrothendieckTopology C) (u : C ⥤ Type w) : Prop :=
     ∃ (Y : C) (f : Y ⟶ X) (_ : R f) (y : u.obj Y), u.map f y = x
 
 /-- The concrete terminal-object and pullback condition which ensures that the category of
-elements of a `Type`-valued functor is cofiltered. -/
+elements of a `Type`-valued functor is cofiltered. Pullback comparisons must be bijective;
+surjectivity alone does not suffice to equalize parallel arrows. -/
 def CofilteredElementsCondition [HasTerminal C] [HasPullbacks C]
     (u : C ⥤ Type w) : Prop :=
   (Subsingleton (u.obj (⊤_ C)) ∧ Nonempty (u.obj (⊤_ C))) ∧
     ∀ {U V W : C} (f : U ⟶ W) (g : V ⟶ W),
-      Function.Surjective (pullbackComparison u f g)
+      Function.Bijective (pullbackComparison u f g)
 
 /-- A `Type`-valued fiber satisfies the concrete point conditions when its terminal
-fiber is unique, its pullback comparisons are surjective, and covering sieves lift
+fiber is unique, its pullback comparisons are bijective, and covering sieves lift
 fiber elements. -/
-@[stacks 00YD]
+@[stacks 00YC]
 def IsPointFiber [HasTerminal C] [HasPullbacks C]
     (J : GrothendieckTopology C) (u : C ⥤ Type w) : Prop :=
   CofilteredElementsCondition u ∧ coversLift J u
@@ -56,6 +51,7 @@ theorem coversLift_of_point (p : GrothendieckTopology.Point.{w} J) :
 
 /-- The concrete terminal-object and pullback condition makes the category of elements
 cofiltered. -/
+@[stacks 00YB]
 theorem isCofiltered_elements_of_condition [HasTerminal C] [HasPullbacks C]
     {u : C ⥤ Type w} (hu : CofilteredElementsCondition u) :
     IsCofiltered u.Elements := sorry

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
@@ -134,7 +128,7 @@ abbrev verticalMap (sq : ValuativeCommSq f) :
 theorem verticalMap_eq (sq : ValuativeCommSq f) :
     sq.verticalMap =
       overMap (Over.homMk (Spec.map (CommRingCat.ofHom (algebraMap sq.R sq.K))) rfl) :=
-  sorry
+  rfl
 
 /-- The 2-cell `j ≫ y ≅ x ≫ f` of a solid valuative square. -/
 def two_commute (sq : ValuativeCommSq f) :
@@ -151,19 +145,19 @@ def toCone (sq : ValuativeCommSq f) : Bicategory.PseudoPullbackCone sq.i₂ f wh
 /-- The apex of `toCone` is the slice of `Spec(K)`. -/
 theorem toCone_pt (sq : ValuativeCommSq f) :
     sq.toCone.pt = GroupoidsOver.slice sq.specK :=
-  sorry
+  rfl
 
 /-- The first projection of `toCone` is the vertical morphism `j`. -/
 theorem toCone_fst (sq : ValuativeCommSq f) : sq.toCone.fst = sq.verticalMap :=
-  sorry
+  rfl
 
 /-- The second projection of `toCone` is the top map `x`. -/
 theorem toCone_snd (sq : ValuativeCommSq f) : sq.toCone.snd = sq.i₁ :=
-  sorry
+  rfl
 
 /-- The 2-cell of `toCone` is the 2-cell of the valuative square. -/
 theorem toCone_iso (sq : ValuativeCommSq f) : sq.toCone.iso = sq.iso :=
-  sorry
+  rfl
 
 section ofLemmas
 
@@ -183,28 +177,28 @@ variable
 
 /-- The valuation ring of `ValuativeCommSq.of` is the given ring. -/
 @[simp]
-theorem of_R : (of R K structureHom i₁ i₂ iso).R = R := sorry
+theorem of_R : (of R K structureHom i₁ i₂ iso).R = R := rfl
 
 /-- The fraction field of `ValuativeCommSq.of` is the given field. -/
 @[simp]
-theorem of_K : (of R K structureHom i₁ i₂ iso).K = K := sorry
+theorem of_K : (of R K structureHom i₁ i₂ iso).K = K := rfl
 
 /-- The structure morphism of `ValuativeCommSq.of` is the given morphism to `S`. -/
 @[simp]
 theorem of_structureHom : (of R K structureHom i₁ i₂ iso).structureHom = structureHom :=
-  sorry
+  rfl
 
 /-- The top map of `ValuativeCommSq.of` is the given morphism `Spec(K) ⟶ X`. -/
 @[simp]
-theorem of_i₁ : (of R K structureHom i₁ i₂ iso).i₁ = i₁ := sorry
+theorem of_i₁ : (of R K structureHom i₁ i₂ iso).i₁ = i₁ := rfl
 
 /-- The bottom map of `ValuativeCommSq.of` is the given morphism `Spec(R) ⟶ Y`. -/
 @[simp]
-theorem of_i₂ : (of R K structureHom i₁ i₂ iso).i₂ = i₂ := sorry
+theorem of_i₂ : (of R K structureHom i₁ i₂ iso).i₂ = i₂ := rfl
 
 /-- The 2-cell of `ValuativeCommSq.of` is the given isomorphism. -/
 @[simp]
-theorem of_iso : (of R K structureHom i₁ i₂ iso).iso = iso := sorry
+theorem of_iso : (of R K structureHom i₁ i₂ iso).iso = iso := rfl
 
 end ofLemmas
 

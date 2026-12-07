@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap37.Lemma_37_52_4
@@ -23,10 +17,12 @@ namespace AlgebraicGeometry.Scheme.Hom
 alternative proof of Lemma 37.52.4 by localizing at `f x'`, inducting on the
 dimension, and using the resulting quasi-finite closed subscheme to descend to
 a strictly smaller-dimensional local ring. -/
+-- The printed Stacks statement is false: the generic point and origin of A¹ over a field lie in one fibre.
 @[stacks 05GV] #check
   (AlgebraicGeometry.Scheme.Hom.closure_closedPoints_between_specializations :
     ∀ {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f] (x x' : X),
       Specializes x x' →
+      f x ≠ f x' →
       f.asFiber x' ∈ closedPoints (f.fiber (f x')) →
       closure
           {x₁ : f.fiber (f x) |

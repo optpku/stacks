@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.DifferentialGraded.Algebra.Monoid
@@ -56,7 +50,13 @@ map. -/
 @[simp]
 theorem actionHom_component {𝒢 : DGA(𝒪)} (M : Mod(𝒢, d)) (n m : ℤ) :
     HomologicalComplex.Monoidal.tensorHomComponent (actionHom M) n m =
-      M.smul n m := sorry
+      M.smul n m := by
+  change CategoryTheory.GradedObject.Monoidal.ιTensorObj M.toComplex.X 𝒢.toComplex.X
+      n m (n + m) rfl ≫
+    CategoryTheory.GradedObject.Monoidal.tensorObjDesc
+      (fun i j h ↦ M.smul i j ≫ eqToHom (congrArg M.toComplex.X h)) = _
+  simp only [CategoryTheory.GradedObject.Monoidal.ι_tensorObjDesc,
+    eqToHom_refl, Category.comp_id]
 
 /-- A right differential graded module as a bimodule object from the tensor-unit monoid to its
 differential graded algebra. -/
@@ -66,11 +66,48 @@ noncomputable def toBimod {𝒢 : DGA(𝒪)} (M : Mod(𝒢, d)) :
   X := M.toComplex
   actLeft := (λ_ M.toComplex).hom
   actRight := actionHom M
-  one_actLeft := sorry
-  left_assoc := sorry
-  actRight_one := sorry
+  one_actLeft := by dsimp [Mon.trivial]; simp
+  left_assoc := by dsimp [Mon.trivial]; simp
+  actRight_one := by
+    apply (cancel_epi (ρ_ M.toComplex).inv).1
+    rw [Iso.inv_hom_id]
+    apply HomologicalComplex.Hom.ext
+    funext n
+    change (HomologicalComplex.rightUnitor' M.toComplex).inv n ≫
+        (CategoryTheory.GradedObject.Monoidal.tensorHom (𝟙 _)
+          (DifferentialGradedAlgebra.oneHom 𝒢).f n ≫
+          (actionHom M).f n) = 𝟙 _
+    rw [HomologicalComplex.rightUnitor'_inv]
+    change (ρ_ (M.toComplex.X n)).inv ≫
+        (M.toComplex.X n ◁ (HomologicalComplex.singleObjXSelf (up ℤ) 0
+          (𝟙_ (DifferentialGradedAlgebra.moduleCategory (J := J) (𝒪 := 𝒪)))).inv) ≫
+          CategoryTheory.GradedObject.Monoidal.ιTensorObj M.toComplex.X
+            (HomologicalComplex.tensorUnit
+              (DifferentialGradedAlgebra.moduleCategory (J := J) (𝒪 := 𝒪)) (up ℤ)).X
+            n 0 n (add_zero n) ≫
+          CategoryTheory.GradedObject.Monoidal.tensorHom (𝟙 M.toComplex.X)
+            (DifferentialGradedAlgebra.oneHom 𝒢).f n ≫
+          CategoryTheory.GradedObject.Monoidal.tensorObjDesc
+            (fun i j h ↦ M.smul i j ≫ eqToHom (congrArg M.toComplex.X h)) = 𝟙 _
+    simp only [CategoryTheory.GradedObject.Monoidal.ι_tensorHom_assoc,
+      CategoryTheory.GradedObject.Monoidal.ι_tensorObjDesc]
+    change (ρ_ (M.toComplex.X n)).inv ≫
+        (M.toComplex.X n ◁ (HomologicalComplex.singleObjXSelf (up ℤ) 0
+          (𝟙_ (DifferentialGradedAlgebra.moduleCategory (J := J) (𝒪 := 𝒪)))).inv) ≫
+          (𝟙 (M.toComplex.X n) ⊗ₘ (DifferentialGradedAlgebra.oneHom 𝒢).f 0) ≫
+            M.smul n 0 ≫ eqToHom (congrArg M.toComplex.X (add_zero n)) = 𝟙 _
+    rw [id_tensorHom, ← whiskerLeft_comp_assoc]
+    change (ρ_ (M.toComplex.X n)).inv ≫
+        (M.toComplex.X n ◁ HomologicalComplex.Monoidal.unitHomComponent
+          (DifferentialGradedAlgebra.oneHom 𝒢)) ≫ M.smul n 0 ≫
+          eqToHom (congrArg M.toComplex.X (add_zero n)) = 𝟙 _
+    rw [DifferentialGradedAlgebra.oneHom_component 𝒢, ← M.one_smul n, Iso.inv_hom_id]
   right_assoc := sorry
-  middle_assoc := sorry
+  middle_assoc := by
+    change (λ_ M.toComplex).hom ▷ 𝒢.toComplex ≫ actionHom M =
+      (α_ (𝟙_ _) M.toComplex 𝒢.toComplex).hom ≫
+        (𝟙_ _) ◁ actionHom M ≫ (λ_ M.toComplex).hom
+    rw [leftUnitor_whiskerRight_assoc, leftUnitor_naturality]
 
 /-- A differential graded module map as a morphism of the associated bimodule objects. -/
 noncomputable def toBimodMap {𝒢 : DGA(𝒪)} {M N : Mod(𝒢, d)} (f : M ⟶ N) :
@@ -85,23 +122,23 @@ noncomputable def toBimodFunctor (𝒢 : DGA(𝒪)) :
     Mod(𝒢, d) ⥤ CategoryTheory.Bimod.RightModule 𝒢.toMon where
   obj := toBimod
   map := toBimodMap
-  map_id := sorry
-  map_comp := sorry
+  map_id := by intros; exact Bimod.hom_ext _ _ rfl
+  map_comp := by intros; exact Bimod.hom_ext _ _ rfl
 
 /-- The underlying cochain complex of the bimodule associated to `M` is `M.toComplex`. -/
 @[simp]
 theorem toBimod_X {𝒢 : DGA(𝒪)} (M : Mod(𝒢, d)) :
-    (toBimod M).X = M.toComplex := sorry
+    (toBimod M).X = M.toComplex := rfl
 
 /-- The right action of the bimodule associated to `M` is its assembled DG action. -/
 @[simp]
 theorem toBimod_actRight {𝒢 : DGA(𝒪)} (M : Mod(𝒢, d)) :
-    (toBimod M).actRight = actionHom M := sorry
+    (toBimod M).actRight = actionHom M := rfl
 
 /-- The bimodule bridge sends a DG-module map to its underlying cochain map. -/
 @[simp]
 theorem toBimodMap_hom {𝒢 : DGA(𝒪)} {M N : Mod(𝒢, d)} (f : M ⟶ N) :
-    (toBimodMap f).hom = f.toCochainMap := sorry
+    (toBimodMap f).hom = f.toCochainMap := rfl
 
 end DifferentialGradedModule
 
@@ -141,7 +178,8 @@ noncomputable abbrev tensor {𝒢 : DGA(𝒪)} (M : Mod(𝒢, d)) (N : LMod(𝒢
 /-- The relative tensor product is the underlying coequalizer-based balanced tensor product. -/
 @[simp]
 theorem tensor_eq {𝒢 : DGA(𝒪)} (M : Mod(𝒢, d)) (N : LMod(𝒢, d)) :
-    tensor M N = ((toBimod M).tensorBimod N).X := sorry
+    tensor M N = ((toBimod M).tensorBimod N).X := by
+  exact CategoryTheory.Bimod.tensor_eq (toBimod M) N
 
 end DifferentialGradedModule
 

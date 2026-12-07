@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Fiber
@@ -35,6 +29,15 @@ constant-zero dimension function along the morphism to `Spec κ(s)`. -/
 noncomputable abbrev fiberRelativeDimensionFunction
     {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f] (s : S) : f.fiber s → ℤ :=
   (f.fiberToSpecResidueField s).relativeDimensionFunction (fun _ ↦ 0)
+
+/-- The fibre dimension function is a dimension function. -/
+instance instIsDimensionFunction_fiberDimensionFunction {X S : Scheme.{u}}
+    (f : X ⟶ S) [LocallyOfFiniteType f] (s : S) :
+    IsDimensionFunction (f.fiberRelativeDimensionFunction s) := by
+  letI : LocallyOfFiniteType (f.fiberToSpecResidueField s) :=
+    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd f (S.fromSpecResidueField s)))
+  exact instIsDimensionFunctionRelativeDimensionFunction
+    (f.fiberToSpecResidueField s) (fun _ ↦ 0)
 
 /-- On a fibre, the relative dimension function is the residue-field transcendence degree. -/
 theorem fiberRelativeDimensionFunction_apply

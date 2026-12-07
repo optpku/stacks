@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.Quasicoherent.Abelian
@@ -36,6 +30,9 @@ noncomputable abbrev qcohRelativeCechPushforwardPageOne
     [AlgebraicStack X] [AlgebraicStack Y] (f : U ⟶ X) (g : X ⟶ Y)
     (F : QCoh X) (p q : ℕ)
     [AlgebraicStack (Cech.covering.{u + 1, u, u + 1, u} f ⦋p⦌)]
+    [HasInjectiveResolutions
+      (AlgebraicStack.fppfModules
+        (Cech.covering.{u + 1, u, u + 1, u} f ⦋p⦌))]
     [AlgebraicStack.QuasiCompact
       (Cech.proj.{u + 1, u, u + 1, u} f ⦋p⦌ ≫ g)]
     [AlgebraicStack.QuasiSeparated
@@ -50,6 +47,9 @@ theorem qcohRelativeCechPushforwardPageOne_obj
     [AlgebraicStack X] [AlgebraicStack Y] (f : U ⟶ X) (g : X ⟶ Y)
     (F : QCoh X) (p q : ℕ)
     [AlgebraicStack (Cech.covering.{u + 1, u, u + 1, u} f ⦋p⦌)]
+    [HasInjectiveResolutions
+      (AlgebraicStack.fppfModules
+        (Cech.covering.{u + 1, u, u + 1, u} f ⦋p⦌))]
     [AlgebraicStack.QuasiCompact
       (Cech.proj.{u + 1, u, u + 1, u} f ⦋p⦌ ≫ g)]
     [AlgebraicStack.QuasiSeparated
@@ -71,7 +71,11 @@ theorem exists_qcohRelativeCechPushforwardSpectralSequence
     [Groupoids.Hom.Surjective f] [Groupoids.Hom.Flat f]
     [Groupoids.Hom.LocallyOfFinitePresentation f]
     [AlgebraicStack.QuasiCompact f] [AlgebraicStack.QuasiSeparated f]
-    [AlgebraicStack.QuasiCompact g] [AlgebraicStack.QuasiSeparated g] :
+    [AlgebraicStack.QuasiCompact g] [AlgebraicStack.QuasiSeparated g]
+    [HasInjectiveResolutions (AlgebraicStack.fppfModules X)]
+    [∀ p : ℕ, HasInjectiveResolutions
+      (AlgebraicStack.fppfModules
+        (Cech.covering.{u + 1, u, u + 1, u} f ⦋p⦌))] :
     ∃ (E : CohomologicalSpectralSequenceNat (QCoh Y) 1)
       (pageOneIso : ∀ p q,
         (E.page 1 le_rfl).X (p, q) ≅

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Basic
@@ -49,12 +43,14 @@ instance : CoeFun (Hom A B) (fun _ ↦ ∀ n : ℕ, A.piece n → B.piece n) whe
 
 /-- Degreewise evaluation uses the corresponding homogeneous linear map. -/
 @[simp] theorem coe_apply (f : Hom A B) (n : ℕ) (x : A.piece n) :
-    f n x = f.map n x := sorry
+    f n x = f.map n x := by
+  rfl
 
 /-- The degreewise identity maps preserve the graded unit. -/
 theorem id_map_one (A : NonnegGradedAlgebra.{u, v} R) :
     (LinearMap.id : A.piece 0 →ₗ[R] A.piece 0) GradedMonoid.GOne.one =
-      GradedMonoid.GOne.one := sorry
+      GradedMonoid.GOne.one := by
+  rfl
 
 /-- The degreewise identity maps preserve homogeneous multiplication. -/
 theorem id_map_mul (A : NonnegGradedAlgebra.{u, v} R) (n m : ℕ)
@@ -63,7 +59,8 @@ theorem id_map_mul (A : NonnegGradedAlgebra.{u, v} R) (n m : ℕ)
         (GradedMonoid.GMul.mul x y) =
       GradedMonoid.GMul.mul
         ((LinearMap.id : A.piece n →ₗ[R] A.piece n) x)
-        ((LinearMap.id : A.piece m →ₗ[R] A.piece m) y) := sorry
+        ((LinearMap.id : A.piece m →ₗ[R] A.piece m) y) := by
+  rfl
 
 /-- The identity homomorphism of a nonnegatively graded algebra. -/
 def id (A : NonnegGradedAlgebra.{u, v} R) : Hom A A where
@@ -74,14 +71,17 @@ def id (A : NonnegGradedAlgebra.{u, v} R) : Hom A A where
 /-- Degreewise composition preserves the graded unit. -/
 theorem comp_map_one (g : Hom B C) (f : Hom A B) :
     ((g.map 0).comp (f.map 0)) GradedMonoid.GOne.one =
-      GradedMonoid.GOne.one := sorry
+      GradedMonoid.GOne.one := by
+  rw [LinearMap.comp_apply, f.map_one, g.map_one]
 
 /-- Degreewise composition preserves homogeneous multiplication. -/
 theorem comp_map_mul (g : Hom B C) (f : Hom A B) (n m : ℕ)
     (x : A.piece n) (y : A.piece m) :
     ((g.map (n + m)).comp (f.map (n + m))) (GradedMonoid.GMul.mul x y) =
       GradedMonoid.GMul.mul
-        (((g.map n).comp (f.map n)) x) (((g.map m).comp (f.map m)) y) := sorry
+        (((g.map n).comp (f.map n)) x) (((g.map m).comp (f.map m)) y) := by
+  rw [LinearMap.comp_apply, f.map_mul, g.map_mul]
+  rfl
 
 /-- Composition of degree-preserving graded-algebra homomorphisms. -/
 def comp (g : Hom B C) (f : Hom A B) : Hom A C where
@@ -90,25 +90,43 @@ def comp (g : Hom B C) (f : Hom A B) : Hom A C where
   map_mul := comp_map_mul g f
 
 /-- Graded-algebra homomorphisms are determined by their homogeneous maps. -/
-@[ext] theorem ext {f g : Hom A B} (h : ∀ n : ℕ, f.map n = g.map n) : f = g := sorry
+@[ext] theorem ext {f g : Hom A B} (h : ∀ n : ℕ, f.map n = g.map n) : f = g := by
+  cases f with
+  | mk f hf₁ hf₂ =>
+    cases g with
+    | mk g hg₁ hg₂ =>
+      have hfg : f = g := funext h
+      cases hfg
+      rfl
 
 /-- The identity graded-algebra homomorphism acts identically in each degree. -/
 @[simp] theorem id_apply (A : NonnegGradedAlgebra.{u, v} R) (n : ℕ) (x : A.piece n) :
-    id A n x = x := sorry
+    id A n x = x := by
+  rfl
 
 /-- Composition acts degreewise by ordinary function composition. -/
 @[simp] theorem comp_apply (g : Hom B C) (f : Hom A B) (n : ℕ) (x : A.piece n) :
-    comp g f n x = g n (f n x) := sorry
+    comp g f n x = g n (f n x) := by
+  rfl
 
 /-- Composing with the identity on the source leaves a graded-algebra map unchanged. -/
-@[simp] theorem id_comp (f : Hom A B) : comp f (id A) = f := sorry
+@[simp] theorem id_comp (f : Hom A B) : comp f (id A) = f := by
+  apply ext
+  intro n
+  rfl
 
 /-- Composing with the identity on the target leaves a graded-algebra map unchanged. -/
-@[simp] theorem comp_id (f : Hom A B) : comp (id B) f = f := sorry
+@[simp] theorem comp_id (f : Hom A B) : comp (id B) f = f := by
+  apply ext
+  intro n
+  rfl
 
 /-- Composition of graded-algebra homomorphisms is associative. -/
 theorem assoc (f : Hom A B) (g : Hom B C) (h : Hom C D) :
-    comp h (comp g f) = comp (comp h g) f := sorry
+    comp h (comp g f) = comp (comp h g) f := by
+  apply ext
+  intro n
+  rfl
 
 /-- The induced linear map on the direct sum of even pieces. -/
 def evenMap (f : Hom A B) : A.evenPart →ₗ[R] B.evenPart :=
@@ -121,13 +139,15 @@ def evenPositiveMap (f : Hom A B) : A.evenPositivePart →ₗ[R] B.evenPositiveP
 
 /-- The even-part map agrees with the homogeneous maps. -/
 theorem evenMap_evenHom (f : Hom A B) (d : ℕ) (x : A.piece (2 * d)) :
-    f.evenMap (A.evenHom d x) = B.evenHom d (f.map (2 * d) x) := sorry
+    f.evenMap (A.evenHom d x) = B.evenHom d (f.map (2 * d) x) := by
+  simp [evenMap, evenHom]
 
 /-- The positive-even map agrees with the homogeneous maps. -/
 theorem evenPositiveMap_evenPositiveHom (f : Hom A B) (d : ℕ)
     (x : A.piece (2 * (d + 1))) :
     f.evenPositiveMap (A.evenPositiveHom d x) =
-      B.evenPositiveHom d (f.map (2 * (d + 1)) x) := sorry
+      B.evenPositiveHom d (f.map (2 * (d + 1)) x) := by
+  simp [evenPositiveMap, evenPositiveHom]
 
 end Hom
 

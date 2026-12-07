@@ -1,15 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Groupoids.Diagonal.Construction
 public import ReasLib.CategoryTheory.Fibered.Representable.Slice
 public import ReasLib.CategoryTheory.Fibered.Stack.InGroupoids
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.MorphismProperty
+public import ReasLib.AlgebraicGeometry.GroupoidsOver.Representable.Lifted
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Groupoids.Size
 
 /-!
 # Algebraic stacks over a scheme
@@ -26,9 +22,49 @@ open scoped Bicategory
 
 noncomputable section
 
-universe u
+universe u w v
 
 namespace AlgebraicGeometry
+
+/- The size-parametric facade uses the same canonical slice, algebraic-space
+realization, and comparison as `GroupoidsOverOfSize.Representability`. -/
+namespace GroupoidsOverOfSize
+
+abbrev Smooth {S : Scheme.{u}} {X Y : GroupoidsOverOfSize.{u, w, v} S}
+    (f : X ⟶ Y) : Prop :=
+  GroupoidsOverOfSize.Representability.HasProperty
+    GroupoidsOverOfSize.slice GroupoidsOverOfSize.toGroupoids
+    (fun f ↦ GroupoidsOverOfSize.toGroupoids.map f)
+    GroupoidsOverOfSize.ofOverSliceEquiv (@AlgebraicSpace.Smooth S) f
+
+abbrev Surjective {S : Scheme.{u}} {X Y : GroupoidsOverOfSize.{u, w, v} S}
+    (f : X ⟶ Y) : Prop :=
+  GroupoidsOverOfSize.Representability.HasProperty
+    GroupoidsOverOfSize.slice GroupoidsOverOfSize.toGroupoids
+    (fun f ↦ GroupoidsOverOfSize.toGroupoids.map f)
+    GroupoidsOverOfSize.ofOverSliceEquiv (@AlgebraicSpace.Surjective S) f
+
+end GroupoidsOverOfSize
+
+/- A universe-parametric algebraic-stack entry point. The old `AlgebraicStack`
+class below remains the source-facing small-Hom facade. -/
+class AlgebraicStackOfSize {S : Scheme.{u}} (X : GroupoidsOverOfSize.{u, w, v} S) : Prop where
+  isStack : IsStack.InGroupoids (Scheme.fppfTopology.over S) X.p
+  representableDiagonal :
+    GroupoidsOverOfSize.Representability.relativelyRepresentableByAlgebraicSpaces
+      GroupoidsOverOfSize.slice GroupoidsOverOfSize.toGroupoids
+      (fun f ↦ GroupoidsOverOfSize.toGroupoids.map f)
+      GroupoidsOverOfSize.ofOverSliceEquiv (GroupoidsOverOfSize.diagonal X)
+  existsSmoothSurjectiveAtlas :
+    ∃ (U : Over S) (p : GroupoidsOverOfSize.slice U ⟶ X),
+      GroupoidsOverOfSize.Smooth p ∧ GroupoidsOverOfSize.Surjective p
+
+namespace AlgebraicStack
+
+abbrev OfSize {S : Scheme.{u}} (X : GroupoidsOverOfSize.{u, w, v} S) : Prop :=
+  AlgebraicStackOfSize X
+
+end AlgebraicStack
 
 /-- An algebraic stack over a scheme `S` is a category fibred in groupoids over
 `(Sch/S)_fppf` that is a stack in groupoids, whose diagonal is representable by

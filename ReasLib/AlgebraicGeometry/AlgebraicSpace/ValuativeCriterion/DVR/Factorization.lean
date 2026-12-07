@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.ValuativeCriterion.Factorization
@@ -42,7 +36,7 @@ theorem uniqueness_iff {S : Scheme.{u}} {U X Y : AlgebraicSpace S} (h : U ⟶ X)
     Uniqueness h f ↔
       ∀ sq : ValuativeCommSqFactorsThrough h f,
         IsDiscreteValuationRing sq.sq.R → Subsingleton sq.commSq.LiftStruct :=
-  sorry
+  Iff.rfl
 
 /-- Restricted DVR uniqueness follows from at most one lift in every factored DVR
 valuative square. -/
@@ -51,7 +45,7 @@ theorem uniqueness_of {S : Scheme.{u}} {U X Y : AlgebraicSpace S} {h : U ⟶ X} 
       ∀ sq : ValuativeCommSqFactorsThrough h f,
         IsDiscreteValuationRing sq.sq.R → Subsingleton sq.commSq.LiftStruct) :
     Uniqueness h f :=
-  sorry
+  h_uniqueness
 
 /-- Restricted DVR uniqueness supplies at most one dotted lift of a factored DVR
 valuative square. -/
@@ -60,13 +54,13 @@ theorem uniqueness {S : Scheme.{u}} {U X Y : AlgebraicSpace S} {h : U ⟶ X}
     (sq : ValuativeCommSqFactorsThrough h f)
     (hR : IsDiscreteValuationRing sq.sq.R) :
     Subsingleton sq.commSq.LiftStruct :=
-  sorry
+  h_uniqueness sq hR
 
 /-- Unrestricted DVR uniqueness implies DVR uniqueness along any morphism. -/
 theorem uniqueness_of_dvrUniqueness {S : Scheme.{u}} {U X Y : AlgebraicSpace S}
     (h : U ⟶ X) (f : X ⟶ Y) [ValuativeCriterion.DVR.Uniqueness f] :
     Uniqueness h f :=
-  sorry
+  fun sq hR => ValuativeCriterion.DVR.Uniqueness.subsingleton_liftStruct sq.sq hR
 
 /-- Every valuative square whose generic arrow factors through `h` and whose ring
 is a discrete valuation ring admits a dotted lift `Spec(A) ⟶ X`. -/
@@ -82,7 +76,7 @@ theorem existence_iff {S : Scheme.{u}} {U X Y : AlgebraicSpace S} (h : U ⟶ X)
     Existence h f ↔
       ∀ sq : ValuativeCommSqFactorsThrough h f,
         IsDiscreteValuationRing sq.sq.R → sq.commSq.HasLift :=
-  sorry
+  Iff.rfl
 
 /-- Restricted DVR existence follows from a lift in every factored DVR valuative
 square. -/
@@ -91,7 +85,7 @@ theorem of {S : Scheme.{u}} {U X Y : AlgebraicSpace S} {h : U ⟶ X} {f : X ⟶ 
       ∀ sq : ValuativeCommSqFactorsThrough h f,
         IsDiscreteValuationRing sq.sq.R → sq.commSq.HasLift) :
     Existence h f :=
-  sorry
+  h_existence
 
 /-- Restricted DVR existence supplies a dotted lift of a factored DVR valuative
 square. -/
@@ -100,13 +94,13 @@ theorem existence {S : Scheme.{u}} {U X Y : AlgebraicSpace S} {h : U ⟶ X}
     (sq : ValuativeCommSqFactorsThrough h f)
     (hR : IsDiscreteValuationRing sq.sq.R) :
     sq.commSq.HasLift :=
-  sorry
+  h_existence sq hR
 
 /-- Unrestricted DVR existence implies DVR existence along any morphism. -/
 theorem existence_of_dvrExistence {S : Scheme.{u}} {U X Y : AlgebraicSpace S}
     (h : U ⟶ X) (f : X ⟶ Y) [ValuativeCriterion.DVR.Existence f] :
     Existence h f :=
-  sorry
+  fun sq hR => ⟨ValuativeCriterion.DVR.Existence.nonempty_liftStruct sq.sq hR⟩
 
 /-- Every valuative square whose generic arrow factors through `h` and whose ring
 is a discrete valuation ring admits a unique dotted lift `Spec(A) ⟶ X`. -/
@@ -120,19 +114,28 @@ def ExistsUnique {S : Scheme.{u}} {U X Y : AlgebraicSpace S} (h : U ⟶ X)
 uniqueness. -/
 theorem existsUnique_iff {S : Scheme.{u}} {U X Y : AlgebraicSpace S} (h : U ⟶ X)
     (f : X ⟶ Y) : ExistsUnique h f ↔ Existence h f ∧ Uniqueness h f :=
-  sorry
+  by
+    constructor
+    · intro h_existsUnique
+      constructor
+      · intro sq hR
+        exact (h_existsUnique sq hR).1
+      · intro sq hR
+        exact (h_existsUnique sq hR).2
+    · rintro ⟨h_existence, h_uniqueness⟩ sq hR
+      exact ⟨h_existence sq hR, h_uniqueness sq hR⟩
 
 namespace ExistsUnique
 
 /-- Restricted unique DVR lifts imply DVR existence along `h`. -/
 theorem existence {S : Scheme.{u}} {U X Y : AlgebraicSpace S} {h : U ⟶ X}
     {f : X ⟶ Y} (h_existsUnique : ExistsUnique h f) : Existence h f :=
-  sorry
+  fun sq hR => (h_existsUnique sq hR).1
 
 /-- Restricted unique DVR lifts imply DVR uniqueness along `h`. -/
 theorem uniqueness {S : Scheme.{u}} {U X Y : AlgebraicSpace S} {h : U ⟶ X}
     {f : X ⟶ Y} (h_existsUnique : ExistsUnique h f) : Uniqueness h f :=
-  sorry
+  fun sq hR => (h_existsUnique sq hR).2
 
 end ExistsUnique
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.LeftKanExtension.Map
@@ -96,7 +90,7 @@ theorem lift_counit {C : Type u} [Category.{v} C] {n : ℕ}
     (f : (SimplexCategory.Truncated.inclusion n).op ⋙ V ⟶ U) :
     (SimplexCategory.Truncated.inclusion n).op.whiskerLeft (lift U V f) ≫
         counit U =
-      f := sorry
+      f := Functor.RightKanExtension.lift.counit _ _ _ _
 
 /-- The universal Hom-equivalence of a chosen objectwise coskeleton. -/
 @[stacks 0181 "Hom equivalence for a chosen objectwise coskeleton"]
@@ -114,7 +108,8 @@ theorem homEquiv_apply {C : Type u} [Category.{v} C] {n : ℕ}
     (U : SimplicialObject.Truncated C n) [U.HasCoskeleton]
     (V : SimplicialObject C) (f : V ⟶ U.coskeleton) :
     homEquiv U V f =
-      (SimplexCategory.Truncated.inclusion n).op.whiskerLeft f ≫ counit U := sorry
+      (SimplexCategory.Truncated.inclusion n).op.whiskerLeft f ≫ counit U :=
+  Functor.RightKanExtension.homEquiv.apply _ _ _ _
 
 /-- The inverse coskeleton Hom-equivalence is the universal lift. -/
 @[simp, stacks 0181 "inverse coskeleton Hom equivalence"]
@@ -122,7 +117,8 @@ theorem homEquiv_symm_apply {C : Type u} [Category.{v} C] {n : ℕ}
     (U : SimplicialObject.Truncated C n) [U.HasCoskeleton]
     (V : SimplicialObject C)
     (f : (SimplexCategory.Truncated.inclusion n).op ⋙ V ⟶ U) :
-    (homEquiv U V).symm f = lift U V f := sorry
+    (homEquiv U V).symm f = lift U V f :=
+  Functor.RightKanExtension.homEquiv.symm_apply _ _ _ _
 
 /-- The morphism of chosen objectwise coskeletons induced by a truncated simplicial morphism. -/
 @[stacks 018C "map between chosen objectwise coskeletons"]
@@ -138,13 +134,13 @@ theorem map_counit {C : Type u} [Category.{v} C] {n : ℕ}
     {U V : SimplicialObject.Truncated C n} [U.HasCoskeleton] [V.HasCoskeleton]
     (f : U ⟶ V) :
     (SimplexCategory.Truncated.inclusion n).op.whiskerLeft (map f) ≫ counit V =
-      counit U ≫ f := sorry
+      counit U ≫ f := Functor.RightKanExtension.map_counit _ _
 
 /-- The chosen objectwise coskeleton map associated to an identity is the identity. -/
 @[simp, stacks 018C "identity map between chosen objectwise coskeletons"]
 theorem map_id {C : Type u} [Category.{v} C] {n : ℕ}
     (U : SimplicialObject.Truncated C n) [U.HasCoskeleton] :
-    map (𝟙 U) = 𝟙 U.coskeleton := sorry
+    map (𝟙 U) = 𝟙 U.coskeleton := Functor.RightKanExtension.map_id _ _
 
 /-- Chosen objectwise coskeleton maps respect composition. -/
 @[stacks 018C "composition of chosen objectwise coskeleton maps"]
@@ -152,7 +148,7 @@ theorem map_comp {C : Type u} [Category.{v} C] {n : ℕ}
     {U V W : SimplicialObject.Truncated C n}
     [U.HasCoskeleton] [V.HasCoskeleton] [W.HasCoskeleton]
     (f : U ⟶ V) (g : V ⟶ W) :
-    map (f ≫ g) = map f ≫ map g := sorry
+    map (f ≫ g) = map f ≫ map g := Functor.RightKanExtension.map_comp _ _ _
 
 end coskeleton
 
@@ -183,7 +179,7 @@ theorem unit_desc {C : Type u} [Category.{v} C] {n : ℕ}
     (f : U ⟶ (SimplexCategory.Truncated.inclusion n).op ⋙ V) :
     unit U ≫
         (SimplexCategory.Truncated.inclusion n).op.whiskerLeft (desc U V f) =
-      f := sorry
+      f := Functor.LeftKanExtension.desc.unit _ _ _ _
 
 /-- The universal Hom-equivalence of a chosen objectwise skeleton. -/
 @[stacks 018N "Hom equivalence for a chosen objectwise skeleton"]
@@ -201,7 +197,8 @@ theorem homEquiv_apply {C : Type u} [Category.{v} C] {n : ℕ}
     (U : SimplicialObject.Truncated C n) [U.HasSkeleton]
     (V : SimplicialObject C) (f : U.skeleton ⟶ V) :
     homEquiv U V f =
-      unit U ≫ (SimplexCategory.Truncated.inclusion n).op.whiskerLeft f := sorry
+      unit U ≫ (SimplexCategory.Truncated.inclusion n).op.whiskerLeft f :=
+  Functor.LeftKanExtension.homEquiv.apply _ _ _ _
 
 /-- The inverse skeleton Hom-equivalence is the universal descent map. -/
 @[simp, stacks 018N "inverse skeleton Hom equivalence"]
@@ -209,7 +206,8 @@ theorem homEquiv_symm_apply {C : Type u} [Category.{v} C] {n : ℕ}
     (U : SimplicialObject.Truncated C n) [U.HasSkeleton]
     (V : SimplicialObject C)
     (f : U ⟶ (SimplexCategory.Truncated.inclusion n).op ⋙ V) :
-    (homEquiv U V).symm f = desc U V f := sorry
+    (homEquiv U V).symm f = desc U V f :=
+  Functor.LeftKanExtension.homEquiv.symm_apply _ _ _ _
 
 /-- The morphism of chosen objectwise skeletons induced by a truncated simplicial morphism. -/
 @[stacks 018N "map between chosen objectwise skeletons"]
@@ -225,13 +223,13 @@ theorem unit_map {C : Type u} [Category.{v} C] {n : ℕ}
     {U V : SimplicialObject.Truncated C n} [U.HasSkeleton] [V.HasSkeleton]
     (f : U ⟶ V) :
     unit U ≫ (SimplexCategory.Truncated.inclusion n).op.whiskerLeft (map f) =
-      f ≫ unit V := sorry
+      f ≫ unit V := Functor.LeftKanExtension.unit_map _ _
 
 /-- The chosen objectwise skeleton map associated to an identity is the identity. -/
 @[simp, stacks 018N "identity map between chosen objectwise skeletons"]
 theorem map_id {C : Type u} [Category.{v} C] {n : ℕ}
     (U : SimplicialObject.Truncated C n) [U.HasSkeleton] :
-    map (𝟙 U) = 𝟙 U.skeleton := sorry
+    map (𝟙 U) = 𝟙 U.skeleton := Functor.LeftKanExtension.map_id _ _
 
 /-- Chosen objectwise skeleton maps respect composition. -/
 @[stacks 018N "composition of chosen objectwise skeleton maps"]
@@ -239,7 +237,7 @@ theorem map_comp {C : Type u} [Category.{v} C] {n : ℕ}
     {U V W : SimplicialObject.Truncated C n}
     [U.HasSkeleton] [V.HasSkeleton] [W.HasSkeleton]
     (f : U ⟶ V) (g : V ⟶ W) :
-    map (f ≫ g) = map f ≫ map g := sorry
+    map (f ≫ g) = map f ≫ map g := Functor.LeftKanExtension.map_comp _ _ _
 
 end skeleton
 

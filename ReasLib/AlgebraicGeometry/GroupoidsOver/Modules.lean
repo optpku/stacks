@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.RingedTopos
@@ -119,14 +113,19 @@ theorem fppfModulePushforward_additive {X Y : GroupoidsOver S} (f : X ⟶ Y)
     (associatedTopology_hasSheafCompose Y StandardTopology.fppf)
     (associatedRingedToposHom f StandardTopology.fppf)
 
-/-- Fppf modules on a category fibred in groupoids admit injective resolutions. -/
-instance instHasInjectiveResolutions_fppfModules (X : GroupoidsOver S) :
+/-- Fppf modules admit injective resolutions when there are enough injectives in
+the chosen module universe. Here the modules are `u`-valued while the site has
+objects in `u + 1`, so the large-site enough-injectives theorem does not supply
+this hypothesis automatically. -/
+instance instHasInjectiveResolutions_fppfModules (X : GroupoidsOver S)
+    [EnoughInjectives (fppfModules X)] :
     HasInjectiveResolutions (fppfModules X) :=
-  sorry
+  inferInstance
 
 /-- The degree-`i` fppf higher direct image functor `R^i f_*` on fppf modules. -/
 abbrev fppfHigherDirectImageFunctor {X Y : GroupoidsOver S} (f : X ⟶ Y)
-    [HasSmallAssociatedTypeSections f StandardTopology.fppf] (i : ℕ) :
+    [HasSmallAssociatedTypeSections f StandardTopology.fppf]
+    [HasInjectiveResolutions (fppfModules X)] (i : ℕ) :
     fppfModules X ⥤ fppfModules Y :=
   @Functor.rightDerived _ _ _ _ _ _ _ (fppfModulePushforward f)
     (fppfModulePushforward_additive f) i
@@ -134,7 +133,8 @@ abbrev fppfHigherDirectImageFunctor {X Y : GroupoidsOver S} (f : X ⟶ Y)
 /-- `fppfHigherDirectImageFunctor f i` is the degree-`i` right derived functor of
 fppf module direct image. -/
 theorem fppfHigherDirectImageFunctor_eq {X Y : GroupoidsOver S} (f : X ⟶ Y)
-    [HasSmallAssociatedTypeSections f StandardTopology.fppf] (i : ℕ) :
+    [HasSmallAssociatedTypeSections f StandardTopology.fppf]
+    [HasInjectiveResolutions (fppfModules X)] (i : ℕ) :
     fppfHigherDirectImageFunctor f i =
       @Functor.rightDerived _ _ _ _ _ _ _ (fppfModulePushforward f)
         (fppfModulePushforward_additive f) i :=
@@ -143,12 +143,14 @@ theorem fppfHigherDirectImageFunctor_eq {X Y : GroupoidsOver S} (f : X ⟶ Y)
 /-- The degree-`i` fppf higher direct image `R^i f_* F`. -/
 abbrev fppfHigherDirectImage {X Y : GroupoidsOver S} (f : X ⟶ Y)
     [HasSmallAssociatedTypeSections f StandardTopology.fppf]
+    [HasInjectiveResolutions (fppfModules X)]
     (F : fppfModules X) (i : ℕ) : fppfModules Y :=
   (fppfHigherDirectImageFunctor f i).obj F
 
 /-- `fppfHigherDirectImage f F i` is the object map of `fppfHigherDirectImageFunctor`. -/
 theorem fppfHigherDirectImage_eq {X Y : GroupoidsOver S} (f : X ⟶ Y)
     [HasSmallAssociatedTypeSections f StandardTopology.fppf]
+    [HasInjectiveResolutions (fppfModules X)]
     (F : fppfModules X) (i : ℕ) :
     fppfHigherDirectImage f F i = (fppfHigherDirectImageFunctor f i).obj F :=
   rfl

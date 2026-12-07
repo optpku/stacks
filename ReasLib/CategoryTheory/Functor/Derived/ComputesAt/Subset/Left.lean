@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.Derived.ComputesAt.Existence
@@ -36,9 +30,26 @@ variable {D : Type u₁} {D' : Type u₂}
 
 private theorem mem_of_isIso_map {X Y : D} (f : X ⟶ Y)
     (h : IsIso (S.Q.map f)) : S f := by
-  have hs := (saturation.mem_iff S f).mpr h
-  exact (congrArg (fun W : MorphismProperty D => W f)
-    (IsSaturatedMultiplicativeSystem.saturation_eq S)).mp hs
+  letI := h
+  obtain ⟨a, ha⟩ := Localization.exists_leftFraction S.Q S (CategoryTheory.inv (S.Q.map f))
+  have hl : S.Q.map (f ≫ a.f) = S.Q.map a.s := by
+    rw [Functor.map_comp, ← a.map_comp_map_s S.Q (Localization.inverts S.Q S),
+      ← ha, IsIso.hom_inv_id_assoc]
+  obtain ⟨Z, t, ht, he⟩ :=
+    (MorphismProperty.map_eq_iff_postcomp S.Q S (f ≫ a.f) a.s).mp hl
+  have hp : S (f ≫ (a.f ≫ t)) := by
+    rw [← Category.assoc, he]
+    exact S.comp_mem _ _ a.hs ht
+  obtain ⟨b, hb⟩ := Localization.exists_rightFraction S.Q S (CategoryTheory.inv (S.Q.map f))
+  have hr : S.Q.map (b.f ≫ f) = S.Q.map b.s := by
+    rw [Functor.map_comp, ← b.map_s_comp_map S.Q (Localization.inverts S.Q S),
+      ← hb, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+  obtain ⟨W, s, hs, hq⟩ :=
+    (MorphismProperty.map_eq_iff_precomp S.Q S (b.f ≫ f) b.s).mp hr
+  have hm : S ((s ≫ b.f) ≫ f) := by
+    rw [Category.assoc, hq]
+    exact S.comp_mem _ _ hs b.hs
+  exact HasSaturationAxiom.mem_of_comp_mem (s ≫ b.f) f (a.f ≫ t) hm hp
 
 private theorem exists_goodFraction
     (P : ObjectProperty D)

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Simplicial.ModuleResolution
@@ -35,6 +29,7 @@ variable [h_aug : IsAugmentation C J K u0]
 variable [∀ (n : SimplexCategory) (P : Dᵒᵖ ⥤ Type w),
     (IsAugmentation.stageFunctor C u0 n).op.HasLeftKanExtension P]
 variable [HasEqualizers (Sheaf K.toGrothendieck (Type w))]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable (O : Sheaf (topology C J) RingCat.{w})
 variable (O_D : Sheaf K.toGrothendieck RingCat.{w})
@@ -83,6 +78,7 @@ variable [K.IsSite]
 variable [∀ n, (J n).IsSite]
 variable [h_fiberwise : IsFiberwiseSite F J]
 variable [h_aug : IsAugmentation F J K u0]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable (O : Sheaf (topology F J) RingCat.{w})
 variable (O_D : Sheaf K.toGrothendieck RingCat.{w})

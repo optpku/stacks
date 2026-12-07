@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Descent.DescentDataPrime
@@ -15,7 +9,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.OverPseudofunctor
 
 The canonical owner is `Pseudofunctor.DescentData` for the pseudofunctor of algebraic-space
 slices. The `Chosen` view records explicit pairwise and triple fibre products built from
-`ReasLibPullback.pullbackOver`.
+`AlgebraicGeometry.AlgebraicSpace.pullbackOver`.
 -/
 
 @[expose] public section
@@ -28,28 +22,28 @@ universe u v
 
 namespace AlgebraicGeometry.AlgebraicSpace
 
-/-- The chosen fibre product of two morphisms of algebraic spaces, carried by `ReasLibPullback.pullbackOver`. -/
+/-- The chosen fibre product of two morphisms of algebraic spaces, carried by `AlgebraicGeometry.AlgebraicSpace.pullbackOver`. -/
 noncomputable def chosenPullbackOver {S : Scheme.{u}} {F G H : AlgebraicSpace S}
     (f : F ⟶ H) (g : G ⟶ H) : ChosenPullback f g where
-  pullback := ReasLibPullback.pullbackOver f g H.isSheaf H.representableDiagonal
-  p₁ := ReasLibPullback.pullbackOverFst f g H.isSheaf H.representableDiagonal
-  p₂ := ReasLibPullback.pullbackOverSnd f g H.isSheaf H.representableDiagonal
+  pullback := AlgebraicGeometry.AlgebraicSpace.pullbackOver f g H.isSheaf H.representableDiagonal
+  p₁ := AlgebraicGeometry.AlgebraicSpace.pullbackOverFst f g H.isSheaf H.representableDiagonal
+  p₂ := AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd f g H.isSheaf H.representableDiagonal
   condition := sorry
   isLimit :=
     PullbackCone.IsLimit.mk _
-      (fun s ↦ ReasLibPullback.pullbackLift f g s.fst s.snd s.condition) sorry sorry sorry
+      (fun s ↦ AlgebraicGeometry.AlgebraicSpace.pullbackLift f g s.fst s.snd s.condition) sorry sorry sorry
 
 /-- The first projection of `chosenPullbackOver` is the sheaf fibre-product projection. -/
 theorem chosenPullbackOver_p₁ {S : Scheme.{u}} {F G H : AlgebraicSpace S}
     (f : F ⟶ H) (g : G ⟶ H) :
     (chosenPullbackOver f g).p₁ =
-      ReasLibPullback.pullbackOverFst f g H.isSheaf H.representableDiagonal := sorry
+      AlgebraicGeometry.AlgebraicSpace.pullbackOverFst f g H.isSheaf H.representableDiagonal := sorry
 
 /-- The second projection of `chosenPullbackOver` is the sheaf fibre-product projection. -/
 theorem chosenPullbackOver_p₂ {S : Scheme.{u}} {F G H : AlgebraicSpace S}
     (f : F ⟶ H) (g : G ⟶ H) :
     (chosenPullbackOver f g).p₂ =
-      ReasLibPullback.pullbackOverSnd f g H.isSheaf H.representableDiagonal := sorry
+      AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd f g H.isSheaf H.representableDiagonal := sorry
 
 variable {I : Type v} {S : Scheme.{u}} {X : AlgebraicSpace S}
   (Xᵢ : I → AlgebraicSpace S) (f : ∀ i, Xᵢ i ⟶ X)
@@ -76,12 +70,12 @@ noncomputable def overlap (i j : I) : ChosenPullback (f i) (f j) :=
 /-- The first projection of `overlap` is the sheaf fibre-product projection. -/
 theorem overlap_p₁ (i j : I) :
     (overlap Xᵢ f i j).p₁ =
-      ReasLibPullback.pullbackOverFst (f i) (f j) X.isSheaf X.representableDiagonal := sorry
+      AlgebraicGeometry.AlgebraicSpace.pullbackOverFst (f i) (f j) X.isSheaf X.representableDiagonal := sorry
 
 /-- The second projection of `overlap` is the sheaf fibre-product projection. -/
 theorem overlap_p₂ (i j : I) :
     (overlap Xᵢ f i j).p₂ =
-      ReasLibPullback.pullbackOverSnd (f i) (f j) X.isSheaf X.representableDiagonal := sorry
+      AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd (f i) (f j) X.isSheaf X.representableDiagonal := sorry
 
 /-- The chosen triple fibre product of a family of morphisms of algebraic spaces. -/
 noncomputable def tripleOverlap (i j k : I) :
@@ -91,7 +85,7 @@ noncomputable def tripleOverlap (i j k : I) :
   let h₁₃ := overlap Xᵢ f i k
   let h := chosenPullbackOver h₁₂.p₂ h₂₃.p₁
   ChosenPullback₃.ofMiddle h₁₂ h₂₃ h₁₃ h
-    { f := ReasLibPullback.pullbackLift (f i) (f k) (h.p₁ ≫ h₁₂.p₁) (h.p₂ ≫ h₂₃.p₂) sorry
+    { f := AlgebraicGeometry.AlgebraicSpace.pullbackLift (f i) (f k) (h.p₁ ≫ h₁₂.p₁) (h.p₂ ≫ h₂₃.p₂) sorry
       f_p₁ := sorry
       f_p₂ := sorry
       f_p := sorry }
@@ -183,16 +177,30 @@ theorem ofIso_hom
           (sq₃ i j k).p (sq₃ i j k).p₁ (sq₃ i j k).p₃)
     (i j : I) : (ofIso Xᵢ f sq sq₃ V φ hφ).hom i j = (φ i j).hom := sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The pairwise comparison morphism of chosen algebraic-space descent data, as an isomorphism
-over the chosen overlap. -/
+over the chosen overlap. Its inverse is the reverse comparison pulled back along the two
+projections of this same overlap. -/
 noncomputable def iso (D : Chosen Xᵢ f sq sq₃) (i j : I) :
     ((overPseudofunctor S).map (sq i j).p₁.op.toLoc).toFunctor.obj (D.obj i) ≅
       ((overPseudofunctor S).map (sq i j).p₂.op.toLoc).toFunctor.obj (D.obj j) :=
-  asIso (D.hom i j)
+  { hom := D.hom i j
+    inv := Pseudofunctor.DescentData'.pullHom' D.hom
+      ((sq i j).p₂ ≫ f j) (sq i j).p₂ (sq i j).p₁
+    hom_inv_id := by
+      rw [← Pseudofunctor.DescentData'.pullHom'_eq_hom D i j,
+        Pseudofunctor.DescentData'.comp_pullHom' D
+          ((sq i j).p₂ ≫ f j) (sq i j).p₁ (sq i j).p₂ (sq i j).p₁,
+        Pseudofunctor.DescentData'.pullHom'_self]
+    inv_hom_id := by
+      rw [← Pseudofunctor.DescentData'.pullHom'_eq_hom D i j,
+        Pseudofunctor.DescentData'.comp_pullHom' D
+          ((sq i j).p₂ ≫ f j) (sq i j).p₂ (sq i j).p₁ (sq i j).p₂,
+        Pseudofunctor.DescentData'.pullHom'_self] }
 
 /-- The forward map of `iso D i j` is the pairwise comparison map of `D`. -/
 theorem iso_hom (D : Chosen Xᵢ f sq sq₃) (i j : I) :
-    (iso Xᵢ f sq sq₃ D i j).hom = D.hom i j := sorry
+    (iso Xᵢ f sq sq₃ D i j).hom = D.hom i j := rfl
 
 /-- The pairwise comparison isomorphisms satisfy the cocycle condition after pullback to every
 chosen triple overlap. -/

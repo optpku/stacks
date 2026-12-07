@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.InternalHom.Bifunctor
@@ -100,12 +94,15 @@ private theorem strictPre_isIso
   exact RingedSite.Hom.ModuleDerived.InternalHom.strictInternalHom_quasiIso_precomp
     f hf (injectiveModel N)
 
+/-- Localize the actual precomposition map with its formal reverse edge. -/
 private def strictPreIso
     {A B : CochainComplex (ringedSiteModuleCategory K O') ℤ}
     (f : A ⟶ B) (N : max K O') (hf : QuasiIso f) :
     objOfModels B (injectiveModel N) ≅ objOfModels A (injectiveModel N) :=
-  @asIso _ _ _ _ (DerivedCategory.Q.map
-    ((strictInternalHom.map f.op).app (injectiveModel N))) (strictPre_isIso f N hf)
+  Localization.Construction.wIso
+    (W := HomologicalComplex.quasiIso (ringedSiteModuleCategory K O') (.up ℤ))
+    ((strictInternalHom.map f.op).app (injectiveModel N))
+    (strictInternalHom_quasiIso_precomp f hf (injectiveModel N))
 
 private theorem lift_quasiIso
     (A : CochainComplex (ringedSiteModuleCategory K O') ℤ) (N : max K O')

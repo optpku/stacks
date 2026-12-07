@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.BasedCategory.Fiber
@@ -44,38 +38,40 @@ def toNatIso (e : F ≅ G) : F.toFunctor ≅ G.toFunctor :=
 transformation. -/
 @[simp]
 theorem toNatIso.hom (e : F ≅ G) :
-    (toNatIso e).hom = e.hom.toNatTrans := sorry
+    (toNatIso e).hom = e.hom.toNatTrans := rfl
 
 /-- The inverse transformation of `toNatIso e` is the underlying inverse based natural
 transformation. -/
 @[simp]
 theorem toNatIso.inv (e : F ≅ G) :
-    (toNatIso e).inv = e.inv.toNatTrans := sorry
+    (toNatIso e).inv = e.inv.toNatTrans := rfl
 
 /-- The forward component of `toNatIso e` is the corresponding total-category component. -/
 @[simp]
 theorem toNatIso.hom.app (e : F ≅ G) (x : X.obj) :
-    (toNatIso e).hom.app x = e.hom.toNatTrans.app x := sorry
+    (toNatIso e).hom.app x = e.hom.toNatTrans.app x := rfl
 
 /-- The inverse component of `toNatIso e` is the corresponding total-category component. -/
 @[simp]
 theorem toNatIso.inv.app (e : F ≅ G) (x : X.obj) :
-    (toNatIso e).inv.app x = e.inv.toNatTrans.app x := sorry
+    (toNatIso e).inv.app x = e.inv.toNatTrans.app x := rfl
 
 /-- Forgetting the identity based natural isomorphism gives the identity natural
 isomorphism. -/
 @[simp]
 theorem toNatIso.refl (F : X ⥤ᵇ Y) :
-    toNatIso (Iso.refl F) = Iso.refl F.toFunctor := sorry
+    toNatIso (Iso.refl F) = Iso.refl F.toFunctor := by
+  exact (BasedNatTrans.forgetful X Y).mapIso_refl F
 
 /-- Forgetting a based natural isomorphism commutes with symmetry. -/
 @[simp]
 theorem toNatIso.symm (e : F ≅ G) :
-    toNatIso e.symm = (toNatIso e).symm := sorry
+    toNatIso e.symm = (toNatIso e).symm := rfl
 
 /-- Forgetting based natural isomorphisms preserves composition. -/
 theorem toNatIso.trans (e : F ≅ G) (d : G ≅ H) :
-    toNatIso (e ≪≫ d) = toNatIso e ≪≫ toNatIso d := sorry
+    toNatIso (e ≪≫ d) = toNatIso e ≪≫ toNatIso d := by
+  exact (BasedNatTrans.forgetful X Y).mapIso_trans e d
 
 /-- Construct a based natural isomorphism from objectwise isomorphisms, forward naturality, and
 verticality over the identity. Inverse naturality and inverse verticality are derived by the
@@ -102,7 +98,7 @@ theorem ofComponents.hom.app
       Y.p.IsHomLift (𝟙 (X.p.obj x)) (e x).hom)
     (x : X.obj) :
     (ofComponents e naturality isHomLift).hom.toNatTrans.app x =
-      (e x).hom := sorry
+      (e x).hom := rfl
 
 /-- The inverse component of a based natural isomorphism constructed by `ofComponents` is the
 supplied inverse component. -/
@@ -115,7 +111,7 @@ theorem ofComponents.inv.app
       Y.p.IsHomLift (𝟙 (X.p.obj x)) (e x).hom)
     (x : X.obj) :
     (ofComponents e naturality isHomLift).inv.toNatTrans.app x =
-      (e x).inv := sorry
+      (e x).inv := rfl
 
 /-- A based natural isomorphism restricts canonically to a natural isomorphism on every standard
 fiber. -/
@@ -126,50 +122,52 @@ def fiber (e : F ≅ G) (U : C) : F.fiberFunctor U ≅ G.fiberFunctor U :=
 its forward based natural transformation. -/
 @[simp]
 theorem fiber.hom (e : F ≅ G) (U : C) :
-    (fiber e U).hom = BasedNatTrans.fiber e.hom U := sorry
+    (fiber e U).hom = BasedNatTrans.fiber e.hom U := rfl
 
 /-- The inverse transformation of a restricted based natural isomorphism is the restriction of
 its inverse based natural transformation. -/
 @[simp]
 theorem fiber.inv (e : F ≅ G) (U : C) :
-    (fiber e U).inv = BasedNatTrans.fiber e.inv U := sorry
+    (fiber e U).inv = BasedNatTrans.fiber e.inv U := rfl
 
 /-- The forward component of a restricted based natural isomorphism is the canonical bundled
 fiber component. -/
 @[simp]
 theorem fiber.hom.app (e : F ≅ G) (U : C) (x : X.p.Fiber U) :
-    (fiber e U).hom.app x = BasedNatTrans.fiberApp e.hom U x := sorry
+    (fiber e U).hom.app x = BasedNatTrans.fiberApp e.hom U x := rfl
 
 /-- The inverse component of a restricted based natural isomorphism is the canonical bundled
 fiber component. -/
 @[simp]
 theorem fiber.inv.app (e : F ≅ G) (U : C) (x : X.p.Fiber U) :
-    (fiber e U).inv.app x = BasedNatTrans.fiberApp e.inv U x := sorry
+    (fiber e U).inv.app x = BasedNatTrans.fiberApp e.inv U x := rfl
 
 /-- Forgetting the forward fiber component recovers the original total-category component. -/
 @[simp]
 theorem fiber.hom.app.val (e : F ≅ G) (U : C) (x : X.p.Fiber U) :
-    ((fiber e U).hom.app x).1 = e.hom.toNatTrans.app x.1 := sorry
+    ((fiber e U).hom.app x).1 = e.hom.toNatTrans.app x.1 := rfl
 
 /-- Forgetting the inverse fiber component recovers the original total-category component. -/
 @[simp]
 theorem fiber.inv.app.val (e : F ≅ G) (U : C) (x : X.p.Fiber U) :
-    ((fiber e U).inv.app x).1 = e.inv.toNatTrans.app x.1 := sorry
+    ((fiber e U).inv.app x).1 = e.inv.toNatTrans.app x.1 := rfl
 
 /-- Restricting the identity based natural isomorphism gives the identity fiber
 isomorphism. -/
 @[simp]
 theorem fiber.refl (F : X ⥤ᵇ Y) (U : C) :
-    fiber (Iso.refl F) U = Iso.refl (F.fiberFunctor U) := sorry
+    fiber (Iso.refl F) U = Iso.refl (F.fiberFunctor U) := by
+  exact (BasedCategory.fiberFunctor X Y U).mapIso_refl F
 
 /-- Restriction to a fiber commutes with reversing a based natural isomorphism. -/
 @[simp]
 theorem fiber.symm (e : F ≅ G) (U : C) :
-    fiber e.symm U = (fiber e U).symm := sorry
+    fiber e.symm U = (fiber e U).symm := rfl
 
 /-- Restriction to a fiber preserves composition of based natural isomorphisms. -/
 theorem fiber.trans (e : F ≅ G) (d : G ≅ H) (U : C) :
-    fiber (e ≪≫ d) U = fiber e U ≪≫ fiber d U := sorry
+    fiber (e ≪≫ d) U = fiber e U ≪≫ fiber d U := by
+  exact (BasedCategory.fiberFunctor X Y U).mapIso_trans e d
 
 end BasedNatIso
 

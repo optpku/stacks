@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Adjunction.HomotopyCategory
@@ -95,45 +89,59 @@ noncomputable abbrev rightLeftUnit (L : C ⥤ₑ D) (R : D ⥤ C) [R.Additive]
       DerivedCategory.Plus.Qh ⋙ (right R ⋙ left L) :=
   Adjunction.Derived.rightLeftUnit (left L) (rightUnit R)
 
-/-- Compatibility facade for `Adjunction.Derived.HasPair` on the bounded-below models.
-The two fields retain the original record-construction API; `hasPair_iff_derivedHasPair`
-identifies this facade with the common condition. -/
+/-- The common derived-pair condition specialized to the bounded-below models.
+This is a transparent alias, so either presentation supplies the same typeclass hypothesis. -/
 @[stacks 015F "exact-left bounded-below derived adjunction pair"]
-class HasPair (L : C ⥤ₑ D) (R : D ⥤ C) [R.Additive]
+abbrev HasPair (L : C ⥤ₑ D) (R : D ⥤ C) [R.Additive]
     [R.toBoundedBelowDerived.HasRightDerivedFunctor
-      (HomotopyCategory.Plus.quasiIso D)] : Prop where
-  /-- The left-right composite remains a left-derived functor. -/
-  leftRight :
+      (HomotopyCategory.Plus.quasiIso D)] : Prop :=
+  Adjunction.Derived.HasPair (left L) (right R) (leftFactor L) (rightUnit R)
+    (HomotopyCategory.Plus.quasiIso C) (HomotopyCategory.Plus.quasiIso D)
+
+/-- Construct the common pair condition using the legacy argument names. -/
+theorem HasPair.mk {L : C ⥤ₑ D} {R : D ⥤ C} [R.Additive]
+    [R.toBoundedBelowDerived.HasRightDerivedFunctor
+      (HomotopyCategory.Plus.quasiIso D)]
+    (leftRight : (left L ⋙ right R).IsLeftDerivedFunctor (leftRightFactor L R)
+      (HomotopyCategory.Plus.quasiIso C))
+    (rightLeft : (right R ⋙ left L).IsRightDerivedFunctor (rightLeftUnit L R)
+      (HomotopyCategory.Plus.quasiIso D)) : HasPair L R :=
+  { toIsLeftDerivedFunctor := leftRight, toIsRightDerivedFunctor := rightLeft }
+
+/-- Legacy name for the left-derived composite projection of the common pair. -/
+abbrev HasPair.leftRight {L : C ⥤ₑ D} {R : D ⥤ C} [R.Additive]
+    [R.toBoundedBelowDerived.HasRightDerivedFunctor
+      (HomotopyCategory.Plus.quasiIso D)] [self : HasPair L R] :
     (left L ⋙ right R).IsLeftDerivedFunctor (leftRightFactor L R)
-      (HomotopyCategory.Plus.quasiIso C)
-  /-- The right-left composite remains a right-derived functor. -/
-  rightLeft :
+      (HomotopyCategory.Plus.quasiIso C) :=
+  self.toIsLeftDerivedFunctor
+
+/-- Legacy name for the right-derived composite projection of the common pair. -/
+abbrev HasPair.rightLeft {L : C ⥤ₑ D} {R : D ⥤ C} [R.Additive]
+    [R.toBoundedBelowDerived.HasRightDerivedFunctor
+      (HomotopyCategory.Plus.quasiIso D)] [self : HasPair L R] :
     (right R ⋙ left L).IsRightDerivedFunctor (rightLeftUnit L R)
-      (HomotopyCategory.Plus.quasiIso D)
+      (HomotopyCategory.Plus.quasiIso D) :=
+  self.toIsRightDerivedFunctor
 
 attribute [instance] HasPair.leftRight HasPair.rightLeft
 
-/-- The compatibility facade supplies the common derived-pair condition. -/
-instance HasPair.toDerivedHasPair {L : C ⥤ₑ D} {R : D ⥤ C} [R.Additive]
+/-- The legacy explicit conversion is the identity; no instance bridge is needed. -/
+theorem HasPair.toDerivedHasPair {L : C ⥤ₑ D} {R : D ⥤ C} [R.Additive]
     [R.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso D)] [self : HasPair L R] :
     Adjunction.Derived.HasPair (left L) (right R) (leftFactor L) (rightUnit R)
-      (HomotopyCategory.Plus.quasiIso C) (HomotopyCategory.Plus.quasiIso D) where
-  toIsLeftDerivedFunctor := self.leftRight
-  toIsRightDerivedFunctor := self.rightLeft
+      (HomotopyCategory.Plus.quasiIso C) (HomotopyCategory.Plus.quasiIso D) :=
+  self
 
-/-- The legacy fields impose exactly the common pair condition, with no extra hypotheses. -/
+/-- The bounded-below pair is definitionally the common pair condition. -/
 theorem hasPair_iff_derivedHasPair (L : C ⥤ₑ D) (R : D ⥤ C) [R.Additive]
     [R.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso D)] :
     HasPair L R ↔
       Adjunction.Derived.HasPair (left L) (right R) (leftFactor L) (rightUnit R)
-        (HomotopyCategory.Plus.quasiIso C) (HomotopyCategory.Plus.quasiIso D) := by
-  constructor
-  · intro h
-    exact HasPair.toDerivedHasPair (self := h)
-  · intro h
-    exact { leftRight := h.toIsLeftDerivedFunctor, rightLeft := h.toIsRightDerivedFunctor }
+        (HomotopyCategory.Plus.quasiIso C) (HomotopyCategory.Plus.quasiIso D) :=
+  Iff.rfl
 
 /-- Exact left actions and canonical bounded-below right-derived actions form the absolute
 derived pair required by the derived-adjunction construction. -/
@@ -142,12 +150,12 @@ noncomputable instance hasPair [EnoughInjectives D] (L : C ⥤ₑ D) (R : D ⥤ 
     [R.toBoundedBelowDerived.HasRightDerivedFunctor
       (HomotopyCategory.Plus.quasiIso D)] :
     HasPair L R where
-  leftRight := by
+  toIsLeftDerivedFunctor := by
     exact Functor.isLeftDerivedFunctor_of_inverts
       (HomotopyCategory.Plus.quasiIso C) (left L ⋙ right R)
       ((Functor.associator DerivedCategory.Plus.Qh (left L) (right R)).symm ≪≫
         Functor.isoWhiskerRight (ExactFunctor.Derived.Plus.factorIso L).symm (right R))
-  rightLeft := by
+  toIsRightDerivedFunctor := by
     apply (HomotopyCategory.Plus.localizerMorphism_derives
       (R.mapHomotopyCategoryPlus ⋙ (DerivedCategory.Plus.Qh ⋙ left L))).isRightDerivedFunctor_of_isIso
       (rightLeftUnit L R)

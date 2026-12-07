@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.TensorScalarExtension
@@ -154,6 +148,77 @@ def structureMapScalarAdjunction {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
 instance restrictScalars_structureMap_isRightAdjoint {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
     (SheafOfModules.restrictScalars.{u} (ringedToposHom f).structureMap).IsRightAdjoint :=
   (structureMapScalarAdjunction f).isRightAdjoint
+
+/-- The specified tensor/sheafification scalar extension agrees with the
+scalar extension used by module pullback, by the uniqueness of left adjoints. -/
+def structureMapScalarIso {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
+    letI : HasWeakSheafify (smallEtaleTopology X) AddCommGrpCat.{u} :=
+      (SmallEtale.Sheafification.adjunction (X := X) AddCommGrpCat.{u}).isRightAdjoint
+    SheafOfModules.TensorScalarExtension.functor (ringedToposHom f).structureMap
+        (inverseStructureRing_mul_comm f) (structureRing_mul_comm (X := X)) ≅
+      SheafOfModules.ChangeOfRings.extendScalars (ringedToposHom f).structureMap :=
+  letI : HasWeakSheafify (smallEtaleTopology X) AddCommGrpCat.{u} :=
+    (SmallEtale.Sheafification.adjunction (X := X) AddCommGrpCat.{u}).isRightAdjoint
+  SheafOfModules.ChangeOfRings.extendScalarsIso (ringedToposHom f).structureMap
+    (structureMapScalarAdjunction f)
+
+/-- The scalar comparison preserves the actual units of the two adjunctions. -/
+theorem structureMapScalarIso_unit_hom_app {X Y : AlgebraicSpace S} (f : X ⟶ Y)
+    (M : SheafOfModules.{u}
+      ((ringedToposHom f).toTopos.ringInverseImage.obj (structureSheaf Y))) :
+    (structureMapScalarAdjunction f).unit.app M ≫
+      (SheafOfModules.restrictScalars (ringedToposHom f).structureMap).map
+        ((structureMapScalarIso f).hom.app M) =
+      (SheafOfModules.ChangeOfRings.extendRestrictAdjunction
+        (ringedToposHom f).structureMap).unit.app M :=
+  Adjunction.unit_leftAdjointUniq_hom_app (structureMapScalarAdjunction f)
+    (SheafOfModules.ChangeOfRings.extendRestrictAdjunction
+      (ringedToposHom f).structureMap) M
+
+/-- A sectionwise pure tensor sent through the actual sheafification unit used
+by the scalar extension of `f`. -/
+def structureMapTensorGenerator {X Y : AlgebraicSpace S} (f : X ⟶ Y)
+    (M : SheafOfModules.{u}
+      ((ringedToposHom f).toTopos.ringInverseImage.obj (structureSheaf Y)))
+    (U : (smallEtaleSite X)ᵒᵖ) (a : (structureSheaf X).obj.obj U)
+    (m : M.val.obj U) :
+    letI : HasWeakSheafify (smallEtaleTopology X) AddCommGrpCat.{u} :=
+      (SmallEtale.Sheafification.adjunction (X := X) AddCommGrpCat.{u}).isRightAdjoint
+    ((SheafOfModules.TensorScalarExtension.functor (ringedToposHom f).structureMap
+      (inverseStructureRing_mul_comm f) (structureRing_mul_comm (X := X))).obj M).val.obj U :=
+  letI : HasWeakSheafify (smallEtaleTopology X) AddCommGrpCat.{u} :=
+    (SmallEtale.Sheafification.adjunction (X := X) AddCommGrpCat.{u}).isRightAdjoint
+  let α := SheafOfModules.TensorScalarExtension.commMap (ringedToposHom f).structureMap.hom
+    (inverseStructureRing_mul_comm f) (structureRing_mul_comm (X := X))
+  let P := PresheafOfModules.SameSiteTensorExtension.obj α M.val
+  let t : P.obj U := @TensorProduct.tmul _ _ _ _ _ _
+    (Module.compHom _ (α.app U).hom) (M.val.obj U).isModule a m
+  ((PresheafOfModules.sheafificationAdjunction (𝟙 (structureSheaf X).obj)).unit.app P).app U t
+
+/-- The actual scalar unit is `m ↦ 1 ⊗ m`, followed by sheafification. -/
+theorem structureMapScalarUnit_app {X Y : AlgebraicSpace S} (f : X ⟶ Y)
+    (M : SheafOfModules.{u}
+      ((ringedToposHom f).toTopos.ringInverseImage.obj (structureSheaf Y)))
+    (U : (smallEtaleSite X)ᵒᵖ) (m : M.val.obj U) :
+    ((structureMapScalarAdjunction f).unit.app M).val.app U m =
+      structureMapTensorGenerator f M U 1 m := by
+  rfl
+
+/-- The pullback scalar unit is the same generator, transported by the specified
+comparison of left adjoints. -/
+theorem structureMapScalarIso_unit_app {X Y : AlgebraicSpace S} (f : X ⟶ Y)
+    (M : SheafOfModules.{u}
+      ((ringedToposHom f).toTopos.ringInverseImage.obj (structureSheaf Y)))
+    (U : (smallEtaleSite X)ᵒᵖ) (m : M.val.obj U) :
+    ((SheafOfModules.ChangeOfRings.extendRestrictAdjunction
+      (ringedToposHom f).structureMap).unit.app M).val.app U m =
+      ((structureMapScalarIso f).hom.app M).val.app U
+        (structureMapTensorGenerator f M U 1 m) := by
+  have h := congrArg (fun k ↦ k.val.app U m) (structureMapScalarIso_unit_hom_app f M)
+  change ((structureMapScalarIso f).hom.app M).val.app U
+    (((structureMapScalarAdjunction f).unit.app M).val.app U m) = _ at h
+  rw [structureMapScalarUnit_app] at h
+  exact h.symm
 
 namespace Modules
 

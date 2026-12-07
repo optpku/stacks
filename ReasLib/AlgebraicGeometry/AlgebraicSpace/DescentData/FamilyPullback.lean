@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.DescentData.Coproduct
@@ -49,7 +43,8 @@ theorem functorOfHom_obj_obj (α : I' → I) (gᵢ : ∀ i, X'ᵢ i ⟶ Xᵢ (α
     (comm : ∀ i, gᵢ i ≫ f (α i) = f' i ≫ g)
     (D : DescentData Xᵢ f) (i : I') :
     ((functorOfHom α gᵢ comm).obj D).obj i =
-      (overPullback (gᵢ i)).obj (D.obj (α i)) := sorry
+      (overPullback (gᵢ i)).obj (D.obj (α i)) := by
+  rfl
 
 /-- The transition map of a pulled descent datum is the canonical pseudofunctorial pullback of
 the original transition map. -/
@@ -61,7 +56,9 @@ theorem functorOfHom_obj_hom (α : I' → I) (gᵢ : ∀ i, X'ᵢ i ⟶ Xᵢ (α
     ((functorOfHom α gᵢ comm).obj D).hom q h₀ h₁ hh₀ hh₁ =
       Pseudofunctor.DescentData.pullFunctorObjHom (F := overPseudofunctor S)
         (f := f) (p := g) (f' := f') (α := α) (p' := gᵢ) (w := comm)
-        D q h₀ h₁ hh₀ hh₁ := sorry
+        D q h₀ h₁ hh₀ hh₁ := by
+  subst q
+  rfl
 
 /-- Pullback of a morphism of algebraic-space descent data acts componentwise by slice pullback
 along the corresponding component of the family morphism. -/
@@ -69,7 +66,8 @@ theorem functorOfHom_map_hom (α : I' → I) (gᵢ : ∀ i, X'ᵢ i ⟶ Xᵢ (α
     (comm : ∀ i, gᵢ i ≫ f (α i) = f' i ≫ g)
     {D E : DescentData Xᵢ f} (η : D ⟶ E) (i : I') :
     ((functorOfHom α gᵢ comm).map η).hom i =
-      (overPullback (gᵢ i)).map (η.hom (α i)) := sorry
+      (overPullback (gᵢ i)).map (η.hom (α i)) := by
+  rfl
 
 /-- Two morphisms of fixed-target algebraic-space families over the same base map induce
 canonically isomorphic pullback functors on descent data. -/
@@ -90,7 +88,10 @@ theorem isoOfHom_hom_app_hom (α : I' → I) (gᵢ : ∀ i, X'ᵢ i ⟶ Xᵢ (α
     (comm' : ∀ i, hᵢ i ≫ f (β i) = f' i ≫ g)
     (D : DescentData Xᵢ f) (i : I') :
     ((isoOfHom α gᵢ comm β hᵢ comm').hom.app D).hom i =
-      D.hom (f' i ≫ g) (gᵢ i) (hᵢ i) (comm i) (comm' i) := sorry
+      D.hom (f' i ≫ g) (gᵢ i) (hᵢ i) (comm i) (comm' i) := by
+  change D.hom (gᵢ i ≫ f (α i)) (gᵢ i) (hᵢ i) rfl
+    (by rw [comm' i, comm i]) = _
+  simp only [comm i]
 
 end Family
 
@@ -111,26 +112,41 @@ noncomputable def coproductMapOfHom (α : I' → I) (gᵢ : ∀ i, X'ᵢ i ⟶ X
 followed by the target coproduct injection. -/
 theorem coproductMapOfHom_ι (α : I' → I) (gᵢ : ∀ i, X'ᵢ i ⟶ Xᵢ (α i)) (i : I') :
     coproductι X'ᵢ i ≫ coproductMapOfHom α gᵢ =
-      gᵢ i ≫ coproductι Xᵢ (α i) := sorry
+      gᵢ i ≫ coproductι Xᵢ (α i) := by
+  exact coproductι_desc _ i
 
 /-- The induced coproduct map and the base map form a commutative square with the two coproduct
 arrows. -/
 theorem coproductMapOfHom_fac (α : I' → I) (gᵢ : ∀ i, X'ᵢ i ⟶ Xᵢ (α i))
     (comm : ∀ i, gᵢ i ≫ f (α i) = f' i ≫ g) :
     coproductMapOfHom α gᵢ ≫ coproductArrow Xᵢ f PUnit.unit =
-      coproductArrow X'ᵢ f' PUnit.unit ≫ g := sorry
+      coproductArrow X'ᵢ f' PUnit.unit ≫ g := by
+  have h : ∀ i, coproductι X'ᵢ i ≫
+      (coproductMapOfHom α gᵢ ≫ coproductArrow Xᵢ f PUnit.unit) =
+      coproductι X'ᵢ i ≫ (coproductArrow X'ᵢ f' PUnit.unit ≫ g) := by
+    intro i
+    simp only [← Category.assoc, coproductMapOfHom_ι]
+    simp only [Category.assoc, coproductArrow, coproductι_desc]
+    exact comm i
+  obtain ⟨q, _, hq⟩ := coproductSheaf_universal X'ᵢ X.functorOfPoints X.isSheaf
+    (fun i ↦ coproductι X'ᵢ i ≫
+      (coproductMapOfHom α gᵢ ≫ coproductArrow Xᵢ f PUnit.unit))
+  exact (hq _ (fun _ ↦ rfl)).trans (hq _ (fun i ↦ (h i).symm)).symm
 
 /-- Pullback through a source coproduct injection and then through the induced coproduct map
 lies over the base map. -/
 theorem coproductMapOfHom_left_fac (α : I' → I) (gᵢ : ∀ i, X'ᵢ i ⟶ Xᵢ (α i))
     (comm : ∀ i, gᵢ i ≫ f (α i) = f' i ≫ g) (i : I') :
     (coproductι X'ᵢ i ≫ coproductMapOfHom α gᵢ) ≫ coproductArrow Xᵢ f PUnit.unit =
-      f' i ≫ g := sorry
+      f' i ≫ g := by
+  rw [coproductMapOfHom_ι]
+  simpa only [Category.assoc, coproductArrow, coproductι_desc] using comm i
 
 /-- Pullback through a component map and its target coproduct injection lies over the base map. -/
 theorem coproductMapOfHom_right_fac (α : I' → I) (gᵢ : ∀ i, X'ᵢ i ⟶ Xᵢ (α i))
     (comm : ∀ i, gᵢ i ≫ f (α i) = f' i ≫ g) (i : I') :
-    (gᵢ i ≫ coproductι Xᵢ (α i)) ≫ coproductArrow Xᵢ f PUnit.unit = f' i ≫ g := sorry
+    (gᵢ i ≫ coproductι Xᵢ (α i)) ≫ coproductArrow Xᵢ f PUnit.unit = f' i ≫ g := by
+  simpa only [Category.assoc, coproductArrow, coproductι_desc] using comm i
 
 /-- Pulling back from the target coproduct first through the induced coproduct map and then
 through the source coproduct injections is compatible with componentwise family pullback. -/
@@ -191,7 +207,9 @@ coproduct comparison with its canonical pseudofunctorial construction. -/
 theorem coproductIsoOfHom_hom_app (α : I' → I) (gᵢ : ∀ i, X'ᵢ i ⟶ Xᵢ (α i))
     (comm : ∀ i, gᵢ i ≫ f (α i) = f' i ≫ g) (D : DescentData Xᵢ f) :
     (restrictCoproduct X'ᵢ f').map ((coproductIsoOfHom α gᵢ comm).hom.app D) =
-      (coproductComparisonAfterRestrictionOfHom α gᵢ comm).hom.app D := sorry
+      (coproductComparisonAfterRestrictionOfHom α gᵢ comm).hom.app D := by
+  simp only [coproductIsoOfHom, Functor.fullyFaithfulCancelRight_hom_app,
+    Functor.map_preimage]
 
 end Coproduct
 

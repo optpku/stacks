@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.LocallyFinsupp
@@ -39,6 +33,28 @@ namespace Modules
 
 variable {S : Scheme.{u}} {X : AlgebraicSpace S}
 
+/-- The chartwise length of a coherent module agrees with its numerical point length. -/
+private theorem lengthAt_eq_of_hasLengthAt [IsLocallyNoetherian X]
+    (F : X.Modules) [F.IsCoherent] (x : Points X) {d : ℕ∞}
+    (hd : hasLengthAt F x d) : lengthAt F x = d := by
+  obtain ⟨xbar, hxbar, hlength⟩ :=
+    (exists_lengthAtGeometricPoint_iff F x d).mpr hd
+  exact (lengthAt_eq_lengthAtGeometricPoint F x xbar hxbar).trans hlength
+
+/-- The numerical length vanishes outside the support, since all geometric stalks vanish. -/
+private theorem lengthAt_eq_zero_of_not_mem_support
+    (F : X.Modules) (x : Points X) (hx : x ∉ moduleSupport F) : lengthAt F x = 0 := by
+  unfold lengthAt
+  apply le_antisymm
+  · apply iSup_le
+    intro p
+    have hz : CategoryTheory.Limits.IsZero (stalkModuleCat p.1 F) := by
+      by_contra hn
+      exact hx ((mem_moduleSupport_iff_moduleStalk F x).mpr ⟨p.1, p.2, hn⟩)
+    letI := ModuleCat.subsingleton_of_isZero hz
+    exact le_of_eq Module.length_eq_zero
+  · exact zero_le
+
 /-- The multiplicity of an irreducible component of `moduleSupport F` is the length of
 `F` at the generic point of that component. -/
 noncomputable def componentMultiplicity [IsLocallyNoetherian X] [IsDecent X]
@@ -50,23 +66,34 @@ noncomputable def componentMultiplicity [IsLocallyNoetherian X] [IsDecent X]
 theorem componentMultiplicity_eq_lengthAt [IsLocallyNoetherian X] [IsDecent X]
     (F : X.Modules) [F.IsCoherent] (x : Points X)
     (hx : IsGenericPoint.ofIrreducibleComponent x (moduleSupport F)) :
-    (componentMultiplicity F x hx : ℕ∞) = lengthAt F x :=
-  sorry
+    (componentMultiplicity F x hx : ℕ∞) = lengthAt F x := by
+  have hfinite : hasFiniteNonzeroLengthAt F x :=
+    ((hasFiniteNonzeroLengthAt_tfae_of_isDecent F x).out 3 2).mp hx
+  obtain ⟨d, _, hdtop, hd⟩ :=
+    (hasFiniteNonzeroLengthAt_iff_hasLengthAt F x).mp hfinite
+  have hlength : lengthAt F x = d := lengthAt_eq_of_hasLengthAt F x hd
+  exact ENat.coe_toNat (hlength ▸ ne_of_lt hdtop)
 
 /-- The component multiplicity witnesses `hasLengthAt` at the generic point. -/
 theorem hasLengthAt_componentMultiplicity [IsLocallyNoetherian X] [IsDecent X]
     (F : X.Modules) [F.IsCoherent] (x : Points X)
     (hx : IsGenericPoint.ofIrreducibleComponent x (moduleSupport F)) :
-    hasLengthAt F x (componentMultiplicity F x hx) :=
-  sorry
+    hasLengthAt F x (componentMultiplicity F x hx) := by
+  rw [componentMultiplicity_eq_lengthAt F x hx]
+  exact hasLengthAt_lengthAt F x
 
 /-- The multiplicity of an irreducible component of the support of a coherent module is a
 positive integer. -/
 theorem componentMultiplicity_pos [IsLocallyNoetherian X] [IsDecent X]
     (F : X.Modules) [F.IsCoherent] (x : Points X)
     (hx : IsGenericPoint.ofIrreducibleComponent x (moduleSupport F)) :
-    0 < componentMultiplicity F x hx :=
-  sorry
+    0 < componentMultiplicity F x hx := by
+  have hfinite : hasFiniteNonzeroLengthAt F x :=
+    ((hasFiniteNonzeroLengthAt_tfae_of_isDecent F x).out 3 2).mp hx
+  obtain ⟨d, hdpos, hdtop, hd⟩ :=
+    (hasFiniteNonzeroLengthAt_iff_hasLengthAt F x).mp hfinite
+  have hlength : lengthAt F x = d := lengthAt_eq_of_hasLengthAt F x hd
+  exact ENat.toNat_pos (hlength ▸ ne_of_gt hdpos) (hlength ▸ ne_of_lt hdtop)
 
 open Classical in
 /-- The multiplicity-weighted coefficient function of a coherent module, restricted to its
@@ -103,8 +130,9 @@ theorem associatedCycle_apply [IsLocallyNoetherian X]
 /-- Off the dimension-`k` locus, the associated cycle coefficient vanishes. -/
 theorem associatedCycle_eq_zero_of_dimension_ne [IsLocallyNoetherian X]
     (F : X.Modules) [F.IsCoherent] (d : Points X → ℤ) (k : ℤ) {x : Points X}
-    (hx : d x ≠ k) : associatedCycle F d k x = 0 :=
-  sorry
+    (hx : d x ≠ k) : associatedCycle F d k x = 0 := by
+  classical
+  simp [associatedCycle_apply, hx]
 
 end Modules
 
@@ -167,8 +195,13 @@ theorem moduleCycle_mem {S : Scheme.{u}} {B X : AlgebraicSpace S}
     (δ : Points B → ℤ) [IsDimensionFunction δ]
     (F : X.Modules) [F.IsCoherent] (k : ℤ)
     (hF : (moduleSupportDeltaDimension f) δ F ≤ (k : EInt)) :
-    moduleCycle f δ F k hF ∈ cycleGroup f δ k :=
-  sorry
+    moduleCycle f δ F k hF ∈ cycleGroup f δ k := by
+  letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  apply (mem_cycleGroup f δ k _).mpr
+  intro x hx
+  by_contra hdim
+  exact hx (Modules.associatedCycle_eq_zero_of_dimension_ne F
+    ((relativeDimensionFunction f) δ) k hdim)
 
 /-- For a coherent module whose support has `δ`-dimension at most `k`, the coefficient
 of an integral closed subspace of `δ`-dimension `k` in its associated cycle is the
@@ -182,8 +215,31 @@ theorem moduleCycle_eq_lengthAt
     (Z : ClosedSubspace X) [IsIntegral Z.X]
     (hZ : (closedSubspaceDeltaDimension f) δ Z = (k : EInt))
     (ξ : Points X) (hξ : IsGenericPoint ξ Z.pointsSet) :
-    moduleCycle f δ F k hF ξ = (Modules.lengthAt F ξ).toNat :=
-  sorry
+    moduleCycle f δ F k hF ξ = (Modules.lengthAt F ξ).toNat := by
+  classical
+  letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  let T : IrreducibleCloseds (Points X) :=
+    ⟨Z.pointsSet, hξ.isIrreducible, Z.isClosed_pointsSet⟩
+  have heq : ((relativeDimensionFunction f) δ ξ : EInt) = (k : EInt) := by
+    calc
+      ((relativeDimensionFunction f) δ ξ : EInt) = ((deltaDimension f) δ T : EInt) :=
+        congrArg (fun n : ℤ ↦ (n : EInt))
+          (deltaDimension_eq_of_isGenericPoint f δ T ξ hξ).symm
+      _ = (closedSubspaceDeltaDimension f) δ Z :=
+        (closedSetDeltaDimension_irreducibleCloseds f δ T).symm
+      _ = (k : EInt) := hZ
+  have hdim : (relativeDimensionFunction f) δ ξ = k :=
+    le_antisymm (WithBotTop.coe_le_coe.mp heq.le) (WithBotTop.coe_le_coe.mp heq.ge)
+  rw [moduleCycle_apply]
+  by_cases hs : ξ ∈ Modules.moduleSupport F
+  · have hgen := ofIrreducibleComponent_of_closedSetDeltaDimension_le
+      f δ ⟨Modules.moduleSupport F, Modules.isClosed_moduleSupport F⟩ ξ hs k hF hdim
+    simp [hgen, hdim]
+  · have hzero := Modules.lengthAt_eq_zero_of_not_mem_support F ξ hs
+    have hgen : ¬ IsGenericPoint.ofIrreducibleComponent ξ (Modules.moduleSupport F) := by
+      rintro ⟨hm, _⟩
+      exact hs hm
+    simp [hgen, hzero]
 
 end Hom
 

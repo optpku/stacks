@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -41,3 +35,18 @@ of this model is a library follow-up. -/
           (intersectionProductOverOfRankLoci X fY fZ D alpha beta) gamma) =
       intersectionProductOverOfRankLoci X fY (pullback.fst fZ fW ≫ fZ) D alpha
         (intersectionProductOverOfRankLoci X fZ fW D beta gamma))
+
+@[stacks 0FC1] #check (AlgebraicGeometry.ChowGroup.Total.intersectionProductOverOfRankLociCanonical_assoc :
+  ∀
+    (X : SchemeOverField k) [Smooth X.hom] {Y Z W : SchemeOverField k}
+    (fY : Y ⟶ X) (fZ : Z ⟶ X) (fW : W ⟶ X)
+    [LocallyOfFiniteType Y.hom] [LocallyOfFiniteType Z.hom] [LocallyOfFiniteType W.hom]
+    [LocallyOfFiniteType fY.left] [LocallyOfFiniteType fZ.left] [LocallyOfFiniteType fW.left]
+    (alpha : Total (fun _ ↦ 0) Y) (beta : Total (fun _ ↦ 0) Z)
+    (gamma : Total (fun _ ↦ 0) W),
+    map (fun _ ↦ 0) (pullbackAssoc fY fZ fZ fW).hom
+        (intersectionProductOverOfRankLociCanonical
+          X (pullback.snd fY fZ ≫ fZ) fW
+          (intersectionProductOverOfRankLociCanonical X fY fZ alpha beta) gamma) =
+      intersectionProductOverOfRankLociCanonical X fY (pullback.fst fZ fW ≫ fZ)
+        alpha (intersectionProductOverOfRankLociCanonical X fZ fW beta gamma))

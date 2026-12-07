@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
@@ -57,7 +51,28 @@ def ofCone (c : Cone D) (hc : IsLimit c) (i0 : I) : AbsolutelyQcqsAffineLimit D 
 theorem ofCone_spec (c : Cone D) (hc : IsLimit c) (i0 : I) :
     (ofCone D c hc i0).limitCone.cone = c ∧
       (ofCone D c hc i0).limitCone.isLimit = hc ∧
-      (ofCone D c hc i0).base = i0 := sorry
+      (ofCone D c hc i0).base = i0 := ⟨rfl, rfl, rfl⟩
+
+section
+
+variable {D' : OrderDual I ⥤ AlgebraicSpace S}
+variable [∀ i, IsQuasiCompact (D'.obj i)] [∀ i, IsAbsolutelyQuasiSeparated (D'.obj i)]
+variable [∀ {i i' : I} (h : i ≤ i'), Affine (D'.map (homOfLE h))]
+
+/-- Replace the distinguished base stage of a specified absolutely quasi-separated affine limit. -/
+def withBase (s : AbsolutelyQcqsAffineLimit D') (i : I) : AbsolutelyQcqsAffineLimit D' where
+  limitCone := s.limitCone
+  base := i
+
+/-- Replacing the base stage preserves the specified limiting cone. -/
+theorem withBase_limitCone (s : AbsolutelyQcqsAffineLimit D') (i : I) :
+    (withBase s i).limitCone = s.limitCone := rfl
+
+/-- Replacing the base stage records the requested new base. -/
+theorem withBase_base (s : AbsolutelyQcqsAffineLimit D') (i : I) :
+    (withBase s i).base = i := rfl
+
+end
 
 end AbsolutelyQcqsAffineLimit
 

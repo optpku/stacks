@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -63,7 +57,12 @@ private theorem leftBaseObjEq
         ((FiberedCategoryOver.Groupoids.toFunctor
           ((slice.pullback (Limits.prod.fst (X := U) (Y := V)) G) ≫
             X.baseProjection)).obj a) =
-      (slice (Limits.prod U V)).p.obj a := sorry
+      (slice (Limits.prod U V)).p.obj a := by
+        have h := congrArg (fun F => F.obj ((Over.map Limits.prod.fst).obj a))
+          (FiberedCategoryOver.Groupoids.comm G)
+        simpa [FiberedCategoryOver.Groupoids.baseProjection,
+          FiberedCategoryOver.Groupoids.toFunctor, slice.pullback,
+          slice.pullbackFunctor] using h
 /- Proof strategy: evaluate `FiberedCategoryOver.Groupoids.comm G` at
 `(Over.map Limits.prod.fst).obj a`. -/
 
@@ -76,7 +75,12 @@ private theorem rightBaseObjEq
         ((FiberedCategoryOver.Groupoids.toFunctor
           ((slice.pullback (Limits.prod.snd (X := U) (Y := V)) G') ≫
             X.baseProjection)).obj a) =
-      (slice (Limits.prod U V)).p.obj a := sorry
+      (slice (Limits.prod U V)).p.obj a := by
+        have h := congrArg (fun F => F.obj ((Over.map Limits.prod.snd).obj a))
+          (FiberedCategoryOver.Groupoids.comm G')
+        simpa [FiberedCategoryOver.Groupoids.baseProjection,
+          FiberedCategoryOver.Groupoids.toFunctor, slice.pullback,
+          slice.pullbackFunctor] using h
 /- Proof strategy: evaluate `FiberedCategoryOver.Groupoids.comm G'` at
 `(Over.map Limits.prod.snd).obj a`. -/
 
@@ -105,7 +109,19 @@ private theorem liftedBaseIso.homIsLift
     (a : Over (Limits.prod U V)) :
     (FiberedCategoryOver.Groupoids.base C).p.IsHomLift
       (𝟙 ((slice (Limits.prod U V)).p.obj a))
-      ((liftedBaseIso X G G').hom.app a) := sorry
+      ((liftedBaseIso X G G').hom.app a) := by
+  apply IsHomLift.of_fac'
+    (FiberedCategoryOver.Groupoids.base C).p
+    (𝟙 ((slice (Limits.prod U V)).p.obj a))
+    ((liftedBaseIso X G G').hom.app a)
+    (leftBaseObjEq X G a) (rightBaseObjEq X G' a)
+  let m :=
+    (FiberedCategoryOver.Groupoids.commIso G).hom.app ((Over.map Limits.prod.fst).obj a) ≫
+      (FiberedCategoryOver.Groupoids.commIso G').inv.app
+        ((Over.map Limits.prod.snd).obj a)
+  change m = _
+  simp [m, FiberedCategoryOver.Groupoids.commIso, BasedFunctor.projectionIso]
+  exact eqToHom_trans _ _
 /- Proof strategy: use `IsHomLift.of_fac'` with `leftBaseObjEq` and
 `rightBaseObjEq`; reduce the two equality transports by proof irrelevance. -/
 
@@ -134,7 +150,7 @@ noncomputable def baseIso
         (RightVertical.baseIso
           (FiberedCategoryOver.Groupoids.commIso G)
           (FiberedCategoryOver.Groupoids.commIso G'))
-        (FiberedCategoryOver.Groupoids.baseSection C) := sorry
+        (FiberedCategoryOver.Groupoids.baseSection C) := rfl
 /- Proof strategy: unfold `baseIso` and the owner/based-functor conversion APIs; the
 underlying natural isomorphism is definitionally the supplied one. -/
 
@@ -151,7 +167,7 @@ theorem baseIso.toFunctorIso.hom.app
         ((FiberedCategoryOver.Groupoids.commIso G).hom.app
             ((Over.map Limits.prod.fst).obj a) ≫
           (FiberedCategoryOver.Groupoids.commIso G').inv.app
-            ((Over.map Limits.prod.snd).obj a)) := sorry
+            ((Over.map Limits.prod.snd).obj a)) := rfl
 
 /-- The inverse component of the source-square base comparison is the image under the canonical
 base section of the reverse two slice-leg base comparisons. -/
@@ -166,7 +182,7 @@ theorem baseIso.toFunctorIso.inv.app
         ((FiberedCategoryOver.Groupoids.commIso G').hom.app
             ((Over.map Limits.prod.snd).obj a) ≫
           (FiberedCategoryOver.Groupoids.commIso G).inv.app
-            ((Over.map Limits.prod.fst).obj a)) := sorry
+            ((Over.map Limits.prod.fst).obj a)) := rfl
 
 /-- The product-slice source square for comparison with the diagonal target.
 
@@ -206,7 +222,7 @@ theorem sourceSquare.pt
     (G : slice U ⟶ X)
     (G' : slice V ⟶ X) :
     (sourceSquare (X := X) G G').pt =
-      slice (Limits.prod U V) := sorry
+      slice (Limits.prod U V) := rfl
 
 /-- The first leg of the product-slice source square is pullback along the first product
 projection. -/
@@ -216,7 +232,7 @@ theorem sourceSquare.fst
     (G : slice U ⟶ X)
     (G' : slice V ⟶ X) :
     (sourceSquare (X := X) G G').fst =
-      slice.pullback (Limits.prod.fst (X := U) (Y := V)) G := sorry
+      slice.pullback (Limits.prod.fst (X := U) (Y := V)) G := rfl
 
 /-- The second leg of the product-slice source square is pullback along the second product
 projection. -/
@@ -226,7 +242,7 @@ theorem sourceSquare.snd
     (G : slice U ⟶ X)
     (G' : slice V ⟶ X) :
     (sourceSquare (X := X) G G').snd =
-      slice.pullback (Limits.prod.snd (X := U) (Y := V)) G' := sorry
+      slice.pullback (Limits.prod.snd (X := U) (Y := V)) G' := rfl
 
 /-- The comparison `2`-isomorphism of the product-slice source square is its canonical base
 isomorphism. -/
@@ -235,7 +251,7 @@ theorem sourceSquare.iso
     {X : FiberedCategoryOver.Groupoids C}
     (G : slice U ⟶ X)
     (G' : slice V ⟶ X) :
-    (sourceSquare (X := X) G G').iso = baseIso (X := X) G G' := sorry
+    (sourceSquare (X := X) G G').iso = baseIso (X := X) G G' := rfl
 
 /-- The literal cone lift carries the identity comparisons on its two projections and
 on their common target. -/
@@ -249,7 +265,17 @@ private noncomputable def sourceSquare.Implementation.coneComparisonIso
   Pseudofunctor.StrongTrans.isoMk
     (fun a => match a with
       | ⟨none⟩ => InducedBicategory.isoMk
-          (BasedNatIso.ofComponents (fun _ => Iso.refl _) (by intros; sorry) (by intros; sorry))
+          (BasedNatIso.ofComponents (fun _ => Iso.refl _) (by
+            intro x y f
+            change
+              (FiberedCategoryOver.Groupoids.toFunctor
+                (slice.pullback Limits.prod.fst G ≫ X.baseProjection)).map f ≫ 𝟙 _ =
+              𝟙 _ ≫ (FiberedCategoryOver.Groupoids.toFunctor
+                (slice.pullback Limits.prod.fst G ≫ X.baseProjection)).map f
+            simp only [Category.comp_id, Category.id_comp])
+            (by
+            intro x
+            exact IsHomLift.id (Implementation.leftBaseObjEq X G x)))
       | ⟨some Limits.WalkingPair.left⟩ =>
           CategoryTheory.TwoFibreProduct.lift.fstIso (sourceSquare (X := X) G G')
       | ⟨some Limits.WalkingPair.right⟩ =>
@@ -282,7 +308,7 @@ theorem sourceSquare.coneComparison.map
     (G : slice U ⟶ X)
     (G' : slice V ⟶ X) :
     (sourceSquare (X := X) G G').pt.p =
-      Over.forget (Limits.prod U V) := sorry
+      Over.forget (Limits.prod U V) := rfl
 /- Proof strategy: unfold only `sourceSquare`, then use
 `FiberedCategoryOver.Groupoids.ofFunctor.p` for the apex projection. -/
 
@@ -308,7 +334,10 @@ private theorem ptPIsoApp_naturality
     (sourceSquare (X := X) G G').pt.p.map f ≫
         (ptPIsoApp X G G' b).hom =
       (ptPIsoApp X G G' a).hom ≫
-        (Over.forget (Limits.prod U V)).map f := sorry
+        (Over.forget (Limits.prod U V)).map f := by
+  change (Over.forget (Limits.prod U V)).map f ≫ (Iso.refl _).hom =
+    (Iso.refl _).hom ≫ (Over.forget (Limits.prod U V)).map f
+  simp
 
 end sourceSquare.Implementation
 
@@ -333,7 +362,7 @@ theorem sourceSquare.ptPIso.app
     (G : slice U ⟶ X)
     (G' : slice V ⟶ X)
     (a : Over (Limits.prod U V)) :
-    (sourceSquare.ptPIso (X := X) G G').app a = Iso.refl _ := sorry
+    (sourceSquare.ptPIso (X := X) G G').app a = Iso.refl _ := rfl
 
 /-- The forward component of the source-square apex-projection comparison is its explicit
 objectwise identity comparison. -/
@@ -343,7 +372,7 @@ theorem sourceSquare.ptPIso.hom.app
     (G : slice U ⟶ X)
     (G' : slice V ⟶ X)
     (a : Over (Limits.prod U V)) :
-    (sourceSquare.ptPIso (X := X) G G').hom.app a = 𝟙 _ := sorry
+    (sourceSquare.ptPIso (X := X) G G').hom.app a = 𝟙 _ := rfl
 
 /-- The inverse component of the source-square apex-projection comparison is its explicit
 objectwise identity comparison. -/
@@ -353,7 +382,7 @@ theorem sourceSquare.ptPIso.inv.app
     (G : slice U ⟶ X)
     (G' : slice V ⟶ X)
     (a : Over (Limits.prod U V)) :
-    (sourceSquare.ptPIso (X := X) G G').inv.app a = 𝟙 _ := sorry
+    (sourceSquare.ptPIso (X := X) G G').inv.app a = 𝟙 _ := rfl
 
 /-- The inverse Remark-4.35.8 projection formula specialized to a two-fibre product whose left leg
 starts at `sourceSquare`. -/

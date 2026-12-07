@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Irreducible
@@ -51,8 +45,7 @@ instance instGeometricallyIrreducible_tensorProduct_projection
 right affine factor is geometrically irreducible over `k`. -/
 @[stacks 037O]
 noncomputable def irreducibleComponentsEquiv_tensorProduct_projection
-    [GeometricallyIrreducible (Spec.map (ofHom (algebraMap k S)))]
-    [GeometricallyIrreducible (Spec.map (ofHom (algebraMap R (R ⊗[k] S))))] :
+    [GeometricallyIrreducible (Spec.map (ofHom (algebraMap k S)))] :
     irreducibleComponents (Spec (of (R ⊗[k] S))) ≃
       irreducibleComponents (Spec (of R)) :=
   (Spec.map (ofHom (algebraMap R (R ⊗[k] S)))).irreducibleComponentsEquiv

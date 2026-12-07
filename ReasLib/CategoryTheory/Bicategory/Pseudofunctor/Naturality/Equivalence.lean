@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -44,68 +38,65 @@ def app (e : F ≌ G) (a : B) : F.obj a ≌ G.obj a :=
 the forward strong transformation. -/
 @[simp]
 theorem app.hom (e : F ≌ G) (a : B) :
-    (e.app a).hom = e.hom.app a := sorry
-/- Proof strategy: unfold `app`; combine `StrictPseudofunctor.mapEquivalence.hom` with
-`Pseudofunctor.evaluationAt.map`. -/
+    (e.app a).hom = e.hom.app a := rfl
 
 /-- The inverse morphism of a pointwise diagram equivalence is the corresponding component of
 the inverse strong transformation. -/
 @[simp]
 theorem app.inv (e : F ≌ G) (a : B) :
-    (e.app a).inv = e.inv.app a := sorry
-/- Proof strategy: unfold `app`; combine `StrictPseudofunctor.mapEquivalence.inv` with
-`Pseudofunctor.evaluationAt.map`. -/
+    (e.app a).inv = e.inv.app a := rfl
 
 /-- The unit of a pointwise diagram equivalence is the component of the diagram-equivalence
 unit. -/
 @[simp]
 theorem app.unit (e : F ≌ G) (a : B) :
     (e.app a).unit =
-      Pseudofunctor.StrongTrans.isoApp e.unit a := sorry
-/- Proof strategy: unfold `app` and the mapped unit. The identity and composition comparisons
-of `evaluationAt` are identity isomorphisms, while its map on modifications is component
-evaluation. -/
+      Pseudofunctor.StrongTrans.isoApp e.unit a := by
+  apply Iso.ext
+  change 𝟙 _ ≫ e.unit.hom.as.app a ≫ 𝟙 _ = e.unit.hom.as.app a
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The counit of a pointwise diagram equivalence is the component of the diagram-equivalence
 counit. -/
 @[simp]
 theorem app.counit (e : F ≌ G) (a : B) :
     (e.app a).counit =
-      Pseudofunctor.StrongTrans.isoApp e.counit a := sorry
-/- Proof strategy: unfold `app` and the mapped counit, then use the strict computation API of
-`evaluationAt`. -/
+      Pseudofunctor.StrongTrans.isoApp e.counit a := by
+  apply Iso.ext
+  change 𝟙 _ ≫ e.counit.hom.as.app a ≫ 𝟙 _ = e.counit.hom.as.app a
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The forward unit cell of a pointwise diagram equivalence is the corresponding component of
 the forward unit modification. -/
 @[simp]
 theorem app.unit.hom (e : F ≌ G) (a : B) :
-    (e.app a).unit.hom = e.unit.hom.as.app a := sorry
-/- Proof strategy: rewrite with `app.unit` and
-`Pseudofunctor.StrongTrans.isoApp.hom`. -/
+    (e.app a).unit.hom = e.unit.hom.as.app a := by
+  change 𝟙 _ ≫ e.unit.hom.as.app a ≫ 𝟙 _ = e.unit.hom.as.app a
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The inverse unit cell of a pointwise diagram equivalence is the corresponding component of
 the inverse unit modification. -/
 @[simp]
 theorem app.unit.inv (e : F ≌ G) (a : B) :
-    (e.app a).unit.inv = e.unit.inv.as.app a := sorry
-/- Proof strategy: rewrite with `app.unit` and
-`Pseudofunctor.StrongTrans.isoApp.inv`. -/
+    (e.app a).unit.inv = e.unit.inv.as.app a := by
+  change (𝟙 _ ≫ e.unit.inv.as.app a) ≫ 𝟙 _ = e.unit.inv.as.app a
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The forward counit cell of a pointwise diagram equivalence is the corresponding component
 of the forward counit modification. -/
 @[simp]
 theorem app.counit.hom (e : F ≌ G) (a : B) :
-    (e.app a).counit.hom = e.counit.hom.as.app a := sorry
-/- Proof strategy: rewrite with `app.counit` and
-`Pseudofunctor.StrongTrans.isoApp.hom`. -/
+    (e.app a).counit.hom = e.counit.hom.as.app a := by
+  change 𝟙 _ ≫ e.counit.hom.as.app a ≫ 𝟙 _ = e.counit.hom.as.app a
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The inverse counit cell of a pointwise diagram equivalence is the corresponding component
 of the inverse counit modification. -/
 @[simp]
 theorem app.counit.inv (e : F ≌ G) (a : B) :
-    (e.app a).counit.inv = e.counit.inv.as.app a := sorry
-/- Proof strategy: rewrite with `app.counit` and
-`Pseudofunctor.StrongTrans.isoApp.inv`. -/
+    (e.app a).counit.inv = e.counit.inv.as.app a := by
+  change (𝟙 _ ≫ e.counit.inv.as.app a) ≫ 𝟙 _ = e.counit.inv.as.app a
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The adjunction underlying a pointwise diagram equivalence is evaluation of the adjunction
 underlying the diagram equivalence. -/
@@ -113,31 +104,60 @@ underlying the diagram equivalence. -/
 theorem app.toAdjunction (e : F ≌ G) (a : B) :
     (e.app a).toAdjunction =
       (Pseudofunctor.evaluationAt D a).mapAdjunction
-        e.toAdjunction := sorry
-/- Proof strategy: unfold `app` and apply
-`StrictPseudofunctor.mapEquivalence.toAdjunction`. -/
+        e.toAdjunction := rfl
 
 /-- Pointwise evaluation preserves identity bicategorical equivalences. -/
 @[simp]
 theorem app.id (F : Pseudofunctor B D) (a : B) :
     (Bicategory.Equivalence.id F).app a =
-      Bicategory.Equivalence.id (F.obj a) := sorry
-/- Proof strategy: extensionality; use `app.hom`, `app.inv`, `app.unit`, and `app.counit`,
-then reduce pointwise evaluation of identity strong transformations and modifications. -/
+      Bicategory.Equivalence.id (F.obj a) := by
+  dsimp only [app, StrictPseudofunctor.mapEquivalence,
+    Pseudofunctor.mapEquivalence, Bicategory.Equivalence.id]
+  congr 1
+  · apply Iso.ext
+    change 𝟙 _ ≫ (ρ_ (𝟙 (F.obj a))).inv ≫ 𝟙 _ = (ρ_ (𝟙 (F.obj a))).inv
+    simp only [Category.id_comp, Category.comp_id]
+  · apply Iso.ext
+    change 𝟙 _ ≫ (ρ_ (𝟙 (F.obj a))).hom ≫ 𝟙 _ = (ρ_ (𝟙 (F.obj a))).hom
+    simp only [Category.id_comp, Category.comp_id]
 
 /-- Pointwise evaluation commutes with reversal of bicategorical equivalences. -/
 @[simp]
 theorem app.symm (e : F ≌ G) (a : B) :
-    e.symm.app a = (e.app a).symm := sorry
-/- Proof strategy: extensionality and the pointwise formulas for the forward and inverse
-transformations, unit, and counit. -/
+    e.symm.app a = (e.app a).symm := by
+  dsimp only [app, StrictPseudofunctor.mapEquivalence,
+    Pseudofunctor.mapEquivalence, Bicategory.Equivalence.symm]
+  congr 1
+  · apply Iso.ext
+    change 𝟙 _ ≫ e.counit.inv.as.app a ≫ 𝟙 _ =
+      (𝟙 _ ≫ e.counit.inv.as.app a) ≫ 𝟙 _
+    simp only [Category.id_comp, Category.comp_id]
+  · apply Iso.ext
+    change 𝟙 _ ≫ e.unit.inv.as.app a ≫ 𝟙 _ =
+      (𝟙 _ ≫ e.unit.inv.as.app a) ≫ 𝟙 _
+    simp only [Category.id_comp, Category.comp_id]
 
 /-- Pointwise evaluation commutes with composition of bicategorical equivalences. -/
 @[simp]
 theorem app.trans (e : F ≌ G) (e' : G ≌ H) (a : B) :
-    (e.trans e').app a = (e.app a).trans (e'.app a) := sorry
-/- Proof strategy: extensionality; evaluate the composite strong transformations and the
-canonical composite unit and counit componentwise. -/
+    (e.trans e').app a = (e.app a).trans (e'.app a) := by
+  dsimp only [app, StrictPseudofunctor.mapEquivalence,
+    Pseudofunctor.mapEquivalence, Bicategory.Equivalence.trans]
+  congr 1
+  · apply Iso.ext
+    change 𝟙 _ ≫ (trans.unitIso e e').hom.as.app a ≫ 𝟙 _ =
+      (trans.unitIso (e.app a) (e'.app a)).hom
+    simp only [Category.id_comp, Category.comp_id]
+    dsimp only [trans.unitIso]
+    rw [app.unit, app.unit]
+    rfl
+  · apply Iso.ext
+    change 𝟙 _ ≫ (trans.counitIso e e').hom.as.app a ≫ 𝟙 _ =
+      (trans.counitIso (e.app a) (e'.app a)).hom
+    simp only [Category.id_comp, Category.comp_id]
+    dsimp only [trans.counitIso]
+    rw [app.counit, app.counit]
+    rfl
 
 /- Data audit (mathlib 4.32): `Bicategory.Equivalence.app` uses the explicit
 `StrictPseudofunctor.mapEquivalence` owner. Its forward and inverse morphisms are the two strong

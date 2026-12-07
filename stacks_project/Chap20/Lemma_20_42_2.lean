@@ -1,28 +1,27 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.CategoryTheory.Monoidal.Closed.Braided
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.RHom.Cohomology
 import StacksCheckRecall
 
 @[expose] public section
 
 namespace AlgebraicGeometry.RingedSpace
 
-/- Lemma 20.42.2 (08DJ): the canonical isomorphism
-`RHom(K, RHom(L, M)) ≅ RHom(K ⊗ L, M)` is source-order currying in a braided closed
-monoidal category. -/
+/- Lemma 20.42.2 (08DJ) uses actual K-injective sheaf Hom and the canonical
+K-flat tensor. The normalized actual H⁰ comparison recovers the same 08DI
+currying map, including its compatibility with the total-derived tensor owner. -/
 @[stacks 08DJ]
-#check @CategoryTheory.MonoidalClosed.internalHomTensorIso
+#check @ModuleDerived.InternalHom.actualInternalHomTensorIso
 
 #check @CategoryTheory.MonoidalClosed.internalHomTensorIso_natural_left
 #check @CategoryTheory.MonoidalClosed.internalHomTensorIso_natural_middle
-#check @CategoryTheory.MonoidalClosed.internalHomTensorIso_natural_right
-#check @CategoryTheory.MonoidalClosed.braidedHomEquiv
-#check @CategoryTheory.MonoidalClosed.braidedHomEquiv_symm_apply
+#check @ModuleDerived.InternalHom.actualInternalHomTensorIso_natural_right
+#check @ModuleDerived.InternalHom.actualInternalHomTensorIso_naturality
+#check @ModuleDerived.InternalHom.actualHomToGlobalH0
+#check @ModuleDerived.InternalHom.actualHomToGlobalH0_bijective
+#check @ModuleDerived.InternalHom.actualHomToGlobalH0_natural_right
+#check @ModuleDerived.InternalHom.actualHomToGlobalH0_naturality
+#check @ModuleDerived.InternalHom.actualHomToGlobalH0_internalHomTensorIso
+#check @ModuleDerived.InternalHom.actualTensorHomEquiv_total
 
 end AlgebraicGeometry.RingedSpace

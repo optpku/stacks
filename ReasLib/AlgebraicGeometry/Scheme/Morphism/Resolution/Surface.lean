@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Blowup.NormalizedSequence
@@ -40,7 +34,7 @@ resolution by normalized blowups exists. -/
 theorem regularAlteration_iff_normalizedBlowups :
     (∃ (X : Scheme.{u}) (_ : IsIntegral X) (f : X ⟶ Y),
       IsAlteration f ∧ Regular X) ↔
-    HasResolutionByNormalizedBlowups Y h_dimension := sorry
+    HasResolutionByNormalizedBlowups Y := sorry
 
 /-- For a two-dimensional integral Noetherian scheme, a regular alteration exists exactly when its
 normalization is finite, has finitely many singular points, and has normal completed local rings

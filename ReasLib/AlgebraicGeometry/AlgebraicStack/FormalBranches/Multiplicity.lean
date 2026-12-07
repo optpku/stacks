@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.FormalBranches.Components
@@ -99,12 +93,12 @@ theorem toComponent_multiplicity {S : Scheme.{u}} [AlgebraicGeometry.IsLocallyNo
     [AlgebraicGeometry.LocallyOfFiniteType x0.structureHom]
     (s : S) (hs : x0.structureHom (closedPoint x0.K) = s)
     [IsGRing (S.presheaf.stalk s)]
-    {τ : TopologicalSpace (Points X)} (hτ : IsPointsTopology X τ)
     (ξ : GroupoidsOver.FormalObject X)
     [GroupoidsOver.FormalObject.IsVersal ξ] (hξ : StageOneMarking x0 ξ)
     (Z : irreducibleComponents (PrimeSpectrum ξ.base.carrier)) :
     Scheme.irreducibleComponentMultiplicity (Spec (CommRingCat.of ξ.base.carrier)) Z =
-      irreducibleComponentMultiplicity X τ (toComponent x0 hτ (mk x0 ξ hξ Z)) :=
+      irreducibleComponentMultiplicity X (toComponent x0
+        (isPointsTopology_pointsTopology X) (mk x0 ξ hξ Z)) :=
   sorry
 
 end AlgebraicGeometry.AlgebraicStack.FormalBranches

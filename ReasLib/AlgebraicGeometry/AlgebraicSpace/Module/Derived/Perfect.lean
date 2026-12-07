@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Basic
@@ -35,7 +29,44 @@ universe u
 
 namespace AlgebraicGeometry.AlgebraicSpace
 
+/-- Slice restriction carries a finite-free retract to a finite-free retract, in the
+original coefficient universe. The free-module comparison is the finite-coproduct comparison
+for the actual restriction functor. -/
+theorem finiteFreeRetract_restriction {S : Scheme.{u}} {X : AlgebraicSpace S}
+    (U : smallEtaleSite X) (M : Modules X)
+    (hM : SheafOfModules.finiteFreeRetractModuleProperty (structureSheaf X) M) :
+    SheafOfModules.finiteFreeRetractModuleProperty ((structureSheaf X).over U)
+      ((SheafOfModules.Localization.restriction (structureSheaf X) U).obj M) := by
+  obtain ⟨I, hI, ⟨r⟩⟩ := (SheafOfModules.finiteFreeRetractModuleProperty_iff M).mp hM
+  letI := hI
+  let F := SheafOfModules.Localization.restriction (structureSheaf X) U
+  let e := SheafOfModules.mapFreeIso F I (Iso.refl _)
+  exact SheafOfModules.finiteFreeRetractModuleProperty_of_retract_free
+    ((r.map F).trans (Retract.ofIso e.symm))
+
 namespace CochainComplex
+
+/-- The actual exact slice restriction preserves quasi-isomorphisms. -/
+theorem quasiIso_restriction {S : Scheme.{u}} {X : AlgebraicSpace S}
+    (U : smallEtaleSite X) {E F : _root_.CochainComplex (Modules X) ℤ}
+    (f : E ⟶ F) [QuasiIso f] :
+    QuasiIso (((SheafOfModules.Localization.restriction (structureSheaf X) U).mapHomologicalComplex (ComplexShape.up ℤ)).map f) := by
+  infer_instance
+
+/-- Strictly perfect models remain strictly perfect after actual slice restriction. -/
+theorem isStrictlyPerfect_restriction {S : Scheme.{u}} {X : AlgebraicSpace S}
+    (U : smallEtaleSite X) (E : _root_.CochainComplex (Modules X) ℤ)
+    (hE : SheafOfModules.CochainComplex.IsStrictlyPerfect E) :
+    SheafOfModules.CochainComplex.IsStrictlyPerfect
+      (((SheafOfModules.Localization.restriction (structureSheaf X) U).mapHomologicalComplex (ComplexShape.up ℤ)).obj E) := by
+  obtain ⟨a, b, ha, hb⟩ := hE.bounded
+  letI := ha
+  letI := hb
+  apply SheafOfModules.CochainComplex.isStrictlyPerfect_of_bounds_of_term_retractClosure
+  · exact ⟨a, b, inferInstance, inferInstance⟩
+  · intro i
+    exact finiteFreeRetract_restriction U (E.X i) (hE.term_retractClosure i)
+
 
 /-- A complex of `𝒪_X`-modules is perfect if every object of the small étale site has a
 cover on which the restricted complex receives a map from a strictly perfect complex
@@ -63,7 +94,23 @@ theorem isPerfect_iff {S : Scheme.{u}} {X : AlgebraicSpace S}
             ∃ alpha :
                 E' ⟶ ((SheafOfModules.Localization.restriction (structureSheaf X) I.Y).mapHomologicalComplex
                   (ComplexShape.up ℤ)).obj E,
-              ∀ j : ℤ, IsIso (HomologicalComplex.homologyMap alpha j) := sorry
+              ∀ j : ℤ, IsIso (HomologicalComplex.homologyMap alpha j) := Iff.rfl
+
+/-- A quasi-isomorphism transports local strictly perfect models on the same cover. -/
+theorem IsPerfect.of_quasiIso {S : Scheme.{u}} {X : AlgebraicSpace S}
+    {E F : _root_.CochainComplex (Modules X) ℤ} (hE : IsPerfect E)
+    (f : E ⟶ F) [QuasiIso f] : IsPerfect F := by
+  intro U
+  obtain ⟨T, hT⟩ := hE U
+  refine ⟨T, fun I ↦ ?_⟩
+  obtain ⟨A, hA, alpha, hAlpha⟩ := hT I
+  haveI : QuasiIso alpha := ⟨fun j ↦
+    (quasiIsoAt_iff_isIso_homologyMap alpha j).mpr (hAlpha j)⟩
+  let R := (SheafOfModules.Localization.restriction (structureSheaf X) I.Y).mapHomologicalComplex
+    (ComplexShape.up ℤ)
+  haveI : QuasiIso (R.map f) := quasiIso_restriction I.Y f
+  haveI : QuasiIso (alpha ≫ R.map f) := _root_.quasiIso_comp _ _
+  exact ⟨A, hA, alpha ≫ R.map f, fun j ↦ inferInstance⟩
 
 end CochainComplex
 
@@ -80,7 +127,18 @@ complex representative. -/
 theorem isPerfect_iff {S : Scheme.{u}} {X : AlgebraicSpace S} (P : ModuleDerived X) :
     IsPerfect P ↔
       ∃ F : _root_.CochainComplex (Modules X) ℤ, ∃ _ : P ≅ DerivedCategory.Q.obj F,
-        CochainComplex.IsPerfect F := sorry
+        CochainComplex.IsPerfect F := Iff.rfl
+
+/-- Transport a perfect representative along an isomorphism of derived modules. -/
+theorem IsPerfect.of_iso {S : Scheme.{u}} {X : AlgebraicSpace S}
+    {P Q : ModuleDerived X} (hP : IsPerfect P) (e : P ≅ Q) : IsPerfect Q := by
+  obtain ⟨E, i, hE⟩ := hP
+  exact ⟨E, e.symm ≪≫ i, hE⟩
+
+/-- Derived perfectness is unchanged by an isomorphism. -/
+theorem isPerfect_iff_of_iso {S : Scheme.{u}} {X : AlgebraicSpace S}
+    {P Q : ModuleDerived X} (e : P ≅ Q) : IsPerfect P ↔ IsPerfect Q :=
+  ⟨fun h ↦ h.of_iso e, fun h ↦ h.of_iso e.symm⟩
 
 /-- Every perfect derived module on an algebraic space has quasi-coherent cohomology. -/
 theorem IsPerfect.quasiCoherent {S : Scheme.{u}} {X : AlgebraicSpace S}

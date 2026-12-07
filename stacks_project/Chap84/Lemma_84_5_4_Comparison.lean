@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Derived.CohomologyComparison
@@ -76,8 +70,8 @@ theorem etaleCohomology_piInverseImage {X Y : AlgebraicSpace S} (f : Y ⟶ X) (n
         ((siteAbelianSectionsDerived (overEtaleTopology X) (Over.mk (𝟙 X))).obj
           ((etalePiInverseImage X).mapDerivedCategory.obj K)))
       ((DerivedCategory.homologyFunctor AddCommGrpCat.{u + 1} n).obj
-        ((Cochain.functor (globalSections X)).obj K)) :=
-  sorry
+        ((Cochain.functor (globalSections X)).obj K)) := by
+  exact AlgebraicGeometry.AlgebraicSpace.Etale.Derived.etaleCohomology_piInverseImage X n K
 
 /-- Identity-base derived module pullback identifies big and small étale cohomology. -/
 theorem etaleModuleCohomology_piPullback {X Y : AlgebraicSpace S} (f : Y ⟶ X) (n : ℤ)

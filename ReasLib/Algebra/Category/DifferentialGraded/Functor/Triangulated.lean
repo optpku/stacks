@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.AdmissibleCone.Pretriangulated
@@ -54,6 +48,8 @@ interface so callers do not depend on Mathlib's implementation-level instance ar
 @[stacks 0FQF "triangulated functor relative to admissible cone systems"]
 def IsTriangulatedFor (F : DgFunctor R A B) [F.mapK.CommShift ℤ]
     {BA : CompBoundaryAssignment R A} {BB : CompBoundaryAssignment R B}
+    [ShiftCompatibility R A] [ShiftCompatibility R B]
+    [BA.IsCanonical] [BB.IsCanonical]
     (CA : BA.AdmissibleCones) (CB : BB.AdmissibleCones) : Prop :=
   @Functor.IsTriangulated (K R A) (K R B) _ _ _ _ F.mapK
     (inferInstance : F.mapK.CommShift ℤ) _ _ _ _ _ _
@@ -66,6 +62,8 @@ source triangle to a distinguished target triangle. -/
 @[stacks 0FQF "image of a distinguished triangle under a cone-relative triangulated functor"]
 theorem map_distinguished (F : DgFunctor R A B) [F.mapK.CommShift ℤ]
     {BA : CompBoundaryAssignment R A} {BB : CompBoundaryAssignment R B}
+    [ShiftCompatibility R A] [ShiftCompatibility R B]
+    [BA.IsCanonical] [BB.IsCanonical]
     (CA : BA.AdmissibleCones) (CB : BB.AdmissibleCones)
     (hF : F.IsTriangulatedFor CA CB) (T : Triangle (K R A))
     (hT : T ∈ CA.distinguishedTrianglesInK) :
@@ -90,6 +88,8 @@ construction-facing callers while retaining the general `mapK_isTriangulated` cr
 @[stacks 0FQF "triangulated functor for cone-generated pretriangulations"]
 theorem mapK_isTriangulated_of_coneSystems (F : DgFunctor R A B) [F.mapK.CommShift ℤ]
     {BA : CompBoundaryAssignment R A} {BB : CompBoundaryAssignment R B}
+    [ShiftCompatibility R A] [ShiftCompatibility R B]
+    [BA.IsCanonical] [BB.IsCanonical]
     (CA : BA.AdmissibleCones) (CB : BB.AdmissibleCones)
     (hF : F.MapsCones CA CB) :
     IsTriangulatedFor F CA CB := sorry

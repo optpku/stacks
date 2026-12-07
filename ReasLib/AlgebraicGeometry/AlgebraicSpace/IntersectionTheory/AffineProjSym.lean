@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.QuotientChart
+public import ReasLib.RingTheory.SymmetricAlgebra.Grading
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Twist.CanonicalAlgebra
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Associated.Affine
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Monoidal
@@ -23,7 +17,7 @@ universe u
 namespace AlgebraicGeometry.AlgebraicSpace.IntersectionTheory.AffineProjSym
 variable (R : Type u) [CommRing R] (M : Type u) [AddCommGroup M] [Module R M]
 
-abbrev grading := Proj.SymmetricQuotientChart.grading R M
+abbrev grading := SymmetricAlgebra.grading R M
 
 /-- The carrier is the actual projective spectrum of the actual symmetric algebra. -/
 def scheme : Scheme.{u} := Proj (grading R M)
@@ -31,7 +25,7 @@ def scheme : Scheme.{u} := Proj (grading R M)
 /-- Constants land in the degree-zero piece of Sym M. -/
 def baseToZero : R →+* grading R M 0 where
   toFun r := ⟨algebraMap R (SymmetricAlgebra R M) r, by
-    simpa only [grading, Proj.SymmetricQuotientChart.grading, pow_zero] using
+    simpa only [grading, SymmetricAlgebra.grading, pow_zero] using
       (Submodule.mem_one.mpr ⟨r, rfl⟩)⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' a b := Subtype.ext (map_mul _ a b)
@@ -50,7 +44,7 @@ def O1 : (scheme R M).Modules :=
 def generatorSection (m : M) : Γ(O1 R M, ⊤) :=
   Proj.AssociatedModule.degreeZeroToGlobalSections (grading R M)
     (Proj.AssociatedModule.GradedMap.regularShift (grading R M) 1)
-    ⟨SymmetricAlgebra.ι R M m, Proj.SymmetricQuotientChart.generator_mem_degreeOne m⟩
+    ⟨SymmetricAlgebra.ι R M m, SymmetricAlgebra.generator_mem_degreeOne m⟩
 
 variable {Y : Scheme.{u}} [IsAffine Y] (E : Y.Modules) [E.IsQuasicoherent]
 

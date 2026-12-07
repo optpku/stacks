@@ -1,13 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.Algebra.Category.Grp.Preadditive
+public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
+public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import ReasLib.CategoryTheory.Limits.FiniteConnected.Preserves
 public import ReasLib.CategoryTheory.Sites.Simplicial.Stage
 
@@ -201,5 +198,86 @@ theorem abelianLowerShriek_exact (n : SimplexCategory)
       (Sheaf (topology C J) AddCommGrpCat.{w})
       (abelianLowerShriek C J n) :=
   sorry
+
+end CategoryTheory.SimplicialSites
+
+namespace CategoryTheory.SimplicialSites
+
+variable (C : SimplexCategory ⥤ Cat.{v, u}) (J : ∀ n, Precoverage (C.obj n))
+variable [∀ n, HasWeakSheafify (J n).toGrothendieck (Type w)]
+variable [∀ (m n : SimplexCategory) (φ : m ⟶ n) (P : (C.obj m)ᵒᵖ ⥤ Type w),
+    ((C.map φ).toFunctor).op.HasLeftKanExtension P]
+variable [IsMorphismDiagram C J]
+
+-- Finite sums exist as finite products in the preadditive category of sheaves.
+attribute [local instance] HasFiniteBiproducts.of_hasFiniteProducts
+
+/-- The degree-`m` direct sum in the stage lower-shriek formula, under the
+original Type sheafification and structure-map Kan assumptions. -/
+def componentSum (n m : SimplexCategory)
+    (G : Sheaf (J n).toGrothendieck AddCommGrpCat.{w}) :
+    Sheaf (J m).toGrothendieck AddCommGrpCat.{w} :=
+  ∐ fun φ : n ⟶ m => (stageAbelianPullback C J φ).obj G
+
+/-- The inclusion of the summand indexed by a specified simplex operator. -/
+def componentSumι {n m : SimplexCategory} (φ : n ⟶ m)
+    (G : Sheaf (J n).toGrothendieck AddCommGrpCat.{w}) :
+    (stageAbelianPullback C J φ).obj G ⟶ componentSum C J n m G :=
+  Sigma.ι (fun θ : n ⟶ m => (stageAbelianPullback C J θ).obj G) φ
+
+/-- Morphisms on the component direct sums are induced summand by summand. -/
+def componentSumMap {n : SimplexCategory} (m : SimplexCategory)
+    {G H : Sheaf (J n).toGrothendieck AddCommGrpCat.{w}} (f : G ⟶ H) :
+    componentSum C J n m G ⟶ componentSum C J n m H :=
+  CategoryTheory.Limits.Sigma.map
+    (f := fun φ : n ⟶ m => (stageAbelianPullback C J φ).obj G)
+    (g := fun φ : n ⟶ m => (stageAbelianPullback C J φ).obj H)
+    (fun φ => (stageAbelianPullback C J φ).map f)
+
+/-- The direct-sum construction is functorial in the input abelian sheaf. -/
+def componentSumFunctor (n m : SimplexCategory) :
+    Sheaf (J n).toGrothendieck AddCommGrpCat.{w} ⥤
+      Sheaf (J m).toGrothendieck AddCommGrpCat.{w} where
+  obj := componentSum C J n m
+  map := componentSumMap C J m
+  map_id G := by
+    simp only [componentSumMap, Functor.map_id]
+    exact CategoryTheory.Limits.Sigma.map_id
+  map_comp f g := by
+    simp only [componentSumMap, Functor.map_comp]
+    exact (CategoryTheory.Limits.Sigma.map_comp_map _ _).symm
+
+/-- The map of component sums acts on each specified summand by inverse image. -/
+theorem componentSumMap_ι {n : SimplexCategory} (m : SimplexCategory)
+    {G H : Sheaf (J n).toGrothendieck AddCommGrpCat.{w}} (f : G ⟶ H) (φ : n ⟶ m) :
+    componentSumι C J φ G ≫ componentSumMap C J m f =
+      (stageAbelianPullback C J φ).map f ≫ componentSumι C J φ H :=
+  CategoryTheory.Limits.Sigma.ι_map _ _
+
+/-- The transition map is induced by composition of inverse images. It is
+constructed using the actual abelian adjunction, so no preservation-of-sums
+comparison needs to be inverted. -/
+def componentSumTransition {n m k : SimplexCategory} (ψ : m ⟶ k)
+    (G : Sheaf (J n).toGrothendieck AddCommGrpCat.{w}) :
+    (stageAbelianPullback C J ψ).obj (componentSum C J n m G) ⟶
+      componentSum C J n k G :=
+  ((stageAbelianPullbackAdjunction C J ψ).homEquiv _ _).symm
+    (Sigma.desc fun φ : n ⟶ m =>
+      ((stageAbelianPullbackAdjunction C J ψ).homEquiv _ _)
+        ((stageAbelianPullbackCompIso C J φ ψ).hom.app G ≫
+          componentSumι C J (φ ≫ ψ) G))
+
+/-- On a summand the transition is exactly inverse-image composition followed
+by the inclusion indexed by the composite simplex operator. -/
+theorem componentSumTransition_ι {n m k : SimplexCategory} (ψ : m ⟶ k)
+    (G : Sheaf (J n).toGrothendieck AddCommGrpCat.{w}) (φ : n ⟶ m) :
+    (stageAbelianPullback C J ψ).map (componentSumι C J φ G) ≫
+        componentSumTransition C J ψ G =
+      (stageAbelianPullbackCompIso C J φ ψ).hom.app G ≫
+        componentSumι C J (φ ≫ ψ) G := by
+  apply ((stageAbelianPullbackAdjunction C J ψ).homEquiv _ _).injective
+  rw [Adjunction.homEquiv_naturality_left]
+  simp only [componentSumTransition, Equiv.apply_symm_apply, componentSumι]
+  exact Sigma.ι_desc _ _
 
 end CategoryTheory.SimplicialSites

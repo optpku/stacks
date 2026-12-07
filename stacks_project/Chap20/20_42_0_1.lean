@@ -1,13 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Monoidal.Closed.Braided
-public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Basic
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.InternalHom.Triangulated
 import StacksCheckRecall
 
 /-!
@@ -32,32 +26,36 @@ namespace AlgebraicGeometry.RingedSpace
 section
 
 variable {X : RingedSpace.{u}}
-variable [MonoidalCategory (ModuleDerived X)]
-variable [BraidedCategory (ModuleDerived X)]
-variable [MonoidalClosed (ModuleDerived X)]
 
-/- The reusable owner is the source-order currying equivalence in every braided closed monoidal
-category. -/
-@[stacks 08DI "braided tensor/internal-Hom equivalence"]
-#check @CategoryTheory.MonoidalClosed.braidedHomEquiv
-
-/- Equation 20.42.0.1 (08DI), owner orientation. -/
-@[stacks 08DI "derived tensor/internal-Hom Hom equivalence"]
+/- The model-based statement of 08DI itself needs no closed structure or K-flat
+localization witness for a monoidal owner. -/
+@[stacks 08DI "actual total-derived tensor/sheaf-Hom equivalence"]
 #check
-  (CategoryTheory.MonoidalClosed.braidedHomEquiv :
+  (RingedSite.Hom.ModuleDerived.Tensor.homEquiv X.sheaf :
     ∀ K L M : ModuleDerived X,
-      (K ⊗ L ⟶ M) ≃ (K ⟶ (ihom L).obj M))
+      (K ⟶ (ModuleDerived.InternalHom.targetFunctor X L).obj M) ≃
+        (RingedSite.Hom.ModuleDerived.Tensor.obj X.sheaf K L ⟶ M))
 
-/- Equation 20.42.0.1 (08DI), source orientation as printed in the Stacks Project. -/
+variable [ModuleDerived.KFlat.HomotopyTensorDescends X]
+variable [ModuleDerived.KFlat.TensorDescends X]
+variable [ModuleDerived.KFlat.IsLocalization X]
+
+/- The canonical tensor and the actual K-injective sheaf Hom, with no arbitrary
+monoidal or closed structure in the source-facing statement. -/
+@[stacks 08DI "actual derived tensor/internal-Hom equivalence"]
+#check
+  (ModuleDerived.InternalHom.actualTensorHomEquiv X :
+    ∀ K L M : ModuleDerived X,
+      (K ⊗ L ⟶ M) ≃ (K ⟶ (ModuleDerived.InternalHom.targetFunctor X L).obj M))
+
 @[stacks 08DI "source-order inverse equivalence"]
 #check
   (fun (K L M : ModuleDerived X) ↦
-    (CategoryTheory.MonoidalClosed.braidedHomEquiv K L M).symm)
+    (ModuleDerived.InternalHom.actualTensorHomEquiv X K L M).symm)
 
-/- The inverse evaluation formula is part of the same generic owner API and is available for
-downstream rewriting without a ringed-space-specific wrapper. -/
-@[stacks 08DI "inverse braided tensor/internal-Hom formula"]
-#check @CategoryTheory.MonoidalClosed.braidedHomEquiv_symm_apply
+/- Compatibility with the original model-based tensor--Hom equivalence. -/
+#check @ModuleDerived.InternalHom.actualTensorHomEquiv_total
+#check @ModuleDerived.InternalHom.actualTensorIso
 
 end
 

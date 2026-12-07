@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Augmented.Composition.Whiskering
@@ -16,6 +10,8 @@ define canonical morphisms between the corresponding two-sided whiskerings.
 -/
 
 @[expose] public section
+
+set_option backward.isDefEq.respectTransparency false
 
 open CategoryTheory
 open CategoryTheory.SimplicialObject
@@ -57,7 +53,22 @@ theorem naturality {X : SimplicialObject (C ⥤ C)}
     (β : precompose F ε ⟶ precompose F' ε)
     {Δ Δ' : SimplexCategoryᵒᵖ} (θ : Δ ⟶ Δ') :
     (whisker F G ε).left.map θ ≫ app α β Δ' =
-      app α β Δ ≫ (whisker F' G' ε).left.map θ := sorry
+      app α β Δ ≫ (whisker F' G' ε).left.map θ  := by
+  ext a
+  have h := congrArg (fun t => t.app (F.obj a)) (α.left.naturality θ)
+  change G.map ((X.map θ).app (F.obj a)) ≫
+      ((α.left.app Δ').app (F.obj a) ≫
+        G'.map ((X.obj Δ').map ((precompose.point β).app a))) =
+    ((α.left.app Δ).app (F.obj a) ≫
+        G'.map ((X.obj Δ).map ((precompose.point β).app a))) ≫
+      G'.map ((X.map θ).app (F'.obj a))
+  dsimp [postcompose, precompose, whiskeringLeft, whiskeringRight,
+    SimplicialObject.Augmented.whiskeringObj,
+    SimplicialObject.Augmented.whiskering,
+    SimplicialObject.Augmented.drop, SimplicialObject.Augmented.point] at h
+  try simp only [Category.comp_id, Category.id_comp] at h
+  erw [← Category.assoc, h, Category.assoc, ← G'.map_comp,
+    ← (X.map θ).naturality, G'.map_comp, Category.assoc]
 
 /-- The simplicial component of the left/right interchange endpoint. -/
 @[stacks 0G5R "left/right horizontal-composite simplicial map"]
@@ -89,7 +100,25 @@ theorem w {X : SimplicialObject (C ⥤ C)}
     (β : precompose F ε ⟶ precompose F' ε) :
     left α β ≫ (whisker F' G' ε).hom =
       (whisker F G ε).hom ≫
-        (SimplicialObject.const (A ⥤ B)).map (rightMap α β) := sorry
+        (SimplicialObject.const (A ⥤ B)).map (rightMap α β) := by
+  ext Δ a
+  have h := congrArg (fun t => (t.app Δ).app (F.obj a)) α.w
+  change (α.left.app Δ).app (F.obj a) ≫
+      (G'.map ((ε.app Δ).app (F.obj a)) ≫ 𝟙 _) =
+    (G.map ((ε.app Δ).app (F.obj a)) ≫ 𝟙 _) ≫ α.right.app (F.obj a) at h
+  simp only [Category.comp_id] at h
+  have e := (ε.app Δ).naturality ((precompose.point β).app a)
+  change (X.obj Δ).map ((precompose.point β).app a) ≫
+      (ε.app Δ).app (F'.obj a) =
+    (ε.app Δ).app (F.obj a) ≫ (precompose.point β).app a at e
+  change ((α.left.app Δ).app (F.obj a) ≫
+      G'.map ((X.obj Δ).map ((precompose.point β).app a))) ≫
+      ((G'.map ((ε.app Δ).app (F'.obj a)) ≫ 𝟙 _) ≫ 𝟙 _) =
+    ((G.map ((ε.app Δ).app (F.obj a)) ≫ 𝟙 _) ≫ 𝟙 _) ≫
+      (α.right.app (F.obj a) ≫ G'.map ((precompose.point β).app a))
+  simp only [Category.comp_id]
+  rw [Category.assoc, ← G'.map_comp, e, G'.map_comp, ← Category.assoc, h,
+    Category.assoc]
 
 end leftRight
 
@@ -115,7 +144,7 @@ theorem left_app {X : SimplicialObject (C ⥤ C)}
     (α : postcompose G ε ⟶ postcompose G' ε)
     (β : precompose F ε ⟶ precompose F' ε) (Δ : SimplexCategoryᵒᵖ) :
     (interchange.leftRight α β).left.app Δ =
-      precompose.point β ◫ α.left.app Δ := sorry
+      precompose.point β ◫ α.left.app Δ := by rfl
 
 /-- The right projection of the left/right interchange morphism is horizontal composition. -/
 @[simp, stacks 0G5R "right projection of left/right interchange"]
@@ -124,7 +153,7 @@ theorem right {X : SimplicialObject (C ⥤ C)}
     {F F' : A ⥤ C} {G G' : C ⥤ B}
     (α : postcompose G ε ⟶ postcompose G' ε)
     (β : precompose F ε ⟶ precompose F' ε) :
-    (interchange.leftRight α β).right = precompose.point β ◫ α.right := sorry
+    (interchange.leftRight α β).right = precompose.point β ◫ α.right := by rfl
 
 /-- The normalized point of the left/right endpoint is the horizontal composite of points. -/
 @[simp, stacks 0G5R "normalized point of left/right interchange"]
@@ -134,7 +163,13 @@ theorem point {X : SimplicialObject (C ⥤ C)}
     (α : postcompose G ε ⟶ postcompose G' ε)
     (β : precompose F ε ⟶ precompose F' ε) :
     whisker.point (interchange.leftRight α β) =
-      precompose.point β ◫ postcompose.point α := sorry
+      precompose.point β ◫ postcompose.point α := by
+  ext a
+  change 𝟙 _ ≫ ((α.right.app (F.obj a) ≫
+      G'.map (𝟙 _ ≫ β.right.app a ≫ 𝟙 _)) ≫ 𝟙 _) =
+    (𝟙 _ ≫ α.right.app (F.obj a) ≫ 𝟙 _) ≫
+      G'.map (𝟙 _ ≫ β.right.app a ≫ 𝟙 _)
+  simp only [Functor.map_comp, Functor.map_id, Category.id_comp, Category.comp_id]
 
 end leftRight
 
@@ -162,7 +197,20 @@ theorem naturality {X : SimplicialObject (C ⥤ C)}
     (β : precompose F ε ⟶ precompose F' ε)
     {Δ Δ' : SimplexCategoryᵒᵖ} (θ : Δ ⟶ Δ') :
     (whisker F G ε).left.map θ ≫ app α β Δ' =
-      app α β Δ ≫ (whisker F' G' ε).left.map θ := sorry
+      app α β Δ ≫ (whisker F' G' ε).left.map θ := by
+  ext a
+  have h := congrArg (fun t => t.app a) (β.left.naturality θ)
+  change (X.map θ).app (F.obj a) ≫ (β.left.app Δ').app a =
+    (β.left.app Δ).app a ≫ (X.map θ).app (F'.obj a) at h
+  change G.map ((X.map θ).app (F.obj a)) ≫
+      (𝟙 _ ≫ ((postcompose.point α).app ((X.obj Δ').obj (F.obj a)) ≫
+        G'.map ((β.left.app Δ').app a)) ≫ 𝟙 _) =
+    (𝟙 _ ≫ ((postcompose.point α).app ((X.obj Δ).obj (F.obj a)) ≫
+        G'.map ((β.left.app Δ).app a)) ≫ 𝟙 _) ≫
+      G'.map ((X.map θ).app (F'.obj a))
+  simp only [Category.id_comp, Category.comp_id]
+  rw [← Category.assoc, (postcompose.point α).naturality,
+    Category.assoc, ← G'.map_comp, h, G'.map_comp, Category.assoc]
 
 /-- The simplicial component of the right/left interchange endpoint. -/
 @[stacks 0G5R "right/left horizontal-composite simplicial map"]
@@ -196,7 +244,21 @@ theorem w {X : SimplicialObject (C ⥤ C)}
     (β : precompose F ε ⟶ precompose F' ε) :
     left α β ≫ (whisker F' G' ε).hom =
       (whisker F G ε).hom ≫
-        (SimplicialObject.const (A ⥤ B)).map (rightMap α β) := sorry
+        (SimplicialObject.const (A ⥤ B)).map (rightMap α β) := by
+  ext Δ a
+  have h := congrArg (fun t => (t.app Δ).app a) β.w
+  change (β.left.app Δ).app a ≫ ((ε.app Δ).app (F'.obj a) ≫ 𝟙 _) =
+    ((ε.app Δ).app (F.obj a) ≫ 𝟙 _) ≫ β.right.app a at h
+  simp only [Category.comp_id] at h
+  change (𝟙 _ ≫ ((postcompose.point α).app ((X.obj Δ).obj (F.obj a)) ≫
+      G'.map ((β.left.app Δ).app a)) ≫ 𝟙 _) ≫
+      ((G'.map ((ε.app Δ).app (F'.obj a)) ≫ 𝟙 _) ≫ 𝟙 _) =
+    ((G.map ((ε.app Δ).app (F.obj a)) ≫ 𝟙 _) ≫ 𝟙 _) ≫
+      (𝟙 _ ≫ ((postcompose.point α).app (F.obj a) ≫ G'.map (β.right.app a)) ≫ 𝟙 _)
+  simp only [Category.id_comp, Category.comp_id]
+  rw [Category.assoc, ← G'.map_comp, h, G'.map_comp,
+    ← Category.assoc, ← (postcompose.point α).naturality, Category.assoc]
+  rfl
 
 end rightLeft
 
@@ -224,7 +286,7 @@ theorem left_app {X : SimplicialObject (C ⥤ C)}
     (interchange.rightLeft α β).left.app Δ =
       (Functor.associator F (X.obj Δ) G).inv ≫
         (β.left.app Δ ◫ postcompose.point α) ≫
-        (Functor.associator F' (X.obj Δ) G').hom := sorry
+        (Functor.associator F' (X.obj Δ) G').hom := by rfl
 
 /-- The right projection of the right/left interchange morphism is horizontal composition. -/
 @[simp, stacks 0G5R "right projection of right/left interchange"]
@@ -236,7 +298,7 @@ theorem right {X : SimplicialObject (C ⥤ C)}
     (interchange.rightLeft α β).right =
       (Functor.associator F (𝟭 C) G).inv ≫
         (β.right ◫ postcompose.point α) ≫
-        (Functor.associator F' (𝟭 C) G').hom := sorry
+        (Functor.associator F' (𝟭 C) G').hom := by rfl
 
 /-- The normalized point of the right/left endpoint is the horizontal composite of points. -/
 @[simp, stacks 0G5R "normalized point of right/left interchange"]
@@ -246,7 +308,13 @@ theorem point {X : SimplicialObject (C ⥤ C)}
     (α : postcompose G ε ⟶ postcompose G' ε)
     (β : precompose F ε ⟶ precompose F' ε) :
     whisker.point (interchange.rightLeft α β) =
-      precompose.point β ◫ postcompose.point α := sorry
+      precompose.point β ◫ postcompose.point α := by
+  ext a
+  change 𝟙 _ ≫ ((𝟙 _ ≫ (((𝟙 _ ≫ α.right.app (F.obj a) ≫ 𝟙 _) ≫
+      G'.map (β.right.app a)) ≫ 𝟙 _)) ≫ 𝟙 _) =
+    (𝟙 _ ≫ α.right.app (F.obj a) ≫ 𝟙 _) ≫
+      G'.map (𝟙 _ ≫ β.right.app a ≫ 𝟙 _)
+  simp only [Functor.map_comp, Functor.map_id, Category.id_comp, Category.comp_id]
 
 end rightLeft
 

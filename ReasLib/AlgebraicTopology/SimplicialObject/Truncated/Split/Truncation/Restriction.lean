@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Truncated.Splitting.Truncation.Restriction
@@ -47,7 +41,11 @@ theorem comm {n m : ℕ} {S₁ S₂ : Split C n} (Φ : S₁ ⟶ S₂)
     (h : m ≤ n) (i : Fin (m + 1)) :
     (S₁.s.trunc h).ι i ≫
         ((Truncated.trunc C n m h).map Φ.F).app (op ⦋i⦌ₘ) =
-      Φ.f (Fin.castLE (Nat.succ_le_succ h) i) ≫ (S₂.s.trunc h).ι i := sorry
+      Φ.f (Fin.castLE (Nat.succ_le_succ h) i) ≫ (S₂.s.trunc h).ι i := by
+  change S₁.s.ι (Fin.castLE (Nat.succ_le_succ h) i) ≫
+      Φ.F.app (op ⦋Fin.castLE (Nat.succ_le_succ h) i⦌ₙ) =
+    Φ.f (Fin.castLE (Nat.succ_le_succ h) i) ≫ S₂.s.ι (Fin.castLE (Nat.succ_le_succ h) i)
+  exact Φ.comm (Fin.castLE (Nat.succ_le_succ h) i)
 
 end map
 
@@ -64,13 +62,15 @@ namespace map
 /-- Further truncation sends identity morphisms to identity morphisms. -/
 @[stacks 017P "identity law for further truncating split morphisms"]
 theorem id {n m : ℕ} (S : Split C n) (h : m ≤ n) :
-    map (𝟙 S) h = 𝟙 (obj S h) := sorry
+    map (𝟙 S) h = 𝟙 (obj S h) := by
+  rfl
 
 /-- Further truncation respects composition of split morphisms. -/
 @[stacks 017P "composition law for further truncating split morphisms"]
 theorem comp {n m : ℕ} {S₁ S₂ S₃ : Split C n}
     (Φ : S₁ ⟶ S₂) (Ψ : S₂ ⟶ S₃) (h : m ≤ n) :
-    map (Φ ≫ Ψ) h = map Φ h ≫ map Ψ h := sorry
+    map (Φ ≫ Ψ) h = map Φ h ≫ map Ψ h := by
+  rfl
 
 end map
 
@@ -93,45 +93,52 @@ namespace trunc
 /-- Formula for the underlying object of functorial further truncation. -/
 @[simp, stacks 017P "underlying object after functorial further truncation"]
 theorem obj_X {n m : ℕ} (h : m ≤ n) (S : Split C n) :
-    ((Split.trunc C h).obj S).X = (Truncated.trunc C n m h).obj S.X := sorry
+    ((Split.trunc C h).obj S).X = (Truncated.trunc C n m h).obj S.X := by
+  rfl
 
 /-- Formula for retained summands under functorial further truncation. -/
 @[simp, stacks 017P "summands after functorial further truncation"]
 theorem obj_N {n m : ℕ} (h : m ≤ n) (S : Split C n) (i : Fin (m + 1)) :
     ((Split.trunc C h).obj S).s.N i =
-      S.s.N (Fin.castLE (Nat.succ_le_succ h) i) := sorry
+      S.s.N (Fin.castLE (Nat.succ_le_succ h) i) := by
+  rfl
 
 /-- Formula for retained distinguished maps under functorial further truncation. -/
 @[simp, stacks 017P "summand inclusions after functorial further truncation"]
 theorem obj_ι {n m : ℕ} (h : m ≤ n) (S : Split C n) (i : Fin (m + 1)) :
     ((Split.trunc C h).obj S).s.ι i =
-      S.s.ι (Fin.castLE (Nat.succ_le_succ h) i) := sorry
+      S.s.ι (Fin.castLE (Nat.succ_le_succ h) i) := by
+  rfl
 
 /-- Formula for the underlying morphism under functorial further truncation. -/
 @[simp, stacks 017P "underlying morphism after functorial further truncation"]
 theorem map_F {n m : ℕ} (h : m ≤ n) {S₁ S₂ : Split C n} (Φ : S₁ ⟶ S₂) :
-    ((Split.trunc C h).map Φ).F = (Truncated.trunc C n m h).map Φ.F := sorry
+    ((Split.trunc C h).map Φ).F = (Truncated.trunc C n m h).map Φ.F := by
+  rfl
 
 /-- Formula for retained summand maps under functorial further truncation. -/
 @[simp, stacks 017P "summand maps after functorial further truncation"]
 theorem map_f {n m : ℕ} (h : m ≤ n) {S₁ S₂ : Split C n}
     (Φ : S₁ ⟶ S₂) (i : Fin (m + 1)) :
     ((Split.trunc C h).map Φ).f i =
-      Φ.f (Fin.castLE (Nat.succ_le_succ h) i) := sorry
+      Φ.f (Fin.castLE (Nat.succ_le_succ h) i) := by
+  rfl
 
 /-- Forgetting a further-truncated splitting agrees with further truncating the underlying
 simplicial object. -/
 @[simp, stacks 017P "forgetful compatibility for further truncating split simplicial objects"]
 theorem forget (C : Type u) [Category.{v} C] {n m : ℕ} (h : m ≤ n) :
     Split.trunc C h ⋙ Split.forget C =
-      Split.forget C ⋙ Truncated.trunc C n m h := sorry
+      Split.forget C ⋙ Truncated.trunc C n m h := by
+  rfl
 
 /-- Evaluation at a retained summand commutes with further truncation. -/
 @[simp, stacks 017P "summand evaluation after further truncating split simplicial objects"]
 theorem evalN (C : Type u) [Category.{v} C] {n m : ℕ} (h : m ≤ n)
     (i : Fin (m + 1)) :
     Split.trunc C h ⋙ Split.evalN C i =
-      Split.evalN C (Fin.castLE (Nat.succ_le_succ h) i) := sorry
+      Split.evalN C (Fin.castLE (Nat.succ_le_succ h) i) := by
+  rfl
 
 /-- Functorial further truncation along the identity comparison is naturally the identity
 functor. -/
@@ -143,12 +150,14 @@ def idIso (C : Type u) [Category.{v} C] (n : ℕ) :
 /-- The forward component of the identity truncation comparison is the identity. -/
 @[simp, stacks 017P "forward component of the identity truncation comparison"]
 theorem idIso_hom_app {n : ℕ} (S : Split C n) :
-    (idIso C n).hom.app S = 𝟙 S := sorry
+    (idIso C n).hom.app S = 𝟙 S := by
+  rfl
 
 /-- The inverse component of the identity truncation comparison is the identity. -/
 @[simp, stacks 017P "inverse component of the identity truncation comparison"]
 theorem idIso_inv_app {n : ℕ} (S : Split C n) :
-    (idIso C n).inv.app S = 𝟙 S := sorry
+    (idIso C n).inv.app S = 𝟙 S := by
+  rfl
 
 /-- Successive functorial further truncations are naturally isomorphic to truncation along the
 composite comparison. -/
@@ -163,14 +172,16 @@ def compIso (C : Type u) [Category.{v} C] {n m l : ℕ}
 theorem compIso_hom_app {n m l : ℕ} (h : m ≤ n) (g : l ≤ m)
     (S : Split C n) :
     (compIso C h g).hom.app S =
-      𝟙 ((Split.trunc C (g.trans h)).obj S) := sorry
+      𝟙 ((Split.trunc C (g.trans h)).obj S) := by
+  rfl
 
 /-- The inverse component of the composite truncation comparison is the identity. -/
 @[simp, stacks 017P "inverse component of the composite truncation comparison"]
 theorem compIso_inv_app {n m l : ℕ} (h : m ≤ n) (g : l ≤ m)
     (S : Split C n) :
     (compIso C h g).inv.app S =
-      𝟙 ((Split.trunc C (g.trans h)).obj S) := sorry
+      𝟙 ((Split.trunc C (g.trans h)).obj S) := by
+  rfl
 
 end trunc
 

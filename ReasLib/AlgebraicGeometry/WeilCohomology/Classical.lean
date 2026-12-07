@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
@@ -232,7 +226,9 @@ theorem poincareDuality_spec
     (∀ X (i : ℤ), Function.Bijective (T.poincarePairing X i)) ∧
     (∀ X (i : ℤ), i < 0 ∨ 2 * (dimension X : ℤ) < i → Hgrade X i = ⊥) ∧
     (∀ X, Function.Bijective
-      ((T.integral X).comp (Hgrade X (2 * (dimension X : ℤ))).subtype)) := sorry
+      ((T.integral X).comp (Hgrade X (2 * (dimension X : ℤ))).subtype)) :=
+  ⟨T.finiteDimensional, T.poincarePairing_apply, T.poincarePairing_bijective,
+    T.cohomology_vanishes, T.integral_top_bijective⟩
 
 /-- The Künneth formula identifies the exterior-product map on pure tensors,
 preserves the sum of homogeneous degrees, and makes that map bijective. -/
@@ -244,7 +240,8 @@ theorem kunnethFormula_spec
         T.pullback (fst X Y) a * T.pullback (snd X Y) b) ∧
     (∀ X Y (i j : ℤ) (a : Hgrade X i) (b : Hgrade Y j),
       T.kunnethMap X Y (a ⊗ₜ[F] b) ∈ Hgrade (product X Y) (i + j)) ∧
-    (∀ X Y, Function.Bijective (T.kunnethMap X Y)) := sorry
+    (∀ X Y, Function.Bijective (T.kunnethMap X Y)) :=
+  ⟨T.kunnethMap_tmul, T.kunnethMap_mem, T.kunnethMap_bijective⟩
 
 /-- Cycle classes commute with pullback, pushforward, and products, and the
 class of the point has trace one. -/
@@ -257,7 +254,9 @@ theorem cycleClassCompatibility_spec
       T.cycleClass Y (cyclePushforward f alpha) = T.pushforward f (T.cycleClass X alpha)) ∧
     (∀ X (alpha beta : CH X),
       T.cycleClass X (alpha * beta) = T.cycleClass X alpha * T.cycleClass X beta) ∧
-    T.integral point (T.cycleClass point pointCycle) = 1 := sorry
+    T.integral point (T.cycleClass point pointCycle) = 1 :=
+  ⟨T.cycleClass_pullback, T.cycleClass_pushforward, T.cycleClass_mul,
+    T.point_normalization⟩
 
 end ClassicalTheory
 

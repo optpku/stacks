@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.Hom
@@ -145,14 +139,14 @@ noncomputable def ringDirectImageForgetIso (f : T ⟶ S) :
           (CategoryTheory.forget RingCat.{u + 1}) ≅
       sheafCompose T.smallEtaleTopology
           (CategoryTheory.forget RingCat.{u + 1}) ⋙
-        (morphismOfTopoi f).pushforward :=
+        (morphismOfTopoi.{u, u + 1} f).pushforward :=
   Functor.sheafPushforwardCocontinuous.compSheafComposeIso
       (relocalizationFunctor f)
       (CategoryTheory.forget RingCat.{u + 1}) T.smallEtaleTopology
       (StandardTopology.etale.overTopology S) ≪≫
     Functor.isoWhiskerLeft
       (sheafCompose T.smallEtaleTopology (CategoryTheory.forget RingCat.{u + 1}))
-      (eqToIso (morphismOfTopoi_pushforward f).symm)
+      (eqToIso (morphismOfTopoi_pushforward.{u, u + 1} f).symm)
 
 /-- The direct-image form of the étale structure-sheaf map. -/
 noncomputable def directStructureMap (f : T ⟶ S) :
@@ -166,7 +160,8 @@ noncomputable def directStructureMap (f : T ⟶ S) :
 theorem directStructureMap_isRingCompatible (f : T ⟶ S) :
     RingedSite.ToposHom.Direct.IsRingCompatible
       (X := Small.liftedRingedSite T)
-      (Y := StandardTopology.Big.liftedRingedSite .etale S) (morphismOfTopoi f)
+      (Y := StandardTopology.Big.liftedRingedSite .etale S)
+      (morphismOfTopoi.{u, u + 1} f)
       (ringDirectImage f) (ringDirectImageForgetIso f) (directStructureMap f) := sorry
 
 /-- The canonical small-to-big étale morphism of ringed topoi. -/
@@ -176,14 +171,14 @@ noncomputable def ringedToposHom (f : T ⟶ S) :
   RingedSite.ToposHom.ofDirectImage
     (X := Small.liftedRingedSite T)
     (Y := StandardTopology.Big.liftedRingedSite .etale S)
-    (morphismOfTopoi f) (ringDirectImage f)
+    (morphismOfTopoi.{u, u + 1} f) (ringDirectImage f)
     (ringDirectImageForgetIso f) (directStructureMap f)
     (directStructureMap_isRingCompatible f)
 
 /-- The underlying topos morphism of the small-to-big étale ringed morphism is the
 relocalization morphism. -/
 theorem ringedToposHom_toTopos (f : T ⟶ S) :
-    (ringedToposHom f).toTopos = morphismOfTopoi f := sorry
+    (ringedToposHom f).toTopos = morphismOfTopoi.{u, u + 1} f := sorry
 
 /-- The inverse-image structure map of the small-to-big étale ringed morphism is an
 isomorphism. -/

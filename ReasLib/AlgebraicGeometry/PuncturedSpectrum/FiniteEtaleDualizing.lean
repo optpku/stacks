@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Intrinsic
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing
 public import ReasLib.AlgebraicGeometry.PuncturedSpectrum.FiniteEtaleCompletion
 public import ReasLib.RingTheory.CohenMacaulay.SerreCondition
@@ -27,16 +22,14 @@ universe u
 namespace AlgebraicGeometry.PuncturedSpectrum
 
 variable {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
-variable [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
 variable (f : maximalIdeal A)
 
 /-- A dualizing complex and either the Serre/minimal-component condition or the
 depth-dimension condition make principal-quotient finite étale restriction full. -/
 theorem finiteEtaleBaseChange_full_of_henselian_dualizing
-    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     [Fact
       (∃ K : DerivedCategory (ModuleCat.{u} A),
-        K.IsCanonicalDualizingComplex C)]
+        K.IsDualizing)]
     [HenselianRing A (principalIdeal f)]
     [Fact
       ((SerreConditionS (Localization.Away (f : A)) 2 ∧
@@ -57,10 +50,9 @@ theorem finiteEtaleBaseChange_full_of_henselian_dualizing
 /-- A dualizing complex and either the Serre/minimal-component condition or the
 depth-dimension condition make principal-quotient finite étale restriction faithful. -/
 theorem finiteEtaleBaseChange_faithful_of_henselian_dualizing
-    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     [Fact
       (∃ K : DerivedCategory (ModuleCat.{u} A),
-        K.IsCanonicalDualizingComplex C)]
+        K.IsDualizing)]
     [HenselianRing A (principalIdeal f)]
     [Fact
       ((SerreConditionS (Localization.Away (f : A)) 2 ∧
@@ -83,10 +75,9 @@ pair, a finite étale cover of the punctured spectrum that extends over the
 principal quotient extends over the whole spectrum, provided either the
 Serre/minimal-component condition or the depth-dimension condition holds. -/
 theorem finiteEtale_extends_of_henselian_dualizing
-    (C : DerivedCategory.CanonicalClosedPresentation (A := A))
     [Fact
       (∃ K : DerivedCategory (ModuleCat.{u} A),
-        K.IsCanonicalDualizingComplex C)]
+        K.IsDualizing)]
     [HenselianRing A (principalIdeal f)]
     [Fact
       ((SerreConditionS (Localization.Away (f : A)) 2 ∧

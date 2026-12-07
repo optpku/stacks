@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Pushforward.Perfect.Tensor
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.BaseChange
 
 @[expose] public section
 
@@ -56,8 +51,8 @@ theorem pushforward_single_isPerfect_of_finitePresentation
         ((DerivedCategory.singleFunctor X.Modules 0).obj G)) := sorry
 
 /-- For a finitely presented `𝒪_X`-module flat over the base and any cartesian base-change
-square, the canonical base-change component for its degree-zero derived pushforward is
-invertible. -/
+square, the canonical base-change component followed by derived pushforward of the comparison
+to ordinary pullback is invertible; the comparison itself is not an additional hypothesis. -/
 theorem pushforward_single_baseChange_isIso_of_finitePresentation
     {X' X S' S : Scheme.{u}}
     (g' : X' ⟶ X) (f' : X' ⟶ S') (f : X ⟶ S) (g : S' ⟶ S)
@@ -69,7 +64,7 @@ theorem pushforward_single_baseChange_isIso_of_finitePresentation
     (sq : IsPullback g' f' f g)
     (G : X.Modules) [G.IsFinitePresentation]
     [SheafOfModules.IsFlatOver G f.toShHom] :
-    IsIso ((DerivedBaseChange.map sq.toCommSq).app
-      ((DerivedCategory.singleFunctor X.Modules 0).obj G)) := sorry
+    IsIso (AlgebraicGeometry.Scheme.Hom.DerivedBaseChange.mapToOrdinary
+      sq.toCommSq G) := sorry
 
 end AlgebraicGeometry.Scheme.ModuleDerived

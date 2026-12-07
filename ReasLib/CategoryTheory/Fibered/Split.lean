@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Cleavage.Basic.Reindex.Functor
@@ -67,11 +61,28 @@ theorem IsSplit.spec {χ : p.Cleavage} (hχ : χ.IsSplit) :
     (∀ ⦃U V W : C⦄ (f : V ⟶ U) (g : W ⟶ V) (x : p.Fiber U),
       eqToHom (congrArg Subtype.val (hχ.reindexObj_comp f g x)).symm ≫
           χ.cartesianHom (g ≫ f) x =
-        χ.cartesianHom g (χ.reindexObj f x) ≫ χ.cartesianHom f x) := sorry
+        χ.cartesianHom g (χ.reindexObj f x) ≫ χ.cartesianHom f x) := by
+  exact ⟨hχ.reindexObj_id, hχ.cartesianHom_id, hχ.reindexObj_comp, hχ.cartesianHom_comp⟩
 
 /-- Reindexing along an identity is literally the identity functor for a split cleavage. -/
 theorem IsSplit.map_id {χ : p.Cleavage} (hχ : χ.IsSplit) (U : C) :
-    (𝟙 U)⁎[χ] = 𝟭 (p.Fiber U) := sorry
+    (𝟙 U)⁎[χ] = 𝟭 (p.Fiber U) := by
+  have hc (x : p.Fiber U) : χ.cartesianHom (𝟙 U) x =
+      eqToHom (congrArg Subtype.val (hχ.reindexObj_id U x)) := by
+    have h := (eqToHom_comp_iff _ _ _).mp (hχ.cartesianHom_id U x)
+    simpa using h
+  refine Functor.ext (hχ.reindexObj_id U) ?_
+  intro x y φ
+  symm
+  apply reindexMap.unique
+  change (Fiber.fiberInclusion.map
+    (eqToHom (hχ.reindexObj_id U x) ≫ φ ≫ eqToHom (hχ.reindexObj_id U y).symm)) ≫
+      χ.cartesianHom (𝟙 U) y = χ.cartesianHom (𝟙 U) x ≫ φ.1
+  simp only [Functor.map_comp, eqToHom_map]
+  change (eqToHom (congrArg Subtype.val (hχ.reindexObj_id U x)) ≫ φ.1 ≫
+    eqToHom (congrArg Subtype.val (hχ.reindexObj_id U y)).symm) ≫
+      χ.cartesianHom (𝟙 U) y = χ.cartesianHom (𝟙 U) x ≫ φ.1
+  simp [hc, Category.assoc]
 /- Proof strategy: apply `Functor.ext` with object components `hχ.reindexObj_id U`; use
 `Cleavage.reindexMap.fac`, `hχ.cartesianHom_id`, and cartesian-arrow uniqueness to identify the
 transported morphism actions. -/
@@ -80,7 +91,26 @@ transported morphism actions. -/
 split cleavage. -/
 theorem IsSplit.map_comp {χ : p.Cleavage} (hχ : χ.IsSplit)
     ⦃U V W : C⦄ (f : V ⟶ U) (g : W ⟶ V) :
-    (g ≫ f)⁎[χ] = f⁎[χ] ⋙ g⁎[χ] := sorry
+    (g ≫ f)⁎[χ] = f⁎[χ] ⋙ g⁎[χ] := by
+  have hc (x : p.Fiber U) : χ.cartesianHom (g ≫ f) x =
+      eqToHom (congrArg Subtype.val (hχ.reindexObj_comp f g x)) ≫
+        (χ.cartesianHom g (χ.reindexObj f x) ≫ χ.cartesianHom f x) := by
+    exact (eqToHom_comp_iff _ _ _).mp (hχ.cartesianHom_comp f g x)
+  refine Functor.ext (hχ.reindexObj_comp f g) ?_
+  intro x y φ
+  symm
+  apply reindexMap.unique
+  change (Fiber.fiberInclusion.map
+    (eqToHom (hχ.reindexObj_comp f g x) ≫ χ.reindexMap g (χ.reindexMap f φ) ≫
+      eqToHom (hχ.reindexObj_comp f g y).symm)) ≫
+        χ.cartesianHom (g ≫ f) y = χ.cartesianHom (g ≫ f) x ≫ φ.1
+  simp only [Functor.map_comp, eqToHom_map]
+  change (eqToHom (congrArg Subtype.val (hχ.reindexObj_comp f g x)) ≫
+    (χ.reindexMap g (χ.reindexMap f φ)).1 ≫
+      eqToHom (congrArg Subtype.val (hχ.reindexObj_comp f g y)).symm) ≫
+        χ.cartesianHom (g ≫ f) y = χ.cartesianHom (g ≫ f) x ≫ φ.1
+  simp only [hc, Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
+    reindexMap.fac, reindexMap.fac_assoc]
 /- Proof strategy: apply `Functor.ext` with object components `hχ.reindexObj_comp f g`; use
 `Cleavage.reindexMap.fac` twice, `hχ.cartesianHom_comp`, and cartesian-arrow uniqueness for the
 transported morphism actions. -/
@@ -99,7 +129,9 @@ def IsStrictlyCompositional (χ : p.Cleavage) : Prop :=
 
 /-- The reindexing functors of a split cleavage are strictly compositional. -/
 theorem IsSplit.isStrictlyCompositional {χ : p.Cleavage} (hχ : χ.IsSplit) :
-    χ.IsStrictlyCompositional := sorry
+    χ.IsStrictlyCompositional := by
+  intro U V W f g
+  exact hχ.map_comp f g
 
 end Functor.Cleavage
 
@@ -127,7 +159,8 @@ instance : CoeOut p.SplitCleavage p.Cleavage where
   coe χ := χ.toCleavage
 
 /-- A split cleavage exhibits its projection as a fibred category. -/
-theorem isFibered (χ : p.SplitCleavage) : p.IsFibered := sorry
+theorem isFibered (χ : p.SplitCleavage) : p.IsFibered := by
+  exact χ.toCleavage.isFibered
 /- Proof strategy: apply `Functor.Cleavage.isFibered χ.toCleavage`. -/
 
 /-- The strict contravariant `Cat`-valued presheaf determined by explicit split-cleavage data.
@@ -146,13 +179,13 @@ noncomputable def toCatPresheaf (χ : p.SplitCleavage) : Cᵒᵖ ⥤ Cat.{v₂, 
 /-- The value of the strict fiber presheaf at `U` is the standard fiber over `U`. -/
 @[simp]
 theorem toCatPresheaf_obj (χ : p.SplitCleavage) (U : C) :
-    χ.toCatPresheaf.obj (Opposite.op U) = Cat.of (p.Fiber U) := sorry
+    χ.toCatPresheaf.obj (Opposite.op U) = Cat.of (p.Fiber U) := rfl
 
 /-- The strict fiber presheaf restricts along `f` by the reindexing functor selected by its
 split cleavage. -/
 @[simp]
 theorem toCatPresheaf_map (χ : p.SplitCleavage) {U V : C} (f : V ⟶ U) :
-    (χ.toCatPresheaf.map f.op).toFunctor = χ.toCleavage.reindex f := sorry
+    (χ.toCatPresheaf.map f.op).toFunctor = χ.toCleavage.reindex f := rfl
 
 end SplitCleavage
 
@@ -166,7 +199,9 @@ class IsFibered.Split (p : S ⥤ C) : Prop where
 namespace IsFibered.Split
 
 /-- A split fibred category is fibred over its base. -/
-theorem isFibered {p : S ⥤ C} (hp : IsFibered.Split p) : p.IsFibered := sorry
+theorem isFibered {p : S ⥤ C} (hp : IsFibered.Split p) : p.IsFibered := by
+  obtain ⟨χ⟩ := hp.exists_splitCleavage
+  exact χ.isFibered
 /- Proof strategy: choose `χ` from `hp.exists_splitCleavage` and apply `χ.isFibered`. -/
 
 /-- A functor is split fibred if and only if it admits a cleavage whose chosen lift objects and
@@ -177,7 +212,13 @@ weaker because it forgets the selected cartesian arrows; it is therefore exposed
 `Cleavage.IsStrictlyCompositional` and only used in the forward direction below. -/
 @[stacks 02XX "formal strict-lift criterion"]
 theorem iff_existsCleavageIsSplit (p : S ⥤ C) :
-    IsFibered.Split p ↔ ∃ χ : p.Cleavage, χ.IsSplit := sorry
+    IsFibered.Split p ↔ ∃ χ : p.Cleavage, χ.IsSplit := by
+  constructor
+  · intro hp
+    obtain ⟨χ⟩ := hp.exists_splitCleavage
+    exact ⟨χ.toCleavage, χ.isSplit⟩
+  · rintro ⟨χ, hχ⟩
+    exact ⟨⟨⟨χ, hχ⟩⟩⟩
 
 /-- A splitting supplies a cleavage with strictly compositional reindexing functors.
 
@@ -187,17 +228,21 @@ cartesian arrows of a cleavage. -/
 @[stacks 02XX "forward pullback-functor consequence"]
 theorem existsCleavageReindexComp
     {p : S ⥤ C} (hp : IsFibered.Split p) :
-    ∃ χ : p.Cleavage, χ.IsStrictlyCompositional := sorry
+    ∃ χ : p.Cleavage, χ.IsStrictlyCompositional := by
+  obtain ⟨χ⟩ := hp.exists_splitCleavage
+  exact ⟨χ.toCleavage, χ.isSplit.isStrictlyCompositional⟩
 
 /-- A cleavage satisfying the complete strict lift laws determines a splitting. -/
 theorem ofCleavageIsSplit
     {p : S ⥤ C} {χ : p.Cleavage} (hχ : χ.IsSplit) :
-    IsFibered.Split p := sorry
+    IsFibered.Split p := by
+  exact ⟨⟨⟨χ, hχ⟩⟩⟩
 
 end IsFibered.Split
 
 /-- Fibredness induced by an intrinsic splitting is available to typeclass search. -/
-instance (p : S ⥤ C) [IsFibered.Split p] : p.IsFibered := sorry
+instance (p : S ⥤ C) [IsFibered.Split p] : p.IsFibered := by
+  exact IsFibered.Split.isFibered inferInstance
 /- Proof strategy: apply `IsFibered.Split.isFibered inferInstance`. -/
 
 end Functor

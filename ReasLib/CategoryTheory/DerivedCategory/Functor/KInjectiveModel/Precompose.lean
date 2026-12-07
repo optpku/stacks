@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.KInjectiveModel.TotalRightDerived
@@ -14,6 +8,7 @@ public import Mathlib.Algebra.Homology.QuasiIso
 @[expose] public section
 open CategoryTheory CategoryTheory.Limits
 noncomputable section
+set_option backward.isDefEq.respectTransparency false
 universe κA κB uA vA uB vB uC vC wA wB wC
 namespace CategoryTheory.Functor.KInjectiveModel
 variable {A : Type uA} [Category.{vA} A] [Abelian A] [IsGrothendieckAbelian.{κA} A]
@@ -81,7 +76,51 @@ theorem precomposeOnInput_naturality {K L : CochainComplex A ℤ} (a : K ⟶ L) 
     (DerivedCategory.Q ⋙ derived.{κA} (U ⋙ V)).map a ≫
         (precomposeOnInput U V hAcyclic L).hom =
       (precomposeOnInput U V hAcyclic K).hom ≫
-        (DerivedCategory.Q ⋙ U.mapDerivedCategory ⋙ derived.{κB} V).map a := sorry
+        (DerivedCategory.Q ⋙ U.mapDerivedCategory ⋙ derived.{κB} V).map a := by
+  let R := CochainComplex.KInjectiveResolution.Construction.replacement.{κA} A
+  let UH := U.mapHomologicalComplex (ComplexShape.up ℤ)
+  let eAug : (R ⋙ UH) ⋙ ordinaryCochain V ≅ (R ⋙ UH) ⋙ cochain.{κB} V :=
+    NatIso.ofComponents (precomposeModelAugmentationIso U V hAcyclic) (fun a ↦ by
+      change (ordinaryCochain V).map ((R ⋙ UH).map a) ≫
+          (ordinaryCochain V).map
+            ((CochainComplex.KInjectiveResolution.Construction.augmentation.{κB} B).app
+              ((R ⋙ UH).obj _)) =
+        (ordinaryCochain V).map
+            ((CochainComplex.KInjectiveResolution.Construction.augmentation.{κB} B).app
+              ((R ⋙ UH).obj _)) ≫
+          (cochain.{κB} V).map ((R ⋙ UH).map a)
+      simp only [cochain, Functor.comp_map]
+      rw [← Functor.map_comp, ← Functor.map_comp]
+      exact congrArg (ordinaryCochain V).map
+        ((CochainComplex.KInjectiveResolution.Construction.augmentation.{κB} B).naturality
+          ((R ⋙ UH).map a)))
+  let eMap : UH ⋙ cochain.{κB} V ≅ (R ⋙ UH) ⋙ cochain.{κB} V :=
+    NatIso.ofComponents (precomposeModelMapIso U V) (fun a ↦ by
+      change (cochain.{κB} V).map (UH.map a) ≫
+          (cochain.{κB} V).map (UH.map
+            ((CochainComplex.KInjectiveResolution.Construction.augmentation.{κA} A).app _)) =
+        (cochain.{κB} V).map (UH.map
+            ((CochainComplex.KInjectiveResolution.Construction.augmentation.{κA} A).app _)) ≫
+          (cochain.{κB} V).map (UH.map (R.map a))
+      simp only [← Functor.map_comp]
+      exact congrArg (fun b ↦ (cochain.{κB} V).map (UH.map b))
+        ((CochainComplex.KInjectiveResolution.Construction.augmentation.{κA} A).naturality a))
+  let e : DerivedCategory.Q ⋙ derived.{κA} (U ⋙ V) ≅
+      DerivedCategory.Q ⋙ U.mapDerivedCategory ⋙ derived.{κB} V :=
+    fac.{κA} (U ⋙ V) ≪≫
+      isoWhiskerLeft R
+        (isoWhiskerRight
+          (Functor.mapHomologicalComplexCompIso (Iso.refl (U ⋙ V))
+            (ComplexShape.up ℤ)).symm DerivedCategory.Q) ≪≫
+      eAug ≪≫ eMap.symm ≪≫
+      isoWhiskerLeft UH (fac.{κB} V).symm ≪≫
+      isoWhiskerRight U.mapDerivedCategoryFactors.symm (derived.{κB} V)
+  have h := e.hom.naturality a
+  simpa only [e, eAug, eMap, precomposeOnInput, Iso.trans_hom, Iso.symm_hom,
+    NatTrans.comp_app, isoWhiskerLeft_hom, isoWhiskerRight_hom,
+    Functor.whiskerLeft_app, Functor.whiskerRight_app, NatIso.ofComponents_hom_app,
+    NatIso.ofComponents_inv_app, Iso.app_hom, Iso.app_inv, Functor.mapIso_hom,
+    isoWhiskerLeft_inv, isoWhiskerRight_inv, R, UH] using h
 
 /-- Actual comparison maps on cochains before localization descent. -/
 def precomposeOnCochains :
@@ -112,5 +151,40 @@ def precomposeTotalRightDerivedIso
   (totalRightDerivedIso.{κA} (U ⋙ V)).symm ≪≫
     precomposeIso U V hAcyclic ≪≫
     isoWhiskerLeft U.mapDerivedCategory (totalRightDerivedIso.{κB} V)
+
+end CategoryTheory.Functor.KInjectiveModel
+
+namespace CategoryTheory.Functor.KInjectiveModel
+
+section Mixed
+
+universe uD vD wD
+
+variable {A : Type uA} [Category.{vA} A] [Abelian A] [IsGrothendieckAbelian.{κA} A]
+variable {B : Type uB} [Category.{vB} B] [Abelian B] [IsGrothendieckAbelian.{κB} B]
+variable {C : Type uC} [Category.{vC} C] [Abelian C]
+variable {D : Type uD} [Category.{vD} D] [Abelian D]
+variable [HasDerivedCategory.{wA} A] [HasDerivedCategory.{wB} B]
+variable [HasDerivedCategory.{wC} C] [HasDerivedCategory.{wD} D]
+
+/-- Derive a mixed square on the specified source K-injective models. The two
+vertical functors are exact, and the left one sends source models to objects
+acyclic for the bottom functor. Both maps use the same underived square and
+replacement augmentations, independently of how the square is presented by sites. -/
+def mixedIso
+    (P : A ⥤ C) [P.Additive]
+    (S : C ⥤ D) [S.Additive] [PreservesFiniteLimits S] [PreservesFiniteColimits S]
+    (U : A ⥤ B) [U.Additive] [PreservesFiniteLimits U] [PreservesFiniteColimits U]
+    (V : B ⥤ D) [V.Additive]
+    (e : P ⋙ S ≅ U ⋙ V)
+    (hAcyclic : ∀ K : CochainComplex A ℤ,
+      QuasiIso ((V.mapHomologicalComplex (ComplexShape.up ℤ)).map
+        ((CochainComplex.KInjectiveResolution.Construction.augmentation.{κB} B).app
+          ((U.mapHomologicalComplex (ComplexShape.up ℤ)).obj
+            ((CochainComplex.KInjectiveResolution.Construction.replacement.{κA} A).obj K))))) :
+    derived.{κA} P ⋙ S.mapDerivedCategory ≅ U.mapDerivedCategory ⋙ derived.{κB} V :=
+  postcomposeIso P S ≪≫ mapIso _ e ≪≫ precomposeIso U V hAcyclic
+
+end Mixed
 
 end CategoryTheory.Functor.KInjectiveModel

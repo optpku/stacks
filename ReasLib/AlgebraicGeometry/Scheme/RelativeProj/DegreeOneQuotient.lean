@@ -1,14 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.DegreeOneTwists
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.GeneratedByDegreeOne
 public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.Presentation
+public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.BaseChange
+public import ReasLib.AlgebraicGeometry.Scheme.RelativeProj.AffineSectionMap
 public import ReasLib.CategoryTheory.Monoidal.InvertibleQuotient
 
 /-!
@@ -362,8 +358,90 @@ noncomputable def quotient {P : RelativeProjPresentation p} (D : DegreeOneTwist 
 /-- The canonical quotient has the first twist as target and the adjoint degree-one map as its
 quotient morphism. -/
 theorem quotient_spec {P : RelativeProjPresentation p} (D : DegreeOneTwist P) :
-    D.quotient.object = D.twistOne ∧ D.quotient.hom = D.degreeOneMap := sorry
+    D.quotient.object = D.twistOne ∧ D.quotient.hom = D.degreeOneMap :=
+  ⟨rfl, rfl⟩
 
 end DegreeOneTwist
 
 end AlgebraicGeometry.Scheme.Hom.RelativeProjPresentation
+
+namespace AlgebraicGeometry.Scheme.RelativeProjAffineSectionRing.BaseChange
+
+variable {S T : Scheme.{u}} (g : T ⟶ S)
+variable (A : GradedAlgebraSheaf.{u, u} S.sheaf)
+variable (B : GradedAlgebraSheaf.{u, u} T.sheaf)
+variable [A.IsCommutative] [B.IsCommutative] [IsAffine S] [IsAffine T]
+variable (c : RelativeProjGradedPullback g A B) (hA : A.IsQuasicoherent)
+
+/-- Identify the sources of the tautological homogeneous maps using pullback composition,
+the computed base square, and the defining graded algebra comparison. -/
+def homogeneousSourceIso (n : ℕ) :
+    (Scheme.Modules.pullback (map g A B c hA)).obj
+        ((Scheme.Modules.pullback (toBase A)).obj (A (n : ℤ))) ≅
+      (Scheme.Modules.pullback (toBase B)).obj (B (n : ℤ)) :=
+  (Scheme.Modules.pullbackComp (map g A B c hA) (toBase A)).app (A (n : ℤ)) ≪≫
+    (Scheme.Modules.pullbackCongr (map_toBase g A B c hA)).app (A (n : ℤ)) ≪≫
+    ((Scheme.Modules.pullbackComp (toBase B) g).app (A (n : ℤ))).symm ≪≫
+    (Scheme.Modules.pullback (toBase B)).mapIso (c.degreeIso (n : ℤ))
+
+/-- Pulling back the actual section `a/1` and applying the fraction comparison agrees with
+the section of the pulled-back algebra. This fixes the tautological map, in every degree. -/
+theorem homogeneousPullbackMap_naturality (hB : B.IsQuasicoherent) (n : ℕ) :
+    (Scheme.Modules.pullback (map g A B c hA)).map
+        (homogeneousPullbackMap A hA n) ≫ twistHom g A B c hA (n : ℤ) =
+      (homogeneousSourceIso g A B c hA n).hom ≫ homogeneousPullbackMap B hB n := sorry
+
+/-- The degree-one twist comparison intertwines the canonical tautological maps. Whenever
+degree one generates, these maps are the tautological invertible quotients. -/
+theorem degreeOneMap_naturality (hB : B.IsQuasicoherent) :
+    (Scheme.Modules.pullback (map g A B c hA)).map
+        (homogeneousPullbackMap A hA 1) ≫ twistHom g A B c hA 1 =
+      (homogeneousSourceIso g A B c hA 1).hom ≫ homogeneousPullbackMap B hB 1 :=
+  homogeneousPullbackMap_naturality g A B c hA hB 1
+
+end AlgebraicGeometry.Scheme.RelativeProjAffineSectionRing.BaseChange
+
+namespace AlgebraicGeometry.Scheme.RelativeProjAffineSectionRing.SymmetricBaseChange
+
+variable {S T : Scheme.{u}} (g : T ⟶ S) (E : S.Modules)
+variable (A : GradedAlgebraSheaf.{u, u} S.sheaf)
+variable (B : GradedAlgebraSheaf.{u, u} T.sheaf)
+variable [A.IsCommutative] [B.IsCommutative] [IsAffine S] [IsAffine T]
+variable
+  (eA : ∀ n : ℕ, SheafOfModules.RingedSite.SymmetricPower.sheaf S.sheaf E n ≅ A (n : ℤ))
+  (eB : ∀ n : ℕ, SheafOfModules.RingedSite.SymmetricPower.sheaf T.sheaf
+    ((Scheme.Modules.pullback g).obj E) n ≅ B (n : ℤ))
+  (hA : PiecesCompatible E A eA)
+  (hB : PiecesCompatible ((Scheme.Modules.pullback g).obj E) B eB)
+  (hqcA : A.IsQuasicoherent)
+
+/-- The source comparison of the tautological maps uses the specified symmetric forward
+comparison. No inverse of the symmetric-power comparison is needed to construct it. -/
+def homogeneousSourceHom (n : ℕ) :
+    (Scheme.Modules.pullback (map g E A B eA eB hA hB hqcA)).obj
+        ((Scheme.Modules.pullback (toBase A)).obj (A (n : ℤ))) ⟶
+      (Scheme.Modules.pullback (toBase B)).obj (B (n : ℤ)) :=
+  ((Scheme.Modules.pullbackComp (map g E A B eA eB hA hB hqcA) (toBase A)).app
+      (A (n : ℤ))).hom ≫
+    ((Scheme.Modules.pullbackCongr (map_toBase g E A B eA eB hA hB hqcA)).app
+      (A (n : ℤ))).hom ≫
+    ((Scheme.Modules.pullbackComp (toBase B) g).app (A (n : ℤ))).inv ≫
+    (Scheme.Modules.pullback (toBase B)).map (degreeHom g E A B eA eB n)
+
+/-- The actual homogeneous fraction comparison intertwines the tautological section maps.
+Both sides are specified by the symmetric-piece coordinates and the section `a/1`. -/
+theorem homogeneousPullbackMap_naturality (hqcB : B.IsQuasicoherent) (n : ℕ) :
+    (Scheme.Modules.pullback (map g E A B eA eB hA hB hqcA)).map
+        (homogeneousPullbackMap A hqcA n) ≫ twistHom g E A B eA eB hA hB hqcA (n : ℤ) =
+      homogeneousSourceHom g E A B eA eB hA hB hqcA n ≫
+        homogeneousPullbackMap B hqcB n := sorry
+
+/-- Degree-one naturality for the canonical symmetric comparison, without an input graded
+pullback or twist isomorphism. -/
+theorem degreeOneMap_naturality (hqcB : B.IsQuasicoherent) :
+    (Scheme.Modules.pullback (map g E A B eA eB hA hB hqcA)).map
+        (homogeneousPullbackMap A hqcA 1) ≫ twistHom g E A B eA eB hA hB hqcA 1 =
+      homogeneousSourceHom g E A B eA eB hA hB hqcA 1 ≫ homogeneousPullbackMap B hqcB 1 :=
+  homogeneousPullbackMap_naturality g E A B eA eB hA hB hqcA hqcB 1
+
+end AlgebraicGeometry.Scheme.RelativeProjAffineSectionRing.SymmetricBaseChange

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DifferentialGradedModule.Derived.Regular
@@ -70,16 +64,58 @@ theorem regularEndAlgHom_apply (A : CochainDGAlgebra.{u, v} R)
     (x : A.homologyZero) :
     regularEndAlgHom A x = regularSelfExtZeroMap A x := rfl
 
+-- Forget linear structure before using the ring's additive structure on `homologyZero`.
+attribute [-instance] CochainDGAlgebra.homologyZeroRing in
+/-- The underlying degree-zero regular self-Ext equivalence, with linear structure forgotten. -/
+noncomputable def regularSelfExtEquivZero (A : CochainDGAlgebra.{u, v} R) :
+    A.homologyZero ≃ ShiftedHom (regularObject A) (regularObject A) (0 : ℤ) :=
+  (regularSelfExtLinearEquiv A 0).toEquiv
+
+/-- The degree-zero regular self-Ext equivalence transported to ordinary endomorphisms.
+Its inverse uses the inverse regular self-Ext comparison and the zero-shift isomorphism. -/
+noncomputable def regularSelfExtZeroLinearEquiv (A : CochainDGAlgebra.{u, v} R) :
+    A.homologyZero ≃ₗ[R] End (regularObject A) := by
+  let X := regularObject A
+  let e : ShiftedHom X X (0 : ℤ) ≃ (X⟦(0 : ℤ)⟧ ⟶ X) :=
+    ShiftedHom.sourceShiftEquiv X X 0
+  let z : X⟦(0 : ℤ)⟧ ≅ X := (shiftFunctorZero (Category.{u, v} A) ℤ).app X
+  let f := regularSelfExtEquivZero A
+  refine
+    { toLinearMap := regularSelfExtZeroMap A
+      invFun := fun g ↦ f.symm (e.symm (z.hom ≫ g))
+      left_inv := ?_
+      right_inv := ?_ }
+  · intro x
+    change f.symm (e.symm (z.hom ≫ z.inv ≫ e (f x))) = x
+    rw [z.hom_inv_id_assoc, e.symm_apply_apply, f.symm_apply_apply]
+  · intro g
+    change z.inv ≫ e (f (f.symm (e.symm (z.hom ≫ g)))) = g
+    rw [f.apply_symm_apply, e.apply_symm_apply, z.inv_hom_id_assoc]
+
+/-- The linear degree-zero transport has the canonical regular endomorphism map as its
+forward map. -/
+@[simp]
+theorem regularSelfExtZeroLinearEquiv_apply (A : CochainDGAlgebra.{u, v} R)
+    (x : A.homologyZero) :
+    regularSelfExtZeroLinearEquiv A x = regularSelfExtZeroMap A x := rfl
+
 /-- The regular endomorphism algebra map is bijective. -/
 @[stacks 09S8 "regular endomorphism algebra comparison is bijective"]
 theorem regularEndAlgHom_bijective (A : CochainDGAlgebra.{u, v} R) :
-    Function.Bijective (regularEndAlgHom A) := sorry
+    Function.Bijective (regularEndAlgHom A) :=
+  (regularSelfExtZeroLinearEquiv A).bijective
 
-/-- The canonical algebra equivalence from zeroth cohomology to regular derived endomorphisms. -/
+/-- The canonical algebra equivalence from zeroth cohomology to regular derived endomorphisms.
+
+The inverse is transported from the regular self-Ext equivalence. The bijectivity parameter
+is retained for compatibility with the certificate-based interface. -/
 @[stacks 09S8 "regular endomorphism algebra equivalence"]
 noncomputable def regularEndAlgEquiv (A : CochainDGAlgebra.{u, v} R)
+    (h : optParam (Function.Bijective (regularEndAlgHom A))
+      (regularEndAlgHom_bijective A))
     : A.homologyZero ≃ₐ[R] End (regularObject A) :=
-  AlgEquiv.ofBijective (regularEndAlgHom A) (regularEndAlgHom_bijective A)
+  AlgEquiv.ofLinearEquiv (regularSelfExtZeroLinearEquiv A)
+    (regularEndAlgHom A).map_one (regularEndAlgHom A).map_mul
 
 /-- A regular endomorphism algebra equivalence built from an explicit bijectivity certificate. -/
 @[stacks 09S8 "regular endomorphism algebra equivalence from a bijectivity certificate"]

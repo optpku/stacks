@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.FieldTheory.Finite.ArithmeticFrobenius
@@ -737,9 +731,7 @@ namespace CompactSupportTrace
 commutative coefficients are perfect derived modules. -/
 theorem isPerfect_geometricDerivedStalk {X : SchemeOverField k}
     (K : Scheme.EtaleConstructibleTorFinite X.left Λ
-      (fun F ↦ Sheaf.IsConstructibleEtaleModule
-        (fun {Y} f ↦ (Sheaf.smallEtaleInverseImage f (ModuleCat.{u} Λ)).obj)
-        (fun {Y} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G) F)
+      (fun F ↦ Sheaf.IsConstructibleEtaleModule F)
       DerivedTensor.HasFiniteTorDimension)
     (x : 𝟙_ (SchemeOverField k) ⟶ X) :
     DerivedCategory.IsPerfect (geometricDerivedStalk K.obj.obj x) :=

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.DirectLimit.Algebra.Approximation.ModuleSystem.BaseChange
@@ -56,36 +50,42 @@ The generic theorem is the semantic owner. -/
 @[stacks 00R1 "finite-module approximation base change compatibility"]
 theorem transitionBaseChangeMap_surjective
     (A : Module f M) {i j : A.index} (h : i ≤ j) :
-    Function.Surjective (A.transitionBaseChangeMap h) := sorry
+    Function.Surjective (A.transitionBaseChangeMap h) := by
+  exact ModuleSystem.transitionBaseChangeMap_surjective A.toSystem h
 
 /-- Compatibility theorem for injectivity of the transition base-change map. -/
 @[stacks 00R1 "finite-module approximation base change compatibility"]
 theorem transitionBaseChangeMap_injective
     (A : Module f M) {i j : A.index} (h : i ≤ j) :
-    Function.Injective (A.transitionBaseChangeMap h) := sorry
+    Function.Injective (A.transitionBaseChangeMap h) := by
+  exact ModuleSystem.transitionBaseChangeMap_injective A.toSystem h
 
 /-- Compatibility theorem for bijectivity of the transition base-change map.
 The generic module-system theorem is the semantic owner. -/
 @[stacks 00R1 "finite-module approximation base change compatibility"]
 theorem transitionBaseChangeMap_bijective
     (A : Module f M) {i j : A.index} (h : i ≤ j) :
-    Function.Bijective (A.transitionBaseChangeMap h) := sorry
+    Function.Bijective (A.transitionBaseChangeMap h) := by
+  exact ModuleSystem.transitionBaseChangeMap_bijective A.toSystem h
 
 /-- Compatibility theorem for surjectivity of the final base-change map. -/
 @[stacks 00R1 "finite-module approximation base change compatibility"]
 theorem finalBaseChangeMap_surjective (A : Module f M) (i : A.index) :
-    Function.Surjective (A.finalBaseChangeMap i) := sorry
+    Function.Surjective (A.finalBaseChangeMap i) := by
+  exact ModuleSystem.finalBaseChangeMap_surjective A.toSystem i
 
 /-- Compatibility theorem for injectivity of the final base-change map. -/
 @[stacks 00R1 "finite-module approximation base change compatibility"]
 theorem finalBaseChangeMap_injective (A : Module f M) (i : A.index) :
-    Function.Injective (A.finalBaseChangeMap i) := sorry
+    Function.Injective (A.finalBaseChangeMap i) := by
+  exact ModuleSystem.finalBaseChangeMap_injective A.toSystem i
 
 /-- Compatibility theorem for bijectivity of the final base-change map.
 The generic module-system theorem is the semantic owner. -/
 @[stacks 00R1 "finite-module approximation base change compatibility"]
 theorem finalBaseChangeMap_bijective (A : Module f M) (i : A.index) :
-    Function.Bijective (A.finalBaseChangeMap i) := sorry
+    Function.Bijective (A.finalBaseChangeMap i) := by
+  exact ModuleSystem.finalBaseChangeMap_bijective A.toSystem i
 
 /-- Compatibility theorem for the transition map on pure tensors. -/
 @[simp, stacks 00R1 "finite-module approximation base change compatibility"]
@@ -93,28 +93,32 @@ theorem transitionBaseChangeMap_tmul
     (A : Module f M) {i j : A.index} (h : i ≤ j)
     (s : A.target j) (m : A.moduleStage i) :
     let _ : Algebra (A.target i) (A.target j) := (A.targetMap i j h).toAlgebra
-    A.transitionBaseChangeMap h (s ⊗ₜ[A.target i] m) = s • A.moduleMap h m := sorry
+    A.transitionBaseChangeMap h (s ⊗ₜ[A.target i] m) = s • A.moduleMap h m := by
+  exact ModuleSystem.transitionBaseChangeMap_tmul A.toSystem h s m
 
 /-- Compatibility theorem for the final map on pure tensors. -/
 @[simp, stacks 00R1 "finite-module approximation base change compatibility"]
 theorem finalBaseChangeMap_tmul
     (A : Module f M) (i : A.index) (s : S) (m : A.moduleStage i) :
     let _ : Algebra (A.target i) S := (A.toHom.targetToLimit i).toAlgebra
-    A.finalBaseChangeMap i (s ⊗ₜ[A.target i] m) = s • A.moduleToLimit i m := sorry
+    A.finalBaseChangeMap i (s ⊗ₜ[A.target i] m) = s • A.moduleToLimit i m := by
+  exact ModuleSystem.finalBaseChangeMap_tmul A.toSystem i s m
 
 /-- Compatibility theorem for the transition map on the generator tensor. -/
 @[simp, stacks 00R1 "finite-module approximation base change compatibility"]
 theorem transitionBaseChangeMap_one_tmul
     (A : Module f M) {i j : A.index} (h : i ≤ j) (m : A.moduleStage i) :
     let _ : Algebra (A.target i) (A.target j) := (A.targetMap i j h).toAlgebra
-    A.transitionBaseChangeMap h (1 ⊗ₜ[A.target i] m) = A.moduleMap h m := sorry
+    A.transitionBaseChangeMap h (1 ⊗ₜ[A.target i] m) = A.moduleMap h m := by
+  exact ModuleSystem.transitionBaseChangeMap_one_tmul A.toSystem h m
 
 /-- Compatibility theorem for the final map on the generator tensor. -/
 @[simp, stacks 00R1 "finite-module approximation base change compatibility"]
 theorem finalBaseChangeMap_one_tmul
     (A : Module f M) (i : A.index) (m : A.moduleStage i) :
     let _ : Algebra (A.target i) S := (A.toHom.targetToLimit i).toAlgebra
-    A.finalBaseChangeMap i (1 ⊗ₜ[A.target i] m) = A.moduleToLimit i m := sorry
+    A.finalBaseChangeMap i (1 ⊗ₜ[A.target i] m) = A.moduleToLimit i m := by
+  exact ModuleSystem.finalBaseChangeMap_one_tmul A.toSystem i m
 
 /-- Compatibility name for the generic transition base-change equivalence. -/
 @[stacks 00R1 "finite-module approximation base change compatibility"]
@@ -135,13 +139,15 @@ noncomputable abbrev finalBaseChange (A : Module f M) (i : A.index) :
 @[simp, stacks 00R1 "finite-module approximation base change compatibility"]
 theorem transitionBaseChange_linear
     (A : Module f M) {i j : A.index} (h : i ≤ j) :
-    (A.transitionBaseChange h).toLinearMap = A.transitionBaseChangeMap h := sorry
+    (A.transitionBaseChange h).toLinearMap = A.transitionBaseChangeMap h := by
+  exact ModuleSystem.transitionBaseChange_linear A.toSystem h
 
 /-- Compatibility theorem identifying the final equivalence's linear map. -/
 @[simp, stacks 00R1 "finite-module approximation base change compatibility"]
 theorem finalBaseChange_linear
     (A : Module f M) (i : A.index) :
-    (A.finalBaseChange i).toLinearMap = A.finalBaseChangeMap i := sorry
+    (A.finalBaseChange i).toLinearMap = A.finalBaseChangeMap i := by
+  exact ModuleSystem.finalBaseChange_linear A.toSystem i
 
 /-- Compatibility theorem for the transition equivalence on pure tensors. -/
 @[simp, stacks 00R1 "finite-module approximation base change compatibility"]
@@ -149,14 +155,16 @@ theorem transitionBaseChange_tmul
     (A : Module f M) {i j : A.index} (h : i ≤ j)
     (s : A.target j) (m : A.moduleStage i) :
     let _ : Algebra (A.target i) (A.target j) := (A.targetMap i j h).toAlgebra
-    A.transitionBaseChange h (s ⊗ₜ[A.target i] m) = s • A.moduleMap h m := sorry
+    A.transitionBaseChange h (s ⊗ₜ[A.target i] m) = s • A.moduleMap h m := by
+  exact ModuleSystem.transitionBaseChange_tmul A.toSystem h s m
 
 /-- Compatibility theorem for the final equivalence on pure tensors. -/
 @[simp, stacks 00R1 "finite-module approximation base change compatibility"]
 theorem finalBaseChange_tmul
     (A : Module f M) (i : A.index) (s : S) (m : A.moduleStage i) :
     let _ : Algebra (A.target i) S := (A.toHom.targetToLimit i).toAlgebra
-    A.finalBaseChange i (s ⊗ₜ[A.target i] m) = s • A.moduleToLimit i m := sorry
+    A.finalBaseChange i (s ⊗ₜ[A.target i] m) = s • A.moduleToLimit i m := by
+  exact ModuleSystem.finalBaseChange_tmul A.toSystem i s m
 
 /-- Compatibility theorem for the transition equivalence on the generator
 tensor. -/
@@ -164,14 +172,16 @@ tensor. -/
 theorem transitionBaseChange_one_tmul
     (A : Module f M) {i j : A.index} (h : i ≤ j) (m : A.moduleStage i) :
     let _ : Algebra (A.target i) (A.target j) := (A.targetMap i j h).toAlgebra
-    A.transitionBaseChange h (1 ⊗ₜ[A.target i] m) = A.moduleMap h m := sorry
+    A.transitionBaseChange h (1 ⊗ₜ[A.target i] m) = A.moduleMap h m := by
+  exact ModuleSystem.transitionBaseChange_one_tmul A.toSystem h m
 
 /-- Compatibility theorem for the final equivalence on the generator tensor. -/
 @[simp, stacks 00R1 "finite-module approximation base change compatibility"]
 theorem finalBaseChange_one_tmul
     (A : Module f M) (i : A.index) (m : A.moduleStage i) :
     let _ : Algebra (A.target i) S := (A.toHom.targetToLimit i).toAlgebra
-    A.finalBaseChange i (1 ⊗ₜ[A.target i] m) = A.moduleToLimit i m := sorry
+    A.finalBaseChange i (1 ⊗ₜ[A.target i] m) = A.moduleToLimit i m := by
+  exact ModuleSystem.finalBaseChange_one_tmul A.toSystem i m
 
 /-- Compatibility alias for `transitionBaseChange_linear`. -/
 @[simp, stacks 00R1 "finite-module approximation base change compatibility"]

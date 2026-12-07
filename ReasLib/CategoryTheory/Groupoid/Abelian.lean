@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Endomorphism
@@ -32,7 +26,7 @@ variable {C : Type u} [Category.{v} C]
 composition at the object is commutative. -/
 theorem mul_comm_of_comp_comm [IsGroupoid C] (X : C)
     (h_comm : ∀ f g : X ⟶ X, f ≫ g = g ≫ f) (f g : End X) :
-    f * g = g * f := sorry
+    f * g = g * f := h_comm g f
 
 /-- The canonical commutative-group structure on `End X` in a groupoid whose
 endomorphisms at `X` commute under categorical composition. -/

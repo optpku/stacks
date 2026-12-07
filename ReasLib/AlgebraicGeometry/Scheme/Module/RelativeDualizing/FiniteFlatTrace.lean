@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.RelativeDualizing.TraceSection
@@ -27,20 +21,22 @@ universal trace condition on its affine finite/open presentations. -/
 noncomputable def finiteFlatTraceSection {X Y : Scheme.{u}} (f : Y ⟶ X)
     [IsNoetherian X] [IsNoetherian Y] [IsFinite f] [Flat f]
     (W : f.RelativeDualizingSheaf) : W.module.obj.sections :=
-  Classical.choose (exists_traceSection f W)
+  traceSectionOf W
 
-/-- The chosen finite-flat trace section satisfies the trace-section predicate. -/
+/-- The canonical finite-flat trace section satisfies the trace-section predicate. -/
 theorem finiteFlatTraceSection_spec {X Y : Scheme.{u}} (f : Y ⟶ X)
     [IsNoetherian X] [IsNoetherian Y] [IsFinite f] [Flat f]
     (W : f.RelativeDualizingSheaf) :
-    W.IsTraceSection (finiteFlatTraceSection f W) := sorry
+    W.IsTraceSection (finiteFlatTraceSection f W) :=
+  traceSectionOf_isTraceSection W
 
-/-- Every finite-flat trace section agrees with the chosen finite-flat trace section. -/
+/-- Every finite-flat trace section agrees with the canonical finite-flat trace section. -/
 theorem finiteFlatTraceSection_eq {X Y : Scheme.{u}} (f : Y ⟶ X)
     [IsNoetherian X] [IsNoetherian Y] [IsFinite f] [Flat f]
     (W : f.RelativeDualizingSheaf) {τ : W.module.obj.sections}
     (hτ : W.IsTraceSection τ) :
-    finiteFlatTraceSection f W = τ := sorry
+    finiteFlatTraceSection f W = τ :=
+  IsTraceSection.eq W (finiteFlatTraceSection_spec f W) hτ
 
 end AlgebraicGeometry.Scheme.Hom.RelativeDualizingSheaf
 
@@ -75,7 +71,9 @@ theorem adjointTraceSection_isTraceSection {X Y : Scheme.{u}} (f : Y ⟶ X)
         ((finiteRightAdjoint f).obj (structureSheaf X)).obj 0 =
       W.module.obj) :
     W.IsTraceSection
-      (SheafOfModules.sectionsMap (eqToIso hW).hom (adjointTraceSection f W hW)) := sorry
+      (SheafOfModules.sectionsMap (eqToIso hW).hom (adjointTraceSection f W hW)) := by
+  simpa only [adjointTraceSection, ← SheafOfModules.sectionsMap_comp, Iso.inv_hom_id,
+    SheafOfModules.sectionsMap_id] using finiteFlatTraceSection_spec f W
 
 /-- The transported finite-flat trace section equals every relative-dualizing trace
 section under the degree-zero identification. -/
@@ -86,6 +84,7 @@ theorem traceSection_eq_adjointTrace {X Y : Scheme.{u}} (f : Y ⟶ X)
         ((finiteRightAdjoint f).obj (structureSheaf X)).obj 0 =
       W.module.obj)
     (τ : W.module.obj.sections) (hτ : W.IsTraceSection τ) :
-    SheafOfModules.sectionsMap (eqToIso hW).hom (adjointTraceSection f W hW) = τ := sorry
+    SheafOfModules.sectionsMap (eqToIso hW).hom (adjointTraceSection f W hW) = τ :=
+  IsTraceSection.eq W (adjointTraceSection_isTraceSection f W hW) hτ
 
 end AlgebraicGeometry.Scheme.Hom.RelativeDualizingSheaf

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicTopology.SimplicialObject.Augmented.ExtraDegeneracy
@@ -24,6 +18,7 @@ underlying-functor criteria, and the reusable extra-degeneracy specialization.
 
 open CategoryTheory HomologicalComplex
 open AlgebraicTopology
+open Opposite
 
 universe u v w x y
 
@@ -39,7 +34,16 @@ augmentation is the canonical augmentation of the original object. -/
 theorem map_hom_comp_ε_const (X : SimplicialObject.Augmented A) :
     (alternatingFaceMapComplex A).map X.hom ≫
         ε.app (SimplicialObject.Augmented.const.obj X.right) =
-      ε.app X := sorry
+      ε.app X := by
+  let Y := SimplicialObject.Augmented.const.obj X.right
+  change (alternatingFaceMapComplex A).map X.hom ≫ ε.app Y = ε.app X
+  apply HomologicalComplex.to_single_hom_ext
+  change ((alternatingFaceMapComplex A).map X.hom).f 0 ≫ (ε.app Y).f 0 = (ε.app X).f 0
+  rw [alternatingFaceMapComplex_map_f, AlternatingFaceMapComplex.ε_app_f_zero,
+    AlternatingFaceMapComplex.ε_app_f_zero]
+  change X.hom.app (Opposite.op (SimplexCategory.mk 0)) ≫ 𝟙 X.right =
+    X.hom.app (Opposite.op (SimplexCategory.mk 0))
+  exact Category.comp_id _
 
 end Factorization
 
@@ -52,14 +56,20 @@ variable {A : Type u} [Category.{v} A] [Preadditive A] [Limits.HasZeroObject A]
 quasi-isomorphism. -/
 @[stacks 019T "constant alternating-face augmentation quasi-isomorphism"]
 instance const_ε_quasiIso (Z : A) :
-    QuasiIso (ε.app (SimplicialObject.Augmented.const.obj Z)) := sorry
+    QuasiIso (ε.app (SimplicialObject.Augmented.const.obj Z)) :=
+  (SimplicialObject.Augmented.ExtraDegeneracy.const Z).homotopyEquiv.quasiIso_hom
 
 /-- If the alternating-face image of the simplicial augmentation is a quasi-isomorphism, then
 the canonical augmented alternating-face map is a quasi-isomorphism. -/
 @[stacks 019T "augmented alternating-face quasi-isomorphism"]
 theorem quasiIso_ε (X : SimplicialObject.Augmented A)
     (hX : QuasiIso ((alternatingFaceMapComplex A).map X.hom)) :
-    QuasiIso (ε.app X) := sorry
+    QuasiIso (ε.app X) := by
+  let Y := SimplicialObject.Augmented.const.obj X.right
+  haveI : QuasiIso (ε.app Y) := by dsimp [Y]; infer_instance
+  have h := map_hom_comp_ε_const X
+  rw [← h]
+  exact quasiIso_comp _ _ (hφ := hX) (hφ' := const_ε_quasiIso X.right)
 
 /-- A functorial family of augmented simplicial objects whose simplicial augmentations become
 quasi-isomorphisms under alternating faces has a pointwise quasi-isomorphic canonical
@@ -69,14 +79,17 @@ theorem quasiIso_ε_functorCategory
     {C : Type x} [Category.{y} C] (X : C ⥤ SimplicialObject.Augmented A)
     (hX : ∀ c, QuasiIso ((alternatingFaceMapComplex A).map (X.obj c).hom)) :
     (HomologicalComplex.quasiIso A (ComplexShape.down ℕ)).functorCategory C
-      (Functor.whiskerLeft X ε) := sorry
+      (Functor.whiskerLeft X ε) := by
+  intro c
+  exact quasiIso_ε (X.obj c) (hX c)
 
 /-- A simplicial homotopy-equivalence augmentation induces a quasi-isomorphism from its
 alternating-face complex to its degree-zero target. -/
 @[stacks 019T "homotopy-equivalence augmentation quasi-isomorphism"]
 theorem quasiIso_ε_of_homotopyEquivalence (X : SimplicialObject.Augmented A)
     (hX : SimplicialObject.IsHomotopyEquivalence X.hom) :
-    QuasiIso (ε.app X) := sorry
+    QuasiIso (ε.app X) :=
+  quasiIso_ε X (SimplicialObject.IsHomotopyEquivalence.alternatingFace.quasiIso hX)
 
 /-- A functorial family of simplicial homotopy-equivalence augmentations has a pointwise
 quasi-isomorphic canonical alternating-face augmentation. -/
@@ -85,7 +98,9 @@ theorem quasiIso_ε_functorCategory_of_homotopyEquivalence
     {C : Type x} [Category.{y} C] (X : C ⥤ SimplicialObject.Augmented A)
     (hX : ∀ c, SimplicialObject.IsHomotopyEquivalence (X.obj c).hom) :
     (HomologicalComplex.quasiIso A (ComplexShape.down ℕ)).functorCategory C
-      (Functor.whiskerLeft X ε) := sorry
+      (Functor.whiskerLeft X ε) := by
+  intro c
+  exact quasiIso_ε_of_homotopyEquivalence (X.obj c) (hX c)
 
 /-- If an additive homology-preserving functor reflecting isomorphisms detects the augmentation
 as an underlying simplicial-set homotopy equivalence, then the alternating-face augmentation is
@@ -96,7 +111,10 @@ theorem quasiIso_ε_of_inverseImage
     [F.ReflectsIsomorphisms] (X : SimplicialObject.Augmented A)
     (hX : SimplicialObject.AddCommGrp.underlying.homotopyEquivalences.inverseImage
       ((Functor.whiskeringRight SimplexCategoryᵒᵖ A AddCommGrpCat.{w}).obj F) X.hom) :
-    QuasiIso (ε.app X) := sorry
+    QuasiIso (ε.app X) := by
+  apply quasiIso_ε X
+  exact SimplicialObject.AddCommGrp.underlying.homotopyEquivalences.alternatingFace.inverseImage_le_quasiIso F
+    X.hom hX
 
 /-- A functorial family of augmentations detected as underlying simplicial-set homotopy
 equivalences by an additive homology-preserving conservative functor has a pointwise
@@ -110,7 +128,9 @@ theorem quasiIso_ε_functorCategory_of_inverseImage
       ((Functor.whiskeringRight SimplexCategoryᵒᵖ A AddCommGrpCat.{w}).obj F)
         (X.obj c).hom) :
     (HomologicalComplex.quasiIso A (ComplexShape.down ℕ)).functorCategory C
-      (Functor.whiskerLeft X ε) := sorry
+      (Functor.whiskerLeft X ε) := by
+  intro c
+  exact quasiIso_ε_of_inverseImage F (X.obj c) (hX c)
 
 end QuasiIso
 
@@ -125,7 +145,9 @@ variable {A : Type u} [Category.{v} A] [Preadditive A] [Limits.HasZeroObject A]
 quasi-isomorphism. -/
 @[stacks 08ND "extra degeneracy alternating-face quasi-isomorphism"]
 theorem quasiIso_ε {X : SimplicialObject.Augmented A} (ed : ExtraDegeneracy X) :
-    QuasiIso (AlternatingFaceMapComplex.ε.app X) := sorry
+    QuasiIso (AlternatingFaceMapComplex.ε.app X) :=
+  AlgebraicTopology.AlternatingFaceMapComplex.quasiIso_ε_of_homotopyEquivalence X
+    ed.isHomotopyEquivalence
 
 end CategoryTheory.SimplicialObject.Augmented.ExtraDegeneracy
 
@@ -138,6 +160,8 @@ variable {A : Type u} [Category.{v} A] [Preadditive A] [Limits.HasZeroObject A]
 simplicial homotopy equivalence. -/
 @[stacks 08ND "last extra degeneracy alternating-face quasi-isomorphism"]
 theorem quasiIso_ε {X : SimplicialObject.Augmented A} (ed : LastExtraDegeneracy X) :
-    QuasiIso (AlternatingFaceMapComplex.ε.app X) := sorry
+    QuasiIso (AlternatingFaceMapComplex.ε.app X)
+      := AlgebraicTopology.AlternatingFaceMapComplex.quasiIso_ε_of_homotopyEquivalence X
+        ed.isHomotopyEquivalence
 
 end CategoryTheory.SimplicialObject.Augmented.LastExtraDegeneracy

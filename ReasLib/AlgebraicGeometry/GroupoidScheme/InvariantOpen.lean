@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidScheme.Saturation
-import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.Pullback
-import ReasLib.AlgebraicGeometry.Scheme.Morphism.SchemeTheoreticImage.Valuation
+import Mathlib.AlgebraicGeometry.Properties
+import ReasLib.Topology.ConstructibleTopology.Maps
+import ReasLib.Topology.ConstructibleTopology.Specialization
 
 /-!
 # Invariant open neighborhoods in groupoid schemes
@@ -44,25 +39,65 @@ private theorem source_mem_of_target_mem_of_isSetInvariant {S : Scheme.{u}}
   have hi_target : G.t.left (G.i.left r) ∈ A := hA (G.i.left r) hi_source
   rwa [hInvTarget] at hi_target
 
-/-- A point in the closure of the range of a quasi-compact morphism specializes from an actual
-image point. -/
-private theorem exists_specializingPoint_of_mem_closure_range {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [QuasiCompact f] {y : Y} (hy : y ∈ closure (Set.range f)) :
-    ∃ x : X, f x ⤳ y := by
-  have hker : f.ker.support = closure (Set.range f) := Scheme.Hom.support_ker f
-  have hy_support : y ∈ (f.ker.support : Set Y) := by
-    rw [hker]
-    exact hy
-  let z : f.image := ⟨y, hy_support⟩
-  obtain ⟨x, hx⟩ :=
-    AlgebraicGeometry.exists_specialization_from_image_of_mem_schemeTheoreticImage f z
-  -- Proof comment: mapping the specialization in the scheme-theoretic image back along `imageι`
-  -- identifies the abstract image point with the original target point.
-  have hmap := hx.map f.imageι.continuous
-  have hz : f.imageι z = y := rfl
-  have hx1 : f.imageι (f.toImage x) = f x := rfl
-  refine ⟨x, ?_⟩
-  exact hx1.symm ▸ hz.symm ▸ hmap
+/-- A point in the closure of the image of a closed subset under a quasi-compact
+morphism specializes from an actual image point. The argument is local on the target;
+a compact affine presentation of the source gives a compact patch-closed image. -/
+private theorem exists_specializingPoint_of_mem_closure_image {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [QuasiCompact f] {Z : Set X} (hZ : IsClosed Z) {y : Y}
+    (hy : y ∈ closure (f '' Z)) :
+    ∃ x ∈ Z, f x ⤳ y := by
+  obtain ⟨U, hU, hyU, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (X := Y) (U := ⊤) (x := y) (by simp)
+  letI : IsAffine (U : Scheme.{u}) := hU
+  letI : CompactSpace (f ⁻¹ᵁ U) :=
+    QuasiCompact.compactSpace_of_compactSpace (f ∣_ U)
+  obtain ⟨A, p, hp⟩ := compactSpace_iff_exists.mp
+    (show CompactSpace (f ⁻¹ᵁ U) from inferInstance)
+  let q : Spec A ⟶ (U : Scheme.{u}) := p ≫ (f ∣_ U)
+  letI : QuasiCompact q := HasAffineProperty.iff_of_isAffine.mpr (by infer_instance)
+  letI : SpectralSpace (Spec A) := { }
+  letI : SpectralSpace (U : Scheme.{u}) := { }
+  let D : Set (Spec A) := (fun a ↦ (f ⁻¹ᵁ U).ι (p a)) ⁻¹' Z
+  have hD : IsClosed D := hZ.preimage ((f ⁻¹ᵁ U).ι.continuous.comp p.continuous)
+  have hDp : IsClosed[constructibleTopology (Spec A)] D :=
+    @IsClosed.preimage (Spec A) (Spec A) (constructibleTopology (Spec A)) inferInstance id
+      continuous_from_constructibleTopology D hD
+  letI : @CompactSpace (Spec A) (constructibleTopology (Spec A)) :=
+    constructibleTopology_compactSpace
+  letI : @T2Space (U : Scheme.{u}) (constructibleTopology (U : Scheme.{u})) :=
+    constructibleTopology_t2Space
+  have hDc : @IsCompact (Spec A) (constructibleTopology (Spec A)) D :=
+    @IsClosed.isCompact (Spec A) (constructibleTopology (Spec A)) D inferInstance hDp
+  have hImage : IsClosed[constructibleTopology (U : Scheme.{u})] (q '' D) :=
+    @IsCompact.isClosed (U : Scheme.{u}) (constructibleTopology (U : Scheme.{u})) inferInstance _
+      (@IsCompact.image (Spec A) (U : Scheme.{u}) (constructibleTopology (Spec A))
+        (constructibleTopology (U : Scheme.{u})) D q hDc
+        q.isSpectralMap.continuous_constructibleTopology)
+  have hImage_eq : U.ι ⁻¹' (f '' Z) = q '' D := by
+    ext z
+    constructor
+    · rintro ⟨x, hxZ, hfx⟩
+      let x' : f ⁻¹ᵁ U := ⟨x, by
+        change f x ∈ U
+        rw [hfx]
+        exact z.2⟩
+      obtain ⟨a, ha⟩ := hp x'
+      refine ⟨a, ?_, ?_⟩
+      · change (f ⁻¹ᵁ U).ι (p a) ∈ Z
+        rw [ha]
+        exact hxZ
+      · apply Subtype.ext
+        simpa [q, ha, x'] using hfx
+    · rintro ⟨a, haD, rfl⟩
+      refine ⟨(f ⁻¹ᵁ U).ι (p a), haD, ?_⟩
+      simpa [q] using (morphismRestrict_base_coe f U (p a)).symm
+  have hyLocal : (⟨y, hyU⟩ : U) ∈ closure (q '' D) := by
+    rw [← hImage_eq]
+    exact U.ι.isOpenEmbedding.isOpenMap.preimage_closure_subset_closure_preimage hy
+  obtain ⟨z, ⟨a, haD, rfl⟩, haz⟩ :=
+    hImage.exists_specializingPoint_of_mem_closure hyLocal
+  refine ⟨(f ⁻¹ᵁ U).ι (p a), haD, ?_⟩
+  simpa [q] using haz.map U.ι.continuous
 
 /-- The saturation `t(s⁻¹(U))` of an open subset is stable under generalization. -/
 private theorem imagePreimage_stableUnderGeneralization {S : Scheme.{u}}
@@ -81,31 +116,9 @@ private theorem exists_specializingPoint_of_mem_closure_imagePreimageCompl {S : 
     (W : CompactOpens G.U.left) {x : G.U.left}
     (hx : x ∈ closure (G.t.left '' (G.s.left ⁻¹' ((W : Set G.U.left)ᶜ)))) :
     ∃ y ∈ G.t.left '' (G.s.left ⁻¹' ((W : Set G.U.left)ᶜ)), y ⤳ x := by
-  let Z : Closeds G.U.left := ⟨(W : Set G.U.left)ᶜ, isClosed_compl_iff.mpr W.isOpen⟩
-  let Zscheme : Scheme.ClosedSubschemeStructure Z :=
-    Scheme.ClosedSubschemeStructure.ofIdeal (Scheme.IdealSheafData.vanishingIdeal Z)
-  let Zpull : Scheme.ClosedSubschemeStructure (Z.preimage G.s.left.continuous) :=
-    Scheme.ClosedSubschemeStructure.comap Zscheme G.s.left
-  let tHom : G.R.left ⟶ G.U.left := G.t.left
-  let f : Zpull.subscheme ⟶ G.U.left := Zpull.ι ≫ tHom
-  have hRange :
-      Set.range f = G.t.left '' (G.s.left ⁻¹' ((W : Set G.U.left)ᶜ)) := by
-    ext y
-    constructor
-    · rintro ⟨r, rfl⟩
-      refine ⟨Zpull.ι r, ?_, rfl⟩
-      have hmem : Zpull.ι r ∈ Set.range Zpull.ι := ⟨r, rfl⟩
-      simpa [Z, Zpull] using hmem
-    · rintro ⟨r, hr, rfl⟩
-      have hrange : r ∈ Set.range Zpull.ι := by
-        simpa [Z, Zpull] using hr
-      rcases hrange with ⟨r', rfl⟩
-      exact ⟨r', rfl⟩
-  have hxRange : x ∈ closure (Set.range f) := by
-    simpa [hRange] using hx
-  obtain ⟨r, hr⟩ := exists_specializingPoint_of_mem_closure_range f hxRange
-  refine ⟨f r, ?_, hr⟩
-  simpa [hRange] using (show f r ∈ Set.range f from ⟨r, rfl⟩)
+  obtain ⟨r, hr, hrspec⟩ := exists_specializingPoint_of_mem_closure_image G.t.left
+    ((isClosed_compl_iff.mpr W.isOpen).preimage G.s.left.continuous) hx
+  exact ⟨G.t.left r, ⟨r, hr, rfl⟩, hrspec⟩
 
 /-- The closure of the bad saturation `t(s⁻¹(Wᶜ))` is invariant under the groupoid action. -/
 private theorem closureImagePreimageCompl_isSetInvariant {S : Scheme.{u}}
@@ -161,16 +174,19 @@ theorem exists_invariantOpen_between {S : Scheme.{u}} (G : GroupoidScheme S)
     ∃ (V : Opens G.U.left) (W' : CompactOpens G.U.left),
       G.toPreRelation.IsOpenInvariant V ∧ W.toOpens ≤ V ∧ V ≤ W'.toOpens := by
   let E : Set G.U.left := G.t.left '' (G.s.left ⁻¹' (W : Set G.U.left))
-  obtain ⟨𝒱, h𝒱⟩ := G.exists_compactOpenDirectedIntersection_image_preimage W
-  rcases h𝒱.nonempty with ⟨W0, hW0⟩
+  have hE_compact : IsCompact E := by
+    have hs : IsCompact (G.s.left ⁻¹ᵁ W.toOpens : Set G.R.left) :=
+      G.s.left.isCompact_preimage W.isCompact
+    simpa [E] using hs.image G.t.left.continuous
+  obtain ⟨W0Set, hW0c, hW0o, hEW0, -⟩ :=
+    PrespectralSpace.exists_isCompact_and_isOpen_between hE_compact isOpen_univ (Set.subset_univ E)
+  let W0 : CompactOpens G.U.left := ⟨⟨W0Set, hW0c⟩, hW0o⟩
   let Z : Set G.U.left := (W0 : Set G.U.left)ᶜ
   let T : Set G.U.left := G.t.left '' (G.s.left ⁻¹' Z)
   let V : Opens G.U.left := ⟨(closure T)ᶜ, isOpen_compl_iff.mpr isClosed_closure⟩
   have hE_invariant : G.toPreRelation.IsSetInvariant E := by
     simpa [E] using G.isSetInvariant_image_preimage (W := (W : Set G.U.left))
-  have hE_subset_W0 : E ⊆ (W0 : Set G.U.left) := by
-    intro x hx
-    exact h𝒱.mem hx hW0
+  have hE_subset_W0 : E ⊆ (W0 : Set G.U.left) := hEW0
   have hW_subset_E : (W : Set G.U.left) ⊆ E := by
     intro x hx
     -- Proof comment: the identity arrow at `x` witnesses that `x` lies in its own saturation.

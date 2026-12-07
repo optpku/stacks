@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap59.Definition_59_76_1
@@ -43,13 +37,9 @@ variable [PreservesFiniteColimits (Sheaf.smallEtaleInverseImage f (ModuleCat.{v}
 @[stacks 095Y] #check
   (AlgebraicGeometry.Scheme.smallEtaleInverseImageDerived_mem_constructibleCategory f :
     ∀ K : EtaleConstructibleCategory Y Λ
-      (Sheaf.IsConstructibleEtaleModule (X := Y)
-        (fun {_} g ↦ (Sheaf.smallEtaleInverseImage g (ModuleCat.{v} Λ)).obj)
-        (fun {_} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G)),
+      (Sheaf.IsConstructibleEtaleModule (X := Y)),
       DerivedCategory.cohomologyIn
-        (Sheaf.IsConstructibleEtaleModule (X := X)
-          (fun {_} g ↦ (Sheaf.smallEtaleInverseImage g (ModuleCat.{v} Λ)).obj)
-          (fun {_} G ↦ Sheaf.IsFiniteTypeLocallyConstantModule G))
+        (Sheaf.IsConstructibleEtaleModule (X := X))
         ((smallEtaleInverseImageDerived f).obj K.obj))
 
 end AlgebraicGeometry.Scheme

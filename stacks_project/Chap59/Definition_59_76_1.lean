@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
@@ -59,12 +53,7 @@ variable [∀ (Y Z : Scheme.{u}) (f : Y ⟶ Z)
 `Λ`-modules. -/
 @[stacks 095W] #check
   (CategoryTheory.DerivedCategory.CohomologyIn
-    (CategoryTheory.Sheaf.IsConstructibleEtaleModule
-      (fun {Y} f ↦
-        ((Scheme.smallEtalePullback f).sheafPullback
-          (ModuleCat.{v} Λ) X.smallEtaleTopology Y.smallEtaleTopology).obj)
-      (fun {Y} (G : Sheaf Y.smallEtaleTopology (ModuleCat.{v} Λ)) ↦
-        CategoryTheory.Sheaf.IsFiniteTypeLocallyConstantModule G) :
+    (CategoryTheory.Sheaf.IsConstructibleEtaleModule :
       ObjectProperty (Sheaf X.smallEtaleTopology (ModuleCat.{v} Λ))) :
     Type (max (max (u + 1) (v + 1)) (u + 1) (v + 1)))
 

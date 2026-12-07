@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
@@ -39,7 +33,35 @@ variable {X : Scheme.{u}} [Scheme.IsCharP X p]
 homeomorphism. -/
 @[stacks 0CC8]
 instance absoluteFrobenius_universalHomeomorphism :
-    UniversalHomeomorphism (Scheme.absoluteFrobenius p X) := sorry
+    UniversalHomeomorphism (Scheme.absoluteFrobenius p X) := by
+  constructor
+  intro A B i₁ i₂ g h
+  letI : Scheme.IsCharP A p := Scheme.Hom.isCharP_of_target (p := p) i₁
+  letI : Scheme.IsCharP B p := Scheme.Hom.isCharP_of_target (p := p) i₂
+  let t : B ⟶ A := h.lift (Scheme.absoluteFrobenius p B) i₂
+    (absoluteFrobenius_commSq i₂).w
+  have ht : t ≫ g = Scheme.absoluteFrobenius p B := h.lift_fst _ _ _
+  have hi : t ≫ i₁ = i₂ := h.lift_snd _ _ _
+  have hg : g ≫ t = Scheme.absoluteFrobenius p A := by
+    apply h.hom_ext
+    · rw [Category.assoc, ht]
+      exact (absoluteFrobenius_commSq g).w.symm
+    · rw [Category.assoc, hi, h.w]
+      exact (absoluteFrobenius_commSq i₁).w.symm
+  let e : A ≃ₜ B :=
+    { toFun := g
+      invFun := t
+      left_inv := fun x ↦ by
+        change (g ≫ t) x = x
+        rw [hg]
+        rfl
+      right_inv := fun x ↦ by
+        change (t ≫ g) x = x
+        rw [ht]
+        rfl
+      continuous_toFun := g.continuous
+      continuous_invFun := t.continuous }
+  exact e.isHomeomorph
 
 /-- The absolute Frobenius of a scheme of prime characteristic is integral. -/
 @[stacks 0CC8]
@@ -68,7 +90,53 @@ variable [Scheme.IsCharP S p]
 homeomorphism. -/
 @[stacks 0CCB]
 instance relativeFrobenius_universalHomeomorphism :
-    UniversalHomeomorphism (relativeFrobenius (p := p) f) := sorry
+    UniversalHomeomorphism (relativeFrobenius (p := p) f) := by
+  constructor
+  intro A B i₁ i₂ g h
+  letI : Scheme.IsCharP X p := isCharP_of_target (p := p) f
+  letI : Scheme.IsCharP A p := isCharP_of_target (p := p) i₁
+  letI : Scheme.IsCharP B p := isCharP_of_target (p := p)
+    (i₂ ≫ pullback.snd f (Scheme.absoluteFrobenius p S))
+  let r : B ⟶ X := i₂ ≫ pullback.fst f (Scheme.absoluteFrobenius p S)
+  have hr : Scheme.absoluteFrobenius p B ≫ i₂ = r ≫ relativeFrobenius (p := p) f := by
+    apply pullback.hom_ext
+    · simpa only [r, relativeFrobenius, Category.assoc, pullback.lift_fst] using
+        (absoluteFrobenius_commSq r).w
+    · simpa only [r, relativeFrobenius, Category.assoc, pullback.lift_snd,
+        pullback.condition] using
+        (absoluteFrobenius_commSq
+          (i₂ ≫ pullback.snd f (Scheme.absoluteFrobenius p S))).w
+  let t : B ⟶ A := h.lift (Scheme.absoluteFrobenius p B) r hr
+  have ht : t ≫ g = Scheme.absoluteFrobenius p B := h.lift_fst _ _ _
+  have hi : t ≫ i₁ = r := h.lift_snd _ _ _
+  have hg : g ≫ t = Scheme.absoluteFrobenius p A := by
+    apply h.hom_ext
+    · rw [Category.assoc, ht]
+      exact (absoluteFrobenius_commSq g).w.symm
+    · rw [Category.assoc, hi]
+      calc
+        g ≫ r = (i₁ ≫ relativeFrobenius (p := p) f) ≫
+            pullback.fst f (Scheme.absoluteFrobenius p S) := by
+          dsimp only [r]
+          rw [← Category.assoc, h.w]
+        _ = i₁ ≫ Scheme.absoluteFrobenius p X := by
+          simp only [Category.assoc, relativeFrobenius, pullback.lift_fst]
+        _ = Scheme.absoluteFrobenius p A ≫ i₁ :=
+          (absoluteFrobenius_commSq i₁).w.symm
+  let e : A ≃ₜ B :=
+    { toFun := g
+      invFun := t
+      left_inv := fun x ↦ by
+        change (g ≫ t) x = x
+        rw [hg]
+        rfl
+      right_inv := fun x ↦ by
+        change (t ≫ g) x = x
+        rw [ht]
+        rfl
+      continuous_toFun := g.continuous
+      continuous_invFun := t.continuous }
+  exact e.isHomeomorph
 
 /-- The relative Frobenius of a scheme morphism in prime characteristic is integral. -/
 @[stacks 0CCB]

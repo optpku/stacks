@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Sections
@@ -48,22 +42,28 @@ abbrev restrictionFunctor {W U : Opens X.carrier} (h : W ≤ U) :
 /-- Evaluation at an open is additive in the nested-open restriction API. -/
 @[stacks 08BX "open section evaluation additivity"]
 instance evaluation_additive (W : Opens X.carrier) :
-    (SheafOfModules.evaluation X.ringCatSheaf (op W)).Additive := sorry
+    (SheafOfModules.evaluation X.ringCatSheaf (op W)).Additive := by
+  change (SheafOfModules.forget X.ringCatSheaf ⋙
+    PresheafOfModules.evaluation _ (op W)).Additive
+  infer_instance
 
 /-- Restriction of scalars is additive in the nested-open restriction API. -/
 @[stacks 08BX "nested-open restriction additivity"]
 instance restrictionFunctor_additive {W U : Opens X.carrier} (h : W ≤ U) :
-    (restrictionFunctor h).Additive := sorry
+    (restrictionFunctor h).Additive := by
+  infer_instance
 
 /-- Restriction of section scalars is exact. -/
 @[stacks 08BX "nested-open restriction exactness"]
 instance restrictionFunctor_preservesFiniteLimits {W U : Opens X.carrier} (h : W ≤ U) :
-    PreservesFiniteLimits (restrictionFunctor h) := sorry
+    PreservesFiniteLimits (restrictionFunctor h) := by
+  infer_instance
 
 /-- Restriction of section scalars preserves finite colimits. -/
 @[stacks 08BX "nested-open restriction finite colimits"]
 instance restrictionFunctor_preservesFiniteColimits {W U : Opens X.carrier} (h : W ≤ U) :
-    PreservesFiniteColimits (restrictionFunctor h) := sorry
+    PreservesFiniteColimits (restrictionFunctor h) := by
+  infer_instance
 
 /-- The underived section functor on `W`, followed by restriction of scalars to `Γ(U, 𝒪_X)`. -/
 @[stacks 08BX "nested-open section restriction composite"]
@@ -74,12 +74,26 @@ abbrev restrictionComp {W U : Opens X.carrier} (h : W ≤ U) :
 /-- The nested-open section composite is additive. -/
 @[stacks 08BX "nested-open section composite additivity"]
 instance restrictionComp_additive {W U : Opens X.carrier} (h : W ≤ U) :
-    (restrictionComp h).Additive := sorry
+    (restrictionComp h).Additive := by
+  constructor
+  intro A B f g
+  change (restrictionFunctor h).map
+      ((SheafOfModules.evaluation X.ringCatSheaf (op W)).map (f + g)) =
+      (restrictionFunctor h).map
+          ((SheafOfModules.evaluation X.ringCatSheaf (op W)).map f) +
+        (restrictionFunctor h).map
+          ((SheafOfModules.evaluation X.ringCatSheaf (op W)).map g)
+  rw [(evaluation_additive (X := X) W).map_add]
+  exact (restrictionFunctor_additive h).map_add
 
 /-- The nested-open section composite preserves zero morphisms. -/
 @[stacks 08BX "nested-open section composite zero morphisms"]
 instance restrictionComp_preservesZeroMorphisms {W U : Opens X.carrier} (h : W ≤ U) :
-    (restrictionComp h).PreservesZeroMorphisms := sorry
+    (restrictionComp h).PreservesZeroMorphisms := by
+  letI : (restrictionComp h).Additive := restrictionComp_additive h
+  constructor
+  intro A B
+  exact Functor.map_zero (restrictionComp h) A B
 
 /-- The exact derived restriction functor on section-module derived categories. -/
 @[stacks 08BX "nested-open derived restriction"]
@@ -94,7 +108,10 @@ noncomputable def restrictionNatTrans {W U : Opens X.carrier} (h : W ≤ U) :
     SheafOfModules.evaluation X.ringCatSheaf (op U) ⟶
       restrictionComp h where
   app ℱ := ℱ.val.map (homOfLE h).op
-  naturality := sorry
+  naturality := by
+    intro ℱ 𝒢 f
+    ext x
+    exact (PresheafOfModules.naturality_apply f.val (homOfLE h).op x).symm
 
 /-- The restriction map on cochain complexes. -/
 @[stacks 08BX "nested-open restriction on complexes"]
@@ -103,8 +120,14 @@ noncomputable def restrictionOnComplexes {W U : Opens X.carrier} (h : W ≤ U) :
       (restrictionComp h).mapHomologicalComplex (up ℤ) where
   app K :=
     { f := fun i ↦ (restrictionNatTrans h).app (K.X i)
-      comm' := sorry }
-  naturality := sorry
+      comm' := by
+        intro i j hij
+        exact ((restrictionNatTrans h).naturality (K.d i j)).symm }
+  naturality := by
+    intro K L f
+    apply HomologicalComplex.hom_ext
+    intro i
+    exact (restrictionNatTrans h).naturality (f.f i)
 
 /-- The canonical comparison between the cochain restriction and the derived restriction. -/
 @[stacks 08BX "nested-open restriction comparison"]

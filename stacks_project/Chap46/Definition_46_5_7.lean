@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.AdequateCategory
@@ -19,7 +13,7 @@ subcategory `SheafOfModules.Adeq`; when the topology is suppressed, it is denote
 @[stacks 07AH]
 #check (SheafOfModules.Adeq :
   {S : Scheme.{u}} → {τ : StandardTopology} →
-    ((A : CommRingCat.{u}) → ModuleCat.{u} A ⥤ (Under A ⥤ AddCommGrpCat.{u})) →
+    ((A : CommRingCat.{u}) → ModuleCat.{u} A ⥤ ModuleValuedFunctor.bundled.{u, u} A) →
     (RingedSite.ModuleCat.{u} (StandardTopology.Big.ringedSite τ S) →
       (A : CommRingCat.{u}) → (Scheme.Spec.obj (op A) ⟶ S) →
-        Under A ⥤ AddCommGrpCat.{u}) → Type (u + 1))
+        ModuleValuedFunctor.bundled.{u, u} A) → Type (u + 1))

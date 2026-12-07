@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Definition
@@ -204,12 +198,26 @@ noncomputable def pullbackStalkComparisonInv (𝒢 : Y.Modules) (x : X) :
 /-- The pullback-stalk comparison followed by its explicit inverse is the identity. -/
 @[simp, stacks 05V5 "ringed-space module pullback stalk forward-inverse law"]
 theorem pullbackStalkComparison_hom_inv_id (𝒢 : Y.Modules) (x : X) :
-    pullbackStalkComparison f 𝒢 x ≫ pullbackStalkComparisonInv f 𝒢 x = 𝟙 _ := sorry
+    pullbackStalkComparison f 𝒢 x ≫ pullbackStalkComparisonInv f 𝒢 x = 𝟙 _ := by
+  rw [← pullbackStalkComparisonFactored_eq]
+  exact (pullbackStalkExtensionIso f 𝒢 x ≪≫
+    (ModuleCat.extendScalars (inverseImageStalkMap f x)).mapIso
+      (TopCat.Sheaf.modulePullbackStalkIso f.hom.base Y.sheaf x 𝒢) ≪≫
+    TopCat.Sheaf.moduleBaseChangeStalkComparisonIso
+      (inverseImageStructureSheafHomComm f) (inverseImageModule f 𝒢) x ≪≫
+    (pullbackStalkFactorIso f 𝒢 x).symm).hom_inv_id
 
 /-- The explicit inverse followed by the pullback-stalk comparison is the identity. -/
 @[simp, stacks 05V5 "ringed-space module pullback stalk inverse-forward law"]
 theorem pullbackStalkComparison_inv_hom_id (𝒢 : Y.Modules) (x : X) :
-    pullbackStalkComparisonInv f 𝒢 x ≫ pullbackStalkComparison f 𝒢 x = 𝟙 _ := sorry
+    pullbackStalkComparisonInv f 𝒢 x ≫ pullbackStalkComparison f 𝒢 x = 𝟙 _ := by
+  rw [← pullbackStalkComparisonFactored_eq]
+  exact (pullbackStalkExtensionIso f 𝒢 x ≪≫
+    (ModuleCat.extendScalars (inverseImageStalkMap f x)).mapIso
+      (TopCat.Sheaf.modulePullbackStalkIso f.hom.base Y.sheaf x 𝒢) ≪≫
+    TopCat.Sheaf.moduleBaseChangeStalkComparisonIso
+      (inverseImageStructureSheafHomComm f) (inverseImageModule f 𝒢) x ≪≫
+    (pullbackStalkFactorIso f 𝒢 x).symm).inv_hom_id
 
 /-- The canonical isomorphism from scalar extension of `𝒢_{f(x)}` to the stalk of `pullback f𝒢` at
 `x`. -/
@@ -226,16 +234,33 @@ noncomputable def pullbackStalkIso (𝒢 : Y.Modules) (x : X) :
 /-- The canonical pullback-stalk comparison is an isomorphism. -/
 @[stacks 05V5 "ringed-space module pullback stalk comparison is an isomorphism", instance]
 instance pullbackStalkComparison_isIso (𝒢 : Y.Modules) (x : X) :
-    IsIso (pullbackStalkComparison f 𝒢 x) := sorry
+    IsIso (pullbackStalkComparison f 𝒢 x) :=
+  (pullbackStalkIso f 𝒢 x).isIso_hom
 
 /-- The forward morphism of `pullbackStalkIso` is the canonical pullback-stalk comparison. -/
 @[simp, stacks 05V5 "ringed-space module pullback stalk isomorphism hom"]
 theorem pullbackStalkIso_hom (𝒢 : Y.Modules) (x : X) :
-    (pullbackStalkIso f 𝒢 x).hom = pullbackStalkComparison f 𝒢 x := sorry
+    (pullbackStalkIso f 𝒢 x).hom = pullbackStalkComparison f 𝒢 x := rfl
 
 /-- The inverse morphism of `pullbackStalkIso` is the explicit pullback-stalk inverse. -/
 @[simp, stacks 05V5 "ringed-space module pullback stalk isomorphism inverse"]
 theorem pullbackStalkIso_inv (𝒢 : Y.Modules) (x : X) :
-    (pullbackStalkIso f 𝒢 x).inv = pullbackStalkComparisonInv f 𝒢 x := sorry
+    (pullbackStalkIso f 𝒢 x).inv = pullbackStalkComparisonInv f 𝒢 x := rfl
+
+/-- The canonical stalk comparison is natural in the module sheaf. -/
+theorem pullbackStalkComparison_naturality (x : X) {ℱ 𝒢 : Y.Modules} (a : ℱ ⟶ 𝒢) :
+    (ModuleCat.extendScalars (f.hom.stalkMap x).hom).map
+        ((RingedSpace.stalkModuleFunctor (X := Y) (f.hom.base x)).map a) ≫
+      pullbackStalkComparison f 𝒢 x =
+    pullbackStalkComparison f ℱ x ≫
+      (RingedSpace.stalkModuleFunctor (X := X) x).map ((pullback f).map a) := sorry
+
+/-- Pullback commutes with stalks by the explicit scalar-extension comparison and inverse. -/
+noncomputable def pullbackStalkNatIso (x : X) :
+    RingedSpace.stalkModuleFunctor (X := Y) (f.hom.base x) ⋙
+        ModuleCat.extendScalars (f.hom.stalkMap x).hom ≅
+      pullback f ⋙ RingedSpace.stalkModuleFunctor (X := X) x :=
+  NatIso.ofComponents (fun 𝒢 ↦ pullbackStalkIso f 𝒢 x)
+    (fun a ↦ pullbackStalkComparison_naturality f x a)
 
 end AlgebraicGeometry.RingedSpace.Hom

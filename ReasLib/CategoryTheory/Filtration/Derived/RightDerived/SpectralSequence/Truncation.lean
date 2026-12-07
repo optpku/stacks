@@ -1,16 +1,12 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.RightDerived
 public import ReasLib.Algebra.Homology.DerivedCategory.TruncationFiltration
 public import ReasLib.CategoryTheory.DerivedCategory.Bounded
 public import ReasLib.CategoryTheory.DerivedCategory.Ext.TStructure
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bounded.RightDerived.Degree.InjectiveResolution
 public import ReasLib.CategoryTheory.Filtration.Complex.SpectralSequence.Renumbering
+public import ReasLib.CategoryTheory.Filtration.HomologicalComplex.EdgeMaps
 public import ReasLib.CategoryTheory.Filtration.Derived.RightDerived.SpectralSequence
 
 /-!
@@ -111,7 +107,8 @@ noncomputable abbrev renumberedSequence {K : DerivedCategory A}
 
 /-- A truncation-filtration realization of the hypercohomology spectral sequence.  It retains the
 original associated sequence, uses the standard deterministic renumbering, and records the
-second-page and abutment comparisons with the total right-derived functor. -/
+normalized second-page comparison with the total right-derived functor. The abutment
+comparison is constructed from the fixed localization of the selected representative. -/
 @[stacks 0BKM "truncation-filtration right-derived spectral sequence"]
 structure Realization (K : DerivedCategory A) where
   /-- The right-derived realization of the canonical truncation filtration. -/
@@ -121,12 +118,44 @@ structure Realization (K : DerivedCategory A) where
   pageTwoIso : ∀ (i : ℕ) (j : ℤ),
     ((renumberedSequence F original).page 2).X (Int.ofNat i, j) ≅
       (F.rightDerived i).obj ((DerivedCategory.homologyFunctor A j).obj K)
-  /-- The filtered model abuts to the cohomology of the total right-derived value at `K`. -/
-  targetIso : ∀ n : ℤ,
-    original.filtered.underlying.homology n ≅
-      (Functor.RightDerived.Homotopy.cohomologyFunctor F n).obj K
+  /-- Normalization by the actual graded-piece map and the ordinary injective resolution.
+  Written in the inverse direction so that no inverse of an unproved computation map or of
+  `gradedPieceToCohomology` is used to define data. -/
+  pageTwoIso_normalization : ∀ (i : ℕ) (j : ℤ),
+    (pageTwoIso i j).inv ≫ (original.pageOneIso (-j) (Int.ofNat i + 2 * j)).hom ≫
+      Functor.RightDerived.Homotopy.cochainCohomologyMap F
+        (gradedPieceToCohomology K j) (-j + (Int.ofNat i + 2 * j)) =
+      Functor.RightDerived.Homotopy.rightDerivedToSingle F
+        (injectiveResolution ((DerivedCategory.homologyFunctor A j).obj K))
+        i j (-j + (Int.ofNat i + 2 * j)) (by omega)
 
 namespace Realization
+
+/-- The fixed localization comparison from the selected representative to the derived object.
+It depends only on `K`, not on a spectral-sequence realization. -/
+noncomputable def representativeTargetIso (K : DerivedCategory A) (n : ℤ) :
+    (Functor.RightDerived.Homotopy.cochainCohomologyFunctor F n).obj
+        (DerivedCategory.truncationFilteredPreimage K).underlying ≅
+      (Functor.RightDerived.Homotopy.cohomologyFunctor F n).obj K :=
+  (Functor.RightDerived.Homotopy.cohomologyFunctor F n).mapIso
+    (DerivedCategory.Q.objObjPreimageIso K)
+
+variable {F} in
+/-- The abutment comparison is the original comparison followed by localization of the
+selected representative. In particular it cannot be independently postcomposed with a target
+automorphism. -/
+@[stacks 0BKM "normalized abutment of a truncation-filtration realization"]
+noncomputable def targetIso {K : DerivedCategory A} (S : Realization F K) (n : ℤ) :
+    S.original.filtered.underlying.homology n ≅
+      (Functor.RightDerived.Homotopy.cohomologyFunctor F n).obj K :=
+  S.original.targetIso n ≪≫ representativeTargetIso F K n
+
+/-- The abutment comparison retains the prescribed representative localization map. -/
+@[simp]
+theorem targetIso_normalization {K : DerivedCategory A} (S : Realization F K) (n : ℤ) :
+    S.targetIso n = S.original.targetIso n ≪≫
+      (Functor.RightDerived.Homotopy.cohomologyFunctor F n).mapIso
+        (DerivedCategory.Q.objObjPreimageIso K) := rfl
 
 /-- The canonical cochain map from the `(-j)`-th graded piece to the degree-`j` cohomology
 object placed in degree `j`, independent of the realization. -/
@@ -165,6 +194,96 @@ noncomputable abbrev originalSequence {K : DerivedCategory A} (S : Realization F
 noncomputable abbrev sequence {K : DerivedCategory A} (S : Realization F K) :
     E₂CohomologicalSpectralSequence B :=
   renumberedSequence F S.original
+
+
+/-- The entry comparison supplied by the *original* (zero-based) sequence at the
+truncation bidegree.  The displayed `(0,q)` entry is the original `(−q,2q)`
+entry; this is the affine bidegree map of `Renumber.fromZero`, rather than an
+`eqToIso` between unrelated starting pages. -/
+noncomputable def originalCoordinateEntryIso {K : DerivedCategory A}
+    (S : Realization F K) (q : ℤ) :
+    (S.sequence.page 2).X (0, q) ≅
+      (S.originalSequence.page (2 - 1) (by omega)).X (-q, 2 * q) :=
+  by
+    let e := CohomologicalSpectralSequence.Renumber.FromZero.entryIso
+      (Iso.refl S.sequence) 2 (by omega) 0 q
+    convert e using 1 <;> norm_num
+
+/-- The concrete edge on stage-cycle representatives in the original filtration
+coordinates.  It uses the stage homology projection, the actual cokernel
+projection to the graded piece, and the supplied first-page presentation. -/
+noncomputable def originalStageEdge {K : DerivedCategory A}
+    (S : Realization F K) (q : ℤ) :
+    (S.filtered.stage (-q)).cycles q ⟶
+      (S.originalSequence.page 1).X (-q, 2 * q) :=
+  (S.filtered.stage (-q)).homologyπ q ≫
+    HomologicalComplex.Filtered.Homology.toGradedPiece S.filtered (-q) q ≫
+    eqToHom (congrArg (fun n ↦ (S.filtered.gradedPiece (-q)).homology n)
+      (by omega : q = -q + 2 * q)) ≫
+    (S.original.association.pageOneIso (-q) (2 * q)).inv
+
+/-- Transport the concrete original-coordinate edge to the displayed `(0,q)`
+coordinate. -/
+noncomputable def displayedStageEdge {K : DerivedCategory A}
+    (S : Realization F K) (q : ℤ) :
+    (S.filtered.stage (-q)).cycles q ⟶ (S.sequence.page 2).X (0, q) :=
+  originalStageEdge F S q ≫ (originalCoordinateEntryIso F S q).inv
+
+/-- The displayed stage edge transports back to the original-coordinate edge by
+the specified renumbering comparison. -/
+@[reassoc]
+theorem displayedStageEdge_comp_originalCoordinateEntryIso
+    {K : DerivedCategory A} (S : Realization F K) (q : ℤ) :
+    displayedStageEdge F S q ≫ (originalCoordinateEntryIso F S q).hom =
+      originalStageEdge F S q := by
+  simp [displayedStageEdge]
+
+/-- Computing the displayed edge in the original page coordinates cancels only
+its specified association comparison.  The remaining map is the actual graded
+model comparison, so no comparison edge is assumed in this formula. -/
+@[reassoc]
+theorem displayedStageEdge_comp_pageOneIso
+    {K : DerivedCategory A} (S : Realization F K) (q : ℤ) :
+    displayedStageEdge F S q ≫ (originalCoordinateEntryIso F S q).hom ≫
+        (S.original.pageOneIso (-q) (2 * q)).hom =
+      (S.filtered.stage (-q)).homologyπ q ≫
+        HomologicalComplex.Filtered.Homology.toGradedPiece S.filtered (-q) q ≫
+        eqToHom (congrArg (fun n ↦ (S.filtered.gradedPiece (-q)).homology n)
+          (by omega : q = -q + 2 * q)) ≫
+        (S.original.comparison.gradedPieceIso (-q) (-q + 2 * q)).hom := by
+  simp [displayedStageEdge, originalStageEdge,
+    RightDerived.SpectralSequence.Realization.pageOneIso, Category.assoc]
+
+/-- The endpoint transport of the canonical comparison is a map to the displayed
+second-page entry.  Its definition is anchored by the prescribed `targetIso` and
+`pageTwoIso`; the only inverse used here is the canonical degree-zero right-derived
+isomorphism of a left exact functor. -/
+noncomputable def comparisonEdge [IsGrothendieckAbelian.{wA} A]
+    [PreservesFiniteLimits F] {K : DerivedCategory A}
+    (S : Realization F K) (q : ℤ) :
+    S.filtered.underlying.homology q ⟶ (S.sequence.page 2).X (0, q) :=
+  let hq : (DerivedCategory.homologyFunctor A q ⋙ F).obj K =
+      F.obj ((DerivedCategory.homologyFunctor A q).obj K) := rfl
+  (S.targetIso q).hom ≫
+    (Functor.RightDerived.Homotopy.homologyComparison F q).app K ≫
+    eqToHom hq ≫
+    (F.rightDerivedZeroIsoSelf.inv.app
+      ((DerivedCategory.homologyFunctor A q).obj K)) ≫
+    (S.pageTwoIso 0 q).inv
+
+/-- After transporting the displayed entry to `R⁰F(H^q K)`, the comparison edge
+is exactly the specified `homologyComparison` component. -/
+@[reassoc]
+theorem comparisonEdge_comp_pageTwoIso_rightDerivedZeroIsoSelf
+    [IsGrothendieckAbelian.{wA} A] [PreservesFiniteLimits F]
+    {K : DerivedCategory A} (S : Realization F K) (q : ℤ) :
+    comparisonEdge F S q ≫ (S.pageTwoIso 0 q).hom ≫
+        F.rightDerivedZeroIsoSelf.hom.app
+          ((DerivedCategory.homologyFunctor A q).obj K) ≫
+        eqToHom (by rfl) =
+      (S.targetIso q).hom ≫
+        (Functor.RightDerived.Homotopy.homologyComparison F q).app K := by
+  simp [comparisonEdge, Category.assoc]
 
 /-- The original sequence is associated to the filtered right-derived model. -/
 @[stacks 0BKM "association of a truncation-filtration realization"]

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -32,7 +26,7 @@ instance quotient_catenaryRing [IsCatenaryRing R] : IsCatenaryRing (R ⧸ I) := 
 
 /-- Lemma 10.105.7 (2): a quotient of a universally catenary ring is universally catenary. -/
 @[stacks 00NK]
-instance quotient_universallyCatenaryRing [UniversallyCatenaryRing.{u, v} R] :
-    UniversallyCatenaryRing.{u, v} (R ⧸ I) := sorry
+instance quotient_universallyCatenaryRing [UniversallyCatenaryRing R] :
+    UniversallyCatenaryRing (R ⧸ I) := sorry
 
 end

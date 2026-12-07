@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.GermProperty.LocalRing
@@ -116,7 +110,7 @@ private theorem moduleDepth_self_eq_of_ringEquiv {R S : Type u} [CommRing R] [Co
   classical
   have hdepth (T : Type u) [CommRing T] [IsLocalRing T] :
       moduleDepth T T = sSup ((IsLocalRing.maximalIdeal T).regularSequenceLengths T) := by
-    unfold moduleDepth Ideal.depth
+    unfold moduleDepth Ideal.regularSequenceDepth
     rw [if_neg]
     simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using
       (IsLocalRing.maximalIdeal.isMaximal T).ne_top
@@ -170,11 +164,11 @@ theorem ofLocalRing_isNoetherianCohenMacaulay_isEtaleLocal :
       refine ⟨isNoetherianRing_of_ringEquiv A f, ?_⟩
       intro
       letI := hCM
-      refine ⟨?_⟩
+      refine ⟨Or.inr ?_⟩
       rw [Module.supportDim_self_eq_ringKrullDim,
         ← ringKrullDim_eq_of_ringEquiv f, ← moduleDepth_self_eq_of_ringEquiv f,
         ← Module.supportDim_self_eq_ringKrullDim]
-      exact Module.CohenMacaulay.supportDim_eq_moduleDepth
+      exact Module.CohenMacaulay.supportDim_eq_moduleDepth (R := A) (M := A) inferInstance
     exact ⟨hmap e, hmap e.symm⟩
   · exact LocalRingProperty.isNoetherianCohenMacaulay_isEtaleLocalAtPrimes
 

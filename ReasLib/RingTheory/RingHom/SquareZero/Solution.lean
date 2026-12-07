@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.Algebra.Module.TransferInstance
+public import Mathlib.Algebra.Module.RingHom
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import ReasLib.RingTheory.RingHom.LiftingSquare
 public import ReasLib.RingTheory.RingHom.SquareZero
@@ -32,6 +27,71 @@ namespace RingHom
 namespace SquareZeroExtension
 
 variable {A' A : Type u} [CommRing A'] [CommRing A]
+
+/-- A square-zero kernel is annihilated by itself. -/
+theorem isTorsionBySet_ker (π : A' →+* A) [π.IsSquareZeroExtension] :
+    Module.IsTorsionBySet A' (ker π) (ker π) := by
+  intro x a
+  apply Subtype.ext
+  change a.val * x.val = 0
+  have h := Ideal.mul_mem_mul a.property x.property
+  rw [← pow_two, IsSquareZeroExtension.ker_sq_eq_bot (f := π)] at h
+  exact Ideal.mem_bot.mp h
+
+/-- The quotient-ring action on a square-zero kernel. -/
+instance instModuleKerQuot (π : A' →+* A) [π.IsSquareZeroExtension] :
+    Module (A' ⧸ ker π) (ker π) :=
+  (isTorsionBySet_ker π).module
+
+/-- A quotient representative computes the source action independently of its choice. -/
+theorem out_mul_kernel (π : A' →+* A) [hπ : π.IsSquareZeroExtension]
+    (a : A') (x : ker π) :
+    Quotient.out (Ideal.Quotient.mk (ker π) a) * x.val = a * x.val := by
+  have hm : Quotient.out (Ideal.Quotient.mk (ker π) a) - a ∈ ker π :=
+    (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mp (Ideal.Quotient.mk_out _)
+  have hz := Ideal.mul_mem_mul hm x.property
+  rw [← pow_two, hπ.ker_sq_eq_bot] at hz
+  exact sub_eq_zero.mp (by simpa only [sub_mul] using (Ideal.mem_bot.mp hz))
+
+/-- The target action on the actual kernel. Its explicit representative formula preserves
+legacy computations; all module laws descend along the surjection. The theorem
+`smul_ker_eq_quotient` identifies it with restriction of the quotient-ring action. -/
+instance instModuleKer (π : A' →+* A) [hπ : π.IsSquareZeroExtension] :
+    Module A (ker π) := by
+  letI : SMul A (ker π) := ⟨fun a x ↦
+    ⟨Quotient.out ((π.quotientKerEquivOfSurjective hπ.surjective).symm a) * x.val,
+      Ideal.mul_mem_left (ker π) _ x.property⟩⟩
+  apply Function.Surjective.moduleLeft π hπ.surjective
+  intro a x
+  apply Subtype.ext
+  change Quotient.out ((π.quotientKerEquivOfSurjective hπ.surjective).symm (π a)) *
+    x.val = a * x.val
+  rw [RingHom.quotientKerEquivOfSurjective_symm_apply]
+  exact out_mul_kernel π a x
+
+/-- The target action can be computed using any lift of a scalar. -/
+theorem smul_ker_image (π : A' →+* A) [hπ : π.IsSquareZeroExtension]
+    (a : A') (x : ker π) : π a • x = a • x := by
+  apply Subtype.ext
+  change Quotient.out ((π.quotientKerEquivOfSurjective hπ.surjective).symm (π a)) *
+    x.val = a * x.val
+  rw [RingHom.quotientKerEquivOfSurjective_symm_apply]
+  exact out_mul_kernel π a x
+
+/-- The explicit target action is the quotient action restricted along `A ≃ A' ⧸ ker π`. -/
+theorem smul_ker_eq_quotient (π : A' →+* A) [hπ : π.IsSquareZeroExtension]
+    (a : A) (x : ker π) :
+    a • x = (π.quotientKerEquivOfSurjective hπ.surjective).symm a • x := by
+  obtain ⟨a, rfl⟩ := hπ.surjective a
+  rw [smul_ker_image, RingHom.quotientKerEquivOfSurjective_symm_apply]
+  rfl
+
+/-- As a module structure, the representative presentation is exactly restriction
+of scalars of the quotient module, not an additional choice of action. -/
+theorem instModuleKer_eq_compHom (π : A' →+* A) [hπ : π.IsSquareZeroExtension] :
+    instModuleKer π = Module.compHom (ker π)
+      (π.quotientKerEquivOfSurjective hπ.surjective).symm.toRingHom :=
+  Module.ext' _ _ (smul_ker_eq_quotient π)
 
 /-- The kernel of a square-zero extension, as a type synonym of `RingHom.ker`. -/
 def KernelModule (π : A' →+* A) [π.IsSquareZeroExtension] : Type u :=
@@ -86,12 +146,39 @@ def toCotangentEquiv_source (π : A' →+* A) [hπ : π.IsSquareZeroExtension] :
 /-- The kernel of a square-zero extension is a module over the target ring. -/
 instance instModule_kernelModule (π : A' →+* A) [π.IsSquareZeroExtension] :
     Module A (KernelModule π) :=
-  (toCotangentEquiv_source π).toAddEquiv.module A
+  inferInstanceAs (Module A (ker π))
 
 /-- The target-linear identification of a square-zero kernel with its cotangent module. -/
 def toCotangentEquiv (π : A' →+* A) [π.IsSquareZeroExtension] :
     KernelModule π ≃ₗ[A] Ideal.Cotangent (ker π) :=
-  (toCotangentEquiv_source π).toAddEquiv.linearEquiv A
+  { (toCotangentEquiv_source π).toAddEquiv with
+    map_smul' := by
+      intro a x
+      obtain ⟨a, rfl⟩ := IsSquareZeroExtension.surjective (f := π) a
+      change Ideal.toCotangent (ker π) (π a • (x : ker π)) =
+        (π.quotientKerEquivOfSurjective
+          (IsSquareZeroExtension.surjective (f := π))).symm (π a) •
+            Ideal.toCotangent (ker π) x
+      calc
+        _ = Ideal.toCotangent (ker π) (a • (x : ker π)) :=
+          congrArg (Ideal.toCotangent (ker π)) (smul_ker_image π a x)
+        _ = _ := by
+          rw [RingHom.quotientKerEquivOfSurjective_symm_apply]
+          exact (Ideal.toCotangent (ker π)).map_smul a x }
+
+/-- The cotangent comparison is the quotient projection on elements. -/
+theorem toCotangentEquiv_apply (π : A' →+* A) [π.IsSquareZeroExtension]
+    (x : KernelModule π) :
+    toCotangentEquiv π x = Ideal.toCotangent (ker π) x := rfl
+
+/-- Purely algebraic identity comparison between the named kernel type and the actual kernel. -/
+def kernelModuleComparison (π : A' →+* A) [π.IsSquareZeroExtension] :
+    KernelModule π ≃ₗ[A] ker π :=
+  LinearEquiv.refl A (ker π)
+
+/-- The algebraic kernel comparison preserves the underlying element. -/
+theorem kernelModuleComparison_apply (π : A' →+* A) [π.IsSquareZeroExtension]
+    (x : KernelModule π) : kernelModuleComparison π x = x := rfl
 
 variable {B : Type u} [CommRing B] [Algebra A B]
 
@@ -116,6 +203,29 @@ theorem kerMapOfHoms_apply {R' R S' S : Type u}
     {πR : R' →+* R} [πR.IsSquareZeroExtension] {πS : S' →+* S} [πS.IsSquareZeroExtension]
     (f' : R' →+* S') (f : R →+* S) (hcomm : πS.comp f' = f.comp πR) (x : KernelModule πR) :
     val (kerMapOfHoms f' f hcomm x) = f' (val x) := rfl
+
+/-- The semilinear kernel map associated to any commuting square of square-zero extensions. -/
+def kernelLinearMap {R' R S' S : Type u}
+    [CommRing R'] [CommRing R] [CommRing S'] [CommRing S]
+    {πR : R' →+* R} [πR.IsSquareZeroExtension] {πS : S' →+* S} [πS.IsSquareZeroExtension]
+    (f' : R' →+* S') (f : R →+* S) (hcomm : πS.comp f' = f.comp πR) :
+    ker πR →ₛₗ[f] ker πS where
+  toFun x := kerMapOfHoms f' f hcomm x
+  map_add' x y := (kerMapOfHoms f' f hcomm).map_add x y
+  map_smul' r x := by
+    obtain ⟨r, rfl⟩ := IsSquareZeroExtension.surjective (f := πR) r
+    rw [smul_ker_image]
+    have hc : f (πR r) = πS (f' r) := (DFunLike.congr_fun hcomm r).symm
+    rw [hc, smul_ker_image]
+    apply Subtype.ext
+    exact f'.map_mul r x.val
+
+/-- The semilinear kernel map applies the source ring map to the underlying element. -/
+theorem kernelLinearMap_apply {R' R S' S : Type u}
+    [CommRing R'] [CommRing R] [CommRing S'] [CommRing S]
+    {πR : R' →+* R} [πR.IsSquareZeroExtension] {πS : S' →+* S} [πS.IsSquareZeroExtension]
+    (f' : R' →+* S') (f : R →+* S) (hcomm : πS.comp f' = f.comp πR) (x : ker πR) :
+    (kernelLinearMap f' f hcomm x).val = f' x.val := rfl
 
 /-- Compatibility alias for the externally reserved `SquareZero.Fiber` consumer.
 New solution interfaces and migrated consumers use `algebraMap` directly. -/
@@ -177,7 +287,7 @@ def of [IsScalarTower A B N] {Bprime : Type u} [CommRing Bprime]
 
 /-- The right-hand square of a solution commutes. -/
 theorem spec [IsScalarTower A B N] (S : Solution (B := B) (N := N) π c) :
-    S.toB.comp S.fromA' = (algebraMap A B).comp π := sorry
+    S.toB.comp S.fromA' = (algebraMap A B).comp π := S.comm_right
 
 /-- The kernel map of a solution preserves addition. -/
 private theorem kerMap_map_add [IsScalarTower A B N] (S : Solution (B := B) (N := N) π c)
@@ -189,7 +299,10 @@ private theorem kerMap_map_add [IsScalarTower A B N] (S : Solution (B := B) (N :
     -- Local instance justification (search instability): the intermediate ring B is not determined by the kernel type.
     letI : Module A (KernelModule S.toB) := Module.compHom _ (algebraMap A B)
     kerMapOf π S.fromA' S.toB S.comm_right (x + y) =
-      kerMapOf π S.fromA' S.toB S.comm_right x + kerMapOf π S.fromA' S.toB S.comm_right y := sorry
+      kerMapOf π S.fromA' S.toB S.comm_right x + kerMapOf π S.fromA' S.toB S.comm_right y := by
+  letI := S.commRing
+  letI := S.isSquareZero
+  exact (kerMapOf π S.fromA' S.toB S.comm_right).map_add x y
 
 /-- The kernel map of a solution respects the base-ring scalar action. -/
 private theorem kerMap_map_smul [IsScalarTower A B N] (S : Solution (B := B) (N := N) π c)
@@ -201,7 +314,10 @@ private theorem kerMap_map_smul [IsScalarTower A B N] (S : Solution (B := B) (N 
     -- Local instance justification (search instability): the intermediate ring B is not determined by the kernel type.
     letI : Module A (KernelModule S.toB) := Module.compHom _ (algebraMap A B)
     kerMapOf π S.fromA' S.toB S.comm_right (r • x) =
-      r • kerMapOf π S.fromA' S.toB S.comm_right x := sorry
+      r • kerMapOf π S.fromA' S.toB S.comm_right x := by
+  letI := S.commRing
+  letI := S.isSquareZero
+  exact (kernelLinearMap S.fromA' (algebraMap A B) S.comm_right).map_smul' r x
 
 /-- The A-linear map on kernels induced by a solution. -/
 def kerMap [IsScalarTower A B N] (S : Solution (B := B) (N := N) π c) :
@@ -269,7 +385,7 @@ theorem induces_eq [IsScalarTower A B N] (S : Solution (B := B) (N := N) π c)
     letI := S.commRing
     -- Local instance justification (proof-local temporary data): bundled `S.isSquareZero` is not globally registered on the structure Solution.
     letI := S.isSquareZero
-    S.kernelEquiv (kerMapOf π S.fromA' S.toB S.comm_right x) = c x := sorry
+    S.kernelEquiv (kerMapOf π S.fromA' S.toB S.comm_right x) = c x := S.induces x
 
 /-- The right-hand commutative square of a solution, as a lifting square. -/
 def toLiftingSquare [IsScalarTower A B N] (S : Solution (B := B) (N := N) π c) :

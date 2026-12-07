@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ExteriorPower
@@ -43,19 +37,27 @@ noncomputable def degreeOne (M : ModuleCat.{max u v} R) :
 @[simp, stacks 01CF "inverse first exterior power evaluation"]
 theorem degreeOneIso_inv_apply (M : ModuleCat.{max u v} R)
     (x : M.exteriorPower 1) :
-    (degreeOneIso M).inv x = _root_.exteriorPower.oneEquiv R M x := sorry
+    (degreeOneIso M).inv x = _root_.exteriorPower.oneEquiv R M x := rfl
 
 /-- The degree-one maps are natural in the module. -/
 @[stacks 01CF "first exterior power map naturality"]
 theorem degreeOne_naturality
     {M N : ModuleCat.{max u v} R} (f : M ⟶ N) :
-    f ≫ degreeOne N = degreeOne M ≫ map f 1 := sorry
+    f ≫ degreeOne N = degreeOne M ≫ map f 1 := by
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change (_root_.exteriorPower.oneEquiv R N).symm (f x) =
+    _root_.exteriorPower.map 1 f.hom ((_root_.exteriorPower.oneEquiv R M).symm x)
+  simp only [_root_.exteriorPower.oneEquiv_symm_apply]
+  exact (_root_.exteriorPower.map_apply_ιMulti f.hom (fun _ ↦ x)).symm
 
 /-- The inverse first-exterior-power isomorphisms are natural in the module. -/
 @[stacks 01CF "inverse first exterior power naturality"]
 theorem degreeOneIso_inv_naturality
     {M N : ModuleCat.{max u v} R} (f : M ⟶ N) :
-    map f 1 ≫ (degreeOneIso N).inv = (degreeOneIso M).inv ≫ f := sorry
+    map f 1 ≫ (degreeOneIso N).inv = (degreeOneIso M).inv ≫ f := by
+  exact ModuleCat.hom_ext (_root_.exteriorPower.oneEquiv_naturality f.hom)
 
 /-- The degree-one maps form the forward natural transformation from modules to exterior powers.
 -/
@@ -75,22 +77,28 @@ noncomputable def degreeOneInvNatTrans :
 /-- A component of the forward degree-one natural transformation is `degreeOne`. -/
 @[simp, stacks 01CF "forward first exterior power natural transformation component"]
 theorem degreeOneNatTrans_app (M : ModuleCat.{max u v} R) :
-    (degreeOneNatTrans (R := R)).app M = degreeOne M := sorry
+    (degreeOneNatTrans (R := R)).app M = degreeOne M := rfl
 
 /-- A component of the inverse degree-one natural transformation is the inverse objectwise map. -/
 @[simp, stacks 01CF "inverse first exterior power natural transformation component"]
 theorem degreeOneInvNatTrans_app (M : ModuleCat.{max u v} R) :
-    (degreeOneInvNatTrans (R := R)).app M = (degreeOneIso M).inv := sorry
+    (degreeOneInvNatTrans (R := R)).app M = (degreeOneIso M).inv := rfl
 
 /-- The forward degree-one natural transformation followed by its inverse is the identity. -/
 @[simp, stacks 01CF "first exterior power natural transformation forward-inverse law"]
 theorem degreeOneNatTrans_hom_inv_id :
-    degreeOneNatTrans (R := R) ≫ degreeOneInvNatTrans (R := R) = 𝟙 _ := sorry
+    degreeOneNatTrans (R := R) ≫ degreeOneInvNatTrans (R := R) = 𝟙 _ := by
+  apply NatTrans.ext
+  funext M
+  exact (degreeOneIso M).hom_inv_id
 
 /-- The inverse degree-one natural transformation followed by its forward map is the identity. -/
 @[simp, stacks 01CF "first exterior power natural transformation inverse-forward law"]
 theorem degreeOneNatTrans_inv_hom_id :
-    degreeOneInvNatTrans (R := R) ≫ degreeOneNatTrans (R := R) = 𝟙 _ := sorry
+    degreeOneInvNatTrans (R := R) ≫ degreeOneNatTrans (R := R) = 𝟙 _ := by
+  apply NatTrans.ext
+  funext M
+  exact (degreeOneIso M).inv_hom_id
 
 /-- Modules are naturally isomorphic to their first exterior powers. -/
 @[stacks 01CF "natural first exterior power of modules"]
@@ -104,26 +112,28 @@ noncomputable def degreeOneNatIso :
 /-- The forward natural transformation of `degreeOneNatIso` is explicit. -/
 @[simp, stacks 01CF "first exterior power natural isomorphism hom"]
 theorem degreeOneNatIso_hom :
-    (degreeOneNatIso (R := R)).hom = degreeOneNatTrans (R := R) := sorry
+    (degreeOneNatIso (R := R)).hom = degreeOneNatTrans (R := R) := rfl
 
 /-- The inverse natural transformation of `degreeOneNatIso` is explicit. -/
 @[simp, stacks 01CF "first exterior power natural isomorphism inverse"]
 theorem degreeOneNatIso_inv :
-    (degreeOneNatIso (R := R)).inv = degreeOneInvNatTrans (R := R) := sorry
+    (degreeOneNatIso (R := R)).inv = degreeOneInvNatTrans (R := R) := rfl
 
 /-- A component of `degreeOneNatIso` is the objectwise first-exterior-power isomorphism. -/
 @[simp, stacks 01CF "first exterior power natural isomorphism component"]
 theorem degreeOneNatIso_app (M : ModuleCat.{max u v} R) :
-    (degreeOneNatIso (R := R)).app M = degreeOneIso M := sorry
+    (degreeOneNatIso (R := R)).app M = degreeOneIso M := by
+  apply Iso.ext
+  rfl
 
 /-- The forward component of `degreeOneNatIso` is `degreeOne`. -/
 @[simp, stacks 01CF "first exterior power natural isomorphism hom component"]
 theorem degreeOneNatIso_hom_app (M : ModuleCat.{max u v} R) :
-    (degreeOneNatIso (R := R)).hom.app M = degreeOne M := sorry
+    (degreeOneNatIso (R := R)).hom.app M = degreeOne M := rfl
 
 /-- The inverse component of `degreeOneNatIso` is the inverse objectwise map. -/
 @[simp, stacks 01CF "first exterior power natural isomorphism inverse component"]
 theorem degreeOneNatIso_inv_app (M : ModuleCat.{max u v} R) :
-    (degreeOneNatIso (R := R)).inv.app M = (degreeOneIso M).inv := sorry
+    (degreeOneNatIso (R := R)).inv.app M = (degreeOneIso M).inv := rfl
 
 end ModuleCat.exteriorPower

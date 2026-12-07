@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.StronglyCartesian.Pullback.Basic
@@ -54,7 +48,7 @@ theorem pt
     [p.IsStronglyCartesian (p.map φ) φ] :
     (Pullback.cone p φ ψ).pt =
       IsPreFibered.pullbackObj (p := p) rfl
-        (pullback.snd (p.map φ) (p.map ψ)) := sorry
+        (pullback.snd (p.map φ) (p.map ψ)) := rfl
 
 /-- The first leg of the canonical lifted pullback cone is the named strongly cartesian first
 projection. -/
@@ -62,7 +56,7 @@ projection. -/
 theorem fst
     [p.IsPreFibered] [HasPullback (p.map φ) (p.map ψ)]
     [p.IsStronglyCartesian (p.map φ) φ] :
-    (Pullback.cone p φ ψ).fst = Pullback.fst p φ ψ := sorry
+    (Pullback.cone p φ ψ).fst = Pullback.fst p φ ψ := rfl
 
 /-- The second leg of the canonical lifted pullback cone is mathlib's chosen cartesian lift of the
 second projection of the base pullback. -/
@@ -72,7 +66,7 @@ theorem snd
     [p.IsStronglyCartesian (p.map φ) φ] :
     (Pullback.cone p φ ψ).snd =
       IsPreFibered.pullbackMap (p := p) rfl
-        (pullback.snd (p.map φ) (p.map ψ)) := sorry
+        (pullback.snd (p.map φ) (p.map ψ)) := rfl
 
 /-- The first leg of the canonical lifted pullback cone lifts the first projection of the chosen
 base pullback. -/
@@ -80,7 +74,8 @@ theorem fst.isHomLift
     [p.IsPreFibered] [HasPullback (p.map φ) (p.map ψ)]
     [p.IsStronglyCartesian (p.map φ) φ] :
     p.IsHomLift (pullback.fst (p.map φ) (p.map ψ))
-      (Pullback.cone p φ ψ).fst := sorry
+      (Pullback.cone p φ ψ).fst := by
+  exact Pullback.fst.isHomLift p φ ψ
 
 /-- The second leg of the canonical lifted pullback cone lifts the second projection of the chosen
 base pullback. -/
@@ -88,7 +83,11 @@ theorem snd.isHomLift
     [p.IsPreFibered] [HasPullback (p.map φ) (p.map ψ)]
     [p.IsStronglyCartesian (p.map φ) φ] :
     p.IsHomLift (pullback.snd (p.map φ) (p.map ψ))
-      (Pullback.cone p φ ψ).snd := sorry
+      (Pullback.cone p φ ψ).snd := by
+  change p.IsHomLift _
+    (IsPreFibered.pullbackMap (p := p) rfl
+      (pullback.snd (p.map φ) (p.map ψ)))
+  exact IsCartesian.toIsHomLift
 
 /-- The point of the canonical lifted pullback cone lies over the chosen pullback object in the
 base category. -/
@@ -96,7 +95,10 @@ base category. -/
 theorem obj_pt
     [p.IsPreFibered] [HasPullback (p.map φ) (p.map ψ)]
     [p.IsStronglyCartesian (p.map φ) φ] :
-    p.obj (Pullback.cone p φ ψ).pt = pullback (p.map φ) (p.map ψ) := sorry
+    p.obj (Pullback.cone p φ ψ).pt = pullback (p.map φ) (p.map ψ) := by
+  simpa [cone] using
+    (IsPreFibered.pullbackObj_proj (p := p) (a := z) rfl
+      (pullback.snd (p.map φ) (p.map ψ)))
 
 /-- The canonical lift into the lifted pullback cone, expressed through the already established
 pullback square. -/
@@ -111,14 +113,16 @@ private theorem limitLiftFst
     [p.IsFibered] [HasPullback (p.map φ) (p.map ψ)]
     [p.IsStronglyCartesian (p.map φ) φ]
     (s : PullbackCone φ ψ) :
-    limitLift p φ ψ s ≫ (Pullback.cone p φ ψ).fst = s.fst := sorry
+    limitLift p φ ψ s ≫ (Pullback.cone p φ ψ).fst = s.fst := by
+  exact (Pullback.isPullback p φ ψ).lift_fst s.fst s.snd s.condition
 
 /-- The canonical lift has the prescribed second projection. -/
 private theorem limitLiftSnd
     [p.IsFibered] [HasPullback (p.map φ) (p.map ψ)]
     [p.IsStronglyCartesian (p.map φ) φ]
     (s : PullbackCone φ ψ) :
-    limitLift p φ ψ s ≫ (Pullback.cone p φ ψ).snd = s.snd := sorry
+    limitLift p φ ψ s ≫ (Pullback.cone p φ ψ).snd = s.snd := by
+  exact (Pullback.isPullback p φ ψ).lift_snd s.fst s.snd s.condition
 
 /-- Every morphism of cones into the canonical lifted pullback cone is its canonical lift. -/
 private theorem limitLiftUniq
@@ -126,7 +130,14 @@ private theorem limitLiftUniq
     [p.IsStronglyCartesian (p.map φ) φ]
     (s : PullbackCone φ ψ) (m : s.pt ⟶ (Pullback.cone p φ ψ).pt)
     (h : ∀ j, m ≫ (Pullback.cone p φ ψ).π.app j = s.π.app j) :
-    m = limitLift p φ ψ s := sorry
+    m = limitLift p φ ψ s := by
+  apply (Pullback.isPullback p φ ψ).hom_ext
+  · have hleft := h WalkingCospan.left
+    rw [PullbackCone.π_app_left, PullbackCone.π_app_left] at hleft
+    exact hleft.trans (limitLiftFst p φ ψ s).symm
+  · have hright := h WalkingCospan.right
+    rw [PullbackCone.π_app_right, PullbackCone.π_app_right] at hright
+    exact hright.trans (limitLiftSnd p φ ψ s).symm
 
 /-- The canonical lifted pullback cone is limiting. Its lift operation is inherited from the
 canonical `IsPullback` square, while the cone itself retains the explicit chosen point and legs. -/
@@ -144,7 +155,8 @@ theorem isLimit.lift
     [p.IsStronglyCartesian (p.map φ) φ]
     (s : PullbackCone φ ψ) :
     (Pullback.cone.isLimit p φ ψ).lift s =
-      (Pullback.isPullback p φ ψ).lift s.fst s.snd s.condition := sorry
+      (Pullback.isPullback p φ ψ).lift s.fst s.snd s.condition := by
+  rfl
 
 /-- The limiting lift has the prescribed first projection. -/
 @[reassoc (attr := simp)]
@@ -153,7 +165,8 @@ theorem isLimit.lift_fst
     [p.IsStronglyCartesian (p.map φ) φ]
     (s : PullbackCone φ ψ) :
     (Pullback.cone.isLimit p φ ψ).lift s ≫ (Pullback.cone p φ ψ).fst =
-      s.fst := sorry
+      s.fst := by
+  exact limitLiftFst p φ ψ s
 
 /-- The limiting lift has the prescribed second projection. -/
 @[reassoc (attr := simp)]
@@ -162,7 +175,8 @@ theorem isLimit.lift_snd
     [p.IsStronglyCartesian (p.map φ) φ]
     (s : PullbackCone φ ψ) :
     (Pullback.cone.isLimit p φ ψ).lift s ≫ (Pullback.cone p φ ψ).snd =
-      s.snd := sorry
+      s.snd := by
+  exact limitLiftSnd p φ ψ s
 
 /-- Two morphisms into the canonical lifted pullback cone are equal when their composites with
 both projections agree. -/
@@ -172,7 +186,8 @@ theorem isLimit.hom_ext
     {W : E} {f g : W ⟶ (Pullback.cone p φ ψ).pt}
     (hfst : f ≫ (Pullback.cone p φ ψ).fst = g ≫ (Pullback.cone p φ ψ).fst)
     (hsnd : f ≫ (Pullback.cone p φ ψ).snd = g ≫ (Pullback.cone p φ ψ).snd) :
-    f = g := sorry
+    f = g := by
+  exact (Pullback.isPullback p φ ψ).hom_ext hfst hsnd
 
 end cone
 end CategoryTheory.Functor.IsStronglyCartesian.Pullback

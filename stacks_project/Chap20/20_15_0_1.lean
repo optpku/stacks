@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Sheaf.Cohomology.Cech.ColimitComparison
@@ -34,3 +28,14 @@ surface and introduces no chapter-local carrier or diagram. -/
 #check @TopCat.Sheaf.Cohomology.Cech.Comparison
 #check @TopCat.Sheaf.Cohomology.Cech.Comparison.isIso_app
 #check @TopCat.Sheaf.Cohomology.Cech.Comparison.iso
+
+/- The Stacks-facing map is the explicit quotient-colimit composite, whose stage legs are built
+from `Precomp.complexIso`, the fixed canonical resolution map, and the terminal-open cohomology
+identification. -/
+@[stacks 09UZ]
+#check @TopCat.Sheaf.Cohomology.Cech.coverFamily
+#check @TopCat.Sheaf.Cohomology.Cech.coverComparison
+#check @TopCat.Sheaf.Cohomology.Cech.canonicalRefinementComparison
+#check @TopCat.Sheaf.Cohomology.Cech.canonicalComparison
+#check @TopCat.Sheaf.Cohomology.Cech.canonicalComparison_ι_comp
+#check @TopCat.Sheaf.Cohomology.Cech.canonicalComparison_stageMap_comp

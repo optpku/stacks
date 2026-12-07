@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Group.Action.Hom
@@ -51,12 +45,14 @@ theorem nat_vadd_int_scalar_injective (i : ℤ) :
 /-- Natural-number translation on integers is ordinary addition after casting. -/
 @[stacks 01CV "natural-to-integer translation formula", simp]
 theorem nat_vadd_int (n : ℕ) (i : ℤ) :
-    n +ᵥ i = (n : ℤ) + i := sorry
+    n +ᵥ i = (n : ℤ) + i := by
+  rfl
 
 /-- Casting a natural number to an integer commutes with natural translation. -/
 @[stacks 01CV "equivariance of the natural-to-integer cast"]
 theorem ofNat_vadd (m n : ℕ) :
-    Int.ofNat (m +ᵥ n) = m +ᵥ Int.ofNat n := sorry
+    Int.ofNat (m +ᵥ n) = m +ᵥ Int.ofNat n := by
+  rfl
 
 /-- The natural-number cast into `ℤ`, bundled as a map equivariant for natural translation. -/
 @[stacks 01CV "equivariant natural-number inclusion into integers"]
@@ -67,7 +63,8 @@ def natIntHom : AddActionHom (id : ℕ → ℕ) ℕ ℤ where
 /-- The equivariant natural-number inclusion evaluates to the usual integer cast. -/
 @[stacks 01CV "equivariant natural-number inclusion formula", simp]
 theorem natIntHom_apply (n : ℕ) :
-    natIntHom n = (n : ℤ) := sorry
+    natIntHom n = (n : ℤ) := by
+  rfl
 
 end AddAction
 

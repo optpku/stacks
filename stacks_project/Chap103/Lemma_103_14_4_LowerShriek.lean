@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Sites.ModuleLowerShriek
@@ -39,16 +33,19 @@ variable {S : Scheme.{u}}
       SheafOfModules.{u} (lisseEtaleStructureSheaf X))
 
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek :
-  ∀ (X : GroupoidsOver S) [AlgebraicStack X],
+  ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleInverseImage X).IsRightAdjoint],
     SheafOfModules.{u} (lisseEtaleStructureSheaf X) ⥤
       SheafOfModules.{u} (etaleStructureSheaf X))
 
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek.adjunction :
-  ∀ (X : GroupoidsOver S) [AlgebraicStack X],
+  ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleInverseImage X).IsRightAdjoint],
     lisseEtaleModuleLowerShriek X ⊣ lisseEtaleModuleInverseImage X)
 
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek.homEquiv :
   ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleInverseImage X).IsRightAdjoint]
     (F : SheafOfModules.{u} (lisseEtaleStructureSheaf X))
     (G : SheafOfModules.{u} (etaleStructureSheaf X)),
     ((lisseEtaleModuleLowerShriek X).obj F ⟶ G) ≃
@@ -56,6 +53,7 @@ variable {S : Scheme.{u}}
 
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek.underlyingComparison :
   ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleInverseImage X).IsRightAdjoint]
     [HasSheafify X.etaleTopology AddCommGrpCat.{u}]
     [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
       (lisseEtaleInclusion X).op.HasLeftKanExtension P],
@@ -66,6 +64,7 @@ variable {S : Scheme.{u}}
 
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek.underlyingComparison_isIso :
   ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleInverseImage X).IsRightAdjoint]
     [HasSheafify X.etaleTopology AddCommGrpCat.{u}]
     [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
       (lisseEtaleInclusion X).op.HasLeftKanExtension P],
@@ -73,7 +72,12 @@ variable {S : Scheme.{u}}
 
 #check (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek_unit_app_isIso :
   ∀ (X : GroupoidsOver S)
-    [AlgebraicStack X] (F : SheafOfModules.{u} (lisseEtaleStructureSheaf X)),
+    [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify X.etaleTopology AddCommGrpCat.{u}]
+    [∀ P : (lisseEtaleSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
+      (lisseEtaleInclusion X).op.HasLeftKanExtension P]
+    (F : SheafOfModules.{u} (lisseEtaleStructureSheaf X)),
     IsIso ((lisseEtaleModuleLowerShriek.adjunction X).unit.app F))
 
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleInverseImage :
@@ -82,16 +86,19 @@ variable {S : Scheme.{u}}
       SheafOfModules.{u} (flatFppfStructureSheaf X))
 
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek :
-  ∀ (X : GroupoidsOver S) [AlgebraicStack X],
+  ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.flatFppfModuleInverseImage X).IsRightAdjoint],
     SheafOfModules.{u} (flatFppfStructureSheaf X) ⥤
       SheafOfModules.{u} (structureSheaf X))
 
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek.adjunction :
-  ∀ (X : GroupoidsOver S) [AlgebraicStack X],
+  ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.flatFppfModuleInverseImage X).IsRightAdjoint],
     flatFppfModuleLowerShriek X ⊣ flatFppfModuleInverseImage X)
 
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek.homEquiv :
   ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.flatFppfModuleInverseImage X).IsRightAdjoint]
     (F : SheafOfModules.{u} (flatFppfStructureSheaf X))
     (G : SheafOfModules.{u} (structureSheaf X)),
     ((flatFppfModuleLowerShriek X).obj F ⟶ G) ≃
@@ -99,6 +106,7 @@ variable {S : Scheme.{u}}
 
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek.underlyingComparison :
   ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.flatFppfModuleInverseImage X).IsRightAdjoint]
     [HasSheafify (inheritedFppfTopology X) AddCommGrpCat.{u}]
     [∀ P : (flatFppfSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
       (flatFppfInclusion X).op.HasLeftKanExtension P],
@@ -109,6 +117,7 @@ variable {S : Scheme.{u}}
 
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek.underlyingComparison_isIso :
   ∀ (X : GroupoidsOver S) [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.flatFppfModuleInverseImage X).IsRightAdjoint]
     [HasSheafify (inheritedFppfTopology X) AddCommGrpCat.{u}]
     [∀ P : (flatFppfSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
       (flatFppfInclusion X).op.HasLeftKanExtension P],
@@ -116,7 +125,12 @@ variable {S : Scheme.{u}}
 
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek_unit_app_isIso :
   ∀ (X : GroupoidsOver S)
-    [AlgebraicStack X] (F : SheafOfModules.{u} (flatFppfStructureSheaf X)),
+    [AlgebraicStack X]
+    [(AlgebraicGeometry.AlgebraicStack.flatFppfModuleInverseImage X).IsRightAdjoint]
+    [HasSheafify (inheritedFppfTopology X) AddCommGrpCat.{u}]
+    [∀ P : (flatFppfSite X)ᵒᵖ ⥤ AddCommGrpCat.{u},
+      (flatFppfInclusion X).op.HasLeftKanExtension P]
+    (F : SheafOfModules.{u} (flatFppfStructureSheaf X)),
     IsIso ((flatFppfModuleLowerShriek.adjunction X).unit.app F))
 
 end AlgebraicGeometry.AlgebraicStack

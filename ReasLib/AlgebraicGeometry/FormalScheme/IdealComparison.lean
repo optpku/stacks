@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalScheme.IdealSystem
@@ -64,6 +58,7 @@ consists eventually of ideals of definition. -/
 theorem eventually_isIdealOfDefinition {X : FormalScheme.{u}}
     [CompactSpace X.carrier]
     (S : McQuillan.FormalScheme.FundamentalSystem (McQuillan.FormalScheme.ofFormalScheme.obj X))
+    (hcut : ∀ i, (IdealSheafData.ofMcQuillan (S.ideal i)).IsCutOut)
     (hne : Nonempty S.ι)
     [Preorder S.ι] [IsDirected S.ι (· ≤ ·)]
     (hnest : ∀ i j, i ≤ j → ∀ U : (McQuillan.FormalScheme.ofFormalScheme.obj X).affineOpens,

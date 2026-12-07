@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact
@@ -19,7 +13,7 @@ noncomputable section
 
 universe v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.FiniteDerived.Plus.LeftExact
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived.Plus.LeftExact
 
 variable {A : Type u₁} {B : Type u₂}
   [_root_.CategoryTheory.Category.{v₁} A]
@@ -83,5 +77,5 @@ theorem diagramIso_inv_app [Has T hB] [EnoughInjectives A]
       (unit T hA hB).app
         (((Finite.FilteredInjective.inclusion A).mapHomotopyCategoryPlus).obj K) := sorry
 
-end CategoryTheory.FilteredObject.FiniteDerived.Plus.LeftExact
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived.Plus.LeftExact
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Group.ULift
@@ -11,6 +5,11 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FibrePower
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.OpenSubspace.FiniteIntersection
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.ClosedImmersion.ComplementLift
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale.OpenImmersion
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Etale.Openness
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Immersion
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Immersion.Composition
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Etale.Unramified
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Unramified.Diagonal
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FreeQuotient
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Surjective
 
@@ -81,8 +80,9 @@ instance instIsOpenImmersion_offDiagonalι {U X : AlgebraicSpace S} (f : U ⟶ X
 /-- If `f` is étale and separated, the structure morphism of the off-diagonal locus is
 étale. -/
 instance instEtale_offDiagonalToBase {U X : AlgebraicSpace S} (f : U ⟶ X) [Etale f]
-    [Separated f] (n : ℕ) : Etale (offDiagonalToBase f n) :=
-  sorry
+    [Separated f] (n : ℕ) : Etale (offDiagonalToBase f n) := by
+  letI : Etale (offDiagonalι f n) := Etale.ofIsOpenImmersion
+  exact Etale.etale_comp (offDiagonalι f n) (selfFibrePowerToBase f n)
 
 /-- The off-diagonal inclusion is étale. -/
 instance instEtale_offDiagonalι {U X : AlgebraicSpace S} (f : U ⟶ X) [Separated f]
@@ -92,7 +92,74 @@ instance instEtale_offDiagonalι {U X : AlgebraicSpace S} (f : U ⟶ X) [Separat
 /-- If `f` is étale and separated, the off-diagonal inclusion is a closed immersion. -/
 public instance instIsClosedImmersion_offDiagonalι {U X : AlgebraicSpace S} (f : U ⟶ X)
     [Etale f] [Separated f] (n : ℕ) : IsClosedImmersion (offDiagonalι f n) :=
-  sorry
+  by
+    have complement_closed (i : Fin n) (j : Fin i.val) :
+        IsClosedImmersion
+          (pairwiseDiagonalComplement f
+            ⟨j.val, Nat.lt_trans j.isLt i.isLt⟩ i).ι := by
+      let d := pairwiseDiagonalι f ⟨j.val, Nat.lt_trans j.isLt i.isLt⟩ i
+      letI : Unramified f := inferInstance
+      letI : IsOpenImmersion (pullback.diagonal f) := inferInstance
+      letI : IsOpenImmersion d := by
+        dsimp [d, pairwiseDiagonalι]
+        exact MorphismProperty.pullback_fst _ _
+          (inferInstance : IsOpenImmersion (pullback.diagonal f))
+      letI : Etale d := Etale.ofIsOpenImmersion
+      apply IsImmersion.of_isClosed_range_points
+        (closedImmersionComplementι d)
+      change IsClosed (pointsImage (closedImmersionComplementι d))
+      rw [closedImmersionComplement_range d]
+      exact (Etale.isOpenMap d).isOpen_range.isClosed_compl
+    have inf_closed {F : AlgebraicSpace S} (U V : OpenSubspace F)
+        [IsClosedImmersion U.ι] [IsClosedImmersion V.ι] :
+        IsClosedImmersion (U.inf V).ι := by
+      rw [OpenSubspace.inf_ι_fst]
+      change IsClosedImmersion (pullback.fst U.ι V.ι ≫ U.ι)
+      letI : IsClosedImmersion (pullback.fst U.ι V.ι) :=
+        MorphismProperty.pullback_fst _ _ (inferInstance : IsClosedImmersion V.ι)
+      infer_instance
+    have infLast_closed {F : AlgebraicSpace S} :
+        ∀ (m : ℕ) (V : Fin m → OpenSubspace F) (acc : OpenSubspace F),
+          IsClosedImmersion acc.ι → (∀ j, IsClosedImmersion (V j).ι) →
+            IsClosedImmersion (OpenSubspace.infLast m V acc).ι := by
+      intro m
+      induction m with
+      | zero =>
+          intro V acc hacc hV
+          simpa [OpenSubspace.infLast] using hacc
+      | succ m ihm =>
+          intro V acc hacc hV
+          change IsClosedImmersion
+            ((OpenSubspace.infLast m (fun j => V j.castSucc) acc).inf
+              (V (Fin.last m))).ι
+          letI : IsClosedImmersion
+              (OpenSubspace.infLast m (fun j => V j.castSucc) acc).ι :=
+            ihm (fun j => V j.castSucc) acc hacc (fun j => hV j.castSucc)
+          letI : IsClosedImmersion (V (Fin.last m)).ι := hV (Fin.last m)
+          apply inf_closed
+    have infFamily_closed {F : AlgebraicSpace S} :
+        ∀ (m : ℕ)
+          (V : (i : Fin m) → (j : Fin i.val) → OpenSubspace F),
+          (∀ i j, IsClosedImmersion (V i j).ι) →
+          IsClosedImmersion (OpenSubspace.infFamily m V).ι := by
+      intro m
+      induction m with
+      | zero =>
+          intro V hV
+          change IsClosedImmersion (𝟙 F)
+          infer_instance
+      | succ m ihm =>
+          intro V hV
+          change IsClosedImmersion
+            (OpenSubspace.infLast m (fun j => V (Fin.last m) j)
+              (OpenSubspace.infFamily m (fun i j => V i.castSucc j))).ι
+          apply infLast_closed
+          · exact ihm (fun i j => V i.castSucc j) (fun i j => hV i.castSucc j)
+          · intro j
+            exact hV (Fin.last m) j
+    apply infFamily_closed n (pairwiseDiagonalComplementFamily f n)
+    intro i j
+    exact complement_closed i j
 
 /-- A map into the `n`-fold fibre product misses every pairwise diagonal. -/
 def missesPairwiseDiagonals {T U X : AlgebraicSpace S} (f : U ⟶ X) [Separated f]
@@ -128,8 +195,8 @@ noncomputable def offDiagonalLift {T U X : AlgebraicSpace S} (f : U ⟶ X) [Sepa
 product. -/
 theorem offDiagonalLift_comp {T U X : AlgebraicSpace S} (f : U ⟶ X) [Separated f]
     (n : ℕ) (h : T ⟶ selfFibrePower f n) (h_miss : missesPairwiseDiagonals f h) :
-    offDiagonalLift f n h h_miss ≫ offDiagonalι f n = h :=
-  sorry
+    offDiagonalLift f n h h_miss ≫ offDiagonalι f n = h := by
+  exact OpenSubspace.infFamilyLift_comp n (pairwiseDiagonalComplementFamily f n) h _ _
 
 /-- Permuting the factors of the fibre product preserves the off-diagonal locus. -/
 theorem offDiagonalPerm_missesPairwiseDiagonals {U X : AlgebraicSpace S}
@@ -137,6 +204,7 @@ theorem offDiagonalPerm_missesPairwiseDiagonals {U X : AlgebraicSpace S}
     missesPairwiseDiagonals f (offDiagonalι f n ≫ (selfFibrePowerPerm f n σ).hom) :=
   sorry
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The permutation automorphism of the off-diagonal locus induced by permuting the
 factors of the ambient fibre product. The inverse is the same mediating morphism at
 `σ⁻¹`. -/
@@ -149,16 +217,47 @@ noncomputable def offDiagonalPerm {U X : AlgebraicSpace S} (f : U ⟶ X) [Separa
       inv :=
         offDiagonalLift f n (offDiagonalι f n ≫ (selfFibrePowerPerm f n σ⁻¹).hom)
           (offDiagonalPerm_missesPairwiseDiagonals f n σ⁻¹)
-      hom_inv_id := sorry
-      inv_hom_id := sorry }
-  map_one' := sorry
-  map_mul' := sorry
+      hom_inv_id := by
+        apply (cancel_mono (offDiagonalι f n)).1
+        simp only [Category.assoc, offDiagonalLift_comp, Category.id_comp]
+        rw [← Category.assoc, offDiagonalLift_comp, Category.assoc, map_inv]
+        change offDiagonalι f n ≫
+          ((selfFibrePowerPerm f n σ).hom ≫ (selfFibrePowerPerm f n σ).inv) = _
+        exact (congrArg (fun k => offDiagonalι f n ≫ k)
+          (selfFibrePowerPerm f n σ).hom_inv_id).trans (Category.comp_id _)
+      inv_hom_id := by
+        apply (cancel_mono (offDiagonalι f n)).1
+        simp only [Category.assoc, offDiagonalLift_comp, Category.id_comp]
+        rw [← Category.assoc, offDiagonalLift_comp, Category.assoc, map_inv]
+        change offDiagonalι f n ≫
+          ((selfFibrePowerPerm f n σ).inv ≫ (selfFibrePowerPerm f n σ).hom) = _
+        exact (congrArg (fun k => offDiagonalι f n ≫ k)
+          (selfFibrePowerPerm f n σ).inv_hom_id).trans (Category.comp_id _) }
+  map_one' := by
+    apply Aut.ext
+    apply (cancel_mono (offDiagonalι f n)).1
+    simp only [offDiagonalLift_comp, map_one]
+    change offDiagonalι f n ≫ 𝟙 _ = 𝟙 _ ≫ offDiagonalι f n
+    exact (Category.comp_id _).trans (Category.id_comp _).symm
+  map_mul' σ τ := by
+    apply Aut.ext
+    apply (cancel_mono (offDiagonalι f n)).1
+    change offDiagonalLift f n _ _ ≫ offDiagonalι f n =
+      (offDiagonalLift f n _ _ ≫ offDiagonalLift f n _ _) ≫ offDiagonalι f n
+    simp only [Category.assoc, offDiagonalLift_comp]
+    rw [← Category.assoc, offDiagonalLift_comp, Category.assoc, map_mul]
+    rfl
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The permutation action on the off-diagonal locus lies over `X`. -/
 theorem offDiagonalPerm_comp_toBase {U X : AlgebraicSpace S} (f : U ⟶ X) [Separated f]
     (n : ℕ) (σ : Equiv.Perm (Fin n)) :
-    (offDiagonalPerm f n σ).hom ≫ offDiagonalToBase f n = offDiagonalToBase f n :=
-  sorry
+    (offDiagonalPerm f n σ).hom ≫ offDiagonalToBase f n = offDiagonalToBase f n := by
+  change offDiagonalLift f n _ _ ≫
+    (offDiagonalι f n ≫ selfFibrePowerToBase f n) = _
+  rw [← Category.assoc, offDiagonalLift_comp, Category.assoc]
+  congr 1
+  exact selfFibrePowerLift_comp_toBase f (selfFibrePowerToBase f n) n _ _
 
 /-- The off-diagonal permutation action, with `S_n` lifted to the universe of `S`. -/
 noncomputable def offDiagonalPermLift {U X : AlgebraicSpace S} (f : U ⟶ X)
@@ -178,15 +277,35 @@ theorem offDiagonalPermLift_apply {U X : AlgebraicSpace S} (f : U ⟶ X)
 instance instEtale_offDiagonalPerm {U X : AlgebraicSpace S} (f : U ⟶ X) [Etale f]
     [Separated f] (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     Etale ((offDiagonalPerm f n σ).hom) :=
-  sorry
+  Etale.of_isIso _
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The one-fold off-diagonal fibre product is isomorphic to its domain. -/
 noncomputable def offDiagonal_one {U X : AlgebraicSpace S} (f : U ⟶ X) [Separated f] :
     offDiagonal f 1 ≅ U where
   hom := offDiagonalι f 1 ≫ pullback.snd (selfFibrePowerToBase f 0) f
-  inv := offDiagonalLift f 1 (pullback.lift f (𝟙 U) sorry) sorry
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  inv := offDiagonalLift f 1 (pullback.lift f (𝟙 U) (by
+    change f ≫ 𝟙 X = 𝟙 U ≫ f
+    simp only [Category.comp_id, Category.id_comp])) (by
+      intro i j
+      have hi : i = 0 := Subsingleton.elim _ _
+      subst i
+      exact Fin.elim0 j)
+  hom_inv_id := by
+    apply (cancel_mono (offDiagonalι f 1)).1
+    simp only [Category.assoc, offDiagonalLift_comp, Category.id_comp]
+    change offDiagonalι f 1 ≫
+      pullback.snd (𝟙 X) f ≫
+        pullback.lift (f := 𝟙 X) (g := f) f (𝟙 U) _ = offDiagonalι f 1
+    apply pullback.hom_ext (f := 𝟙 X) (g := f)
+    · simp only [Category.assoc, pullback.lift_fst]
+      simpa only [Category.comp_id, Category.assoc] using
+        congrArg (fun k => offDiagonalι f 1 ≫ k)
+          (pullback.condition (f := 𝟙 X) (g := f)).symm
+    · simp only [Category.assoc, pullback.lift_snd, Category.comp_id]
+  inv_hom_id := by
+    rw [← Category.assoc, offDiagonalLift_comp]
+    exact pullback.lift_snd _ _ _
 
 /-- The permutation action on the off-diagonal fibre product of a surjective étale
 separated morphism is free. -/

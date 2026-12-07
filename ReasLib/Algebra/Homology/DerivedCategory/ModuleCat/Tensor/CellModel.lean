@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.CellReplacement
@@ -11,6 +5,12 @@ public import ReasLib.Algebra.Category.ModuleCat.Graded.Colimits
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.Tensor
 public import ReasLib.Algebra.Homology.CochainComplex.KFlat.ModuleCat.Monoidal
 public import ReasLib.Algebra.Homology.CochainComplex.KFlat.QuasiIso
+public import ReasLib.Algebra.Homology.CochainComplex.KFlat.Colimit
+public import ReasLib.Algebra.Homology.CochainComplex.KFlat.ShortExact
+public import ReasLib.Algebra.Homology.CochainComplex.KFlat.Isomorphism
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
+public import Mathlib.Algebra.Category.ModuleCat.AB
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 public import Mathlib.CategoryTheory.Localization.Prod
 
@@ -20,14 +20,18 @@ public import Mathlib.CategoryTheory.Localization.Prod
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open DerivedCategory HomologicalComplex ComplexShape
+open scoped ZeroObject
 
 noncomputable section
 
-universe u
+universe w u
 
 namespace ModuleCat.DerivedTensorCellModel
 
 variable (R : Type u) [CommRing R]
+-- A local model may live in an independent localization universe. In the absence of a
+-- local choice, the existing `ModuleCat.hasDerivedCategory` supplies the default model.
+variable [HasDerivedCategory.{w} (ModuleCat.{u} R)]
 
 /-- Localize the tensor product of the two specified cell replacements. -/
 def cochain :
@@ -38,6 +42,7 @@ def cochain :
 
 variable {R}
 
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
 /-- Tensoring the replacement maps of two quasi-isomorphisms gives a quasi-isomorphism. -/
 theorem map_quasiIso
     {A A' B B' : CochainComplex (ModuleCat.{u} R) ℤ}
@@ -47,8 +52,8 @@ theorem map_quasiIso
   have replacementMap_quasiIso {K L : CochainComplex (ModuleCat.{u} R) ℤ}
       (f : K ⟶ L) (hf : QuasiIso f) : QuasiIso (CellReplacement.replacementMap f) := by
     haveI := hf
-    haveI := CellReplacement.augmentation_quasiIso K
-    haveI := CellReplacement.augmentation_quasiIso L
+    haveI := CellReplacement.augmentation_quasiIso_base K
+    haveI := CellReplacement.augmentation_quasiIso_base L
     haveI : QuasiIso (CellReplacement.replacementMap f ≫ CellReplacement.augmentation L) := by
       rw [CellReplacement.replacementMap_augmentation]
       infer_instance
@@ -202,8 +207,9 @@ def inputAugmentationIso (A : CochainComplex (ModuleCat.{u} R) ℤ) :
     (DerivedCategory.Q (C := ModuleCat.{u} R)).obj (CellReplacement.replacement A) ≅ (DerivedCategory.Q (C := ModuleCat.{u} R)).obj A :=
   Localization.isoOfHom (DerivedCategory.Q (C := ModuleCat.{u} R))
     (HomologicalComplex.quasiIso (ModuleCat.{u} R) (up ℤ))
-    (CellReplacement.augmentation A) (CellReplacement.augmentation_quasiIso A)
+    (CellReplacement.augmentation A) (CellReplacement.augmentation_quasiIso_base A)
 
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
 private theorem replacementFunctor_obj (A : CochainComplex (ModuleCat.{u} R) ℤ) :
     (CellReplacement.functor R).obj A = CellReplacement.replacement A := rfl
 
@@ -368,6 +374,7 @@ theorem extensionLift_fac
     Functor.whiskerRight_app, Functor.whiskerLeft_app, Category.assoc] using
     hn.trans (hc.trans (h (A, B)))
 
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
 private theorem quotient_replacementMap_augmentation
     (A : CochainComplex (ModuleCat.{u} R) ℤ) :
     (HomotopyCategory.quotient (ModuleCat.{u} R) (up ℤ)).map
@@ -375,7 +382,7 @@ private theorem quotient_replacementMap_augmentation
       (HomotopyCategory.quotient (ModuleCat.{u} R) (up ℤ)).map
         (CellReplacement.augmentation (CellReplacement.replacement A)) := by
   haveI := CellReplacement.replacement_isKProjective (CellReplacement.replacement A)
-  haveI := CellReplacement.augmentation_quasiIso A
+  haveI := CellReplacement.augmentation_quasiIso_base A
   have hQ : DerivedCategory.Q.map
       (CellReplacement.replacementMap (CellReplacement.augmentation A)) =
       DerivedCategory.Q.map (CellReplacement.augmentation (CellReplacement.replacement A)) := by
@@ -563,19 +570,251 @@ def canonicalIso : (DerivedTensor.Bifunctor.functor (C := ModuleCat.{u} R)) ≅ 
   hom_inv_id := (canonicalIso_laws R).1
   inv_hom_id := (canonicalIso_laws R).2
 
+/-- The comparison from the canonical bifunctor preserves the specified counit. -/
+theorem toCellModel_counit :
+    Functor.whiskerLeft DerivedTensor.Bifunctor.localization (toCellModel R) ≫
+      homotopyCounit R = DerivedTensor.Bifunctor.counit :=
+  extensionLift_fac _ _
+
+/-- The reverse comparison preserves the specified counit as well. -/
+theorem fromCellModel_counit :
+    Functor.whiskerLeft DerivedTensor.Bifunctor.localization (fromCellModel R) ≫
+      DerivedTensor.Bifunctor.counit = homotopyCounit R := by
+  exact Functor.leftDerived_fac _ _ _ _ _
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- On localized complexes the canonical counit is the cell comparison followed by the
+native localization comparison and the tensor of the two cell augmentations. -/
+theorem counitAppOfQ_eq (P L : CochainComplex (ModuleCat.{u} R) ℤ) :
+    DerivedTensor.Bifunctor.counitAppOfQ P L =
+      (toCellModel R).app (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L) ≫
+        (fac R).hom.app (P, L) ≫
+        DerivedCategory.Q.map (HomologicalComplex.tensorHom
+          (CellReplacement.augmentation P) (CellReplacement.augmentation L)) := by
+  have h := cochainCounit_fac
+    (DerivedTensor.Bifunctor.functor (C := ModuleCat.{u} R))
+    (DerivedTensor.Bifunctor.counit (C := ModuleCat.{u} R)) (toCellModel R)
+    (toCellModel_counit R) P L
+  calc
+    DerivedTensor.Bifunctor.counitAppOfQ P L =
+        (toCellModel R).app (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L) ≫
+          (cochainCounit R).app (P, L) := by
+      simpa only [DerivedTensor.Bifunctor.counitAppOfQ,
+        DerivedTensor.Bifunctor.counitAppOfComplex, DerivedTensor.Bifunctor.counitApp,
+        Category.assoc] using h.symm
+    _ = _ := by
+      simp only [cochainCounit, NatTrans.comp_app, Functor.whiskerRight_app,
+        Functor.comp_map, Category.assoc]
+      rfl
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The reverse comparison computes the localized augmentation from the canonical counit. -/
+theorem fromCellModel_app_counitAppOfQ (P L : CochainComplex (ModuleCat.{u} R) ℤ) :
+    (fromCellModel R).app (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L) ≫
+        DerivedTensor.Bifunctor.counitAppOfQ P L =
+      (fac R).hom.app (P, L) ≫
+        DerivedCategory.Q.map (HomologicalComplex.tensorHom
+          (CellReplacement.augmentation P) (CellReplacement.augmentation L)) := by
+  rw [counitAppOfQ_eq R P L]
+  simpa only [canonicalIso, Category.assoc] using
+    (canonicalIso R).inv_hom_id_app_assoc
+      (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L)
+      ((fac R).hom.app (P, L) ≫ DerivedCategory.Q.map (HomologicalComplex.tensorHom
+        (CellReplacement.augmentation P) (CellReplacement.augmentation L)))
+
 variable {R}
 
-/-- The semi-free cell replacement is K-flat. -/
-theorem replacement_isKFlat (A : CochainComplex (ModuleCat.{u} R) ℤ) :
-    (CellReplacement.replacement A).IsKFlat := sorry
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
+/-- The free terms of the displayed cell layer are flat. -/
+theorem cellLayer_termwiseFlat {F A : CochainComplex (ModuleCat.{u} R) ℤ}
+    (φ : F ⟶ A) : (CellReplacement.layer φ).IsTermwiseFlat := by
+  intro n
+  letI := Module.Free.of_basis (CellReplacement.cellBasis φ n)
+  change Module.Flat R (CellReplacement.freeCells φ n)
+  infer_instance
 
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- A zero-differential flat layer is K-flat. In each total degree the tensor coproduct
+is indexed by the degree of the layer, and its differential preserves that index. Exactness
+therefore follows from flatness of each layer term and exactness of direct sums. -/
+theorem zeroDifferential_isKFlat (G : GradedObject ℤ (ModuleCat.{u} R))
+    (hG : ∀ n, Module.Flat R (G n)) :
+    (CochainComplex.of G (fun _ => 0) (by intro n; simp)).IsKFlat := by
+  classical
+  let Z := CochainComplex.of G (fun _ => 0) (by intro n; simp)
+  change ∀ ⦃M : CochainComplex (ModuleCat.{u} R) ℤ⦄
+    [HomologicalComplex.HasMapBifunctor M Z (curriedTensor _) (up ℤ)],
+    M.Acyclic → (HomologicalComplex.mapBifunctor M Z (curriedTensor _) (up ℤ)).Acyclic
+  intro M _ hM
+  let T := HomologicalComplex.mapBifunctor M Z (curriedTensor _) (up ℤ)
+  let A (n q : ℤ) := M.X (n - q) ⊗ G q
+  let c (n : ℤ) : Cofan (A n) := Cofan.mk (T.X n) (fun q =>
+    HomologicalComplex.ιMapBifunctor M Z (curriedTensor _) (up ℤ) (n - q) q n (by simp))
+  let hc (n : ℤ) : IsColimit (c n) := Cofan.IsColimit.mk _
+    (fun s => HomologicalComplex.mapBifunctorDesc (fun p q hpq => by
+      have hp : p = n - q := by change p + q = n at hpq; omega
+      subst p
+      exact s.inj q))
+    (fun s q => by
+      change HomologicalComplex.ιMapBifunctor M Z (curriedTensor _) (up ℤ)
+        (n - q) q n _ ≫ _ = _
+      rw [HomologicalComplex.ι_mapBifunctorDesc])
+    (fun s m hm => by
+      apply HomologicalComplex.mapBifunctor.hom_ext
+      intro p q hpq
+      have hp : p = n - q := by change p + q = n at hpq; omega
+      subst p
+      rw [HomologicalComplex.ι_mapBifunctorDesc]
+      exact hm q)
+  have hd (p q n : ℤ) (hpq : p + q = n) :
+      HomologicalComplex.ιMapBifunctor M Z (curriedTensor _) (up ℤ) p q n hpq ≫
+        T.d n (n + 1) =
+      (M.d p (p + 1) ▷ G q) ≫
+        HomologicalComplex.ιMapBifunctor M Z (curriedTensor _) (up ℤ)
+          (p + 1) q (n + 1) (by change (p + 1) + q = n + 1; omega) := by
+    change _ ≫ (HomologicalComplex.mapBifunctor.D₁ _ _ _ _ _ _ +
+      HomologicalComplex.mapBifunctor.D₂ _ _ _ _ _ _) = _
+    rw [Preadditive.comp_add, HomologicalComplex.mapBifunctor.ι_D₁,
+      HomologicalComplex.mapBifunctor.ι_D₂,
+      HomologicalComplex.mapBifunctor.d₁_eq M Z (curriedTensor _) (up ℤ) (show (up ℤ).Rel p (p + 1) from rfl) q
+        (n + 1) (by change (p + 1) + q = n + 1; omega),
+      HomologicalComplex.mapBifunctor.d₂_eq M Z (curriedTensor _) (up ℤ) p
+        (show (up ℤ).Rel q (q + 1) from rfl) (n + 1)
+        (by change p + (q + 1) = n + 1; omega)]
+    simp [Z, CochainComplex.of_d, ComplexShape.ε₁]
+  have hd' (p p' q n n' : ℤ) (hp : p + 1 = p') (hn : n + 1 = n')
+      (hpq : p + q = n) (hpq' : p' + q = n') :
+      HomologicalComplex.ιMapBifunctor M Z (curriedTensor _) (up ℤ) p q n hpq ≫
+        T.d n n' = (M.d p p' ▷ G q) ≫
+          HomologicalComplex.ιMapBifunctor M Z (curriedTensor _) (up ℤ) p' q n' hpq' := by
+    subst p'
+    subst n'
+    exact hd p q n hpq
+  intro n
+  let B (i : ℤ) := Discrete.functor (A i)
+  let b (i : ℤ) : B i ⟶ B (i + 1) := Discrete.natTrans (fun q =>
+    M.d (i - q.as) (i + 1 - q.as) ▷ G q.as)
+  let S : ShortComplex (Discrete ℤ ⥤ ModuleCat.{u} R) :=
+    ShortComplex.mk
+      (show B (n - 1) ⟶ B n from Discrete.natTrans (fun q =>
+        M.d (n - 1 - q.as) (n - q.as) ▷ G q.as)) (b n) (by
+          apply NatTrans.ext
+          funext q
+          change (M.d (n - 1 - q.as) (n - q.as) ▷ G q.as) ≫
+            (M.d (n - q.as) (n + 1 - q.as) ▷ G q.as) = 0
+          rw [← comp_whiskerRight, M.d_comp_d, MonoidalPreadditive.zero_whiskerRight])
+  have hS : S.Exact := by
+    rw [S.exact_iff_isZero_homology]
+    apply Functor.isZero
+    intro q
+    letI : Module.Flat R (G q.as) := hG q.as
+    letI : PreservesFiniteLimits (tensorRight (G q.as)) :=
+      (Module.Flat.iff_preservesFiniteLimits_tensorRight (G q.as)).mp inferInstance
+    letI : PreservesColimits (tensorLeft (G q.as)) :=
+      (ihom.adjunction (G q.as)).leftAdjoint_preservesColimits
+    letI : PreservesColimits (tensorRight (G q.as)) :=
+      preservesColimits_of_natIso (BraidedCategory.tensorLeftIsoTensorRight (G q.as))
+    letI : PreservesFiniteColimits (tensorRight (G q.as)) :=
+      PreservesColimits.preservesFiniteColimits _
+    letI : (tensorRight (G q.as)).PreservesHomology :=
+      Functor.preservesHomologyOfExact _
+    have hex : (M.sc' (n - 1 - q.as) (n - q.as) (n + 1 - q.as)).Exact :=
+      (M.exactAt_iff' _ _ _
+        ((up ℤ).prev_eq' (by change n - 1 - q.as + 1 = n - q.as; omega))
+        ((up ℤ).next_eq' (by change n - q.as + 1 = n + 1 - q.as; omega))).mp
+          (hM (n - q.as))
+    have hmap := hex.map (tensorRight (G q.as))
+    have hz := (ShortComplex.exact_iff_isZero_homology _).mp hmap
+    have e := (ShortComplex.homologyFunctorIso
+      ((evaluation (Discrete ℤ) (ModuleCat.{u} R)).obj q)).app S
+    exact IsZero.of_iso hz e.symm
+  have hf : ∀ q : Discrete ℤ, (c (n - 1)).ι.app q ≫ T.d (n - 1) n =
+      S.f.app q ≫ (c n).ι.app q := by
+    intro q
+    simpa [c, S] using hd' (n - 1 - q.as) (n - q.as) q.as (n - 1) n
+      (by omega) (by omega) (by omega) (by omega)
+  have hg : ∀ q : Discrete ℤ, (c n).ι.app q ≫ T.d n (n + 1) =
+      S.g.app q ≫ (c (n + 1)).ι.app q := by
+    intro q
+    simpa [c, S, b] using hd' (n - q.as) (n + 1 - q.as) q.as n (n + 1)
+      (by omega) rfl (by omega) (by omega)
+  letI : HasExactColimitsOfShape (Discrete ℤ) (ModuleCat.{u} R) := inferInstance
+  have h := Limits.colim.exact_mapShortComplex hS (hc (n - 1)) (hc n) (hc (n + 1))
+    (T.d (n - 1) n) (T.d n (n + 1)) hf hg
+  apply (T.exactAt_iff' (n - 1) n (n + 1)
+    ((up ℤ).prev_eq' (by change n - 1 + 1 = n; omega))
+    ((up ℤ).next_eq' rfl)).mpr
+  exact h
+
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
+/-- The zero-differential free cell layer is K-flat. -/
+theorem cellLayer_isKFlat {F A : CochainComplex (ModuleCat.{u} R) ℤ}
+    (φ : F ⟶ A) : (CellReplacement.layer φ).IsKFlat := by
+  exact zeroDifferential_isKFlat (CellReplacement.freeCells φ) (cellLayer_termwiseFlat φ)
+
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
+/-- A cell attachment preserves K-flatness via its actual degreewise split free quotient. -/
+theorem next_isKFlat {F A : CochainComplex (ModuleCat.{u} R) ℤ}
+    (φ : F ⟶ A) (hF : F.IsKFlat) : (CellReplacement.nextComplex φ).IsKFlat := by
+  exact CochainComplex.IsKFlat.obj₂_of_degreewiseSplitting
+    (CellReplacement.layerShortComplex φ) (CellReplacement.layerSplitting φ)
+    hF (cellLayer_isKFlat φ)
+
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
+/-- Each finite stage is K-flat; the induction uses the displayed attaching differential. -/
+theorem stage_isKFlat (A : CochainComplex (ModuleCat.{u} R) ℤ) (n : ℕ) :
+    (CellReplacement.stage A n).complex.IsKFlat := by
+  induction n with
+  | zero =>
+      let G : GradedObject ℤ (ModuleCat.{u} R) := fun _ => 0
+      let Z := CochainComplex.of G (fun _ => 0) (by intro n; simp)
+      let e : Z ≅ (0 : CochainComplex (ModuleCat.{u} R) ℤ) :=
+        HomologicalComplex.Hom.isoOfComponents
+          (fun n => (Functor.mapZeroObject
+            (HomologicalComplex.eval (ModuleCat.{u} R) (up ℤ) n)).symm) (by
+          intro i j hij
+          exact (isZero_zero (ModuleCat.{u} R)).eq_of_src _ _)
+      exact CochainComplex.IsKFlat.of_iso
+        (zeroDifferential_isKFlat G (fun _ => inferInstance)) e
+  | succ n ih => exact next_isKFlat (CellReplacement.stage A n).augmentation ih
+
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
+/-- The semi-free cell replacement is K-flat by its actual stages and filtered colimit. -/
+theorem replacement_isKFlat (A : CochainComplex (ModuleCat.{u} R) ℤ) :
+    (CellReplacement.replacement A).IsKFlat := by
+  letI : AB5OfSize.{0, 0} (ModuleCat.{u} R) :=
+    AB5OfSize_of_univLE.{0, 0, u, u} (ModuleCat.{u} R)
+  exact CochainComplex.IsKFlat.colimit_of_isFiltered (CellReplacement.diagram A)
+    (stage_isKFlat A)
+
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
+/-- The tensor augmentation is natural in both actual input maps. -/
+theorem tensorAugmentation_naturality
+    {P P' L L' : CochainComplex (ModuleCat.{u} R) ℤ} (a : P ⟶ P') (b : L ⟶ L') :
+    HomologicalComplex.tensorHom (CellReplacement.replacementMap a)
+        (CellReplacement.replacementMap b) ≫
+      HomologicalComplex.tensorHom (CellReplacement.augmentation P')
+        (CellReplacement.augmentation L') =
+    HomologicalComplex.tensorHom (CellReplacement.augmentation P)
+        (CellReplacement.augmentation L) ≫ HomologicalComplex.tensorHom a b := by
+  change (CellReplacement.replacementMap a ⊗ₘ CellReplacement.replacementMap b) ≫
+      (CellReplacement.augmentation P' ⊗ₘ CellReplacement.augmentation L') =
+    (CellReplacement.augmentation P ⊗ₘ CellReplacement.augmentation L) ≫ (a ⊗ₘ b)
+  simp only [MonoidalCategory.tensorHom_comp_tensorHom,
+    CellReplacement.replacementMap_augmentation]
+
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
 /-- Tensoring the two cell augmentations is a quasi-isomorphism when the left input is K-flat. -/
 theorem tensorAugmentation_quasiIso (P L : CochainComplex (ModuleCat.{u} R) ℤ)
     (hP : P.IsKFlat) :
     QuasiIso (HomologicalComplex.tensorHom
       (CellReplacement.augmentation P) (CellReplacement.augmentation L)) := by
-  haveI := CellReplacement.augmentation_quasiIso P
-  haveI := CellReplacement.augmentation_quasiIso L
+  haveI := CellReplacement.augmentation_quasiIso_base P
+  haveI := CellReplacement.augmentation_quasiIso_base L
   haveI := CochainComplex.IsKFlat.quasiIso_tensorHom_left
     (replacement_isKFlat L)
     (CellReplacement.augmentation P)
@@ -605,6 +844,42 @@ theorem tensorAugmentation_quasiIso (P L : CochainComplex (ModuleCat.{u} R) ℤ)
     CellReplacement.augmentation L)
   simpa only [MonoidalCategory.tensorHom_comp_tensorHom, Category.comp_id, Category.id_comp]
     using this
+
+omit [HasDerivedCategory.{w} (ModuleCat.{u} R)] in
+/-- A K-flat right input also makes the tensor of the two specified augmentations a
+quasi-isomorphism, by the natural Koszul braiding. -/
+theorem tensorAugmentation_quasiIso_right (P L : CochainComplex (ModuleCat.{u} R) ℤ)
+    (hL : L.IsKFlat) :
+    QuasiIso (HomologicalComplex.tensorHom
+      (CellReplacement.augmentation P) (CellReplacement.augmentation L)) := by
+  let e : Arrow.mk (HomologicalComplex.tensorHom
+      (CellReplacement.augmentation P) (CellReplacement.augmentation L)) ≅
+      Arrow.mk (HomologicalComplex.tensorHom
+        (CellReplacement.augmentation L) (CellReplacement.augmentation P)) :=
+    Arrow.isoMk (β_ (CellReplacement.replacement P) (CellReplacement.replacement L))
+      (β_ P L) (by
+        exact (CategoryTheory.BraidedCategory.braiding_naturality
+          (CellReplacement.augmentation P) (CellReplacement.augmentation L)).symm)
+  exact ((HomologicalComplex.quasiIso (ModuleCat.{u} R) (up ℤ)).arrow_mk_iso_iff e).2
+    (tensorAugmentation_quasiIso L P hL)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Inverting the tensor of the specified cell augmentations suffices to compute the
+canonical derived tensor counit. This criterion introduces no choice of a tensor model. -/
+theorem counitAppOfQ_isIso_of_tensorAugmentation_quasiIso
+    (P L : CochainComplex (ModuleCat.{u} R) ℤ)
+    (h : QuasiIso (HomologicalComplex.tensorHom
+      (CellReplacement.augmentation P) (CellReplacement.augmentation L))) :
+    IsIso (DerivedTensor.Bifunctor.counitAppOfQ P L) := by
+  rw [counitAppOfQ_eq R P L]
+  haveI := (Localization.isoOfHom (DerivedCategory.Q (C := ModuleCat.{u} R))
+    (HomologicalComplex.quasiIso (ModuleCat.{u} R) (up ℤ))
+    (HomologicalComplex.tensorHom
+      (CellReplacement.augmentation P) (CellReplacement.augmentation L)) h).isIso_hom
+  haveI : IsIso ((toCellModel R).app (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L)) :=
+    ((canonicalIso R).app (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L)).isIso_hom
+  infer_instance
 
 /-- Reverse the localized tensor augmentation and then apply the explicit cell-model comparison. -/
 def counitInvOfKFlatLeft (P L : CochainComplex (ModuleCat.{u} R) ℤ) (hP : P.IsKFlat) :

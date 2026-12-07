@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.Localization.Submodule
 public import Mathlib.Tactic.CrossRefAttribute
 public import ReasLib.RingTheory.AdicCompletion.AnalyticallyUnramified
 public import ReasLib.RingTheory.Normal.Nagata
@@ -38,10 +33,12 @@ theorem local_tfae [CommRing R] [IsLocalRing R] [IsNoetherianRing R] :
       [ NagataRing R,
         ∀ (S : Type (max u v)) [CommRing S] [Algebra R S] [Module.Finite R S] [IsDomain S],
           ∀ m : MaximalSpectrum S,
-            IsAnalyticallyUnramified (Localization.AtPrime m.asIdeal),
+            @IsAnalyticallyUnramified (Localization.AtPrime m.asIdeal) _ _
+              (IsLocalization.isNoetherianRing m.asIdeal.primeCompl _
+                (IsNoetherianRing.of_finite R S)),
         ∀ (S : Type (max u v)) [CommRing S] [Algebra R S] [Module.Finite R S] [IsDomain S]
         [IsLocalRing S] [IsLocalHom (algebraMap R S)],
-          IsAnalyticallyUnramified S ] := sorry
+          @IsAnalyticallyUnramified S _ _ (IsNoetherianRing.of_finite R S) ] := sorry
 
 /-- The finite local-domain analytic-unramifiedness test implies that a
 Noetherian local ring is Nagata. The test universe must include that of `R`. -/
@@ -50,7 +47,7 @@ theorem of_finiteLocalDomain_analyticallyUnramified
     (h :
       ∀ (S : Type (max u v)) [CommRing S] [Algebra R S] [Module.Finite R S] [IsDomain S]
         [IsLocalRing S] [IsLocalHom (algebraMap R S)],
-        IsAnalyticallyUnramified S) :
+        @IsAnalyticallyUnramified S _ _ (IsNoetherianRing.of_finite R S)) :
     NagataRing R := sorry
 
 end NagataRing
@@ -65,6 +62,8 @@ theorem analyticallyUnramified_atMaximal
     [CommRing R] [IsLocalRing R] [NagataRing R]
     (S : Type v) [CommRing S] [Algebra R S] [Module.Finite R S] [IsDomain S]
     (m : MaximalSpectrum S) :
-    IsAnalyticallyUnramified (Localization.AtPrime m.asIdeal) := sorry
+    @IsAnalyticallyUnramified (Localization.AtPrime m.asIdeal) _ _
+      (IsLocalization.isNoetherianRing m.asIdeal.primeCompl _
+        (IsNoetherianRing.of_finite R S)) := sorry
 
 end NagataRing

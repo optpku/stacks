@@ -1,14 +1,25 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.SchemeComparison
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.HigherDirectImage
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Module.UniverseComparison
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
+public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import Mathlib.AlgebraicGeometry.Restrict
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Quasicoherent
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Monoidal
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Restriction
+public import ReasLib.AlgebraicGeometry.Scheme.ZariskiSite.Basic
+public import ReasLib.CategoryTheory.ObjectProperty.FullSubcategory.Restriction
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.PresentationRestriction
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.RestrictToScheme
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Represented
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Quasicoherent
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Monoidal
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.PresentationInclusion
+public import ReasLib.CategoryTheory.Monoidal.Invertible
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pushforward
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.Restriction
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.RestrictToScheme.LocalComparison
 
 /-!
 # Section comparison of scheme-restriction presentations
@@ -146,5 +157,20 @@ theorem restrictionIsoBare_inv_app_apply (Z : Over S) (M : (ofOver Z).Modules)
     (V : Z.left.Opens) (x : ((restrictionBare Z).obj M).val.obj (op V)) :
     (((restrictionIsoBare Z).inv.app M).val.app (op V)).hom x =
       (sectionEquiv Z M V).symm (bareSectionEquiv Z M V x) := rfl
+
+/-- Restriction of a module morphism is its actual map on open-chart sections. -/
+theorem sectionEquiv_map (Z : Over S) {M N : (ofOver Z).Modules}
+    (f : M ⟶ N) (V : Z.left.Opens)
+    (x : ((Modules.restrictToScheme Z).obj M).val.obj (op V)) :
+    sectionEquiv Z N V (((Modules.restrictToScheme Z).map f).val.app (op V) x) =
+      f.val.app (op (siteObject Z V)) (sectionEquiv Z M V x) := rfl
+
+/-- The coefficient comparison sends a function to its global section on the
+actual open subscheme. -/
+theorem sectionEquiv_unitMap (Z : Over S) (V : Z.left.Opens)
+    (r : Z.left.presheaf.obj (op V)) :
+    sectionEquiv Z (SheafOfModules.unit (structureSheaf (ofOver Z))) V
+      ((unitMap Z).val.app (op V) r) =
+        ((Scheme.restrictFunctorΓ (X := Z.left)).inv.app (op V)).hom r := rfl
 
 end AlgebraicGeometry.AlgebraicSpace.Modules.RestrictToScheme

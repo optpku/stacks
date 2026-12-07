@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Module.Parasitic.SerreQuotient
@@ -18,8 +12,8 @@ open AlgebraicGeometry
         _
         (SheafOfModules.Adeq.instAbelian S τ)
         (SheafOfModules.Adeq.parasitic
-          ModuleValuedFunctor.tensorExtensionUnderlying
-          (@SheafOfModules.affineEvaluationUnderlying S τ)))
+          ModuleValuedFunctor.tensorExtensionFunctor
+          (SheafOfModules.affineEvaluationBundled)))
 
 /- Lemma 46.6.2 (2): Zariski restriction induces an equivalence from the
 parasitic Serre quotient to `Scheme.QCoh S`. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.HomotopyCategory.Bounded.Functor
@@ -86,10 +80,67 @@ theorem lift_comp_isRightDerivedFunctor
     (L ⋙ HomotopyCategory.Plus.Injective.ι 𝒜 ⋙ G).IsRightDerivedFunctor
       (J.liftComparison Q L hL G) (HomotopyCategory.Plus.quasiIso 𝒜) := sorry
 
+/-- The canonical comparison from a chosen right derived functor to the functor computed by a
+lifted functorial injective resolution.  It is the morphism supplied by the left Kan extension
+property of `RG`, with the lifted comparison as its factorization datum. -/
+@[stacks 05TN]
+noncomputable def rightDerived_lift_hom
+    {D : Type w} [Category.{v₂} D] {E : Type u₂} [Category.{v₃} E]
+    (Q : HomotopyCategory.Plus 𝒜 ⥤ D)
+    [Q.IsLocalization (HomotopyCategory.Plus.quasiIso 𝒜)]
+    (J : HomotopyCategory.Plus.InjectiveResolutionFunctor 𝒜)
+    (L : D ⥤ HomotopyCategory.Plus.Injective 𝒜)
+    (hL : Localization.Lifting Q (HomotopyCategory.Plus.quasiIso 𝒜) J.toFunctor L)
+    (G : HomotopyCategory.Plus 𝒜 ⥤ E)
+    (RG : D ⥤ E)
+    (α : G ⟶ Q ⋙ RG)
+    [RG.IsRightDerivedFunctor α (HomotopyCategory.Plus.quasiIso 𝒜)] :
+    RG ⟶ L ⋙ HomotopyCategory.Plus.Injective.ι 𝒜 ⋙ G :=
+  Functor.rightDerivedDesc RG α (HomotopyCategory.Plus.quasiIso 𝒜)
+    (L ⋙ HomotopyCategory.Plus.Injective.ι 𝒜 ⋙ G)
+    (J.liftComparison Q L hL G)
+
+/-- The canonical comparison satisfies the factorization equation from Stacks 05TN. -/
+@[reassoc (attr := simp), stacks 05TN]
+theorem rightDerived_lift_hom_fac
+    {D : Type w} [Category.{v₂} D] {E : Type u₂} [Category.{v₃} E]
+    (Q : HomotopyCategory.Plus 𝒜 ⥤ D)
+    [Q.IsLocalization (HomotopyCategory.Plus.quasiIso 𝒜)]
+    (J : HomotopyCategory.Plus.InjectiveResolutionFunctor 𝒜)
+    (L : D ⥤ HomotopyCategory.Plus.Injective 𝒜)
+    (hL : Localization.Lifting Q (HomotopyCategory.Plus.quasiIso 𝒜) J.toFunctor L)
+    (G : HomotopyCategory.Plus 𝒜 ⥤ E)
+    (RG : D ⥤ E)
+    (α : G ⟶ Q ⋙ RG)
+    [RG.IsRightDerivedFunctor α (HomotopyCategory.Plus.quasiIso 𝒜)] :
+    α ≫ Functor.whiskerLeft Q (J.rightDerived_lift_hom Q L hL G RG α) =
+      J.liftComparison Q L hL G := by
+  simp [rightDerived_lift_hom]
+
+/-- The canonical comparison is invertible once the lifted composite is known to be
+right-derived.  This is a proposition, so it does not select inverse data. -/
+@[stacks 05TN]
+theorem isIso_rightDerived_lift_hom
+    {D : Type w} [Category.{v₂} D] {E : Type u₂} [Category.{v₃} E]
+    (Q : HomotopyCategory.Plus 𝒜 ⥤ D)
+    [Q.IsLocalization (HomotopyCategory.Plus.quasiIso 𝒜)]
+    (J : HomotopyCategory.Plus.InjectiveResolutionFunctor 𝒜)
+    (L : D ⥤ HomotopyCategory.Plus.Injective 𝒜)
+    (hL : Localization.Lifting Q (HomotopyCategory.Plus.quasiIso 𝒜) J.toFunctor L)
+    (G : HomotopyCategory.Plus 𝒜 ⥤ E)
+    (RG : D ⥤ E)
+    (α : G ⟶ Q ⋙ RG)
+    [RG.IsRightDerivedFunctor α (HomotopyCategory.Plus.quasiIso 𝒜)] :
+    IsIso (J.rightDerived_lift_hom Q L hL G RG α) := by
+  letI := J.lift_comp_isRightDerivedFunctor Q L hL G
+  simpa [rightDerived_lift_hom] using (Functor.isRightDerivedFunctor_iff_isIso_rightDerivedDesc
+    RG α (HomotopyCategory.Plus.quasiIso 𝒜)
+    (L ⋙ HomotopyCategory.Plus.Injective.ι 𝒜 ⋙ G)
+    (J.liftComparison Q L hL G)).mp inferInstance
+
 /-- Stacks 05TN: every chosen right derived functor of `G` is isomorphic to the functor
-computed by a lifted functorial injective resolution.  This is the uniqueness form of
-`lift_comp_isRightDerivedFunctor`; it deliberately states only `IsIsomorphic`, so no public
-choice of an `Iso` depends on the right-derived proof witness. -/
+computed by a lifted functorial injective resolution.  The isomorphism is obtained from the
+canonical comparison morphism above, without selecting inverse data from a proof witness. -/
 @[stacks 05TN]
 theorem isIsomorphic_rightDerived_lift
     {D : Type w} [Category.{v₂} D] {E : Type u₂} [Category.{v₃} E]
@@ -102,7 +153,9 @@ theorem isIsomorphic_rightDerived_lift
     (RG : D ⥤ E)
     (α : G ⟶ Q ⋙ RG)
     [RG.IsRightDerivedFunctor α (HomotopyCategory.Plus.quasiIso 𝒜)] :
-    IsIsomorphic RG (L ⋙ HomotopyCategory.Plus.Injective.ι 𝒜 ⋙ G) := sorry
+    IsIsomorphic RG (L ⋙ HomotopyCategory.Plus.Injective.ι 𝒜 ⋙ G) := by
+  letI := J.isIso_rightDerived_lift_hom Q L hL G RG α
+  exact ⟨asIso (J.rightDerived_lift_hom Q L hL G RG α)⟩
 
 section Triangulated
 

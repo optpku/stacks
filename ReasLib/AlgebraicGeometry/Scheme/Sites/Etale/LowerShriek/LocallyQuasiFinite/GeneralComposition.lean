@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Cover.Open
@@ -152,6 +146,10 @@ private def lowerShriekFunctorComp_summand
       ((lowerShriek f).obj F)
 
 variable [HasCoproducts.{u} (Sheaf Z.smallEtaleTopology AddCommGrpCat.{u})]
+
+attribute [local instance 2000] hasColimitOfHasColimitsOfShape
+  hasCoproductsOfShape_of_hasCoproducts
+  hasLimitOfHasLimitsOfShape hasLimitsOfShape_of_hasFiniteLimits
 
 -- Local declaration justification (metaprogramming implementation): Lean's module
 -- elaborator must expose this private dependency of the public descended maps.

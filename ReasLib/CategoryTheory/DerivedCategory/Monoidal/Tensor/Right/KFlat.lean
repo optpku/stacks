@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Right.Monoidal
+public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Right.Bifunctor
 public import ReasLib.Algebra.Homology.DerivedCategory.Monoidal.KFlat.Resolution
 import Mathlib.CategoryTheory.Monoidal.Functor
 import Mathlib.Tactic.CrossRefAttribute
@@ -30,7 +25,7 @@ universe w v u
 namespace CategoryTheory.DerivedCategory.DerivedTensor.Right.KFlat
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
-variable [MonoidalCategory C] [SymmetricCategory C] [MonoidalPreadditive C]
+variable [MonoidalCategory C] [hSymm : SymmetricCategory C] [MonoidalPreadditive C]
 variable [∀ G₁ G₂ : GradedObject ℤ C, GradedObject.HasTensor G₁ G₂]
 variable [∀ G₁ G₂ G₃ : GradedObject ℤ C,
   GradedObject.HasGoodTensor₁₂Tensor G₁ G₂ G₃]
@@ -39,8 +34,8 @@ variable [∀ G₁ G₂ G₃ : GradedObject ℤ C,
 variable [∀ G₁ G₂ G₃ G₄ : GradedObject ℤ C,
   GradedObject.HasTensor₄ObjExt G₁ G₂ G₃ G₄]
 variable [HomotopyCategory.Koszul.TensorDescends (C := C)]
-variable [HomotopyCategory.KFlat.TensorDescends (C := C)]
-variable [DerivedCategory.KFlat.IsLocalization (C := C)]
+variable [hDesc : HomotopyCategory.KFlat.TensorDescends (C := C)]
+variable [hLoc : DerivedCategory.KFlat.IsLocalization (C := C)]
 
 /-- Stacks 0FPB: the homotopy representative used for a derived object. -/
 @[stacks 0FPB "K-flat bridge representative"]
@@ -151,9 +146,110 @@ noncomputable abbrev tensorIsoObj
 theorem functorIsoTensorRight_counit
     (P : HomotopyCategory.KFlat.ResolutionFunctor C) (E : DerivedCategory C)
     [DerivedTensor.Right.Has (C := C)] :
-    Functor.whiskerLeft (DerivedTensor.Right.localization (C := C))
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C))
         (functorIsoTensorRight P E).hom ≫ counit P E =
       DerivedTensor.Right.counit E :=
   DerivedTensor.Right.Monoidal.Model.functorIsoTensorRight_counit (modelFamily P) E
+
+/-- Stacks 06YH: objectwise K-flat resolutions suffice to identify fixed-right derived
+tensoring with the K-flat monoidal tensor. No functorial resolution on the homotopy category
+is required. If such a resolution is supplied, its comparison is the same isomorphism.
+
+This is a proposition-level comparison: no isomorphism data are selected from this existence
+statement. The explicit comparison above remains available when a resolution functor is given. -/
+@[stacks 06YH "fixed-right K-flat comparison without functorial resolutions"]
+theorem exists_functorIsoTensorRight
+    [HomotopyCategory.KFlat.HasResolutions C] (E : DerivedCategory C)
+    [DerivedTensor.Right.Has (C := C)] :
+    ∃ e : DerivedTensor.Right.functor E ≅ MonoidalCategory.tensorRight E,
+      ∀ P : HomotopyCategory.KFlat.ResolutionFunctor C,
+        e = functorIsoTensorRight P E := sorry
+
+/-- The fixed-right K-flat comparison does not depend on the supplied resolution functor. -/
+theorem functorIsoTensorRight_eq
+    (P P' : HomotopyCategory.KFlat.ResolutionFunctor C) (E : DerivedCategory C)
+    [DerivedTensor.Right.Has (C := C)] :
+    functorIsoTensorRight P E = functorIsoTensorRight P' E := by
+  letI := P.hasResolutions
+  obtain ⟨e, he⟩ := exists_functorIsoTensorRight E
+  exact (he P).symm.trans (he P')
+
+/-- Objectwise fixed-right K-flat comparisons are independent of the resolution functor. -/
+theorem objIsoTensor_eq
+    (P P' : HomotopyCategory.KFlat.ResolutionFunctor C) (K E : DerivedCategory C)
+    [DerivedTensor.Right.Has (C := C)] :
+    objIsoTensor P K E = objIsoTensor P' K E := by
+  exact congrArg (fun e => e.app K) (functorIsoTensorRight_eq P P' E)
+
+section BifunctorComparison
+
+variable [DerivedTensor.Bifunctor.Has (C := C)] [DerivedTensor.Right.Has (C := C)]
+
+include hSymm hDesc hLoc in
+/-- K-flat resolutions identify the specified two-variable comparison with
+fixed-right derivation. This is a certificate about an already defined map,
+not an existence statement from which a comparison is selected. -/
+theorem bifunctorToFixedRight_isIso
+    [HomotopyCategory.KFlat.HasResolutions C] (E : DerivedCategory C) :
+    IsIso (DerivedTensor.Bifunctor.Right.toFixedRight E) := sorry
+
+variable [HomotopyCategory.KFlat.HasResolutions C]
+
+/-- The canonical two-variable/fixed-right comparison, with inverse determined
+by the named K-flat invertibility certificate. -/
+def bifunctorIsoFixedRight (E : DerivedCategory C) :
+    DerivedTensor.Bifunctor.rightFunctor E ≅ DerivedTensor.Right.functor E := by
+  letI := bifunctorToFixedRight_isIso E
+  exact asIso (DerivedTensor.Bifunctor.Right.toFixedRight E)
+
+/-- The forward map remains the specified derived comparison. -/
+@[simp]
+theorem bifunctorIsoFixedRight_hom (E : DerivedCategory C) :
+    (bifunctorIsoFixedRight E).hom =
+      DerivedTensor.Bifunctor.Right.toFixedRight E := rfl
+
+/-- The K-flat comparison supplies the compatibility law; callers do not
+supply this as an additional assumption. It is deliberately not a global instance. -/
+theorem bifunctor_compatible (E : DerivedCategory C) :
+    DerivedTensor.Bifunctor.Right.Compatible E := by
+  apply (Functor.isLeftDerivedFunctor_iff_isIso_leftDerivedLift
+    (DerivedTensor.Right.functor E) (DerivedTensor.Right.counit E)
+    (DerivedTensor.Right.qis (C := C))
+    (DerivedTensor.Bifunctor.rightFunctor E)
+    (DerivedTensor.Bifunctor.Right.counitOf E)).mpr
+  exact bifunctorToFixedRight_isIso E
+
+/-- Counit compatibility of the K-flat comparison. -/
+@[reassoc (attr := simp)]
+theorem bifunctorIsoFixedRight_counit (E : DerivedCategory C) :
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C))
+        (bifunctorIsoFixedRight E).hom ≫ DerivedTensor.Right.counit E =
+      DerivedTensor.Bifunctor.Right.counitOf E :=
+  DerivedTensor.Bifunctor.Right.toFixedRight_counit E
+
+/-- Objectwise comparison, in the orientation used by the Künneth theorem. -/
+def bifunctorObjIsoFixedRight (K E : DerivedCategory C) :
+    DerivedTensor.Bifunctor.obj K E ≅ DerivedTensor.Right.obj K E :=
+  (bifunctorIsoFixedRight E).app K
+
+/-- Comparison to the original fixed-right bifunctor owner, without a
+compatibility assumption on the caller. -/
+def bifunctorIsoLegacyFunctor (E : DerivedCategory C) :
+    DerivedTensor.Bifunctor.rightFunctor E ≅
+      DerivedCategory.Bifunctor.Right.functor (curriedTensor C) E :=
+  bifunctorIsoFixedRight E ≪≫ DerivedTensor.Bifunctor.Right.legacyFunctorIso E
+
+/-- The original fixed-right counit is normalized by the two-variable counit. -/
+@[reassoc (attr := simp)]
+theorem bifunctorIsoLegacyFunctor_counit (E : DerivedCategory C) :
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C))
+        (bifunctorIsoLegacyFunctor E).hom ≫
+      DerivedCategory.Bifunctor.Right.counit (curriedTensor C) E =
+        DerivedTensor.Bifunctor.Right.counitOf E := by
+  simpa [bifunctorIsoLegacyFunctor,
+    DerivedTensor.Bifunctor.Right.legacyFunctorIso] using
+      bifunctorIsoFixedRight_counit (C := C) E
+
+end BifunctorComparison
 
 end CategoryTheory.DerivedCategory.DerivedTensor.Right.KFlat

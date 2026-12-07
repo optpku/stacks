@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Crystalline.Differentials.Diagonal
@@ -30,7 +24,7 @@ variable (X : Scheme.{u}) (x₀ : X ⟶ I.subscheme)
 variable (h_p : ∀ U : X.affineOpens, IsNilpotent (p : Γ(X, U)))
 variable (T T1 : smallCrystallineSite S I γ h_compatible X x₀)
 variable (π0 π1 : T1 ⟶ T) (hprod : IsLimit (BinaryFan.mk π0 π1))
-variable (Ω_XS : CrystallineDifferentials p S I γ h_compatible h_I_quasiCoherent s X x₀ h_p)
+variable (Ω_XS : CrystallineDifferentials S I γ h_compatible X x₀)
 
 /- Lemma 60.12.5 (1): the full diagonal kernel ideal is preserved by the
 divided powers of the distinguished ideal. -/

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GroupoidsOver.Module.CommFppf
@@ -109,6 +103,31 @@ def tensorComparison {X : GroupoidsOver S} (τ : StandardTopology)
           ((toCommAssociatedModules X StandardTopology.fppf).obj G))).inv ≫
     (toCommAssociatedModules_restrictIso τ (quasicoherentTensor F G)).inv
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The general fppf tensor comparison is the inverse coefficient counit. -/
+theorem tensorComparison_eq_associated {X : GroupoidsOver S} (F G : QCoh X) :
+    tensorComparison .fppf F G =
+      (toFromCommAssociatedModulesIso
+        (moduleTensorAssociated ((toCommAssociatedModules X .fppf).obj F)
+          ((toCommAssociatedModules X .fppf).obj G))).inv := by
+  unfold tensorComparison
+  simp only [toCommAssociatedModules_restrictIso_fppf,
+    tensorComparison_restrict, Category.assoc]
+  rw [moduleTensor_restrictSelf_assoc rfl]
+  rw [← Category.assoc, restrictCommAssociatedModulesSelfIso_naturality .fppf rfl,
+    Category.assoc]
+  apply SheafOfModules.hom_ext
+  ext U m
+  rfl
+
+/-- General and direct-fppf inverse coefficient transports agree on morphisms. -/
+theorem toFromCommAssociatedModulesIso_inv_eq_commFppf {X : GroupoidsOver S}
+    (M : commAssociatedModules X .fppf) :
+    (toFromCommAssociatedModulesIso M).inv = (toFromCommFppfModulesIso M).inv := by
+  apply SheafOfModules.hom_ext
+  ext U m
+  rfl
+
 /-- Tensor products computed in the associated Zariski module category agree
 with the common quasi-coherent value. -/
 instance tensorComparison_isIso_zariski {X : GroupoidsOver S} (F G : QCoh X) :
@@ -124,8 +143,9 @@ instance tensorComparison_isIso_etale {X : GroupoidsOver S} (F G : QCoh X) :
 /-- Tensor products computed in `Mod(𝒪_X)` agree with the common quasi-coherent
 value. -/
 instance tensorComparison_isIso_fppf {X : GroupoidsOver S} (F G : QCoh X) :
-    IsIso (tensorComparison .fppf F G) :=
-  sorry
+    IsIso (tensorComparison .fppf F G) := by
+  rw [tensorComparison_eq_associated]
+  infer_instance
 
 end QCoh
 

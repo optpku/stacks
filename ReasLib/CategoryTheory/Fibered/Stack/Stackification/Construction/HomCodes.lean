@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.Stackification.Construction.SmallHoms
-public import Mathlib.CategoryTheory.Sites.Plus
+public import ReasLib.CategoryTheory.Fibered.Stack.Stackification.Construction.LocalMorphisms
+public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
 
 /-!
 # Local-arrow sections on an actual small local site
@@ -68,6 +63,21 @@ theorem separatedReindex_obj {U V : C} (f : V ⟶ U) (x : p.Fiber U) :
   rcases x with ⟨x, rfl⟩
   rfl
 
+/-- Restore a local arrow from its section by composing with the two selected
+Cartesian arrows. This uses only the original cleavage and endpoint equalities. -/
+def recoverSection {a b : X} (g : p.obj a ⟶ p.obj b) {V : C} (f : V ⟶ p.obj a)
+    (s : (separatedHom J p χ a b g).obj (op (Over.mk f))) :
+    (Separated.ofOriginal J p χ).obj
+      (sourceRestriction J p χ ((Separated.ofOriginal J p χ).obj a) f) ⟶
+        (Separated.ofOriginal J p χ).obj b :=
+  let target := χ.reindexLift g (⟨b, rfl⟩ : p.Fiber (p.obj b))
+  let restricted := χ.reindexLift f (⟨target.source, target.sourceObj⟩ : p.Fiber (p.obj a))
+  eqToHom (separatedReindex_obj J p χ f (⟨a, rfl⟩ : p.Fiber (p.obj a))).symm ≫
+    s.1 ≫ eqToHom (separatedReindex_obj J p χ f
+      (⟨target.source, target.sourceObj⟩ : p.Fiber (p.obj a))) ≫
+    (Separated.ofOriginal J p χ).map restricted.hom ≫
+    (Separated.ofOriginal J p χ).map target.hom
+
 /-- A local component is factored twice through actual original selected lifts,
 so it becomes a section of the separated Hom presheaf. -/
 def separatedSection {a b : X}
@@ -117,7 +127,37 @@ def separatedSection {a b : X}
       (𝟙 I.Y) I.f (Category.id_comp I.f).symm first firstLift
   exact ⟨eqToHom (separatedReindex_obj J p χ I.f (⟨a, rfl⟩ : p.Fiber (p.obj a))) ≫
     second ≫ eqToHom (separatedReindex_obj J p χ I.f
-      (⟨target.source, target.sourceObj⟩ : p.Fiber (p.obj a))).symm, by sorry⟩
+      (⟨target.source, target.sourceObj⟩ : p.Fiber (p.obj a))).symm, by
+      change q.IsHomLift (𝟙 I.Y) _
+      rw [IsHomLift.comp_eqToHom_lift_iff, IsHomLift.eqToHom_comp_lift_iff]
+      exact secondLift⟩
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Composing a section with the two selected Cartesian arrows recovers its local component. -/
+theorem separatedSection_recover {a b : X}
+    (φ : LocalArrow J p χ ((Separated.ofOriginal J p χ).obj a)
+      ((Separated.ofOriginal J p χ).obj b)) (I : φ.cover.Arrow) :
+    recoverSection J p χ φ.base I.f (separatedSection J p χ φ I) = φ.component I := by
+  dsimp only [recoverSection, separatedSection, Separated.ofOriginal]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  erw [Functor.IsStronglyCartesian.fac_assoc, Functor.IsStronglyCartesian.fac]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Equality of sections with the same base map recovers equality of their actual components. -/
+theorem separatedSection_component_eq
+    {a b : X} (φ ψ : LocalArrow J p χ ((Separated.ofOriginal J p χ).obj a)
+      ((Separated.ofOriginal J p χ).obj b)) (hbase : φ.base = ψ.base)
+    {V : C} (f : V ⟶ p.obj a) (hφ : φ.cover f) (hψ : ψ.cover f)
+    (h : HEq (separatedSection J p χ φ ⟨V, f, hφ⟩)
+      (separatedSection J p χ ψ ⟨V, f, hψ⟩)) :
+    φ.component ⟨V, f, hφ⟩ = ψ.component ⟨V, f, hψ⟩ := by
+  have hs : (⟨φ.base, separatedSection J p χ φ ⟨V, f, hφ⟩⟩ :
+      Σ g : p.obj a ⟶ p.obj b, (separatedHom J p χ a b g).obj (op (Over.mk f))) =
+      ⟨ψ.base, separatedSection J p χ ψ ⟨V, f, hψ⟩⟩ := Sigma.ext hbase h
+  have hh := congrArg (fun s : Σ g : p.obj a ⟶ p.obj b,
+      (separatedHom J p χ a b g).obj (op (Over.mk f)) ↦ recoverSection J p χ s.1 f s.2) hs
+  exact (separatedSection_recover J p χ φ ⟨V, f, hφ⟩).symm.trans
+    (hh.trans (separatedSection_recover J p χ ψ ⟨V, f, hψ⟩))
 
 variable {D : Type vX} [Category.{vX} D] (K : GrothendieckTopology D)
 variable {a b : X} (G : D ⥤ Over (p.obj a)) [G.IsCocontinuous K (J.over (p.obj a))]
@@ -168,12 +208,125 @@ def codeMatchingFamily
     (fun I ↦ ↾fun _ ↦ codeComponent J p χ K G φ d I)
     (by intro I; ext; exact codeComponent_compatible J p χ K G φ d I)) PUnit.unit
 
+/-- Evaluating the stored matching family returns its actual local component. -/
+@[simp]
+theorem codeMatchingFamily_ι
+    (φ : LocalArrow J p χ ((Separated.ofOriginal J p χ).obj a)
+      ((Separated.ofOriginal J p χ).obj b)) (d : D)
+    (I : (codeCover J p χ K G φ d).Arrow) :
+    Multiequalizer.ι ((codeCover J p χ K G φ d).index
+      (G.op ⋙ separatedHom J p χ a b φ.base)) I (codeMatchingFamily J p χ K G φ d) =
+      codeComponent J p χ K G φ d I := by
+  dsimp only [codeMatchingFamily]
+  rw [← ConcreteCategory.comp_apply, Multiequalizer.lift_ι]
+  rfl
+
 /-- A representative gives its literal plus-construction class on the small local site. -/
 def rawCode (φ : LocalArrow J p χ ((Separated.ofOriginal J p χ).obj a)
     ((Separated.ofOriginal J p χ).obj b)) (d : D) :
     (K.plusObj (G.op ⋙ separatedHom J p χ a b φ.base)).obj (op d) :=
   colimit.ι (K.diagram (G.op ⋙ separatedHom J p χ a b φ.base) d)
     (op (codeCover J p χ K G φ d)) (codeMatchingFamily J p χ K G φ d)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Equality of literal plus classes with a fixed base map is equality of
+matching-family components on some common covering refinement of the small site. -/
+theorem rawCode_eq_iff_exists_components
+    (φ ψ : LocalArrow J p χ ((Separated.ofOriginal J p χ).obj a)
+      ((Separated.ofOriginal J p χ).obj b)) (hbase : φ.base = ψ.base) (d : D) :
+    HEq (rawCode J p χ K G φ d) (rawCode J p χ K G ψ d) ↔
+      ∃ (R : K.Cover d)
+        (hφ : R ≤ codeCover J p χ K G φ d)
+        (hψ : R ≤ codeCover J p χ K G ψ d),
+        ∀ I : R.Arrow,
+          HEq (codeComponent J p χ K G φ d (I.map (homOfLE hφ)))
+            (codeComponent J p χ K G ψ d (I.map (homOfLE hψ))) := by
+  rcases φ with ⟨g, Rφ, cφ, lφ, hφ⟩
+  rcases ψ with ⟨g', Rψ, cψ, lψ, hψ⟩
+  dsimp only at hbase
+  subst g'
+  dsimp only
+  simp only [heq_eq_eq]
+  rw [rawCode, rawCode, Concrete.colimit_rep_eq_iff_exists]
+  constructor
+  · rintro ⟨R, eφ, eψ, h⟩
+    refine ⟨R.unop, leOfHom eφ.unop, leOfHom eψ.unop, ?_⟩
+    intro I
+    have hi := congrArg (fun x ↦ Multiequalizer.ι (R.unop.index
+      (G.op ⋙ separatedHom J p χ a b g)) I x) h
+    dsimp only [diagram] at hi
+    rw [← ConcreteCategory.comp_apply, Multiequalizer.lift_ι,
+      ← ConcreteCategory.comp_apply, Multiequalizer.lift_ι] at hi
+    erw [codeMatchingFamily_ι, codeMatchingFamily_ι] at hi
+    exact hi
+  · rintro ⟨R, eφ, eψ, h⟩
+    refine ⟨op R, (homOfLE eφ).op, (homOfLE eψ).op, ?_⟩
+    apply Concrete.multiequalizer_ext (C := Type vX)
+      (I := R.index (G.op ⋙ separatedHom J p χ a b g))
+    intro I
+    dsimp only [diagram]
+    rw [← ConcreteCategory.comp_apply, Multiequalizer.lift_ι,
+      ← ConcreteCategory.comp_apply, Multiequalizer.lift_ι]
+    erw [codeMatchingFamily_ι, codeMatchingFamily_ι]
+    exact h I
+
+omit [G.IsCocontinuous K (J.over (p.obj a))] in
+set_option backward.isDefEq.respectTransparency false in
+/-- A cover on the local chart gives a cover of the original source when the
+chart map is invertible and the site functor preserves covers. -/
+theorem codeCover_image_covering
+    (hG : CoverPreserving K (J.over (p.obj a)) G) (d : D) [IsIso (G.obj d).hom]
+    (R : K.Cover d) :
+    Sieve.ofArrows (fun I : R.Arrow ↦ (G.obj I.Y).left)
+      (fun I ↦ (G.obj I.Y).hom) ∈ J (p.obj a) := by
+  have hcover : Sieve.overEquiv (G.obj d) ((R : Sieve d).functorPushforward G) ∈
+      J (G.obj d).left := hG.cover_preserve R.2
+  apply GrothendieckTopology.pullback_mem_iff_of_isIso.mp
+    (J.superset_covering (R := (Sieve.ofArrows (fun I : R.Arrow ↦ (G.obj I.Y).left)
+      (fun I ↦ (G.obj I.Y).hom)).pullback (G.obj d).hom) ?_ hcover)
+  intro V f hf
+  rw [Sieve.overEquiv_iff] at hf
+  obtain ⟨W, u, v, hu, _⟩ := hf
+  exact (Sieve.mem_ofArrows_iff _ _ _).mpr ⟨⟨W, u, hu⟩, v.left, (Over.w v).symm⟩
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Recover the original local-arrow equivalence from equal small codes at a
+chart covering the source. The base-map equality is supplied separately. -/
+theorem rawCode_eq_implies_equivalent
+    (hG : CoverPreserving K (J.over (p.obj a)) G) (d : D) [IsIso (G.obj d).hom]
+    (φ ψ : LocalArrow J p χ ((Separated.ofOriginal J p χ).obj a)
+      ((Separated.ofOriginal J p χ).obj b)) (hbase : φ.base = ψ.base)
+    (hcode : HEq (rawCode J p χ K G φ d) (rawCode J p χ K G ψ d)) :
+    LocalArrow.Equivalent J p χ φ ψ := by
+  obtain ⟨R, hφ, hψ, h⟩ :=
+    (rawCode_eq_iff_exists_components J p χ K G φ ψ hbase d).mp hcode
+  let T : J.Cover (p.obj a) :=
+    ⟨Sieve.ofArrows (fun I : R.Arrow ↦ (G.obj I.Y).left) (fun I ↦ (G.obj I.Y).hom),
+      codeCover_image_covering J p K G hG d R⟩
+  have hTφ : T ≤ φ.cover := by
+    intro V f hf
+    obtain ⟨I, k, rfl⟩ := (Sieve.mem_ofArrows_iff _ _ _).mp hf
+    exact φ.cover.1.downward_closed
+      (codeCover_member J p χ K G φ d (I.map (homOfLE hφ))) k
+  have hTψ : T ≤ ψ.cover := by
+    intro V f hf
+    obtain ⟨I, k, rfl⟩ := (Sieve.mem_ofArrows_iff _ _ _).mp hf
+    exact ψ.cover.1.downward_closed
+      (codeCover_member J p χ K G ψ d (I.map (homOfLE hψ))) k
+  apply LocalArrow.equivalent_of_cover J p χ φ ψ hbase T hTφ hTψ
+  rintro ⟨V, f, hf⟩
+  obtain ⟨I, k, rfl⟩ := (Sieve.mem_ofArrows_iff _ _ _).mp hf
+  let Iφ : φ.cover.Arrow := ⟨(G.obj I.Y).left, (G.obj I.Y).hom,
+    codeCover_member J p χ K G φ d (I.map (homOfLE hφ))⟩
+  let Iψ : ψ.cover.Arrow := ⟨(G.obj I.Y).left, (G.obj I.Y).hom,
+    codeCover_member J p χ K G ψ d (I.map (homOfLE hψ))⟩
+  have hc : φ.component Iφ = ψ.component Iψ :=
+    separatedSection_component_eq J p χ φ ψ hbase _ Iφ.hf Iψ.hf (h I)
+  exact (φ.compatibility Iφ k).symm.trans
+    ((congrArg (fun c ↦ (Separated.ofOriginal J p χ).map
+      (refinementArrow J p χ ((Separated.ofOriginal J p χ).obj a) Iφ.f k) ≫ c) hc).trans
+        (ψ.compatibility Iψ k))
 
 /-- Both the original base map and the actual small plus class are recorded. -/
 def LocalArrowCode (d : D) : Type (max v vX) :=
@@ -188,11 +341,19 @@ def encodeLocalArrow (d : D)
       ((Separated.ofOriginal J p χ).obj b) := Quotient.out τ
   ⟨φ.base, rawCode J p χ K G φ d⟩
 
+set_option backward.isDefEq.respectTransparency false in
 /-- At a chart whose base arrow is invertible, equality of the small plus
 codes is the original local-arrow quotient equality. -/
 theorem encodeLocalArrow_injective
     (hG : CoverPreserving K (J.over (p.obj a)) G) (d : D) [IsIso (G.obj d).hom] :
-    Function.Injective (encodeLocalArrow J p χ K G (b := b) d) := sorry
+    Function.Injective (encodeLocalArrow J p χ K G (b := b) d) := by
+  intro τ σ h
+  have hbase := (Sigma.mk.inj h).1
+  have hcode := (Sigma.mk.inj h).2
+  have heq := rawCode_eq_implies_equivalent J p χ K G hG d
+    (_root_.Quotient.out τ) (_root_.Quotient.out σ) hbase hcode
+  rw [← _root_.Quotient.out_eq τ, ← _root_.Quotient.out_eq σ]
+  exact _root_.Quotient.sound heq
 
 include K G in
 /-- The specified small local-site code witnesses the original-universe Hom bound. -/

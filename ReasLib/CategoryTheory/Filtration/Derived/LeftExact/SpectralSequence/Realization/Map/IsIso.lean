@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.LeftExact.SpectralSequence.Realization.Map.Category
@@ -29,7 +23,7 @@ noncomputable section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+namespace CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence
 
 variable {A : Type u₁} {B : Type u₂}
   [_root_.CategoryTheory.Category.{v₁} A]
@@ -42,14 +36,14 @@ namespace Realization.Map
 isomorphism. -/
 @[stacks 015W "isomorphism transport for finite right-derived realization maps"]
 noncomputable instance sequenceMap_isIso {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R)
     [IsIso m.filteredMap] : IsIso m.sequenceMap := sorry
 
 /-- Every page component of an isomorphic finite right-derived realization map is an isomorphism. -/
 @[stacks 015W "page-component isomorphism transport for finite right-derived realization maps"]
 noncomputable instance sequenceMap_f_isIso {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R)
     (r : ℤ) (hr : 0 ≤ r) (p q : ℤ) [IsIso m.filteredMap] :
     IsIso ((m.sequenceMap.hom r hr).f (p, q)) := sorry
@@ -58,7 +52,7 @@ noncomputable instance sequenceMap_f_isIso {T : A ⥤ₗ B} [EnoughInjectives A]
 isomorphic finite filtered model. -/
 @[stacks 015W "first-page target isomorphism for finite right-derived realization maps"]
 theorem pageOneMap_isIso_of_filteredMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) (p q : ℤ)
     [IsIso m.filteredMap] : IsIso (PageOne.map T f p q) := sorry
 
@@ -66,7 +60,7 @@ theorem pageOneMap_isIso_of_filteredMap {T : A ⥤ₗ B} [EnoughInjectives A]
 finite filtered model. -/
 @[stacks 015W "abutment target isomorphism for finite right-derived realization maps"]
 theorem abutmentMap_isIso_of_filteredMap {T : A ⥤ₗ B} [EnoughInjectives A]
-    {K L : CochainComplex.Plus (FilteredObject.Finite.category A)} {f : K ⟶ L}
+    {K L : CochainComplex.Plus (DecreasingFilteredObject.Finite.category A)} {f : K ⟶ L}
     {S : Realization T K} {R : Realization T L} (m : Map f S R) (n : ℤ)
     [IsIso m.filteredMap] : IsIso (Abutment.map T f n) := sorry
 
@@ -75,4 +69,4 @@ resolution, filtered-model, and association data remain owned by `Map.Definition
 
 end Realization.Map
 
-end CategoryTheory.FilteredObject.Finite.RightDerived.SpectralSequence
+end CategoryTheory.DecreasingFilteredObject.Finite.RightDerived.SpectralSequence

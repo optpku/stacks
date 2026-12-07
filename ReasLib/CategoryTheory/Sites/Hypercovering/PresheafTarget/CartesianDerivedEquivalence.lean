@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Hypercovering.PresheafTarget.DerivedDescent
@@ -108,7 +102,7 @@ def plusCartesianUnitIso :
 /-- The component of `plusCartesianUnitIso` at `E` is the derived adjunction unit. -/
 theorem plusCartesianUnitIso_hom_app
     (E : DerivedCategory.Plus (Sheaf J AddCommGrpCat.{max w u v})) :
-    (plusCartesianUnitIso J K).hom.app E = (plusDerivedUnit J K).app E := sorry
+    (plusCartesianUnitIso J K).hom.app E = (plusDerivedUnit J K).app E := rfl
 
 /-- The counit isomorphism `Ra_* ⋙ a⁻¹ ≅ 𝟭` on `D_A⁺((C / K)_total)`. -/
 def plusCartesianCounitIso :
@@ -132,7 +126,7 @@ theorem plusCartesianCounitIso_hom_app
     (E : DerivedCategory.Plus.CohomologyIn
       (cartesianProperty J K.simplicial AddCommGrpCat.{max w u v})) :
     ((plusCartesianCounitIso J K).hom.app E).hom =
-      (plusDerivedAdjunction J K).counit.app E.obj := sorry
+      (plusDerivedAdjunction J K).counit.app E.obj := rfl
 
 /-- Derived inverse image along a terminal hypercovering gives an equivalence between
 bounded-below derived abelian sheaves and total-site objects with cartesian cohomology,

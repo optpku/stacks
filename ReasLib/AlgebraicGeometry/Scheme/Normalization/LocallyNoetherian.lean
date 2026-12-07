@@ -1,14 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import ReasLib.AlgebraicGeometry.Scheme.ClosedSubscheme.Reduced
-public import ReasLib.AlgebraicGeometry.Scheme.GenericPoints.FiniteComponents
+public import ReasLib.AlgebraicGeometry.Scheme.GenericPoints.Coproduct.FiniteComponents
 public import ReasLib.AlgebraicGeometry.Scheme.GenericPoints.Normalization
 public import ReasLib.AlgebraicGeometry.Scheme.Normal
 
@@ -30,15 +24,18 @@ namespace AlgebraicGeometry.Scheme.Normalization.LocallyNoetherian
 
 /-- The generic-point residue-field coproduct of a locally Noetherian scheme is quasi-compact. -/
 instance instGenericPointsQuasiCompact (X : Scheme.{u}) [IsLocallyNoetherian X] :
-    QuasiCompact (genericPointSpectrumCoproductTo X) := sorry
+    QuasiCompact (genericPointSpectrumCoproductTo X) :=
+  GenericPointCoproduct.FiniteComponents.genericPointsQuasiCompact X
 
 /-- The generic-point residue-field coproduct of a locally Noetherian scheme is quasi-separated. -/
 instance instGenericPointsQuasiSeparated (X : Scheme.{u}) [IsLocallyNoetherian X] :
-    QuasiSeparated (genericPointSpectrumCoproductTo X) := sorry
+    QuasiSeparated (genericPointSpectrumCoproductTo X) :=
+  GenericPointCoproduct.FiniteComponents.genericPointsQuasiSeparated X
 
 /-- Reduction preserves local Noetherianity. -/
 instance instReduction (X : Scheme.{u}) [IsLocallyNoetherian X] :
-    IsLocallyNoetherian X.nilradical.subscheme := sorry
+    IsLocallyNoetherian X.nilradical.subscheme :=
+  LocallyOfFiniteType.isLocallyNoetherian X.nilradical.subschemeι
 
 end AlgebraicGeometry.Scheme.Normalization.LocallyNoetherian
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowCohomology.Rational
@@ -36,7 +30,7 @@ abbrev RationalDegree (i : ℕ) : Type (u + 1) :=
 
 /-- `RationalDegree` is the tensor product of the integral degree with `ℚ`. -/
 theorem rationalDegree_def (i : ℕ) :
-    RationalDegree δ p i = TensorProduct ℤ (degree δ p i) ℚ := sorry
+    RationalDegree δ p i = TensorProduct ℤ (degree δ p i) ℚ := rfl
 
 /-- The completed rational nonnegative Chow-cohomology carrier. -/
 abbrev RationalCompletion : Type (u + 1) :=
@@ -44,13 +38,13 @@ abbrev RationalCompletion : Type (u + 1) :=
 
 /-- `RationalCompletion` is the dependent product of all rationalized degrees. -/
 theorem rationalCompletion_def :
-    RationalCompletion δ p = (∀ i : ℕ, RationalDegree δ p i) := sorry
+    RationalCompletion δ p = (∀ i : ℕ, RationalDegree δ p i) := rfl
 
 namespace RationalCompletion
 
 /-- Two completed rational classes are equal when all coefficients agree. -/
 @[ext]
-theorem ext {a b : RationalCompletion δ p} (h : ∀ i, a i = b i) : a = b := sorry
+theorem ext {a b : RationalCompletion δ p} (h : ∀ i, a i = b i) : a = b := funext h
 
 /-- Transport a rational homogeneous class along an equality of degrees. -/
 def castDegree {i j : ℕ} (h : i = j) (x : RationalDegree δ p i) :
@@ -59,7 +53,7 @@ def castDegree {i j : ℕ} (h : i = j) (x : RationalDegree δ p i) :
 
 /-- Transport along reflexivity leaves a rational homogeneous class unchanged. -/
 theorem castDegree_rfl {i : ℕ} (x : RationalDegree δ p i) :
-    castDegree δ p rfl x = x := sorry
+    castDegree δ p rfl x = x := rfl
 
 /-- Rational homogeneous multiplication, obtained by multiplying the homogeneous
 embeddings in the rationalized total Chow ring and projecting to degree `i + j`. -/
@@ -74,7 +68,25 @@ def homogeneousMul {i j : ℕ} (x : RationalDegree δ p i) (y : RationalDegree �
 theorem homogeneousMul_tmul {i j : ℕ} (a : degree δ p i) (b : degree δ p j)
     (q r : ℚ) :
     homogeneousMul δ p (a ⊗ₜ[ℤ] q) (b ⊗ₜ[ℤ] r) =
-      Nonnegative.mul δ p a b ⊗ₜ[ℤ] (q * r) := sorry
+      Nonnegative.mul δ p a b ⊗ₜ[ℤ] (q * r) := by
+  rw [homogeneousMul, rationalHomogeneous_tmul, rationalHomogeneous_tmul,
+    Algebra.TensorProduct.tmul_mul_tmul]
+  change (TensorProduct.map (DirectSum.component ℤ ℕ (degree δ p) (i + j))
+      (LinearMap.id : ℚ →ₗ[ℤ] ℚ))
+      ((DirectSum.of (degree δ p) i a * DirectSum.of (degree δ p) j b) ⊗ₜ[ℤ] (q * r)) = _
+  rw [DirectSum.of_mul_of]
+  change (TensorProduct.map (DirectSum.component ℤ ℕ (degree δ p) (i + j))
+      (LinearMap.id : ℚ →ₗ[ℤ] ℚ))
+      ((DirectSum.of (degree δ p) (i + j) (Nonnegative.mul δ p a b)) ⊗ₜ[ℤ] (q * r)) = _
+  rw [TensorProduct.map_tmul]
+  have hcomp :
+      (DirectSum.component ℤ ℕ (degree δ p) (i + j))
+          ((DirectSum.of (degree δ p) (i + j)) (Nonnegative.mul δ p a b)) =
+        Nonnegative.mul δ p a b := by
+    rw [← DirectSum.lof_eq_of ℤ ℕ (degree δ p) (i + j),
+      DirectSum.component.lof_self]
+  rw [hcomp]
+  rfl
 
 /-- The convolution unit is the rationalized degree-zero identity class. -/
 def one : RationalCompletion δ p
@@ -82,10 +94,10 @@ def one : RationalCompletion δ p
   | _ + 1 => 0
 
 /-- The degree-zero coefficient of the convolution unit. -/
-theorem one_apply_zero : one δ p 0 = ChowCohomology.one δ p ⊗ₜ[ℤ] (1 : ℚ) := sorry
+theorem one_apply_zero : one δ p 0 = ChowCohomology.one δ p ⊗ₜ[ℤ] (1 : ℚ) := rfl
 
 /-- Every positive-degree coefficient of the convolution unit vanishes. -/
-theorem one_apply_succ (n : ℕ) : one δ p (n + 1) = 0 := sorry
+theorem one_apply_succ (n : ℕ) : one δ p (n + 1) = 0 := rfl
 
 /-- The homogeneous product indexed by an antidiagonal element, transported to its
 specified total degree. -/
@@ -101,7 +113,7 @@ def mul (a b : RationalCompletion δ p) : RationalCompletion δ p :=
 /-- Multiplication is coefficientwise finite Cauchy convolution. -/
 theorem mul_apply (a b : RationalCompletion δ p) (n : ℕ) :
     mul δ p a b n =
-      (Finset.antidiagonal n).attach.sum (antidiagonalMul δ p a b n) := sorry
+      (Finset.antidiagonal n).attach.sum (antidiagonalMul δ p a b n) := rfl
 
 /-- The canonical unit on the rational completed nonnegative Chow ring. -/
 noncomputable instance instOne : One (RationalCompletion δ p) := ⟨one δ p⟩

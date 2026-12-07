@@ -1,12 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Birational.FunctionFieldDegree
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.FunctionField.Degree
 import StacksCheckRecall
 
 @[expose] public section
@@ -19,7 +13,12 @@ universe u
 /- Lemma 29.51.9: for integral schemes and dominant locally finite type morphisms with finite
 induced function-field extensions, the degree of the composite is the product of the degrees. -/
 @[stacks 02NZ] #check
-  (AlgebraicGeometry.Scheme.Hom.inducedFunctionFieldDegree_comp :
+  (fun {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+      [IsIntegral X] [IsIntegral Y] [IsIntegral Z]
+      [LocallyOfFiniteType f] [LocallyOfFiniteType g]
+      [IsDominant f] [IsDominant g]
+      (hf : f.FiniteFunctionFieldExtension) (hg : g.FiniteFunctionFieldExtension) ↦
+    AlgebraicGeometry.Scheme.Hom.inducedFunctionFieldDegree_comp_of_finite f g hf hg :
     ∀ {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
       [IsIntegral X] [IsIntegral Y] [IsIntegral Z]
       [LocallyOfFiniteType f] [LocallyOfFiniteType g]

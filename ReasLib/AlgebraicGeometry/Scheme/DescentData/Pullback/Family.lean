@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.Family
@@ -22,6 +16,9 @@ schemes and compares it with pullback along the induced morphism of coproducts.
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits
+
+set_option backward.defeqAttrib.useBackward true
+set_option backward.isDefEq.respectTransparency false
 
 universe u v w
 
@@ -49,7 +46,8 @@ theorem functorOfHom_obj_obj
     (D : DescentData (fun j ↦ (𝒱.obj j).left) (fun j ↦ (𝒱.obj j).hom))
     (i : 𝒰.index) :
     ((functorOfHom φ).obj D).obj i =
-      (Over.pullback (φ.f i).left).obj (D.obj (φ.α i)) := sorry
+      (Over.pullback (φ.f i).left).obj (D.obj (φ.α i)) := by
+  rfl
 
 /-- The transition map of a pulled-back scheme descent datum is the canonical
 pseudofunctorial pullback of the original transition map. -/
@@ -67,7 +65,10 @@ theorem functorOfHom_obj_hom
         (f' := fun j : 𝒰.index ↦ (𝒰.obj j).hom) (α := φ.α)
         (p' := fun j ↦ (φ.f j).left)
         (w := SemiRepresentableFamily.Over.Hom.map_hom base φ)
-        D q f f' hf hf' := sorry
+        D q f f' hf hf' := by
+  simp [functorOfHom, Pseudofunctor.DescentData.pullFunctor,
+    Pseudofunctor.DescentData.pullFunctorObj,
+    Pseudofunctor.DescentData.pullFunctorObjHom, hf, hf']
 
 /-- Pullback of a morphism of scheme descent data acts componentwise by pullback along the
 corresponding component of the family morphism. -/
@@ -77,7 +78,8 @@ theorem functorOfHom_map_hom
     {D E : DescentData (fun j ↦ (𝒱.obj j).left) (fun j ↦ (𝒱.obj j).hom)}
     (η : D ⟶ E) (i : 𝒰.index) :
     ((functorOfHom φ).map η).hom i =
-      (Over.pullback (φ.f i).left).map (η.hom (φ.α i)) := sorry
+      (Over.pullback (φ.f i).left).map (η.hom (φ.α i)) := by
+  rfl
 
 /-- Two morphisms of fixed-target scheme families over the same base map induce canonically
 isomorphic pullback functors on scheme descent data. -/
@@ -104,7 +106,10 @@ theorem isoOfHom_hom_app_hom
     ((isoOfHom φ φ').hom.app D).hom i =
       D.hom ((𝒰.obj i).hom ≫ base) (φ.f i).left (φ'.f i).left
         (SemiRepresentableFamily.Over.Hom.map_hom base φ i)
-        (SemiRepresentableFamily.Over.Hom.map_hom base φ' i) := sorry
+        (SemiRepresentableFamily.Over.Hom.map_hom base φ' i) := by
+  simp [isoOfHom, Pseudofunctor.DescentData.pullFunctorIso,
+    Pseudofunctor.DescentData.isoMk, Pseudofunctor.DescentData.iso,
+    SemiRepresentableFamily.Over.Hom.map_hom]
 
 /-- The morphism between coproducts induced by a morphism of fixed-target scheme families. -/
 noncomputable def coproductMapOfHom [Small.{u} 𝒰.index] [Small.{u} 𝒱.index]
@@ -119,7 +124,8 @@ theorem coproductMapOfHom_ι [Small.{u} 𝒰.index] [Small.{u} 𝒱.index]
     (φ : SemiRepresentableFamily.Over.Hom
       (SemiRepresentableFamily.Over.map (Over.map base) 𝒰) 𝒱) (i : 𝒰.index) :
     Sigma.ι (fun i ↦ (𝒰.obj i).left) i ≫ coproductMapOfHom φ =
-      (φ.f i).left ≫ Sigma.ι (fun j ↦ (𝒱.obj j).left) (φ.α i) := sorry
+      (φ.f i).left ≫ Sigma.ι (fun j ↦ (𝒱.obj j).left) (φ.α i) := by
+  exact Sigma.ι_desc _ _
 
 /-- The induced coproduct map and `base` form a commutative square with the two coproduct
 arrows. -/
@@ -130,7 +136,13 @@ theorem coproductMapOfHom_fac [Small.{u} 𝒰.index] [Small.{u} 𝒱.index]
         Scheme.DescentData.coproductArrow
           (fun j ↦ (𝒱.obj j).left) (fun j ↦ (𝒱.obj j).hom) PUnit.unit =
       Scheme.DescentData.coproductArrow
-          (fun i ↦ (𝒰.obj i).left) (fun i ↦ (𝒰.obj i).hom) PUnit.unit ≫ base := sorry
+          (fun i ↦ (𝒰.obj i).left) (fun i ↦ (𝒰.obj i).hom) PUnit.unit ≫ base := by
+  apply Sigma.hom_ext
+  intro i
+  rw [← Category.assoc, coproductMapOfHom_ι]
+  simp only [Category.assoc, Scheme.DescentData.coproductArrow, Sigma.ι_desc,
+    Sigma.ι_desc_assoc]
+  exact SemiRepresentableFamily.Over.Hom.map_hom base φ i
 
 /-- Pullback through a source coproduct injection and then through the induced coproduct map
 lies over `base`. -/
@@ -140,7 +152,10 @@ theorem coproductMapOfHom_left_fac [Small.{u} 𝒰.index] [Small.{u} 𝒱.index]
     (Sigma.ι (fun k ↦ (𝒰.obj k).left) i ≫ coproductMapOfHom φ) ≫
         Scheme.DescentData.coproductArrow
           (fun j ↦ (𝒱.obj j).left) (fun j ↦ (𝒱.obj j).hom) PUnit.unit =
-      (𝒰.obj i).hom ≫ base := sorry
+      (𝒰.obj i).hom ≫ base := by
+  rw [coproductMapOfHom_ι]
+  simp only [Category.assoc, Scheme.DescentData.coproductArrow, Sigma.ι_desc]
+  exact SemiRepresentableFamily.Over.Hom.map_hom base φ i
 
 /-- Pullback through a component map and its target coproduct injection lies over `base`. -/
 theorem coproductMapOfHom_right_fac [Small.{u} 𝒰.index] [Small.{u} 𝒱.index]
@@ -149,7 +164,9 @@ theorem coproductMapOfHom_right_fac [Small.{u} 𝒰.index] [Small.{u} 𝒱.index
     ((φ.f i).left ≫ Sigma.ι (fun k ↦ (𝒱.obj k).left) (φ.α i)) ≫
         Scheme.DescentData.coproductArrow
           (fun j ↦ (𝒱.obj j).left) (fun j ↦ (𝒱.obj j).hom) PUnit.unit =
-      (𝒰.obj i).hom ≫ base := sorry
+      (𝒰.obj i).hom ≫ base := by
+  simp only [Category.assoc, Scheme.DescentData.coproductArrow, Sigma.ι_desc]
+  exact SemiRepresentableFamily.Over.Hom.map_hom base φ i
 
 /-- Pulling back from the target coproduct first through the induced coproduct map and then
 through the source coproduct injections is compatible with componentwise family pullback. -/
@@ -263,6 +280,8 @@ theorem coproductIsoOfHom_hom_app [Small.{u} 𝒰.index] [Small.{u} 𝒱.index]
     (Scheme.DescentData.restrictCoproduct
       (fun i ↦ (𝒰.obj i).left) (fun i ↦ (𝒰.obj i).hom)).map
         ((coproductIsoOfHom φ).hom.app D) =
-      (coproductComparisonAfterRestrictionOfHom φ).hom.app D := sorry
+      (coproductComparisonAfterRestrictionOfHom φ).hom.app D := by
+  simp only [coproductIsoOfHom, Functor.fullyFaithfulCancelRight_hom_app,
+    Functor.map_preimage]
 
 end AlgebraicGeometry.Scheme.DescentData.Pullback

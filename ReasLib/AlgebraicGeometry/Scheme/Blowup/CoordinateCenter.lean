@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import ReasLib.AlgebraicGeometry.Scheme.Blowup.Rees
+public import ReasLib.AlgebraicGeometry.Scheme.Blowup.CoordinateCenter.Charts
 public import ReasLib.AlgebraicGeometry.Scheme.IdealSheafData.Spec
 
 /-!

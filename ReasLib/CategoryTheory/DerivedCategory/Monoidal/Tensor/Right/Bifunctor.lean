@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Model
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Braiding
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Right.Model
 public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Right.Source
+public import ReasLib.CategoryTheory.DerivedCategory.Functor.Bifunctor.FixedRight
 import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -102,11 +97,40 @@ noncomputable def rightRepIso (M : Bifunctor.Model (C := C)) (E : DerivedCategor
 /-- Stacks 064M: transport an explicit fixed-right counit to an arbitrary derived object. -/
 @[stacks 064M "explicit fixed-right derived counit"]
 noncomputable def counitOf (M : Bifunctor.Model (C := C)) (E : DerivedCategory C) :
-    DerivedTensor.Right.localization (C := C) ⋙ M.rightFunctor E ⟶
+    DerivedCategory.Qh (C := C) ⋙ M.rightFunctor E ⟶
       DerivedTensor.Right.sourceFunctor E :=
   Functor.whiskerLeft DerivedCategory.Qh (rightRepIso M E).inv ≫
     counit M (DerivedCategory.Q.objPreimage E) ≫
       (DerivedTensor.Right.sourceFunctorIso E).hom
+
+/-- The specified comparison to fixed-right derivation. It uses only the universal
+property of the existing fixed-right derived functor, and not a compatibility
+certificate for the two-variable model. -/
+noncomputable def toFixedRight (M : Bifunctor.Model (C := C))
+    (E : DerivedCategory C) [DerivedTensor.Right.Has (C := C)] :
+    M.rightFunctor E ⟶ DerivedTensor.Right.functor E :=
+  (DerivedTensor.Right.functor E).leftDerivedLift
+    (DerivedTensor.Right.counit E) (DerivedTensor.Right.qis (C := C))
+    (M.rightFunctor E) (counitOf M E)
+
+/-- The comparison is determined by the actual fixed-right counits. -/
+@[reassoc (attr := simp)]
+theorem toFixedRight_counit (M : Bifunctor.Model (C := C))
+    (E : DerivedCategory C) [DerivedTensor.Right.Has (C := C)] :
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C)) (toFixedRight M E) ≫
+        DerivedTensor.Right.counit E = counitOf M E :=
+  Functor.leftDerived_fac _ _ _ _ _
+
+/-- Uniqueness with the specified counit normalization. -/
+theorem toFixedRight_unique (M : Bifunctor.Model (C := C))
+    (E : DerivedCategory C) [DerivedTensor.Right.Has (C := C)]
+    (τ : M.rightFunctor E ⟶ DerivedTensor.Right.functor E)
+    (hτ : Functor.whiskerLeft (DerivedCategory.Qh (C := C)) τ ≫
+      DerivedTensor.Right.counit E = counitOf M E) :
+    τ = toFixedRight M E := by
+  apply Functor.leftDerived_ext _ (DerivedTensor.Right.counit E)
+    (DerivedTensor.Right.qis (C := C))
+  rw [hτ, toFixedRight_counit]
 
 /-- Stacks 064M: the extra law needed to regard a two-variable model as fixed-right derived. -/
 @[stacks 064M "explicit fixed-right derived compatibility"]
@@ -148,7 +172,7 @@ theorem isoOf_counit (M : Bifunctor.Model (C := C)) (E : DerivedCategory C)
     (hE : (M.rightFunctor E).IsLeftDerivedFunctor
       (counitOf M E) (DerivedTensor.Right.qis (C := C)))
     [DerivedTensor.Right.Has (C := C)] :
-    Functor.whiskerLeft (DerivedTensor.Right.localization (C := C)) (isoOf M E hE).hom ≫
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C)) (isoOf M E hE).hom ≫
         counitOf M E = DerivedTensor.Right.counit E :=
   DerivedTensor.Right.modelIso_counit E (of M E hE)
 
@@ -158,7 +182,7 @@ theorem isoAppOf_counit (M : Bifunctor.Model (C := C)) (E : DerivedCategory C)
     (hE : (M.rightFunctor E).IsLeftDerivedFunctor
       (counitOf M E) (DerivedTensor.Right.qis (C := C)))
     [DerivedTensor.Right.Has (C := C)] (K : HomotopyCategory C (up ℤ)) :
-    (isoAppOf M E hE ((DerivedTensor.Right.localization (C := C)).obj K)).hom ≫
+    (isoAppOf M E hE ((DerivedCategory.Qh (C := C)).obj K)).hom ≫
         (counitOf M E).app K = (DerivedTensor.Right.counit E).app K :=
   DerivedTensor.Right.modelIsoApp_counit E (of M E hE) K
 
@@ -186,7 +210,7 @@ noncomputable abbrev isoApp (M : Bifunctor.Model (C := C)) (E : DerivedCategory 
 @[reassoc (attr := simp), stacks 064M "explicit fixed-right counit compatibility"]
 theorem iso_counit (M : Bifunctor.Model (C := C)) (E : DerivedCategory C)
     [Compatible M E] [DerivedTensor.Right.Has (C := C)] :
-    Functor.whiskerLeft (DerivedTensor.Right.localization (C := C)) (iso M E).hom ≫
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C)) (iso M E).hom ≫
         counitOf M E = DerivedTensor.Right.counit E :=
   isoOf_counit M E inferInstance
 
@@ -195,9 +219,37 @@ theorem iso_counit (M : Bifunctor.Model (C := C)) (E : DerivedCategory C)
 theorem isoApp_counit (M : Bifunctor.Model (C := C)) (E : DerivedCategory C)
     [Compatible M E] [DerivedTensor.Right.Has (C := C)]
     (K : HomotopyCategory C (up ℤ)) :
-    (isoApp M E ((DerivedTensor.Right.localization (C := C)).obj K)).hom ≫
+    (isoApp M E ((DerivedCategory.Qh (C := C)).obj K)).hom ≫
         (counitOf M E).app K = (DerivedTensor.Right.counit E).app K :=
   isoAppOf_counit M E inferInstance K
+
+/-- The counit of an explicit two-variable model on localized cochain complexes.
+This uses the model's actual counit and the localization comparison in each input. -/
+noncomputable def counitAppOfQ (M : Bifunctor.Model (C := C))
+    (K L : CochainComplex C ℤ) :
+    M.obj (DerivedCategory.Q.obj K) (DerivedCategory.Q.obj L) ⟶
+      DerivedCategory.Q.obj (K ⊗ L) :=
+  M.functor.map
+      (Prod.mkHom
+        ((DerivedCategory.quotientCompQhIso C).inv.app K)
+        ((DerivedCategory.quotientCompQhIso C).inv.app L)) ≫
+    M.counitApp
+      ((HomotopyCategory.quotient C (up ℤ)).obj K)
+      ((HomotopyCategory.quotient C (up ℤ)).obj L) ≫
+    (Bifunctor.sourceFunctorObjIso K L).hom
+
+/-- Computation of the explicit-model counit on localized cochain complexes. -/
+theorem counitAppOfQ_def (M : Bifunctor.Model (C := C))
+    (K L : CochainComplex C ℤ) :
+    counitAppOfQ M K L =
+      M.functor.map
+          (Prod.mkHom
+            ((DerivedCategory.quotientCompQhIso C).inv.app K)
+            ((DerivedCategory.quotientCompQhIso C).inv.app L)) ≫
+        M.counitApp
+          ((HomotopyCategory.quotient C (up ℤ)).obj K)
+          ((HomotopyCategory.quotient C (up ℤ)).obj L) ≫
+        (Bifunctor.sourceFunctorObjIso K L).hom := rfl
 
 end Model
 
@@ -235,9 +287,24 @@ noncomputable abbrev rightRepIso (E : DerivedCategory C) [Bifunctor.Has (C := C)
 @[stacks 064M "derived fixed-right bifunctor counit"]
 noncomputable abbrev counitOf (E : DerivedCategory C)
     [Bifunctor.Has (C := C)] :
-    DerivedTensor.Right.localization (C := C) ⋙ Bifunctor.rightFunctor E ⟶
+    DerivedCategory.Qh (C := C) ⋙ Bifunctor.rightFunctor E ⟶
       DerivedTensor.Right.sourceFunctor E :=
   Model.counitOf (canonicalModel (C := C)) E
+
+/-- The canonical two-variable tensor comparison to fixed-right derivation.
+This map is defined before any assertion that it is invertible. -/
+noncomputable abbrev toFixedRight (E : DerivedCategory C)
+    [Bifunctor.Has (C := C)] [DerivedTensor.Right.Has (C := C)] :
+    Bifunctor.rightFunctor E ⟶ DerivedTensor.Right.functor E :=
+  Model.toFixedRight (canonicalModel (C := C)) E
+
+/-- Counit normalization of the canonical two-variable comparison. -/
+@[reassoc (attr := simp)]
+theorem toFixedRight_counit (E : DerivedCategory C)
+    [Bifunctor.Has (C := C)] [DerivedTensor.Right.Has (C := C)] :
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C)) (toFixedRight E) ≫
+        DerivedTensor.Right.counit E = counitOf E :=
+  Model.toFixedRight_counit (canonicalModel (C := C)) E
 
 /-- Stacks 064M: compatibility of the two-variable model with fixed-right derivation. -/
 @[stacks 064M "fixed-right derived compatibility"]
@@ -281,7 +348,7 @@ theorem isoOf_counit (E : DerivedCategory C)
     (hE : (Bifunctor.rightFunctor E).IsLeftDerivedFunctor
       (counitOf E) (DerivedTensor.Right.qis (C := C)))
     [DerivedTensor.Right.Has (C := C)] :
-    Functor.whiskerLeft (DerivedTensor.Right.localization (C := C)) (isoOf E hE).hom ≫
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C)) (isoOf E hE).hom ≫
         counitOf E = DerivedTensor.Right.counit E :=
   Model.isoOf_counit (canonicalModel (C := C)) E hE
 
@@ -293,7 +360,7 @@ theorem isoAppOf_counit (E : DerivedCategory C)
     (hE : (Bifunctor.rightFunctor E).IsLeftDerivedFunctor
       (counitOf E) (DerivedTensor.Right.qis (C := C)))
     [DerivedTensor.Right.Has (C := C)] (K : HomotopyCategory C (up ℤ)) :
-    (isoAppOf E hE ((DerivedTensor.Right.localization (C := C)).obj K)).hom ≫
+    (isoAppOf E hE ((DerivedCategory.Qh (C := C)).obj K)).hom ≫
         (counitOf E).app K = (DerivedTensor.Right.counit E).app K :=
   Model.isoAppOf_counit (canonicalModel (C := C)) E hE K
 
@@ -339,7 +406,7 @@ end Symmetric
 @[reassoc (attr := simp), stacks 064M "derived fixed-right bifunctor counit compatibility"]
 theorem iso_counit (E : DerivedCategory C)
     [Bifunctor.Has (C := C)] [Compatible E] [DerivedTensor.Right.Has (C := C)] :
-    Functor.whiskerLeft (DerivedTensor.Right.localization (C := C)) (iso E).hom ≫
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C)) (iso E).hom ≫
         counitOf E = DerivedTensor.Right.counit E :=
   isoOf_counit E inferInstance
 
@@ -348,9 +415,26 @@ theorem iso_counit (E : DerivedCategory C)
 theorem isoApp_counit (E : DerivedCategory C)
     [Bifunctor.Has (C := C)] [Compatible E] [DerivedTensor.Right.Has (C := C)]
     (K : HomotopyCategory C (up ℤ)) :
-    (isoApp E ((DerivedTensor.Right.localization (C := C)).obj K)).hom ≫
+    (isoApp E ((DerivedCategory.Qh (C := C)).obj K)).hom ≫
         (counitOf E).app K = (DerivedTensor.Right.counit E).app K :=
   isoAppOf_counit E inferInstance K
+
+/-- The former fixed-right bifunctor owner and `DerivedTensor.Right` use the
+same source and the same total-left-derived construction when the ground
+bifunctor is the monoidal tensor. This bridge introduces no comparison choice. -/
+noncomputable def legacyFunctorIso (E : DerivedCategory C)
+    [DerivedTensor.Right.Has (C := C)] :
+    DerivedTensor.Right.functor E ≅
+      DerivedCategory.Bifunctor.Right.functor (curriedTensor C) E :=
+  Iso.refl _
+
+/-- The legacy comparison preserves the original counit definitionally. -/
+theorem legacyFunctorIso_counit (E : DerivedCategory C)
+    [DerivedTensor.Right.Has (C := C)] :
+    Functor.whiskerLeft (DerivedCategory.Qh (C := C)) (legacyFunctorIso E).hom ≫
+        DerivedCategory.Bifunctor.Right.counit (curriedTensor C) E =
+      DerivedTensor.Right.counit E := by
+  simp [legacyFunctorIso]
 
 end Right
 

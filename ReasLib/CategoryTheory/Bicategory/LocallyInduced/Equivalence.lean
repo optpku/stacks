@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.LocallyInduced.Lift
@@ -52,7 +46,10 @@ private theorem leftTriangle
     let inv : Y ⟶ X := mkHom e.inv inv_mem
     let unit : 𝟙 X ≅ hom ≫ inv := (Q X X).isoMk e.unit
     let counit : inv ≫ hom ≅ 𝟙 Y := (Q Y Y).isoMk e.counit
-    leftZigzagIso unit counit = λ_ hom ≪≫ (ρ_ hom).symm := sorry
+    leftZigzagIso unit counit = λ_ hom ≪≫ (ρ_ hom).symm := by
+  apply CategoryTheory.Iso.ext
+  apply ObjectProperty.hom_ext
+  exact e.left_triangle_hom
 
 end Implementation.equivalenceMk
 
@@ -77,7 +74,7 @@ hom category. -/
 theorem equivalenceMk.unit
     {X Y : LocallyInducedBicategory C F Q}
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
-    (equivalenceMk e hom_mem inv_mem).unit = (Q X X).isoMk e.unit := sorry
+    (equivalenceMk e hom_mem inv_mem).unit = (Q X X).isoMk e.unit := rfl
 
 /-- The forward selected `2`-cell of a lifted equivalence unit is the forward cell of the
 ambient unit, lifted by `isoMk`. -/
@@ -85,7 +82,7 @@ ambient unit, lifted by `isoMk`. -/
 theorem equivalenceMk.unit.hom
     {X Y : LocallyInducedBicategory C F Q}
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
-    (equivalenceMk e hom_mem inv_mem).unit.hom = ((Q X X).isoMk e.unit).hom := sorry
+    (equivalenceMk e hom_mem inv_mem).unit.hom = ((Q X X).isoMk e.unit).hom := rfl
 
 /-- The inverse selected `2`-cell of a lifted equivalence unit is the inverse cell of the ambient
 unit, lifted by `isoMk`. -/
@@ -93,7 +90,7 @@ unit, lifted by `isoMk`. -/
 theorem equivalenceMk.unit.inv
     {X Y : LocallyInducedBicategory C F Q}
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
-    (equivalenceMk e hom_mem inv_mem).unit.inv = ((Q X X).isoMk e.unit).inv := sorry
+    (equivalenceMk e hom_mem inv_mem).unit.inv = ((Q X X).isoMk e.unit).inv := rfl
 
 /-- The counit of a lifted locally induced equivalence is the ambient counit regarded in the
 selected hom category. -/
@@ -101,7 +98,7 @@ selected hom category. -/
 theorem equivalenceMk.counit
     {X Y : LocallyInducedBicategory C F Q}
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
-    (equivalenceMk e hom_mem inv_mem).counit = (Q Y Y).isoMk e.counit := sorry
+    (equivalenceMk e hom_mem inv_mem).counit = (Q Y Y).isoMk e.counit := rfl
 
 /-- The forward selected `2`-cell of a lifted equivalence counit is the forward cell of the
 ambient counit, lifted by `isoMk`. -/
@@ -109,7 +106,7 @@ ambient counit, lifted by `isoMk`. -/
 theorem equivalenceMk.counit.hom
     {X Y : LocallyInducedBicategory C F Q}
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
-    (equivalenceMk e hom_mem inv_mem).counit.hom = ((Q Y Y).isoMk e.counit).hom := sorry
+    (equivalenceMk e hom_mem inv_mem).counit.hom = ((Q Y Y).isoMk e.counit).hom := rfl
 
 /-- The inverse selected `2`-cell of a lifted equivalence counit is the inverse cell of the ambient
 counit, lifted by `isoMk`. -/
@@ -117,7 +114,7 @@ counit, lifted by `isoMk`. -/
 theorem equivalenceMk.counit.inv
     {X Y : LocallyInducedBicategory C F Q}
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
-    (equivalenceMk e hom_mem inv_mem).counit.inv = ((Q Y Y).isoMk e.counit).inv := sorry
+    (equivalenceMk e hom_mem inv_mem).counit.inv = ((Q Y Y).isoMk e.counit).inv := rfl
 
 /-- Forget a locally induced equivalence to its ambient equivalence. -/
 @[stacks 0040 "ambient equivalence underlying a locally induced equivalence"]
@@ -132,7 +129,7 @@ forward `1`-morphism. -/
 theorem equivalenceMk.hom.toAmbient
     {X Y : LocallyInducedBicategory C F Q}
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
-    (equivalenceMk e hom_mem inv_mem).hom.obj = e.hom := sorry
+    (equivalenceMk e hom_mem inv_mem).hom.obj = e.hom := rfl
 
 /-- The ambient inverse `1`-morphism of a lifted locally induced equivalence is the supplied
 inverse `1`-morphism. -/
@@ -140,7 +137,7 @@ inverse `1`-morphism. -/
 theorem equivalenceMk.inv.toAmbient
     {X Y : LocallyInducedBicategory C F Q}
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
-    (equivalenceMk e hom_mem inv_mem).inv.obj = e.inv := sorry
+    (equivalenceMk e hom_mem inv_mem).inv.obj = e.inv := rfl
 
 /-- The ambient forward unit cell of a lifted locally induced equivalence is the supplied
 ambient forward unit cell. -/
@@ -150,7 +147,7 @@ theorem equivalenceMk.unit.hom.toAmbient
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
     (LocallyInducedBicategory.Iso.toAmbient
       (equivalenceMk e hom_mem inv_mem).unit).hom =
-      e.unit.hom := sorry
+      e.unit.hom := rfl
 
 /-- The ambient inverse unit cell of a lifted locally induced equivalence is the supplied
 ambient inverse unit cell. -/
@@ -160,7 +157,7 @@ theorem equivalenceMk.unit.inv.toAmbient
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
     (LocallyInducedBicategory.Iso.toAmbient
       (equivalenceMk e hom_mem inv_mem).unit).inv =
-      e.unit.inv := sorry
+      e.unit.inv := rfl
 
 /-- The ambient forward counit cell of a lifted locally induced equivalence is the supplied
 ambient forward counit cell. -/
@@ -170,7 +167,7 @@ theorem equivalenceMk.counit.hom.toAmbient
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
     (LocallyInducedBicategory.Iso.toAmbient
       (equivalenceMk e hom_mem inv_mem).counit).hom =
-      e.counit.hom := sorry
+      e.counit.hom := rfl
 
 /-- The ambient inverse counit cell of a lifted locally induced equivalence is the supplied
 inverse counit cell. -/
@@ -180,40 +177,51 @@ theorem equivalenceMk.counit.inv.toAmbient
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
     (LocallyInducedBicategory.Iso.toAmbient
       (equivalenceMk e hom_mem inv_mem).counit).inv =
-      e.counit.inv := sorry
+      e.counit.inv := rfl
 
 /-- The ambient forward morphism of a forgotten locally induced equivalence is its underlying
 forward morphism. -/
 @[simp]
 theorem ambientEquivalence.hom
     {X Y : LocallyInducedBicategory C F Q} (e : X ≌ Y) :
-    (ambientEquivalence e).hom = e.hom.obj := sorry
+    (ambientEquivalence e).hom = e.hom.obj := rfl
 
 /-- The ambient inverse morphism of a forgotten locally induced equivalence is its underlying
 inverse morphism. -/
 @[simp]
 theorem ambientEquivalence.inv
     {X Y : LocallyInducedBicategory C F Q} (e : X ≌ Y) :
-    (ambientEquivalence e).inv = e.inv.obj := sorry
+    (ambientEquivalence e).inv = e.inv.obj := rfl
 
 /-- The forward morphism of the ambient equivalence underlying a locally induced equivalence
 satisfies the selected hom property. -/
 theorem ambientEquivalence.hom_mem
     {X Y : LocallyInducedBicategory C F Q} (e : X ≌ Y) :
-    Q X Y (ambientEquivalence e).hom := sorry
+    Q X Y (ambientEquivalence e).hom := e.hom.property
 
 /-- The inverse morphism of the ambient equivalence underlying a locally induced equivalence
 satisfies the selected hom property. -/
 theorem ambientEquivalence.inv_mem
     {X Y : LocallyInducedBicategory C F Q} (e : X ≌ Y) :
-    Q Y X (ambientEquivalence e).inv := sorry
+    Q Y X (ambientEquivalence e).inv := e.inv.property
 
 /-- Forgetting a lifted admissible ambient equivalence recovers the supplied equivalence. -/
 @[simp]
 theorem ambientEquivalence.equivalenceMk
     {X Y : LocallyInducedBicategory C F Q}
     (e : F X ≌ F Y) (hom_mem : Q X Y e.hom) (inv_mem : Q Y X e.inv) :
-    ambientEquivalence (equivalenceMk e hom_mem inv_mem) = e := sorry
+    ambientEquivalence (equivalenceMk e hom_mem inv_mem) = e := by
+  cases e with
+  | mk hom inv unit counit triangle =>
+    dsimp only [ambientEquivalence, equivalenceMk, StrictPseudofunctor.mapEquivalence,
+      Pseudofunctor.mapEquivalence]
+    congr 1
+    · apply CategoryTheory.Iso.ext
+      change (𝟙 _ ≫ 𝟙 _) ≫ unit.hom ≫ (𝟙 _ ≫ 𝟙 _) = unit.hom
+      simp only [Category.id_comp, Category.comp_id]
+    · apply CategoryTheory.Iso.ext
+      change (𝟙 _ ≫ 𝟙 _) ≫ counit.hom ≫ (𝟙 _ ≫ 𝟙 _) = counit.hom
+      simp only [Category.id_comp, Category.comp_id]
 
 /-- Lifting the ambient equivalence underlying a locally induced equivalence with its stored
 membership witnesses recovers the original equivalence. -/
@@ -221,7 +229,22 @@ membership witnesses recovers the original equivalence. -/
 theorem equivalenceMk.ambientEquivalence
     {X Y : LocallyInducedBicategory C F Q} (e : X ≌ Y) :
     equivalenceMk (ambientEquivalence e)
-      (ambientEquivalence.hom_mem e) (ambientEquivalence.inv_mem e) = e := sorry
+      (ambientEquivalence.hom_mem e) (ambientEquivalence.inv_mem e) = e := by
+  cases e with
+  | mk hom inv unit counit triangle =>
+    cases hom
+    cases inv
+    dsimp only [ambientEquivalence, equivalenceMk, StrictPseudofunctor.mapEquivalence,
+      Pseudofunctor.mapEquivalence]
+    congr 1
+    · apply CategoryTheory.Iso.ext
+      apply ObjectProperty.hom_ext
+      change (𝟙 _ ≫ 𝟙 _) ≫ unit.hom.hom ≫ (𝟙 _ ≫ 𝟙 _) = unit.hom.hom
+      simp only [Category.id_comp, Category.comp_id]
+    · apply CategoryTheory.Iso.ext
+      apply ObjectProperty.hom_ext
+      change (𝟙 _ ≫ 𝟙 _) ≫ counit.hom.hom ≫ (𝟙 _ ≫ 𝟙 _) = counit.hom.hom
+      simp only [Category.id_comp, Category.comp_id]
 
 /-- Equivalences in a locally induced bicategory are canonically ambient equivalences whose
 forward and inverse `1`-morphisms satisfy the selected hom property. -/
@@ -232,7 +255,10 @@ def equivalenceEquiv (X Y : LocallyInducedBicategory C F Q) :
     (ambientEquivalence.hom_mem e) (ambientEquivalence.inv_mem e)
   invFun e := equivalenceMk e.toEquivalence e.hom_mem e.inv_mem
   left_inv := equivalenceMk.ambientEquivalence
-  right_inv := sorry
+  right_inv := by
+    intro e
+    apply Subtype.ext
+    exact ambientEquivalence.equivalenceMk e.toEquivalence e.hom_mem e.inv_mem
 
 /-- The forward map of `equivalenceEquiv` retains the ambient equivalence and its stored
 admissibility witnesses. -/
@@ -241,7 +267,7 @@ theorem equivalenceEquiv.apply
     {X Y : LocallyInducedBicategory C F Q} (e : X ≌ Y) :
     equivalenceEquiv X Y e =
       HomProperty.AdmissibleEquivalence.mk (ambientEquivalence e)
-        (ambientEquivalence.hom_mem e) (ambientEquivalence.inv_mem e) := sorry
+        (ambientEquivalence.hom_mem e) (ambientEquivalence.inv_mem e) := rfl
 
 /-- The inverse map of `equivalenceEquiv` lifts the supplied admissible ambient equivalence. -/
 @[simp]
@@ -249,7 +275,7 @@ theorem equivalenceEquiv.symm_apply
     {X Y : LocallyInducedBicategory C F Q}
     (e : Q.AdmissibleEquivalence X Y) :
     (equivalenceEquiv X Y).symm e =
-      equivalenceMk e.toEquivalence e.hom_mem e.inv_mem := sorry
+      equivalenceMk e.toEquivalence e.hom_mem e.inv_mem := rfl
 
 /- Data and axiom audit (mathlib 4.32): `equivalenceMk` retains the supplied ambient
 equivalence and adds only the two necessary hom-membership witnesses. `ambientEquivalence`

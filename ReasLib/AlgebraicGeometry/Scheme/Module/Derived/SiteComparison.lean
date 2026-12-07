@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Adjunction
@@ -49,8 +43,16 @@ noncomputable def opensModuleLiftMap (X : Scheme.{u})
     (ModuleCat.isAddCommGroup source) (ModuleCat.isModule source)
     (ModuleCat.isAddCommGroup target) (ModuleCat.isModule target)
     { toFun := fun x ↦ ULift.up (f.val.app U x.down)
-      map_add' := sorry
-      map_smul' := sorry }
+      map_add' := by
+        intro x y
+        change ULift.up (f.val.app U (x.down + y.down)) =
+          ULift.up (f.val.app U x.down + f.val.app U y.down)
+        rw [map_add]
+      map_smul' := by
+        intro r x
+        change ULift.up (f.val.app U (_ • x.down)) = _
+        rw [map_smul]
+        rfl }
 
 /-- The scalar-restricted target of a lifted restriction map on opens. -/
 noncomputable abbrev opensModuleLiftRestrictionTarget (X : Scheme.{u})
@@ -106,8 +108,14 @@ noncomputable def opensModuleLift (X : Scheme.{u}) :
     X.toRingedSpace.Modules ⥤ₑ RingedSite.ModuleCat.{u + 1} (liftedOpensRingedSite X) :=
   ⟨{ obj := opensModuleLiftSheafObj X
      map := opensModuleLiftSheafMap X
-     map_id := sorry
-     map_comp := sorry },
+     map_id := by
+       intro M
+       ext U x
+       rfl
+     map_comp := by
+       intro M N P f g
+       ext U x
+       rfl },
    sorry⟩
 
 /-- The derived objectwise universe lift from ordinary modules on `X` to the lifted-opens

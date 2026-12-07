@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Curve.Cohomology.Vanishing
@@ -22,8 +16,9 @@ universe u
 namespace AlgebraicGeometry.SchemeOverField
 
 /- Lemma 53.22.6: let `X` be a proper, reduced, connected, one-dimensional scheme
-over a field, let `L` be an invertible module on `X`, and let `Z` be a zero-dimensional
-closed subscheme. If `H¹(X, Z.toModule ⊗ L)` is nonzero, then some reduced, connected,
+over a field, let `L` be an invertible module on `X`, and let `Z` be a closed subscheme
+of dimension at most zero (including the empty subscheme). If `H¹(X, Z.toModule ⊗ L)`
+is nonzero, then some reduced, connected,
 one-dimensional closed subscheme `Y` satisfies
 `deg(L|_Y) ≤ -2 * χ(Y, 𝒪_Y) + deg(Z ∩ Y)`, where `Z ∩ Y` is the
 scheme-theoretic intersection cut out by `Z ⊔ Y`. -/
@@ -34,7 +29,7 @@ scheme-theoretic intersection cut out by `Z ⊔ Y`. -/
       (h_dimension : topologicalKrullDim X.left = 1)
       (L : X.left.Modules) [Scheme.Modules.Invertible L]
       (Z : X.left.IdealSheafData)
-      (hZ_dimension : topologicalKrullDim Z.subscheme = 0)
+      (hZ_dimension : topologicalKrullDim Z.subscheme ≤ 0)
       (hH1 : ¬ IsZero (Scheme.Hom.cohomology X.hom (Z.toModule ⊗ L) 1)),
       ∃ (Y : X.left.IdealSheafData)
           (hY_dimension : topologicalKrullDim Y.subscheme = 1),

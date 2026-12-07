@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Koszul.PrincipalOpen
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Tensor
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Dualizing
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.Intrinsic
 public import Mathlib.AlgebraicGeometry.Noetherian
 
@@ -39,6 +35,25 @@ dualizing on every affine open. -/
 def IsDualizingComplex {X : Scheme.{u}} [IsLocallyNoetherian X]
     (K : RingedSpace.ModuleDerived X.toRingedSpace) : Prop :=
   ∀ U : X.affineOpens, IsDualizingOnAffine K U
+
+namespace IsDualizingComplex
+
+/-- On a locally Noetherian scheme, the affine-intrinsic notion together with a
+global finite injective-dimension bound agrees with the canonical K-flat tensor notion.  The
+explicit `monoidalCategory` owner prevents this comparison from being made for an arbitrary
+transported monoidal structure. -/
+theorem iff_canonicalModuleDerived
+    {X : Scheme.{u}} [IsLocallyNoetherian X]
+    [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace]
+    {K : RingedSpace.ModuleDerived X.toRingedSpace}
+    (H : MonoidalClosed (RingedSpace.ModuleDerived X.toRingedSpace)) :
+    (Scheme.IsDualizingComplex K ∧ DerivedCategory.HasFiniteInjectiveDimension K) ↔
+      @RingedSpace.ModuleDerived.IsDualizingComplex X.toRingedSpace K
+        (RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace) H := sorry
+
+end IsDualizingComplex
 
 /-- For a locally Noetherian scheme, affine-local dualizingness is equivalent to dualizingness on
 the members of an affine open covering. -/

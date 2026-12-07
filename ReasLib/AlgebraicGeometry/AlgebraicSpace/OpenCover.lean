@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.OpenImmersion
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Sites.Sheaf
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.OpenCover.Diagonal
 
 /-!
 # Algebraic spaces from open covers
@@ -46,7 +41,9 @@ include hF ι h_open c hc h_surj
 /-- An fppf sheaf covered by representable open immersions from algebraic spaces
 has representable diagonal. -/
 theorem ofOpenCover_representableDiagonal :
-    yoneda.relativelyRepresentable (Limits.diag F) := sorry
+    yoneda.relativelyRepresentable (Limits.diag F) :=
+  OpenCover.representableDiagonal (ι := ι) (h_open := h_open) (hF := hF)
+    (c := c) (hc := hc) (h_surj := h_surj)
 
 variable (h_coprod : IsAlgebraicSpace c.pt.obj)
 

@@ -1,12 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Length
+import Mathlib.RingTheory.Nakayama
+import Mathlib.RingTheory.Finiteness.Ideal
+import Mathlib.RingTheory.KrullDimension.Regular
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import ReasLib.RingTheory.RegularLocalRing.Parameters
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -27,6 +26,7 @@ under sufficiently high-order perturbations of its head.
 universe u
 
 open IsLocalRing
+open scoped Pointwise
 
 namespace IsLocalRing.IsSystemOfParameters
 
@@ -54,9 +54,7 @@ theorem stableUnderHeadPerturbation_iff {d : ℕ}
     (f : maximalIdeal R) (y : Fin d → maximalIdeal R) (N : ℕ+) :
     StableUnderHeadPerturbation f y N ↔
       ∀ h : R, h ∈ maximalIdeal R ^ (N : ℕ) →
-        perturbedParameterIdeal f y h = parameterIdeal (Fin.cons f y) := sorry
--- Proof strategy: unfold `StableUnderHeadPerturbation`; the right-hand side is
--- its defining predicate.
+        perturbedParameterIdeal f y h = parameterIdeal (Fin.cons f y) := Iff.rfl
 
 /-- A perturbation belonging to a positive power of the maximal ideal keeps the perturbed head
 inside the maximal ideal. -/
@@ -64,10 +62,9 @@ inside the maximal ideal. -/
 theorem headPerturbation_mem
     (f : maximalIdeal R) {N : ℕ+} (h : R)
     (hh : h ∈ maximalIdeal R ^ (N : ℕ)) :
-    (f : R) + h ∈ maximalIdeal R := sorry
--- Proof strategy: positivity of `N` gives
--- `maximalIdeal R ^ (N : ℕ) ≤ maximalIdeal R`; combine `hh` with `f.property`
--- and closure of the maximal ideal under addition.
+    (f : R) + h ∈ maximalIdeal R := by
+  exact (maximalIdeal R).add_mem f.property
+    (Ideal.pow_le_self (Nat.ne_of_gt N.pos) hh)
 
 /-- The maximal-ideal element represented by the perturbed head `f + h`. -/
 @[stacks 0BWV "perturbed parameter head", stacks 0BWY "perturbed parameter head"]
@@ -82,9 +79,7 @@ def headPerturbation
 theorem headPerturbation_coe
     (f : maximalIdeal R) {N : ℕ+} (h : R)
     (hh : h ∈ maximalIdeal R ^ (N : ℕ)) :
-    (headPerturbation f h hh : R) = (f : R) + h := sorry
--- Proof strategy: unfold `headPerturbation`; this is the coercion of the
--- explicit subtype constructor.
+    (headPerturbation f h hh : R) = (f : R) + h := rfl
 
 /-- The ring-valued perturbed parameter ideal agrees with the bundled maximal-ideal family. -/
 @[stacks 0BWV "perturbed parameter ideal comparison",
@@ -93,9 +88,11 @@ theorem parameterIdeal_headPerturbation {d : ℕ}
     (f : maximalIdeal R) (y : Fin d → maximalIdeal R) {N : ℕ+}
     (h : R) (hh : h ∈ maximalIdeal R ^ (N : ℕ)) :
     parameterIdeal (Fin.cons (headPerturbation f h hh) y) =
-      perturbedParameterIdeal f y h := sorry
--- Proof strategy: unfold both parameter ideals, rewrite
--- `headPerturbation_coe`, and identify the two `Fin.cons` ranges.
+      perturbedParameterIdeal f y h := by
+  unfold parameterIdeal perturbedParameterIdeal
+  congr 2
+  funext i
+  refine Fin.cases ?_ (fun j ↦ ?_) i <;> rfl
 
 namespace StableUnderHeadPerturbation
 
@@ -105,10 +102,9 @@ namespace StableUnderHeadPerturbation
 theorem mono {d : ℕ}
     {f : maximalIdeal R} {y : Fin d → maximalIdeal R} {N N' : ℕ+}
     (hstable : StableUnderHeadPerturbation f y N) (hNN' : N ≤ N') :
-    StableUnderHeadPerturbation f y N' := sorry
--- Proof strategy: powers of the maximal ideal reverse the exponent order, so
--- a perturbation in `maximalIdeal R ^ (N' : ℕ)` also lies in the `N`th power;
--- apply `hstable`.
+    StableUnderHeadPerturbation f y N' := by
+  intro h hh
+  exact hstable h (Ideal.pow_le_pow_right hNN' hh)
 
 /-- A stable perturbation of a system of parameters is again a system of parameters. -/
 @[stacks 0BWV "system of parameters after perturbation",
@@ -118,10 +114,11 @@ theorem isSystemOfParameters {d : ℕ}
     (hstable : StableUnderHeadPerturbation f y N)
     (hsop : IsSystemOfParameters (Fin.cons f y))
     {h : R} (hh : h ∈ maximalIdeal R ^ (N : ℕ)) :
-    IsSystemOfParameters (Fin.cons (headPerturbation f h hh) y) := sorry
--- Proof strategy: combine `hstable h hh` with
--- `parameterIdeal_headPerturbation`, then rewrite the ideal-of-definition
--- clause of `hsop` along the resulting parameter-ideal equality.
+    IsSystemOfParameters (Fin.cons (headPerturbation f h hh) y) := by
+  have heq : parameterIdeal (Fin.cons (headPerturbation f h hh) y) =
+      parameterIdeal (Fin.cons f y) :=
+    (parameterIdeal_headPerturbation f y h hh).trans (hstable h hh)
+  exact ⟨hsop.1, heq.symm ▸ hsop.2⟩
 
 /-- Stable head perturbation preserves the length of the parameter quotient. -/
 @[stacks 0BWV "parameter quotient length after perturbation",
@@ -132,10 +129,8 @@ theorem length_eq {d : ℕ}
     {h : R} (hh : h ∈ maximalIdeal R ^ (N : ℕ)) :
     Module.length R (R ⧸ parameterIdeal (Fin.cons f y)) =
       Module.length R
-        (R ⧸ parameterIdeal (Fin.cons (headPerturbation f h hh) y)) := sorry
--- Proof strategy: derive equality of the two parameter ideals from stability
--- and `parameterIdeal_headPerturbation`, use `Submodule.quotEquivOfEq`, and
--- transport module length across the resulting linear equivalence.
+        (R ⧸ parameterIdeal (Fin.cons (headPerturbation f h hh) y)) := by
+  rw [parameterIdeal_headPerturbation f y h hh, hstable h hh]
 
 end StableUnderHeadPerturbation
 
@@ -149,12 +144,113 @@ theorem exists_cons_mem_maximalIdeal_pow
     (hmin : ∀ p : minimalPrimes R, (f : R) ∉ p.1) :
     ∃ y : Fin d → maximalIdeal R,
       IsSystemOfParameters (Fin.cons f y) ∧
-        ∀ j, (y j : R) ∈ maximalIdeal R ^ k := sorry
--- Proof strategy: quotient by the principal ideal generated by `f`; minimal
--- prime avoidance lowers the dimension by one.  Choose a length-`d` system of
--- parameters in that quotient, lift it to `maximalIdeal R`, and replace the
--- lifts by suitable `k`th powers.  The powered tail lies in the requested
--- maximal-ideal power and has the same generated radical after adjoining `f`.
+        ∀ j, (y j : R) ∈ maximalIdeal R ^ k := by
+  classical
+  let I : Ideal R := Ideal.span {(f : R)}
+  have hIm : I ≤ maximalIdeal R := Ideal.span_le.mpr (by
+    intro r hr
+    obtain rfl := Set.mem_singleton_iff.mp hr
+    exact f.property)
+  have hI : I ≠ ⊤ := ne_top_of_le_ne_top (maximalIdeal.isMaximal R).ne_top hIm
+  let S := R ⧸ I
+  let q : R →+* S := Ideal.Quotient.mk I
+  letI : Nontrivial S := Ideal.Quotient.nontrivial_iff.mpr hI
+  letI : IsLocalRing S := IsLocalRing.of_surjective' q Ideal.Quotient.mk_surjective
+  letI : IsLocalHom q := IsLocalHom.of_surjective q Ideal.Quotient.mk_surjective
+  have hdrop : ringKrullDim S + 1 = ringKrullDim R := by
+    have hann : Module.annihilator R R = ⊥ := Module.annihilator_eq_bot.mpr inferInstance
+    have hmin' : ∀ p ∈ (Module.annihilator R R).minimalPrimes, (f : R) ∉ p := by
+      rw [hann]
+      exact fun p hp ↦ hmin ⟨p, hp⟩
+    have h := Module.supportDim_quotSMulTop_succ_eq_of_notMem_minimalPrimes_of_mem_maximalIdeal
+      (M := R) hmin' f.property
+    have hprincipal : I = (f : R) • (⊤ : Ideal R) := by
+      simp [I, ← Submodule.ideal_span_singleton_smul]
+    rw [← Module.supportDim_quotient_eq_ringKrullDim,
+      ← Module.supportDim_self_eq_ringKrullDim]
+    rw [hprincipal]
+    exact h
+  obtain ⟨s, hs, hcard⟩ :=
+    (maximalIdeal S).exists_finset_card_eq_height_of_isNoetherianRing
+  have hsdim : ringKrullDim S = s.card :=
+    maximalIdeal_height_eq_ringKrullDim.symm.trans
+      (congrArg (fun n : ℕ∞ ↦ (n : WithBot ℕ∞)) hcard.symm)
+  have hsd : s.card = d := by
+    rw [hsdim, hdim] at hdrop
+    have h : s.card + 1 = d + 1 := by exact_mod_cast hdrop
+    exact Nat.add_right_cancel h
+  let e := s.equivFinOfCardEq hsd
+  have hsrad : (Ideal.span (s : Set S)).radical = maximalIdeal S := by
+    rw [Ideal.radical_eq_sInf]
+    apply le_antisymm
+    · exact sInf_le ⟨hs.le, inferInstance⟩
+    · apply le_sInf
+      rintro p ⟨hsp, hp⟩
+      exact hs.2 ⟨hp, hsp⟩ (le_maximalIdeal hp.ne_top)
+  obtain ⟨g, hg⟩ : ∃ g : Fin d → R, ∀ i, q (g i) = (e.symm i : S) := by
+    choose g hg using (fun i : Fin d ↦ Ideal.Quotient.mk_surjective (e.symm i : S))
+    exact ⟨g, hg⟩
+  have hgm (i : Fin d) : g i ∈ maximalIdeal R := by
+    rw [← maximalIdeal_comap q]
+    change q (g i) ∈ maximalIdeal S
+    rw [hg i]
+    exact hs.le (Ideal.subset_span (e.symm i).property)
+  let x : Fin d → maximalIdeal R := fun i ↦ ⟨g i, hgm i⟩
+  let L := parameterIdeal (Fin.cons f x)
+  have hIL : I ≤ L := Ideal.span_le.mpr (by
+    intro r hr
+    obtain rfl := Set.mem_singleton_iff.mp hr
+    exact Ideal.subset_span ⟨0, rfl⟩)
+  have hmap : L.map q = Ideal.span (s : Set S) := by
+    apply le_antisymm
+    · apply Ideal.map_le_iff_le_comap.mpr
+      apply Ideal.span_le.mpr
+      rintro _ ⟨i, rfl⟩
+      change q (((Fin.cons f x : Fin (d + 1) → maximalIdeal R) i) : R) ∈
+        Ideal.span (s : Set S)
+      refine Fin.cases ?_ (fun j ↦ ?_) i
+      · have hfzero : q (f : R) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr
+          (Ideal.subset_span (Set.mem_singleton _))
+        simpa only [Fin.cons_zero, hfzero] using (Ideal.span (s : Set S)).zero_mem
+      · change q (g j) ∈ Ideal.span (s : Set S)
+        rw [hg j]
+        exact Ideal.subset_span (e.symm j).property
+    · apply Ideal.span_le.mpr
+      intro r hr
+      change r ∈ L.map q
+      have hmem : (g (e ⟨r, hr⟩)) ∈ L := Ideal.subset_span ⟨(e ⟨r, hr⟩).succ, rfl⟩
+      have h := Ideal.mem_map_of_mem q hmem
+      simpa only [hg, Equiv.symm_apply_apply] using h
+  have hLrad : L.radical = maximalIdeal R := by
+    have hker : Ideal.comap q ⊥ = I := Ideal.mk_ker
+    have hcomap : (L.map q).comap q = L := by
+      rw [Ideal.comap_map_of_surjective q Ideal.Quotient.mk_surjective, hker,
+        sup_eq_left.mpr hIL]
+    rw [← hcomap, ← Ideal.comap_radical, hmap, hsrad, maximalIdeal_comap q]
+  -- A positive exponent preserves the radical, including when the requested power is zero.
+  let y : Fin d → maximalIdeal R := fun i ↦
+    ⟨g i ^ (k + 1), Ideal.pow_le_self (Nat.succ_ne_zero k) (Ideal.pow_mem_pow (hgm i) (k + 1))⟩
+  let P := parameterIdeal (Fin.cons f y)
+  have hLP : L ≤ P.radical := by
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    refine Fin.cases ?_ (fun j ↦ ?_) i
+    · exact P.le_radical (Ideal.subset_span ⟨0, rfl⟩)
+    · exact ⟨k + 1, Ideal.subset_span ⟨j.succ, rfl⟩⟩
+  have hPrad : P.radical = maximalIdeal R := by
+    apply le_antisymm
+    · apply (maximalIdeal.isMaximal R).isPrime.radical_le_iff.mpr
+      apply Ideal.span_le.mpr
+      rintro _ ⟨i, rfl⟩
+      exact ((Fin.cons f y : Fin (d + 1) → maximalIdeal R) i).property
+    · rw [← hLrad]
+      exact Ideal.radical_le_radical_iff.mpr hLP
+  refine ⟨y, ?_, ?_⟩
+  · simp only [IsSystemOfParameters, show IsNoetherianRing R from inferInstance, true_and]
+    exact ⟨hdim, hPrad⟩
+  · intro j
+    exact Ideal.pow_le_pow_right (Nat.le_succ k)
+      (Ideal.pow_mem_pow (hgm j) (k + 1))
 
 /-- Lemma 15.126.3: in dimension `d + 1 > 1`, a maximal-ideal element avoiding every minimal
 prime extends to a system of parameters with tail in any prescribed maximal-ideal power. -/
@@ -164,9 +260,8 @@ theorem exists_cons_mem_maximalIdeal_pow_of_pos
     (f : maximalIdeal R) (hmin : ∀ p : minimalPrimes R, (f : R) ∉ p.1) :
     ∃ y : Fin d → maximalIdeal R,
       IsSystemOfParameters (Fin.cons f y) ∧
-        ∀ j, (y j : R) ∈ maximalIdeal R ^ k := sorry
--- Proof strategy: apply `exists_cons_mem_maximalIdeal_pow`; `hd` records the
--- positive-tail source specialization but does not change the construction.
+        ∀ j, (y j : R) ∈ maximalIdeal R ^ k := by
+  exact exists_cons_mem_maximalIdeal_pow hdim f hmin
 
 /-- Lemma 15.126.9: a maximal-ideal element avoiding every minimal prime extends to a system of
 parameters stable, with unchanged quotient length, under sufficiently high-order perturbations. -/
@@ -176,12 +271,49 @@ theorem exists_cons_stable
     (hmin : ∀ p : minimalPrimes R, (f : R) ∉ p.1) :
     ∃ (y : Fin d → maximalIdeal R) (N : ℕ+),
       IsSystemOfParameters (Fin.cons f y) ∧
-        StableUnderHeadPerturbation f y N := sorry
--- Proof strategy: first choose a parameter tail with entries in the maximal
--- ideal.  Since its full parameter ideal is an ideal of definition, choose a
--- maximal-ideal power contained in it.  Strengthen the exponent once and use
--- the head-tail decomposition together with the local unit criterion to show
--- that every sufficiently deep perturbation generates the same ideal.
+        StableUnderHeadPerturbation f y N := by
+  obtain ⟨y, hsop, _⟩ := exists_cons_mem_maximalIdeal_pow (k := 1) hdim f hmin
+  let I := parameterIdeal (Fin.cons f y)
+  obtain ⟨n, hn⟩ := Ideal.exists_radical_pow_le_of_fg I
+    (IsNoetherian.noetherian _)
+  have hrad : I.radical = maximalIdeal R := by
+    have hdef := hsop
+    simp only [IsSystemOfParameters, show IsNoetherianRing R from inferInstance, true_and] at hdef
+    exact hdef.2
+  have hn' : maximalIdeal R ^ n ≤ I := by
+    simpa only [hrad] using hn
+  refine ⟨y, ⟨n + 1, Nat.succ_pos n⟩, hsop, ?_⟩
+  intro h hh
+  let J := perturbedParameterIdeal f y h
+  have hhMI : h ∈ maximalIdeal R * I := by
+    apply (Ideal.mul_mono le_rfl hn')
+    change h ∈ maximalIdeal R ^ (n + 1) at hh
+    rwa [Ideal.IsTwoSided.pow_succ] at hh
+  have hhI : h ∈ I := Ideal.mul_le_left hhMI
+  have hfI : (f : R) ∈ I := Ideal.subset_span ⟨0, rfl⟩
+  have hyI (j : Fin d) : (y j : R) ∈ I := Ideal.subset_span ⟨j.succ, rfl⟩
+  have hfJ : (f : R) + h ∈ J := Ideal.subset_span ⟨0, rfl⟩
+  have hyJ (j : Fin d) : (y j : R) ∈ J := Ideal.subset_span ⟨j.succ, rfl⟩
+  have hJI : J ≤ I := by
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    refine Fin.cases ?_ (fun j ↦ ?_) i
+    · exact I.add_mem hfI hhI
+    · exact hyI j
+  have hIJ : I ≤ J ⊔ maximalIdeal R * I := by
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    refine Fin.cases ?_ (fun j ↦ ?_) i
+    · change (f : R) ∈ J ⊔ maximalIdeal R * I
+      have hsum := (J ⊔ maximalIdeal R * I).sub_mem
+        (show (f : R) + h ∈ J ⊔ maximalIdeal R * I from (show J ≤ J ⊔ maximalIdeal R * I from le_sup_left) hfJ)
+        (show h ∈ J ⊔ maximalIdeal R * I from (show maximalIdeal R * I ≤ J ⊔ maximalIdeal R * I from le_sup_right) hhMI)
+      simpa only [add_sub_cancel_right] using hsum
+    · exact (show J ≤ J ⊔ maximalIdeal R * I from le_sup_left) (hyJ j)
+  have hIJ' : I ≤ J := Submodule.le_of_le_smul_of_le_jacobson_bot
+    (IsNoetherian.noetherian I) (maximalIdeal_le_jacobson ⊥)
+    (by simpa only [Ideal.smul_eq_mul] using hIJ)
+  exact le_antisymm hJI hIJ'
 
 /-- Lemma 15.126.4, clauses (a)-(b): in dimension two, a maximal-ideal element avoiding every
 minimal prime has a one-element parameter tail stable under sufficiently high-order
@@ -192,8 +324,13 @@ theorem exists_cons_singleton_stable
     (hmin : ∀ p : minimalPrimes R, (f : R) ∉ p.1) :
     ∃ (g : maximalIdeal R) (N : ℕ+),
       IsSystemOfParameters (Fin.cons f ![g]) ∧
-        StableUnderHeadPerturbation f ![g] N := sorry
--- Proof strategy: specialize `exists_cons_stable` to `d = 1`, take `g = y 0`,
--- and identify the unique `Fin 1` family `y` with `![g]`.
+        StableUnderHeadPerturbation f ![g] N := by
+  obtain ⟨y, N, hy, hstable⟩ := exists_cons_stable (d := 1) hdim f hmin
+  have heq : y = ![y 0] := by
+    funext i
+    have hi : i = 0 := Subsingleton.elim _ _
+    subst i
+    rfl
+  exact ⟨y 0, N, heq ▸ hy, heq ▸ hstable⟩
 
 end IsLocalRing.IsSystemOfParameters

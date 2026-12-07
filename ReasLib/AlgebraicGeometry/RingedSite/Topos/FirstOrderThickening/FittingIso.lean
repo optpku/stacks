@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.FirstOrderThickening.FittingMap
@@ -119,7 +113,10 @@ theorem spec {S₁ S₂ : Solution t f G c} (φ : SolutionIso S₁ S₂) :
         S₁.isFirstOrder S₂.isFirstOrder φ.comm_π) ≫
           (SheafOfModules.Restriction.idIso' (ringSheafMap (𝟙 O))
             (ringSheafMap_id O)).inv.app (ideal S₂.π (hπ := S₂.isFirstOrder)) ≫
-          S₂.kernelIso.hom = S₁.kernelIso.hom := sorry
+      S₂.kernelIso.hom = S₁.kernelIso.hom := by
+  refine ⟨?_, φ.comm_fromInverseImage, ?_⟩
+  · simpa using φ.comm_π
+  · simpa using φ.induces
 
 /-- The middle-ring map of a fitting morphism is invertible. -/
 theorem isIso_hom {S₁ S₂ : Solution t f G c} (φ : SolutionIso S₁ S₂) :
@@ -129,27 +126,46 @@ theorem isIso_hom {S₁ S₂ : Solution t f G c} (φ : SolutionIso S₁ S₂) :
 def comp {S₁ S₂ S₃ : Solution t f G c}
     (φ : SolutionIso S₁ S₂) (ψ : SolutionIso S₂ S₃) : SolutionIso S₁ S₃ where
   hom := φ.hom ≫ ψ.hom
-  comm_π := sorry
-  comm_fromInverseImage := sorry
+  comm_π := by
+    calc
+      (φ.hom ≫ ψ.hom) ≫ S₃.π = φ.hom ≫ (ψ.hom ≫ S₃.π) := Category.assoc _ _ _
+      _ = φ.hom ≫ (S₂.π ≫ 𝟙 O) := by rw [ψ.comm_π]
+      _ = (φ.hom ≫ S₂.π) ≫ 𝟙 O := by simp only [Category.assoc]
+      _ = (S₁.π ≫ 𝟙 O) ≫ 𝟙 O := by rw [φ.comm_π]
+      _ = S₁.π ≫ 𝟙 O := by simp
+  comm_fromInverseImage := by
+    rw [ringSheafMap_comp]
+    calc
+      S₁.fromInverseImage ≫ (ringSheafMap φ.hom ≫ ringSheafMap ψ.hom) =
+          (S₁.fromInverseImage ≫ ringSheafMap φ.hom) ≫ ringSheafMap ψ.hom := by
+            simp only [Category.assoc]
+      _ = S₂.fromInverseImage ≫ ringSheafMap ψ.hom := by rw [φ.comm_fromInverseImage]
+      _ = S₃.fromInverseImage := ψ.comm_fromInverseImage
   induces := sorry
 
 /-- The inverse fitting isomorphism has the inverse middle-ring map. -/
 def inv {S₁ S₂ : Solution t f G c} (φ : SolutionIso S₁ S₂) : SolutionIso S₂ S₁ where
   hom := CategoryTheory.inv φ.hom (I := isIso_hom φ)
-  comm_π := sorry
-  comm_fromInverseImage := sorry
+  comm_π := by
+    letI := isIso_hom φ
+    apply (cancel_epi φ.hom).1
+    simpa [Category.assoc] using φ.comm_π.symm
+  comm_fromInverseImage := by
+    letI := isIso_hom φ
+    apply (cancel_mono (ringSheafMap φ.hom)).1
+    simpa [ringSheafMap_comp, Category.assoc] using φ.comm_fromInverseImage.symm
   induces := sorry
 
 /-- The identity automorphism of a solution. -/
 def idAuto (S : Solution t f G c) : SolutionIso S S where
   hom := 𝟙 S.middle
-  comm_π := sorry
-  comm_fromInverseImage := sorry
+  comm_π := by simp
+  comm_fromInverseImage := by simp
   induces := sorry
 
 /-- The underlying morphism of `idAuto` is the identity on the middle ring sheaf. -/
 theorem idAuto_hom (S : Solution t f G c) : (idAuto S).hom = 𝟙 S.middle :=
-  sorry
+  rfl
 
 /-- Kernel section of a perturbation of a fitting automorphism, obtained by evaluating
 `α ∘ d` on the projection of a section of the middle ring sheaf. -/
@@ -193,7 +209,8 @@ def perturb (S : Solution t f G c) (α : Ω(commRingStructureMap f) ⟶ G)
 /-- `perturb` does not change the composite of the filling morphism with the projection. -/
 theorem perturb_hom (S : Solution t f G c) (α : Ω(commRingStructureMap f) ⟶ G)
     (φ : SolutionIso S S) : (perturb S α φ).hom ≫ S.π = φ.hom ≫ S.π :=
-  sorry
+  by
+    simpa using (perturb S α φ).comm_π.trans φ.comm_π.symm
 
 /-- Kernel section measuring the difference of two fitting automorphisms. -/
 def diffKernelSection (S : Solution t f G c) (φ φ' : SolutionIso S S)
@@ -303,6 +320,6 @@ theorem autEquiv_apply (S : Solution t f G c)
     autEquiv t f G c S e =
       SolutionIso.perturb S ((extZeroHomEquiv (commRingStructureMap f) G).symm e)
         (SolutionIso.idAuto S) :=
-  sorry
+  rfl
 
 end RingedSite.FirstOrderThickening

@@ -1,0 +1,66 @@
+/-!
+# Shared library verification
+
+This file imports all shared-lib modules and checks that key declarations are accessible.
+Use `lake env lean` on this file after building to verify the full integration.
+-/
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.Flat
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.Coherent
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.LocallyFree
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.ClosedImmersion
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.TensorUnit
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.TensorPower
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.FlatMorphism
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.Support
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derivation
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.Koszul
+import ReasLib.AlgebraicGeometry.RingedSpace.Module.Definition
+
+open AlgebraicGeometry CategoryTheory
+
+-- Module properties
+#check @SheafOfModules.flat_at
+#check @SheafOfModules.IsFlat
+#check @SheafOfModules.isFlat_stalk
+#check @SheafOfModules.isFlat_of_stalkwise
+#check @SheafOfModules.IsCoherent
+#check @SheafOfModules.IsCoherent.kernel_isFiniteType
+#check @SheafOfModules.IsLocallyFree
+#check @SheafOfModules.IsFiniteLocallyFree
+#check @SheafOfModules.IsFiniteLocallyFreeOfRank
+#check @SheafOfModules.IsLocallyFree.exists_open_neighborhood_iso_free
+#check @SheafOfModules.IsFiniteLocallyFree.exists_open_neighborhood_iso_free
+
+-- Closed immersions
+#check @RingedSpace.closedImmersionIdealSheaf
+#check @RingedSpace.IsClosedImmersion
+
+-- Tensor unit bridge
+#check @SheafOfModules.UnitIsSheafifiedUnit
+#check @SheafOfModules.unitIsoTensorUnit
+
+-- Tensor powers
+#check @RingedSpace.tensorPowerSheaf
+#check @RingedSpace.tensorPowerSheaf_succ
+
+-- Flat morphisms
+#check @RingedSpace.Hom.FlatAt
+#check @RingedSpace.Hom.IsFlat
+#check @RingedSpace.Hom.IsFlat.pullback_exact
+
+-- Support
+#check @abelianSheafSupport
+#check @RingedSpace.moduleSupport
+
+-- Derivations
+#check @SheafOfModules.RelativeDerivation
+
+-- Koszul
+#check @RingedSpace.koszulSectionMap
+
+-- Algebra sheaf
+#check @RingedSpace.AlgebraSheafData
+#check @RingedSpace.AlgebraSheafData.sheafify
+
+-- Subcategories
+#check @RingedSpace.Coh

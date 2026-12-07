@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.RingHom.IndZariski.Composition
@@ -27,4 +21,4 @@ composite `A → C` is ind-Zariski. -/
       [CommRing C] (f : A →+* B) (g : B →+* C)
       (hf : RingHom.IndZariski.Raw.{u, v, w} f)
       (hg : RingHom.IndZariski.Raw.{v, w, u} g),
-      RingHom.IndZariski.Raw.{u, w, v} (g.comp f))
+      RingHom.IndZariski.Raw.{u, w, max u v w} (g.comp f))

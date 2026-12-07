@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
@@ -54,18 +48,8 @@ def constMorphism_inverseImage_iso
     (constMorphism X)⁻¹ ≅
       (constProjection X).sheafPushforwardContinuous (Type u)
         (zariskiTopology (constSpace X)) (Opens.grothendieckTopology X) :=
-  { hom := CocontinuousPullback.comparison (constProjection X)
-      (zariskiTopology (constSpace X)) (Opens.grothendieckTopology X)
-    inv :=
-      { app := fun F ↦
-          ((constProjection X).sheafPushforwardContinuous (Type u)
-            (zariskiTopology (constSpace X)) (Opens.grothendieckTopology X)).map
-              (sheafificationIso F).hom ≫
-            ((constProjection X).pushforwardContinuousSheafificationCompatibility (Type u)
-              (zariskiTopology (constSpace X)) (Opens.grothendieckTopology X)).inv.app F.obj
-        naturality := sorry }
-    hom_inv_id := sorry
-    inv_hom_id := sorry }
+  CocontinuousPullback.comparisonIso (constProjection X)
+    (zariskiTopology (constSpace X)) (Opens.grothendieckTopology X)
 
 /-- Degree-`n` restriction of the continuous inverse image along `constProjection` is the
 identity on sheaves on `X`. -/
@@ -87,12 +71,32 @@ def inverseImage_const (F : Sheaf (Opens.grothendieckTopology X) (Type u)) :
       (CosimplicialObject.const (Sheaf (Opens.grothendieckTopology X) (Type u))).obj F where
   hom :=
     { app := fun n ↦ (inverseImage_const_app X n F).hom
-      naturality := sorry }
+      naturality := by
+        intro n m f
+        apply Sheaf.hom_ext
+        apply NatTrans.ext
+        funext U
+        change F.obj.map (𝟙 _) ≫ (F.obj.map (𝟙 _) ≫ 𝟙 _) =
+          (F.obj.map (𝟙 _) ≫ 𝟙 _) ≫ 𝟙 _
+        simp }
   inv :=
     { app := fun n ↦ (inverseImage_const_app X n F).inv
-      naturality := sorry }
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+      naturality := by
+        intro n m f
+        apply Sheaf.hom_ext
+        apply NatTrans.ext
+        funext U
+        change 𝟙 _ ≫ (𝟙 _ ≫ F.obj.map (𝟙 _)) =
+          (𝟙 _ ≫ F.obj.map (𝟙 _)) ≫ F.obj.map (𝟙 _)
+        simp }
+  hom_inv_id := by
+    apply NatTrans.ext
+    funext n
+    exact (inverseImage_const_app X n F).hom_inv_id
+  inv_hom_id := by
+    apply NatTrans.ext
+    funext n
+    exact (inverseImage_const_app X n F).inv_hom_id
 
 /-- The geometric inverse image of the constant-space morphism gives the constant
 cosimplicial sheaf. -/
@@ -150,7 +154,11 @@ def toInverseImageComponentZero
             (@DiagramOpens.homMk _ _ (constSpace X)
               (DiagramOpens.ofOpens (constSpace X) (op ⦋0⦌) V.opens) V
               (SimplexCategory.const V.base.unop ⦋0⦌ 0).op fun x hx ↦ hx))
-      naturality := sorry }
+      naturality := by
+        intro U V f
+        change F.obj.map f ≫ F.obj.map _ = F.obj.map _ ≫ F.obj.map _
+        rw [← F.obj.map_comp, ← F.obj.map_comp]
+        congr 1 }
 
 /-- The lower-shriek functor of the degree-forgetting projection is degree-zero restriction. -/
 def lowerShriekIsoComponentZero
@@ -164,8 +172,50 @@ def lowerShriekIsoComponentZero
     (sheafComponent (constSpace X) 0 (Type u)).map
         ((constLowerShriekAdjunction X).unit.app F) ≫
       (inverseImage_const_app X ⦋0⦌ ((constLowerShriek X).obj F)).hom
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    let adj := constLowerShriekAdjunction X
+    let G := (constLowerShriek X).obj F
+    let η := adj.unit.app F
+    apply (adj.homEquiv F G).injective
+    rw [adj.homEquiv_naturality_right]
+    rw [Equiv.apply_symm_apply, adj.homEquiv_id]
+    apply Sheaf.hom_ext
+    apply NatTrans.ext
+    funext U
+    let V := U.unop
+    let p : DiagramOpens.ofOpens (constSpace X) (op ⦋0⦌) V.opens ⟶ V :=
+      DiagramOpens.homMk (SimplexCategory.const V.base.unop ⦋0⦌ 0).op (fun _ h ↦ h)
+    have h := η.hom.naturality p.op
+    change F.obj.map p.op ≫ η.hom.app _ = η.hom.app U ≫ G.obj.map (𝟙 _) at h
+    change F.obj.map p.op ≫ (η.hom.app _ ≫ (G.obj.map (𝟙 _) ≫ 𝟙 _)) = η.hom.app U
+    erw [G.obj.map_id, Category.id_comp, Category.comp_id]
+    erw [G.obj.map_id, Category.comp_id] at h
+    exact h
+  inv_hom_id := by
+    let adj := constLowerShriekAdjunction X
+    let G := (constLowerShriek X).obj F
+    let η := adj.unit.app F
+    let e := (adj.homEquiv F ((sheafComponent (constSpace X) 0 (Type u)).obj F)).symm
+      (toInverseImageComponentZero X F)
+    have h := (adj.homEquiv F ((sheafComponent (constSpace X) 0 (Type u)).obj F)).apply_symm_apply
+      (toInverseImageComponentZero X F)
+    apply Sheaf.hom_ext
+    apply NatTrans.ext
+    funext U
+    let V := DiagramOpens.ofOpens (constSpace X) (op ⦋0⦌) U.unop
+    have h0 := congrArg (fun k => k.hom.app (op V)) h
+    change η.hom.app (op V) ≫ e.hom.app U = F.obj.map _ at h0
+    have hp : (@DiagramOpens.homMk _ _ (constSpace X) V V
+        (SimplexCategory.const ⦋0⦌ ⦋0⦌ 0).op (fun _ hx ↦ hx)) = 𝟙 V := by
+      apply DiagramOpens.Hom.ext
+      change (SimplexCategory.const ⦋0⦌ ⦋0⦌ 0).op = 𝟙 (op ⦋0⦌)
+      simp
+    rw [hp] at h0
+    change η.hom.app (op V) ≫ e.hom.app U = F.obj.map (𝟙 _) at h0
+    rw [F.obj.map_id] at h0
+    change (η.hom.app (op V) ≫ (G.obj.map (𝟙 _) ≫ 𝟙 _)) ≫ e.hom.app U = 𝟙 _
+    erw [G.obj.map_id, Category.id_comp, Category.comp_id]
+    exact h0
 
 end LowerShriek
 
@@ -180,8 +230,19 @@ def pushforwardι (F : Sheaf (zariskiTopology (constSpace X)) (Type u)) :
 /-- The two coface maps `F_0 ⇉ F_1` coequalize `pushforwardι F`. -/
 theorem pushforwardFork_condition (F : Sheaf (zariskiTopology (constSpace X)) (Type u)) :
     pushforwardι X F ≫ ((toCosimplicial X (Type u)).obj F).δ (0 : Fin 2) =
-      pushforwardι X F ≫ ((toCosimplicial X (Type u)).obj F).δ (1 : Fin 2) :=
-  sorry
+      pushforwardι X F ≫ ((toCosimplicial X (Type u)).obj F).δ (1 : Fin 2) := by
+  let α := (inverseImage_const X ((constMorphism X).pushforward.obj F)).inv ≫
+    (toCosimplicial X (Type u)).map
+      (((constProjection X).sheafAdjunctionCocontinuous (Type u)
+        (zariskiTopology (constSpace X)) (Opens.grothendieckTopology X)).counit.app F)
+  have h (i : Fin 2) :
+      pushforwardι X F ≫ ((toCosimplicial X (Type u)).obj F).δ i = α.app ⦋1⦌ := by
+    have hi := α.naturality (SimplexCategory.δ i)
+    change 𝟙 _ ≫ α.app ⦋1⦌ =
+      α.app ⦋0⦌ ≫ ((toCosimplicial X (Type u)).obj F).δ i at hi
+    rw [Category.id_comp] at hi
+    exact hi.symm
+  exact (h 0).trans (h 1).symm
 
 /-- The fork presenting `g_* F` as a candidate equalizer of `F_0 ⇉ F_1`. -/
 def pushforwardFork (F : Sheaf (zariskiTopology (constSpace X)) (Type u)) :

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -64,13 +58,17 @@ def ofEquiv
 theorem spec (coordinate : Coordinate (S := S) baseMap) :
     coordinate.equiv.toRingHom.comp
         (IsLocalRing.ResidueField.map (algebraMap L S)) =
-      baseMap := sorry
+      baseMap := coordinate.commutes
 
 /-- Residue-field coordinates are determined by their target field
 equivalence. -/
 @[ext]
 theorem ext {coordinate₁ coordinate₂ : Coordinate (S := S) baseMap}
-    (hequiv : coordinate₁.equiv = coordinate₂.equiv) : coordinate₁ = coordinate₂ := sorry
+    (hequiv : coordinate₁.equiv = coordinate₂.equiv) : coordinate₁ = coordinate₂ := by
+  cases coordinate₁
+  cases coordinate₂
+  cases hequiv
+  rfl
 
 /-- The target coordinate transported to the residue field of the target
 maximal ideal. -/
@@ -89,7 +87,12 @@ theorem maximalIdealEquiv_comp (coordinate : Coordinate (S := S) baseMap) :
           (algebraMap L S)
           (IsLocalRing.maximalIdeal_comap (algebraMap L S)).symm) =
       baseMap.comp
-        (IsLocalRing.ResidueField.maximalIdealAlgEquiv L).symm.toRingHom := sorry
+        (IsLocalRing.ResidueField.maximalIdealAlgEquiv L).symm.toRingHom := by
+  change (coordinate.equiv.toRingHom.comp
+    (IsLocalRing.ResidueField.maximalIdealAlgEquiv S).symm.toRingHom).comp _ = _
+  rw [RingHom.comp_assoc,
+    IsLocalRing.ResidueField.maximalIdealAlgEquiv_symm_naturality,
+    ← RingHom.comp_assoc, coordinate.commutes]
 
 /-- A map-oriented separable-closure target admits a compatible coordinate on
 the residue field of every strict henselization.  The result is proposition-

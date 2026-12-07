@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Curve.StableContraction
@@ -42,7 +36,7 @@ def IsStabilization {g : ℕ} {S : Scheme.{u}}
       congrArg (fun H => H.obj P) (Groupoids.comm F)
     let X := restrictOver (Over.mk (hom P.obj))
     let Y := restrictOver
-      (Over.mk (hom Q ≫ SchemeRealization.ofOverMap (eqToHom hbase)))
+      (Over.mk (hom Q ≫ ofOverMap (eqToHom hbase)))
     ∃ (c : X ⟶ Y)
       (hc : c ≫ SchemeRealization.toBase Y = SchemeRealization.toBase X),
       IsContractionToStable c hc
@@ -61,7 +55,7 @@ theorem iff {g : ℕ} {S : Scheme.{u}}
           congrArg (fun H => H.obj P) (Groupoids.comm F)
         let X := restrictOver (Over.mk (hom P.obj))
         let Y := restrictOver
-          (Over.mk (hom Q ≫ SchemeRealization.ofOverMap (eqToHom hbase)))
+          (Over.mk (hom Q ≫ ofOverMap (eqToHom hbase)))
         ∃ (c : X ⟶ Y)
           (hc : c ≫ SchemeRealization.toBase Y = SchemeRealization.toBase X),
           IsContractionToStable c hc :=

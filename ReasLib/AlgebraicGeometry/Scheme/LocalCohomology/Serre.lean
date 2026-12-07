@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.LocalCohomology.PrincipalQuotient
@@ -28,7 +22,7 @@ namespace Module.LocalCohomology
 components of a closed subscheme implies finiteness of the first two
 local-cohomology modules of a principal regular quotient. -/
 theorem finite_one_two_of_s2_codim
-    {A : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    {A : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
     (S : AffineAlgebraizationSetup A) (f : A)
     (h_I : S.I = Ideal.span ({f} : Set A)) (h_f_mem : f ∈ S.a)
     (h_f_regular : IsRegular f)

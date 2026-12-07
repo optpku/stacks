@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat
@@ -53,7 +47,12 @@ theorem hasInjectiveAmplitudeIn_iff_exists_representative
     HasInjectiveAmplitudeIn K a b ↔
       ∃ I : CochainComplex (ModuleCat R) ℤ,
         I.IsStrictlyGE a ∧ I.IsStrictlyLE b ∧
-          (∀ i : ℤ, Injective (I.X i)) ∧ Nonempty (K ≅ DerivedCategory.Q.obj I) := sorry
+          (∀ i : ℤ, Injective (I.X i)) ∧ Nonempty (K ≅ DerivedCategory.Q.obj I) := by
+  constructor
+  · rintro ⟨I, he⟩
+    exact ⟨I.obj, I.property.1.1, I.property.1.2, I.property.2, he⟩
+  · rintro ⟨I, ha, hb, hinj, he⟩
+    exact ⟨⟨I, ⟨⟨ha, hb⟩, hinj⟩⟩, he⟩
 
 /-- The module specialization has finite injective dimension exactly when it belongs to one
 injective-amplitude interval. -/
@@ -61,6 +60,16 @@ injective-amplitude interval. -/
 theorem hasFiniteInjectiveDimension_iff
     (K : DerivedCategory (ModuleCat R)) :
     HasFiniteInjectiveDimension K ↔
-      ∃ a b : ℤ, HasInjectiveAmplitudeIn K a b := sorry
+      ∃ a b : ℤ, HasInjectiveAmplitudeIn K a b := by
+  simp only [HasFiniteInjectiveDimension, DerivedCategory.HasFiniteInjectiveDimension,
+    DerivedCategory.finiteInjectiveDimension, ObjectProperty.prop_iSup_iff]
+
+/-- Finite injective dimension supplies the lower cohomological bound used by evaluation
+comparisons. -/
+theorem hasFiniteInjectiveDimension_exists_isGE
+    (K : DerivedCategory (ModuleCat R)) (hK : HasFiniteInjectiveDimension K) :
+    ∃ a : ℤ, K.IsGE a := by
+  rcases (hasFiniteInjectiveDimension_iff K).mp hK with ⟨a, b, hab⟩
+  exact ⟨a, DerivedCategory.HasInjectiveAmplitudeIn.isGE hab⟩
 
 end CategoryTheory

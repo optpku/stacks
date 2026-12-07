@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
@@ -33,6 +27,9 @@ noncomputable section
 
 universe u
 
+set_option backward.isDefEq.respectTransparency false
+set_option backward.defeqAttrib.useBackward true
+
 namespace AlgebraicGeometry.RingedSpace.Modules
 
 variable {X X' : RingedSpace.{u}}
@@ -60,19 +57,33 @@ noncomputable def actionLift {F K : X.Modules} {F' : X'.Modules}
 theorem tensorι_comp_actionLift {F K : X.Modules} {F' : X'.Modules}
     (ι : (i _*).obj K ⟶ F') (π : F' ⟶ (i _*).obj F) (w : ι ≫ π = 0)
     (hSE : (ShortComplex.mk ι π w).ShortExact) :
-    (tensorLeft (kernelIdealSheaf i)).map ι ≫ actionLift i ι π w hSE = 0 := sorry
+    (tensorLeft (kernelIdealSheaf i)).map ι ≫ actionLift i ι π w hSE = 0 := by
+  letI := hSE.mono_f
+  apply (cancel_mono ι).mp
+  rw [Category.assoc]
+  change (tensorLeft (kernelIdealSheaf i)).map ι ≫
+    hSE.exact.lift (action (kernelIdealSubobject i) F') (action_comp_π i ι π) ≫ ι = _
+  rw [ShortComplex.Exact.lift_f]
+  erw [action_naturality (kernelIdealSubobject i) ι]
+  have hz := action_comp_π i (0 : (i _*).obj K ⟶ (i _*).obj K) (𝟙 ((i _*).obj K))
+  simpa only [Category.comp_id, zero_comp] using congrArg (fun f => f ≫ ι) hz
 
 /-- Tensoring the quotient map with the kernel ideal yields an epimorphism. -/
 theorem tensor_π_epi {F K : X.Modules} {F' : X'.Modules}
     (ι : (i _*).obj K ⟶ F') (π : F' ⟶ (i _*).obj F) (w : ι ≫ π = 0)
     (hSE : (ShortComplex.mk ι π w).ShortExact) :
-    Epi ((ShortComplex.mk ι π w).map (tensorLeft (kernelIdealSheaf i))).g := sorry
+    Epi ((ShortComplex.mk ι π w).map (tensorLeft (kernelIdealSheaf i))).g := by
+  letI := hSE.epi_g
+  change Epi ((tensorLeft (kernelIdealSheaf i)).map π)
+  infer_instance
 
 /-- The tensored sequence `ℐ ⊗ i_* 𝒦 ⟶ ℐ ⊗ ℱ' ⟶ ℐ ⊗ i_* ℱ` is exact. -/
 theorem tensorSequence_exact {F K : X.Modules} {F' : X'.Modules}
     (ι : (i _*).obj K ⟶ F') (π : F' ⟶ (i _*).obj F) (w : ι ≫ π = 0)
     (hSE : (ShortComplex.mk ι π w).ShortExact) :
-    ((ShortComplex.mk ι π w).map (tensorLeft (kernelIdealSheaf i))).Exact := sorry
+    ((ShortComplex.mk ι π w).map (tensorLeft (kernelIdealSheaf i))).Exact := by
+  exact hSE.exact.map_of_epi_of_preservesCokernel (tensorLeft (kernelIdealSheaf i))
+    hSE.epi_g inferInstance
 
 /-- The `𝒪_{X'}`-linear infinitesimal comparison `ℐ ⊗ i_* ℱ ⟶ i_* 𝒦`. -/
 noncomputable def infMapPushforward {F K : X.Modules} {F' : X'.Modules}
@@ -91,6 +102,51 @@ noncomputable def infinitesimalMap {F K : X.Modules} {F' : X'.Modules}
     (hSE : (ShortComplex.mk ι π w).ShortExact) :
     kernelIdealSheaf i ⊗ (i _*).obj F ⟶ (i _*).obj K :=
   infMapPushforward i ι π w hSE
+
+/-- The infinitesimal map is characterized by lifting the ideal action. -/
+@[reassoc]
+theorem infinitesimalMap_fac {F K : X.Modules} {E : X'.Modules}
+    (ι : (i _*).obj K ⟶ E) (π : E ⟶ (i _*).obj F) (w : ι ≫ π = 0)
+    (h : (ShortComplex.mk ι π w).ShortExact) :
+    (tensorLeft (kernelIdealSheaf i)).map π ≫ infinitesimalMap i ι π w h ≫ ι =
+      action (kernelIdealSubobject i) E := by
+  letI := h.mono_f
+  letI : Epi ((tensorLeft (kernelIdealSheaf i)).map π) := tensor_π_epi i ι π w h
+  letI := tensor_π_epi i ι π w h
+  dsimp only [infinitesimalMap, infMapPushforward]
+  erw [← Category.assoc,
+    (tensorSequence_exact i ι π w h).g_desc
+      (actionLift i ι π w h) (tensorι_comp_actionLift i ι π w h)]
+  exact h.exact.lift_f _ _
+
+/-- Naturality of the infinitesimal map for a morphism of extensions. -/
+theorem infinitesimalMap_naturality {F K G L : X.Modules} {E E' : X'.Modules}
+    (ι : (i _*).obj K ⟶ E) (π : E ⟶ (i _*).obj F) (w : ι ≫ π = 0)
+    (h : (ShortComplex.mk ι π w).ShortExact)
+    (ι' : (i _*).obj L ⟶ E') (π' : E' ⟶ (i _*).obj G) (w' : ι' ≫ π' = 0)
+    (h' : (ShortComplex.mk ι' π' w').ShortExact)
+    (a : (i _*).obj K ⟶ (i _*).obj L) (b : E ⟶ E')
+    (d : (i _*).obj F ⟶ (i _*).obj G)
+    (ha : ι ≫ b = a ≫ ι') (hd : b ≫ π' = π ≫ d) :
+    infinitesimalMap i ι π w h ≫ a =
+      (tensorLeft (kernelIdealSheaf i)).map d ≫ infinitesimalMap i ι' π' w' h' := by
+  letI := h'.mono_f
+  letI : Epi ((tensorLeft (kernelIdealSheaf i)).map π) := tensor_π_epi i ι π w h
+  apply (cancel_epi ((tensorLeft (kernelIdealSheaf i)).map π)).mp
+  apply (cancel_mono ι').mp
+  simp only [Category.assoc]
+  rw [← ha, infinitesimalMap_fac_assoc]
+  rw [← Functor.map_comp_assoc, ← hd, Functor.map_comp_assoc,
+    infinitesimalMap_fac]
+  exact (action_naturality (kernelIdealSubobject i) b).symm
+
+/-- A zero infinitesimal map means that the ideal acts trivially on the middle term. -/
+theorem action_eq_zero_of_infinitesimalMap_eq_zero {F K : X.Modules} {E : X'.Modules}
+    (ι : (i _*).obj K ⟶ E) (π : E ⟶ (i _*).obj F) (w : ι ≫ π = 0)
+    (h : (ShortComplex.mk ι π w).ShortExact)
+    (hz : infinitesimalMap i ι π w h = 0) :
+    action (kernelIdealSubobject i) E = 0 := by
+  simp only [← infinitesimalMap_fac i ι π w h, hz, zero_comp, comp_zero]
 
 /-- Inverse image of the infinitesimal map, landing in `𝒦` after the pullback-pushforward
 counit. -/

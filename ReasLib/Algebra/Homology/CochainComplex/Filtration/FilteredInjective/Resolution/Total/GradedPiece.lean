@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Filtration.FilteredInjective.Resolution.Total
@@ -35,33 +29,33 @@ resolution. -/
 @[stacks 05TW "graded-piece source functor on total strict resolutions"]
 noncomputable abbrev source (p : ℤ) :
     Resolution.Total C ⥤ CochainComplex.Plus C :=
-  Total.source C ⋙ FilteredObject.Finite.Plus.GradedPiece.cochain C p
+  Total.source C ⋙ DecreasingFilteredObject.Finite.Plus.GradedPiece.cochain C p
 
 /-- Take the `p`-th graded piece of the bounded target complex of a total strict
 filtered-injective resolution. -/
 @[stacks 05TW "graded-piece target functor on total strict resolutions"]
 noncomputable abbrev target (p : ℤ) :
     Resolution.Total C ⥤ CochainComplex.Plus C :=
-  Total.targetComplex C ⋙ FilteredObject.Finite.Plus.GradedPiece.cochain C p
+  Total.targetComplex C ⋙ DecreasingFilteredObject.Finite.Plus.GradedPiece.cochain C p
 
 /-- The natural comparison from source graded pieces to target graded pieces on the total
 strict-resolution category. -/
 @[stacks 05TW "graded-piece comparison on total strict resolutions"]
 noncomputable def comparison (p : ℤ) : source C p ⟶ target C p :=
   Functor.whiskerRight (Total.comparison C)
-    (FilteredObject.Finite.Plus.GradedPiece.cochain C p)
+    (DecreasingFilteredObject.Finite.Plus.GradedPiece.cochain C p)
 
 /-- The source graded-piece functor returns the graded piece of the stored base complex. -/
 @[simp, stacks 05TW "object computation for the total graded-piece source"]
 theorem source_obj (p : ℤ) (X : Resolution.Total C) :
     (source C p).obj X =
-      (FilteredObject.Finite.Plus.GradedPiece.cochain C p).obj X.base := rfl
+      (DecreasingFilteredObject.Finite.Plus.GradedPiece.cochain C p).obj X.base := rfl
 
 /-- The source graded-piece functor maps a total morphism through its stored base map. -/
 @[simp, stacks 05TU "map computation for the total graded-piece source"]
 theorem source_map (p : ℤ) {X Y : Resolution.Total C} (f : X ⟶ Y) :
     (source C p).map f =
-      (FilteredObject.Finite.Plus.GradedPiece.cochain C p).map f.base := rfl
+      (DecreasingFilteredObject.Finite.Plus.GradedPiece.cochain C p).map f.base := rfl
 
 /-- The target graded-piece functor returns the graded piece of the stored resolution target. -/
 @[simp, stacks 05TW "object computation for the total graded-piece target"]
@@ -112,13 +106,13 @@ noncomputable def comparison (p : ℤ) : source C p ⟶ target C p :=
 @[simp, stacks 05TW "object computation for the total graded-piece homotopy source"]
 theorem source_obj (p : ℤ) (X : Resolution.Total C) :
     (source C p).obj X =
-      (FilteredObject.Finite.Plus.GradedPiece.homotopy C p).obj X.base := rfl
+      (DecreasingFilteredObject.Finite.Plus.GradedPiece.homotopy C p).obj X.base := rfl
 
 /-- The homotopy source maps a total morphism by quotienting its graded-piece base map. -/
 @[simp, stacks 05TU "map computation for the total graded-piece homotopy source"]
 theorem source_map (p : ℤ) {X Y : Resolution.Total C} (f : X ⟶ Y) :
     (source C p).map f =
-      (FilteredObject.Finite.Plus.GradedPiece.homotopy C p).map f.base := rfl
+      (DecreasingFilteredObject.Finite.Plus.GradedPiece.homotopy C p).map f.base := rfl
 
 /-- The homotopy target returns the graded-piece homotopy view of the stored resolution. -/
 @[simp, stacks 05TW "object computation for the total graded-piece homotopy target"]

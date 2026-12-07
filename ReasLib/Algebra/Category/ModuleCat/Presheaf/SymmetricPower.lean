@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.CommRing
 public import ReasLib.Algebra.Category.ModuleCat.SymmetricPower.RestrictScalars
+public import ReasLib.LinearAlgebra.TensorPower.Symmetric.Lift
 
 /-!
 # Symmetric powers of module presheaves
@@ -65,13 +60,19 @@ theorem map_mk (F : PresheafOfModules.{w} (RingPresheaf 𝒪)) (n : ℕ)
     map 𝒪 F n i
         (ModuleCat.symmetricPower.mk (R := 𝒪.obj U) (M := sectionObj 𝒪 F U) m) =
       ModuleCat.symmetricPower.mk (R := 𝒪.obj V) (M := sectionObj 𝒪 F V)
-        (fun j ↦ restriction 𝒪 F i (m j)) := sorry
+        (fun j ↦ restriction 𝒪 F i (m j)) := by
+  exact ModuleCat.symmetricPower.mapRestrictScalars_mk _ _ n m
 
 /-- The sectionwise symmetric-power restriction morphism preserves identity morphisms. -/
 theorem map_id (F : PresheafOfModules.{w} (RingPresheaf 𝒪)) (n : ℕ) (U : Cᵒᵖ) :
     map 𝒪 F n (𝟙 U) =
       (ModuleCat.restrictScalarsId' (𝒪.map (𝟙 U)).hom
-        (congrArg CommRingCat.Hom.hom (𝒪.map_id U))).inv.app (obj 𝒪 F n U) := sorry
+        (congrArg CommRingCat.Hom.hom (𝒪.map_id U))).inv.app (obj 𝒪 F n U) := by
+  unfold map restriction
+  rw [F.map_id]
+  exact ModuleCat.symmetricPower.mapRestrictScalars_id (R := 𝒪.obj U)
+    (𝒪.map (𝟙 U)).hom (congrArg CommRingCat.Hom.hom (𝒪.map_id U))
+    (sectionObj 𝒪 F U) n
 
 /-- The sectionwise symmetric-power restriction morphism preserves composition. -/
 theorem map_comp (F : PresheafOfModules.{w} (RingPresheaf 𝒪)) (n : ℕ)
@@ -81,7 +82,15 @@ theorem map_comp (F : PresheafOfModules.{w} (RingPresheaf 𝒪)) (n : ℕ)
         (ModuleCat.restrictScalars (𝒪.map i).hom).map (map 𝒪 F n j) ≫
         (ModuleCat.restrictScalarsComp' (𝒪.map i).hom (𝒪.map j).hom
           (𝒪.map (i ≫ j)).hom (congrArg CommRingCat.Hom.hom (𝒪.map_comp i j))).inv.app
-          (obj 𝒪 F n W) := sorry
+          (obj 𝒪 F n W) := by
+  unfold map restriction
+  rw [F.map_comp]
+  exact ModuleCat.symmetricPower.mapRestrictScalars_comp
+    (R := 𝒪.obj U) (S := 𝒪.obj V) (T := 𝒪.obj W)
+    (M := sectionObj 𝒪 F U) (N := sectionObj 𝒪 F V) (P := sectionObj 𝒪 F W)
+    (𝒪.map i).hom (𝒪.map j).hom (𝒪.map (i ≫ j)).hom
+    (congrArg CommRingCat.Hom.hom (𝒪.map_comp i j))
+    (restriction 𝒪 F i) (restriction 𝒪 F j) n
 
 /-- The sectionwise degree-`n` symmetric-power presheaf of `F`. -/
 noncomputable def presheaf (F : PresheafOfModules.{w} (RingPresheaf 𝒪)) (n : ℕ) :
@@ -103,7 +112,18 @@ theorem hom_naturality {F G : PresheafOfModules.{w} (RingPresheaf 𝒪)}
     map 𝒪 F n i ≫
         (ModuleCat.restrictScalars (𝒪.map i).hom).map
           (ModuleCat.symmetricPower.map (homApp 𝒪 f V) n) =
-      ModuleCat.symmetricPower.map (homApp 𝒪 f U) n ≫ map 𝒪 G n i := sorry
+      ModuleCat.symmetricPower.map (homApp 𝒪 f U) n ≫ map 𝒪 G n i := by
+  apply ModuleCat.hom_ext
+  apply SymmetricPower.linearMap_ext
+  intro m
+  change ModuleCat.symmetricPower.map (homApp 𝒪 f V) n
+      (map 𝒪 F n i (ModuleCat.symmetricPower.mk m)) =
+    map 𝒪 G n i
+      (ModuleCat.symmetricPower.map (homApp 𝒪 f U) n (ModuleCat.symmetricPower.mk m))
+  rw [map_mk, ModuleCat.symmetricPower.map_mk, ModuleCat.symmetricPower.map_mk, map_mk]
+  congr 1
+  funext j
+  exact PresheafOfModules.naturality_apply f i (m j)
 
 /-- The morphism on sectionwise symmetric-power presheaves induced by a morphism of module
 presheaves. -/
@@ -120,16 +140,23 @@ theorem hom_app_mk {F G : PresheafOfModules.{w} (RingPresheaf 𝒪)}
     (hom 𝒪 f n).app U
         (ModuleCat.symmetricPower.mk (R := 𝒪.obj U) (M := sectionObj 𝒪 F U) m) =
       ModuleCat.symmetricPower.mk (R := 𝒪.obj U) (M := sectionObj 𝒪 G U)
-        (fun j ↦ homApp 𝒪 f U (m j)) := sorry
+        (fun j ↦ homApp 𝒪 f U (m j)) := by
+  exact ModuleCat.symmetricPower.map_mk _ m
 
 /-- The symmetric-power construction sends an identity morphism to an identity morphism. -/
 theorem hom_id (F : PresheafOfModules.{w} (RingPresheaf 𝒪)) (n : ℕ) :
-    hom 𝒪 (𝟙 F) n = 𝟙 (presheaf 𝒪 F n) := sorry
+    hom 𝒪 (𝟙 F) n = 𝟙 (presheaf 𝒪 F n) := by
+  apply PresheafOfModules.hom_ext
+  intro U
+  exact ModuleCat.symmetricPower.map_id _ n
 
 /-- The symmetric-power construction preserves composition of module-presheaf morphisms. -/
 theorem hom_comp {F G H : PresheafOfModules.{w} (RingPresheaf 𝒪)}
     (f : F ⟶ G) (g : G ⟶ H) (n : ℕ) :
-    hom 𝒪 (f ≫ g) n = hom 𝒪 f n ≫ hom 𝒪 g n := sorry
+    hom 𝒪 (f ≫ g) n = hom 𝒪 f n ≫ hom 𝒪 g n := by
+  apply PresheafOfModules.hom_ext
+  intro U
+  exact ModuleCat.symmetricPower.map_comp _ _ n
 
 /-- The degree-`n` sectionwise symmetric-power endofunctor on module presheaves. -/
 noncomputable def functor (n : ℕ) :

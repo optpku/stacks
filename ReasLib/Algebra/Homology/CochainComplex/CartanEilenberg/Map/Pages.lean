@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.CartanEilenberg.Map.Functor
@@ -52,7 +46,7 @@ theorem pageOne_f
     (f : Map I J) (F : A ⥤ B) [F.Additive] (p q : ℤ) :
     (pageOne f F q).f p =
       HomologicalComplex.homologyMap
-        ((F.mapHomologicalComplex (up ℤ)).map (column f p)) q := sorry
+        ((F.mapHomologicalComplex (up ℤ)).map (column f p)) q := rfl
 
 /-- The induced map on a first page-two entry. -/
 @[stacks 015J "first Cartan-Eilenberg page-two map"]
@@ -66,39 +60,55 @@ noncomputable abbrev pageTwo
 @[simp]
 theorem pageTwo_eq
     (f : Map I J) (F : A ⥤ B) [F.Additive] (p q : ℤ) :
-    pageTwo f F p q = HomologicalComplex.homologyMap (pageOne f F q) p := sorry
+    pageTwo f F p q = HomologicalComplex.homologyMap (pageOne f F q) p := rfl
 
 /-- The first page-one construction preserves identity maps. -/
 @[simp]
 theorem pageOne_id (I : CartanEilenbergResolution K)
     (F : A ⥤ B) [F.Additive] (q : ℤ) :
-    pageOne (id I) F q = 𝟙 _ := sorry
+    pageOne (id I) F q = 𝟙 _ := by
+  exact (F.mapHomologicalComplex₂ (up ℤ) (up ℤ) ⋙
+    (HomologicalComplex.homologyFunctor B (up ℤ) q).mapHomologicalComplex (up ℤ)).map_id
+      I.bicomplex
 
 /-- The first page-one construction preserves composition. -/
 @[simp, reassoc]
 theorem pageOne_comp (f : Map I J) (g : Map J N)
     (F : A ⥤ B) [F.Additive] (q : ℤ) :
-    pageOne (comp f g) F q = pageOne f F q ≫ pageOne g F q := sorry
+    pageOne (comp f g) F q = pageOne f F q ≫ pageOne g F q := by
+  exact (F.mapHomologicalComplex₂ (up ℤ) (up ℤ) ⋙
+    (HomologicalComplex.homologyFunctor B (up ℤ) q).mapHomologicalComplex (up ℤ)).map_comp
+      f.hom g.hom
 
 /-- The first page-one map is invertible when its mapped double-complex map is invertible. -/
 instance pageOne_isIso (f : Map I J) (F : A ⥤ B) [F.Additive] (q : ℤ)
-    [IsIso f.hom] : IsIso (pageOne f F q) := sorry
+    [IsIso f.hom] : IsIso (pageOne f F q) := by
+  change IsIso
+    (((HomologicalComplex.homologyFunctor B (up ℤ) q).mapHomologicalComplex (up ℤ)).map
+      ((F.mapHomologicalComplex₂ (up ℤ) (up ℤ)).map f.hom))
+  infer_instance
 
 /-- The first page-two construction preserves identity maps. -/
 @[simp]
 theorem pageTwo_id (I : CartanEilenbergResolution K)
     (F : A ⥤ B) [F.Additive] (p q : ℤ) :
-    pageTwo (id I) F p q = 𝟙 _ := sorry
+    pageTwo (id I) F p q = 𝟙 _ := by
+  change HomologicalComplex.homologyMap (pageOne (id I) F q) p = _
+  rw [pageOne_id, HomologicalComplex.homologyMap_id]
 
 /-- The first page-two construction preserves composition. -/
 @[simp, reassoc]
 theorem pageTwo_comp (f : Map I J) (g : Map J N)
     (F : A ⥤ B) [F.Additive] (p q : ℤ) :
-    pageTwo (comp f g) F p q = pageTwo f F p q ≫ pageTwo g F p q := sorry
+    pageTwo (comp f g) F p q = pageTwo f F p q ≫ pageTwo g F p q := by
+  change HomologicalComplex.homologyMap (pageOne (comp f g) F q) p = _
+  rw [pageOne_comp, HomologicalComplex.homologyMap_comp]
 
 /-- The first page-two map is invertible when its mapped double-complex map is invertible. -/
 instance pageTwo_isIso (f : Map I J) (F : A ⥤ B) [F.Additive] (p q : ℤ)
-    [IsIso f.hom] : IsIso (pageTwo f F p q) := sorry
+    [IsIso f.hom] : IsIso (pageTwo f F p q) := by
+  change IsIso ((HomologicalComplex.homologyFunctor B (up ℤ) p).map (pageOne f F q))
+  infer_instance
 
 end First
 
@@ -122,7 +132,7 @@ theorem pageOne_f
     (f : Map I J) (F : A ⥤ B) [F.Additive] (p q : ℤ) :
     (pageOne f F q).f p =
       HomologicalComplex.homologyMap
-        ((F.mapHomologicalComplex (up ℤ)).map (row f p)) q := sorry
+        ((F.mapHomologicalComplex (up ℤ)).map (row f p)) q := rfl
 
 /-- The induced map on a second page-two entry. -/
 @[stacks 015J "second Cartan-Eilenberg page-two map"]
@@ -136,39 +146,61 @@ noncomputable abbrev pageTwo
 @[simp]
 theorem pageTwo_eq
     (f : Map I J) (F : A ⥤ B) [F.Additive] (p q : ℤ) :
-    pageTwo f F p q = HomologicalComplex.homologyMap (pageOne f F q) p := sorry
+    pageTwo f F p q = HomologicalComplex.homologyMap (pageOne f F q) p := rfl
 
 /-- The second page-one construction preserves identity maps. -/
 @[simp]
 theorem pageOne_id (I : CartanEilenbergResolution K)
     (F : A ⥤ B) [F.Additive] (q : ℤ) :
-    pageOne (id I) F q = 𝟙 _ := sorry
+    pageOne (id I) F q = 𝟙 _ := by
+  exact (F.mapHomologicalComplex₂ (up ℤ) (up ℤ) ⋙
+    HomologicalComplex₂.flipFunctor B (up ℤ) (up ℤ) ⋙
+    (HomologicalComplex.homologyFunctor B (up ℤ) q).mapHomologicalComplex (up ℤ) ⋙
+    CategoryTheory.CochainComplex.rescaleDifferential.functor
+      (C := B) (q.negOnePow : ℤ)).map_id I.bicomplex
 
 /-- The second page-one construction preserves composition. -/
 @[simp, reassoc]
 theorem pageOne_comp (f : Map I J) (g : Map J N)
     (F : A ⥤ B) [F.Additive] (q : ℤ) :
-    pageOne (comp f g) F q = pageOne f F q ≫ pageOne g F q := sorry
+    pageOne (comp f g) F q = pageOne f F q ≫ pageOne g F q := by
+  exact (F.mapHomologicalComplex₂ (up ℤ) (up ℤ) ⋙
+    HomologicalComplex₂.flipFunctor B (up ℤ) (up ℤ) ⋙
+    (HomologicalComplex.homologyFunctor B (up ℤ) q).mapHomologicalComplex (up ℤ) ⋙
+    CategoryTheory.CochainComplex.rescaleDifferential.functor
+      (C := B) (q.negOnePow : ℤ)).map_comp f.hom g.hom
 
 /-- The second page-one map is invertible when its mapped double-complex map is invertible. -/
 instance pageOne_isIso (f : Map I J) (F : A ⥤ B) [F.Additive] (q : ℤ)
-    [IsIso f.hom] : IsIso (pageOne f F q) := sorry
+    [IsIso f.hom] : IsIso (pageOne f F q) := by
+  change IsIso ((CategoryTheory.CochainComplex.rescaleDifferential.functor
+      (C := B) (q.negOnePow : ℤ)).map
+    (((HomologicalComplex.homologyFunctor B (up ℤ) q).mapHomologicalComplex (up ℤ)).map
+      ((HomologicalComplex₂.flipFunctor B (up ℤ) (up ℤ)).map
+        ((F.mapHomologicalComplex₂ (up ℤ) (up ℤ)).map f.hom))))
+  infer_instance
 
 /-- The second page-two construction preserves identity maps. -/
 @[simp]
 theorem pageTwo_id (I : CartanEilenbergResolution K)
     (F : A ⥤ B) [F.Additive] (p q : ℤ) :
-    pageTwo (id I) F p q = 𝟙 _ := sorry
+    pageTwo (id I) F p q = 𝟙 _ := by
+  change HomologicalComplex.homologyMap (pageOne (id I) F q) p = _
+  rw [pageOne_id, HomologicalComplex.homologyMap_id]
 
 /-- The second page-two construction preserves composition. -/
 @[simp, reassoc]
 theorem pageTwo_comp (f : Map I J) (g : Map J N)
     (F : A ⥤ B) [F.Additive] (p q : ℤ) :
-    pageTwo (comp f g) F p q = pageTwo f F p q ≫ pageTwo g F p q := sorry
+    pageTwo (comp f g) F p q = pageTwo f F p q ≫ pageTwo g F p q := by
+  change HomologicalComplex.homologyMap (pageOne (comp f g) F q) p = _
+  rw [pageOne_comp, HomologicalComplex.homologyMap_comp]
 
 /-- The second page-two map is invertible when its mapped double-complex map is invertible. -/
 instance pageTwo_isIso (f : Map I J) (F : A ⥤ B) [F.Additive] (p q : ℤ)
-    [IsIso f.hom] : IsIso (pageTwo f F p q) := sorry
+    [IsIso f.hom] : IsIso (pageTwo f F p q) := by
+  change IsIso ((HomologicalComplex.homologyFunctor B (up ℤ) p).map (pageOne f F q))
+  infer_instance
 
 end Second
 

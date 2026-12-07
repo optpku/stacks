@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.DifferentialRescale.Functor
@@ -58,7 +52,7 @@ noncomputable def First.GradedPiece.componentHomOf (p q : ℤ)
     (h_zero : ((First.Filtration.object K) (p + q)).succInclusion p ≫
       First.GradedPiece.stageProjection K p q = 0) :
     ((First.Filtration.object K) (p + q)).gradedPiece p ⟶ (K.X p).X q :=
-  FilteredObject.GradedPiece.desc ((First.Filtration.object K) (p + q)) p
+  DecreasingFilteredObject.GradedPiece.desc ((First.Filtration.object K) (p + q)) p
     (First.GradedPiece.stageProjection K p q) h_zero
 
 /-- The canonical map from a first-filtration column entry to its graded-piece quotient. -/
@@ -75,7 +69,7 @@ entry after a specified quotient descent. -/
 abbrev First.GradedPiece.ComponentComparison (p q : ℤ)
     (h_zero : ((First.Filtration.object K) (p + q)).succInclusion p ≫
       First.GradedPiece.stageProjection K p q = 0) : Prop :=
-  FilteredObject.GradedPiece.Comparison
+  DecreasingFilteredObject.GradedPiece.Comparison
     ((First.Filtration.object K) (p + q)) p
     (First.GradedPiece.stageProjection K p q)
     (First.GradedPiece.componentHomOf K p q h_zero)
@@ -88,7 +82,7 @@ noncomputable def First.GradedPiece.componentIsoOf (p q : ℤ)
       First.GradedPiece.stageProjection K p q = 0)
     (h : First.GradedPiece.ComponentComparison K p q h_zero) :
     ((First.Filtration.object K) (p + q)).gradedPiece p ≅ (K.X p).X q :=
-  FilteredObject.GradedPiece.Comparison.isoOf h
+  DecreasingFilteredObject.GradedPiece.Comparison.isoOf h
 
 /-- Coherent componentwise comparison data from a first graded-piece column to the corresponding
 signed vertical column. -/
@@ -141,14 +135,39 @@ noncomputable def First.GradedPiece.columnIsoOf (p : ℤ)
 theorem First.GradedPiece.columnIsoOf_hom_f (p q : ℤ)
     (h : First.GradedPiece.ColumnComparison K p) :
     (First.GradedPiece.columnIsoOf K p h).hom.f q =
-      First.GradedPiece.componentHomOf K p q (h.h_zero q) := sorry
+      First.GradedPiece.componentHomOf K p q (h.h_zero q) := by
+  rfl
 
 /-- The inverse component of `columnIsoOf` is the canonical map into the graded-piece quotient. -/
 @[stacks 0130 "first graded-piece column inverse component"]
 theorem First.GradedPiece.columnIsoOf_inv_f (p q : ℤ)
     (h : First.GradedPiece.ColumnComparison K p) :
     (First.GradedPiece.columnIsoOf K p h).inv.f q =
-      First.GradedPiece.componentToQuotient K p q := sorry
+      First.GradedPiece.componentToQuotient K p q := by
+  rfl
+
+/-- The canonical first graded-piece comparison with the signed vertical column, using the
+comparison laws supplied by `comparisons`. -/
+@[stacks 0130 "canonical first graded-piece column isomorphism"]
+noncomputable def First.GradedPiece.columnIso (p : ℤ) :
+    FilteredComplex.GradedPiece.Column.complex (First.Filtration.total K) p ≅
+      CochainComplex.rescaleDifferential (K.X p) (p.negOnePow : ℤ) :=
+  First.GradedPiece.columnIsoOf K p (First.GradedPiece.comparisons K p)
+
+/-- The canonical forward component is the quotient descent of the stage projection. -/
+@[simp]
+theorem First.GradedPiece.columnIso_hom_f (p q : ℤ) :
+    (First.GradedPiece.columnIso K p).hom.f q =
+      First.GradedPiece.componentHomOf K p q
+        (First.GradedPiece.succ_comp_stageProjection K p q) := by
+  rfl
+
+/-- The canonical inverse component is the inclusion into the graded-piece quotient. -/
+@[simp]
+theorem First.GradedPiece.columnIso_inv_f (p q : ℤ) :
+    (First.GradedPiece.columnIso K p).inv.f q =
+      First.GradedPiece.componentToQuotient K p q := by
+  rfl
 
 /-! ## Second filtration -/
 
@@ -174,7 +193,7 @@ noncomputable def Second.GradedPiece.componentHomOf (p q : ℤ)
     (h_zero : ((Second.Filtration.object K) (p + q)).succInclusion p ≫
       Second.GradedPiece.stageProjection K p q = 0) :
     ((Second.Filtration.object K) (p + q)).gradedPiece p ⟶ (K.flip.X p).X q :=
-  FilteredObject.GradedPiece.desc ((Second.Filtration.object K) (p + q)) p
+  DecreasingFilteredObject.GradedPiece.desc ((Second.Filtration.object K) (p + q)) p
     (Second.GradedPiece.stageProjection K p q) h_zero
 
 /-- The canonical map from a second-filtration flipped-row entry to its graded-piece quotient. -/
@@ -191,7 +210,7 @@ entry after a specified quotient descent. -/
 abbrev Second.GradedPiece.ComponentComparison (p q : ℤ)
     (h_zero : ((Second.Filtration.object K) (p + q)).succInclusion p ≫
       Second.GradedPiece.stageProjection K p q = 0) : Prop :=
-  FilteredObject.GradedPiece.Comparison
+  DecreasingFilteredObject.GradedPiece.Comparison
     ((Second.Filtration.object K) (p + q)) p
     (Second.GradedPiece.stageProjection K p q)
     (Second.GradedPiece.componentHomOf K p q h_zero)
@@ -204,7 +223,7 @@ noncomputable def Second.GradedPiece.componentIsoOf (p q : ℤ)
       Second.GradedPiece.stageProjection K p q = 0)
     (h : Second.GradedPiece.ComponentComparison K p q h_zero) :
     ((Second.Filtration.object K) (p + q)).gradedPiece p ≅ (K.flip.X p).X q :=
-  FilteredObject.GradedPiece.Comparison.isoOf h
+  DecreasingFilteredObject.GradedPiece.Comparison.isoOf h
 
 /-- Coherent componentwise comparison data from a second graded-piece column to the corresponding
 flipped row. -/
@@ -255,13 +274,37 @@ noncomputable def Second.GradedPiece.rowIsoOf (p : ℤ)
 theorem Second.GradedPiece.rowIsoOf_hom_f (p q : ℤ)
     (h : Second.GradedPiece.RowComparison K p) :
     (Second.GradedPiece.rowIsoOf K p h).hom.f q =
-      Second.GradedPiece.componentHomOf K p q (h.h_zero q) := sorry
+      Second.GradedPiece.componentHomOf K p q (h.h_zero q) := by
+  rfl
 
 /-- The inverse component of `rowIsoOf` is the canonical map into the graded-piece quotient. -/
 @[stacks 0130 "second graded-piece row inverse component"]
 theorem Second.GradedPiece.rowIsoOf_inv_f (p q : ℤ)
     (h : Second.GradedPiece.RowComparison K p) :
     (Second.GradedPiece.rowIsoOf K p h).inv.f q =
-      Second.GradedPiece.componentToQuotient K p q := sorry
+      Second.GradedPiece.componentToQuotient K p q := by
+  rfl
+
+/-- The canonical second graded-piece comparison with the unsigned flipped row, using the
+comparison laws supplied by `comparisons`. -/
+@[stacks 0130 "canonical second graded-piece row isomorphism"]
+noncomputable def Second.GradedPiece.rowIso (p : ℤ) :
+    FilteredComplex.GradedPiece.Column.complex (Second.Filtration.total K) p ≅ K.flip.X p :=
+  Second.GradedPiece.rowIsoOf K p (Second.GradedPiece.comparisons K p)
+
+/-- The canonical forward component is the quotient descent of the stage projection. -/
+@[simp]
+theorem Second.GradedPiece.rowIso_hom_f (p q : ℤ) :
+    (Second.GradedPiece.rowIso K p).hom.f q =
+      Second.GradedPiece.componentHomOf K p q
+        (Second.GradedPiece.succ_comp_stageProjection K p q) := by
+  rfl
+
+/-- The canonical inverse component is the inclusion into the graded-piece quotient. -/
+@[simp]
+theorem Second.GradedPiece.rowIso_inv_f (p q : ℤ) :
+    (Second.GradedPiece.rowIso K p).inv.f q =
+      Second.GradedPiece.componentToQuotient K p q := by
+  rfl
 
 end HomologicalComplex₂

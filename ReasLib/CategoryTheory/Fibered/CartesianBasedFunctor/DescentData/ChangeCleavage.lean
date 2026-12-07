@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -50,7 +44,7 @@ theorem functor.obj
     (χ₁ χ₂ : p.Cleavage)
     (D : χ₁.toPseudofunctor.DescentData a) (i : ι) :
     ((functor a χ₁ χ₂).obj D).obj i =
-      D.obj i := sorry
+      D.obj i := rfl
 
 /-- Changing cleavage conjugates overlap morphisms by the canonical comparisons between the
 two reindexing choices. -/
@@ -65,7 +59,7 @@ theorem functor.obj.hom
         q f₁ f₂ hf₁ hf₂ =
       (Reindex.uniqueIsoApp χ₁ χ₂ f₁ (D.obj i₁)).inv ≫
         D.hom q f₁ f₂ hf₁ hf₂ ≫
-      (Reindex.uniqueIsoApp χ₁ χ₂ f₂ (D.obj i₂)).hom := sorry
+      (Reindex.uniqueIsoApp χ₁ χ₂ f₂ (D.obj i₂)).hom := rfl
 
 /-- Total-category readout of the change-of-cleavage overlap-morphism computation. -/
 @[simp]
@@ -79,7 +73,7 @@ theorem functor.obj.hom.val
         q f₁ f₂ hf₁ hf₂).1 =
       (Reindex.uniqueIsoApp χ₁ χ₂ f₁ (D.obj i₁)).inv.1 ≫
         (D.hom q f₁ f₂ hf₁ hf₂).1 ≫
-      (Reindex.uniqueIsoApp χ₁ χ₂ f₂ (D.obj i₂)).hom.1 := sorry
+      (Reindex.uniqueIsoApp χ₁ χ₂ f₂ (D.obj i₂)).hom.1 := rfl
 
 /-- Changing cleavage leaves the components of a descent-data morphism unchanged. -/
 @[simp]
@@ -88,7 +82,7 @@ theorem functor.map.hom
     {D₁ D₂ : χ₁.toPseudofunctor.DescentData a}
     (φ : D₁ ⟶ D₂) (i : ι) :
     ((functor a χ₁ χ₂).map φ).hom i =
-      φ.hom i := sorry
+      φ.hom i := rfl
 
 /-- Total-category readout of the change-of-cleavage descent-morphism computation. -/
 @[simp]
@@ -97,14 +91,17 @@ theorem functor.map.hom.val
     {D₁ D₂ : χ₁.toPseudofunctor.DescentData a}
     (φ : D₁ ⟶ D₂) (i : ι) :
     (((functor a χ₁ χ₂).map φ).hom i).1 =
-      (φ.hom i).1 := sorry
+      (φ.hom i).1 := rfl
 
 /-- Changing from a cleavage to itself acts identically on descent data. -/
 @[simp]
 theorem functor.id
     (χ : p.Cleavage) :
     functor a χ χ =
-      𝟭 (χ.toPseudofunctor.DescentData a) := sorry
+      𝟭 (χ.toPseudofunctor.DescentData a) := by
+  unfold functor
+  rw [Indexed.comparison.self,
+    Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.mapDescentData.id]
 
 /-- Successive changes of cleavage on descent data compose to the canonical direct change of
 cleavage. -/
@@ -112,7 +109,10 @@ cleavage. -/
 theorem functor.comp
     (χ₁ χ₂ χ₃ : p.Cleavage) :
     functor a χ₁ χ₂ ⋙ functor a χ₂ χ₃ =
-      functor a χ₁ χ₃ := sorry
+      functor a χ₁ χ₃ := by
+  unfold functor
+  rw [← Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.mapDescentData.comp,
+    Indexed.comparison.trans]
 
 section
 
@@ -140,7 +140,7 @@ theorem pullFunctorIso.hom.component
     (χ₁ χ₂ : p.Cleavage)
     (D : χ₁.toPseudofunctor.DescentData a) (j : ι') :
     ((pullFunctorIso a a' w χ₁ χ₂).hom.app D).hom j =
-      (Reindex.uniqueIsoApp χ₁ χ₂ (q' j) (D.obj (α j))).hom := sorry
+      (Reindex.uniqueIsoApp χ₁ χ₂ (q' j) (D.obj (α j))).hom := rfl
 
 /-- Total-category readout of a forward change-of-cleavage family-pullback comparison
 component. -/
@@ -149,7 +149,7 @@ theorem pullFunctorIso.hom.component.val
     (χ₁ χ₂ : p.Cleavage)
     (D : χ₁.toPseudofunctor.DescentData a) (j : ι') :
     (((pullFunctorIso a a' w χ₁ χ₂).hom.app D).hom j).1 =
-      (Reindex.uniqueIsoApp χ₁ χ₂ (q' j) (D.obj (α j))).hom.1 := sorry
+      (Reindex.uniqueIsoApp χ₁ χ₂ (q' j) (D.obj (α j))).hom.1 := rfl
 
 /-- Inverse components of the change-of-cleavage family-pullback comparison are the canonical
 inverse reindexing comparisons. -/
@@ -158,7 +158,7 @@ theorem pullFunctorIso.inv.component
     (χ₁ χ₂ : p.Cleavage)
     (D : χ₁.toPseudofunctor.DescentData a) (j : ι') :
     ((pullFunctorIso a a' w χ₁ χ₂).inv.app D).hom j =
-      (Reindex.uniqueIsoApp χ₁ χ₂ (q' j) (D.obj (α j))).inv := sorry
+      (Reindex.uniqueIsoApp χ₁ χ₂ (q' j) (D.obj (α j))).inv := rfl
 
 /-- Total-category readout of an inverse change-of-cleavage family-pullback comparison
 component. -/
@@ -167,7 +167,7 @@ theorem pullFunctorIso.inv.component.val
     (χ₁ χ₂ : p.Cleavage)
     (D : χ₁.toPseudofunctor.DescentData a) (j : ι') :
     (((pullFunctorIso a a' w χ₁ χ₂).inv.app D).hom j).1 =
-      (Reindex.uniqueIsoApp χ₁ χ₂ (q' j) (D.obj (α j))).inv.1 := sorry
+      (Reindex.uniqueIsoApp χ₁ χ₂ (q' j) (D.obj (α j))).inv.1 := rfl
 
 end
 
@@ -175,32 +175,67 @@ end
 data. -/
 instance functor.isEquivalence
     (χ₁ χ₂ : p.Cleavage) :
-    (functor a χ₁ χ₂).IsEquivalence := sorry
+    (functor a χ₁ χ₂).IsEquivalence := by
+  letI : (Indexed.comparison χ₁ χ₂).FiberwiseEquivalence :=
+    CartesianBasedFunctor.Indexed.explicit.functor.fiberwiseEquivalence
+      (CartesianBasedFunctor.id p) χ₁ χ₂ (fun U ↦ by
+        change (𝟭 (p.Fiber U)).IsEquivalence
+        infer_instance)
+  exact Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.mapDescentData.isEquivalence
+    (Indexed.comparison χ₁ χ₂) a
 
 /-- The prestack condition for an individual presieve is independent of the chosen
 cleavage. -/
 theorem isPrestackFor_iff
     (χ₁ χ₂ : p.Cleavage) (R : Presieve S) :
     χ₁.toPseudofunctor.IsPrestackFor R ↔
-      χ₂.toPseudofunctor.IsPrestackFor R := sorry
+      χ₂.toPseudofunctor.IsPrestackFor R := by
+  letI : (Indexed.comparison χ₁ χ₂).FiberwiseEquivalence :=
+    CartesianBasedFunctor.Indexed.explicit.functor.fiberwiseEquivalence
+      (CartesianBasedFunctor.id p) χ₁ χ₂ (fun U ↦ by
+        change (𝟭 (p.Fiber U)).IsEquivalence
+        infer_instance)
+  exact Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.isPrestackFor_iff
+    (Indexed.comparison χ₁ χ₂) R
 
 /-- Effective descent for an individual presieve is independent of the chosen cleavage. -/
 theorem isStackFor_iff
     (χ₁ χ₂ : p.Cleavage) (R : Presieve S) :
     χ₁.toPseudofunctor.IsStackFor R ↔
-      χ₂.toPseudofunctor.IsStackFor R := sorry
+      χ₂.toPseudofunctor.IsStackFor R := by
+  letI : (Indexed.comparison χ₁ χ₂).FiberwiseEquivalence :=
+    CartesianBasedFunctor.Indexed.explicit.functor.fiberwiseEquivalence
+      (CartesianBasedFunctor.id p) χ₁ χ₂ (fun U ↦ by
+        change (𝟭 (p.Fiber U)).IsEquivalence
+        infer_instance)
+  exact Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.isStackFor_iff
+    (Indexed.comparison χ₁ χ₂) R
 
 /-- The prestack condition is independent of the chosen cleavage. -/
 theorem isPrestack_iff
     (χ₁ χ₂ : p.Cleavage) (J : GrothendieckTopology C) :
     Pseudofunctor.IsPrestack χ₁.toPseudofunctor J ↔
-      Pseudofunctor.IsPrestack χ₂.toPseudofunctor J := sorry
+      Pseudofunctor.IsPrestack χ₂.toPseudofunctor J := by
+  letI : (Indexed.comparison χ₁ χ₂).FiberwiseEquivalence :=
+    CartesianBasedFunctor.Indexed.explicit.functor.fiberwiseEquivalence
+      (CartesianBasedFunctor.id p) χ₁ χ₂ (fun U ↦ by
+        change (𝟭 (p.Fiber U)).IsEquivalence
+        infer_instance)
+  exact Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.isPrestack_iff
+    (Indexed.comparison χ₁ χ₂) J
 
 /-- The stack condition is independent of the chosen cleavage. -/
 theorem isStack_iff
     (χ₁ χ₂ : p.Cleavage) (J : GrothendieckTopology C) :
     Pseudofunctor.IsStack χ₁.toPseudofunctor J ↔
-      Pseudofunctor.IsStack χ₂.toPseudofunctor J := sorry
+      Pseudofunctor.IsStack χ₂.toPseudofunctor J := by
+  letI : (Indexed.comparison χ₁ χ₂).FiberwiseEquivalence :=
+    CartesianBasedFunctor.Indexed.explicit.functor.fiberwiseEquivalence
+      (CartesianBasedFunctor.id p) χ₁ χ₂ (fun U ↦ by
+        change (𝟭 (p.Fiber U)).IsEquivalence
+        infer_instance)
+  exact Pseudofunctor.LocallyDiscreteOpToCat.IndexedFunctor.isStack_iff
+    (Indexed.comparison χ₁ χ₂) J
 
 end Descent.change
 

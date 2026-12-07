@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Data.List.TFAE
@@ -30,10 +24,11 @@ universe u v
 namespace IsJ2Ring
 
 /-- A ring has residue models when every finite purely inseparable extension of a prime residue
-field has a compatible finite `J-0` domain model with that fraction field. -/
+field has a compatible finite `J-0` domain model with that fraction field.
+The test universe contains the base universe, as in `IsJ2Ring`. -/
 @[stacks 07PC "finite J-0 models of purely inseparable residue extensions"]
 def HasResidueModels (R : Type u) [CommRing R] : Prop :=
-  ∀ (p : Ideal R) [p.IsPrime] (L : Type v) [Field L] [Algebra p.ResidueField L]
+  ∀ (p : Ideal R) [p.IsPrime] (L : Type (max u v)) [Field L] [Algebra p.ResidueField L]
     [FiniteDimensional p.ResidueField L] [IsPurelyInseparable p.ResidueField L],
     Nonempty
       (IsJ0Ring.FiniteFractionModel
@@ -45,7 +40,7 @@ This is one of the criteria in Lemma 15.47.6. -/
 theorem iff_finiteType_domain_isJ0
     {R : Type u} [CommRing R] [IsNoetherianRing R] :
     IsJ2Ring.{u, v} R ↔
-      ∀ (A : Type v) [CommRing A] [Algebra R A] [Algebra.FiniteType R A] [IsDomain A],
+      ∀ (A : Type (max u v)) [CommRing A] [Algebra R A] [Algebra.FiniteType R A] [IsDomain A],
         IsJ0Ring A := sorry
 
 /-- A Noetherian ring is `J-2` exactly when all of its finite algebras are `J-1`. This is one of
@@ -54,7 +49,7 @@ the criteria in Lemma 15.47.6. -/
 theorem iff_finite_isJ1
     {R : Type u} [CommRing R] [IsNoetherianRing R] :
     IsJ2Ring.{u, v} R ↔
-      ∀ (A : Type v) [CommRing A] [Algebra R A] [Module.Finite R A], IsJ1Ring A := sorry
+      ∀ (A : Type (max u v)) [CommRing A] [Algebra R A] [Module.Finite R A], IsJ1Ring A := sorry
 
 /-- A Noetherian ring is `J-2` exactly when all finite purely inseparable extensions of its prime
 residue fields have compatible finite `J-0` fraction-field models. This is one of the criteria in
@@ -71,9 +66,9 @@ theorem characterizations
     {R : Type u} [CommRing R] [IsNoetherianRing R] :
     List.TFAE
       [ IsJ2Ring.{u, v} R,
-        ∀ (A : Type v) [CommRing A] [Algebra R A] [Algebra.FiniteType R A] [IsDomain A],
+        ∀ (A : Type (max u v)) [CommRing A] [Algebra R A] [Algebra.FiniteType R A] [IsDomain A],
           IsJ0Ring A,
-        ∀ (A : Type v) [CommRing A] [Algebra R A] [Module.Finite R A], IsJ1Ring A,
+        ∀ (A : Type (max u v)) [CommRing A] [Algebra R A] [Module.Finite R A], IsJ1Ring A,
         HasResidueModels.{u, v} R ] := sorry
 
 end IsJ2Ring

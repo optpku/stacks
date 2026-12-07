@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Kaehler.DeRham.Connection.Adic.Taylor
@@ -150,7 +144,10 @@ theorem pairCategory_spec
       r • V.2.val.toAddMonoidHom m + AdicCompletion.of (Ideal.span {(p : R.smoothD)}) _
         (m ⊗ₜ[R.smoothD] completedDerivation A E'.D E'.D.dividedPowers p r)) ∧
     Connection.Adic.IsIntegrable A E'.D E'.D.dividedPowers p V.2.val ∧
-    IsQuasiNilpotent R V.1 V.2.val := sorry
+    IsQuasiNilpotent R V.1 V.2.val := by
+  -- Use the same structural coefficient action as the smooth pair.
+  letI := smoothAlgebra I γ J' hIJ' E'
+  exact ⟨V.2.property.1, V.2.val.leibniz, V.2.property.2⟩
 
 /-- Polynomial quasi-nilpotence is preserved by completed scalar extension to the smooth envelope. -/
 theorem baseChange_quasiNilpotent
@@ -218,13 +215,39 @@ private def reverseMap {V W : pairCategory R} (g : V ⟶ W) :
 theorem baseChange_functorLaws :
     (∀ V : polynomialCategory R, forwardMap R (𝟙 V) = 𝟙 _) ∧
     (∀ {U V W : polynomialCategory R} (g : U ⟶ V) (h : V ⟶ W),
-      forwardMap R (g ≫ h) = forwardMap R g ≫ forwardMap R h) := sorry
+      forwardMap R (g ≫ h) = forwardMap R g ≫ forwardMap R h) := by
+  -- Source and target horizontal maps use their specified coefficient actions.
+  letI := Coordinates.baseAlgebra R.E
+  letI := smoothAlgebra I γ J' hIJ' E'
+  constructor
+  · intro V
+    apply Connection.Adic.Hom.ext
+    exact congrArg (fun f ↦ f.hom)
+      ((completedScalarExtensionMap_laws R.a p).1 V.1)
+  · intro U V W g h
+    apply Connection.Adic.Hom.ext
+    exact congrArg (fun f ↦ f.hom)
+      ((completedScalarExtensionMap_laws R.a p).2
+        (ModuleCat.ofHom g.toLinearMap) (ModuleCat.ofHom h.toLinearMap))
 
 /-- Completed extension along the section preserves identity and composition of horizontal maps. -/
 theorem reverseBaseChange_functorLaws :
     (∀ V : pairCategory R, reverseMap R (𝟙 V) = 𝟙 _) ∧
     (∀ {U V W : pairCategory R} (g : U ⟶ V) (h : V ⟶ W),
-      reverseMap R (g ≫ h) = reverseMap R g ≫ reverseMap R h) := sorry
+      reverseMap R (g ≫ h) = reverseMap R g ≫ reverseMap R h) := by
+  -- Source and target horizontal maps use their specified coefficient actions.
+  letI := Coordinates.baseAlgebra R.E
+  letI := smoothAlgebra I γ J' hIJ' E'
+  constructor
+  · intro V
+    apply Connection.Adic.Hom.ext
+    exact congrArg (fun f ↦ f.hom)
+      ((completedScalarExtensionMap_laws R.b p).1 V.1)
+  · intro U V W g h
+    apply Connection.Adic.Hom.ext
+    exact congrArg (fun f ↦ f.hom)
+      ((completedScalarExtensionMap_laws R.b p).2
+        (ModuleCat.ofHom g.toLinearMap) (ModuleCat.ofHom h.toLinearMap))
 
 /-- The completed scalar-extension functor from polynomial to smooth connection pairs. -/
 def baseChange : polynomialCategory R ⥤ pairCategory R :=
@@ -243,12 +266,14 @@ def reverseBaseChange : pairCategory R ⥤ polynomialCategory R :=
 /-- Forward base change has the actual completed tensor coefficients and the induced Leibniz connection. -/
 theorem baseChange_obj (V : polynomialCategory R) :
     ((baseChange R).obj V).1 = completedScalarExtension R.a p V.1 ∧
-    HEq ((baseChange R).obj V).2.val (forwardConnection R V.1 V.2.val) := sorry
+    HEq ((baseChange R).obj V).2.val (forwardConnection R V.1 V.2.val) := by
+  exact ⟨rfl, HEq.rfl⟩
 
 /-- Reverse base change has the actual completed tensor coefficients and the induced Leibniz connection. -/
 theorem reverseBaseChange_obj (V : pairCategory R) :
     ((reverseBaseChange R).obj V).1 = completedScalarExtension R.b p V.1 ∧
-    HEq ((reverseBaseChange R).obj V).2.val (reverseConnection R V.1 V.2.val) := sorry
+    HEq ((reverseBaseChange R).obj V).2.val (reverseConnection R V.1 V.2.val) := by
+  exact ⟨rfl, HEq.rfl⟩
 
 /-- The coefficient equivalence for the smooth round trip uses tensor associativity and the retract identity. -/
 private def sectionCoefficientEquiv (V : pairCategory R) :
@@ -334,7 +359,9 @@ def retractIso : baseChange R ⋙ reverseBaseChange R ≅ 𝟭 (polynomialCatego
     (fun g ↦ Connection.Adic.Hom.ext (laws.2.2 g))
 
 /-- Completed scalar extension along a smooth completed-envelope retract is an equivalence of connection categories. -/
-instance baseChange_isEquivalence : (baseChange R).IsEquivalence := sorry
+instance baseChange_isEquivalence : (baseChange R).IsEquivalence := by
+  exact (CategoryTheory.Equivalence.mk (baseChange R) (reverseBaseChange R)
+    (retractIso R).symm (sectionIso R)).isEquivalence_functor
 
 variable {X : Scheme.{u}} (IS : (Spec (.of A)).IdealSheafData)
 variable (γS : ∀ V : (Spec (.of A)).affineOpens, DividedPowers (IS.ideal V))
@@ -354,6 +381,11 @@ def toConnectionPairs : quasiCoherentCrystals IS γS hc x₀ ⥤ pairCategory R 
 
 /-- The canonical crystalline connection functor for a smooth presentation is an equivalence. -/
 instance toConnectionPairs_isEquivalence :
-    (toConnectionPairs R IS γS hc x₀ eX heX hI hγ).IsEquivalence := sorry
+    (toConnectionPairs R IS γS hc x₀ eX heX hI hγ).IsEquivalence := by
+  letI := Completed.toConnectionPairs_isEquivalence p γ R.π R.hπ R.hJ hIC hpnil
+    R.E R.hE IS γS hc x₀ eX heX hI hγ
+  letI := baseChange_isEquivalence R
+  unfold toConnectionPairs
+  exact Functor.isEquivalence_trans _ _
 
 end CrystallineModuleSheaf.CrisModuleSheaf.Completed.Smooth

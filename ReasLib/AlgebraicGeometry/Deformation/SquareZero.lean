@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
@@ -11,7 +5,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import ReasLib.Algebra.Module.CommOpposite
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import ReasLib.RingTheory.RingHom.SquareZero
+public import ReasLib.RingTheory.RingHom.SquareZero.Solution
 
 /-!
 # Square-zero thickenings over a fixed commutative ring
@@ -119,37 +113,31 @@ theorem mem_kernelModule_iff (π : A' →+* A) [π.IsSquareZeroExtension] {x : A
 
 /-- The kernel of a square-zero extension of `A` is an `A`-module, by
 restricting scalars along `A' ⧸ ker π ≃+* A`. -/
-instance instModule_kernelModule {π : A' →+* A} [hπ : π.IsSquareZeroExtension] :
-    Module A (kernelModule π) where
-  smul a x :=
-    ⟨Quotient.out ((RingHom.quotientKerEquivOfSurjective hπ.surjective).symm a) * x.val,
-      Ideal.mul_mem_left (RingHom.ker π) _ x.property⟩
-  one_smul := sorry
-  mul_smul := sorry
-  smul_zero := sorry
-  smul_add := sorry
-  add_smul := sorry
-  zero_smul := sorry
+abbrev instModule_kernelModule {π : A' →+* A} [π.IsSquareZeroExtension] :
+    Module A (kernelModule π) :=
+  RingHom.SquareZeroExtension.instModuleKer π
 
 /-- A morphism of square-zero extensions sends the source kernel into the
 target kernel. -/
 theorem kernelMap_mem {π : A' →+* A} {σ : B' →+* A} [π.IsSquareZeroExtension]
     [σ.IsSquareZeroExtension] (f : Hom π σ) (x : kernelModule π) :
-    f.hom x.val ∈ RingHom.ker σ := sorry
+    f.hom x.val ∈ RingHom.ker σ := by
+  change σ (f.hom x.val) = 0
+  rw [← RingHom.comp_apply, f.comm]
+  exact x.property
 
 /-- The `A`-linear map on kernels induced by a morphism of square-zero
 extensions of `A`. -/
 def kernelMap {π : A' →+* A} {σ : B' →+* A} [π.IsSquareZeroExtension]
     [σ.IsSquareZeroExtension] (f : Hom π σ) :
-    kernelModule π →ₗ[A] kernelModule σ where
-  toFun x := ⟨f.hom x.val, kernelMap_mem f x⟩
-  map_add' := sorry
-  map_smul' := sorry
+    kernelModule π →ₗ[A] kernelModule σ :=
+  RingHom.SquareZeroExtension.kernelLinearMap f.hom (RingHom.id A)
+    (by simpa using f.comm)
 
 /-- `kernelMap` acts by the underlying ring homomorphism. -/
 theorem kernelMap_apply {π : A' →+* A} {σ : B' →+* A} [π.IsSquareZeroExtension]
     [σ.IsSquareZeroExtension] (f : Hom π σ) (x : kernelModule π) :
-    (kernelMap f x).val = f.hom x.val := sorry
+    (kernelMap f x).val = f.hom x.val := rfl
 
 /-- The diagram `I3 → I2 → I1` of kernels associated to a composable pair of
 morphisms of square-zero extensions of `A`. -/

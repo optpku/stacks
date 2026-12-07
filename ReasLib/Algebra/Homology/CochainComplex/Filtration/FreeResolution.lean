@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
@@ -35,8 +29,8 @@ variable {R : Type u} [CommRing R]
 /-- Lemma 15.64.2: a filtered cochain complex admits a termwise-free K-flat resolution which is a
 quasi-isomorphism on the underlying complex, every filtration stage, and every graded piece. -/
 @[stacks 0H7X "free K-flat resolution of a filtered complex"]
-theorem exists_freeKFlatResolution (K : FilteredCochainComplex (ModuleCat R)) :
-    ∃ (P : FilteredCochainComplex (ModuleCat R)) (f : P ⟶ K),
+theorem exists_freeKFlatResolution (K : FilteredComplex (ModuleCat R)) :
+    ∃ (P : FilteredComplex (ModuleCat R)) (f : P ⟶ K),
       P.underlying.IsTermwiseFree ∧
         (∀ p : ℤ, (P.stage p).IsTermwiseFree) ∧
         (∀ p : ℤ, (P.gradedPiece p).IsTermwiseFree) ∧

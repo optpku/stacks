@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Conormal.Functorial
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.ClosedImmersion
 public import ReasLib.LinearAlgebra.TensorProduct.Annihilated
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Immersion
 
@@ -16,7 +11,8 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points.Immersion
 For a closed immersion, the ideal annihilates its conormal quotient. The module
 adjunction unit and the coborder comparison are therefore sectionwise bijective.
 The inverse coborder comparison is induced by the reverse geometric square.
-The supported-unit inverse below still uses sectionwise inverse choice.
+The supported-unit inverse uses the sheafified quotient-tensor action after the
+canonical geometric comparison with that tensor sheaf.
 -/
 
 @[expose] public section
@@ -127,36 +123,45 @@ theorem pullbackQuotientToConormalInv_eq_iff {X X' : AlgebraicSpace S}
     rw [← h]
     exact pullbackQuotientToConormalInv_apply_map i U x
 
-/-- The supported quotient's module-adjunction unit is bijective on sections.
-Its ideal action is zero, so its local scalar extension has inverse `[r] ⊗ m ↦ r • m`. -/
-theorem conormalQuotientUnit_section_bijective {X X' : AlgebraicSpace S}
-    (i : X ⟶ X') [IsClosedImmersion i] (U : (smallEtaleSite X')ᵒᵖ) :
-    Function.Bijective (((Modules.pullbackPushforwardAdjunction i).unit.app
-      (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i))).val.app U) :=
-  sorry
-
-/-- The inverse supported unit reconstructs the unique actual section of `I/I²`. -/
+/-- The inverse supported unit applies the actual sheafified quotient-tensor action
+after the closed-immersion geometric comparison. -/
 def conormalQuotientUnitInv {X X' : AlgebraicSpace S} (i : X ⟶ X')
     [IsClosedImmersion i] :
     (Modules.pushforward i).obj ((Modules.pullback i).obj
       (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i))) ⟶
-      Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i) where
-  val :=
-    { app := fun U ↦ by
-        classical
-        let F := Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i)
-        let G := (Modules.pushforward i).obj ((Modules.pullback i).obj F)
-        let f : F.val.obj U ⟶ G.val.obj U :=
-          ((Modules.pullbackPushforwardAdjunction i).unit.app F).val.app U
-        exact (ModuleCat.homEquiv (M := G.val.obj U) (N := F.val.obj U)).symm (f.hom.inverse
-          (fun y ↦ if ∃ x, f x = y then Function.invFun f.hom y else 0)
-          (by
-            intro x
-            simp only [if_pos (show ∃ z, f z = f x from ⟨x, rfl⟩)]
-            exact Function.leftInverse_invFun
-              (conormalQuotientUnit_section_bijective i U).injective x)
-          (by sorry))
-      naturality := by intro U V f; sorry }
+      Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i) :=
+  Modules.supportedUnitInv i _
+    (Modules.idealAction_quotientByIdeal_eq_zero (Hom.idealSheafSubobject i)
+      (Hom.idealSheaf i))
+
+/-- The conormal inverse agrees with the former fixed quotient-comparison inverse. -/
+theorem conormalQuotientUnitInv_eq_fixedInverse {X X' : AlgebraicSpace S}
+    (i : X ⟶ X') [IsClosedImmersion i] :
+    conormalQuotientUnitInv i =
+      inv (Modules.quotientByIdealComparison i
+        (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i))) ≫
+      Modules.quotientByIdealDescOfAnnihilated (Hom.idealSheafSubobject i) _
+        (Modules.idealAction_quotientByIdeal_eq_zero (Hom.idealSheafSubobject i)
+          (Hom.idealSheaf i)) :=
+  Modules.supportedUnitInv_eq_fixedInverse i _ _
+
+/-- The supported unit followed by its inverse is the identity. -/
+@[simp]
+theorem conormalQuotientUnit_hom_inv_id {X X' : AlgebraicSpace S}
+    (i : X ⟶ X') [IsClosedImmersion i] :
+    (Modules.pullbackPushforwardAdjunction i).unit.app
+        (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i)) ≫
+      conormalQuotientUnitInv i = 𝟙 _ :=
+  Modules.unit_comp_supportedUnitInv i _ _
+
+/-- The inverse supported unit followed by the unit is the identity. -/
+@[simp]
+theorem conormalQuotientUnit_inv_hom_id {X X' : AlgebraicSpace S}
+    (i : X ⟶ X') [IsClosedImmersion i] :
+    conormalQuotientUnitInv i ≫
+      (Modules.pullbackPushforwardAdjunction i).unit.app
+        (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i)) = 𝟙 _ :=
+  Modules.supportedUnitInv_comp_unit i _ _
 
 /-- The inverse supported unit recovers every section under the actual adjunction unit. -/
 @[simp]
@@ -165,8 +170,8 @@ theorem conormalQuotientUnitInv_apply_unit {X X' : AlgebraicSpace S}
     (x : (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i)).val.obj U) :
     (conormalQuotientUnitInv i).val.app U
         (((Modules.pullbackPushforwardAdjunction i).unit.app
-          (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i))).val.app U x) = x :=
-  sorry
+          (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i))).val.app U x) = x := by
+  exact congrArg (fun f ↦ f.val.app U x) (conormalQuotientUnit_hom_inv_id i)
 
 /-- Applying the actual supported unit to its reconstructed section recovers its input. -/
 @[simp]
@@ -176,8 +181,16 @@ theorem conormalQuotientUnit_apply_inv {X X' : AlgebraicSpace S}
       (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i)))).val.obj U) :
     ((Modules.pullbackPushforwardAdjunction i).unit.app
       (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i))).val.app U
-        ((conormalQuotientUnitInv i).val.app U y) = y :=
-  sorry
+        ((conormalQuotientUnitInv i).val.app U y) = y := by
+  exact congrArg (fun f ↦ f.val.app U y) (conormalQuotientUnit_inv_hom_id i)
+
+/-- The supported unit is bijective on sections, with its specified inverse. -/
+theorem conormalQuotientUnit_section_bijective {X X' : AlgebraicSpace S}
+    (i : X ⟶ X') [IsClosedImmersion i] (U : (smallEtaleSite X')ᵒᵖ) :
+    Function.Bijective (((Modules.pullbackPushforwardAdjunction i).unit.app
+      (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i))).val.app U) :=
+  ⟨Function.LeftInverse.injective (conormalQuotientUnitInv_apply_unit i U),
+    Function.RightInverse.surjective (conormalQuotientUnit_apply_inv i U)⟩
 
 /-- The inverse supported-unit value is uniquely characterized by the specified unit. -/
 theorem conormalQuotientUnitInv_eq_iff {X X' : AlgebraicSpace S}
@@ -215,8 +228,8 @@ def conormalQuotientUnitIso {X X' : AlgebraicSpace S} (i : X ⟶ X')
         (Modules.quotientByIdeal (Hom.idealSheafSubobject i) (Hom.idealSheaf i))) where
   hom := (Modules.pullbackPushforwardAdjunction i).unit.app _
   inv := conormalQuotientUnitInv i
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := conormalQuotientUnit_hom_inv_id i
+  inv_hom_id := conormalQuotientUnit_inv_hom_id i
 
 instance pullbackQuotientToConormal_isIso {X X' : AlgebraicSpace S} (i : X ⟶ X')
     [IsClosedImmersion i] : IsIso (pullbackQuotientToConormal i) :=

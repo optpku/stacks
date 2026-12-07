@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.LocalRing.Length
@@ -159,6 +153,21 @@ theorem length_fiber_mul_fiber_eq_composite
     _ = Module.length C (C ⊗[B] Q) := hbaseChange.symm
     _ = Module.length (Ideal.Fiber (maximalIdeal A) C)
           (Ideal.Fiber (maximalIdeal A) C) := hTensor
+
+omit hABLocal hABFlat in
+/-- Multiplicativity in the quotient presentation of the closed fibres.  This is
+the form used by scheme stalks: the first factor is measured over the middle
+stalk, the second and composite factors over the source stalk. -/
+@[stacks 02M2 "multiplicativity of quotient closed-fiber lengths"]
+theorem length_quotient_mul_quotient_eq_composite
+    [IsLocalHom (algebraMap A B)] [Module.Flat A B] :
+    Module.length B (B ⧸ (maximalIdeal A).map (algebraMap A B)) *
+      Module.length C (C ⧸ (maximalIdeal B).map (algebraMap B C)) =
+      Module.length C (C ⧸ (maximalIdeal A).map (algebraMap A C)) := by
+  rw [length_quotient_eq_fiber (A := A) (B := B),
+    length_quotient_eq_fiber (A := B) (B := C),
+    length_quotient_eq_fiber (A := A) (B := C)]
+  exact length_fiber_mul_fiber_eq_composite (A := A) (B := B) (C := C)
 
 end Tower
 

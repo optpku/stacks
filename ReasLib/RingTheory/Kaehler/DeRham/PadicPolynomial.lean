@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -51,7 +45,19 @@ def completedDeRhamDifferential (p r : ℕ) [Fact p.Prime] (n : ℕ) :
 
 /-- Consecutive completed differentials compose to zero. -/
 theorem completedDeRhamDifferential_sq (p r : ℕ) [Fact p.Prime] (n : ℕ) :
-    completedDeRhamDifferential p r n ≫ completedDeRhamDifferential p r (n + 1) = 0 := sorry
+    completedDeRhamDifferential p r n ≫ completedDeRhamDifferential p r (n + 1) = 0 := by
+  apply ModuleCat.hom_ext
+  ext x
+  change completedDifferential p r (n + 1) (completedDifferential p r n x) = 0
+  change AdicCompletion.map _ _ (AdicCompletion.map _ _ x) = 0
+  rw [AdicCompletion.map_comp_apply]
+  change AdicCompletion.map _ ((d ℤ_[p] (polynomialRing p r) (n + 1)).hom ∘ₗ
+    (d ℤ_[p] (polynomialRing p r) n).hom) x = 0
+  rw [show (d ℤ_[p] (polynomialRing p r) (n + 1)).hom ∘ₗ
+      (d ℤ_[p] (polynomialRing p r) n).hom = 0 by
+    simpa only [ModuleCat.hom_comp, ModuleCat.hom_zero] using
+      congrArg (fun q => q.hom) (d_sq ℤ_[p] (polynomialRing p r) n)]
+  simp
 
 /-- The p-adically completed de Rham complex `D → Ω¹ → Ω² → ⋯` of `P` over `ℤ_[p]`. -/
 def completedDeRham (p r : ℕ) [Fact p.Prime] :
@@ -84,14 +90,67 @@ def monomialOneForm (p k : ℕ) [Fact p.Prime] : term ℤ_[p] (polynomialRing p 
 /-- The completed line differential kills the constant `1`. -/
 theorem lineDifferential_one (p : ℕ) [Fact p.Prime] :
     completedDifferential p 1 0
-        (AdicCompletion.of (Ideal.span {(p : ℤ_[p])}) _ (powerZeroForm p 0)) = 0 := sorry
+        (AdicCompletion.of (Ideal.span {(p : ℤ_[p])}) _ (powerZeroForm p 0)) = 0 := by
+  change AdicCompletion.map _ _ (AdicCompletion.of _ _ (powerZeroForm p 0)) = 0
+  rw [AdicCompletion.map_of]
+  change AdicCompletion.of _ _ ((d ℤ_[p] (polynomialRing p 1) 0).hom
+      (powerZeroForm p 0)) = AdicCompletion.of _ _ 0
+  congr 1
+  change (d ℤ_[p] (polynomialRing p 1) 0).hom (powerZeroForm p 0) =
+    (0 : form ℤ_[p] (polynomialRing p 1) 1)
+  change d ℤ_[p] (polynomialRing p 1) 0
+      (basic ℤ_[p] (polynomialRing p 1) 0
+        (MvPolynomial.X (0 : Fin 1) ^ 0) Fin.elim0) = 0
+  rw [KaehlerDifferential.DeRham.d_basic]
+  apply KaehlerDifferential.DeRham.toExterior_injective ℤ_[p] (polynomialRing p 1) 1
+  unfold KaehlerDifferential.DeRham.exact
+  rw [KaehlerDifferential.DeRham.toExterior_basic]
+  change (1 : polynomialRing p 1) •
+      KaehlerDifferential.D ℤ_[p] (polynomialRing p 1) 1 = 0
+  simpa using (Derivation.map_one_eq_zero (KaehlerDifferential.D ℤ_[p]
+    (polynomialRing p 1)))
 
 /-- On the line, the completed differential acts by `diag(1, 2, 3, …)` on monomials. -/
 theorem lineDifferential_monomial (p n : ℕ) [Fact p.Prime] :
     completedDifferential p 1 0
         (AdicCompletion.of (Ideal.span {(p : ℤ_[p])}) _ (powerZeroForm p (n + 1))) =
       (n + 1 : ℤ_[p]) •
-        AdicCompletion.of (Ideal.span {(p : ℤ_[p])}) _ (monomialOneForm p n) := sorry
+        AdicCompletion.of (Ideal.span {(p : ℤ_[p])}) _ (monomialOneForm p n) := by
+  change AdicCompletion.map _ _ (AdicCompletion.of _ _ (powerZeroForm p (n + 1))) = _
+  rw [AdicCompletion.map_of]
+  change AdicCompletion.of _ _ ((d ℤ_[p] (polynomialRing p 1) 0).hom
+      (powerZeroForm p (n + 1))) =
+    AdicCompletion.of _ _ ((n + 1 : ℤ_[p]) • monomialOneForm p n)
+  congr 1
+  change (d ℤ_[p] (polynomialRing p 1) 0).hom (powerZeroForm p (n + 1)) =
+    (n + 1 : ℤ_[p]) • monomialOneForm p n
+  change d ℤ_[p] (polynomialRing p 1) 0
+      (basic ℤ_[p] (polynomialRing p 1) 0
+        (MvPolynomial.X (0 : Fin 1) ^ (n + 1)) Fin.elim0) =
+    (n + 1 : ℤ_[p]) • monomialOneForm p n
+  rw [KaehlerDifferential.DeRham.d_basic]
+  apply KaehlerDifferential.DeRham.toExterior_injective ℤ_[p] (polynomialRing p 1) 1
+  have hsmul :
+      (KaehlerDifferential.DeRham.toExterior ℤ_[p] (polynomialRing p 1) 1).hom
+          ((n + 1 : ℤ_[p]) • monomialOneForm p n) =
+        algebraMap ℤ_[p] (polynomialRing p 1) (n + 1) •
+          (KaehlerDifferential.DeRham.toExterior ℤ_[p] (polynomialRing p 1) 1).hom
+            (monomialOneForm p n) := by
+    exact (KaehlerDifferential.DeRham.toExterior ℤ_[p] (polynomialRing p 1) 1).hom.map_smul
+      (algebraMap ℤ_[p] (polynomialRing p 1) (n + 1))
+      (show KaehlerDifferential.DeRham.form ℤ_[p]
+        (polynomialRing p 1) 1 from monomialOneForm p n)
+  rw [hsmul]
+  unfold KaehlerDifferential.DeRham.exact monomialOneForm
+  rw [KaehlerDifferential.DeRham.toExterior_basic,
+    KaehlerDifferential.DeRham.toExterior_basic]
+  simp [DifferentialOperator.DeRham.basicForm, DifferentialOperator.DeRham.exactForm,
+    Derivation.leibniz_pow]
+  have hcastB : (↑n + 1 : polynomialRing p 1) =
+      (↑(n + 1) : polynomialRing p 1) := by
+    rw [Nat.cast_add, Nat.cast_one]
+  rw [hcastB, Nat.cast_smul_eq_nsmul]
+  rfl
 
 /-- The cokernel of the completed line differential `D → Ω¹_D`. -/
 abbrev lineCoker (p : ℕ) [Fact p.Prime] : Type :=
@@ -121,7 +180,21 @@ def torsionGenerator (p n : ℕ) [Fact p.Prime] : lineCoker p :=
 
 /-- The class of `x^{n-1} dx` is killed by `n`. -/
 theorem torsionGenerator_n_smul (p n : ℕ) [Fact p.Prime] (hn : 0 < n) :
-    n • torsionGenerator p n = 0 := sorry
+    n • torsionGenerator p n = 0 := by
+  change n • Submodule.Quotient.mk
+    (AdicCompletion.of (Ideal.span {(p : ℤ_[p])})
+      (term ℤ_[p] (polynomialRing p 1) 1 : Type) (monomialOneForm p (n - 1))) = 0
+  rw [← Nat.cast_smul_eq_nsmul ℤ_[p], ← Submodule.Quotient.mk_smul]
+  apply (Submodule.Quotient.mk_eq_zero _).2
+  refine ⟨AdicCompletion.of (Ideal.span {(p : ℤ_[p])})
+      (term ℤ_[p] (polynomialRing p 1) 0 : Type) (powerZeroForm p n), ?_⟩
+  have h := lineDifferential_monomial p (n - 1)
+  simp only [Nat.sub_add_cancel hn] at h
+  have hcast : ((n - 1 : ℕ) : ℤ_[p]) + (1 : ℤ_[p]) = (n : ℤ_[p]) := by
+    change ((n - 1 : ℕ) : ℤ_[p]) + ((1 : ℕ) : ℤ_[p]) = (n : ℤ_[p])
+    rw [← Nat.cast_add, Nat.sub_add_cancel hn]
+  rw [hcast] at h
+  exact h
 
 /-- The classes of `x^{n-1} dx` assemble to an injection of `⨁_{n > 0} ℤ_[p] / n`. -/
 theorem exists_injective_torsionSummand (p : ℕ) [Fact p.Prime] :
@@ -134,7 +207,33 @@ def omegaCoeff (p : ℕ) [Fact p.Prime] (n : ℕ) : ℤ_[p] :=
 
 /-- On the support of `ω`, the coefficient of `x^{p^{2e}-1} dx` is `p^e`. -/
 theorem omegaCoeff_apply (p e : ℕ) [Fact p.Prime] (he : 0 < e) :
-    omegaCoeff p (p ^ (2 * e) - 1) = (p : ℤ_[p]) ^ e := sorry
+    omegaCoeff p (p ^ (2 * e) - 1) = (p : ℤ_[p]) ^ e := by
+  classical
+  have hp : 1 < p := (Fact.out : Nat.Prime p).one_lt
+  have hpow_pos : 1 ≤ p ^ (2 * e) := Nat.one_le_pow _ _ (Nat.zero_lt_of_lt hp)
+  have he_lt : e < p ^ (2 * e) + 1 := by
+    have h₁ : e < p ^ e := Nat.lt_pow_self hp
+    have h₂ : p ^ e ≤ p ^ (2 * e) := by
+      exact Nat.pow_le_pow_right (Nat.zero_lt_of_lt hp) (by omega)
+    omega
+  have he_mem : e ∈ Finset.range (p ^ (2 * e) - 1 + 2) := by
+    rw [Finset.mem_range]
+    omega
+  rw [omegaCoeff, Finset.sum_eq_single e]
+  · simp [Nat.sub_add_cancel hpow_pos, he]
+  · intro b hb hbe
+    simp only [Nat.sub_add_cancel hpow_pos]
+    by_cases hbpos : 0 < b
+    · by_cases hEq : p ^ (2 * e) = p ^ (2 * b)
+      · exfalso
+        apply hbe
+        have hExp : 2 * e = 2 * b :=
+          (Nat.pow_right_injective (show 2 ≤ p by omega)) hEq
+        omega
+      · simp [hEq, hbpos]
+    · simp [hbpos]
+  · intro hne
+    exact False.elim (hne he_mem)
 
 /-- Partial sums of `ω = ∑_{e > 0} p^e x^{p^{2e}-1} dx`. -/
 def omegaPartial (p : ℕ) [Fact p.Prime] (N : ℕ) : term ℤ_[p] (polynomialRing p 1) 1 :=
@@ -145,7 +244,20 @@ def omegaPartial (p : ℕ) [Fact p.Prime] (N : ℕ) : term ℤ_[p] (polynomialRi
 theorem omegaPartial_succ (p : ℕ) [Fact p.Prime] (N : ℕ) :
     omegaPartial p N ≡ omegaPartial p (N + 1)
       [SMOD (Ideal.span {(p : ℤ_[p])} ^ N • ⊤ :
-        Submodule ℤ_[p] (term ℤ_[p] (polynomialRing p 1) 1 : Type))] := sorry
+        Submodule ℤ_[p] (term ℤ_[p] (polynomialRing p 1) 1 : Type))] := by
+  rw [SModEq.sub_mem]
+  change (Finset.sum (Finset.range N) (fun e ↦
+      (p : ℤ_[p]) ^ (e + 1) • monomialOneForm p (p ^ (2 * (e + 1)) - 1))) -
+      Finset.sum (Finset.range (N + 1)) (fun e ↦
+        (p : ℤ_[p]) ^ (e + 1) • monomialOneForm p (p ^ (2 * (e + 1)) - 1)) ∈ _
+  rw [Finset.sum_range_succ]
+  have hpN : (p : ℤ_[p]) ^ (N + 1) ∈ (Ideal.span {(p : ℤ_[p])}) ^ N := by
+    exact (Ideal.pow_le_pow_right (Nat.le_succ N))
+      (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) (N + 1))
+  have hmem := Submodule.smul_mem_smul hpN
+    (Submodule.mem_top : monomialOneForm p (p ^ (2 * (N + 1)) - 1) ∈
+      (⊤ : Submodule ℤ_[p] (term ℤ_[p] (polynomialRing p 1) 1 : Type)))
+  simpa [sub_eq_add_neg, add_assoc] using Submodule.neg_mem _ hmem
 
 /-- The completed sparse form `ω = ∑_{e > 0} p^e x^{p^{2e}-1} dx`. -/
 def omega (p : ℕ) [Fact p.Prime] : completedForm p 1 1 :=
@@ -167,7 +279,31 @@ def etaCoeff (p : ℕ) [Fact p.Prime] (n : ℕ) : ℤ_[p] :=
 
 /-- On the support of `η`, the coefficient of `x^{p^e-1} dx` is `p^e`. -/
 theorem etaCoeff_apply (p e : ℕ) [Fact p.Prime] (he : 0 < e) :
-    etaCoeff p (p ^ e - 1) = (p : ℤ_[p]) ^ e := sorry
+    etaCoeff p (p ^ e - 1) = (p : ℤ_[p]) ^ e := by
+  classical
+  have hp : 1 < p := (Fact.out : Nat.Prime p).one_lt
+  have hpow_pos : 1 ≤ p ^ e := Nat.one_le_pow _ _ (Nat.zero_lt_of_lt hp)
+  have he_lt : e < p ^ e + 1 := by
+    have h₁ : e < p ^ e := Nat.lt_pow_self hp
+    omega
+  have he_mem : e ∈ Finset.range (p ^ e - 1 + 2) := by
+    rw [Finset.mem_range]
+    omega
+  rw [etaCoeff, Finset.sum_eq_single e]
+  · simp [Nat.sub_add_cancel hpow_pos, he]
+  · intro b hb hbe
+    simp only [Nat.sub_add_cancel hpow_pos]
+    by_cases hbpos : 0 < b
+    · by_cases hEq : p ^ e = p ^ b
+      · exfalso
+        apply hbe
+        have hExp : e = b :=
+          (Nat.pow_right_injective (show 2 ≤ p by omega)) hEq
+        omega
+      · simp [hEq, hbpos]
+    · simp [hbpos]
+  · intro hne
+    exact False.elim (hne he_mem)
 
 /-- Partial sums of `η = ∑_{e > 0} p^e x^{p^e-1} dx`. -/
 def etaPartial (p : ℕ) [Fact p.Prime] (N : ℕ) : term ℤ_[p] (polynomialRing p 1) 1 :=
@@ -178,7 +314,20 @@ def etaPartial (p : ℕ) [Fact p.Prime] (N : ℕ) : term ℤ_[p] (polynomialRing
 theorem etaPartial_succ (p : ℕ) [Fact p.Prime] (N : ℕ) :
     etaPartial p N ≡ etaPartial p (N + 1)
       [SMOD (Ideal.span {(p : ℤ_[p])} ^ N • ⊤ :
-        Submodule ℤ_[p] (term ℤ_[p] (polynomialRing p 1) 1 : Type))] := sorry
+        Submodule ℤ_[p] (term ℤ_[p] (polynomialRing p 1) 1 : Type))] := by
+  rw [SModEq.sub_mem]
+  change (Finset.sum (Finset.range N) (fun e ↦
+      (p : ℤ_[p]) ^ (e + 1) • monomialOneForm p (p ^ (e + 1) - 1))) -
+      Finset.sum (Finset.range (N + 1)) (fun e ↦
+        (p : ℤ_[p]) ^ (e + 1) • monomialOneForm p (p ^ (e + 1) - 1)) ∈ _
+  rw [Finset.sum_range_succ]
+  have hpN : (p : ℤ_[p]) ^ (N + 1) ∈ (Ideal.span {(p : ℤ_[p])}) ^ N := by
+    exact (Ideal.pow_le_pow_right (Nat.le_succ N))
+      (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) (N + 1))
+  have hmem := Submodule.smul_mem_smul hpN
+    (Submodule.mem_top : monomialOneForm p (p ^ (N + 1) - 1) ∈
+      (⊤ : Submodule ℤ_[p] (term ℤ_[p] (polynomialRing p 1) 1 : Type)))
+  simpa [sub_eq_add_neg, add_assoc] using Submodule.neg_mem _ hmem
 
 /-- The completed sparse form `η = ∑_{e > 0} p^e x^{p^e-1} dx`. -/
 def eta (p : ℕ) [Fact p.Prime] : completedForm p 1 1 :=
@@ -200,7 +349,28 @@ def etaRootPartial (p : ℕ) [Fact p.Prime] (t N : ℕ) :
 theorem etaRootPartial_succ (p t N : ℕ) [Fact p.Prime] :
     etaRootPartial p t (t + N) ≡ etaRootPartial p t (t + (N + 1))
       [SMOD (Ideal.span {(p : ℤ_[p])} ^ N • ⊤ :
-        Submodule ℤ_[p] (term ℤ_[p] (polynomialRing p 1) 1 : Type))] := sorry
+        Submodule ℤ_[p] (term ℤ_[p] (polynomialRing p 1) 1 : Type))] := by
+  rw [SModEq.sub_mem]
+  change (Finset.sum (Finset.range (t + N + 1)) (fun e ↦
+      if t + 1 ≤ e then (p : ℤ_[p]) ^ (e - t) • monomialOneForm p (p ^ e - 1) else 0)) -
+      Finset.sum (Finset.range (t + (N + 1) + 1)) (fun e ↦
+        if t + 1 ≤ e then (p : ℤ_[p]) ^ (e - t) • monomialOneForm p (p ^ e - 1) else 0) ∈ _
+  have hrange : t + (N + 1) + 1 = (t + N + 1) + 1 := by omega
+  rw [hrange]
+  nth_rewrite 2 [Finset.sum_range_succ]
+  have hcond : t + 1 ≤ t + N + 1 := by omega
+  rw [if_pos hcond]
+  have hsub : t + N + 1 - t = N + 1 := by omega
+  rw [hsub]
+  have hpN : (p : ℤ_[p]) ^ (N + 1) ∈ (Ideal.span {(p : ℤ_[p])}) ^ N := by
+    exact (Ideal.pow_le_pow_right (Nat.le_succ N))
+      (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) (N + 1))
+  have hmem : (p : ℤ_[p]) ^ (N + 1) • monomialOneForm p (p ^ (t + N + 1) - 1) ∈
+      (Ideal.span {(p : ℤ_[p])}) ^ N •
+        (⊤ : Submodule ℤ_[p] (term ℤ_[p] (polynomialRing p 1) 1 : Type)) :=
+    Submodule.smul_mem_smul hpN Submodule.mem_top
+  -- The new summand is the term with index `t + N + 1`.
+  simpa [sub_eq_add_neg, add_assoc] using Submodule.neg_mem _ hmem
 
 /-- The completed tail of `η` beyond index `t`, divided termwise by `p^t`. -/
 def etaRoot (p t : ℕ) [Fact p.Prime] : completedForm p 1 1 :=

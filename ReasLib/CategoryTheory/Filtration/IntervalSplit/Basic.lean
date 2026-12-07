@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
@@ -27,7 +21,7 @@ universe v u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject
+namespace CategoryTheory.DecreasingFilteredObject
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasZeroObject C]
   [HasFiniteBiproducts C]
@@ -178,16 +172,16 @@ namespace IntervalSplit
 
 /-- The interval-tail filtration has a top and a zero stage. -/
 theorem isFinite :
-    FilteredObject.IsFinite
+    DecreasingFilteredObject.IsFinite
       ({ obj := ⨁ J
-         filtration := IntervalTail.filtration a b J } : FilteredObject C) :=
+         filtration := IntervalTail.filtration a b J } : DecreasingFilteredObject C) :=
   ⟨a, b + 1, IntervalTail.Subobject.eq_top_of_le_left a b J (p := a) le_rfl,
     IntervalTail.Subobject.eq_bot_of_right_lt a b J (p := b + 1) (by omega)⟩
 
 /-- The finite filtered object formed from an interval-indexed family of summands, with the tail
 filtration. -/
 @[stacks 05TP "canonical interval-split filtered model"]
-noncomputable def filteredObject : FilteredObject.Finite.category C :=
+noncomputable def filteredObject : DecreasingFilteredObject.Finite.category C :=
   ⟨{ obj := ⨁ J
      filtration := IntervalTail.filtration a b J },
     isFinite a b J⟩
@@ -209,4 +203,4 @@ noncomputable def iso (p : ℤ) :
 end Stage
 end IntervalSplit
 
-end CategoryTheory.FilteredObject
+end CategoryTheory.DecreasingFilteredObject

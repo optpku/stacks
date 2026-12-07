@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Presheaf.Stalk.Skyscraper
 public import ReasLib.Algebra.Module.Graded.DegreeZero
+public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Module.Associated
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Definition
 public import stacks_project.Chap27.Lemma_27_8_7_AssociatedSheaf
 
@@ -26,33 +21,11 @@ variable [AddSubgroupClass σ A] (𝒜 : ℕ → σ) [GradedRing 𝒜]
 variable {M : Type uA} [AddCommGroup M] [Module A M]
 variable (ℳ : ℤ → Submodule ℤ M) [SetLike.GradedSMul 𝒜 ℳ]
 
-/-- The canonical ring map from the degree-zero part of the graded ring to global sections on
-`Proj 𝒜`. -/
-noncomputable def degreeZeroRingHom :
-    𝒜 0 →+* (AlgebraicGeometry.Proj 𝒜).presheaf.obj (op ⊤) :=
-  (((Scheme.ΓSpecIso (CommRingCat.of (𝒜 0))).inv ≫
-    (AlgebraicGeometry.Proj.toSpecZero 𝒜).appTop).hom)
-
 /-- The canonical degree-zero ring map agrees with the map induced by `Proj.toSpecZero`. -/
 theorem degreeZeroRingHom_apply (a : 𝒜 0) :
-    degreeZeroRingHom 𝒜 a =
+    AssociatedModule.degreeZeroRingHom 𝒜 a =
       (((Scheme.ΓSpecIso (CommRingCat.of (𝒜 0))).inv ≫
-        (AlgebraicGeometry.Proj.toSpecZero 𝒜).appTop).hom) a := sorry
-
-/-- Multiplication by a degree-zero ring element preserves the degree-zero module piece. -/
-theorem smul_mem_degreeZeroPiece (a : 𝒜 0) (m : ℳ 0) :
-    (a : A) • (m : M) ∈ ℳ 0 := sorry
-
-/-- The canonical action of the degree-zero ring on the degree-zero piece of a graded module. -/
-noncomputable instance (priority := 90) associatedDegreeZeroPieceModule :
-    Module (𝒜 0) (ℳ 0) where
-  smul a m := ⟨(a : A) • (m : M), smul_mem_degreeZeroPiece 𝒜 ℳ a m⟩
-  one_smul := sorry
-  mul_smul := sorry
-  smul_add := sorry
-  smul_zero := sorry
-  add_smul := sorry
-  zero_smul := sorry
+        (AlgebraicGeometry.Proj.toSpecZero 𝒜).appTop).hom) a := rfl
 
 /-- A degree-zero element, viewed as the fraction with denominator `1`, belongs to the
 degree-zero localization at a point of `Proj 𝒜`. -/
@@ -82,10 +55,10 @@ theorem degreeZeroSection_apply (m : ℳ 0) (x : AlgebraicGeometry.Proj 𝒜) :
     (degreeZeroSection 𝒜 ℳ m).1 ⟨x, trivial⟩ = degreeZeroAtPoint 𝒜 ℳ m x := sorry
 
 /-- The canonical degree-zero homogeneous-piece map into global sections of the associated
-sheaf, after restriction of scalars along `degreeZeroRingHom`. -/
+sheaf, after restriction of scalars along `AssociatedModule.degreeZeroRingHom`. -/
 noncomputable def degreeZeroSectionLinear :
     ℳ 0 →ₗ[𝒜 0]
-      (ModuleCat.restrictScalars (degreeZeroRingHom 𝒜)).obj
+      (ModuleCat.restrictScalars (AssociatedModule.degreeZeroRingHom 𝒜)).obj
         (associatedSectionModule 𝒜 ℳ ⊤) where
   toFun := degreeZeroSection 𝒜 ℳ
   map_add' := sorry
@@ -98,10 +71,10 @@ theorem degreeZeroSectionLinear_apply (m : ℳ 0) :
 /-- The degree-zero section map bundled as a morphism after restriction of scalars. -/
 noncomputable def degreeZeroSectionHom :
     ModuleCat.of (𝒜 0) (ℳ 0) ⟶
-      (ModuleCat.restrictScalars (degreeZeroRingHom 𝒜)).obj
+      (ModuleCat.restrictScalars (AssociatedModule.degreeZeroRingHom 𝒜)).obj
         (associatedSectionModule 𝒜 ℳ ⊤) :=
   let source := ModuleCat.of (𝒜 0) (ℳ 0)
-  let target := (ModuleCat.restrictScalars (degreeZeroRingHom 𝒜)).obj
+  let target := (ModuleCat.restrictScalars (AssociatedModule.degreeZeroRingHom 𝒜)).obj
     (associatedSectionModule 𝒜 ℳ ⊤)
   @ModuleCat.ofHom (𝒜 0) _ (source : Type _) (target : Type _)
     (ModuleCat.isAddCommGroup source) (ModuleCat.isModule source)

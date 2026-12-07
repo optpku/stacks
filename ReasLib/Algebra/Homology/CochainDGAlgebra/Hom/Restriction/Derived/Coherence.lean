@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Unique
@@ -118,14 +112,14 @@ noncomputable def extensionIdAdjunction (A : CochainDGAlgebra.{u, v} R) :
 /-- Derived extension along an identity DGA map is canonically the identity. -/
 @[stacks 0BYX "identity coherence for derived extension of scalars"]
 noncomputable def extensionIdIso (A : CochainDGAlgebra.{u, v} R) :
-    extension (𝟙 A) ≅
+    extension.{u, v, 0} (𝟙 A) ≅
       𝟭 (DifferentialGradedModule.Derived.Category A) :=
   Adjunction.leftAdjointUniq (adjunction (𝟙 A)) (extensionIdAdjunction A)
 
 /-- Successive derived extensions, transported along restriction composition, are left adjoint
 to restriction along the composite map. -/
 noncomputable def extensionCompAdjunction (f : A ⟶ B) (g : B ⟶ C) :
-    extension f ⋙ extension g ⊣ restriction (f ≫ g) :=
+    extension.{u, v, 0} f ⋙ extension.{u, v, 0} g ⊣ restriction (f ≫ g) :=
   ((adjunction f).comp (adjunction g)).ofNatIsoRight
     (restrictionCompIso f g)
 
@@ -133,7 +127,7 @@ noncomputable def extensionCompAdjunction (f : A ⟶ B) (g : B ⟶ C) :
 DGA map. -/
 @[stacks 0BYX "composition coherence for derived extension of scalars"]
 noncomputable def extensionCompIso (f : A ⟶ B) (g : B ⟶ C) :
-    extension f ⋙ extension g ≅ extension (f ≫ g) :=
+    extension.{u, v, 0} f ⋙ extension.{u, v, 0} g ≅ extension.{u, v, 0} (f ≫ g) :=
   Adjunction.leftAdjointUniq (extensionCompAdjunction f g)
     (adjunction (f ≫ g))
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -11,7 +5,7 @@ public import ReasLib.RingTheory.RingHom.IndZariski
 
 @[expose] public section
 
-universe u v w uA uB uC
+universe u v w i j uA uB
 
 namespace RingHom
 
@@ -22,12 +16,13 @@ section
 variable {A : Type u} {B : Type v} {C : Type w}
 variable [CommRing A] [CommRing B] [CommRing C]
 
-/-- Composition of arbitrary-size ind-Zariski presentations. -/
+/-- Composition of arbitrary-size ind-Zariski presentations, in a universe
+containing both input presentation universes and all three ring universes. -/
 theorem comp
     (f : A →+* B) (g : B →+* C)
-    (hf : RingHom.IndZariski.Raw.{u, v, w} f)
-    (hg : RingHom.IndZariski.Raw.{v, w, u} g) :
-    RingHom.IndZariski.Raw.{u, w, v} (g.comp f) := sorry
+    (hf : RingHom.IndZariski.Raw.{u, v, i} f)
+    (hg : RingHom.IndZariski.Raw.{v, w, j} g) :
+    RingHom.IndZariski.Raw.{u, w, max u v w i j} (g.comp f) := sorry
 
 end
 
@@ -38,11 +33,12 @@ variable [CommRing R] [CommRing A] [CommRing B]
 variable [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
 
 /-- The comparison map between two ind-Zariski algebras over a common base
-has an ind-Zariski presentation in any presentation universe. -/
+has an ind-Zariski presentation in a universe containing both input
+presentation universes and all three ring universes. -/
 theorem of_over_common_base
     (hA : RingHom.IndZariski.Raw.{u, v, uA} (algebraMap R A))
     (hB : RingHom.IndZariski.Raw.{u, w, uB} (algebraMap R B)) :
-    RingHom.IndZariski.Raw.{v, w, uC} (algebraMap A B) := sorry
+    RingHom.IndZariski.Raw.{v, w, max u v w uA uB} (algebraMap A B) := sorry
 
 end
 

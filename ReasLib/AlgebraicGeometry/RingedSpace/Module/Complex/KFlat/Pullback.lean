@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pullback.KFlat.EnoughPoints
@@ -36,7 +30,11 @@ The public interface contains only the morphism, the complex, and its K-flatness
 @[stacks 06YC "pullback preserves K-flat complexes"]
 theorem pullback (f : X ⟶ Y) {K : CochainComplex (Modules Y) ℤ}
     (hK : K.IsKFlat) :
-    (((f^*).mapHomologicalComplex (up ℤ)).obj K).IsKFlat := sorry
+    (((f^*).mapHomologicalComplex (up ℤ)).obj K).IsKFlat := by
+  change ((RingedSite.Hom.modulePullbackComplex
+    (RingedSpace.opensRingedSiteHom f)).obj K).IsKFlat
+  exact RingedSite.Hom.modulePullbackComplex.isKFlat_of_hasEnoughPoints
+    (RingedSpace.opensRingedSiteHom f) hK
 
 end AlgebraicGeometry.RingedSpace.CochainComplex.IsKFlat
 

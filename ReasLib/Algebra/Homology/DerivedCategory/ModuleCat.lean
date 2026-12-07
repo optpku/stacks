@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.AB
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.Limits
+public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
@@ -38,15 +33,12 @@ instance hasDerivedCategory (A : Type uA) [Ring A] :
     HasDerivedCategory.{max (w + 1) uA} (ModuleCat.{w} A) :=
   HasDerivedCategory.standard (ModuleCat.{w} A)
 
-/-- The preferred `Type w` Ext universe for modules over a ring `A : Type uA`.
+/-- Compatibility alias for the canonical module-category `HasExt` instance from mathlib.
 
-Mathlib deliberately does not register `hasExt_of_enoughProjectives` as a global instance,
-because several smallness universes may be available for the same category.  This named owner
-lets derived-category specializations pin the canonical module choice without repeating the
-universe plumbing at each call site. -/
-@[stacks 0EWX "module Ext universe support"]
+The actual instance is provided by `Mathlib.Algebra.Category.ModuleCat.Ext.HasExt`; this
+theorem keeps the historical explicit name available without defining a parallel owner. -/
 theorem hasExt (A : Type uA) [Ring A] [Small.{w} A] :
-    CategoryTheory.HasExt.{w} (ModuleCat.{w} A) := sorry
+    CategoryTheory.HasExt.{w} (ModuleCat.{w} A) := inferInstance
 
 /-- Forgetting an `A`-module to its additive commutative group preserves finite colimits.
 
@@ -57,7 +49,12 @@ pins the canonical finite interface once, so exact-derived constructions need no
 @[stacks 09CZ "exact module-to-additive forgetful functor"]
 noncomputable instance forget₂PreservesFiniteColimits (A : Type uA) [Ring A] :
     Limits.PreservesFiniteColimits
-      (forget₂ (ModuleCat.{w} A) AddCommGrpCat.{w}) := sorry
+      (forget₂ (ModuleCat.{w} A) AddCommGrpCat.{w}) where
+  preservesFiniteColimits J := by
+    exact (show Limits.PreservesColimitsOfShape J
+        (forget₂ (ModuleCat.{w} A) AddCommGrpCat.{w}) from
+      _root_.ModuleCat.forget₂PreservesColimitsOfShape.{w, uA, _, _}
+        (J := J) (R := A))
 
 /-- The exact derived functor forgetting a module structure to an additive commutative group.
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.MapObstruction
@@ -111,7 +105,8 @@ def of {K₀ : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} 
 /-- A lift consists of a bounded-above object of `D(𝒪)` and an isomorphism after `⊗ᴸ 𝒪₀`. -/
 theorem spec {K₀ : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)}
     (L : Lift π h_sq K₀) :
-    Nonempty ((tensorO0 π).obj L.object ≅ K₀) ∧ L.object.IsBoundedAbove := sorry
+    Nonempty ((tensorO0 π).obj L.object ≅ K₀) ∧ L.object.IsBoundedAbove :=
+  ⟨⟨L.iso⟩, L.object_isBoundedAbove⟩
 
 /-- `Lift.of` recovers the supplied object and comparison isomorphism. -/
 theorem of_spec {K₀ : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{u, v, w} J 𝒪₀)}
@@ -119,7 +114,8 @@ theorem of_spec {K₀ : ModuleDerived.{w, u, v, w} (RingedSite.ofCommRingSheaf.{
     (iso : (tensorO0 π).obj object ≅ K₀)
     (h : object.IsBoundedAbove) :
     (of π h_sq object iso h).object = object ∧
-      (of π h_sq object iso h).iso = iso := sorry
+      (of π h_sq object iso h).iso = iso :=
+  ⟨rfl, rfl⟩
 
 end Lift
 
@@ -141,7 +137,8 @@ def LiftIso.of (L₁ L₂ : Lift π h_sq K₀) (iso : L₁.object ≅ L₂.objec
 
 /-- The compatibility square of an isomorphism of lifts. -/
 theorem LiftIso.comm_spec {L₁ L₂ : Lift π h_sq K₀} (φ : LiftIso π h_sq L₁ L₂) :
-    (tensorO0 π).map φ.iso.hom ≫ L₂.iso.hom = L₁.iso.hom := sorry
+    (tensorO0 π).map φ.iso.hom ≫ L₂.iso.hom = L₁.iso.hom :=
+  φ.comm
 
 /-- The identity compatible isomorphism of a lift. -/
 def LiftIso.refl (L : Lift π h_sq K₀) : LiftIso π h_sq L L where

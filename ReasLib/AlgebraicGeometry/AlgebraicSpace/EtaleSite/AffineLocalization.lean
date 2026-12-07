@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Sites.Over
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Affine
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.PresentationRestriction
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Etale.Cancellation
 public import ReasLib.CategoryTheory.Sites.MorphismOfSites
 
 /-!
@@ -84,7 +79,11 @@ variable {Y : AlgebraicSpace S} {U : Over S} [IsAffine U.left]
 instance etale_ofOverMap_of_affineSlice (f : ofOver U ⟶ Y) [Etale f]
     (W : Over (affineEtaleSite.mk f)) :
     Etale (ofOverMap (W.hom.hom.left : W.left.obj.left ⟶ U)) :=
-  sorry
+  by
+    apply @Etale.of_comp_eq S (ofOver W.left.obj.left) (ofOver U) Y W.left.obj.hom f
+      (ofOverMap (W.hom.hom.left : W.left.obj.left ⟶ U)) W.left.obj.prop inferInstance
+    rw [AlgebraicSpace.ofOverMap_eq]
+    exact W.hom.hom.w
 
 /-- The morphism in `Y_{affine,étale}` from the postcomposition of `V` with `f` to `f` itself. -/
 def affineEtaleLocalizationHom (f : ofOver U ⟶ Y) [Etale f]
@@ -111,7 +110,25 @@ theorem affineEtaleLocalizationHom_naturality (f : ofOver U ⟶ Y) [Etale f]
     {V W : affineEtaleSite (ofOver U)} (g : V ⟶ W) :
     (affineEtaleRestriction f).map g ≫ affineEtaleLocalizationHom f W =
       affineEtaleLocalizationHom f V :=
-  sorry
+  by
+    apply ObjectProperty.hom_ext
+    apply MorphismProperty.CostructuredArrow.Hom.ext
+    change g.hom.left ≫ Yoneda.fullyFaithful.preimage
+        (W.obj.hom : yoneda.obj W.obj.left ⟶ yoneda.obj U) =
+      Yoneda.fullyFaithful.preimage
+        (V.obj.hom : yoneda.obj V.obj.left ⟶ yoneda.obj U)
+    apply Yoneda.fullyFaithful.map_injective
+    rw [yoneda.map_comp]
+    have hW := Yoneda.fullyFaithful.map_preimage
+      (W.obj.hom : yoneda.obj W.obj.left ⟶ yoneda.obj U)
+    have hV := Yoneda.fullyFaithful.map_preimage
+      (V.obj.hom : yoneda.obj V.obj.left ⟶ yoneda.obj U)
+    rw [hW, hV]
+    have hw := g.hom.w
+    rw [ofOverFunctor_map] at hw
+    rw [AlgebraicSpace.ofOverMap_eq] at hw
+    change yoneda.map g.hom.left ≫ W.obj.hom = V.obj.hom at hw
+    exact hw
 
 /-- The site functor `X_{affine,étale} ⥤ Y_{affine,étale} / X` for an étale morphism from an
 affine scheme. -/
@@ -234,13 +251,22 @@ def affineEtaleLocalizationCounitApp (f : ofOver U ⟶ Y) [Etale f]
 def affineEtaleLocalizationUnitIso (f : ofOver U ⟶ Y) [Etale f] :
     𝟭 (affineEtaleSite (ofOver U)) ≅
       affineEtaleLocalizationFunctor f ⋙ affineEtaleLocalizationInverse f :=
-  NatIso.ofComponents (affineEtaleLocalizationUnitApp f) sorry
+  NatIso.ofComponents (affineEtaleLocalizationUnitApp f) (by
+    intro V W g
+    apply ObjectProperty.hom_ext
+    apply MorphismProperty.CostructuredArrow.Hom.ext
+    rfl)
 
 /-- The counit isomorphism of affine étale localization. -/
 def affineEtaleLocalizationCounitIso (f : ofOver U ⟶ Y) [Etale f] :
     affineEtaleLocalizationInverse f ⋙ affineEtaleLocalizationFunctor f ≅
       𝟭 (Over (affineEtaleSite.mk f)) :=
-  NatIso.ofComponents (affineEtaleLocalizationCounitApp f) sorry
+  NatIso.ofComponents (affineEtaleLocalizationCounitApp f) (by
+    intro V W g
+    apply Over.OverMorphism.ext
+    apply ObjectProperty.hom_ext
+    apply MorphismProperty.CostructuredArrow.Hom.ext
+    rfl)
 
 /-- Identification of affine étale sites `X_{affine,étale} ≌ Y_{affine,étale} / X` along an étale
 morphism from an affine scheme. -/

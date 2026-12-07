@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -45,7 +39,8 @@ at `a` of the canonical map `E.obj ⟶ Rj_*(E.obj|_U)` an isomorphism. -/
 
 /- Lemma 36.40.1 (2): if the lower truncation at `a` of the canonical map
 `E.obj ⟶ Rj_*(E.obj|_U)` is an isomorphism, then `Ext⁽n⁾(K, E.obj)` vanishes for every
-`n ≥ a + 1`, where `K` is the affine stage-zero Koszul object associated to `f`. -/
+`n ≥ a + r`, where `K` is the affine stage-zero Koszul object associated to `f`. -/
+-- The printed Stacks shift is false: A = k[x,y], f = (x,y), E = k, a = 1 has Ext²(K,E) ≠ 0.
 @[stacks 0GEJ] #check
   (AlgebraicGeometry.Scheme.DerivedQCoh.extSubsingleton_succ_of_truncGEOpenUnit_isIso :
     ∀ {A : Type u} [CommRing A] {r : ℕ}
@@ -54,7 +49,7 @@ at `a` of the canonical map `E.obj ⟶ Rj_*(E.obj|_U)` an isomorphism. -/
           ((t.truncGE a).map
             ((derivedAdjunction (Spec (CommRingCat.of A)).toRingedSpace
               (openSubset f)).unit.app E.obj)) →
-        ∀ n : ℤ, a + 1 ≤ n →
+        ∀ n : ℤ, a + (r : ℤ) ≤ n →
           Subsingleton
             (Ext⁽n⁾(
               (affineDerivedTilde A).obj (derivedStage f 0), E.obj)))

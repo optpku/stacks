@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.HomologicalComplex.Representatives
@@ -30,7 +24,7 @@ namespace CategoryTheory
 namespace HomologicalComplex.Filtered
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
-variable (K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1}))
+variable (K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1}))
 
 section CompleteSubobjects
 
@@ -59,7 +53,7 @@ to homology when the eventual boundary and cycle representatives agree with the 
 homology representatives in every filtration degree. -/
 @[stacks 012I "weak convergence along explicit limit representatives"]
 def IsWeakAlong
-    (L : FilteredObject.Hom.LimitRepresentatives (differential K)) : Prop :=
+    (L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K)) : Prop :=
   ∀ p : ℤ,
     L.boundary p = Homology.Representative.boundary K p ∧
       Homology.Representative.cycle K p = L.cycle p
@@ -70,7 +64,7 @@ namespace IsWeakAlong
 the selected representatives. -/
 @[stacks 012I "weak convergence boundary equality along explicit representatives"]
 theorem boundary_eq
-    {L : FilteredObject.Hom.LimitRepresentatives (differential K)}
+    {L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K)}
     (hK : IsWeakAlong K L) (p : ℤ) :
     L.boundary p = Homology.Representative.boundary K p := sorry
 
@@ -78,7 +72,7 @@ theorem boundary_eq
 selected representatives. -/
 @[stacks 012I "weak convergence cycle equality along explicit representatives"]
 theorem cycle_eq
-    {L : FilteredObject.Hom.LimitRepresentatives (differential K)}
+    {L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K)}
     (hK : IsWeakAlong K L) (p : ℤ) :
     Homology.Representative.cycle K p = L.cycle p := sorry
 
@@ -86,7 +80,7 @@ theorem cycle_eq
 equalities. -/
 @[stacks 012I "weak convergence along explicit representatives from equalities"]
 theorem of_equalities
-    (L : FilteredObject.Hom.LimitRepresentatives (differential K))
+    (L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K))
     (hB : ∀ p : ℤ,
       L.boundary p = Homology.Representative.boundary K p)
     (hZ : ∀ p : ℤ,
@@ -99,20 +93,20 @@ end IsWeakAlong
 eventual representatives satisfying the intrinsic boundary and cycle equalities. -/
 @[stacks 012I "weak convergence of a filtered differential object"]
 def IsWeak : Prop :=
-  ∃ L : FilteredObject.Hom.LimitRepresentatives (differential K), IsWeakAlong K L
+  ∃ L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K), IsWeakAlong K L
 
 namespace IsWeak
 
 /-- Weak convergence along specified representatives supplies unqualified weak convergence. -/
 theorem of_along
-    {L : FilteredObject.Hom.LimitRepresentatives (differential K)}
+    {L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K)}
     (hL : IsWeakAlong K L) : IsWeak K := sorry
 
 /-- Weak convergence supplies selected representatives along which the intrinsic equalities
 hold. -/
 @[stacks 012I "explicit limit representatives from weak convergence"]
 theorem exists_along (hK : IsWeak K) :
-    ∃ L : FilteredObject.Hom.LimitRepresentatives (differential K), IsWeakAlong K L := sorry
+    ∃ L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K), IsWeakAlong K L := sorry
 
 end IsWeak
 
@@ -120,13 +114,13 @@ end IsWeak
 separatedness and exhaustiveness of the induced homology filtration. -/
 @[stacks 012I "abutment along explicit limit representatives"]
 def AbutsAlong
-    (L : FilteredObject.Hom.LimitRepresentatives (differential K)) : Prop :=
+    (L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K)) : Prop :=
   IsWeakAlong K L ∧ Homology.Filtration.IsSeparatedExhaustive K
 
 namespace AbutsAlong
 
-variable {K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
-variable {L : FilteredObject.Hom.LimitRepresentatives (differential K)}
+variable {K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
+variable {L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K)}
 
 /-- Abutment along selected representatives supplies weak convergence along those same
 representatives. -/
@@ -153,7 +147,7 @@ def Abuts : Prop :=
 
 namespace Abuts
 
-variable {K : HomologicalComplex (FilteredObject C) (ComplexShape.refl PUnit.{1})}
+variable {K : HomologicalComplex (DecreasingFilteredObject C) (ComplexShape.refl PUnit.{1})}
 
 /-- An abutment supplies weak convergence. -/
 theorem isWeak (h : Abuts K) : IsWeak K := sorry
@@ -170,14 +164,14 @@ theorem of_isWeak
 
 /-- Abutment along specified representatives supplies unqualified abutment. -/
 theorem of_along
-    {L : FilteredObject.Hom.LimitRepresentatives (differential K)}
+    {L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K)}
     (hL : AbutsAlong K L) : Abuts K := sorry
 
 /-- Abutment supplies selected representatives along which its weak-convergence comparison
 holds. -/
 @[stacks 012I "explicit limit representatives from abutment"]
 theorem exists_along (hK : Abuts K) :
-    ∃ L : FilteredObject.Hom.LimitRepresentatives (differential K), AbutsAlong K L := sorry
+    ∃ L : DecreasingFilteredObject.Hom.LimitRepresentatives (differential K), AbutsAlong K L := sorry
 
 end Abuts
 

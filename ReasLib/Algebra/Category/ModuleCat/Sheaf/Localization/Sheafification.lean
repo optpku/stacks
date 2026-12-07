@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
@@ -162,23 +156,29 @@ noncomputable def overInvNatTrans :
 /-- A component of the forward module-sheafification transformation is `overIso`. -/
 @[simp, stacks 04IX "forward module-sheafification transformation component"]
 theorem overNatTrans_app (P : PresheafOfModules.{z} R.obj) :
-    (overNatTrans R U).app P = (overIso R U P).hom := sorry
+    (overNatTrans R U).app P = (overIso R U P).hom := rfl
 
 /-- A component of the inverse module-sheafification transformation is the inverse of `overIso`.
 -/
 @[simp, stacks 04IX "inverse module-sheafification transformation component"]
 theorem overInvNatTrans_app (P : PresheafOfModules.{z} R.obj) :
-    (overInvNatTrans R U).app P = (overIso R U P).inv := sorry
+    (overInvNatTrans R U).app P = (overIso R U P).inv := rfl
 
 /-- The forward and inverse module-sheafification transformations compose to the identity. -/
 @[simp, stacks 04IX "module-sheafification transformation forward-inverse law"]
 theorem overNatTrans_hom_inv_id :
-    overNatTrans R U ≫ overInvNatTrans R U = 𝟙 _ := sorry
+    overNatTrans R U ≫ overInvNatTrans R U = 𝟙 _ := by
+  apply NatTrans.ext
+  funext P
+  exact (overIso R U P).hom_inv_id
 
 /-- The inverse and forward module-sheafification transformations compose to the identity. -/
 @[simp, stacks 04IX "module-sheafification transformation inverse-forward law"]
 theorem overNatTrans_inv_hom_id :
-    overInvNatTrans R U ≫ overNatTrans R U = 𝟙 _ := sorry
+    overInvNatTrans R U ≫ overNatTrans R U = 𝟙 _ := by
+  apply NatTrans.ext
+  funext P
+  exact (overIso R U P).inv_hom_id
 
 /-- Restriction to a slice and module sheafification commute naturally for an arbitrary sheaf
 of rings. -/
@@ -197,26 +197,28 @@ noncomputable def overNatIso :
 /-- The forward natural transformation of `overNatIso` is explicit. -/
 @[simp, stacks 04IX "module-sheafification natural isomorphism hom"]
 theorem overNatIso_hom :
-    (overNatIso R U).hom = overNatTrans R U := sorry
+    (overNatIso R U).hom = overNatTrans R U := rfl
 
 /-- The inverse natural transformation of `overNatIso` is explicit. -/
 @[simp, stacks 04IX "module-sheafification natural isomorphism inverse"]
 theorem overNatIso_inv :
-    (overNatIso R U).inv = overInvNatTrans R U := sorry
+    (overNatIso R U).inv = overInvNatTrans R U := rfl
 
 /-- A component of `overNatIso` is the objectwise module-sheafification comparison. -/
 @[simp, stacks 04IX "module-sheafification natural isomorphism component"]
 theorem overNatIso_app (P : PresheafOfModules.{z} R.obj) :
-    (overNatIso R U).app P = overIso R U P := sorry
+    (overNatIso R U).app P = overIso R U P := by
+  apply Iso.ext
+  rfl
 
 /-- The forward component of `overNatIso` is the forward objectwise comparison. -/
 @[simp, stacks 04IX "module-sheafification natural isomorphism hom component"]
 theorem overNatIso_hom_app (P : PresheafOfModules.{z} R.obj) :
-    (overNatIso R U).hom.app P = (overIso R U P).hom := sorry
+    (overNatIso R U).hom.app P = (overIso R U P).hom := rfl
 
 /-- The inverse component of `overNatIso` is the inverse objectwise comparison. -/
 @[simp, stacks 04IX "module-sheafification natural isomorphism inverse component"]
 theorem overNatIso_inv_app (P : PresheafOfModules.{z} R.obj) :
-    (overNatIso R U).inv.app P = (overIso R U P).inv := sorry
+    (overNatIso R U).inv.app P = (overIso R U P).inv := rfl
 
 end SheafOfModules.Localization.ModuleSheafification

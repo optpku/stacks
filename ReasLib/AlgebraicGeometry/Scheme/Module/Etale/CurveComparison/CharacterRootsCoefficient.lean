@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.FiniteCoefficientRestriction
@@ -48,19 +42,83 @@ theorem primitive_spec : IsPrimitiveRoot
 /-- The specified root coordinate is exponentiation of that primitive root. -/
 def power : ZMod (Nat.card Λ) →+ RootValues (k := k) Λ where
   toFun z := Additive.ofMul (primitive Λ hΛ ^ z.val)
-  map_zero' := sorry
-  map_add' := sorry
+  map_zero' := by
+    change primitive Λ hΛ ^ (0 : ZMod (Nat.card Λ)).val = 1
+    rw [ZMod.val_zero, pow_zero]
+  map_add' := by
+    intro z w
+    change primitive Λ hΛ ^ (z + w).val =
+      primitive Λ hΛ ^ z.val * primitive Λ hΛ ^ w.val
+    apply Subtype.ext
+    change (primitive Λ hΛ : (AlgebraicClosure k)ˣ) ^ (z + w).val =
+      (primitive Λ hΛ : (AlgebraicClosure k)ˣ) ^ z.val *
+        (primitive Λ hΛ : (AlgebraicClosure k)ˣ) ^ w.val
+    rw [ZMod.val_add, ← pow_add]
+    exact (pow_eq_pow_mod _ (primitive_spec Λ hΛ).pow_eq_one).symm
 
-theorem power_bijective : Function.Bijective (power Λ hΛ) := sorry
+theorem power_bijective : Function.Bijective (power Λ hΛ) := by
+  constructor
+  · intro z w h
+    apply ZMod.val_injective (Nat.card Λ)
+    apply (primitive_spec Λ hΛ).pow_inj z.val_lt w.val_lt
+    exact congrArg (fun x : RootValues (k := k) Λ ↦
+      (x.toMul : (AlgebraicClosure k)ˣ)) h
+  · intro ξ
+    obtain ⟨i, hi, hξ⟩ :=
+      (primitive_spec Λ hΛ).eq_pow_of_mem_rootsOfUnity ξ.toMul.property
+    refine ⟨(i : ZMod (Nat.card Λ)), ?_⟩
+    change Additive.ofMul (primitive Λ hΛ ^ (i : ZMod (Nat.card Λ)).val) = ξ
+    rw [ZMod.val_natCast_of_lt hi]
+    change primitive Λ hΛ ^ i = ξ.toMul
+    exact Subtype.ext hξ
+
+/-- The discrete logarithm in the specified primitive-root coordinate.
+The finite sum has precisely one matching candidate; its data do not use
+a chosen preimage or a bijectivity proof. -/
+def powerInverse (ξ : RootValues (k := k) Λ) : ZMod (Nat.card Λ) := by
+  classical
+  exact ∑ z : ZMod (Nat.card Λ), if power Λ hΛ z = ξ then z else 0
+
+@[simp]
+theorem powerInverse_power (z : ZMod (Nat.card Λ)) :
+    powerInverse Λ hΛ (power Λ hΛ z) = z := by
+  classical
+  simp only [powerInverse, (power_bijective Λ hΛ).injective.eq_iff]
+  simp
+
+@[simp]
+theorem power_powerInverse (ξ : RootValues (k := k) Λ) :
+    power Λ hΛ (powerInverse Λ hΛ ξ) = ξ := by
+  obtain ⟨z, rfl⟩ := (power_bijective Λ hΛ).surjective ξ
+  rw [powerInverse_power]
 
 def powerEquiv : ZMod (Nat.card Λ) ≃+ RootValues (k := k) Λ :=
-  AddEquiv.ofBijective (power Λ hΛ) (power_bijective Λ hΛ)
+  { power Λ hΛ with
+    invFun := powerInverse Λ hΛ
+    left_inv := powerInverse_power Λ hΛ
+    right_inv := power_powerInverse Λ hΛ }
+
+@[simp]
+theorem powerEquiv_symm_apply (ξ : RootValues (k := k) Λ) :
+    (powerEquiv Λ hΛ).symm ξ = powerInverse Λ hΛ ξ := rfl
 
 /-- Turn roots into rational characters through the specified exponent and
 the normalized z/n embedding; no arbitrary additive equivalence is chosen. -/
 def rootCharacter : RootValues (k := k) Λ →+ AddCircle (1 : ℚ) :=
   (ActualGeometricTraceCharacter.normalizedCharacter (Nat.card Λ)).comp
     (powerEquiv Λ hΛ).symm.toAddMonoidHom
+
+@[simp]
+theorem rootCharacter_apply (ξ : RootValues (k := k) Λ) :
+    rootCharacter Λ hΛ ξ =
+      ActualGeometricTraceCharacter.normalizedCharacter (Nat.card Λ)
+        (powerInverse Λ hΛ ξ) := rfl
+
+@[simp]
+theorem rootCharacter_power (z : ZMod (Nat.card Λ)) :
+    rootCharacter Λ hΛ (power Λ hΛ z) =
+      ActualGeometricTraceCharacter.normalizedCharacter (Nat.card Λ) z := by
+  rw [rootCharacter_apply, powerInverse_power]
 
 variable (M : ModuleCat.{u + 1} Λ)
 
@@ -135,8 +193,18 @@ theorem characterExponent_spec (χ : CharacterModule M) (m : M) :
 then raises the specified primitive root to that exponent. -/
 def characterToRoots (χ : CharacterModule M) : M →+ RootValues (k := k) Λ where
   toFun m := power Λ hΛ (characterExponent Λ M χ m)
-  map_zero' := sorry
-  map_add' := sorry
+  map_zero' := by
+    have he : characterExponent Λ M χ 0 = 0 :=
+      (normalizedCharacter_preimage Λ M χ 0).unique
+        (characterExponent_spec Λ M χ 0) (by simp)
+    rw [he, map_zero]
+  map_add' m n := by
+    have he : characterExponent Λ M χ (m + n) =
+        characterExponent Λ M χ m + characterExponent Λ M χ n :=
+      (normalizedCharacter_preimage Λ M χ (m + n)).unique
+        (characterExponent_spec Λ M χ (m + n)) (by
+          rw [map_add, characterExponent_spec, characterExponent_spec, map_add])
+    rw [he, map_add]
 
 def rootsToCharacter (f : M →+ RootValues (k := k) Λ) : CharacterModule M :=
   (rootCharacter Λ hΛ).comp f
@@ -144,14 +212,37 @@ def rootsToCharacter (f : M →+ RootValues (k := k) Λ) : CharacterModule M :=
 def coefficientEquiv : CharacterModule M ≃+ (M →+ RootValues (k := k) Λ) where
   toFun := characterToRoots Λ hΛ M
   invFun := rootsToCharacter Λ hΛ M
-  left_inv := sorry
-  right_inv := sorry
-  map_add' := sorry
+  left_inv χ := by
+    apply CharacterModule.ext
+    intro m
+    change rootCharacter Λ hΛ (power Λ hΛ (characterExponent Λ M χ m)) = χ m
+    rw [rootCharacter_power, characterExponent_spec]
+  right_inv f := by
+    apply AddMonoidHom.ext
+    intro m
+    have he : characterExponent Λ M (rootsToCharacter Λ hΛ M f) m =
+        powerInverse Λ hΛ (f m) :=
+      (normalizedCharacter_preimage Λ M (rootsToCharacter Λ hΛ M f) m).unique
+        (characterExponent_spec Λ M (rootsToCharacter Λ hΛ M f) m) (by rfl)
+    change power Λ hΛ (characterExponent Λ M (rootsToCharacter Λ hΛ M f) m) = f m
+    rw [he, power_powerInverse]
+  map_add' χ ψ := by
+    apply AddMonoidHom.ext
+    intro m
+    have he : characterExponent Λ M (χ + ψ) m =
+        characterExponent Λ M χ m + characterExponent Λ M ψ m :=
+      (normalizedCharacter_preimage Λ M (χ + ψ) m).unique
+        (characterExponent_spec Λ M (χ + ψ) m) (by
+          rw [map_add, characterExponent_spec, characterExponent_spec]
+          rfl)
+    change power Λ hΛ (characterExponent Λ M (χ + ψ) m) =
+      power Λ hΛ (characterExponent Λ M χ m) + power Λ hΛ (characterExponent Λ M ψ m)
+    rw [he, map_add]
 
 /-- Scalar compatibility is precomposition on M. Roots are not asserted
 to carry a Lambda-module structure. -/
 theorem coefficientEquiv_smul (a : Λ) (χ : CharacterModule M) (m : M) :
-    coefficientEquiv Λ hΛ M (a • χ) m = coefficientEquiv Λ hΛ M χ (a • m) := sorry
+    coefficientEquiv Λ hΛ M (a • χ) m = coefficientEquiv Λ hΛ M χ (a • m) := rfl
 
 variable (X : SchemeOverField k)
 variable [ConnectedSpace X.left] [ConnectedSpace (geometricBaseChange X)]

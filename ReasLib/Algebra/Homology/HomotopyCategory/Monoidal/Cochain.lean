@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Monoidal.Functor
@@ -79,6 +73,8 @@ noncomputable def unitIso :
         (𝟙_ (HomotopyCategory C (up ℤ))) :=
   Homotopy.unitIsoOfComp F (Functor.Cochain.unitIso F)
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- On quotient representatives, the canonical homotopy-level tensor comparison is the quotient
 of the cochain-complex comparison, conjugated by the factorization isomorphisms. -/
 @[simp]
@@ -89,8 +85,13 @@ theorem tensorComparison_quotient (K L : CochainComplex C ℤ) :
       ((Homotopy.tensorPreFactors F).hom.app K).app L ≫
         (HomotopyCategory.quotient D (up ℤ)).map
           (Functor.Cochain.tensorComparison F K L) ≫
-        ((Homotopy.tensorPostFactors F).inv.app K).app L := sorry
+        ((Homotopy.tensorPostFactors F).inv.app K).app L := by
+  unfold tensorComparison tensorComparisonNatTrans Homotopy.tensorComparisonNatTrans
+  simp only [Localization.lift₂NatTrans_app_app]
+  rfl
 
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
 /-- The descended comparison on quotient representatives is invertible exactly when the
 cochain-complex comparison is a homotopy equivalence. -/
 @[stacks 07A4 "homotopy tensor comparison invertibility criterion"]
@@ -100,7 +101,25 @@ theorem tensorComparison_isIso_iff_homotopyEquivalence
         ((HomotopyCategory.quotient C (up ℤ)).obj K)
         ((HomotopyCategory.quotient C (up ℤ)).obj L)) ↔
       HomologicalComplex.homotopyEquivalences D (up ℤ)
-        (Functor.Cochain.tensorComparison F K L) := sorry
+        (Functor.Cochain.tensorComparison F K L) := by
+  rw [tensorComparison_quotient, isIso_comp_left_iff, isIso_comp_right_iff]
+  exact (congrArg (fun W : MorphismProperty (CochainComplex D ℤ) ↦
+    W (Functor.Cochain.tensorComparison F K L))
+      (HomotopyCategory.inverseImage_quotient_isomorphisms D (up ℤ))).to_iff
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- A cocontinuous monoidal additive functor has invertible canonical tensor comparisons
+on the homotopy category, since its termwise comparison is already an isomorphism. -/
+theorem tensorComparison_isIso_of_preservesColimits
+    [PreservesColimitsOfSize.{0, 0} F]
+    (K L : HomotopyCategory C (up ℤ)) :
+    IsIso (tensorComparison F K L) := by
+  obtain ⟨K, rfl⟩ := HomotopyCategory.quotient_obj_surjective K
+  obtain ⟨L, rfl⟩ := HomotopyCategory.quotient_obj_surjective L
+  rw [tensorComparison_quotient]
+  letI := Functor.Cochain.tensorComparison_isIso_of_preservesColimits F K L
+  infer_instance
 
 namespace TensorComparison
 

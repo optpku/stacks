@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Functor.KanExtension.Adjunction
@@ -168,7 +162,7 @@ instance compareSmallDiagType_hasLimit (V : smallEtaleSite G) :
 /-- The Type-`u` Kan diagrams are identified after restriction along `compareIndexMap`. -/
 def compareDiagIsoType (V : smallEtaleSite G) :
     compareIndexMap f V ⋙ compareBigDiagType f ℳ V ≅ compareSmallDiagType f ℳ V :=
-  NatIso.ofComponents (fun _ => Iso.refl _) sorry
+  NatIso.ofComponents (fun _ => Iso.refl _) (by aesop_cat)
 
 /-- Type-valued limits exist after restriction along `compareIndexMap`. -/
 instance compareIndexBigDiagType_hasLimit (V : smallEtaleSite G) :
@@ -296,15 +290,21 @@ def compareBigSmall_modules :
     (compareBigSmall_modules_underlying f ℳ) sorry sorry
   inv := homOfUnderlying (structureSheaf G)
     (compareBigSmall_modules_underlyingInv f ℳ) sorry sorry
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+  hom_inv_id := by
+    ext U x
+    exact congrArg (fun k => k x)
+      (compareBigSmall_modules_app f ℳ U.unop).hom_inv_id
+  inv_hom_id := by
+    ext U x
+    exact congrArg (fun k => k x)
+      (compareBigSmall_modules_app f ℳ U.unop).inv_hom_id
 
 /-- The underlying type-valued sheaf map of `compareBigSmall_modules` is
 `compareBigSmall_modules_underlying`. -/
 theorem compareBigSmall_modules_forget :
     (ToInternal.underlying (structureSheaf G)).map (compareBigSmall_modules f ℳ).hom =
       compareBigSmall_modules_underlying f ℳ :=
-  sorry
+  rfl
 
 /-- The forward map of `compareBigSmall_modules` is `𝒪_G`-linear. -/
 theorem compareBigSmall_modules_isLinear (V : (smallEtaleSite G)ᵒᵖ)
@@ -312,7 +312,7 @@ theorem compareBigSmall_modules_isLinear (V : (smallEtaleSite G)ᵒᵖ)
     (x : ((restrictEtaleModules G).obj ((etaleModulePushforward f).obj ℳ)).val.obj V) :
     (compareBigSmall_modules f ℳ).hom.val.app V (r • x) =
       r • (compareBigSmall_modules f ℳ).hom.val.app V x :=
-  sorry
+  ((compareBigSmall_modules f ℳ).hom.val.app V).hom.map_smul r x
 
 end CompareModules
 

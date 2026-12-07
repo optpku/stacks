@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.PreWeil.PoincareDuality
@@ -15,10 +9,9 @@ universe u v w x y z
 
 open CategoryTheory
 
-/- 抽象层对角类 mixin：待 RL-2194 完成锚定后移除。 -/
 /- Lemma 45.14.5 -/
 @[stacks 0FIJ] #check
-  (WeilCohomology.SchemePreWeilTheory.poincareDuality_of_axiomsA1ToA7 :
+  (WeilCohomology.SchemePreWeilTheory.poincareDuality_of_geometricDiagonal :
     ∀ {k : Type u} [Field k]
       {F : Type v} [Field F] [CharZero F]
       {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
@@ -32,7 +25,25 @@ open CategoryTheory
       {pointCycle : CHgrade point 0} {H Picard : V → Type x}
       [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Picard X)]
       (T : WeilCohomology.SchemePreWeilTheory k F TateLine V dimension product fst snd point
-        CH CHgrade cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation],
+        CH CHgrade cyclePullback cyclePushforward pointCycle H Picard)
+      (C : @WeilCohomology.SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+        T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+      (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2)
+      (hCartier : T.HasGeometricCartierFirstChern c1)
+      (hA1 : T.HasGeometricClopenInjectivity)
+      (hA4 : T.HasGeometricCartierVanishing c1)
+      (hA7 : T.HasGeometricBlowupInjectivity)
+      (hC : @WeilCohomology.SchemeChowComparison.RespectsOperations k _ V _
+      T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      C cyclePullback cyclePushforward)
+      (hCgrade : @WeilCohomology.SchemeChowComparison.RespectsGradedPushforward k _ V _ T.scheme CH _ CHgrade _
+        T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      cyclePullback cyclePushforward C)
+      (hCdiagonal : T.HasGeometricDiagonal C)
+      (hpointUnit : T.cycleClass point (1 : CH point) = 1),
       (∀ {X d}, T.IsNonemptyEquidimensional X d → ∀ p : ℤ,
         Module.Finite F (T.Hgrade X p)) ∧
       (∀ {X d} (hX : T.IsNonemptyEquidimensional X d) (i j : ℤ)
@@ -44,7 +55,7 @@ open CategoryTheory
 
 /- The source pairing retains both complementary external Tate twists. -/
 @[stacks 0FIJ] #check
-  (WeilCohomology.SchemePreWeilTheory.twistedPoincareDuality_of_axiomsA1ToA7 :
+  (WeilCohomology.SchemePreWeilTheory.twistedPoincareDuality_of_geometricDiagonal :
     ∀ {k : Type u} [Field k]
       {F : Type v} [Field F] [CharZero F]
       {TateLine : Type x} [AddCommGroup TateLine] [Module F TateLine]
@@ -58,7 +69,25 @@ open CategoryTheory
       {pointCycle : CHgrade point 0} {H Picard : V → Type x}
       [∀ X, Ring (H X)] [∀ X, Algebra F (H X)] [∀ X, AddCommGroup (Picard X)]
       (T : WeilCohomology.SchemePreWeilTheory k F TateLine V dimension product fst snd point
-        CH CHgrade cyclePullback cyclePushforward pointCycle H Picard) [T.HasDiagonalClassRelation],
+        CH CHgrade cyclePullback cyclePushforward pointCycle H Picard)
+      (C : @WeilCohomology.SchemeChowComparison k _ V _ T.scheme CH _ CHgrade
+        T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType))
+      (c1 : ∀ X, (T.scheme.obj X).left.PicardGroup →+ T.Hgrade X 2)
+      (hCartier : T.HasGeometricCartierFirstChern c1)
+      (hA1 : T.HasGeometricClopenInjectivity)
+      (hA4 : T.HasGeometricCartierVanishing c1)
+      (hA7 : T.HasGeometricBlowupInjectivity)
+      (hC : @WeilCohomology.SchemeChowComparison.RespectsOperations k _ V _
+      T.scheme CH _ CHgrade _ T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      C cyclePullback cyclePushforward)
+      (hCgrade : @WeilCohomology.SchemeChowComparison.RespectsGradedPushforward k _ V _ T.scheme CH _ CHgrade _
+        T.IsNonemptyEquidimensional
+        (fun X ↦ (T.projective X).isProper.toLocallyOfFiniteType)
+      cyclePullback cyclePushforward C)
+      (hCdiagonal : T.HasGeometricDiagonal C)
+      (hpointUnit : T.cycleClass point (1 : CH point) = 1),
       (∀ {X d}, T.IsNonemptyEquidimensional X d → ∀ i : ℤ,
         Module.Finite F (T.Hgrade X i)) ∧
       (∀ {X d} (hX : T.IsNonemptyEquidimensional X d) (i n : ℤ),

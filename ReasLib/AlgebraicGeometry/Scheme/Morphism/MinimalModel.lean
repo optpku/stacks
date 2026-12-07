@@ -1,11 +1,11 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.AlgebraicGeometry.Fiber
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.RingTheory.Localization.FractionRing
+public import ReasLib.AlgebraicGeometry.Scheme.GlobalSections
+public import ReasLib.AlgebraicGeometry.Scheme.Morphism.Projective.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.Variety.Curve
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
@@ -16,8 +16,9 @@ public import ReasLib.AlgebraicGeometry.Scheme.Regular
 /-!
 # Minimal models of curves over discrete valuation rings
 
-This module records the reusable property of a model morphism being proper and regular with no
-exceptional curve of the first kind.
+This module records minimal models of smooth projective curves with constant global functions.
+The curve is the canonical generic fibre over `FractionRing R`; a marking by a separately given
+curve is additional model data, rather than part of this morphism property.
 -/
 
 @[expose] public section
@@ -29,11 +30,22 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-/-- A morphism to the spectrum of a discrete valuation ring is a minimal model morphism when it
-is flat and of finite type, is proper, has regular source, and its source contains no exceptional
-curve of the first kind. -/
+/-- A minimal model is flat, of finite type, proper and regular, with no exceptional curve of
+the first kind, and with smooth projective curve generic fibre having only constant functions.
+
+We use the actual pullback over the canonical fraction field as the curve, so its generic-fibre
+identification is the identity. In particular, this property cannot hold for a morphism with
+zero-dimensional generic fibre. A marking by another curve can be supplied separately.
+See Stacks, Definition 55.8.4 (tag `0C2V`), and the model convention in Section 55.8. -/
 class IsMinimalModel {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     {X : Scheme.{u}} (f : X ⟶ Spec (CommRingCat.of R)) : Prop where
+  /-- The canonical generic fibre is a smooth projective curve with `H⁰(C, O_C) = K`.
+  Bijectivity refers to the structural constants map, not an arbitrary ring isomorphism. -/
+  genericFiber :
+    let C := Over.mk (CategoryTheory.Limits.pullback.snd f
+      (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R)))))
+    Curve C ∧ Smooth C.hom ∧ Projective C.hom ∧
+      Function.Bijective (globalSectionsMap C.hom)
   /-- A minimal model is flat over the discrete valuation ring. -/
   flat : Flat f
   /-- A minimal model is of finite type over the discrete valuation ring. -/

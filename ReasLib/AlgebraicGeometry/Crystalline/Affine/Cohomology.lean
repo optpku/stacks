@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
@@ -59,8 +53,7 @@ theorem AlgebraicGeometry.Scheme.Crystalline.Affine.tensorOmegaPower_cohomology_
     [ModuleSheaf.IsLocallyQuasiCoherent F]
     (h_epi : comparison_epi_of_closedImmersion (Spec (.of A)) I γS h_compatible
       (Spec (.of C)) x₀ F)
-    (Ω : CrystallineDifferentials p (Spec (.of A)) I γS h_compatible
-      h_I_quasiCoherent s (Spec (.of C)) x₀ h_p)
+    (Ω : CrystallineDifferentials (Spec (.of A)) I γS h_compatible (Spec (.of C)) x₀)
     (i j : ℕ) (hi : 0 < i) :
     IsZero
       ((Sheaf.functorH

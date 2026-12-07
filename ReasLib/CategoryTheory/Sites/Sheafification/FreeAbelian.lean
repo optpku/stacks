@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.FreeAbelian
@@ -11,6 +5,10 @@ public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import Mathlib.CategoryTheory.Sites.Sheafification
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
+public import Mathlib.Algebra.FreeAbelianGroup.Finsupp
+import Mathlib.Algebra.Category.Grp.FilteredColimits
+import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -50,6 +48,276 @@ abbrev freeAbelianSheafMap [HasWeakSheafify J AddCommGrpCat.{w}]
     {G H : Cᵒᵖ ⥤ Type w} (f : G ⟶ H) :
     J.freeAbelianSheaf G ⟶ J.freeAbelianSheaf H :=
   (J.freeAbelianSheafFunctor).map f
+
+/-- The canonical unit from the objectwise free abelian presheaf to its weak
+sheafification. This uses the same adjunction as `freeAbelianSheafFunctor`. -/
+abbrev freeAbelianSheafUnit [HasWeakSheafify J AddCommGrpCat.{w}]
+    (G : Cᵒᵖ ⥤ Type w) :
+    FreeAbelianPresheaf.obj G ⟶ (J.freeAbelianSheaf G).obj :=
+  CategoryTheory.toSheafify J (FreeAbelianPresheaf.obj G)
+
+/-- The unit commutes with restriction, independently of the three universes. -/
+theorem freeAbelianSheafUnit_restrict [HasWeakSheafify J AddCommGrpCat.{w}]
+    (G : Cᵒᵖ ⥤ Type w) {U V : C} (f : V ⟶ U)
+    (a : FreeAbelianGroup (G.obj (op U))) :
+    (J.freeAbelianSheafUnit G).app (op V) ((FreeAbelianPresheaf.obj G).map f.op a) =
+      (J.freeAbelianSheaf G).obj.map f.op ((J.freeAbelianSheafUnit G).app (op U) a) :=
+  NatTrans.naturality_apply (J.freeAbelianSheafUnit G) f.op a
+
+/-- Forgetting the abelian group structure preserves the sheaf condition, with
+no relation required between the site and coefficient universes. -/
+theorem freeAbelian_hasSheafCompose_forget :
+    J.HasSheafCompose (forget AddCommGrpCat.{w}) := by
+  infer_instance
+
+/-- Locally equal free abelian sections have equal unit images. This direction
+only uses separatedness of the target sheaf and works in independent universes. -/
+theorem freeAbelianSheafUnit_eq_of_locally_eq
+    [HasWeakSheafify J AddCommGrpCat.{w}] (G : Cᵒᵖ ⥤ Type w)
+    {U : C} (a b : FreeAbelianGroup (G.obj (op U)))
+    (h : Presheaf.equalizerSieve (F := FreeAbelianPresheaf.obj G) a b ∈ J U) :
+    (J.freeAbelianSheafUnit G).app (op U) a =
+      (J.freeAbelianSheafUnit G).app (op U) b := by
+  apply (J.freeAbelianSheaf G).isSeparated _ _ h
+  intro V f hf
+  rw [← J.freeAbelianSheafUnit_restrict G f a,
+    ← J.freeAbelianSheafUnit_restrict G f b]
+  exact congrArg ((J.freeAbelianSheafUnit G).app (op V)) hf
+
+/-- Forgetting abelian groups commutes with weak sheafification in the
+site-sized coefficient universe. The compatibility is proved by mathlib's
+concrete plus construction, rather than assumed for the chosen weak adjunction. -/
+theorem freeAbelian_preservesSheafification_forget :
+    J.PreservesSheafification (forget AddCommGrpCat.{max u v}) := by
+  infer_instance
+
+/-- The canonical comparison from set-valued weak sheafification of the
+underlying presheaf to the underlying abelian weak sheafification. Both weak
+sheafification adjunctions are the actual chosen ones, in independent universes. -/
+noncomputable def abelianSheafForgetComparison
+    [HasWeakSheafify J AddCommGrpCat.{w}] [HasWeakSheafify J (Type w)] :
+    (Functor.whiskeringRight Cᵒᵖ AddCommGrpCat.{w} (Type w)).obj
+        (forget AddCommGrpCat.{w}) ⋙ presheafToSheaf J (Type w) ⟶
+      presheafToSheaf J AddCommGrpCat.{w} ⋙
+        sheafCompose J (forget AddCommGrpCat.{w}) :=
+  sheafComposeNatTrans J (forget AddCommGrpCat.{w})
+    (sheafificationAdjunction J AddCommGrpCat.{w})
+    (sheafificationAdjunction J (Type w))
+
+/-- The comparison is specified by commutation with the two canonical units. -/
+@[reassoc (attr := simp)]
+theorem abelianSheafForgetComparison_fac
+    [HasWeakSheafify J AddCommGrpCat.{w}] [HasWeakSheafify J (Type w)]
+    (P : Cᵒᵖ ⥤ AddCommGrpCat.{w}) :
+    CategoryTheory.toSheafify J (P ⋙ forget AddCommGrpCat.{w}) ≫
+        ((J.abelianSheafForgetComparison).app P).hom =
+      Functor.whiskerRight (CategoryTheory.toSheafify J P)
+        (forget AddCommGrpCat.{w}) :=
+  sheafComposeNatTrans_fac J (forget AddCommGrpCat.{w})
+    (sheafificationAdjunction J AddCommGrpCat.{w})
+    (sheafificationAdjunction J (Type w)) P
+
+/-- The unit square uniquely determines the comparison; no arbitrary
+isomorphism between the two sheafifications is part of the input. -/
+theorem abelianSheafForgetComparison_uniq
+    [HasWeakSheafify J AddCommGrpCat.{w}] [HasWeakSheafify J (Type w)]
+    (P : Cᵒᵖ ⥤ AddCommGrpCat.{w})
+    (α : (presheafToSheaf J (Type w)).obj (P ⋙ forget AddCommGrpCat.{w}) ⟶
+      (sheafCompose J (forget AddCommGrpCat.{w})).obj
+        ((presheafToSheaf J AddCommGrpCat.{w}).obj P))
+    (hα : CategoryTheory.toSheafify J (P ⋙ forget AddCommGrpCat.{w}) ≫ α.hom =
+      Functor.whiskerRight (CategoryTheory.toSheafify J P) (forget AddCommGrpCat.{w})) :
+    α = (J.abelianSheafForgetComparison).app P :=
+  sheafComposeNatTrans_app_uniq J (forget AddCommGrpCat.{w})
+    (sheafificationAdjunction J AddCommGrpCat.{w})
+    (sheafificationAdjunction J (Type w)) P α hα
+
+/-- The specified forget comparison is invertible, independently of the site
+and coefficient universes. This is the sole invertibility obligation used to
+form its canonical inverse. -/
+theorem abelianSheafForgetComparison_isIso
+    [HasWeakSheafify J AddCommGrpCat.{w}] [HasWeakSheafify J (Type w)] :
+    IsIso (J.abelianSheafForgetComparison.{w}) := by
+  sorry
+
+/-- Forgetting abelian groups preserves weak sheafification in independent
+universes, provided both of the weak sheafification functors being compared
+exist. The compatibility itself is not an input assumption. -/
+theorem freeAbelian_preservesSheafification_forget_univ
+    [HasWeakSheafify J AddCommGrpCat.{w}] [HasWeakSheafify J (Type w)] :
+    J.PreservesSheafification (forget AddCommGrpCat.{w}) := by
+  letI := J.freeAbelian_hasSheafCompose_forget.{w}
+  apply (J.preservesSheafification_iff_of_adjunctions_of_hasSheafCompose
+    (forget AddCommGrpCat.{w}) (sheafificationAdjunction J AddCommGrpCat.{w})
+    (sheafificationAdjunction J (Type w))).mpr
+  exact J.abelianSheafForgetComparison_isIso
+
+/-- The forget comparison for the free abelian sheaf, as an isomorphism of
+the actual underlying presheaves. Its inverse is the unique inverse of the
+specified comparison, rather than a choice of an unrelated isomorphism. -/
+noncomputable def freeAbelianSheafForgetIso
+    [HasWeakSheafify J AddCommGrpCat.{w}] [HasWeakSheafify J (Type w)]
+    (G : Cᵒᵖ ⥤ Type w) :
+    CategoryTheory.sheafify J (FreeAbelianPresheaf.obj G ⋙ forget AddCommGrpCat.{w}) ≅
+      (J.freeAbelianSheaf G).obj ⋙ forget AddCommGrpCat.{w} := by
+  letI := J.abelianSheafForgetComparison_isIso.{w}
+  exact (sheafToPresheaf J (Type w)).mapIso
+    ((asIso (J.abelianSheafForgetComparison)).app (FreeAbelianPresheaf.obj G))
+
+/-- The forward comparison commutes with the actual free abelian unit. -/
+@[reassoc (attr := simp)]
+theorem freeAbelianSheafForgetIso_hom_fac
+    [HasWeakSheafify J AddCommGrpCat.{w}] [HasWeakSheafify J (Type w)]
+    (G : Cᵒᵖ ⥤ Type w) :
+    CategoryTheory.toSheafify J
+        (FreeAbelianPresheaf.obj G ⋙ forget AddCommGrpCat.{w}) ≫
+        (J.freeAbelianSheafForgetIso G).hom =
+      Functor.whiskerRight (J.freeAbelianSheafUnit G) (forget AddCommGrpCat.{w}) :=
+  J.abelianSheafForgetComparison_fac (FreeAbelianPresheaf.obj G)
+
+/-- The inverse comparison takes the forgotten abelian unit back to the
+set-valued weak sheafification unit. -/
+@[reassoc (attr := simp)]
+theorem freeAbelianSheafForgetIso_inv_fac
+    [HasWeakSheafify J AddCommGrpCat.{w}] [HasWeakSheafify J (Type w)]
+    (G : Cᵒᵖ ⥤ Type w) :
+    Functor.whiskerRight (J.freeAbelianSheafUnit G) (forget AddCommGrpCat.{w}) ≫
+        (J.freeAbelianSheafForgetIso G).inv =
+      CategoryTheory.toSheafify J
+        (FreeAbelianPresheaf.obj G ⋙ forget AddCommGrpCat.{w}) := by
+  rw [← J.freeAbelianSheafForgetIso_hom_fac G, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id]
+
+/-- The actual weak unit is locally surjective in the site-sized universe. -/
+theorem freeAbelianSheafUnit_isLocallySurjective
+    [HasWeakSheafify J AddCommGrpCat.{max u v}] (G : Cᵒᵖ ⥤ Type (max u v)) :
+    Presheaf.IsLocallySurjective J (J.freeAbelianSheafUnit G) := by
+  exact Presheaf.isLocallySurjective_toSheafify' J (FreeAbelianPresheaf.obj G)
+
+/-- The weak sheafification unit is locally surjective for abelian presheaves
+in arbitrary independent universes. The locally generated subgroup of the target
+is a sheaf, so the universal property forces its inclusion to be surjective. -/
+theorem abelian_toSheafify_isLocallySurjective
+    [HasWeakSheafify J AddCommGrpCat.{w}] (P : Cᵒᵖ ⥤ AddCommGrpCat.{w}) :
+    Presheaf.IsLocallySurjective J (CategoryTheory.toSheafify J P) := by
+  let Q := CategoryTheory.sheafify J P
+  let η : P ⟶ Q := CategoryTheory.toSheafify J P
+  let R := (Subfunctor.range (Functor.whiskerRight η (forget AddCommGrpCat.{w}))).sheafify J
+  have hmem (X : Cᵒᵖ) (s : Q.obj X) :
+      s ∈ R.obj X ↔ Presheaf.imageSieve η s ∈ J X.unop := Iff.rfl
+  let A (X : Cᵒᵖ) : AddSubgroup (Q.obj X) := {
+    carrier := R.obj X
+    zero_mem' := by
+      apply (hmem X 0).mpr
+      apply J.superset_covering _ (J.top_mem X.unop)
+      intro Y f _
+      exact ⟨0, by simp⟩
+    add_mem' := by
+      intro a b ha hb
+      apply (hmem X (a + b)).mpr
+      apply J.superset_covering _ (J.intersection_covering
+        ((hmem X a).mp ha) ((hmem X b).mp hb))
+      rintro Y f ⟨⟨a', ha'⟩, ⟨b', hb'⟩⟩
+      exact ⟨a' + b', by simpa only [map_add, ha', hb']⟩
+    neg_mem' := by
+      intro a ha
+      apply (hmem X (-a)).mpr
+      apply J.superset_covering _ ((hmem X a).mp ha)
+      rintro Y f ⟨a', ha'⟩
+      exact ⟨-a', by simpa only [map_neg, ha']⟩ }
+  let T : Cᵒᵖ ⥤ AddCommGrpCat.{w} := {
+    obj := fun X => AddCommGrpCat.of (A X)
+    map := fun f => AddCommGrpCat.ofHom {
+      toFun := fun s => ⟨Q.map f s.1, R.map f s.2⟩
+      map_zero' := Subtype.ext (map_zero _)
+      map_add' := fun a b => Subtype.ext (map_add _ _ _) }
+    map_id := by intro X; ext s; exact ConcreteCategory.congr_hom (Q.map_id X) s.val
+    map_comp := by intro X Y Z f g; ext s; exact ConcreteCategory.congr_hom (Q.map_comp f g) s.val }
+  have hT : Presheaf.IsSheaf J T := by
+    apply Presheaf.isSheaf_of_isSheaf_comp J T (forget AddCommGrpCat.{w})
+    apply (isSheaf_iff_isSheaf_of_type J _).mpr
+    exact (Subfunctor.range (Functor.whiskerRight η (forget AddCommGrpCat.{w}))).sheafify_isSheaf
+      ((isSheaf_iff_isSheaf_of_type J _).mp
+        ((sheafCompose J (forget AddCommGrpCat.{w})).obj
+          ((presheafToSheaf J AddCommGrpCat.{w}).obj P)).property)
+  let ι : T ⟶ Q := {
+    app := fun X => AddCommGrpCat.ofHom (A X).subtype
+    naturality := by intro X Y f; ext s; rfl }
+  let e : P ⟶ T := {
+    app := fun X => AddCommGrpCat.ofHom {
+      toFun := fun s => ⟨η.app X s, (Subfunctor.range (Functor.whiskerRight η
+        (forget AddCommGrpCat.{w}))).le_sheafify J X ⟨s, rfl⟩⟩
+      map_zero' := Subtype.ext (map_zero _)
+      map_add' := fun a b => Subtype.ext (map_add _ _ _) }
+    naturality := by intro X Y f; ext s; exact NatTrans.naturality_apply η f s }
+  have he : e ≫ ι = η := by ext X s; rfl
+  let l : Q ⟶ T := CategoryTheory.sheafifyLift J e hT
+  have hl : l ≫ ι = 𝟙 Q := by
+    apply CategoryTheory.sheafify_hom_ext J _ _
+      ((presheafToSheaf J AddCommGrpCat.{w}).obj P).property
+    change η ≫ (l ≫ ι) = η ≫ 𝟙 Q
+    rw [← Category.assoc, CategoryTheory.toSheafify_sheafifyLift, he,
+      Category.comp_id]
+  refine ⟨fun {U} s => ?_⟩
+  have hs := (l.app (op U) s).property
+  have heq : (l.app (op U) s).val = s :=
+    ConcreteCategory.congr_hom (congr_app hl (op U)) s
+  exact (hmem (op U) s).mp (heq ▸ hs)
+
+/-- The actual free abelian weak unit is locally surjective without any relation
+between the coefficient and site universes. -/
+theorem freeAbelianSheafUnit_isLocallySurjective_univ
+    [HasWeakSheafify J AddCommGrpCat.{w}] (G : Cᵒᵖ ⥤ Type w) :
+    Presheaf.IsLocallySurjective J (J.freeAbelianSheafUnit G) :=
+  J.abelian_toSheafify_isLocallySurjective (FreeAbelianPresheaf.obj G)
+
+/-- Equality of unit images is exactly local equality of the original formal
+integer combinations, in the site-sized coefficient universe. -/
+theorem freeAbelianSheafUnit_eq_iff
+    [HasWeakSheafify J AddCommGrpCat.{max u v}] (G : Cᵒᵖ ⥤ Type (max u v))
+    {U : C} (a b : FreeAbelianGroup (G.obj (op U))) :
+    (J.freeAbelianSheafUnit G).app (op U) a =
+        (J.freeAbelianSheafUnit G).app (op U) b ↔
+      Presheaf.equalizerSieve (F := FreeAbelianPresheaf.obj G) a b ∈ J U := by
+  constructor
+  · letI : Presheaf.IsLocallyInjective J (J.freeAbelianSheafUnit G) :=
+      Presheaf.isLocallyInjective_toSheafify' J (FreeAbelianPresheaf.obj G)
+    exact Presheaf.equalizerSieve_mem J (J.freeAbelianSheafUnit G) a b
+  · exact J.freeAbelianSheafUnit_eq_of_locally_eq G a b
+
+/-- Every section is locally the unit image of a finitely supported integer
+combination of generators. The covering sieve is the canonical image sieve;
+no representatives or covers are selected as data. -/
+theorem freeAbelianSheafUnit_local_finsupp
+    [HasWeakSheafify J AddCommGrpCat.{max u v}] (G : Cᵒᵖ ⥤ Type (max u v))
+    {U : C} (s : (J.freeAbelianSheaf G).obj.obj (op U)) :
+    ∃ S : Sieve U, S ∈ J U ∧ ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
+      ∃ a : G.obj (op V) →₀ ℤ,
+        (J.freeAbelianSheafUnit G).app (op V) (Finsupp.toFreeAbelianGroup a) =
+          (J.freeAbelianSheaf G).obj.map f.op s := by
+  letI := J.freeAbelianSheafUnit_isLocallySurjective G
+  refine ⟨Presheaf.imageSieve (J.freeAbelianSheafUnit G) s,
+    Presheaf.imageSieve_mem J (J.freeAbelianSheafUnit G) s, ?_⟩
+  intro V f hf
+  obtain ⟨a, ha⟩ := hf
+  exact ⟨FreeAbelianGroup.toFinsupp a, by simpa using ha⟩
+
+/-- Every section is locally the unit image of a finitely supported integer
+combination of generators. The covering sieve is the canonical image sieve;
+no representatives or covers are selected as data. -/
+theorem freeAbelianSheafUnit_local_finsupp_univ
+    [HasWeakSheafify J AddCommGrpCat.{w}] (G : Cᵒᵖ ⥤ Type w)
+    {U : C} (s : (J.freeAbelianSheaf G).obj.obj (op U)) :
+    ∃ S : Sieve U, S ∈ J U ∧ ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
+      ∃ a : G.obj (op V) →₀ ℤ,
+        (J.freeAbelianSheafUnit G).app (op V) (Finsupp.toFreeAbelianGroup a) =
+          (J.freeAbelianSheaf G).obj.map f.op s := by
+  letI := J.freeAbelianSheafUnit_isLocallySurjective_univ G
+  refine ⟨Presheaf.imageSieve (J.freeAbelianSheafUnit G) s,
+    Presheaf.imageSieve_mem J (J.freeAbelianSheafUnit G) s, ?_⟩
+  intro V f hf
+  obtain ⟨a, ha⟩ := hf
+  exact ⟨FreeAbelianGroup.toFinsupp a, by simpa using ha⟩
 
 /-- Under preservation of sheafification by the free abelian group functor, sheafifying first and
 then freely abelianizing is canonically isomorphic to freely abelianizing first and then

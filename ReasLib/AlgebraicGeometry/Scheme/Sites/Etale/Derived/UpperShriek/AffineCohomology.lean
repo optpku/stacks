@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.UpperShriek
@@ -350,6 +344,11 @@ def etaleDerivedUpperShriekHomPresheafToRestriction (K : DerivedCategory (Sheaf 
   app U := etaleDerivedUpperShriekHomToCohomology Λ X P K n U
   naturality _ _ f :=
     etaleDerivedUpperShriekHomPresheafToRestriction_naturality Λ X P K n f
+
+-- Use the given sheafification instance directly, avoiding a search through
+-- the general right-adjoint instances for the sheaf inclusion.
+local instance : HasWeakSheafify (AffineEtale.topology X.left) (ModuleCat.{u} Λ) :=
+  HasSheafify.isRightAdjoint
 
 /-- The comparison morphism from the sheaf associated to
 `U ↦ Hom_Y(R(U ⟶ Y)_! Λ, K⟦n⟧)` to the restriction of `H^n(Rf^! K)` to the

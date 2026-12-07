@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Topology.Sheaf.Cohomology.Cech.ColimitComparison
@@ -23,21 +17,26 @@ open CategoryTheory TopologicalSpace
 
 noncomputable section
 
-universe w v u
+universe u
 
 namespace TopCat.Sheaf.Cohomology.Cech.CompactHausdorff
 
-variable (X : TopCat.{u})
-variable [CompactSpace X] [T2Space X]
-variable [HasSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{max u v w}]
-variable [HasExt.{max u v w} (X.Sheaf AddCommGrpCat.{max u v w})]
+variable (X : TopCat.{u + 1})
+variable [HasSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{u + 1}]
+variable [HasExt.{u + 1} (X.Sheaf AddCommGrpCat.{u + 1})]
 
-/-- The source-defined compact-Hausdorff Cech-to-cohomology map is an isomorphism in every degree. -/
+/-- The canonical compact-Hausdorff Cech-to-cohomology map is an isomorphism in every degree. -/
 @[stacks 09V2 "compact-Hausdorff global Cech cohomology comparison"]
 theorem isIsomorphic
-    {p : ℕ} (c : Comparison.{w, v, u} (X := X) p)
-    (F : X.Sheaf AddCommGrpCat.{max u v w}) :
-    IsIso ((comparison c.map).app F) :=
-  Comparison.isIso_app c F
+    [CompactSpace X] [T2Space X]
+    [HasInjectiveResolutions
+      (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u + 1})]
+    {p : ℕ} (F : X.Sheaf AddCommGrpCat.{u + 1}) :
+    IsIso ((@TopCat.Sheaf.Cohomology.Cech.canonicalComparison X
+      (inferInstance : HasSheafify (Opens.grothendieckTopology X)
+        AddCommGrpCat.{u + 1})
+      (inferInstance : HasInjectiveResolutions
+        (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u + 1}))
+      (inferInstance : HasExt.{u + 1} (X.Sheaf AddCommGrpCat.{u + 1})) p).app F) := sorry
 
 end TopCat.Sheaf.Cohomology.Cech.CompactHausdorff

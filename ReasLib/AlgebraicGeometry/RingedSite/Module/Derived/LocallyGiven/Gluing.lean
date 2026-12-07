@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.LocallyGiven.Simplicial
@@ -87,17 +81,21 @@ variable (D : LocallyGiven.{u, v, w, w, uB, vB} X B)
 variable {C' : Type u'} [Category.{v'} C']
 variable [h_eqC : HasEqualizers C'] [h_pbC : HasPullbacks C']
 variable (J' : GrothendieckTopology C') (u' : C' ⥤ X)
-variable [h_sites : IsMorphismOfSites J' X.siteTopology u']
+-- Stacks' site-morphism condition is continuity and left exact sheaf pullback.
+-- Use the same universe as `Functor.IsContinuous`, large enough for both sites.
+variable [h_cont : u'.IsContinuous J' X.siteTopology]
+variable [h_leftExact : PreservesFiniteLimits
+    (u'.sheafPullback (Type (max u v u' v')) J' X.siteTopology)]
 variable [h_eqPres : PreservesLimitsOfShape WalkingParallelPair u']
 variable [h_pbPres : PreservesLimitsOfShape WalkingCospan u']
 variable (ι : B ⥤ C') [h_full : ι.Full] [h_faithful : ι.Faithful]
-include h_eqX h_pbX h_eqC h_pbC h_sites h_eqPres h_pbPres h_full h_faithful
+include h_eqX h_pbX h_eqC h_pbC h_cont h_leftExact h_eqPres h_pbPres h_full h_faithful
 
 /-- Locally given derived modules with vanishing negative self-Exts and a uniform
 lower cohomological bound admit a global solution when their indexing category
 embeds fully faithfully as a covering basis in an auxiliary site whose functor
-to the ringed site defines a morphism of sites and preserves equalizers and
-pullbacks, with both sites admitting these limits. -/
+to the ringed site is continuous, has left exact sheaf pullback, and preserves
+equalizers and pullbacks, with both sites admitting these limits. -/
 @[stacks 0DCB]
 theorem exists_solution
     (h_restrict : D.u = ι ⋙ u')
@@ -111,8 +109,9 @@ theorem exists_solution
 /-- Any two solutions of uniformly bounded below locally given derived modules
 with vanishing negative self-Exts admit a unique compatible isomorphism when the
 indexing category embeds fully faithfully as a covering basis in an auxiliary
-site whose functor to the ringed site defines a morphism of sites and preserves
-equalizers and pullbacks, with both sites admitting these limits. -/
+site whose functor to the ringed site is continuous, has left exact sheaf
+pullback, and preserves equalizers and pullbacks, with both sites admitting
+these limits. -/
 @[stacks 0DCB]
 theorem unique_hom_solution
     (h_restrict : D.u = ι ⋙ u')

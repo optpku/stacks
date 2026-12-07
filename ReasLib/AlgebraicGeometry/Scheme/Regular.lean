@@ -1,15 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import ReasLib.AlgebraicGeometry.Scheme.LocalRingProperty.Basic
+public import ReasLib.AlgebraicGeometry.Scheme.LocalRingProperty.Noetherian
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -49,27 +44,23 @@ theorem regular_iff (X : Scheme.{u}) :
       ∀ x : X, ∃ U : X.affineOpens, x ∈ (U : X.Opens) ∧ IsRegularRing (Γ(X, (U : X.Opens))) := by
   exact hasRingPropertyLocally_iff X (fun A : CommRingCat.{u} ↦ IsRegularRing A)
 
+namespace HasRingPropertyLocally
+
+/-- A locally affine ring property implies local Noetherianity when it implies
+Noetherianity for each ring. This bridge is not registered as an instance. -/
+theorem isLocallyNoetherian_of_ring_property (X : Scheme.{u}) (P : CommRingCat.{u} → Prop)
+    [hX : X.HasRingPropertyLocally P]
+    (hP : ∀ A : CommRingCat.{u}, P A → IsNoetherianRing A) :
+    IsLocallyNoetherian X := by
+  exact HasRingPropertyLocally.isLocallyNoetherian X P hP
+
+end HasRingPropertyLocally
+
 /-- A regular scheme is locally Noetherian. -/
 noncomputable instance instIsLocallyNoetherianOfRegular [Regular X] : IsLocallyNoetherian X := by
-  let hX : X.HasRingPropertyLocally (fun A : CommRingCat.{u} ↦ IsRegularRing A) :=
-    inferInstance
-  let U : X → X.affineOpens := fun x ↦ Classical.choose (hX.out x)
-  have hU_mem : ∀ x : X, x ∈ ((U x : X.affineOpens) : X.Opens) := fun x ↦
-    (Classical.choose_spec (hX.out x)).1
-  have hU_regular : ∀ x : X, IsRegularRing (Γ(X, ((U x : X.affineOpens) : X.Opens))) :=
-    fun x ↦ (Classical.choose_spec (hX.out x)).2
-  have hU_cover : ⨆ x, ((U x : X.affineOpens) : X.Opens) = ⊤ := by
-    ext x
-    constructor
-    · intro _
-      trivial
-    · intro _
-      exact TopologicalSpace.Opens.mem_iSup.2 ⟨x, hU_mem x⟩
-  have hU_noetherian :
-      ∀ x, IsNoetherianRing ↑Γ(X, ((U x : X.affineOpens) : X.Opens)) := by
-    intro x
-    exact (hU_regular x).toIsNoetherian
-  exact AlgebraicGeometry.isLocallyNoetherian_of_affine_cover hU_cover hU_noetherian
+  exact HasRingPropertyLocally.isLocallyNoetherian X
+    (fun A : CommRingCat.{u} ↦ IsRegularRing A)
+    (fun _ hA ↦ hA.toIsNoetherian)
 
 /-- The stalk of a regular scheme at any point is a regular local ring. -/
 theorem isRegularLocalRing_stalk (X : Scheme.{u}) [Regular X] (x : X) :

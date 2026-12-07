@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.Sheaf.RingedSite.Complex.Monoidal
@@ -58,7 +52,8 @@ theorem IsLocallyStrictlyPerfect.isLeftDualizable
     {F : Cpx}
     (hF : IsLocallyStrictlyPerfect
       (X := RingedSite.ofCommRingSheaf J O) F) :
-    IsLeftDualizable F := sorry
+    IsLeftDualizable F := by
+  exact hF.isRightDualizable.isLeftDualizable
 
 /-- Lemma 21.48.3: a right-dualizable complex is locally strictly perfect. -/
 @[stacks 0FPS "right dualizable criterion"]
@@ -72,34 +67,43 @@ theorem isLocallyStrictlyPerfect_of_isRightDualizable
 theorem isLocallyStrictlyPerfect_of_isLeftDualizable
     {F : Cpx} (hF : IsLeftDualizable F) :
     IsLocallyStrictlyPerfect
-      (X := RingedSite.ofCommRingSheaf J O) F := sorry
+      (X := RingedSite.ofCommRingSheaf J O) F := by
+  exact isLocallyStrictlyPerfect_of_isRightDualizable hF.isRightDualizable
 
 /-- Lemma 21.48.3: explicit exact-pairing data make the first complex locally strictly perfect. -/
 @[stacks 0FPS "right exact-pairing form"]
 theorem IsLocallyStrictlyPerfect.ofExactPairing
     {F G : Cpx} (p : ExactPairing F G) :
     IsLocallyStrictlyPerfect
-      (X := RingedSite.ofCommRingSheaf J O) F := sorry
+      (X := RingedSite.ofCommRingSheaf J O) F := by
+  exact isLocallyStrictlyPerfect_of_isRightDualizable
+    (CategoryTheory.IsRightDualizable.of_exactPairing p)
 
 /-- Braided companion: exact-pairing data make the second complex locally strictly perfect. -/
 @[stacks 0FPS "braided left exact-pairing companion"]
 theorem IsLocallyStrictlyPerfect.ofLeftExactPairing
     {F G : Cpx} (p : ExactPairing G F) :
     IsLocallyStrictlyPerfect
-      (X := RingedSite.ofCommRingSheaf J O) F := sorry
+      (X := RingedSite.ofCommRingSheaf J O) F := by
+  exact isLocallyStrictlyPerfect_of_isLeftDualizable
+    (CategoryTheory.IsLeftDualizable.of_exactPairing p)
 
 /-- Local strict perfectness is equivalent to right dualizability. -/
 @[stacks 0FPR "forward implication", stacks 0FPS "reverse implication"]
 theorem isLocallyStrictlyPerfect_iff_isRightDualizable (F : Cpx) :
     IsLocallyStrictlyPerfect
         (X := RingedSite.ofCommRingSheaf J O) F ↔
-      IsRightDualizable F := sorry
+      IsRightDualizable F := by
+  exact ⟨fun hF => hF.isRightDualizable,
+    isLocallyStrictlyPerfect_of_isRightDualizable⟩
 
 /-- Braided companion: local strict perfectness is equivalent to left dualizability. -/
 @[stacks 0FPR "braided forward companion", stacks 0FPS "braided reverse companion"]
 theorem isLocallyStrictlyPerfect_iff_isLeftDualizable (F : Cpx) :
     IsLocallyStrictlyPerfect
         (X := RingedSite.ofCommRingSheaf J O) F ↔
-      IsLeftDualizable F := sorry
+      IsLeftDualizable F := by
+  exact ⟨fun hF => hF.isLeftDualizable,
+    isLocallyStrictlyPerfect_of_isLeftDualizable⟩
 
 end RingedSite.CochainComplex

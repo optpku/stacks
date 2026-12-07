@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Constructible.FiniteEmbedding
@@ -26,11 +20,7 @@ universe u w
       [∀ (Y : Scheme.{u}), HasWeakSheafify Y.smallEtaleTopology (Type (u + 1))]
       [HasProducts.{0} (Sheaf X.smallEtaleTopology (Type (u + 1)))]
       {F : Sheaf X.smallEtaleTopology (Type (u + 1))},
-      IsConstructibleEtaleSet
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (Type (u + 1))
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteLocallyConstant G) F →
+      IsConstructibleEtaleSet F →
       ∃ (n : ℕ) (Y : Fin n → Scheme.{u}) (f : ∀ i, Y i ⟶ X) (E : Fin n → Type (u + 1)),
         (∀ i, IsFinite (f i)) ∧ (∀ i, Finite (E i)) ∧
             (∀ i, CategoryTheory.Sheaf.mapsOntoClosedFiniteEtaleOverOpen (f i)) ∧
@@ -45,11 +35,7 @@ universe u w
       [∀ (Y : Scheme.{u}), HasWeakSheafify Y.smallEtaleTopology AddCommGrpCat.{u + 1}]
       [HasCoproducts.{0} (Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1})]
       {F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u + 1}},
-      IsConstructibleEtaleAddCommGrp
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (AddCommGrpCat.{u + 1})
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteLocallyConstantAddCommGrp G) F →
+      IsConstructibleEtaleAddCommGrp F →
       ∃ (n : ℕ) (Y : Fin n → Scheme.{u}) (f : ∀ i, Y i ⟶ X)
         (M : Fin n → AddCommGrpCat.{u + 1}),
         (∀ i, IsFinite (f i)) ∧ (∀ i, Finite (M i)) ∧
@@ -71,11 +57,7 @@ universe u w
         (Scheme.smallEtalePullback f).op.HasLeftKanExtension P]
       [HasCoproducts.{0} (Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ))]
       {F : Sheaf X.smallEtaleTopology (ModuleCat.{w} Λ)},
-      IsConstructibleEtaleModule
-        (fun {Y} f ↦
-          ((Scheme.smallEtalePullback f).sheafPullback (ModuleCat.{w} Λ)
-            X.smallEtaleTopology Y.smallEtaleTopology).obj)
-        (fun {Y} G ↦ IsFiniteTypeLocallyConstantModule G) F →
+      IsConstructibleEtaleModule F →
       ∃ (n : ℕ) (Y : Fin n → Scheme.{u}) (f : ∀ i, Y i ⟶ X)
         (M : Fin n → ModuleCat.{w} Λ),
         (∀ i, IsFinite (f i)) ∧ (∀ i, Module.Finite Λ (M i)) ∧

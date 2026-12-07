@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.ModuleCat.GrothendieckGroup.Basic
@@ -367,6 +361,15 @@ theorem equalEndpointLineResidualHom_apply
   -- This names the defining computation so injectivity and surjectivity can be stated without
   -- repeatedly unfolding the homomorphism.
   rfl
+
+/-- The canonical residual homomorphism, using the established product law. -/
+noncomputable def equalEndpointLineCanonicalResidualHom :
+    Additive kˣ →+ (equalEndpointProjectiveRankMap.{u, u} k).ker :=
+  equalEndpointLineResidualHom (k := k) (hmul := equalEndpointLineResidualClass_mul k)
+
+@[simp] theorem equalEndpointLineCanonicalResidualHom_apply (unitRatio : Additive kˣ) :
+    equalEndpointLineCanonicalResidualHom k unitRatio =
+      equalEndpointLineResidualClass k unitRatio.toMul := rfl
 
 /-- Helper for Chap10 Example 10 55 5: injectivity of the residual homomorphism is exactly
 injectivity of residual classes on endpoint-unit ratios. -/

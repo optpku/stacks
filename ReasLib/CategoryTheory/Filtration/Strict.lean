@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Category
@@ -25,10 +19,10 @@ universe v u
 
 noncomputable section
 
-namespace CategoryTheory.FilteredObject.Hom
+namespace CategoryTheory.DecreasingFilteredObject.Hom
 
 variable {C : Type u} [Category.{v} C] [HasImages C] [HasPullbacks C]
-variable {A B : FilteredObject C}
+variable {A B : DecreasingFilteredObject C}
 
 /-- A morphism of filtered objects is strict when, for every integer `i`, the image of the `i`-th
 filtration step is exactly the intersection of the total image with the `i`-th filtration step
@@ -42,9 +36,19 @@ def Strict (f : A ⟶ B) : Prop :=
 with the intersection of the total image and the target filtration at every stage. -/
 theorem strict_iff_quotient_eq_inf (f : A ⟶ B) :
     Strict f ↔ ∀ i : ℤ, A.filtration.quotient f.hom i =
-      imageSubobject f.hom ⊓ B.filtration i := sorry
+      imageSubobject f.hom ⊓ B.filtration i := by
+  change (∀ i : ℤ, imageSubobject ((A.filtration.stage i).arrow ≫ f.hom) =
+    imageSubobject f.hom ⊓ B.filtration.stage i) ↔
+    ∀ i : ℤ, (A.filtration.quotient f.hom).stage i =
+      imageSubobject f.hom ⊓ B.filtration.stage i
+  simp only [IndexedFiltration.quotient_eq_image]
 
 /-- The identity morphism of a filtered object is strict. -/
-@[simp] theorem strict_id (A : FilteredObject C) : Strict (𝟙 A) := sorry
+@[simp] theorem strict_id (A : DecreasingFilteredObject C) : Strict (𝟙 A) := by
+  intro i
+  change imageSubobject ((A.filtration.stage i).arrow ≫ 𝟙 A.obj) =
+    imageSubobject (𝟙 A.obj) ⊓ A.filtration.stage i
+  simp only [Category.comp_id, imageSubobject_mono, Subobject.mk_arrow]
+  rw [Subobject.mk_eq_top_of_isIso, top_inf_eq]
 
-end CategoryTheory.FilteredObject.Hom
+end CategoryTheory.DecreasingFilteredObject.Hom

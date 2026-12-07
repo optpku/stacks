@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.DirectImage
@@ -14,8 +8,8 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.MeromorphicFunction.Pullb
 
 /-! # Actual module sections on the small étale squares
 
-The geometric generator comes from the concrete Lan and sheafification
-units. The scalar step is the already constructed tensor/sheafification
+The geometric generator comes from the canonical geometric adjunction
+unit evaluated on each actual square. The scalar step is the already constructed tensor/sheafification
 unit. Neither step uses the old chosen module-pullback adjunction.
 -/
 
@@ -35,18 +29,15 @@ open Squares
 
 variable {S : Scheme.{u}} {X Y : AlgebraicSpace S} (f : X ⟶ Y)
 
-/-- An actual section on the Y-vertex gives the colimit/sheafification
-generator on the X-vertex; the final map is the dense-site counit inverse. -/
+/-- The canonical adjunction unit, evaluated on the actual geometric square. -/
 def typeGenerator (Q : Sheaf (smallEtaleTopology Y) (Type u)) (a : Square f) :
     Q.obj.obj (op ((inclusion Y).obj a.right)) ⟶
       ((Geometric.inverse f).obj Q).obj.obj
         (op ((inclusion X).obj a.left)) :=
-  SquareKan.squareGenerator f ((inclusion Y).op ⋙ Q.obj) a ≫
-    (toSheafify (topology X)
-      ((SquareKan.inversePresheaf f).obj ((inclusion Y).op ⋙ Q.obj))).app (op a.left) ≫
-    ((TypeComparison.comparison X).counitIso.inv.app
-      ((SquareKan.inverse f).obj
-        ((TypeComparison.comparison Y).functor.obj Q))).hom.app (op a.left)
+  ((EtaleTopos.adjunction f).unit.app Q).hom.app
+      (op ((inclusion Y).obj a.right)) ≫
+    EtaleTopos.extensionEvaluation X ((Geometric.inverse f).obj Q)
+      (EtaleTopos.squareArrow f a.geometric)
 
 /-- The concrete geometric inverse-image module before coefficient extension. -/
 abbrev geometricModule (F : Y.Modules.{u}) :=

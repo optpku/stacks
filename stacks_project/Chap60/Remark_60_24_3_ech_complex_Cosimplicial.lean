@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import ReasLib.AlgebraicGeometry.Crystalline.Affine
 public import ReasLib.AlgebraicGeometry.Crystalline.Cech.Cosimplicial
 
 @[expose] public section
@@ -32,16 +27,6 @@ variable {h_compatible :
           (homOfLE ((Spec (.of A)).basicOpen_le f)).op).hom}
 variable {X : Scheme.{u}} {x₀ : X ⟶ I.subscheme}
 variable {c : CechCrisCover x₀}
-
-/-- The affine ideal sheaf agrees with the ideal associated to the specified ring ideal. -/
-abbrev specIdealEqOfIdealTop (IA : Ideal A) (I : (Spec.{u} (.of A)).IdealSheafData) : Prop :=
-  Affine.idealCompatible IA I
-
-/-- Global divided powers agree with the specified affine ring divided powers. -/
-abbrev specDividedPowersEq (IA : Ideal A) (γA : DividedPowers IA)
-    (I : (Spec.{u} (.of A)).IdealSheafData)
-    (γS : ∀ V : (Spec.{u} (.of A)).affineOpens, DividedPowers (I.ideal V)) : Prop :=
-  Affine.dividedPowersCompatible IA γA I γS
 
 variable (E : CechCrisEnvelope p IA γA c)
 

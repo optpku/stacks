@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -53,10 +47,7 @@ open. -/
     ∀ {A : Type u} [CommRing A]
       (𝒜 : ℕ → Submodule ℤ A) [GradedAlgebra 𝒜]
       (T : AlgebraicGeometry.Proj.AssociatedModule.TwistMultiplication 𝒜)
-      {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n m : ℤ)
-      [MonoidalCategory
-        (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)).toScheme.Modules]
-      [(AlgebraicGeometry.basicOpenRestrict 𝒜 (f : A)).LaxMonoidal],
+      {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n m : ℤ),
       IsIso
         (AlgebraicGeometry.Proj.AssociatedModule.TwistMultiplication.restrictBasicOpenMap
           𝒜 T (f : A)
@@ -70,10 +61,7 @@ isomorphism on the basic open. -/
       (𝒜 : ℕ → Submodule ℤ A) [GradedAlgebra 𝒜]
       (T : AlgebraicGeometry.Proj.AssociatedModule.TwistMultiplication 𝒜)
       (ℱ : (AlgebraicGeometry.Proj 𝒜).Modules)
-      {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n m : ℤ)
-      [MonoidalCategory
-        (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)).toScheme.Modules]
-      [(AlgebraicGeometry.basicOpenRestrict 𝒜 (f : A)).LaxMonoidal],
+      {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n m : ℤ),
       IsIso
         (AlgebraicGeometry.Proj.AssociatedModule.TwistAction.restrictBasicOpenMap
           𝒜 T (f : A) ℱ
@@ -87,10 +75,7 @@ of the translated grading becomes an isomorphism on the basic open. -/
       (𝒜 : ℕ → Submodule ℤ A) [GradedAlgebra 𝒜]
       (ℳ : ℤ → Submodule ℤ M) [SetLike.GradedSMul 𝒜 ℳ]
       (C : AlgebraicGeometry.Proj.AssociatedModule.ShiftComparison 𝒜 ℳ)
-      {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n : ℤ)
-      [MonoidalCategory
-        (AlgebraicGeometry.Proj.basicOpen 𝒜 (f : A)).toScheme.Modules]
-      [(AlgebraicGeometry.basicOpenRestrict 𝒜 (f : A)).LaxMonoidal],
+      {d : ℕ} (f : 𝒜 d) (hd : 0 < d) (n : ℤ),
       IsIso
         (AlgebraicGeometry.Proj.AssociatedModule.ShiftComparison.restrictBasicOpenMap
           𝒜 ℳ C (f : A) (n * (d : ℤ))))

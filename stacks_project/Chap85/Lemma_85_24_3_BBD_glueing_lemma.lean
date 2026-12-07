@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.LocallyGiven.Gluing
@@ -35,7 +29,9 @@ a solution exists and is unique up to unique compatible isomorphism. -/
     (D : LocallyGiven.{u, v, w, w, uB, vB} X B)
     {C' : Type u'} [Category.{v'} C'] [HasEqualizers C'] [HasPullbacks C']
     (J' : GrothendieckTopology C') (u' : C' ⥤ X)
-    [IsMorphismOfSites J' X.siteTopology u']
+    [u'.IsContinuous J' X.siteTopology]
+    [PreservesFiniteLimits
+      (u'.sheafPullback (Type (max u v u' v')) J' X.siteTopology)]
     [PreservesLimitsOfShape WalkingParallelPair u']
     [PreservesLimitsOfShape WalkingCospan u']
     (ι : B ⥤ C') [ι.Full] [ι.Faithful],
@@ -52,7 +48,9 @@ a solution exists and is unique up to unique compatible isomorphism. -/
     (D : LocallyGiven.{u, v, w, w, uB, vB} X B)
     {C' : Type u'} [Category.{v'} C'] [HasEqualizers C'] [HasPullbacks C']
     (J' : GrothendieckTopology C') (u' : C' ⥤ X)
-    [IsMorphismOfSites J' X.siteTopology u']
+    [u'.IsContinuous J' X.siteTopology]
+    [PreservesFiniteLimits
+      (u'.sheafPullback (Type (max u v u' v')) J' X.siteTopology)]
     [PreservesLimitsOfShape WalkingParallelPair u']
     [PreservesLimitsOfShape WalkingCospan u']
     (ι : B ⥤ C') [ι.Full] [ι.Faithful],

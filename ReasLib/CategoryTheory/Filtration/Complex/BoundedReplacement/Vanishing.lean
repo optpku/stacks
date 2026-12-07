@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Complex.BoundedReplacement
@@ -27,7 +21,7 @@ universe v u
 
 namespace CategoryTheory.FilteredComplex
 
-open FilteredObject
+open DecreasingFilteredObject
 
 variable {A : Type u} [Category.{v} A] [Abelian A]
 

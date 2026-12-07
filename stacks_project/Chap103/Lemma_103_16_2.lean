@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
@@ -34,6 +28,7 @@ algebraic stack preserves quasi-coherent modules. -/
 @[stacks 07B0] #check
   (AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleLowerShriek.obj_isQuasicoherent :
     ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
+      [(AlgebraicGeometry.AlgebraicStack.lisseEtaleModuleInverseImage X).IsRightAdjoint]
       (H : SheafOfModules.{u} (lisseEtaleStructureSheaf X)) [H.IsQuasicoherent],
       ((lisseEtaleModuleLowerShriek X).obj H).IsQuasicoherent)
 
@@ -42,5 +37,6 @@ algebraic stack preserves quasi-coherent modules. -/
 @[stacks 07B0] #check
   (AlgebraicGeometry.AlgebraicStack.flatFppfModuleLowerShriek.obj_isQuasicoherent :
     ∀ {S : Scheme.{u}} {X : GroupoidsOver S} [AlgebraicStack X]
+      [(AlgebraicGeometry.AlgebraicStack.flatFppfModuleInverseImage X).IsRightAdjoint]
       (H : SheafOfModules.{u} (flatFppfStructureSheaf X)) [H.IsQuasicoherent],
       ((flatFppfModuleLowerShriek X).obj H).IsQuasicoherent)

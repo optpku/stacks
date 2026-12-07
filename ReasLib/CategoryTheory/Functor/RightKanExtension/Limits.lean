@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Functor.RightKanExtension.Map
@@ -23,6 +17,10 @@ The limit witness is constructed explicitly.  A cone over the diagram of right K
 first restricted along the original functor, then mapped into the source limit, and finally lifted
 through the universal property of the chosen right Kan extension.  Thus the non-proof data does
 not rely on a placeholder for an entire `IsLimit` structure.
+
+Source use: this generic machinery supports the coskeleton product and fibre-product
+comparisons in Stacks Tags 018C and 018D. The source-specific comparisons are in
+`ReasLib.AlgebraicTopology.SimplicialObject.Truncated.Coskeleton.Limits`.
 -/
 
 @[expose] public section
@@ -64,12 +62,22 @@ private theorem map_comp_eq {F G H : A ⥤ C}
   apply Functor.hom_ext_of_isRightKanExtension _ (L.rightKanExtensionCounit H)
   simp only [comp_map_counit_eq, map_counit_eq, Category.assoc]
 
+private theorem map_limMap_π {K₁ K₂ : J ⥤ (A ⥤ C)}
+    [HasLimit K₁] [HasLimit K₂]
+    [∀ j, L.HasRightKanExtension (K₁.obj j)]
+    [∀ j, L.HasRightKanExtension (K₂.obj j)]
+    [L.HasRightKanExtension (Limits.limit K₁)]
+    [L.HasRightKanExtension (Limits.limit K₂)]
+    (η : K₁ ⟶ K₂) (j : J) :
+    map L (Limits.limMap η) ≫ map L (Limits.limit.π K₂ j) =
+      map L (Limits.limit.π K₁ j) ≫ map L (η.app j) := by
+  rw [← map_comp_eq, ← map_comp_eq, Limits.limMap_π]
+
 namespace diagram
 
 variable (K : J ⥤ (A ⥤ C)) [∀ j, L.HasRightKanExtension (K.obj j)]
 
 /-- The objectwise chosen right Kan extension assignment preserves identity maps. -/
-@[stacks 018C "identity law for the diagram of chosen right Kan extensions"]
 theorem map_id (j : J) :
     map L (K.map (𝟙 j)) = 𝟙 (L.rightKanExtension (K.obj j)) := by
   rw [K.map_id]
@@ -77,7 +85,6 @@ theorem map_id (j : J) :
   simp only [map_counit_eq, Functor.whiskerLeft_id', Category.id_comp, Category.comp_id]
 
 /-- The objectwise chosen right Kan extension assignment preserves composition. -/
-@[stacks 018C "composition law for the diagram of chosen right Kan extensions"]
 theorem map_comp {i j k : J} (f : i ⟶ j) (g : j ⟶ k) :
     map L (K.map (f ≫ g)) = map L (K.map f) ≫ map L (K.map g) := by
   rw [K.map_comp, map_comp_eq]
@@ -86,7 +93,6 @@ end diagram
 
 /-- The diagram formed by individually choosing a right Kan extension at every object of `K`.
 No right Kan extensions away from the objects of `K` are required. -/
-@[stacks 018C "diagram of individually chosen right Kan extensions"]
 noncomputable def diagram (K : J ⥤ (A ⥤ C))
     [∀ j, L.HasRightKanExtension (K.obj j)] : J ⥤ (B ⥤ C) where
   obj j := L.rightKanExtension (K.obj j)
@@ -102,8 +108,6 @@ variable [∀ j, L.HasRightKanExtension (K'.obj j)]
 
 /-- The componentwise maps of chosen right Kan extensions satisfy naturality over the diagram
 index. -/
-@[stacks 018C "naturality of a map of chosen-right-Kan-extension diagrams",
-  stacks 018D "naturality of a map of chosen-right-Kan-extension pullback diagrams"]
 theorem map_naturality (η : K ⟶ K') {i j : J} (f : i ⟶ j) :
     (diagram L K).map f ≫ Functor.RightKanExtension.map L (η.app j) =
       Functor.RightKanExtension.map L (η.app i) ≫ (diagram L K').map f := by
@@ -114,32 +118,40 @@ theorem map_naturality (η : K ⟶ K') {i j : J} (f : i ⟶ j) :
 
 /-- A natural transformation of source diagrams induces the componentwise natural
 transformation between their diagrams of chosen right Kan extensions. -/
-@[stacks 018C "map of chosen-right-Kan-extension diagrams",
-  stacks 018D "map of chosen-right-Kan-extension pullback diagrams"]
 noncomputable def map (η : K ⟶ K') : diagram L K ⟶ diagram L K' where
   app j := Functor.RightKanExtension.map L (η.app j)
   naturality _ _ f := map_naturality L η f
 
 /-- The component of the induced map of chosen-right-Kan-extension diagrams is the chosen right
 Kan extension map of the corresponding source component. -/
-@[simp, stacks 018C "components of a map of chosen-right-Kan-extension diagrams",
-  stacks 018D "components of a map of chosen-right-Kan-extension pullback diagrams"]
+@[simp]
 theorem map_app (η : K ⟶ K') (j : J) :
     (map L η).app j = Functor.RightKanExtension.map L (η.app j) := rfl
 
 namespace map
 
 /-- The diagram map induced by an identity natural transformation is the identity. -/
-@[simp, stacks 018C "identity map of chosen-right-Kan-extension diagrams"]
+@[simp]
 theorem id (K₁ : J ⥤ (A ⥤ C)) [∀ j, L.HasRightKanExtension (K₁.obj j)] :
-    diagram.map L (𝟙 K₁) = 𝟙 (diagram L K₁) := sorry
+    diagram.map L (𝟙 K₁) = 𝟙 (diagram L K₁) := by
+  refine NatTrans.ext (funext fun j => ?_)
+  dsimp [diagram.map]
+  change Functor.RightKanExtension.map L (𝟙 (K₁.obj j)) =
+    𝟙 (L.rightKanExtension (K₁.obj j))
+  apply Functor.hom_ext_of_isRightKanExtension _ (L.rightKanExtensionCounit (K₁.obj j))
+  simp only [map_counit_eq, Functor.whiskerLeft_id', Category.id_comp, Category.comp_id]
 
 /-- Maps of chosen-right-Kan-extension diagrams preserve composition. -/
-@[stacks 018C "composition of maps of chosen-right-Kan-extension diagrams"]
 theorem comp {K'' : J ⥤ (A ⥤ C)}
     [∀ j, L.HasRightKanExtension (K''.obj j)]
     (η : K ⟶ K') (θ : K' ⟶ K'') :
-    diagram.map L (η ≫ θ) = diagram.map L η ≫ diagram.map L θ := sorry
+    diagram.map L (η ≫ θ) = diagram.map L η ≫ diagram.map L θ := by
+  refine NatTrans.ext (funext fun j => ?_)
+  dsimp [diagram.map]
+  change Functor.RightKanExtension.map L (η.app j ≫ θ.app j) =
+    Functor.RightKanExtension.map L (η.app j) ≫
+      Functor.RightKanExtension.map L (θ.app j)
+  rw [map_comp_eq]
 
 end map
 end diagram
@@ -153,8 +165,6 @@ variable [L.HasRightKanExtension (Limits.limit K)]
 namespace cone
 
 /-- Naturality of the projections from the right Kan extension of the source limit. -/
-@[stacks 018C "naturality of right Kan extension limit projections",
-  stacks 018D "naturality of right Kan extension pullback projections"]
 theorem naturality {j j' : J} (f : j ⟶ j') :
     ((Functor.const J).obj (L.rightKanExtension (Limits.limit K))).map f ≫
         map L (Limits.limit.π K j') =
@@ -167,8 +177,6 @@ end cone
 
 /-- The canonical cone from the right Kan extension of the source limit to the diagram of
 individually chosen right Kan extensions. -/
-@[stacks 018C "right Kan extension limit cone",
-  stacks 018D "right Kan extension pullback cone"]
 noncomputable def cone : Cone (diagram L K) where
   pt := L.rightKanExtension (Limits.limit K)
   π :=
@@ -181,8 +189,6 @@ variable (s : Cone (diagram L K))
 
 /-- Naturality of the cone over `K` obtained by restricting a cone over the chosen right Kan
 extensions and composing with their counits. -/
-@[stacks 018C "restricted cone naturality for chosen right Kan extensions",
-  stacks 018D "restricted pullback cone naturality for chosen right Kan extensions"]
 theorem naturality {j j' : J} (f : j ⟶ j') :
     ((Functor.const J).obj (L ⋙ s.pt)).map f ≫
         (L.whiskerLeft (s.π.app j') ≫ L.rightKanExtensionCounit (K.obj j')) =
@@ -201,8 +207,6 @@ end sourceCone
 
 /-- Restrict a cone over the diagram of chosen right Kan extensions along `L` and compose its
 legs with the right Kan extension counits. -/
-@[stacks 018C "source cone of a chosen-right-Kan-extension cone",
-  stacks 018D "source pullback cone of a chosen-right-Kan-extension cone"]
 noncomputable def sourceCone (s : Cone (diagram L K)) : Cone K where
   pt := L ⋙ s.pt
   π :=
@@ -213,8 +217,6 @@ noncomputable def sourceCone (s : Cone (diagram L K)) : Cone K where
 /-- The universal lift of a cone over individually chosen right Kan extensions.  It is formed by
 first lifting the restricted cone to the source limit and then using the right Kan extension
 universal property. -/
-@[stacks 018C "lift for the right Kan extension limit cone",
-  stacks 018D "lift for the right Kan extension pullback cone"]
 noncomputable def lift (s : Cone (diagram L K)) :
     s.pt ⟶ L.rightKanExtension (Limits.limit K) :=
   (L.rightKanExtension (Limits.limit K)).liftOfIsRightKanExtension
@@ -222,8 +224,6 @@ noncomputable def lift (s : Cone (diagram L K)) :
     (Limits.limit.lift K (sourceCone L K s))
 
 /-- The universal lift to the right Kan extension limit cone has the prescribed components. -/
-@[stacks 018C "right Kan extension limit lift on projections",
-  stacks 018D "right Kan extension pullback lift on projections"]
 theorem lift_fac (s : Cone (diagram L K)) (j : J) :
     lift L K s ≫ (cone L K).π.app j = s.π.app j := by
   apply Functor.hom_ext_of_isRightKanExtension _ (L.rightKanExtensionCounit (K.obj j))
@@ -233,8 +233,6 @@ theorem lift_fac (s : Cone (diagram L K)) (j : J) :
   exact Limits.limit.lift_π (sourceCone L K s) j
 
 /-- A morphism into the right Kan extension limit cone is determined by its components. -/
-@[stacks 018C "uniqueness for the right Kan extension limit cone",
-  stacks 018D "uniqueness for the right Kan extension pullback cone"]
 theorem lift_uniq (s : Cone (diagram L K))
     (m : s.pt ⟶ (cone L K).pt)
     (h : ∀ j, m ≫ (cone L K).π.app j = s.π.app j) :
@@ -254,8 +252,6 @@ theorem lift_uniq (s : Cone (diagram L K))
 
 /-- An individually chosen right Kan extension of a source limit is a limit of the individually
 chosen right Kan extensions.  The universal lift is the explicit map `limit.lift`. -/
-@[stacks 018C "individually chosen right Kan extensions preserve limits",
-  stacks 018D "individually chosen right Kan extensions preserve pullbacks"]
 noncomputable def isLimit : IsLimit (cone L K) where
   lift := lift L K
   fac := lift_fac L K
@@ -264,15 +260,11 @@ noncomputable def isLimit : IsLimit (cone L K) where
 /-- The explicit right Kan extension limit cone supplies a canonical limit instance for the
 diagram of chosen extensions. This keeps downstream wrappers from having to rebuild a local
 `HasLimit` instance for the same cone. -/
-@[stacks 018C "limit instance for a diagram of chosen right Kan extensions",
-  stacks 018D "pullback instance for a diagram of chosen right Kan extensions"]
 noncomputable instance (priority := 100) hasLimit : HasLimit (diagram L K) :=
   HasLimit.mk ⟨cone L K, isLimit L K⟩
 
 /-- The canonical comparison from the right Kan extension of a source limit to the chosen limit
 of the individually chosen right Kan extensions. -/
-@[stacks 018C "chosen right Kan extension limit comparison",
-  stacks 018D "chosen right Kan extension pullback comparison"]
 noncomputable def iso :
     L.rightKanExtension (Limits.limit K) ≅ Limits.limit (diagram L K) :=
   IsLimit.conePointUniqueUpToIso (isLimit L K)
@@ -280,18 +272,20 @@ noncomputable def iso :
 
 /-- The forward limit comparison followed by a projection is the map induced by the source
 limit projection. -/
-@[reassoc (attr := simp), stacks 018C "right Kan extension limit comparison on projections",
-  stacks 018D "right Kan extension pullback comparison on projections"]
+@[reassoc (attr := simp)]
 theorem iso_hom_π (j : J) :
     (iso L K).hom ≫ Limits.limit.π (diagram L K) j =
-      map L (Limits.limit.π K j) := sorry
+      map L (Limits.limit.π K j) := by
+  exact IsLimit.conePointUniqueUpToIso_hom_comp (isLimit L K)
+    (CategoryTheory.Limits.limit.isLimit (diagram L K)) j
 
 /-- The inverse limit comparison recovers each chosen target-limit projection. -/
-@[reassoc (attr := simp), stacks 018C "inverse right Kan extension limit comparison on projections",
-  stacks 018D "inverse right Kan extension pullback comparison on projections"]
+@[reassoc (attr := simp)]
 theorem iso_inv_π (j : J) :
     (iso L K).inv ≫ map L (Limits.limit.π K j) =
-      Limits.limit.π (diagram L K) j := sorry
+      Limits.limit.π (diagram L K) j := by
+  exact IsLimit.conePointUniqueUpToIso_inv_comp (isLimit L K)
+    (CategoryTheory.Limits.limit.isLimit (diagram L K)) j
 
 section Naturality
 
@@ -302,18 +296,25 @@ variable [L.HasRightKanExtension (Limits.limit K₁)]
 variable [L.HasRightKanExtension (Limits.limit K₂)]
 
 /-- The forward right Kan extension limit comparison is natural in the source diagram. -/
-@[reassoc, stacks 018C "naturality of the right Kan extension limit comparison",
-  stacks 018D "naturality of the right Kan extension pullback comparison"]
+@[reassoc]
 theorem iso_hom_naturality (η : K₁ ⟶ K₂) :
     map L (Limits.limMap η) ≫ (iso L K₂).hom =
-      (iso L K₁).hom ≫ Limits.limMap (diagram.map L η) := sorry
+      (iso L K₁).hom ≫ Limits.limMap (diagram.map L η) := by
+  apply Limits.limit.hom_ext
+  intro j
+  simp only [Category.assoc]
+  rw [Limits.limMap_π, diagram.map_app, iso_hom_π_assoc, iso_hom_π]
+  exact map_limMap_π L η j
 
 /-- The inverse right Kan extension limit comparison is natural in the source diagram. -/
-@[reassoc, stacks 018C "naturality of the inverse right Kan extension limit comparison",
-  stacks 018D "naturality of the inverse right Kan extension pullback comparison"]
+@[reassoc]
 theorem iso_inv_naturality (η : K₁ ⟶ K₂) :
     Limits.limMap (diagram.map L η) ≫ (iso L K₂).inv =
-      (iso L K₁).inv ≫ map L (Limits.limMap η) := sorry
+      (iso L K₁).inv ≫ map L (Limits.limMap η) := by
+  apply (cancel_mono (iso L K₂).hom).1
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+  rw [iso_hom_naturality L η]
+  simp
 
 end Naturality
 
@@ -327,7 +328,6 @@ variable [L.HasRightKanExtension (F ⨯ G)]
 
 /-- The binary fan whose point is the chosen right Kan extension of `F ⨯ G` and whose legs
 are induced by the two product projections. -/
-@[stacks 018C "product cone for individually chosen right Kan extensions"]
 noncomputable def cone :
     BinaryFan (L.rightKanExtension F) (L.rightKanExtension G) :=
   BinaryFan.mk
@@ -336,7 +336,6 @@ noncomputable def cone :
 
 /-- The source-product morphism associated to a pair of morphisms into chosen right Kan
 extensions.  Its components are obtained by restriction along `L` and the two counits. -/
-@[stacks 018C "source product map for chosen right Kan extensions"]
 noncomputable def sourceLift {T : B ⥤ C}
     (f : T ⟶ L.rightKanExtension F) (g : T ⟶ L.rightKanExtension G) :
     L ⋙ T ⟶ F ⨯ G :=
@@ -346,7 +345,6 @@ noncomputable def sourceLift {T : B ⥤ C}
 
 /-- The universal lift from a pair of morphisms into individually chosen right Kan extensions
 to the right Kan extension of their source product. -/
-@[stacks 018C "lift into the right Kan extension of a product"]
 noncomputable def lift {T : B ⥤ C}
     (f : T ⟶ L.rightKanExtension F) (g : T ⟶ L.rightKanExtension G) :
     T ⟶ L.rightKanExtension (F ⨯ G) :=
@@ -354,7 +352,6 @@ noncomputable def lift {T : B ⥤ C}
     (L.rightKanExtensionCounit (F ⨯ G)) T (sourceLift L F G f g)
 
 /-- The product lift followed by the first projection is its first prescribed component. -/
-@[stacks 018C "right Kan extension product lift on the first projection"]
 theorem lift_fst {T : B ⥤ C}
     (f : T ⟶ L.rightKanExtension F) (g : T ⟶ L.rightKanExtension G) :
     lift L F G f g ≫ (cone L F G).fst = f := by
@@ -365,7 +362,6 @@ theorem lift_fst {T : B ⥤ C}
   exact Limits.prod.lift_fst _ _
 
 /-- The product lift followed by the second projection is its second prescribed component. -/
-@[stacks 018C "right Kan extension product lift on the second projection"]
 theorem lift_snd {T : B ⥤ C}
     (f : T ⟶ L.rightKanExtension F) (g : T ⟶ L.rightKanExtension G) :
     lift L F G f g ≫ (cone L F G).snd = g := by
@@ -376,7 +372,6 @@ theorem lift_snd {T : B ⥤ C}
   exact Limits.prod.lift_snd _ _
 
 /-- A morphism to the right Kan extension of a product is determined by its two components. -/
-@[stacks 018C "uniqueness of the right Kan extension product lift"]
 theorem lift_uniq {T : B ⥤ C}
     (f : T ⟶ L.rightKanExtension F) (g : T ⟶ L.rightKanExtension G)
     (m : T ⟶ (cone L F G).pt)
@@ -404,20 +399,17 @@ theorem lift_uniq {T : B ⥤ C}
 
 /-- The right Kan extension of a source product is a product of the individually chosen right
 Kan extensions.  Its lift is the explicit map `prod.lift`. -/
-@[stacks 018C "individually chosen right Kan extensions preserve binary products"]
 noncomputable def isLimit : IsLimit (cone L F G) :=
   BinaryFan.IsLimit.mk (cone L F G) (lift L F G)
     (lift_fst L F G) (lift_snd L F G) (lift_uniq L F G)
 
 /-- The explicit right Kan extension product cone supplies a canonical binary-product instance for
 the two chosen target extensions. -/
-@[stacks 018C "binary-product instance for chosen right Kan extensions"]
 noncomputable instance (priority := 100) hasBinaryProduct :
     HasBinaryProduct (L.rightKanExtension F) (L.rightKanExtension G) :=
   HasLimit.mk ⟨cone L F G, isLimit L F G⟩
 
 /-- The canonical binary-product comparison for individually chosen right Kan extensions. -/
-@[stacks 018C "binary-product comparison for chosen right Kan extensions"]
 noncomputable def iso :
     L.rightKanExtension (F ⨯ G) ≅
       L.rightKanExtension F ⨯ L.rightKanExtension G :=
@@ -427,31 +419,39 @@ noncomputable def iso :
 
 /-- The hom of the product comparison followed by the first projection is the right Kan
 extension map induced by the source first projection. -/
-@[reassoc (attr := simp), stacks 018C "product comparison on the first projection"]
+@[reassoc (attr := simp)]
 theorem iso_hom_fst :
     (iso L F G).hom ≫ Limits.prod.fst =
-      map L (Limits.prod.fst : F ⨯ G ⟶ F) := sorry
+      map L (Limits.prod.fst : F ⨯ G ⟶ F) := by
+  exact IsLimit.conePointUniqueUpToIso_hom_comp (isLimit L F G)
+    (CategoryTheory.Limits.limit.isLimit _) ⟨WalkingPair.left⟩
 
 /-- The hom of the product comparison followed by the second projection is the right Kan
 extension map induced by the source second projection. -/
-@[reassoc (attr := simp), stacks 018C "product comparison on the second projection"]
+@[reassoc (attr := simp)]
 theorem iso_hom_snd :
     (iso L F G).hom ≫ Limits.prod.snd =
-      map L (Limits.prod.snd : F ⨯ G ⟶ G) := sorry
+      map L (Limits.prod.snd : F ⨯ G ⟶ G) := by
+  exact IsLimit.conePointUniqueUpToIso_hom_comp (isLimit L F G)
+    (CategoryTheory.Limits.limit.isLimit _) ⟨WalkingPair.right⟩
 
 /-- The inverse product comparison followed by the map induced by the source first projection
 recovers the chosen target first projection. -/
-@[reassoc (attr := simp), stacks 018C "inverse product comparison on the first projection"]
+@[reassoc (attr := simp)]
 theorem iso_inv_fst :
     (iso L F G).inv ≫ map L (Limits.prod.fst : F ⨯ G ⟶ F) =
-      Limits.prod.fst := sorry
+      Limits.prod.fst := by
+  exact IsLimit.conePointUniqueUpToIso_inv_comp (isLimit L F G)
+    (CategoryTheory.Limits.limit.isLimit _) ⟨WalkingPair.left⟩
 
 /-- The inverse product comparison followed by the map induced by the source second projection
 recovers the chosen target second projection. -/
-@[reassoc (attr := simp), stacks 018C "inverse product comparison on the second projection"]
+@[reassoc (attr := simp)]
 theorem iso_inv_snd :
     (iso L F G).inv ≫ map L (Limits.prod.snd : F ⨯ G ⟶ G) =
-      Limits.prod.snd := sorry
+      Limits.prod.snd := by
+  exact IsLimit.conePointUniqueUpToIso_inv_comp (isLimit L F G)
+    (CategoryTheory.Limits.limit.isLimit _) ⟨WalkingPair.right⟩
 
 end prod
 
@@ -465,14 +465,12 @@ variable [L.HasRightKanExtension (Limits.pullback f g)]
 
 /-- The maps induced by the two source pullback projections satisfy the target pullback
 condition. -/
-@[stacks 018D "pullback condition for chosen right Kan extension maps"]
 theorem condition :
     map L (Limits.pullback.fst f g) ≫ map L f =
       map L (Limits.pullback.snd f g) ≫ map L g := by
   rw [← map_comp_eq, ← map_comp_eq, Limits.pullback.condition]
 
 /-- The pullback cone whose point is the chosen right Kan extension of the source pullback. -/
-@[stacks 018D "pullback cone for individually chosen right Kan extensions"]
 noncomputable def cone : PullbackCone (map L f) (map L g) :=
   PullbackCone.mk
     (map L (Limits.pullback.fst f g))
@@ -482,7 +480,6 @@ namespace sourceLift
 
 /-- Restricting a pullback cone and composing with the chosen right Kan extension counits gives
 a compatible pair of maps to the source cospan. -/
-@[stacks 018D "source pullback condition for a chosen-right-Kan-extension cone"]
 theorem condition (s : PullbackCone (map L f) (map L g)) :
     (L.whiskerLeft s.fst ≫ L.rightKanExtensionCounit X) ≫ f =
       (L.whiskerLeft s.snd ≫ L.rightKanExtensionCounit Y) ≫ g := by
@@ -492,7 +489,6 @@ end sourceLift
 
 /-- The map to the source pullback obtained by restricting a pullback cone and composing its legs
 with the chosen right Kan extension counits. -/
-@[stacks 018D "source pullback map for chosen right Kan extensions"]
 noncomputable def sourceLift (s : PullbackCone (map L f) (map L g)) :
     L ⋙ s.pt ⟶ Limits.pullback f g :=
   Limits.pullback.lift
@@ -502,7 +498,6 @@ noncomputable def sourceLift (s : PullbackCone (map L f) (map L g)) :
 
 /-- The universal lift from a pullback cone over the chosen right Kan extensions to the right Kan
 extension of the source pullback. -/
-@[stacks 018D "lift into the right Kan extension of a pullback"]
 noncomputable def lift (s : PullbackCone (map L f) (map L g)) :
     s.pt ⟶ L.rightKanExtension (Limits.pullback f g) :=
   (L.rightKanExtension (Limits.pullback f g)).liftOfIsRightKanExtension
@@ -510,7 +505,6 @@ noncomputable def lift (s : PullbackCone (map L f) (map L g)) :
     (sourceLift L f g s)
 
 /-- The pullback lift followed by the first projection is its first prescribed component. -/
-@[stacks 018D "right Kan extension pullback lift on the first projection"]
 theorem lift_fst (s : PullbackCone (map L f) (map L g)) :
     lift L f g s ≫ (cone L f g).fst = s.fst := by
   apply Functor.hom_ext_of_isRightKanExtension _ (L.rightKanExtensionCounit X)
@@ -520,7 +514,6 @@ theorem lift_fst (s : PullbackCone (map L f) (map L g)) :
   exact Limits.pullback.lift_fst _ _ _
 
 /-- The pullback lift followed by the second projection is its second prescribed component. -/
-@[stacks 018D "right Kan extension pullback lift on the second projection"]
 theorem lift_snd (s : PullbackCone (map L f) (map L g)) :
     lift L f g s ≫ (cone L f g).snd = s.snd := by
   apply Functor.hom_ext_of_isRightKanExtension _ (L.rightKanExtensionCounit Y)
@@ -530,7 +523,6 @@ theorem lift_snd (s : PullbackCone (map L f) (map L g)) :
   exact Limits.pullback.lift_snd _ _ _
 
 /-- A morphism to the right Kan extension of a pullback is determined by its two components. -/
-@[stacks 018D "uniqueness of the right Kan extension pullback lift"]
 theorem lift_uniq (s : PullbackCone (map L f) (map L g))
     (m : s.pt ⟶ (cone L f g).pt)
     (h_fst : m ≫ (cone L f g).fst = s.fst)
@@ -558,20 +550,17 @@ theorem lift_uniq (s : PullbackCone (map L f) (map L g))
 
 /-- The right Kan extension of a source pullback is a pullback of the individually chosen right
 Kan extensions.  Its lift is the explicit map `pullback.lift`. -/
-@[stacks 018D "individually chosen right Kan extensions preserve pullbacks"]
 noncomputable def isLimit : IsLimit (cone L f g) :=
   PullbackCone.IsLimit.mk (condition L f g) (lift L f g)
     (lift_fst L f g) (lift_snd L f g) (lift_uniq L f g)
 
 /-- The explicit right Kan extension pullback cone supplies a canonical pullback instance for the
 two chosen target maps. -/
-@[stacks 018D "pullback instance for chosen right Kan extension maps"]
 noncomputable instance (priority := 100) hasPullback :
     HasPullback (map L f) (map L g) :=
   HasLimit.mk ⟨cone L f g, isLimit L f g⟩
 
 /-- The canonical pullback comparison for individually chosen right Kan extensions. -/
-@[stacks 018D "pullback comparison for chosen right Kan extensions"]
 noncomputable def iso :
     L.rightKanExtension (Limits.pullback f g) ≅
       Limits.pullback (map L f) (map L g) :=
@@ -580,31 +569,39 @@ noncomputable def iso :
 
 /-- The hom of the pullback comparison followed by the first projection is the right Kan
 extension map induced by the source first projection. -/
-@[reassoc (attr := simp), stacks 018D "pullback comparison on the first projection"]
+@[reassoc (attr := simp)]
 theorem iso_hom_fst :
     (iso L f g).hom ≫ Limits.pullback.fst (map L f) (map L g) =
-      map L (Limits.pullback.fst f g) := sorry
+      map L (Limits.pullback.fst f g) := by
+  exact IsLimit.conePointUniqueUpToIso_hom_comp (isLimit L f g)
+    (Limits.pullback.isLimit (map L f) (map L g)) WalkingCospan.left
 
 /-- The hom of the pullback comparison followed by the second projection is the right Kan
 extension map induced by the source second projection. -/
-@[reassoc (attr := simp), stacks 018D "pullback comparison on the second projection"]
+@[reassoc (attr := simp)]
 theorem iso_hom_snd :
     (iso L f g).hom ≫ Limits.pullback.snd (map L f) (map L g) =
-      map L (Limits.pullback.snd f g) := sorry
+      map L (Limits.pullback.snd f g) := by
+  exact IsLimit.conePointUniqueUpToIso_hom_comp (isLimit L f g)
+    (Limits.pullback.isLimit (map L f) (map L g)) WalkingCospan.right
 
 /-- The inverse pullback comparison followed by the map induced by the source first projection
 recovers the chosen target first projection. -/
-@[reassoc (attr := simp), stacks 018D "inverse pullback comparison on the first projection"]
+@[reassoc (attr := simp)]
 theorem iso_inv_fst :
     (iso L f g).inv ≫ map L (Limits.pullback.fst f g) =
-      Limits.pullback.fst (map L f) (map L g) := sorry
+      Limits.pullback.fst (map L f) (map L g) := by
+  exact IsLimit.conePointUniqueUpToIso_inv_comp (isLimit L f g)
+    (Limits.pullback.isLimit (map L f) (map L g)) WalkingCospan.left
 
 /-- The inverse pullback comparison followed by the map induced by the source second projection
 recovers the chosen target second projection. -/
-@[reassoc (attr := simp), stacks 018D "inverse pullback comparison on the second projection"]
+@[reassoc (attr := simp)]
 theorem iso_inv_snd :
     (iso L f g).inv ≫ map L (Limits.pullback.snd f g) =
-      Limits.pullback.snd (map L f) (map L g) := sorry
+      Limits.pullback.snd (map L f) (map L g) := by
+  exact IsLimit.conePointUniqueUpToIso_inv_comp (isLimit L f g)
+    (Limits.pullback.isLimit (map L f) (map L g)) WalkingCospan.right
 
 end pullback
 

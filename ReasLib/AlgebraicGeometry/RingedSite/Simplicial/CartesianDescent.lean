@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
@@ -40,6 +34,7 @@ variable [instMorphismDiagram : IsMorphismDiagram.{u, v, w} C J]
 variable (O : Sheaf (topology C J) RingCat.{w})
 variable [(topology C J).HasSheafCompose (forget RingCat.{w})]
 variable [∀ n, ((J n).toGrothendieck).HasSheafCompose (forget RingCat.{w})]
+variable [UnivLE.{max u v w, w}]
 variable [UnivLE.{max u v, w}]
 variable [∀ n, HasSheafify ((J n).toGrothendieck) (Type w)]
 variable [∀ n, ∀ P : (C.obj n)ᵒᵖ ⥤ Type w,

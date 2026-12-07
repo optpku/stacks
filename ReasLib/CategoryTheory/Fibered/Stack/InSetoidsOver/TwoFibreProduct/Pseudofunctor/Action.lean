@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.InSetoidsOver.TwoFibreProduct.Pseudofunctor.Construction
@@ -51,13 +45,18 @@ noncomputable def map₂ {psi phi : S ⟶ T} (Gamma : psi ⟶ phi) :
 /-- The direct action on cospan `2`-cells preserves identity morphisms. -/
 @[simp, stacks 0434 "setoid-stack two-fibre-product two-cell identity"]
 theorem map₂.id (psi : S ⟶ T) :
-    map₂ (𝟙 psi) = 𝟙 (map psi) := sorry
+    map₂ (𝟙 psi) = 𝟙 (map psi) := by
+  apply Bicategory.InducedBicategory.hom₂_ext
+  exact (ambientPseudofunctor.{u, v, w, vB} J).map₂_id (a := S) (b := T) psi
 
 /-- The direct action on cospan `2`-cells preserves vertical composition. -/
 @[simp, stacks 0434 "setoid-stack two-fibre-product two-cell composition"]
 theorem map₂.comp {psi phi chi : S ⟶ T}
     (Gamma : psi ⟶ phi) (Delta : phi ⟶ chi) :
-    map₂ (Gamma ≫ Delta) = map₂ Gamma ≫ map₂ Delta := sorry
+    map₂ (Gamma ≫ Delta) = map₂ Gamma ≫ map₂ Delta := by
+  apply Bicategory.InducedBicategory.hom₂_ext
+  exact (ambientPseudofunctor.{u, v, w, vB} J).map₂_comp
+    (a := S) (b := T) (f := psi) (g := phi) (h := chi) Gamma Delta
 
 /-- The direct local Hom functor of setoid-stack two-fibre products between two bundled cospans. -/
 @[stacks 0434 "setoid-stack two-fibre-product local Hom functor"]
@@ -74,7 +73,7 @@ two-fibre-product apex. -/
 @[simp, stacks 0434 "setoid-stack two-fibre-product object computation"]
 theorem pseudofunctor.obj (S : Bicategory.Cospan
     (StackOver.Setoids.{u, v, max w (max u (max v vB)), max v vB} J)) :
-    (pseudofunctor J).obj S = apex S.fst S.snd := sorry
+    (pseudofunctor J).obj S = apex S.fst S.snd := rfl
 
 /-- Forgetting the thin-fibre condition from the direct map recovers the canonical map of the
 componentwise-forgotten groupoid-stack cospan. -/
@@ -83,19 +82,19 @@ theorem map.hom (psi : S ⟶ T) :
     (map psi).hom =
       StackOver.Groupoids.TwoFibreProduct.map
         ((Bicategory.Cospan.map
-          (StackOver.Setoids.forget J).toPseudofunctor).map psi) := sorry
+          (StackOver.Setoids.forget J).toPseudofunctor).map psi) := rfl
 
 /-- The groupoid-stack morphism underlying the direct setoid-stack map is the ambient
 pseudofunctor action. -/
 @[simp, stacks 0434 "setoid-stack two-fibre-product map ambient readout"]
 theorem map.toAmbient (psi : S ⟶ T) :
-    (map psi).hom = (ambientPseudofunctor J).map psi := sorry
+    (map psi).hom = (ambientPseudofunctor J).map psi := rfl
 
 /-- Forgetting the pseudofunctor `1`-cell action recovers its ambient groupoid-stack action. -/
 @[simp, stacks 0434 "setoid-stack two-fibre-product pseudofunctor map ambient readout"]
 theorem pseudofunctor.map.toAmbient (psi : S ⟶ T) :
     ((pseudofunctor J).map psi).hom =
-      (ambientPseudofunctor J).map psi := sorry
+      (ambientPseudofunctor J).map psi := rfl
 
 /-- The based functor underlying the direct map is the based functor of its ambient
 groupoid-stack action; heterogeneous equality accounts only for the proof-bearing endpoint
@@ -104,7 +103,7 @@ presentation. -/
 theorem map.toBasedFunctor (psi : S ⟶ T) :
     StackOver.Setoids.Hom.toBasedFunctor (map psi) ≍
       StackOver.Groupoids.Hom.toBasedFunctor
-        ((ambientPseudofunctor J).map psi) := sorry
+        ((ambientPseudofunctor J).map psi) := HEq.rfl
 
 /-- The total functor underlying the direct map is the total functor of its ambient
 groupoid-stack action. -/
@@ -112,7 +111,7 @@ groupoid-stack action. -/
 theorem map.toFunctor (psi : S ⟶ T) :
     StackOver.Setoids.Hom.toFunctor (map psi) =
       StackOver.Groupoids.Hom.toFunctor
-        ((ambientPseudofunctor J).map psi) := sorry
+        ((ambientPseudofunctor J).map psi) := rfl
 
 /-- The ambient groupoid-stack `2`-cell underlying the direct setoid-stack action.  This owner
 encapsulates the endpoint identifications introduced by the full-subbicategory lift. -/
@@ -128,37 +127,37 @@ heterogeneous equality records the proof-bearing endpoint identification. -/
 @[stacks 0434 "setoid-stack two-fibre-product two-cell ambient readout"]
 theorem map₂.hom
     {psi phi : S ⟶ T} (Gamma : psi ⟶ phi) :
-    (map₂ Gamma).hom ≍ map₂.toAmbient Gamma := sorry
+    (map₂ Gamma).hom ≍ map₂.toAmbient Gamma := HEq.rfl
 
 /-- The pseudofunctor `2`-cell field is the direct public action; heterogeneous equality
 accounts only for its dependent endpoints. -/
 @[stacks 0434 "setoid-stack two-fibre-product pseudofunctor two-cell readout"]
 theorem pseudofunctor.map₂
     {psi phi : S ⟶ T} (Gamma : psi ⟶ phi) :
-    (pseudofunctor J).map₂ Gamma ≍ map₂ Gamma := sorry
+    (pseudofunctor J).map₂ Gamma ≍ map₂ Gamma := HEq.rfl
 
 /-- The pseudofunctor `1`-cell field is the direct public setoid-stack map. -/
 @[simp, stacks 0434 "setoid-stack two-fibre-product pseudofunctor map computation"]
 theorem pseudofunctor.map (psi : S ⟶ T) :
-    (pseudofunctor J).map psi = map psi := sorry
+    (pseudofunctor J).map psi = map psi := rfl
 
 /-- The pseudofunctor local action is the direct public two-fibre-product Hom functor. -/
 @[simp, stacks 0434 "setoid-stack two-fibre-product pseudofunctor Hom computation"]
 theorem pseudofunctor.mapFunctor (S T : Bicategory.Cospan
     (StackOver.Setoids.{u, v, max w (max u (max v vB)), max v vB} J)) :
-    (pseudofunctor J).mapFunctor S T = mapFunctor S T := sorry
+    (pseudofunctor J).mapFunctor S T = mapFunctor S T := rfl
 
 /-- The object action of the direct local Hom functor is the public map. -/
 @[simp, stacks 0434 "setoid-stack two-fibre-product Hom object computation"]
 theorem mapFunctor.obj (psi : S ⟶ T) :
-    (mapFunctor S T).obj psi = map psi := sorry
+    (mapFunctor S T).obj psi = map psi := rfl
 
 /-- The morphism action of the direct local Hom functor is `map₂`; heterogeneous equality
 accounts only for dependent endpoints. -/
 @[stacks 0434 "setoid-stack two-fibre-product Hom two-cell readout"]
 theorem mapFunctor.map
     {psi phi : S ⟶ T} (Gamma : psi ⟶ phi) :
-    (mapFunctor S T).map Gamma ≍ map₂ Gamma := sorry
+    (mapFunctor S T).map Gamma ≍ map₂ Gamma := HEq.rfl
 
 end StackOver.Setoids.TwoFibreProduct
 

@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.CohomologyBaseChange.Criteria
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.TorDimension.Relative.Local
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Pullback.InternalHom.Canonical
 
 /-! # Derived Hom inheritance of geometric-point cohomology base change -/
@@ -15,6 +10,7 @@ public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Pullback.I
 
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
 open DerivedCategory.TStructure
+open CategoryTheory.MonoidalCategory
 
 noncomputable section
 
@@ -43,13 +39,16 @@ theorem internalHomTarget_mem_of_isPerfect (g' : X' ⟶ X) (E : ModuleDerived X)
       ((ModuleDerived.InternalHom.functor ((ModuleDerived.pullback g').obj E)).obj K'.obj) := sorry
 
 /-- Under geometric-point cohomology base change and boundedness below of the original target,
-Hom from a pulled-back pseudo-coherent complex has quasi-coherent cohomology. -/
+Hom from a pulled-back pseudo-coherent complex has quasi-coherent cohomology, provided the
+base change has locally finite Tor dimension. This ensures the target is locally bounded below. -/
 theorem internalHomTarget_mem_of_pseudoCoherent {Y' Y : AlgebraicSpace S}
     (g' : X' ⟶ X) (f' : X' ⟶ Y') (f : X ⟶ Y) (g : Y' ⟶ Y)
     (sq : IsPullback g' f' f g) (E : ModuleDerived X) (K : DerivedQCoh X) (K' : DerivedQCoh X')
     (α : (ModuleDerived.pullback g').obj K.obj ⟶ K'.obj)
     (hα : cohomologyBaseChangeHolds sq K K' α)
-    (hK : (t.plus : ObjectProperty (ModuleDerived X)) K.obj) (hE : IsPseudoCoherent X E) :
+    (hK : (t.plus : ObjectProperty (ModuleDerived X)) K.obj) (hE : IsPseudoCoherent X E)
+    (hTor : ModuleDerived.locallyFiniteTorDimensionOver g
+      ((DerivedCategory.singleFunctor (Modules Y') 0).obj (𝟙_ (Modules Y')))) :
     derivedQuasiCoherentModuleProperty X'
       ((ModuleDerived.InternalHom.functor ((ModuleDerived.pullback g').obj E)).obj K'.obj) := sorry
 
@@ -96,20 +95,26 @@ theorem cohomologyBaseChange_internalHom_of_isPerfect {Y' Y : AlgebraicSpace S}
         (internalHomTarget_mem_of_isPerfect g' E K' hE)) := sorry
 
 /-- Geometric-point cohomology base change on a cartesian square is preserved by canonical
-derived sheaf Hom from a pseudo-coherent complex when the original target is bounded below. -/
+derived sheaf Hom from a pseudo-coherent complex when the original target is bounded below
+and the base change has locally finite Tor dimension.
+
+The Tor hypothesis repairs Stacks 0DKI(3): without it the assertion fails over the dual numbers.
+The local algebra input is Stacks 0A6A(4); flat base change is included. -/
 theorem cohomologyBaseChange_internalHom_of_isPseudoCoherent_of_boundedBelow
     {Y' Y : AlgebraicSpace S}
     (g' : X' ⟶ X) (f' : X' ⟶ Y') (f : X ⟶ Y) (g : Y' ⟶ Y)
     (sq : IsPullback g' f' f g) (K : DerivedQCoh X) (K' : DerivedQCoh X')
     (α : (ModuleDerived.pullback g').obj K.obj ⟶ K'.obj) (E : ModuleDerived X)
     (hα : cohomologyBaseChangeHolds sq K K' α)
-    (hK : (t.plus : ObjectProperty (ModuleDerived X)) K.obj) (hE : IsPseudoCoherent X E) :
+    (hK : (t.plus : ObjectProperty (ModuleDerived X)) K.obj) (hE : IsPseudoCoherent X E)
+    (hTor : ModuleDerived.locallyFiniteTorDimensionOver g
+      ((DerivedCategory.singleFunctor (Modules Y') 0).obj (𝟙_ (Modules Y')))) :
     cohomologyBaseChangeHolds sq
       (internalHomObj E K (ModuleDerived.InternalHom.derivedQCoh_of_isPseudoCoherent E K hE hK))
       (internalHomObj ((ModuleDerived.pullback g').obj E) K'
-        (internalHomTarget_mem_of_pseudoCoherent g' f' f g sq E K K' α hα hK hE))
+        (internalHomTarget_mem_of_pseudoCoherent g' f' f g sq E K K' α hα hK hE hTor))
       (internalHomBaseChangeMap g' E K K' α
         (ModuleDerived.InternalHom.derivedQCoh_of_isPseudoCoherent E K hE hK)
-        (internalHomTarget_mem_of_pseudoCoherent g' f' f g sq E K K' α hα hK hE)) := sorry
+        (internalHomTarget_mem_of_pseudoCoherent g' f' f g sq E K K' α hα hK hE hTor)) := sorry
 
 end AlgebraicGeometry.AlgebraicSpace.DerivedQCoh

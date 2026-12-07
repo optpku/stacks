@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
@@ -55,12 +49,17 @@ noncomputable def of (ξ : ℕ → F) (f : ∀ n, ξ (n + 1) ⟶ ξ n)
     Along p R I where
   system := Functor.ofOpSequence f
   over_obj := over_obj
-  over_step := sorry
+  over_step := by
+    intro n
+    dsimp only [SequentialInverseSystem.stepMap, SequentialInverseSystem.transitionMap]
+    rw [Functor.ofOpSequence_map_homOfLE_succ]
+    exact over_step n
 
 /-- Stagewise specification of a formal object along `I`. -/
 theorem spec (ξ : Along p R I) (n : ℕ) :
     p.obj (ξ.system.family n) = I.truncation n ∧
-      p.IsHomLift (I.truncationMap n) (ξ.system.stepMap n) := sorry
+      p.IsHomLift (I.truncationMap n) (ξ.system.stepMap n) :=
+  ⟨ξ.over_obj n, ξ.over_step n⟩
 
 /-- A morphism of formal objects along `I` is a natural family of morphisms of `F`
 lying over identities of the `I`-truncations. -/
@@ -76,37 +75,55 @@ structure Hom (ξ η : Along p R I) where
 /-- Identity morphism of a formal object along `I`. -/
 def Hom.id (ξ : Along p R I) : Hom ξ ξ where
   app := fun n ↦ 𝟙 (ξ.system.family n)
-  over := sorry
-  naturality := sorry
+  over := fun n ↦ IsHomLift.id (ξ.over_obj n)
+  naturality := by intro n; simp
 
 /-- Composition of morphisms of formal objects along `I`. -/
 def Hom.comp {ξ η ζ : Along p R I} (a : Hom ξ η) (b : Hom η ζ) : Hom ξ ζ where
   app := fun n ↦ a.app n ≫ b.app n
-  over := sorry
-  naturality := sorry
+  over := by
+    intro n
+    letI := a.over n
+    letI := b.over n
+    exact IsHomLift.comp_of_lift_id p (I.truncation n) (a.app n) (b.app n)
+  naturality := by
+    intro n
+    change ξ.system.stepMap n ≫ (a.app n ≫ b.app n) =
+      (a.app (n + 1) ≫ b.app (n + 1)) ≫ ζ.system.stepMap n
+    rw [← Category.assoc, a.naturality n, Category.assoc, b.naturality n,
+      ← Category.assoc]
 
 /-- A morphism of formal objects along `I` lies over identities and commutes with
 successor transitions. -/
 theorem Hom.spec {ξ η : Along p R I} (a : Hom ξ η) (n : ℕ) :
     p.IsHomLift (𝟙 (I.truncation n)) (a.app n) ∧
-      ξ.system.stepMap n ≫ a.app n = a.app (n + 1) ≫ η.system.stepMap n := sorry
+      ξ.system.stepMap n ≫ a.app n = a.app (n + 1) ≫ η.system.stepMap n :=
+  ⟨a.over n, a.naturality n⟩
 
 /-- The identity morphism has identity stage maps. -/
 theorem Hom.id_app (ξ : Along p R I) (n : ℕ) :
-    (Hom.id ξ).app n = 𝟙 (ξ.system.family n) := sorry
+    (Hom.id ξ).app n = 𝟙 (ξ.system.family n) := rfl
 
 /-- Composition of morphisms along `I` composes stage maps. -/
 theorem Hom.comp_app {ξ η ζ : Along p R I} (a : Hom ξ η) (b : Hom η ζ) (n : ℕ) :
-    (Hom.comp a b).app n = a.app n ≫ b.app n := sorry
+    (Hom.comp a b).app n = a.app n ≫ b.app n := rfl
+
+/-- Morphisms along a filtration are determined by their stage maps. -/
+theorem Hom.ext {ξ η : Along p R I} {a b : Hom ξ η}
+    (h : ∀ n, a.app n = b.app n) : a = b := by
+  cases a
+  cases b
+  congr
+  exact funext h
 
 /-- Category of formal objects of `p` along a filtration `I` of `R`. -/
 def category : Category.{v} (Along p R I) where
   Hom := Along.Hom
   id := Along.Hom.id
   comp := Along.Hom.comp
-  id_comp := sorry
-  comp_id := sorry
-  assoc := sorry
+  id_comp := by intros; apply Hom.ext; intro n; exact Category.id_comp _
+  comp_id := by intros; apply Hom.ext; intro n; exact Category.comp_id _
+  assoc := by intros; apply Hom.ext; intro n; exact Category.assoc _ _ _
 
 variable [Functor.IsFibered.InGroupoids p.op]
 
@@ -115,6 +132,13 @@ variable [Functor.IsFibered.InGroupoids p.op]
 def isHomLift_op {S T : ArtinianLocalAlgCat Λ k} {a b : F} {f : S ⟶ T}
     {φ : a ⟶ b} (h : p.IsHomLift f φ) : p.op.IsHomLift (Quiver.Hom.op f) (Quiver.Hom.op φ) :=
   h.casesOn fun φ ↦ IsHomLift.map (p := p.op) (Quiver.Hom.op φ)
+
+omit [Functor.IsFibered.InGroupoids p.op] in
+/-- Hom-lifts of `p.op` give hom-lifts of `p` after taking opposites. -/
+theorem isHomLift_unop {S T : (ArtinianLocalAlgCat Λ k)ᵒᵖ} {a b : Fᵒᵖ}
+    {f : S ⟶ T} {φ : a ⟶ b} (h : p.op.IsHomLift f φ) :
+    p.IsHomLift f.unop φ.unop :=
+  h.casesOn fun φ ↦ IsHomLift.map (p := p) φ.unop
 
 /-- Pushforward of an object of `F` along a morphism of `C_Λ`, obtained as a cartesian
 lift for `p.op`. -/
@@ -135,11 +159,102 @@ def iterateStep (ξ : Along p R I) :
   | i, 0 => 𝟙 (ξ.system.family (i + 0))
   | i, k + 1 => ξ.system.stepMap (i + k) ≫ iterateStep ξ i k
 
+omit [Functor.IsFibered.InGroupoids p.op] in
+/-- Stagewise morphisms commute with every finite composite of transitions. -/
+theorem iterateStep_naturality {ξ η : Along p R I} (a : Hom ξ η) (i k : ℕ) :
+    iterateStep ξ i k ≫ a.app i = a.app (i + k) ≫ iterateStep η i k := by
+  induction k with
+  | zero => simp [iterateStep]
+  | succ k ih =>
+    simp only [iterateStep, Category.assoc, ih]
+    rw [← Category.assoc, a.naturality, Category.assoc]
+    rfl
+
 /-- Transition from the least cofinal stage for `n + 1` down to that for `n`. -/
 noncomputable def stageTransition (ξ : Along p R I) (n : ℕ) :
     ξ.system.family (I.stageIndex (n + 1)) ⟶ ξ.system.family (I.stageIndex n) :=
   eqToHom (congrArg ξ.system.family (Nat.add_sub_of_le (I.stageIndex_mono n)).symm) ≫
     iterateStep ξ (I.stageIndex n) (I.stageIndex (n + 1) - I.stageIndex n)
+
+omit [Functor.IsFibered.InGroupoids p.op] in
+/-- Stagewise morphisms commute with the selected cofinal transitions. -/
+theorem stageTransition_naturality {ξ η : Along p R I} (a : Hom ξ η) (n : ℕ) :
+    ξ.stageTransition n ≫ a.app (I.stageIndex n) =
+      a.app (I.stageIndex (n + 1)) ≫ η.stageTransition n := by
+  have transport {i j : ℕ} (h : i = j) :
+      eqToHom (congrArg ξ.system.family h) ≫ a.app j =
+        a.app i ≫ eqToHom (congrArg η.system.family h) := by
+    cases h
+    simp
+  dsimp only [stageTransition]
+  rw [Category.assoc, iterateStep_naturality, ← Category.assoc,
+    transport (Nat.add_sub_of_le (I.stageIndex_mono n)).symm, Category.assoc]
+
+/-- Finite composites of the filtration quotient projections. -/
+noncomputable def iterateTruncation (I : AdicIdealFiltration R) :
+    ∀ i k : ℕ, I.truncation (i + k) ⟶ I.truncation i
+  | i, 0 => 𝟙 _
+  | i, k + 1 => I.truncationMap (i + k) ≫ iterateTruncation I i k
+
+omit [Functor.IsFibered.InGroupoids p.op] in
+/-- Finite transition composites lift the corresponding quotient projections. -/
+theorem iterateStep_isHomLift (ξ : Along p R I) (i k : ℕ) :
+    p.IsHomLift (iterateTruncation I i k) (iterateStep ξ i k) := by
+  induction k with
+  | zero => exact IsHomLift.id (ξ.over_obj i)
+  | succ k ih =>
+    haveI := ih
+    haveI := ξ.over_step (i + k)
+    exact IsHomLift.comp p _ _ _ _
+
+/-- Quotient projection between the two selected cofinal stages. -/
+noncomputable def stageTruncation (I : AdicIdealFiltration R) (n : ℕ) :
+    I.truncation (I.stageIndex (n + 1)) ⟶ I.truncation (I.stageIndex n) :=
+  eqToHom (congrArg I.truncation (Nat.add_sub_of_le (I.stageIndex_mono n)).symm) ≫
+    iterateTruncation I (I.stageIndex n) (I.stageIndex (n + 1) - I.stageIndex n)
+
+omit [Functor.IsFibered.InGroupoids p.op] in
+/-- The cofinal transition lifts its quotient projection. -/
+theorem stageTransition_isHomLift (ξ : Along p R I) (n : ℕ) :
+    p.IsHomLift (stageTruncation I n) (ξ.stageTransition n) := by
+  haveI := iterateStep_isHomLift ξ (I.stageIndex n)
+    (I.stageIndex (n + 1) - I.stageIndex n)
+  dsimp only [stageTruncation, stageTransition]
+  infer_instance
+
+/-- Finite composites of quotient projections preserve representatives. -/
+theorem iterateTruncation_mk (I : AdicIdealFiltration R) (i k : ℕ) (x : R.carrier) :
+    (iterateTruncation I i k).hom (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ x := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    change (iterateTruncation I i k).hom (Ideal.Quotient.mk _ x) = _
+    exact ih
+
+/-- Transport between equal filtration stages preserves quotient representatives. -/
+theorem truncation_eqToHom_mk (I : AdicIdealFiltration R) {i j : ℕ} (h : i = j)
+    (x : R.carrier) :
+    (eqToHom (congrArg I.truncation h)).hom (Ideal.Quotient.mk _ x) =
+      Ideal.Quotient.mk _ x := by
+  cases h
+  rfl
+
+/-- The cofinal quotient projections commute with the maximal-adic comparisons. -/
+theorem stageTruncation_comparison (I : AdicIdealFiltration R) (n : ℕ) :
+    stageTruncation I n ≫ I.truncationComparison n =
+      I.truncationComparison (n + 1) ≫ R.truncationMap n := by
+  apply ArtinianLocalAlgCat.Hom.ext
+  apply DFunLike.ext
+  intro x
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  change (I.truncationComparison n).hom
+      ((iterateTruncation I _ _).hom
+        ((eqToHom (congrArg I.truncation
+          (Nat.add_sub_of_le (I.stageIndex_mono n)).symm)).hom
+          (Ideal.Quotient.mk _ x))) = _
+  rw [truncation_eqToHom_mk I (Nat.add_sub_of_le (I.stageIndex_mono n)).symm,
+    iterateTruncation_mk]
+  rfl
 
 /-- The reindexed object `η_n` obtained by pushing `ξ_{m(n)}` along the comparison
 `R ⧸ I_{m(n)} ⟶ R ⧸ m^{n+1}`. -/
@@ -167,6 +282,7 @@ noncomputable def stronglyCartesianUnop {R S R' : (ArtinianLocalAlgCat Λ k)ᵒ�
       inferInstance inferInstance p.op R S y x f φ hφ R' z g f' hf' φ' hφ' :
       (Opposite.unop y ⟶ Opposite.unop z)ᵒᵖ)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Successor map of the pushed inverse system, obtained from the strongly cartesian
 lift of the comparison at stage `n + 1`. -/
 noncomputable def reindexedStep (ξ : Along p R I) (n : ℕ) :
@@ -186,14 +302,50 @@ noncomputable def reindexedStep (ξ : Along p R I) (n : ℕ) :
       (Quiver.Hom.op (I.truncationComparison n))) ≫
     Quiver.Hom.op (R.truncationMap n)
   let f := Quiver.Hom.op (I.truncationComparison (n + 1))
-  stronglyCartesianUnop f φ g (g ≫ f) rfl φ' inferInstance
-    (IsHomLift.of_fac p.op (g ≫ f) φ' rfl
-      (congrArg Opposite.op (ξ.over_obj (I.stageIndex (n + 1)))) sorry)
+  stronglyCartesianUnop (p := p) f φ g (g ≫ f) rfl φ' inferInstance
+    (by
+      haveI := isHomLift_op (stageTransition_isHomLift ξ n)
+      have h : p.op.IsHomLift
+          (Quiver.Hom.op (I.truncationComparison n) ≫
+            Quiver.Hom.op (stageTruncation I n)) φ' := by
+        dsimp only [φ']
+        infer_instance
+      haveI := h
+      have h' := IsHomLift.lift_eqToHom_comp p.op
+        (Quiver.Hom.op (I.truncationComparison n) ≫
+          Quiver.Hom.op (stageTruncation I n)) φ'
+        (Functor.IsPreFibered.pullbackObj_proj (p := p.op)
+          (ha := congrArg Opposite.op (ξ.over_obj (I.stageIndex n)))
+          (Quiver.Hom.op (I.truncationComparison n)))
+      have hs : Quiver.Hom.op (I.truncationComparison n) ≫
+          Quiver.Hom.op (stageTruncation I n) =
+          Quiver.Hom.op (R.truncationMap n) ≫
+            Quiver.Hom.op (I.truncationComparison (n + 1)) := by
+        simpa only [op_comp] using
+          congrArg Quiver.Hom.op (stageTruncation_comparison I n)
+      rw [hs] at h'
+      simpa only [g, f, Category.assoc] using h')
 
 /-- The formal object of `p` obtained by pushing an `I`-indexed system along the
 maximal-adic comparisons. -/
 noncomputable def toFormalObject (ξ : Along p R I) : FormalObject p :=
-  FormalObject.of R (ξ.reindexedObj) (ξ.reindexedStep) (fun _ ↦ sorry) (fun _ ↦ sorry)
+  FormalObject.of R (ξ.reindexedObj) (ξ.reindexedStep)
+    (fun n ↦ congrArg Opposite.unop
+      (Functor.IsPreFibered.pullbackObj_proj (p := p.op)
+        (ha := congrArg Opposite.op (ξ.over_obj (I.stageIndex n)))
+        (Quiver.Hom.op (I.truncationComparison n)))) (fun n ↦ by
+      have hproj := Functor.IsPreFibered.pullbackObj_proj (p := p.op)
+        (ha := congrArg Opposite.op (ξ.over_obj (I.stageIndex n)))
+        (Quiver.Hom.op (I.truncationComparison n))
+      apply (IsHomLift.lift_comp_eqToHom_iff p (R.truncationMap n) _
+        (congrArg Opposite.unop hproj).symm).mp
+      have h : p.IsHomLift
+          (eqToHom hproj ≫ Quiver.Hom.op (R.truncationMap n)).unop
+          (ξ.reindexedStep n) := by
+        dsimp only [reindexedStep, stronglyCartesianUnop]
+        apply isHomLift_unop
+        infer_instance
+      simpa only [unop_comp, eqToHom_unop, Quiver.Hom.unop_op] using h)
 
 /-- Induced stage map of pushed systems along a morphism of `I`-indexed systems. -/
 noncomputable def reindexedApp {ξ η : Along p R I} (a : Hom ξ η) (n : ℕ) :
@@ -217,11 +369,77 @@ noncomputable def reindexedApp {ξ η : Along p R I} (a : Hom ξ η) (n : ℕ) :
       inferInstance (Quiver.Hom.op (a.app (I.stageIndex n)))
       (isHomLift_op (a.over (I.stageIndex n))))
 
+/-- Induced stage maps lie over the identity of the maximal-adic truncation. -/
+theorem reindexedApp_isHomLift {ξ η : Along p R I} (a : Hom ξ η) (n : ℕ) :
+    p.IsHomLift (𝟙 (R.truncation n)) (reindexedApp a n) := by
+  dsimp only [reindexedApp, cartesianUnop]
+  apply isHomLift_unop
+  change p.op.IsHomLift (𝟙 (Opposite.op (R.truncation n))) _
+  infer_instance
+
+/-- Pushing stagewise identities gives identities. -/
+theorem reindexedApp_id (ξ : Along p R I) (n : ℕ) :
+    reindexedApp (Hom.id ξ) n = 𝟙 (reindexedObj ξ n) := by
+  simp only [reindexedApp, cartesianUnop, Hom.id, op_id, Category.comp_id,
+    Functor.IsCartesian.map_self, unop_id]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Pushing stagewise composites preserves composition. -/
+theorem reindexedApp_comp {ξ η ζ : Along p R I} (a : Hom ξ η) (b : Hom η ζ)
+    (n : ℕ) : reindexedApp (Hom.comp a b) n = reindexedApp a n ≫ reindexedApp b n := by
+  apply Quiver.Hom.op_inj
+  dsimp only [reindexedApp, cartesianUnop]
+  simp only [Quiver.Hom.op_unop, op_comp]
+  apply Functor.IsCartesian.ext p.op (Quiver.Hom.op (I.truncationComparison n))
+    (Functor.IsPreFibered.pullbackMap (p := p.op)
+      (ha := congrArg Opposite.op (ξ.over_obj (I.stageIndex n)))
+      (Quiver.Hom.op (I.truncationComparison n)))
+  simp only [Category.assoc, Functor.IsCartesian.fac, Functor.IsCartesian.fac_assoc,
+    Hom.comp_app, op_comp]
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Naturality of the reindexed stage maps. -/
+theorem toFormalObjectMap_naturality {ξ η : Along p R I} (a : Hom ξ η) (n : ℕ) :
+    ξ.toFormalObject.system.stepMap n ≫ reindexedApp a n =
+      reindexedApp a (n + 1) ≫ η.toFormalObject.system.stepMap n := by
+  have hξ : p.IsHomLift (R.truncationMap n) (ξ.toFormalObject.system.stepMap n) :=
+    ξ.toFormalObject.over_step n
+  have hη : p.IsHomLift (R.truncationMap n) (η.toFormalObject.system.stepMap n) :=
+    η.toFormalObject.over_step n
+  haveI : p.op.IsHomLift (Quiver.Hom.op (R.truncationMap n))
+      (Quiver.Hom.op (ξ.toFormalObject.system.stepMap n)) := isHomLift_op hξ
+  haveI : p.op.IsHomLift (Quiver.Hom.op (R.truncationMap n))
+      (Quiver.Hom.op (η.toFormalObject.system.stepMap n)) := isHomLift_op hη
+  haveI : p.op.IsHomLift (𝟙 (op (R.truncation n))) (Quiver.Hom.op (reindexedApp a n)) := by
+    simpa only [op_id] using isHomLift_op (reindexedApp_isHomLift a n)
+  haveI : p.op.IsHomLift (𝟙 (op (R.truncation (n + 1))))
+      (Quiver.Hom.op (reindexedApp a (n + 1))) := by
+    simpa only [op_id] using isHomLift_op (reindexedApp_isHomLift a (n + 1))
+  apply Quiver.Hom.op_inj
+  simp only [op_comp]
+  apply Functor.IsStronglyCartesian.ext p.op
+    (Quiver.Hom.op (I.truncationComparison (n + 1)))
+    (Functor.IsPreFibered.pullbackMap (p := p.op)
+      (ha := congrArg Opposite.op (ξ.over_obj (I.stageIndex (n + 1))))
+      (Quiver.Hom.op (I.truncationComparison (n + 1))))
+    (Quiver.Hom.op (R.truncationMap n))
+  dsimp only [toFormalObject, FormalObject.of, FormalObject.system,
+    SequentialInverseSystem.stepMap,
+    SequentialInverseSystem.transitionMap]
+  simp only [Functor.ofOpSequence_map_homOfLE_succ]
+  dsimp only [reindexedStep, stronglyCartesianUnop, reindexedApp, cartesianUnop]
+  simp only [Quiver.Hom.op_unop, Category.assoc,
+    Functor.IsStronglyCartesian.fac, Functor.IsStronglyCartesian.fac_assoc,
+    Functor.IsCartesian.fac, Functor.IsCartesian.fac_assoc]
+  simp only [← op_comp, stageTransition_naturality]
+
 /-- Underlying morphism of formal objects induced by a morphism along `I`. -/
 noncomputable def toFormalObjectMap {ξ η : Along p R I} (a : Hom ξ η) :
     FormalObject.Hom ξ.toFormalObject η.toFormalObject :=
   FormalObject.Hom.of (𝟙 R) (fun n ↦ reindexedApp a n)
-    (fun n ↦ 𝟙 (R.truncation n)) (fun _ ↦ sorry) (fun _ ↦ sorry) (fun _ ↦ sorry)
+    (fun n ↦ 𝟙 (R.truncation n)) (fun n ↦ reindexedApp_isHomLift a n) (fun _ ↦ rfl)
+      (toFormalObjectMap_naturality a)
 
 /-- The comparison functor `hat F_I(R) ⥤ hat F(R)` sending an inverse system over
 `R ⧸ I n` to the pushed inverse system over the maximal-adic truncations of `R`. -/
@@ -234,22 +452,39 @@ noncomputable def toFiber (p : F ⥤ ArtinianLocalAlgCat Λ k)
   -- Local instance justification (defeq pin): construct the functor using exactly the category fixed by its source type.
   letI := category (p := p) (R := R) (I := I)
   { obj ξ := ⟨toFormalObject ξ, rfl⟩
-    map a := ⟨toFormalObjectMap a, sorry⟩
-    map_id := sorry
-    map_comp := sorry }
+    map a := ⟨toFormalObjectMap a, IsHomLift.of_fac (Functor.completion p) _ _ rfl rfl (by
+      change (𝟙 R) = eqToHom (rfl : R = R) ≫ (𝟙 R) ≫ eqToHom (rfl : R = R)
+      simp)⟩
+    map_id := by
+      intro ξ
+      apply Subtype.ext
+      apply FormalObject.Hom.ext
+      · rfl
+      · funext n
+        exact reindexedApp_id ξ n
+      · rfl
+    map_comp := by
+      intro ξ η ζ a b
+      apply Subtype.ext
+      apply FormalObject.Hom.ext
+      · exact (Category.id_comp _).symm
+      · funext n
+        exact reindexedApp_comp a b n
+      · funext n
+        exact (Category.id_comp _).symm }
 
 /-- The comparison functor sends an `I`-indexed system to the pushed formal object
 over `R`. -/
 theorem toFiber_obj (ξ : Along p R I) :
     -- Local instance justification (defeq pin): the object projection must use the source category stored in toFiber.
     letI := category (p := p) (R := R) (I := I)
-    ((toFiber p R I).obj ξ).1 = toFormalObject ξ := sorry
+    ((toFiber p R I).obj ξ).1 = toFormalObject ξ := rfl
 
 /-- The comparison functor acts on morphisms by the induced maps of pushed systems. -/
 theorem toFiber_map {ξ η : Along p R I} (a : Hom ξ η) :
     -- Local instance justification (defeq pin): the map projection must use the explicit Along.Hom category stored in toFiber.
     letI := category (p := p) (R := R) (I := I)
-    Functor.Fiber.fiberInclusion.map ((toFiber p R I).map a) = toFormalObjectMap a := sorry
+    Functor.Fiber.fiberInclusion.map ((toFiber p R I).map a) = toFormalObjectMap a := rfl
 
 end Along
 

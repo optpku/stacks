@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Equivalence
@@ -108,7 +102,7 @@ theorem sourceBaseChangeAlgebraMap_mem {A : Type u} (B : Type u) [CommRing A]
     change LocallyOfFiniteType (overPullbackSnd f Y.obj) ∧
       IsIso (openInverseImageTo (overPullbackSnd f Y.obj) ι')
     refine ⟨LocallyOfFiniteType.of_isPullback
-      (ReasLibPullback.isPullback Y.obj.hom f) Y.property.1, ?_⟩
+      (AlgebraicGeometry.AlgebraicSpace.isPullback Y.obj.hom f) Y.property.1, ?_⟩
     have hrange : Set.range (Points.map (ι' ≫ f)) ⊆ (T.compl : Set _) := by
       rintro _ ⟨x, rfl⟩
       rw [Points.map_comp]
@@ -122,7 +116,7 @@ theorem sourceBaseChangeAlgebraMap_mem {A : Type u} (B : Type u) [CommRing A]
     have outer : IsPullback (q ≫ overPullbackFst f Y.obj) p Y.obj.hom (j ≫ ι) := by
       rw [hj]
       exact (openInverseImage_isPullback (overPullbackSnd f Y.obj) ι').paste_horiz
-        (ReasLibPullback.isPullback Y.obj.hom f)
+        (AlgebraicGeometry.AlgebraicSpace.isPullback Y.obj.hom f)
     let sq := openInverseImage_isPullback Y.obj.hom ι
     let k := sq.lift (q ≫ overPullbackFst f Y.obj) (p ≫ j)
       (by simpa only [Category.assoc] using outer.w)

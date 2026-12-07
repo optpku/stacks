@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import stacks_project.Chap59.Definition_59_29_6
 public import stacks_project.Chap59.Remark_59_75_2_Yet_another_description_of_sp_Map
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.SectionsPullback
+public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.ProEtalePushforward
 
 open CategoryTheory CategoryTheory.Limits Opposite
 open AlgebraicGeometry
@@ -20,15 +15,6 @@ universe u
 noncomputable section
 
 namespace AlgebraicGeometry.Scheme
-
-/-- Inverse image of an étale sheaf of sets along a scheme morphism. -/
-abbrev smallEtaleSheafPullback {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [HasWeakSheafify X.smallEtaleTopology (Type u)]
-    [HasWeakSheafify Y.smallEtaleTopology (Type u)]
-    [∀ P : Y.Etaleᵒᵖ ⥤ Type u, (smallEtalePullback f).op.HasLeftKanExtension P]
-    (G : Sheaf Y.smallEtaleTopology (Type u)) :
-    Sheaf X.smallEtaleTopology (Type u) :=
-  (Sheaf.smallEtaleInverseImage f (Type u)).obj G
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 variable [HasWeakSheafify X.smallEtaleTopology (Type u)]

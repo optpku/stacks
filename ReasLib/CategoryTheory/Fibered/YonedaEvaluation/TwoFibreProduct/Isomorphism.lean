@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.HomPresheaf.Isom
@@ -11,6 +5,10 @@ public import ReasLib.CategoryTheory.Fibered.CartesianBasedFunctor.YonedaEvaluat
 public import ReasLib.CategoryTheory.Fibered.Inertia.DiagonalComparison.RelativeDiagonal.Construction
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Pair
 public import ReasLib.CategoryTheory.Fibered.Setoids.Bicategory
+import ReasLib.CategoryTheory.Fibered.DiscreteFibration.Slice
+import ReasLib.CategoryTheory.Fibered.PseudoPullback.Cartesian
+import ReasLib.CategoryTheory.Fibered.InGroupoids.PseudoPullback
+import ReasLib.CategoryTheory.Fibered.PseudoPullback.Iso
 public import Mathlib.Tactic.CrossRefAttribute
 
 /-!
@@ -63,7 +61,7 @@ namespace yonedaCartesianMap
 /-- Forgetting cartesian preservation from the neutral Yoneda map gives the based Yoneda map. -/
 @[simp, stacks 04SI "Yoneda map forgetful bridge"]
 theorem toBasedFunctor {U : C} (z : X.p.Fiber U) :
-    (yonedaCartesianMap X z).toBasedFunctor = yonedaMap X z := sorry
+    (yonedaCartesianMap X z).toBasedFunctor = yonedaMap X z := rfl
 
 end yonedaCartesianMap
 
@@ -109,10 +107,154 @@ noncomputable abbrev sourceBased : BasedCategory (Over U) where
   category := (source X x y).category
   p := sourceProjection X x y
 
+set_option backward.isDefEq.respectTransparency false in
+/-- The identity projection of the base makes every image of a total arrow cartesian. -/
+theorem toBase_preservesStronglyCartesian :
+    X.toBasedCategory.toBase.PreservesStronglyCartesian := by
+  intro a b f _
+  change (𝟭 C).IsStronglyCartesian (X.p.map f) (X.p.map f)
+  refine
+    { toIsHomLift := IsHomLift.map (𝟭 C) (X.p.map f)
+      universal_property' := ?_ }
+  intro R g t ht
+  letI := ht
+  refine ⟨g, ⟨IsHomLift.map (𝟭 C) g,
+    IsHomLift.eq_of_isHomLift (𝟭 C) (g ≫ X.p.map f) t⟩, ?_⟩
+  rintro d ⟨hd, _⟩
+  letI := hd
+  exact (IsHomLift.eq_of_isHomLift (𝟭 C) g d).symm
+
+/-- The diagonal preserves cartesian arrows because both its components are the original arrow. -/
+theorem diagonal_preservesStronglyCartesian :
+    (diagonal X).PreservesStronglyCartesian := by
+  let K : CartesianBasedFunctor X.p (𝟭 C) :=
+    ⟨X.toBasedCategory.toBase, toBase_preservesStronglyCartesian X⟩
+  intro a b f hf
+  exact BasedCategory.PseudoPullback.isStronglyCartesian_of_components
+    (X := X.toBasedCategory) (Y := X.toBasedCategory)
+    (S := BasedCategory.ofFunctor (𝟭 C)) K K
+    ((diagonal X).map f) hf hf
+
+/-- Both components of the paired Yoneda map preserve cartesian arrows. -/
+theorem yonedaPair_preservesStronglyCartesian :
+    (yonedaPair X x y).PreservesStronglyCartesian := by
+  let K : CartesianBasedFunctor X.p (𝟭 C) :=
+    ⟨X.toBasedCategory.toBase, toBase_preservesStronglyCartesian X⟩
+  intro a b f hf
+  exact BasedCategory.PseudoPullback.isStronglyCartesian_of_components
+    (X := X.toBasedCategory) (Y := X.toBasedCategory)
+    (S := BasedCategory.ofFunctor (𝟭 C)) K K
+    ((yonedaPair X x y).map f)
+    (CartesianBasedFunctor.Map.stronglyCartesianOfLift (yonedaCartesianMap X x) _ _ hf)
+    (CartesianBasedFunctor.Map.stronglyCartesianOfLift (yonedaCartesianMap X y) _ _ hf)
+
+/-- Lifts along the source projection come from the cartesian pseudo-pullback construction. -/
+theorem sourceProjection_isFibered : (sourceProjection X x y).IsFibered := by
+  letI : Functor.IsFibered.InGroupoids (slice U).p :=
+    inferInstanceAs (Functor.IsFibered.InGroupoids (Over.forget U))
+  let F : CartesianBasedFunctor X.p (relativeProduct X).p :=
+    ⟨diagonal X, diagonal_preservesStronglyCartesian X⟩
+  let G : CartesianBasedFunctor (Over.forget U) (relativeProduct X).p :=
+    ⟨yonedaPair X x y, yonedaPair_preservesStronglyCartesian X x y⟩
+  exact BasedCategory.PseudoPullback.Snd.IsFibered.ofCartesian
+    (X := X.toBasedCategory) (Y := slice U) (S := relativeProduct X) F G
+
+/-- The left comparison determines a middle arrow from its slice component. -/
+theorem sourceProjection_faithful : (sourceProjection X x y).Faithful := by
+  constructor
+  intro P Q f g h
+  apply BasedCategory.PseudoPullback.hom_ext
+  · apply (cancel_mono
+      ((BasedCategory.PseudoPullback.fst X.toBasedCategory.toBase
+        X.toBasedCategory.toBase).toFunctor.mapIso
+          (BasedCategory.PseudoPullback.comparisonIsoApp Q)).hom).1
+    have hf := congrArg
+      (fun k ↦ (BasedCategory.PseudoPullback.fst X.toBasedCategory.toBase
+        X.toBasedCategory.toBase).toFunctor.map k)
+      (BasedCategory.PseudoPullback.comm f).w
+    have hg := congrArg
+      (fun k ↦ (BasedCategory.PseudoPullback.fst X.toBasedCategory.toBase
+        X.toBasedCategory.toBase).toFunctor.map k)
+      (BasedCategory.PseudoPullback.comm g).w
+    change BasedCategory.PseudoPullback.sndMap f =
+      BasedCategory.PseudoPullback.sndMap g at h
+    simp only [Functor.map_comp] at hf hg
+    change BasedCategory.PseudoPullback.fstMap f ≫ _ =
+      _ ≫ (yonedaMap X x).map (BasedCategory.PseudoPullback.sndMap f) at hf
+    change BasedCategory.PseudoPullback.fstMap g ≫ _ =
+      _ ≫ (yonedaMap X x).map (BasedCategory.PseudoPullback.sndMap g) at hg
+    rw [h] at hf
+    exact hf.trans hg.symm
+  · exact h
+
+set_option backward.isDefEq.respectTransparency false in
+/-- A slice isomorphism forces the middle component, and hence the whole arrow, to be invertible. -/
+theorem sourceProjection_reflectsIsomorphisms :
+    (sourceProjection X x y).ReflectsIsomorphisms := by
+  constructor
+  intro P Q f hf
+  let L := (BasedCategory.PseudoPullback.fst X.toBasedCategory.toBase
+    X.toBasedCategory.toBase).toFunctor
+  let a := L.mapIso (BasedCategory.PseudoPullback.comparisonIsoApp P)
+  let b := L.mapIso (BasedCategory.PseudoPullback.comparisonIsoApp Q)
+  have hw := congrArg (fun k ↦ L.map k) (BasedCategory.PseudoPullback.comm f).w
+  have hw' : BasedCategory.PseudoPullback.fstMap f ≫ b.hom =
+      a.hom ≫ (yonedaMap X x).map (BasedCategory.PseudoPullback.sndMap f) := by
+    simp only [Functor.map_comp] at hw
+    exact hw
+  have hm : BasedCategory.PseudoPullback.fstMap f =
+      a.hom ≫ (yonedaMap X x).map (BasedCategory.PseudoPullback.sndMap f) ≫ b.inv := by
+    simpa only [Category.assoc] using (Iso.eq_comp_inv b).2 hw'
+  letI : IsIso (BasedCategory.PseudoPullback.sndMap f) := hf
+  letI : IsIso ((yonedaMap X x).map (BasedCategory.PseudoPullback.sndMap f)) :=
+    (yonedaMap X x).toFunctor.map_isIso _
+  letI : IsIso (BasedCategory.PseudoPullback.fstMap f) := by
+    rw [hm]
+    infer_instance
+  letI : IsIso (BasedCategory.PseudoPullback.baseMap f) :=
+    IsHomLift.isIso_of_lift_isIso X.p _
+      (BasedCategory.PseudoPullback.fstMap f)
+  let e := BasedCategory.PseudoPullback.mkIso
+    (asIso (BasedCategory.PseudoPullback.baseMap f))
+    (asIso (BasedCategory.PseudoPullback.fstMap f))
+    (asIso (BasedCategory.PseudoPullback.sndMap f))
+    (BasedCategory.PseudoPullback.fstMap.isHomLift f)
+    (BasedCategory.PseudoPullback.sndMap.isHomLift f)
+    (BasedCategory.PseudoPullback.comm f)
+  have he : e.hom = f := by
+    apply BasedCategory.PseudoPullback.hom_ext <;> rfl
+  rw [← he]
+  infer_instance
+
+set_option backward.isDefEq.respectTransparency false in
 /-- Lemma 8.2.5 (1): the source two-fibre product is fibred in setoids over `C/U`. -/
 @[stacks 04SI "(1)"]
 instance sourceProjectionInSetoids :
-    Functor.IsFibered.InSetoids (sourceProjection X x y) := sorry
+    Functor.IsFibered.InSetoids (sourceProjection X x y) := by
+  let p := sourceProjection X x y
+  letI : p.IsFibered := sourceProjection_isFibered X x y
+  letI : p.Faithful := sourceProjection_faithful X x y
+  letI : p.ReflectsIsomorphisms := sourceProjection_reflectsIsomorphisms X x y
+  refine
+    { toIsFibered := inferInstance
+      toFaithful := inferInstance
+      all_isCartesian := ?_ }
+  intro P Q f
+  obtain ⟨R, g, hg⟩ := IsPreFibered.exists_isCartesian p rfl (p.map f)
+  letI := hg
+  let d := Functor.IsCartesian.map p (p.map f) g f
+  letI : p.IsHomLift (𝟙 (p.obj P)) d :=
+    Functor.IsCartesian.map_isHomLift p (p.map f) g f
+  haveI : IsIso (p.map d) := by
+    rw [IsHomLift.fac' p (𝟙 (p.obj P)) d]
+    infer_instance
+  haveI : IsIso d := isIso_of_reflects_iso d p
+  letI : p.IsHomLift (𝟙 (p.obj P)) (asIso d).hom :=
+    show p.IsHomLift (𝟙 (p.obj P)) d from
+      Functor.IsCartesian.map_isHomLift p (p.map f) g f
+  have hc : p.IsCartesian (p.map f) (d ≫ g) :=
+    Functor.IsCartesian.of_iso_comp p (p.map f) g (asIso d)
+  simpa only [d, Functor.IsCartesian.fac] using hc
 
 /-- The setoid-fibred source projection is, in particular, fibred. -/
 @[stacks 04SI "source projection fibredness"]
@@ -137,12 +279,12 @@ namespace sourceSetoids
 /-- Forgetting the setoid-fibred owner recovers the native based source. -/
 @[simp]
 theorem toBasedCategory :
-    (sourceSetoids X x y).toBasedCategory = sourceBased X x y := sorry
+    (sourceSetoids X x y).toBasedCategory = sourceBased X x y := rfl
 
 /-- The projection of the bundled setoid-fibred source is the literal source projection. -/
 @[simp]
 theorem p :
-    (sourceSetoids X x y).p = sourceProjection X x y := sorry
+    (sourceSetoids X x y).p = sourceProjection X x y := rfl
 
 end sourceSetoids
 
@@ -178,7 +320,8 @@ noncomputable abbrev projection : Functor (total X x y) (Over U) :=
 /-- The canonical discrete representative is fibred in setoids over `Over U`. -/
 @[stacks 04SI "isomorphism representative setoid fibredness"]
 instance projectionInSetoids :
-    Functor.IsFibered.InSetoids (projection X x y) := sorry
+    Functor.IsFibered.InSetoids (projection X x y) :=
+  Functor.isomorphismGrothendieckULift.inSetoids X.p x y
 
 namespace presheafULift
 
@@ -200,7 +343,7 @@ the corresponding Grothendieck fibre. -/
 theorem app (A : (Over U)ᵒᵖ) (s : (presheafULift X x y).obj A) :
     (fiberObjectIso X x y).hom.app A s =
       FiberedCategoryOver.Sets.ofPresheaf.valueToFiber
-        (presheafULift X x y) (unop A) s := sorry
+        (presheafULift X x y) (unop A) s := rfl
 
 end fiberObjectIso.hom
 
@@ -212,7 +355,7 @@ Grothendieck fibre. -/
 theorem app (A : (Over U)ᵒᵖ) (q : (projection X x y).Fiber (unop A)) :
     (fiberObjectIso X x y).inv.app A q =
       FiberedCategoryOver.Sets.ofPresheaf.fiberToValue
-        (presheafULift X x y) (unop A) q := sorry
+        (presheafULift X x y) (unop A) q := rfl
 
 end fiberObjectIso.inv
 
@@ -236,7 +379,7 @@ theorem app (A : (Over U)ᵒᵖ) (s : (presheafULift X x y).obj A) :
     (presheafIso X x y).hom.app A s =
       Quotient.mk''
         (FiberedCategoryOver.Sets.ofPresheaf.valueToFiber
-          (presheafULift X x y) (unop A) s) := sorry
+          (presheafULift X x y) (unop A) s) := rfl
 
 end presheafIso.hom
 
@@ -249,7 +392,7 @@ theorem app_mk (A : (Over U)ᵒᵖ)
     (q : (projection X x y).Fiber (unop A)) :
     (presheafIso X x y).inv.app A (Quotient.mk'' q) =
       FiberedCategoryOver.Sets.ofPresheaf.fiberToValue
-        (presheafULift X x y) (unop A) q := sorry
+        (presheafULift X x y) (unop A) q := rfl
 
 end presheafIso.inv
 

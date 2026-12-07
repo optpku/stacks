@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism
@@ -38,23 +32,6 @@ is injective on `Mor_S(Spec K, X)` for every field `K` over `S`. -/
 theorem injectiveOnFieldPoints_iff :
     injectiveOnFieldPoints f ↔
       ∀ (K : Type u) [Field K] (σ : Spec (.of K) ⟶ S),
-        Function.Injective (fun x : ofOver (Over.mk σ) ⟶ X ↦ x ≫ f) := sorry
-
-namespace injectiveOnFieldPoints
-
-/-- Injectivity of postcomposition on field-valued points implies
-`injectiveOnFieldPoints`. -/
-theorem of
-    (h : ∀ (K : Type u) [Field K] (σ : Spec (.of K) ⟶ S),
-      Function.Injective (fun x : ofOver (Over.mk σ) ⟶ X ↦ x ≫ f)) :
-    injectiveOnFieldPoints f := sorry
-
-/-- `injectiveOnFieldPoints` implies injectivity of postcomposition on
-`Mor_S(Spec K, X)` for every field `K` over `S`. -/
-theorem spec (h : injectiveOnFieldPoints f) (K : Type u) [Field K]
-    (σ : Spec (.of K) ⟶ S) :
-    Function.Injective (fun x : ofOver (Over.mk σ) ⟶ X ↦ x ≫ f) := sorry
-
-end injectiveOnFieldPoints
+        Function.Injective (fun x : ofOver (Over.mk σ) ⟶ X ↦ x ≫ f) := Iff.rfl
 
 end AlgebraicGeometry.AlgebraicSpace

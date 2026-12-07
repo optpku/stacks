@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Pretriangulated.PostnikovSystem.LowLength
 public import Mathlib.Data.Fin.Basic
+public import Mathlib.CategoryTheory.Triangulated.Triangulated
 
 /-!
 # Lengthwise existence and extension for finite Postnikov systems
@@ -200,7 +195,7 @@ length `n` is not a property of all triangulated categories. -/
 @[stacks 0D81 "failure of universal finite Postnikov-system existence"]
 theorem ExistsAtLength.not_forall_of_two_lt (n : ℕ) (hn : 2 < n) :
     ¬ ∀ {D : Type 1} [Category.{0} D] [Limits.HasZeroObject D] [HasShift D ℤ] [Preadditive D]
-        [∀ m : ℤ, Functor.Additive (shiftFunctor D m)] [Pretriangulated D],
+        [∀ m : ℤ, Functor.Additive (shiftFunctor D m)] [Pretriangulated D] [IsTriangulated D],
       ExistsAtLength D n := sorry
 
 namespace Morphism
@@ -210,11 +205,11 @@ property of all triangulated categories. -/
 @[stacks 0D81 "failure of universal length-two Postnikov morphism extension"]
 theorem ExtendsAtLength.not_forall_two :
     ¬ ∀ {D : Type 1} [Category.{0} D] [Limits.HasZeroObject D] [HasShift D ℤ] [Preadditive D]
-        [∀ m : ℤ, Functor.Additive (shiftFunctor D m)] [Pretriangulated D],
+        [∀ m : ℤ, Functor.Additive (shiftFunctor D m)] [Pretriangulated D] [IsTriangulated D],
       ExtendsAtLength D 2 := by
   intro h
   apply ExistsAtLength.not_forall_of_two_lt 3 (by decide)
-  intro D _ _ _ _ _ _
+  intro D _ _ _ _ _ _ _
   exact ExistsAtLength.three_of_extends_two D (h (D := D))
 
 end Morphism

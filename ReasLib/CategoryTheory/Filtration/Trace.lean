@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
@@ -16,15 +10,15 @@ import Mathlib.Tactic.CrossRefAttribute
 
 @[expose] public section
 
-open CategoryTheory CategoryTheory.Limits FilteredObject ModuleCat Ring
-open FilteredObject.Finite
-open scoped FilteredObject.Finite Ring ZeroObject
+open CategoryTheory CategoryTheory.Limits DecreasingFilteredObject ModuleCat Ring
+open DecreasingFilteredObject.Finite
+open scoped DecreasingFilteredObject.Finite Ring ZeroObject
 
 noncomputable section
 
 universe u v
 
-namespace CategoryTheory.FilteredObject.Finite
+namespace CategoryTheory.DecreasingFilteredObject.Finite
 
 variable {Λ : Type u} [Ring Λ]
 variable (P : Filᶠ(ModuleCat.{v} Λ)) [IsFilteredFiniteProjective P.obj]
@@ -65,4 +59,4 @@ theorem traceNatural_gradedPiece_finiteSupport (f : P ⟶ P) :
           (ModuleCat.Hom.hom (f.hom.gradedPieceMap p))).Finite :=
   sorry
 
-end CategoryTheory.FilteredObject.Finite
+end CategoryTheory.DecreasingFilteredObject.Finite

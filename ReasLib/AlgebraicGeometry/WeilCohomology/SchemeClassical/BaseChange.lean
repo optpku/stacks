@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.WeilCohomology.SchemeClassical.DimensionZero
@@ -49,16 +43,25 @@ noncomputable def degreeZeroPullback {X Y : V} (f : X ⟶ Y) :
 /-- Coercing a degree-zero pullback to total cohomology recovers the original pullback. -/
 theorem coe_degreeZeroPullback {X Y : V} (f : X ⟶ Y)
     (a : Hgrade Y (0)) :
-    (T.degreeZeroPullback f a : H X) = T.pullback f a := sorry
+    (T.degreeZeroPullback f a : H X) = T.pullback f a := by
+  rfl
 
 /-- Degree-zero pullback along an identity morphism is the identity ring homomorphism. -/
 theorem degreeZeroPullback_id (X : V) :
-    T.degreeZeroPullback (𝟙 X) = RingHom.id (Hgrade X (0)) := sorry
+    T.degreeZeroPullback (𝟙 X) = RingHom.id (Hgrade X (0)) := by
+  ext a
+  change (T.pullback (𝟙 X) a : H X) = a
+  rw [T.pullback_id]
+  rfl
 
 /-- Degree-zero pullback reverses composition. -/
 theorem degreeZeroPullback_comp {X Y Z : V} (f : X ⟶ Y) (g : Y ⟶ Z) :
     T.degreeZeroPullback (f ≫ g) =
-      (T.degreeZeroPullback f).comp (T.degreeZeroPullback g) := sorry
+      (T.degreeZeroPullback f).comp (T.degreeZeroPullback g) := by
+  ext a
+  change ((T.pullback (f ≫ g)) a : H X) = _
+  rw [T.pullback_comp]
+  rfl
 
 /-- The action of degree-zero cohomology of a base on the total cohomology of an object
 over that base. -/
@@ -70,12 +73,26 @@ noncomputable def degreeZeroAction {X S : V} (f : X ⟶ S) :
 /-- The degree-zero action is pullback followed by the inclusion into total cohomology. -/
 theorem degreeZeroAction_apply {X S : V} (f : X ⟶ S)
     (a : Hgrade S (0)) :
-    T.degreeZeroAction f a = T.pullback f a := sorry
+    T.degreeZeroAction f a = T.pullback f a := by
+  rfl
 
 /-- Degree-zero classes pulled back from the base are central in total cohomology. -/
 theorem degreeZeroAction_commutes {X S : V} (f : X ⟶ S)
     (a : Hgrade S (0)) (b : H X) :
-    T.degreeZeroAction f a * b = b * T.degreeZeroAction f a := sorry
+    T.degreeZeroAction f a * b = b * T.degreeZeroAction f a := by
+  let c : Hgrade X (0) := ⟨T.pullback f a, (T.pullback f).map_mem a.property⟩
+  have hc : (c : H X) = T.degreeZeroAction f a := rfl
+  letI : DirectSum.Decomposition (Hgrade X) :=
+    (T.Hgrade_isInternal X).chooseDecomposition
+  have hlin : LinearMap.mulLeft F (c : H X) = LinearMap.mulRight F (c : H X) := by
+    apply DirectSum.decompose_lhom_ext (ℳ := Hgrade X)
+    intro i
+    apply LinearMap.ext
+    intro d
+    simpa [LinearMap.mulLeft_apply, LinearMap.mulRight_apply] using
+      (T.gradedComm X c d)
+  rw [← hc]
+  exact congrArg (fun L => L b) hlin
 
 /-- The pullback-product pairing is additive in its total-cohomology argument. -/
 theorem baseChangePairing_add_left
@@ -83,7 +100,9 @@ theorem baseChangePairing_add_left
     (a₁ a₂ : H X) (b : Hgrade S'' (0)) :
     T.pullback p (a₁ + a₂) * T.degreeZeroAction q b =
       T.pullback p a₁ * T.degreeZeroAction q b +
-        T.pullback p a₂ * T.degreeZeroAction q b := sorry
+        T.pullback p a₂ * T.degreeZeroAction q b := by
+  rw [map_add]
+  exact add_mul _ _ _
 
 /-- The pullback-product pairing is linear in its total-cohomology argument over the
 degree-zero cohomology of the base. -/
@@ -92,7 +111,13 @@ theorem baseChangePairing_smul_left
     (r : Hgrade S' (0)) (a : H X) (b : Hgrade S'' (0)) :
     T.pullback p (T.degreeZeroAction s r * a) * T.degreeZeroAction q b =
       T.degreeZeroAction (p ≫ s) r *
-        (T.pullback p a * T.degreeZeroAction q b) := sorry
+        (T.pullback p a * T.degreeZeroAction q b) := by
+  change T.pullback p (T.pullback s r * a) * T.degreeZeroAction q b =
+    T.pullback (p ≫ s) r * (T.pullback p a * T.degreeZeroAction q b)
+  rw [map_mul]
+  have h := congrArg (fun φ => φ r) (T.pullback_comp p s)
+  rw [h]
+  simp [mul_assoc]
 
 /-- The pullback-product pairing is additive in its degree-zero argument. -/
 theorem baseChangePairing_add_right
@@ -100,7 +125,9 @@ theorem baseChangePairing_add_right
     (a : H X) (b₁ b₂ : Hgrade S'' (0)) :
     T.pullback p a * T.degreeZeroAction q (b₁ + b₂) =
       T.pullback p a * T.degreeZeroAction q b₁ +
-        T.pullback p a * T.degreeZeroAction q b₂ := sorry
+        T.pullback p a * T.degreeZeroAction q b₂ := by
+  rw [map_add]
+  exact mul_add _ _ _
 
 /-- For a realized commutative square, the pullback-product pairing is balanced over the
 degree-zero cohomology of the original base. -/
@@ -113,7 +140,28 @@ theorem baseChangePairing_smul_right
     T.pullback p a *
         T.degreeZeroAction q (T.degreeZeroPullback g r * b) =
       T.degreeZeroAction (p ≫ s) r *
-        (T.pullback p a * T.degreeZeroAction q b) := sorry
+        (T.pullback p a * T.degreeZeroAction q b) := by
+  have hps : p ≫ s = q ≫ g := by
+    apply T.scheme_fullyFaithful.map_injective
+    apply Comma.hom_ext
+    · simpa using h_square.w
+    · simp
+  change T.pullback p a * T.pullback q (T.pullback g r * b) =
+    T.pullback (p ≫ s) r * (T.pullback p a * T.pullback q b)
+  rw [map_mul]
+  have h := congrArg (fun φ => φ r) (T.pullback_comp q g)
+  calc
+    T.pullback p a * (T.pullback q (T.pullback g r) * T.pullback q b) =
+        T.pullback p a * (T.pullback (q ≫ g) r * T.pullback q b) := by
+      congr 2
+      simpa using h.symm
+    _ = T.pullback (p ≫ s) r * (T.pullback p a * T.pullback q b) := by
+      rw [← hps]
+      have hcomm : T.pullback p a * T.pullback (p ≫ s) r =
+          T.pullback (p ≫ s) r * T.pullback p a := by
+        simpa only [T.degreeZeroAction_apply] using
+          (T.degreeZeroAction_commutes (p ≫ s) r (T.pullback p a)).symm
+      rw [← mul_assoc, hcomm, mul_assoc]
 
 /-- The canonical cohomological base-change map, obtained by multiplying the two pullbacks
 from a realized pullback square. -/
@@ -183,7 +231,8 @@ theorem baseChangeComparison_tmul
         (T.degreeZeroAction_commutes (p ≫ s))
     T.baseChangeComparison s g p q h_square
         (a ⊗ₜ[Hgrade S' (0)] b) =
-      T.pullback p a * T.degreeZeroAction q b := sorry
+      T.pullback p a * T.degreeZeroAction q b := by
+  simp [baseChangeComparison]
 
 /-- Finite separable base change is bijective for the cohomology of a smooth projective scheme. -/
 theorem cohomologyBaseChange_bijective_of_finiteSeparable

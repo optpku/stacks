@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.Derived.AssociatedGraded
@@ -26,7 +20,7 @@ noncomputable section
 
 universe v u
 
-namespace CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.Homology
+namespace CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.Homology
 
 variable (C : Type u) [Category.{v} C] [Abelian C]
 variable [HasDerivedCategory (GradedObject ℤ C)]
@@ -46,7 +40,7 @@ noncomputable def factorIso (n : ℤ) :
 after the finite associated-graded homotopy functor. -/
 @[stacks 05S3 "finite filtered associated-graded homology comparison", simp]
 theorem factorIso_hom_app
-    (n : ℤ) (K : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)) :
+    (n : ℤ) (K : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)) :
     (factorIso C n).hom.app K =
       (DerivedCategory.homologyFunctorFactorsh (GradedObject ℤ C) n).hom.app
         ((Finite.AssociatedGraded.homotopy C).obj K) := sorry
@@ -55,9 +49,9 @@ theorem factorIso_hom_app
 evaluated after the finite associated-graded homotopy functor. -/
 @[stacks 05S3 "finite filtered associated-graded homology comparison", simp]
 theorem factorIso_inv_app
-    (n : ℤ) (K : HomotopyCategory (FilteredObject.Finite.category C) (ComplexShape.up ℤ)) :
+    (n : ℤ) (K : HomotopyCategory (DecreasingFilteredObject.Finite.category C) (ComplexShape.up ℤ)) :
     (factorIso C n).inv.app K =
       (DerivedCategory.homologyFunctorFactorsh (GradedObject ℤ C) n).inv.app
         ((Finite.AssociatedGraded.homotopy C).obj K) := sorry
 
-end CategoryTheory.FilteredObject.FiniteDerived.AssociatedGraded.Homology
+end CategoryTheory.DecreasingFilteredObject.FiniteDerived.AssociatedGraded.Homology

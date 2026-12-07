@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.AdicCompletion.Algebra
@@ -48,25 +43,142 @@ theorem pthPowerIdeal_eq_span (n p : ℕ) [Fact p.Prime] :
 
 /-- Each Frobenius coordinate relation belongs to the defining ideal. -/
 theorem pthPowerGen_mem (n p : ℕ) [Fact p.Prime] (index : Fin n) :
-    pthPowerGen n p index ∈ pthPowerIdeal n p :=
-  sorry
+    pthPowerGen n p index ∈ pthPowerIdeal n p := by
+  exact Ideal.subset_span (Set.mem_range_self index)
 
 /-- Evaluation at the ambient coordinates annihilates each Frobenius relation. -/
 theorem aeval_x_pthPowerGen (n p : ℕ) [Fact p.Prime] (index : Fin n) :
-    aeval (coordinate n p) (pthPowerGen n p index) = 0 :=
-  sorry
+    aeval (coordinate n p) (pthPowerGen n p index) = 0 := by
+  simp only [pthPowerGen, map_sub, map_pow, aeval_X, aeval_C]
+  exact sub_eq_zero.mpr (algebraMap_X n p index).symm
 
 /-- Evaluation at the ambient coordinates annihilates the Frobenius relation ideal. -/
 theorem aeval_eq_zero_of_mem_pthPowerIdeal (n p : ℕ) [Fact p.Prime]
     {polynomial : MvPolynomial (Fin n) (baseField n p)}
     (h_mem : polynomial ∈ pthPowerIdeal n p) :
-    aeval (coordinate n p) polynomial = 0 :=
-  sorry
+    aeval (coordinate n p) polynomial = 0 := by
+  have h : pthPowerIdeal n p ≤ RingHom.ker (aeval (coordinate n p)).toRingHom := by
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    exact aeval_x_pthPowerGen n p i
+  exact h h_mem
 
+set_option backward.isDefEq.respectTransparency false in
+set_option maxHeartbeats 800000 in
 /-- The Frobenius coordinate relation ideal is maximal. -/
 instance instIsMaximal_pthPowerIdeal (n p : ℕ) [Fact p.Prime] :
-    (pthPowerIdeal n p).IsMaximal :=
-  sorry
+    (pthPowerIdeal n p).IsMaximal := by
+  classical
+  let R := MvPolynomial (Fin n) (ZMod p)
+  let F := baseField n p
+  let K := functionField n p
+  let I := pthPowerIdeal n p
+  let Q := MvPolynomial (Fin n) F ⧸ I
+  have hproper : I ≠ ⊤ := by
+    intro h
+    have hzero := aeval_eq_zero_of_mem_pthPowerIdeal n p
+      (polynomial := 1) (show (1 : MvPolynomial (Fin n) F) ∈ I by rw [h]; trivial)
+    exact (one_ne_zero : (1 : K) ≠ 0) (by simpa using hzero)
+  letI : Nontrivial Q := Ideal.Quotient.nontrivial_iff.mpr hproper
+  let e : R →+* F := (expandFraction n p).rangeRestrictField.comp (algebraMap R K)
+  let c : ZMod p →+* F := e.comp C
+  let u : F →+* Q := algebraMap F Q
+  letI : CharP Q p := charP_of_injective_ringHom u.injective p
+  have he_inj : Function.Injective e := by
+    intro a b h
+    apply IsFractionRing.injective R K
+    apply (expandFraction n p).injective
+    exact congrArg Subtype.val h
+  let g : R →+* Q := (Ideal.Quotient.mk I).comp (MvPolynomial.map c)
+  have hg_add (a b : R) : g (a + b) = g a + g b := g.map_add' a b
+  have he_add (a b : R) : e (a + b) = e a + e b := e.map_add' a b
+  have hu_add (a b : F) : u (a + b) = u a + u b := u.map_add' a b
+  have hC (a : ZMod p) : g (C a) = u (e (C a)) := by
+    change Ideal.Quotient.mk I (MvPolynomial.map c (C a)) = _
+    rw [MvPolynomial.map_C]
+    rfl
+  have hX (i : Fin n) : g (X i) ^ p = u (e (X i)) := by
+    change Ideal.Quotient.mk I (MvPolynomial.map c (X i)) ^ p =
+      Ideal.Quotient.mk I (C (baseCoordinate n p i))
+    rw [MvPolynomial.map_X]
+    apply sub_eq_zero.mp
+    rw [← map_pow, ← map_sub]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (pthPowerGen_mem n p i)
+  have hpow (q : R) : g q ^ p = u (e q) := by
+    induction q using MvPolynomial.induction_on with
+    | C a =>
+        have ha : a ^ p = a := by simpa using FiniteField.pow_card a
+        rw [hC, ← map_pow, ← map_pow, ← map_pow, ha]
+    | add a b ha hb => rw [hg_add a b, add_pow_char, ha, hb, he_add a b, hu_add (e a) (e b)]
+    | mul_X a i ha => rw [map_mul g, mul_pow, ha, hX, map_mul e, map_mul u]
+  have hunits (q : nonZeroDivisors R) : IsUnit (g q) := by
+    apply (isUnit_pow_iff (Nat.Prime.ne_zero (Fact.out : p.Prime))).mp
+    rw [hpow]
+    apply IsUnit.map u
+    apply isUnit_iff_ne_zero.mpr
+    intro h
+    apply mem_nonZeroDivisors_iff_ne_zero.mp q.property
+    apply he_inj
+    simpa only [map_zero] using h
+  let f : K →+* Q := IsLocalization.lift hunits
+  have hf (q : R) : f (algebraMap R K q) = g q := IsLocalization.lift_eq hunits q
+  have hexpand (q : R) : g (MvPolynomial.expand p q) = u (e q) := by
+    induction q using MvPolynomial.induction_on with
+    | C a => rw [MvPolynomial.expand_C, hC]
+    | add a b ha hb =>
+        rw [map_add (MvPolynomial.expand p) a b,
+          hg_add (MvPolynomial.expand p a) (MvPolynomial.expand p b), ha, hb,
+          he_add a b, hu_add (e a) (e b)]
+    | mul_X a i ha =>
+        rw [map_mul (MvPolynomial.expand p), map_mul g, MvPolynomial.expand_X,
+          map_pow g, ha, hX, map_mul e, map_mul u]
+  have hcomp : f.comp (expandFraction n p) = u.comp (expandFraction n p).rangeRestrictField := by
+    apply IsLocalization.ringHom_ext (nonZeroDivisors R)
+    apply RingHom.ext
+    intro q
+    change f (expandFraction n p (algebraMap R K q)) = u (e q)
+    have he : expandFraction n p (algebraMap R K q) =
+        algebraMap R K (MvPolynomial.expand p q) := by
+      induction q using MvPolynomial.induction_on with
+      | C a =>
+          obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective a
+          simp
+      | add a b ha hb => simp only [map_add, ha, hb]
+      | mul_X a i ha =>
+          simp only [map_mul, MvPolynomial.expand_X, map_pow, ha]
+          rw [expandFraction_X]
+    rw [he, hf, hexpand]
+  have hrange (q : MvPolynomial (Fin n) F) : Ideal.Quotient.mk I q ∈ f.range := by
+    induction q using MvPolynomial.induction_on with
+    | C a =>
+        obtain ⟨z, hz⟩ := a.property
+        refine ⟨expandFraction n p z, ?_⟩
+        have ha : (expandFraction n p).rangeRestrictField z = a := Subtype.ext hz
+        change f (expandFraction n p z) = u a
+        exact (RingHom.congr_fun hcomp z).trans (congrArg u ha)
+    | add a b ha hb =>
+        rw [(Ideal.Quotient.mk I).map_add a b]
+        exact f.range.add_mem ha hb
+    | mul_X a i ha =>
+        have hi : Ideal.Quotient.mk I (X i) ∈ f.range := by
+          refine ⟨algebraMap R K (X i), ?_⟩
+          calc
+            f (algebraMap R K (X i)) = g (X i) := hf (X i)
+            _ = Ideal.Quotient.mk I (MvPolynomial.map c (X i)) := rfl
+            _ = Ideal.Quotient.mk I (X i) :=
+              congrArg (Ideal.Quotient.mk I) (MvPolynomial.map_X c i)
+        rw [(Ideal.Quotient.mk I).map_mul a (X i)]
+        exact f.range.mul_mem ha hi
+  have hsurj : Function.Surjective f := by
+    intro x
+    obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective x
+    exact hrange q
+  apply Ideal.Quotient.maximal_of_isField
+  refine ⟨⟨0, 1, zero_ne_one⟩, mul_comm, ?_⟩
+  intro x hx
+  obtain ⟨z, rfl⟩ := hsurj x
+  have hz : z ≠ 0 := by intro h; exact hx (by rw [h, map_zero])
+  exact ⟨f z⁻¹, by rw [← map_mul, mul_inv_cancel₀ hz, map_one]⟩
 
 /-- The adic completion of the polynomial ring along the Frobenius relation ideal. -/
 abbrev adicCompletion (n p : ℕ) [Fact p.Prime] : Type :=
@@ -74,13 +186,28 @@ abbrev adicCompletion (n p : ℕ) [Fact p.Prime] : Type :=
 
 /-- The completion along the Frobenius relation ideal is a local ring. -/
 instance instIsLocalRing_adicCompletion (n p : ℕ) [Fact p.Prime] :
-    IsLocalRing (adicCompletion n p) :=
-  sorry
+    IsLocalRing (adicCompletion n p) := by
+  have hfg : (pthPowerIdeal n p).FG := Submodule.fg_span (Set.finite_range _)
+  letI := AdicCompletion.isMaximal_map_of_le (pthPowerIdeal n p)
+    (pthPowerIdeal n p) le_rfl hfg
+  letI := AdicCompletion.isAdicComplete_self (pthPowerIdeal n p) hfg
+  exact isLocalRing_of_isAdicComplete_maximal
+    ((pthPowerIdeal n p).map (algebraMap _ (adicCompletion n p)))
 
 /-- The completion along the Frobenius relation ideal is complete local. -/
 instance instIsCompleteLocalRing_adicCompletion (n p : ℕ) [Fact p.Prime] :
-    IsCompleteLocalRing (adicCompletion n p) :=
-  sorry
+    IsCompleteLocalRing (adicCompletion n p) := by
+  have hfg : (pthPowerIdeal n p).FG := Submodule.fg_span (Set.finite_range _)
+  have hm : IsLocalRing.maximalIdeal (adicCompletion n p) =
+      (pthPowerIdeal n p).map (algebraMap _ (adicCompletion n p)) :=
+    (IsLocalRing.eq_maximalIdeal
+      (AdicCompletion.isMaximal_map_of_le (pthPowerIdeal n p)
+        (pthPowerIdeal n p) le_rfl hfg)).symm
+  haveI : IsAdicComplete (IsLocalRing.maximalIdeal (adicCompletion n p))
+      (adicCompletion n p) := by
+    rw [hm]
+    exact AdicCompletion.isAdicComplete_self _ hfg
+  infer_instance
 
 /-- Polynomial evaluation after the first adic projection maps the completion
 to the ambient rational function field. -/
@@ -95,8 +222,8 @@ theorem residueHom_of (n p : ℕ) [Fact p.Prime]
     (polynomial : MvPolynomial (Fin n) (baseField n p)) :
     residueHom n p
         (algebraMap (MvPolynomial (Fin n) (baseField n p)) (adicCompletion n p) polynomial) =
-      aeval (coordinate n p) polynomial :=
-  sorry
+      aeval (coordinate n p) polynomial := by
+  rfl
 
 /-- A set-theoretic section of the residue map, obtained from a polynomial fraction
 `a / b` by the identity `a / b = a * b ^ (p - 1) / b ^ p`. The denominator's
@@ -117,10 +244,65 @@ def residueHomSection (n p : ℕ) [Fact p.Prime] (z : functionField n p) :
     (MvPolynomial.map coefficients a * MvPolynomial.map coefficients b ^ (p - 1) *
       C denominator⁻¹)
 
+/-- Mapping the coefficients into the image subfield does not change evaluation. -/
+private theorem aeval_map_primeCoefficients (n p : ℕ) [Fact p.Prime]
+    (q : MvPolynomial (Fin n) (ZMod p)) :
+    aeval (coordinate n p)
+      (MvPolynomial.map ((expandFraction n p).rangeRestrictField.comp
+        ((algebraMap (MvPolynomial (Fin n) (ZMod p)) (functionField n p)).comp C)) q) =
+      algebraMap (MvPolynomial (Fin n) (ZMod p)) (functionField n p) q := by
+  induction q using MvPolynomial.induction_on with
+  | C a =>
+      simp only [MvPolynomial.map_C, aeval_C]
+      change expandFraction n p
+        (algebraMap (MvPolynomial (Fin n) (ZMod p)) (functionField n p) (C a)) = _
+      obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective a
+      simp
+  | add a b ha hb => simp [map_add, ha, hb]
+  | mul_X a i ha => simp [map_mul, ha, coordinate]
+
+/-- Power substitution agrees with the prime Frobenius on polynomial fractions' numerators. -/
+private theorem expandFraction_polynomial (n p : ℕ) [Fact p.Prime]
+    (q : MvPolynomial (Fin n) (ZMod p)) :
+    expandFraction n p
+      (algebraMap (MvPolynomial (Fin n) (ZMod p)) (functionField n p) q) =
+      (algebraMap (MvPolynomial (Fin n) (ZMod p)) (functionField n p) q) ^ p := by
+  induction q using MvPolynomial.induction_on with
+  | C a =>
+      have ha : a ^ p = a := by simpa using FiniteField.pow_card a
+      rw [← map_pow, ← map_pow, ha]
+      obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective a
+      simp
+  | add a b ha hb => simp [map_add, ha, hb, add_pow_char]
+  | mul_X a i ha => simp [map_mul, ha, expandFraction_X, mul_pow]
+
 /-- The explicit fraction lift is a right inverse of the residue map. -/
 theorem residueHomSection_rightInverse (n p : ℕ) [Fact p.Prime] :
-    Function.RightInverse (residueHomSection n p) (residueHom n p) :=
-  sorry
+    Function.RightInverse (residueHomSection n p) (residueHom n p) := by
+  intro z
+  let R := MvPolynomial (Fin n) (ZMod p)
+  let f : R →+* functionField n p := algebraMap R (functionField n p)
+  let a := (IsFractionRing.div_surjective R z).choose
+  let b := (IsFractionRing.div_surjective R z).choose_spec.choose
+  have hb := (IsFractionRing.div_surjective R z).choose_spec.choose_spec
+  have hb0 : f b ≠ 0 := (IsFractionRing.to_map_eq_zero_iff).not.mpr
+    (mem_nonZeroDivisors_iff_ne_zero.mp hb.1)
+  change residueHom n p (algebraMap _ (adicCompletion n p) _) = z
+  rw [residueHom_of]
+  simp only [map_mul, map_pow, aeval_C]
+  erw [aeval_map_primeCoefficients n p, aeval_map_primeCoefficients n p]
+  change f a * f b ^ (p - 1) * (expandFraction n p (f b))⁻¹ = z
+  rw [expandFraction_polynomial]
+  have hz : f a / f b = z := hb.2
+  rw [← hz, div_eq_mul_inv]
+  have hp : p - 1 + 1 = p := Nat.sub_add_cancel (Nat.Prime.one_lt Fact.out).le
+  have hpow : f b ^ p = f b ^ (p - 1) * f b := by
+    calc
+      f b ^ p = f b ^ (p - 1 + 1) := congrArg (fun k : ℕ => f b ^ k) hp.symm
+      _ = f b ^ (p - 1) * f b := pow_succ _ _
+  rw [hpow]
+  field_simp [hb0]
+
 
 /-- The residue map is surjective onto the ambient rational function field. -/
 theorem surjective_residueHom (n p : ℕ) [Fact p.Prime] :
@@ -129,8 +311,9 @@ theorem surjective_residueHom (n p : ℕ) [Fact p.Prime] :
 
 /-- The maximal ideal of the completion is the kernel of its evaluation residue map. -/
 theorem maximalIdeal_adicCompletion_eq_ker (n p : ℕ) [Fact p.Prime] :
-    IsLocalRing.maximalIdeal (adicCompletion n p) = RingHom.ker (residueHom n p).toRingHom :=
-  sorry
+    IsLocalRing.maximalIdeal (adicCompletion n p) = RingHom.ker (residueHom n p).toRingHom := by
+  exact (IsLocalRing.ker_eq_maximalIdeal (residueHom n p).toRingHom
+    (surjective_residueHom n p)).symm
 
 /-- The quotient-induced identification of the completion's residue field with
 the ambient rational function field over the Frobenius-image base field. -/
@@ -143,7 +326,7 @@ def residueFieldIso (n p : ℕ) [Fact p.Prime] :
 /-- The residue identification sends a residue class to its evaluation residue. -/
 theorem residueFieldIso_apply (n p : ℕ) [Fact p.Prime] (value : adicCompletion n p) :
     residueFieldIso n p (IsLocalRing.residue (adicCompletion n p) value) =
-      residueHom n p value :=
-  sorry
+      residueHom n p value := by
+  rfl
 
 end MvRatFunc.Frobenius

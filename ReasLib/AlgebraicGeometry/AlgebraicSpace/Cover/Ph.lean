@@ -1,16 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Cover.Ph
 public import ReasLib.CategoryTheory.Sites.Family.Covering
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Points
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.FiniteType
-public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Pullback.Over
 
 /-!
 # Ph covering families of algebraic spaces
@@ -134,9 +128,9 @@ instance instId {S : Scheme.{u}} {X : AlgebraicSpace S} :
           cover_eq_top := by simp }
       refine ⟨Φ, ⟨{ α := fun _ ↦ PUnit.unit, f := fun j ↦ ?_ }⟩⟩
       exact Over.homMk
-        (ReasLibPullback.pullbackLift (𝟙 X) h
+        (AlgebraicGeometry.AlgebraicSpace.pullbackLift (𝟙 X) h
           (ofStandardPhCoverMap Φ j ≫ h) (ofStandardPhCoverMap Φ j) (by simp))
-        (ReasLibPullback.pullbackLift_snd _ _ _ _ _)
+        (AlgebraicGeometry.AlgebraicSpace.pullbackLift_snd _ _ _ _ _)
 
 /-- Every member of a ph covering family is locally of finite type. -/
 instance instLocallyOfFiniteType {S : Scheme.{u}} {ι : Type v}
@@ -174,7 +168,7 @@ theorem exists_indices {S : Scheme.{u}} {ι : Type v} {X : AlgebraicSpace S}
           (r.f j).left ≫ (overPullbackFst h (Over.mk (f (r.α j))) ≫ f (r.α j)) :=
         Category.assoc _ _ _
       _ = (r.f j).left ≫ (overPullbackSnd h (Over.mk (f (r.α j))) ≫ h) :=
-        congrArg (fun k ↦ (r.f j).left ≫ k) (ReasLibPullback.isPullback (f (r.α j)) h).w
+        congrArg (fun k ↦ (r.f j).left ≫ k) (AlgebraicGeometry.AlgebraicSpace.isPullback (f (r.α j)) h).w
       _ = ((r.f j).left ≫ overPullbackSnd h (Over.mk (f (r.α j)))) ≫ h :=
         (Category.assoc _ _ _).symm
       _ = ofStandardPhCoverMap Φ j ≫ h :=

@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.RingedSite.Big
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.IdentityRelocalization
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Morphism.Etale.Cancellation
 
 /-! # Ringed relocalization from spaces-étale to big étale sites -/
 
@@ -70,11 +65,100 @@ theorem relocalizationStructureSheafMap_app (f : Y ⟶ X) (U : spacesEtaleSite Y
     (relocalizationStructureSheafMap f).hom.app (op U) = Big.spacesStructureToGamma U :=
   rfl
 
+/-- A scheme chart over an étale object `U/Y`, viewed as a chart of `U`
+with the same underlying scheme and the specified arrow into `U`. -/
+def relocalizationChart {Y : AlgebraicSpace S} (U : spacesEtaleSite Y)
+    (a : StructuredArrow (op U) (smallEtaleToSpaces Y).op) : smallEtaleSite U.left :=
+  smallEtaleSite.mk a.hom.unop.left
+    (@Etale.of_comp_eq S _ _ _ a.right.unop.hom U.hom a.hom.unop.left
+      a.right.unop.prop U.prop (MorphismProperty.Over.w a.hom.unop))
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Restrict a global section of `U` to the actual scheme chart into `U`. -/
+def relocalizationChartEvaluation {Y : AlgebraicSpace S} (U : spacesEtaleSite Y)
+    (a : StructuredArrow (op U) (smallEtaleToSpaces Y).op) :
+    Big.gamma U.left ⟶ (structureSheaf Y).obj.obj a.right := by
+  change Big.gamma U.left ⟶ RingCat.of Γ(a.right.unop.left.left, ⊤)
+  exact EtaleRingedTopos.ringExtensionEvaluation U.left (structureSheaf U.left)
+    (W := spacesEtaleSite.self U.left) (U := relocalizationChart U a)
+    (spacesEtaleSite.homToSelf ((smallEtaleToSpaces U.left).obj (relocalizationChart U a)))
+
+/-- Restricting global sections to charts commutes with the scheme restriction maps. -/
+theorem relocalizationChartEvaluation_naturality {Y : AlgebraicSpace S}
+    (U : spacesEtaleSite Y)
+    {a b : StructuredArrow (op U) (smallEtaleToSpaces Y).op} (k : a ⟶ b) :
+    relocalizationChartEvaluation U a ≫ (structureSheaf Y).obj.map k.right =
+      relocalizationChartEvaluation U b := by
+  let j : relocalizationChart U b ⟶ relocalizationChart U a :=
+    MorphismProperty.CostructuredArrow.homMk k.right.unop.left trivial (by
+      exact congrArg (fun g ↦ g.unop.left) k.w)
+  have he := ((EtaleRingedTopos.ringExtensionRestrictionIso U.left).hom.app
+    (structureSheaf U.left)).hom.naturality j.op
+  dsimp only [relocalizationChartEvaluation, EtaleRingedTopos.ringExtensionEvaluation]
+  change (spacesStructureSheaf U.left).obj.map _ ≫ _ ≫
+      (structureSheaf U.left).obj.map j.op = _
+  erw [← he, ← Category.assoc, ← Functor.map_comp]
+  congr 2
+  apply Quiver.Hom.unop_inj
+  apply MorphismProperty.Over.Hom.ext
+  exact congrArg (fun g ↦ g.unop.left) k.w
+
+/-- The compatible family of all restrictions of a global section of `U`. -/
+def relocalizationSectionCone {Y : AlgebraicSpace S} (U : spacesEtaleSite Y) :
+    Cone (StructuredArrow.proj (op U) (smallEtaleToSpaces Y).op ⋙ (structureSheaf Y).obj) where
+  pt := Big.gamma U.left
+  π :=
+    { app := relocalizationChartEvaluation U
+      naturality := fun a b k ↦ by
+        change 𝟙 _ ≫ relocalizationChartEvaluation U b =
+          relocalizationChartEvaluation U a ≫ (structureSheaf Y).obj.map k.right
+        rw [Category.id_comp]
+        exact (relocalizationChartEvaluation_naturality U k).symm }
+
+/-- Recover a section on `U/Y` from its global section on `U`, by the actual
+small-chart limit lift. No inverse of a comparison map is selected. -/
+def relocalizationSectionInv {Y : AlgebraicSpace S} (U : spacesEtaleSite Y) :
+    Big.gamma U.left ⟶ (spacesStructureSheaf Y).obj.obj (op U) :=
+  EtaleRingedTopos.ringExtensionLift Y (structureSheaf Y) U (relocalizationSectionCone U)
+
+/-- The two chartwise section comparisons are inverse: after restriction to a
+scheme chart both composites are the identity on regular functions. -/
+theorem relocalizationSection_inverse_laws {Y : AlgebraicSpace S} (U : spacesEtaleSite Y) :
+    Big.spacesStructureToGamma U ≫ relocalizationSectionInv U = 𝟙 _ ∧
+      relocalizationSectionInv U ≫ Big.spacesStructureToGamma U = 𝟙 _ :=
+  sorry
+
+/-- The explicit section isomorphism on one spaces-étale object. -/
+def relocalizationSectionIso {Y : AlgebraicSpace S} (U : spacesEtaleSite Y) :
+    (spacesStructureSheaf Y).obj.obj (op U) ≅ Big.gamma U.left where
+  hom := Big.spacesStructureToGamma U
+  inv := relocalizationSectionInv U
+  hom_inv_id := (relocalizationSection_inverse_laws U).1
+  inv_hom_id := (relocalizationSection_inverse_laws U).2
+
+/-- The relocalization comparison with its chart-limit inverse. -/
+def relocalizationStructureSheafIso (f : Y ⟶ X) :
+    spacesStructureSheaf Y ≅ (relocalizationPushforward f).obj (Big.structureSheaf X) where
+  hom := relocalizationStructureSheafMap f
+  inv := InducedCategory.homMk
+    (NatIso.ofComponents (fun U ↦ relocalizationSectionIso U.unop)
+      (fun k ↦ (relocalizationStructureSheafMap f).hom.naturality k)).inv
+  hom_inv_id := by
+    apply (sheafToPresheaf (spacesEtaleTopology Y) RingCat).map_injective
+    apply NatTrans.ext
+    funext U
+    exact (relocalizationSectionIso U.unop).hom_inv_id
+  inv_hom_id := by
+    apply (sheafToPresheaf (spacesEtaleTopology Y) RingCat).map_injective
+    apply NatTrans.ext
+    funext U
+    exact (relocalizationSectionIso U.unop).inv_hom_id
+
 /-- The comparison `𝒪_Y ⟶ i_f⁻¹ 𝒪` is an isomorphism of ring sheaves; its inverse is the
 source map `i_f^♯ : i_f⁻¹ 𝒪 ⟶ 𝒪_Y`. -/
 instance relocalizationStructureSheafMap_isIso (f : Y ⟶ X) :
     IsIso (relocalizationStructureSheafMap f) :=
-  sorry
+  (relocalizationStructureSheafIso f).isIso_hom
 
 /-- The underlying inverse-image structure map is the inverse section comparison,
 transported through the canonical coefficient-forgetful isomorphisms. -/
@@ -89,7 +173,7 @@ def relocalizationSharpUnderlying (f : Y ⟶ X) :
       (relocalizationFunctor f) (forget RingCat.{u})
       (spacesEtaleTopology Y) (overEtaleTopology X))).inv.app (Big.structureSheaf X) ≫
     (sheafCompose (spacesEtaleTopology Y) (forget RingCat.{u})).map
-      (inv (relocalizationStructureSheafMap f))
+      ((relocalizationStructureSheafIso f).inv)
 
 /-- Each component of the inverse-image structure map preserves one. -/
 theorem relocalizationSharp_map_one (f : Y ⟶ X) (U : (spacesEtaleSite Y)ᵒᵖ) :
@@ -127,6 +211,8 @@ theorem relocalizationSharp_map_add (f : Y ⟶ X) (U : (spacesEtaleSite Y)ᵒᵖ
         ((relocalizationSharpUnderlying f).hom.app U b) :=
   sorry
 
+set_option maxHeartbeats 800000 in
+set_option backward.isDefEq.respectTransparency false in
 /-- The canonical ring-valued inverse-image structure map of étale relocalization. -/
 def relocalizationSharp (f : Y ⟶ X) :
     (relocalizationMorphismOfTopoi f).ringInverseImage.obj (Big.structureSheaf X) ⟶
@@ -143,8 +229,8 @@ def relocalizationSharp (f : Y ⟶ X) :
           map_zero' := relocalizationSharp_map_zero f U
           map_add' := relocalizationSharp_map_add f U }
       naturality := fun U V h ↦ by
-        ext a
-        exact ConcreteCategory.congr_hom ((relocalizationSharpUnderlying f).hom.naturality h) a }
+        apply (forget RingCat).map_injective
+        exact (relocalizationSharpUnderlying f).hom.naturality h }
 
 /-- Forgetting ring structure recovers the specified inverse section comparison. -/
 theorem relocalizationSharp_underlying (f : Y ⟶ X) :
@@ -154,8 +240,20 @@ theorem relocalizationSharp_underlying (f : Y ⟶ X) :
   rfl
 
 /-- The canonical inverse-image structure map of relocalization is invertible. -/
-instance relocalizationSharp_isIso (f : Y ⟶ X) : IsIso (relocalizationSharp f) :=
-  sorry
+instance relocalizationSharp_isIso (f : Y ⟶ X) : IsIso (relocalizationSharp f) := by
+  let F := sheafCompose (spacesEtaleTopology Y) (forget RingCat.{u})
+  haveI : IsIso (F.map (relocalizationSharp f)) := by
+    change IsIso ((sheafCompose (spacesEtaleTopology Y) (forget RingCat.{u})).map
+      (relocalizationSharp f))
+    rw [relocalizationSharp_underlying f]
+    let e := (relocalizationMorphismOfTopoi f).ringInverseImageForgetIso.app
+      (Big.structureSheaf X)
+    let e' := (eqToIso (Functor.sheafPushforwardContinuous.compSheafCompose
+      (relocalizationFunctor f) (forget RingCat.{u})
+      (spacesEtaleTopology Y) (overEtaleTopology X))).app (Big.structureSheaf X)
+    change IsIso (e.hom ≫ e'.inv ≫ F.map (relocalizationStructureSheafIso f).inv)
+    exact (e ≪≫ e'.symm ≪≫ F.mapIso (relocalizationStructureSheafIso f).symm).isIso_hom
+  exact isIso_of_reflects_iso (relocalizationSharp f) F
 
 /-- Étale relocalization with its canonical inverse-image structure-sheaf map. -/
 def relocalizationRingedHom (f : Y ⟶ X) :

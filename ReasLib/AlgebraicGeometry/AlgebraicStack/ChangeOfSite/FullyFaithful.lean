@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.ChangeOfSite
@@ -175,6 +169,31 @@ variable [hSmall : Small.{w} (Over (inclusion.obj S))]
 include e hFull hFaithful hSubcanonical hLimits hContinuous hCocontinuous
   hSheafify hSheafify' hSheafPullbacks hSheafPullbacks' hKan hFiniteLimits hPullbacks hEqualizers hPostPullbacks hPostEqualizers
   hSourceFiniteLimits hPostFiniteLimits hSmall
+
+/-! These facades retain the specified inverse-image target in the type of the
+presentation.  In particular, downstream full-faithfulness arguments can use
+the concrete `base`, `groupoid`, and `comparison` fields without reopening a
+proposition-valued existence statement. -/
+
+noncomputable def transportedSmoothPresentation
+    (X : StackOver.Groupoids.{_, _, max u v w, max u v w} (𝒮.bigTopology S))
+    (I : StackOver.InverseImage.{_, _, _, _, max u v w, max u v w,
+      max u v w, max u v w}
+      (𝒯.bigTopology (inclusion.obj S)) (Over.post (X := S) inclusion)
+      X.toStackOver)
+    (P : SmoothQuotientPresentation 𝒮 S X.toStackOver) :
+    SmoothQuotientPresentation 𝒯 (inclusion.obj S) I.target :=
+  inverseImageSmoothPresentation 𝒮 𝒯 inclusion e S P I
+
+noncomputable def transportedEtalePresentation
+    (X : StackOver.Groupoids.{_, _, max u v w, max u v w} (𝒮.bigTopology S))
+    (I : StackOver.InverseImage.{_, _, _, _, max u v w, max u v w,
+      max u v w, max u v w}
+      (𝒯.bigTopology (inclusion.obj S)) (Over.post (X := S) inclusion)
+      X.toStackOver)
+    (P : EtaleQuotientPresentation 𝒮 S X.toStackOver) :
+    EtaleQuotientPresentation 𝒯 (inclusion.obj S) I.target :=
+  inverseImageEtalePresentation 𝒮 𝒯 inclusion e S P I
 
 /-- Inverse image along a scheme-compatible enlargement of chosen big fppf
 sites defines a pseudofunctor on algebraic stacks and is an equivalence on

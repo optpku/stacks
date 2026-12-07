@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
@@ -47,28 +41,35 @@ of scalars. -/
 theorem restrictScalarsMul_add_left (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S)
     (n m : ℤ) (x y : B.restrictScalarsPiece sigma n)
     (z : B.restrictScalarsPiece sigma m) :
-    B.mul n m (x + y) z = B.mul n m x z + B.mul n m y z := sorry
+    B.mul n m (x + y) z = B.mul n m x z + B.mul n m y z := by
+  exact LinearMap.congr_fun ((B.mul n m).map_add x y) z
 
 /-- The original homogeneous multiplication is `R`-linear in its left argument after
 restriction of scalars. -/
 theorem restrictScalarsMul_smul_left (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S)
     (n m : ℤ) (r : R) (x : B.restrictScalarsPiece sigma n)
     (y : B.restrictScalarsPiece sigma m) :
-    B.mul n m (r • x) y = sigma r • B.mul n m x y := sorry
+    B.mul n m (r • x) y = sigma r • B.mul n m x y := by
+  change B.mul n m (sigma r • x) y = sigma r • B.mul n m x y
+  exact LinearMap.congr_fun
+    ((B.mul n m).map_smul (sigma r) (show B.X n from x)) y
 
 /-- The original homogeneous multiplication is additive in its right argument after restriction
 of scalars. -/
 theorem restrictScalarsMul_add_right (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S)
     (n m : ℤ) (x : B.restrictScalarsPiece sigma n)
     (y z : B.restrictScalarsPiece sigma m) :
-    B.mul n m x (y + z) = B.mul n m x y + B.mul n m x z := sorry
+    B.mul n m x (y + z) = B.mul n m x y + B.mul n m x z := by
+  exact (B.mul n m x).map_add y z
 
 /-- The original homogeneous multiplication is `R`-linear in its right argument after
 restriction of scalars. -/
 theorem restrictScalarsMul_smul_right (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S)
     (n m : ℤ) (r : R) (x : B.restrictScalarsPiece sigma n)
     (y : B.restrictScalarsPiece sigma m) :
-    B.mul n m x (r • y) = sigma r • B.mul n m x y := sorry
+    B.mul n m x (r • y) = sigma r • B.mul n m x y := by
+  change B.mul n m x (sigma r • y) = sigma r • B.mul n m x y
+  exact (B.mul n m x).map_smul (sigma r) y
 
 /-- Homogeneous multiplication on the restriction of scalars. Its underlying function is the
 original multiplication. -/
@@ -91,19 +92,22 @@ theorem restrictScalars_mul_assoc (sigma : R →+* S) (B : ChainDGAlgebra.{uS, u
         (B.restrictScalarsMul sigma (i + j) k
           (B.restrictScalarsMul sigma i j x y) z) =
       B.restrictScalarsMul sigma i (j + k) x
-        (B.restrictScalarsMul sigma j k y z) := sorry
+        (B.restrictScalarsMul sigma j k y z) := by
+  exact B.mul_assoc i j k x y z
 
 /-- The original unit remains a left unit after restriction of scalars. -/
 theorem restrictScalars_one_mul (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S)
     (n : ℤ) (x : B.restrictScalarsPiece sigma n) :
     cast (congrArg (fun i : ℤ ↦ (B.restrictScalarsPiece sigma i : Type uB))
-      (zero_add n)) (B.restrictScalarsMul sigma 0 n B.one x) = x := sorry
+      (zero_add n)) (B.restrictScalarsMul sigma 0 n B.one x) = x := by
+  exact B.one_mul n x
 
 /-- The original unit remains a right unit after restriction of scalars. -/
 theorem restrictScalars_mul_one (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S)
     (n : ℤ) (x : B.restrictScalarsPiece sigma n) :
     cast (congrArg (fun i : ℤ ↦ (B.restrictScalarsPiece sigma i : Type uB))
-      (add_zero n)) (B.restrictScalarsMul sigma n 0 x B.one) = x := sorry
+      (add_zero n)) (B.restrictScalarsMul sigma n 0 x B.one) = x := by
+  exact B.mul_one n x
 
 /-- The original differential and multiplication satisfy the chain Leibniz rule after
 restriction of scalars. -/
@@ -120,7 +124,8 @@ theorem restrictScalars_leibniz (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB}
           cast (congrArg (fun i : ℤ ↦ (B.restrictScalarsPiece sigma i : Type uB))
             (ChainDGAlgebra.rightLeibnizIndex n m))
               (B.restrictScalarsMul sigma n (m - 1) x
-                ((B.restrictScalarsComplex sigma).d m (m - 1) y)) := sorry
+                ((B.restrictScalarsComplex sigma).d m (m - 1) y)) := by
+  exact B.leibniz n m x y
 
 /-- Restrict a chain differential graded algebra along a homomorphism of commutative rings. -/
 @[stacks 09PQ "restriction of scalars for chain differential graded algebras"]
@@ -138,40 +143,55 @@ def restrictScalars (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S) :
 `ModuleCat` object. -/
 @[simp]
 theorem restrictScalars_X (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S) (n : ℤ) :
-    (B.restrictScalars sigma).X n = B.restrictScalarsPiece sigma n := sorry
+    (B.restrictScalars sigma).X n = B.restrictScalarsPiece sigma n := rfl
 
 /-- Restricted multiplication evaluates by the original homogeneous multiplication. -/
 @[simp]
 theorem restrictScalars_mul (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S)
     (n m : ℤ) (x : (B.restrictScalars sigma).X n)
     (y : (B.restrictScalars sigma).X m) :
-    (B.restrictScalars sigma).mul n m x y = B.mul n m x y := sorry
+    (B.restrictScalars sigma).mul n m x y = B.mul n m x y := rfl
 
 /-- The unit of a restricted chain DGA is the original unit. -/
 @[simp]
 theorem restrictScalars_one (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S) :
-    (B.restrictScalars sigma).one = B.one := sorry
+    (B.restrictScalars sigma).one = B.one := rfl
 
 /-- The differential of a restricted chain DGA is the original differential on elements. -/
 @[simp]
 theorem restrictScalars_d (sigma : R →+* S) (B : ChainDGAlgebra.{uS, uB} S)
     (n : ℤ) (x : (B.restrictScalars sigma).X n) :
-    (B.restrictScalars sigma).d n x = B.d n x := sorry
+    (B.restrictScalars sigma).d n x = B.d n x := rfl
 
 /-- Graded commutativity is preserved canonically by restriction of scalars. -/
 @[stacks 09PQ "graded commutativity under restriction of scalars"]
 instance IsCommutative.restrictScalars {sigma : R →+* S} {B : ChainDGAlgebra.{uS, uB} S}
-    [B.IsCommutative] : (B.restrictScalars sigma).IsCommutative := sorry
+    [B.IsCommutative] : (B.restrictScalars sigma).IsCommutative := by
+  constructor
+  intro n m x y
+  change B.mul n m x y =
+    cast (congrArg (fun i : ℤ ↦ (B.X i : Type uB)) (add_comm m n))
+      (sigma ((n * m).negOnePow : R) • B.mul m n y x)
+  rw [map_intCast]
+  exact IsCommutative.mul_comm (A := B) x y
 
 /-- Strict graded commutativity is preserved canonically by restriction of scalars. -/
 @[stacks 09PQ "strict graded commutativity under restriction of scalars"]
 instance IsStrictlyCommutative.restrictScalars
     {sigma : R →+* S} {B : ChainDGAlgebra.{uS, uB} S}
-    [B.IsStrictlyCommutative] : (B.restrictScalars sigma).IsStrictlyCommutative := sorry
+    [B.IsStrictlyCommutative] : (B.restrictScalars sigma).IsStrictlyCommutative := by
+  constructor
+  intro n hn x
+  exact IsStrictlyCommutative.sq_eq_zero_of_odd (A := B) hn x
 
 /-- Nonnegative support is preserved canonically by restriction of scalars. -/
 instance IsNonnegative.restrictScalars {sigma : R →+* S} {B : ChainDGAlgebra.{uS, uB} S}
-    [B.IsNonnegative] : (B.restrictScalars sigma).IsNonnegative := sorry
+    [B.IsNonnegative] : (B.restrictScalars sigma).IsNonnegative := by
+  apply isNonnegative_of_isZero_X_neg
+  intro n hn
+  apply ModuleCat.isZero_iff_subsingleton.mpr
+  change Subsingleton (B.X n)
+  exact ModuleCat.subsingleton_of_isZero (B.isZero_X_of_neg n hn)
 
 namespace SemilinearHom
 
@@ -194,13 +214,22 @@ def toRestrictScalarsComponent (f : SemilinearHom sigma A B) (n : ℤ) :
 /-- The restricted component acts by the original semilinear function. -/
 @[simp]
 theorem toRestrictScalarsComponent_apply (f : SemilinearHom sigma A B)
-    (n : ℤ) (x : A.X n) : f.toRestrictScalarsComponent n x = f n x := sorry
+    (n : ℤ) (x : A.X n) : f.toRestrictScalarsComponent n x = f n x := rfl
 
 /-- The restricted components commute with every differential of the chain-complex shape. -/
 theorem toRestrictScalarsComponent_comm (f : SemilinearHom sigma A B)
     (i j : ℤ) (hij : (ComplexShape.down ℤ).Rel i j) :
     f.toRestrictScalarsComponent i ≫ (B.restrictScalars sigma).toChainComplex.d i j =
-      A.toChainComplex.d i j ≫ f.toRestrictScalarsComponent j := sorry
+      A.toChainComplex.d i j ≫ f.toRestrictScalarsComponent j := by
+  have hj : j = i - 1 := by
+    change j + 1 = i at hij
+    exact eq_sub_iff_add_eq.mpr hij
+  subst j
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  change B.d i (f i x) = f (i - 1) (A.d i x)
+  exact (f.map_d i x).symm
 
 /-- The chain map obtained from a semilinear morphism by restricting scalars in its target. -/
 def toRestrictScalarsChainMap (f : SemilinearHom sigma A B) :
@@ -211,18 +240,20 @@ def toRestrictScalarsChainMap (f : SemilinearHom sigma A B) :
 /-- The components of the restricted chain map are the restricted semilinear components. -/
 @[simp]
 theorem toRestrictScalarsChainMap_f (f : SemilinearHom sigma A B) (n : ℤ) :
-    f.toRestrictScalarsChainMap.f n = f.toRestrictScalarsComponent n := sorry
+    f.toRestrictScalarsChainMap.f n = f.toRestrictScalarsComponent n := rfl
 
 /-- The restricted chain map preserves the unit. -/
 theorem toRestrictScalarsChainMap_one (f : SemilinearHom sigma A B) :
-    f.toRestrictScalarsChainMap.f 0 A.one = (B.restrictScalars sigma).one := sorry
+    f.toRestrictScalarsChainMap.f 0 A.one = (B.restrictScalars sigma).one := by
+  exact f.map_one
 
 /-- The restricted chain map preserves homogeneous multiplication. -/
 theorem toRestrictScalarsChainMap_mul (f : SemilinearHom sigma A B)
     (n m : ℤ) (x : A.X n) (y : A.X m) :
     f.toRestrictScalarsChainMap.f (n + m) (A.mul n m x y) =
       (B.restrictScalars sigma).mul n m
-        (f.toRestrictScalarsChainMap.f n x) (f.toRestrictScalarsChainMap.f m y) := sorry
+        (f.toRestrictScalarsChainMap.f n x) (f.toRestrictScalarsChainMap.f m y) := by
+  exact f.map_mul n m x y
 
 /-- Regard a semilinear chain-DGA morphism as an ordinary morphism into the restriction of
 scalars of its target. -/
@@ -237,7 +268,7 @@ def toRestrictScalarsHom (f : SemilinearHom sigma A B) :
 chain-DGA morphism. -/
 @[simp]
 theorem toRestrictScalarsHom_apply (f : SemilinearHom sigma A B)
-    (n : ℤ) (x : A.X n) : f.toRestrictScalarsHom n x = f n x := sorry
+    (n : ℤ) (x : A.X n) : f.toRestrictScalarsHom n x = f n x := rfl
 
 /-- An ordinary component into a restricted target, regarded as a semilinear map into the
 original target. -/
@@ -249,19 +280,21 @@ def ofRestrictScalarsComponent (f : ChainDGAlgebra.Hom A (B.restrictScalars sigm
 @[simp]
 theorem ofRestrictScalarsComponent_apply
     (f : ChainDGAlgebra.Hom A (B.restrictScalars sigma)) (n : ℤ) (x : A.X n) :
-    ofRestrictScalarsComponent f n x = f n x := sorry
+    ofRestrictScalarsComponent f n x = f n x := rfl
 
 /-- Components recovered from a restricted-target morphism commute with the original
 differentials. -/
 theorem ofRestrictScalarsComponent_map_d
     (f : ChainDGAlgebra.Hom A (B.restrictScalars sigma)) (n : ℤ) (x : A.X n) :
     ofRestrictScalarsComponent f (n - 1) (A.d n x) =
-      B.d n (ofRestrictScalarsComponent f n x) := sorry
+      B.d n (ofRestrictScalarsComponent f n x) := by
+  exact ChainDGAlgebra.map_d_apply f n x
 
 /-- Components recovered from a restricted-target morphism preserve the original unit. -/
 theorem ofRestrictScalarsComponent_map_one
     (f : ChainDGAlgebra.Hom A (B.restrictScalars sigma)) :
-    ofRestrictScalarsComponent f 0 A.one = B.one := sorry
+    ofRestrictScalarsComponent f 0 A.one = B.one := by
+  exact f.map_one
 
 /-- Components recovered from a restricted-target morphism preserve homogeneous
 multiplication. -/
@@ -270,7 +303,8 @@ theorem ofRestrictScalarsComponent_map_mul
     (x : A.X n) (y : A.X m) :
     ofRestrictScalarsComponent f (n + m) (A.mul n m x y) =
       B.mul n m (ofRestrictScalarsComponent f n x)
-        (ofRestrictScalarsComponent f m y) := sorry
+        (ofRestrictScalarsComponent f m y) := by
+  exact f.map_mul n m x y
 
 /-- Regard an ordinary morphism into a restricted target as a semilinear chain-DGA morphism
 into the original target. -/
@@ -286,18 +320,23 @@ action. -/
 @[simp]
 theorem ofRestrictScalarsHom_apply
     (f : ChainDGAlgebra.Hom A (B.restrictScalars sigma)) (n : ℤ) (x : A.X n) :
-    ofRestrictScalarsHom f n x = f n x := sorry
+    ofRestrictScalarsHom f n x = f n x := rfl
 
 /-- Converting a semilinear morphism to a restricted-target morphism and back is the identity. -/
 @[simp]
 theorem ofRestrictScalarsHom_toRestrictScalarsHom (f : SemilinearHom sigma A B) :
-    ofRestrictScalarsHom f.toRestrictScalarsHom = f := sorry
+    ofRestrictScalarsHom f.toRestrictScalarsHom = f := by
+  cases f
+  congr 1
 
 /-- Converting a restricted-target morphism to a semilinear morphism and back is the identity. -/
 @[simp]
 theorem toRestrictScalarsHom_ofRestrictScalarsHom
     (f : ChainDGAlgebra.Hom A (B.restrictScalars sigma)) :
-    (ofRestrictScalarsHom f).toRestrictScalarsHom = f := sorry
+    (ofRestrictScalarsHom f).toRestrictScalarsHom = f := by
+  apply ChainDGAlgebra.hom_ext
+  intro n x
+  rfl
 
 /-- Semilinear chain-DGA morphisms identify canonically with ordinary morphisms into the
 restriction of scalars of the target. -/

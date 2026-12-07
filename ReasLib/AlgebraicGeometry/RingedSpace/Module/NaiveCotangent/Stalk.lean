@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.NaiveCotangent
@@ -65,7 +59,8 @@ presentation. -/
 theorem stalk_X_negOne (φ : O₁ ⟶ O₂) (x : X) :
     (stalk φ x).X (-1) =
       (SheafOfModules.stalkFunctorOfCommRing O₂ x).obj
-        (conormalSource (FreeAlgebra.Presentation.map O₁ (Under.mk φ))) := sorry
+        (conormalSource (FreeAlgebra.Presentation.map O₁ (Under.mk φ))) := by
+  rfl
 
 namespace PresentationStalk
 
@@ -92,7 +87,12 @@ theorem evaluation_base (φ : O₁ ⟶ O₂) (x : X) :
     (algebra φ x).hom ≫
         (TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
           (FreeAlgebra.Presentation.map O₁ (Under.mk φ)).hom =
-      (target φ x).hom := sorry
+      (target φ x).hom := by
+  change (TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+      (FreeAlgebra.Presentation.base O₁ (Under.mk φ)).hom ≫ _ = _
+  rw [← Functor.map_comp]
+  exact congrArg ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map)
+    (congrArg (fun f ↦ f.hom) (FreeAlgebra.Presentation.base_map O₁ (Under.mk φ)))
 
 /-- The evaluation from the free-algebra presentation stalk to the target stalk ring. -/
 @[stacks 0D09 "stalkwise free-algebra evaluation"]
@@ -124,11 +124,77 @@ noncomputable def extensionSection (φ : O₁ ⟶ O₂) (x : X) :
 
 /-- Evaluating the explicit polynomial-variable section recovers the target-stalk element. -/
 theorem extensionSection_spec (φ : O₁ ⟶ O₂) (x : X) (s : (target φ x).right) :
-    CommRingCat.toAlgHom (evaluation φ x) (extensionSection φ x s) = s := sorry
+    CommRingCat.toAlgHom (evaluation φ x) (extensionSection φ x s) = s := by
+  change (TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+      (FreeAlgebra.Presentation.map O₁ (Under.mk φ)).hom
+      (TopCat.Sheaf.FreeAlgebra.Stalk.comparison O₁
+        (FreeAlgebra.Presentation.generators (Under.mk φ)) x
+        (TopCat.Sheaf.FreeAlgebra.Stalk.generator O₁
+          (FreeAlgebra.Presentation.generators (Under.mk φ)) x
+          ((generatorEquiv φ x).symm s))) = s
+  rw [TopCat.Sheaf.FreeAlgebra.Stalk.comparison_generator]
+  have h := (TopCat.Presheaf.filteredStalkCompIso x
+    (CategoryTheory.forget CommRingCat.{u})).inv.naturality
+      (FreeAlgebra.Presentation.map O₁ (Under.mk φ)).hom
+  change (TopCat.Presheaf.stalkFunctor (Type u) x).map
+        (Functor.whiskerRight (FreeAlgebra.Presentation.map O₁ (Under.mk φ)).hom
+          (CategoryTheory.forget CommRingCat.{u})) ≫
+      (TopCat.Presheaf.stalkCompIso x (CategoryTheory.forget CommRingCat.{u})
+        O₂.presheaf).inv =
+    (TopCat.Presheaf.stalkCompIso x (CategoryTheory.forget CommRingCat.{u})
+        (FreeAlgebra.Presentation.underlying O₁ (Under.mk φ)).obj).inv ≫
+      (CategoryTheory.forget CommRingCat.{u}).map
+        ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+          (FreeAlgebra.Presentation.map O₁ (Under.mk φ)).hom) at h
+  have hg := congrArg (fun f ↦ f.hom)
+    (FreeAlgebra.Presentation.generator_map O₁ (Under.mk φ))
+  change (FreeAlgebra.Presentation.generator O₁ (Under.mk φ)).hom ≫
+      Functor.whiskerRight (FreeAlgebra.Presentation.map O₁ (Under.mk φ)).hom
+        (CategoryTheory.forget CommRingCat.{u}) = 𝟙 _ at hg
+  have hs : TopCat.Sheaf.FreeAlgebra.Stalk.sheafGenerator O₁
+      (FreeAlgebra.Presentation.generators (Under.mk φ)) x ≫
+        (CategoryTheory.forget CommRingCat.{u}).map
+          ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+            (FreeAlgebra.Presentation.map O₁ (Under.mk φ)).hom) =
+        (TopCat.Presheaf.stalkCompIso x (CategoryTheory.forget CommRingCat.{u})
+          O₂.presheaf).inv := by
+    unfold TopCat.Sheaf.FreeAlgebra.Stalk.sheafGenerator
+    rw [Category.assoc]
+    calc
+      _ = (TopCat.Presheaf.stalkFunctor (Type u) x).map
+          (FreeAlgebra.Presentation.generator O₁ (Under.mk φ)).hom ≫
+            ((TopCat.Presheaf.stalkFunctor (Type u) x).map
+              (Functor.whiskerRight (FreeAlgebra.Presentation.map O₁ (Under.mk φ)).hom
+                (CategoryTheory.forget CommRingCat.{u})) ≫
+              (TopCat.Presheaf.stalkCompIso x (CategoryTheory.forget CommRingCat.{u})
+                O₂.presheaf).inv) :=
+        congrArg (fun f ↦ (TopCat.Presheaf.stalkFunctor (Type u) x).map
+          (FreeAlgebra.Presentation.generator O₁ (Under.mk φ)).hom ≫ f) h.symm
+      _ = _ := by
+        rw [← Category.assoc, ← Functor.map_comp]
+        exact (congrArg (fun f ↦ (TopCat.Presheaf.stalkFunctor (Type u) x).map f ≫
+            (TopCat.Presheaf.stalkCompIso x (CategoryTheory.forget CommRingCat.{u})
+              O₂.presheaf).inv) hg).trans
+          ((congrArg (fun f ↦ f ≫
+              (TopCat.Presheaf.stalkCompIso x (CategoryTheory.forget CommRingCat.{u})
+                O₂.presheaf).inv)
+            ((TopCat.Presheaf.stalkFunctor (Type u) x).map_id
+              (FreeAlgebra.Presentation.generators (Under.mk φ)).obj)).trans
+            (Category.id_comp _))
+  have he := congrArg (fun f ↦ f ((generatorEquiv φ x).symm s)) hs
+  change (TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map
+      (FreeAlgebra.Presentation.map O₁ (Under.mk φ)).hom
+      (TopCat.Sheaf.FreeAlgebra.Stalk.sheafGenerator O₁
+        (FreeAlgebra.Presentation.generators (Under.mk φ)) x
+        ((generatorEquiv φ x).symm s)) =
+    generatorEquiv φ x ((generatorEquiv φ x).symm s) at he
+  exact he.trans ((generatorEquiv φ x).apply_symm_apply s)
 
 /-- The stalkwise canonical free-algebra evaluation is surjective. -/
 theorem evaluation_surjective (φ : O₁ ⟶ O₂) (x : X) :
-    Function.Surjective (CommRingCat.toAlgHom (evaluation φ x)) := sorry
+    Function.Surjective (CommRingCat.toAlgHom (evaluation φ x)) := by
+  intro s
+  exact ⟨extensionSection φ x s, extensionSection_spec φ x s⟩
 
 /-- The algebra extension defined by the stalkwise canonical free-algebra presentation. -/
 @[stacks 0D09 "stalkwise canonical algebra extension"]
@@ -153,7 +219,50 @@ theorem polynomialIso_evaluation (φ : O₁ ⟶ O₂) (x : X)
     algebraMap (generators φ x).Ring (target φ x).right
         ((TopCat.Sheaf.FreeAlgebra.Stalk.sheafPolynomialIso O₁
           (FreeAlgebra.Presentation.generators (Under.mk φ)) x).hom.right p) =
-      algebraMap (extension φ x).Ring (target φ x).right p := sorry
+      algebraMap (extension φ x).Ring (target φ x).right p := by
+  let e := TopCat.Sheaf.FreeAlgebra.Stalk.sheafPolynomialIso O₁
+    (FreeAlgebra.Presentation.generators (Under.mk φ)) x
+  have hx (i : generatorStalk φ x) :
+      e.inv.right (MvPolynomial.X i) = extensionSection φ x (generatorEquiv φ x i) := by
+    change TopCat.Sheaf.FreeAlgebra.Stalk.comparison O₁
+        (FreeAlgebra.Presentation.generators (Under.mk φ)) x
+        ((CommRingCat.Under.FreeAlgebra.fromPolynomial (O₁.presheaf.stalk x)
+          (generatorStalk φ x)).right
+          (CommRingCat.Under.FreeAlgebra.polynomialGenerator (O₁.presheaf.stalk x)
+            (generatorStalk φ x) i)) = _
+    rw [CommRingCat.Under.FreeAlgebra.fromPolynomial_generator]
+    dsimp only [extensionSection]
+    rw [Equiv.symm_apply_apply]
+    rfl
+  have hpoly : (algebraMap (extension φ x).Ring (target φ x).right).comp
+      e.inv.right.hom = algebraMap (generators φ x).Ring (target φ x).right := by
+    apply MvPolynomial.ringHom_ext
+    · intro r
+      have hb : e.inv.right (algebraMap (O₁.presheaf.stalk x) (generators φ x).Ring r) =
+          algebraMap (O₁.presheaf.stalk x) (extension φ x).Ring r :=
+        congrArg (fun f : O₁.presheaf.stalk x ⟶ _ ↦ f r) (Under.w e.inv)
+      change algebraMap (extension φ x).Ring (target φ x).right
+          (e.inv.right (algebraMap (O₁.presheaf.stalk x) (generators φ x).Ring r)) =
+        algebraMap (generators φ x).Ring (target φ x).right
+          (algebraMap (O₁.presheaf.stalk x) (generators φ x).Ring r)
+      rw [hb]
+      simp only [← IsScalarTower.algebraMap_apply]
+    · intro i
+      change algebraMap (extension φ x).Ring (target φ x).right
+          (e.inv.right (MvPolynomial.X i)) =
+        algebraMap (generators φ x).Ring (target φ x).right (MvPolynomial.X i)
+      rw [hx]
+      change CommRingCat.toAlgHom (evaluation φ x)
+          (extensionSection φ x (generatorEquiv φ x i)) = _
+      rw [extensionSection_spec, (generators φ x).algebraMap_apply, MvPolynomial.aeval_X]
+      rfl
+  have hp : e.inv.right (e.hom.right p) = p :=
+    congrArg (fun f ↦ f.right p) e.hom_inv_id
+  have hq := RingHom.congr_fun hpoly (e.hom.right p)
+  change algebraMap (extension φ x).Ring (target φ x).right
+      (e.inv.right (e.hom.right p)) = _ at hq
+  rw [hp] at hq
+  exact hq.symm
 
 /-- The polynomial identification of the free-algebra stalk preserves the coefficient map. -/
 theorem polynomialIso_base (φ : O₁ ⟶ O₂) (x : X)
@@ -161,7 +270,10 @@ theorem polynomialIso_base (φ : O₁ ⟶ O₂) (x : X)
     (TopCat.Sheaf.FreeAlgebra.Stalk.sheafPolynomialIso O₁
         (FreeAlgebra.Presentation.generators (Under.mk φ)) x).hom.right
         (algebraMap (O₁.presheaf.stalk x) (extension φ x).Ring r) =
-      algebraMap (O₁.presheaf.stalk x) (generators φ x).Ring r := sorry
+      algebraMap (O₁.presheaf.stalk x) (generators φ x).Ring r := by
+  exact congrArg (fun f : O₁.presheaf.stalk x ⟶ _ ↦ f r)
+    (Under.w (TopCat.Sheaf.FreeAlgebra.Stalk.sheafPolynomialIso O₁
+      (FreeAlgebra.Presentation.generators (Under.mk φ)) x).hom)
 
 /-- The extension morphism induced by the polynomial identification of the free-algebra stalk. -/
 @[stacks 0D09 "free-algebra stalk polynomial extension morphism"]
@@ -180,7 +292,14 @@ theorem polynomialIso_inv_evaluation (φ : O₁ ⟶ O₂) (x : X)
     algebraMap (extension φ x).Ring (target φ x).right
         ((TopCat.Sheaf.FreeAlgebra.Stalk.sheafPolynomialIso O₁
           (FreeAlgebra.Presentation.generators (Under.mk φ)) x).inv.right p) =
-      algebraMap (generators φ x).Ring (target φ x).right p := sorry
+      algebraMap (generators φ x).Ring (target φ x).right p := by
+  let e := TopCat.Sheaf.FreeAlgebra.Stalk.sheafPolynomialIso O₁
+    (FreeAlgebra.Presentation.generators (Under.mk φ)) x
+  have h := polynomialIso_evaluation φ x (e.inv.right p)
+  have hp : e.hom.right (e.inv.right p) = p := by
+    exact congrArg (fun f ↦ f p) (congrArg (fun f ↦ f.right) e.inv_hom_id)
+  change algebraMap (extension φ x).Ring (target φ x).right (e.inv.right p) = _
+  rw [← h, hp]
 
 /-- The inverse polynomial identification of the free-algebra stalk preserves the coefficient
 map. -/
@@ -189,7 +308,10 @@ theorem polynomialIso_inv_base (φ : O₁ ⟶ O₂) (x : X)
     (TopCat.Sheaf.FreeAlgebra.Stalk.sheafPolynomialIso O₁
         (FreeAlgebra.Presentation.generators (Under.mk φ)) x).inv.right
         (algebraMap (O₁.presheaf.stalk x) (generators φ x).Ring r) =
-      algebraMap (O₁.presheaf.stalk x) (extension φ x).Ring r := sorry
+      algebraMap (O₁.presheaf.stalk x) (extension φ x).Ring r := by
+  exact congrArg (fun f : O₁.presheaf.stalk x ⟶ _ ↦ f r)
+    (Under.w (TopCat.Sheaf.FreeAlgebra.Stalk.sheafPolynomialIso O₁
+      (FreeAlgebra.Presentation.generators (Under.mk φ)) x).inv)
 
 /-- The inverse extension morphism induced by the polynomial identification of the free-algebra
 stalk. -/
@@ -206,13 +328,27 @@ noncomputable def generatorsToExtension (φ : O₁ ⟶ O₂) (x : X) :
 identity on the stalkwise presentation extension. -/
 theorem toGenerators_inv_comp (φ : O₁ ⟶ O₂) (x : X) :
     (generatorsToExtension φ x).comp (extensionToGenerators φ x) =
-      Algebra.Extension.Hom.id (extension φ x) := sorry
+      Algebra.Extension.Hom.id (extension φ x) := by
+  apply Algebra.Extension.Hom.ext
+  apply RingHom.ext
+  intro p
+  let e := TopCat.Sheaf.FreeAlgebra.Stalk.sheafPolynomialIso O₁
+    (FreeAlgebra.Presentation.generators (Under.mk φ)) x
+  change e.inv.right (e.hom.right p) = p
+  exact congrArg (fun f ↦ f.right p) e.hom_inv_id
 
 /-- The forward polynomial extension morphism composed with the inverse morphism is the
 identity on the reindexed polynomial presentation. -/
 theorem toGenerators_comp_inv (φ : O₁ ⟶ O₂) (x : X) :
     (extensionToGenerators φ x).comp (generatorsToExtension φ x) =
-      Algebra.Extension.Hom.id (generators φ x).toExtension := sorry
+      Algebra.Extension.Hom.id (generators φ x).toExtension := by
+  apply Algebra.Extension.Hom.ext
+  apply RingHom.ext
+  intro p
+  let e := TopCat.Sheaf.FreeAlgebra.Stalk.sheafPolynomialIso O₁
+    (FreeAlgebra.Presentation.generators (Under.mk φ)) x
+  change e.hom.right (e.inv.right p) = p
+  exact congrArg (fun f ↦ f.right p) e.inv_hom_id
 
 /-- The stalkwise free-algebra presentation extension and its polynomial model have canonically
 isomorphic naive cotangent complexes. -/
@@ -263,7 +399,8 @@ theorem negOneIso_hom (φ : O₁ ⟶ O₂) (x : X) :
         TopCat.Sheaf.Conormal.Stalk.sheafComparisonInv
           (FreeAlgebra.Presentation.map O₁ (Under.mk φ)) x ≫
         TopCat.Sheaf.Conormal.Stalk.algebraicComparison
-          (FreeAlgebra.Presentation.map O₁ (Under.mk φ)) x := sorry
+          (FreeAlgebra.Presentation.map O₁ (Under.mk φ)) x := by
+  rfl
 
 omit [HasWeakSheafify (Opens.grothendieckTopology X) (Type u)]
   [(Opens.grothendieckTopology X).HasSheafCompose
@@ -277,7 +414,9 @@ theorem negOneIso_inv (φ : O₁ ⟶ O₂) (x : X) :
           (FreeAlgebra.Presentation.map O₁ (Under.mk φ)) x ≫
         TopCat.Sheaf.Conormal.Stalk.sheafComparison
           (FreeAlgebra.Presentation.map O₁ (Under.mk φ)) x ≫
-        (negOneComponentIso φ x).inv := sorry
+        (negOneComponentIso φ x).inv := by
+  simp only [negOneIso, Iso.trans_inv]
+  rfl
 
 end PresentationStalk
 
@@ -290,7 +429,8 @@ theorem stalk_X_zero (φ : O₁ ⟶ O₂) (x : X) :
     (stalk φ x).X 0 =
       (SheafOfModules.stalkFunctorOfCommRing O₂ x).obj
         (conormalTensorTerm (FreeAlgebra.Presentation.base O₁ (Under.mk φ))
-          (FreeAlgebra.Presentation.map O₁ (Under.mk φ))) := sorry
+          (FreeAlgebra.Presentation.map O₁ (Under.mk φ))) := by
+  rfl
 
 namespace PresentationStalk
 
@@ -334,7 +474,8 @@ theorem zeroIso_hom (φ : O₁ ⟶ O₂) (x : X) :
       (zeroComponentIso φ x).hom ≫
         TopCat.Sheaf.Conormal.Stalk.tensorComparisonInv
           (FreeAlgebra.Presentation.base O₁ (Under.mk φ))
-          (FreeAlgebra.Presentation.map O₁ (Under.mk φ)) x := sorry
+          (FreeAlgebra.Presentation.map O₁ (Under.mk φ)) x := by
+  rfl
 
 omit [HasWeakSheafify (Opens.grothendieckTopology X) (Type u)]
   [(Opens.grothendieckTopology X).HasSheafCompose
@@ -347,7 +488,8 @@ theorem zeroIso_inv (φ : O₁ ⟶ O₂) (x : X) :
       TopCat.Sheaf.Conormal.Stalk.tensorComparison
           (FreeAlgebra.Presentation.base O₁ (Under.mk φ))
           (FreeAlgebra.Presentation.map O₁ (Under.mk φ)) x ≫
-        (zeroComponentIso φ x).inv := sorry
+        (zeroComponentIso φ x).inv := by
+  rfl
 
 /-- The presentation conormal module is canonically the conormal module attached to the
 stalkwise algebra extension. -/
@@ -397,12 +539,35 @@ noncomputable abbrev presentationStalk (φ : O₁ ⟶ O₂) (x : X) :
 /-- Away from degrees `-1` and `0`, the stalkwise naive cotangent complex has zero
 components. -/
 theorem stalk_component_isZero (φ : O₁ ⟶ O₂) (x : X) (i : ℤ)
-    (hneg : i ≠ -1) (hzero : i ≠ 0) : IsZero ((stalk φ x).X i) := sorry
+    (hneg : i ≠ -1) (hzero : i ≠ 0) : IsZero ((stalk φ x).X i) := by
+  change IsZero ((SheafOfModules.stalkFunctorOfCommRing O₂ x).obj
+    (SheafOfModules.RingedSite.NaiveCotangent.Presentation.term _ _ i))
+  apply Functor.map_isZero
+  rcases i with n | n
+  · cases n with
+    | zero => exact (hzero rfl).elim
+    | succ n => exact isZero_zero _
+  · cases n with
+    | zero => exact (hneg rfl).elim
+    | succ n => exact isZero_zero _
 
 /-- Away from degrees `-1` and `0`, the transported presentation-extension complex has zero
 components. -/
 theorem presentationStalk_component_isZero (φ : O₁ ⟶ O₂) (x : X) (i : ℤ)
-    (hneg : i ≠ -1) (hzero : i ≠ 0) : IsZero ((presentationStalk φ x).X i) := sorry
+    (hneg : i ≠ -1) (hzero : i ≠ 0) : IsZero ((presentationStalk φ x).X i) := by
+  by_cases hi : ∃ n : ℕ, embeddingDownNat.f n = i
+  · obtain ⟨n, rfl⟩ := hi
+    apply (HomologicalComplex.extendXIso _ embeddingDownNat rfl).isZero_iff.mpr
+    have hn : 2 ≤ n := by
+      change -(n : ℤ) ≠ -1 at hneg
+      change -(n : ℤ) ≠ 0 at hzero
+      omega
+    obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 2 := ⟨n - 2, by omega⟩
+    unfold Algebra.Extension.NaiveCotangent.complex
+    apply (ChainComplex.mk'XIso _ _ _ _ k).isZero_iff.mpr
+    exact ModuleCat.isZero_of_subsingleton _
+  · exact HomologicalComplex.isZero_extend_X _ embeddingDownNat i
+      (fun n hn ↦ hi ⟨n, hn⟩)
 
 /-- The componentwise canonical comparison from the stalkwise complex to the transported
 presentation-extension complex. -/
@@ -479,7 +644,8 @@ theorem stalkIso_hom (φ : O₁ ⟶ O₂) (x : X) :
     (stalkIso φ x).hom =
       (presentationStalkIso φ x).hom ≫
         (polynomialStalkIso φ x).hom ≫
-        (reindexStalkIso φ x).hom := sorry
+        (reindexStalkIso φ x).hom := by
+  simp only [stalkIso, Iso.trans_hom]
 
 /-- The inverse of `stalkIso` applies the generator reindexing, polynomial, and presentation
 comparisons in reverse order. -/
@@ -488,7 +654,8 @@ theorem stalkIso_inv (φ : O₁ ⟶ O₂) (x : X) :
     (stalkIso φ x).inv =
       (reindexStalkIso φ x).inv ≫
         (polynomialStalkIso φ x).inv ≫
-        (presentationStalkIso φ x).inv := sorry
+        (presentationStalkIso φ x).inv := by
+  rfl
 
 /-- The degree `-1` component of `stalkIso` is the composite of the presentation, polynomial,
 and generator-reindexing comparisons. -/
@@ -497,7 +664,8 @@ theorem stalkIso_hom_f_negOne (φ : O₁ ⟶ O₂) (x : X) :
     (stalkIso φ x).hom.f (-1) =
       (presentationStalkIso φ x).hom.f (-1) ≫
         (polynomialStalkIso φ x).hom.f (-1) ≫
-        (reindexStalkIso φ x).hom.f (-1) := sorry
+        (reindexStalkIso φ x).hom.f (-1) := by
+  simp only [stalkIso_hom, HomologicalComplex.comp_f]
 
 /-- The degree `0` component of `stalkIso` is the composite of the presentation, polynomial,
 and generator-reindexing comparisons. -/
@@ -506,7 +674,8 @@ theorem stalkIso_hom_f_zero (φ : O₁ ⟶ O₂) (x : X) :
     (stalkIso φ x).hom.f 0 =
       (presentationStalkIso φ x).hom.f 0 ≫
         (polynomialStalkIso φ x).hom.f 0 ≫
-        (reindexStalkIso φ x).hom.f 0 := sorry
+        (reindexStalkIso φ x).hom.f 0 := by
+  simp only [stalkIso_hom, HomologicalComplex.comp_f]
 
 /-- The degree `-1` component of the inverse stalk isomorphism applies the three comparison
 inverses in reverse order. -/
@@ -515,7 +684,8 @@ theorem stalkIso_inv_f_negOne (φ : O₁ ⟶ O₂) (x : X) :
     (stalkIso φ x).inv.f (-1) =
       (reindexStalkIso φ x).inv.f (-1) ≫
         (polynomialStalkIso φ x).inv.f (-1) ≫
-        (presentationStalkIso φ x).inv.f (-1) := sorry
+        (presentationStalkIso φ x).inv.f (-1) := by
+  rfl
 
 /-- The degree `0` component of the inverse stalk isomorphism applies the three comparison
 inverses in reverse order. -/
@@ -524,13 +694,15 @@ theorem stalkIso_inv_f_zero (φ : O₁ ⟶ O₂) (x : X) :
     (stalkIso φ x).inv.f 0 =
       (reindexStalkIso φ x).inv.f 0 ≫
         (polynomialStalkIso φ x).inv.f 0 ≫
-        (presentationStalkIso φ x).inv.f 0 := sorry
+        (presentationStalkIso φ x).inv.f 0 := by
+  rfl
 
 /-- The visible degree `-1 → 0` differential is compatible with the canonical stalk
 isomorphism. -/
 theorem stalkIso_hom_d_negOne_zero (φ : O₁ ⟶ O₂) (x : X) :
     (stalkIso φ x).hom.f (-1) ≫ (algebraicStalk φ x).d (-1) 0 =
-      (stalk φ x).d (-1) 0 ≫ (stalkIso φ x).hom.f 0 := sorry
+      (stalk φ x).d (-1) 0 ≫ (stalkIso φ x).hom.f 0 := by
+  exact (stalkIso φ x).hom.comm (-1) 0
 
 omit [HasWeakSheafify (Opens.grothendieckTopology X) (Type u)]
   [(Opens.grothendieckTopology X).HasSheafCompose
@@ -541,7 +713,14 @@ theorem stalk_d_negOne_zero (φ : O₁ ⟶ O₂) (x : X) :
     (stalk φ x).d (-1) 0 =
       (SheafOfModules.stalkFunctorOfCommRing O₂ x).map
         (conormalMap (FreeAlgebra.Presentation.base O₁ (Under.mk φ))
-          (FreeAlgebra.Presentation.map O₁ (Under.mk φ))) := sorry
+          (FreeAlgebra.Presentation.map O₁ (Under.mk φ))) := by
+  change (SheafOfModules.stalkFunctorOfCommRing O₂ x).map
+    (CochainComplex.of.d _ _ (-1) 0) = _
+  simp only [CochainComplex.of.d, show (-1 : ℤ) + 1 = 0 from rfl]
+  change (SheafOfModules.stalkFunctorOfCommRing O₂ x).map
+    (conormalMap _ _ ≫ 𝟙 _) = _
+  rw [Category.comp_id]
+  rfl
 
 namespace AlgebraicStalk
 
@@ -579,7 +758,11 @@ theorem d_negOne_zero (φ : O₁ ⟶ O₂) (x : X) :
       (negOneIso φ x).hom ≫
         (CommRingCat.Hom.naiveCotangent
           ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map φ.hom)).d 1 0 ≫
-        (zeroIso φ x).inv := sorry
+        (zeroIso φ x).inv := by
+  exact HomologicalComplex.extend_d_eq
+    (CommRingCat.Hom.naiveCotangent
+      ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} x).map φ.hom))
+    embeddingDownNat (i := 1) (j := 0) rfl rfl
 
 end AlgebraicStalk
 

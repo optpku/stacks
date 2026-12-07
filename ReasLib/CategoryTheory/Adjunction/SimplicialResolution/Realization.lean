@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Adjunction.SimplicialResolution.Contraction
@@ -98,7 +92,7 @@ theorem postcompose.realization.lastExtraDegeneracy.s'
         (postcompose.realization.iso adj hX).symm).inv ≫
       postcompose.zeroSection adj ≫
       (SimplicialObject.Augmented.drop.mapIso
-        (postcompose.realization.iso adj hX).symm).hom.app (op ⦋0⦌) := sorry
+        (postcompose.realization.iso adj hX).symm).hom.app (op ⦋0⦌) := rfl
 
 /-- Each transported postcomposed last degeneracy is the corresponding unit insertion
 conjugated by the mapped realization isomorphism. -/
@@ -111,7 +105,7 @@ theorem postcompose.realization.lastExtraDegeneracy.s
         (postcompose.realization.iso adj hX).symm).inv.app (op ⦋n⦌) ≫
       postcompose.lastDegeneracy adj n ≫
       (SimplicialObject.Augmented.drop.mapIso
-        (postcompose.realization.iso adj hX).symm).hom.app (op ⦋n + 1⦌) := sorry
+        (postcompose.realization.iso adj hX).symm).hom.app (op ⦋n + 1⦌) := rfl
 
 /-- The canonical extra degeneracy transported to a precomposed arbitrary realization. -/
 @[stacks 08ND "extra degeneracy on a precomposed arbitrary realization"]
@@ -136,7 +130,7 @@ theorem precompose.realization.extraDegeneracy.s'
         (precompose.realization.iso adj hX).symm).inv ≫
       precompose.zeroSection adj ≫
       (SimplicialObject.Augmented.drop.mapIso
-        (precompose.realization.iso adj hX).symm).hom.app (op ⦋0⦌) := sorry
+        (precompose.realization.iso adj hX).symm).hom.app (op ⦋0⦌) := rfl
 
 /-- Each transported precomposed extra degeneracy is the corresponding unit insertion
 conjugated by the mapped realization isomorphism. -/
@@ -149,7 +143,7 @@ theorem precompose.realization.extraDegeneracy.s
         (precompose.realization.iso adj hX).symm).inv.app (op ⦋n⦌) ≫
       precompose.extraDegeneracyMap adj n ≫
       (SimplicialObject.Augmented.drop.mapIso
-        (precompose.realization.iso adj hX).symm).hom.app (op ⦋n + 1⦌) := sorry
+        (precompose.realization.iso adj hX).symm).hom.app (op ⦋n + 1⦌) := rfl
 
 /-- The inverse of the postcomposed augmentation for an arbitrary realization, supplied by its
 transported last extra degeneracy. -/
@@ -170,7 +164,9 @@ theorem postcompose.realization.hom_inv_id
     Homotopic
       ((postcompose.realization adj hX).hom ≫
         postcompose.realization.inverse adj hX)
-      (𝟙 (postcompose.realization adj hX).left) := sorry
+      (𝟙 (postcompose.realization adj hX).left) := by
+  exact SimplicialObject.Augmented.LastExtraDegeneracy.simplicialHomotopyEquiv.hom_inv_id
+    (postcompose.realization.lastExtraDegeneracy adj hX)
 
 /-- The transported inverse of a postcomposed arbitrary realization followed by its
 augmentation is homotopic to the identity. -/
@@ -181,7 +177,9 @@ theorem postcompose.realization.inv_hom_id
     Homotopic
       (postcompose.realization.inverse adj hX ≫
         (postcompose.realization adj hX).hom)
-      (𝟙 ((const (A ⥤ S)).obj V)) := sorry
+      (𝟙 ((const (A ⥤ S)).obj V)) := by
+  exact SimplicialObject.Augmented.LastExtraDegeneracy.simplicialHomotopyEquiv.inv_hom_id
+    (postcompose.realization.lastExtraDegeneracy adj hX)
 
 /-- The structured homotopy equivalence obtained by postcomposing any realization with the
 right adjoint. -/
@@ -200,7 +198,7 @@ theorem postcompose.realization.homotopyEquiv.hom
     (adj : U ⊣ V) {X : SimplicialObject (A ⥤ A)}
     (hX : adj.toComonad.Realizes X) :
     (postcompose.realization.homotopyEquiv adj hX).hom =
-      (postcompose.realization adj hX).hom := sorry
+      (postcompose.realization adj hX).hom := rfl
 
 /-- The inverse map of the postcomposed arbitrary-realization equivalence is the transported
 unit-induced inverse. -/
@@ -209,7 +207,7 @@ theorem postcompose.realization.homotopyEquiv.inv
     (adj : U ⊣ V) {X : SimplicialObject (A ⥤ A)}
     (hX : adj.toComonad.Realizes X) :
     (postcompose.realization.homotopyEquiv adj hX).inv =
-      postcompose.realization.inverse adj hX := sorry
+      postcompose.realization.inverse adj hX := rfl
 
 /-- The inverse of the precomposed augmentation for an arbitrary realization, supplied by its
 transported extra degeneracy. -/
@@ -230,7 +228,9 @@ theorem precompose.realization.hom_inv_id
     Homotopic
       ((precompose.realization adj hX).hom ≫
         precompose.realization.inverse adj hX)
-      (𝟙 (precompose.realization adj hX).left) := sorry
+      (𝟙 (precompose.realization adj hX).left) := by
+  exact SimplicialObject.Homotopic.of_homotopy
+    (precompose.realization.extraDegeneracy adj hX).homotopy
 
 /-- The transported inverse of a precomposed arbitrary realization followed by its
 augmentation is homotopic to the identity. -/
@@ -241,7 +241,9 @@ theorem precompose.realization.inv_hom_id
     Homotopic
       (precompose.realization.inverse adj hX ≫
         (precompose.realization adj hX).hom)
-      (𝟙 ((const (S ⥤ A)).obj U)) := sorry
+      (𝟙 ((const (S ⥤ A)).obj U)) := by
+  exact SimplicialObject.Homotopic.of_eq
+    (precompose.realization.extraDegeneracy adj hX).section_comp_hom
 
 /-- The structured homotopy equivalence obtained by precomposing any realization with the
 left adjoint. -/
@@ -260,7 +262,7 @@ theorem precompose.realization.homotopyEquiv.hom
     (adj : U ⊣ V) {X : SimplicialObject (A ⥤ A)}
     (hX : adj.toComonad.Realizes X) :
     (precompose.realization.homotopyEquiv adj hX).hom =
-      (precompose.realization adj hX).hom := sorry
+      (precompose.realization adj hX).hom := rfl
 
 /-- The inverse map of the precomposed arbitrary-realization equivalence is the transported
 unit-induced inverse. -/
@@ -269,7 +271,7 @@ theorem precompose.realization.homotopyEquiv.inv
     (adj : U ⊣ V) {X : SimplicialObject (A ⥤ A)}
     (hX : adj.toComonad.Realizes X) :
     (precompose.realization.homotopyEquiv adj hX).inv =
-      precompose.realization.inverse adj hX := sorry
+      precompose.realization.inverse adj hX := rfl
 
 /-- Postcomposition by the right adjoint contracts the augmentation of any realization of the
 adjunction's iterated-comonad data. -/
@@ -277,7 +279,8 @@ adjunction's iterated-comonad data. -/
 theorem postcompose.realization.isHomotopyEquivalence
     (adj : U ⊣ V) {X : SimplicialObject (A ⥤ A)}
     (hX : adj.toComonad.Realizes X) :
-    IsHomotopyEquivalence (postcompose.realization adj hX).hom := sorry
+    IsHomotopyEquivalence (postcompose.realization adj hX).hom := by
+  exact (postcompose.realization.homotopyEquiv adj hX).mem_equivalences
 
 /-- Precomposition by the left adjoint contracts the augmentation of any realization of the
 adjunction's iterated-comonad data. -/
@@ -285,6 +288,7 @@ adjunction's iterated-comonad data. -/
 theorem precompose.realization.isHomotopyEquivalence
     (adj : U ⊣ V) {X : SimplicialObject (A ⥤ A)}
     (hX : adj.toComonad.Realizes X) :
-    IsHomotopyEquivalence (precompose.realization adj hX).hom := sorry
+    IsHomotopyEquivalence (precompose.realization adj hX).hom := by
+  exact (precompose.realization.homotopyEquiv adj hX).mem_equivalences
 
 end CategoryTheory.Adjunction.SimplicialResolution

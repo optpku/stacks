@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
@@ -39,7 +33,7 @@ theorem isDividedPowerThickening_iff (T : Scheme.{u}) (J : T.IdealSheafData)
       ∀ (V : T.affineOpens) (f : Γ(T, V)),
         (γ V).IsDPMorphism (γ (T.affineBasicOpen f))
           (T.presheaf.map (homOfLE (T.basicOpen_le f)).op).hom) :
-    IsDividedPowerThickening T J γ h_compatible ↔ IsThickening J.subschemeι := sorry
+    IsDividedPowerThickening T J γ h_compatible ↔ IsThickening J.subschemeι := Iff.rfl
 
 /-- A divided power scheme with a quasi-coherent ideal sheaf is a divided power
 thickening when its canonical closed immersion is a scheme-theoretic thickening. -/
@@ -64,6 +58,6 @@ theorem isDividedPowerSchemeThickening_iff (T : Scheme.{u}) (J : T.IdealSheafDat
         (γ V).IsDPMorphism (γ (T.affineBasicOpen f))
           (T.presheaf.map (homOfLE (T.basicOpen_le f)).op).hom) :
     IsDividedPowerSchemeThickening T J h_quasiCoherent γ h_compatible ↔
-      IsThickening J.subschemeι := sorry
+      IsThickening J.subschemeι := Iff.rfl
 
 end AlgebraicGeometry

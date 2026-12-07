@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.GeneralLinear.UnitFixing
@@ -107,8 +101,16 @@ def schemeHomCoeff (T : Scheme.{u}) (d : ℕ) [NeZero d] :
           (ULift.{u}
             (UniversalFiniteFreeAlgebra.CoefficientRing ⟨d, Nat.pos_of_neZero d⟩)))).symm
       (CommRingCat.ofHom (ψ.comp ULift.ringEquiv.toRingHom))
-  left_inv := sorry
-  right_inv := sorry
+  left_inv := by
+    intro f
+    apply (Scheme.homToSpecGlobalSectionsEquiv T
+      (CommRingCat.of (ULift.{u}
+        (UniversalFiniteFreeAlgebra.CoefficientRing ⟨d, Nat.pos_of_neZero d⟩)))).injective
+    rw [Equiv.apply_symm_apply]
+    ext x
+    simp
+  right_inv := by
+    sorry
 
 /-- The forward map of `schemeHomCoeff` composes global sections with the universe-lift
 equivalence. -/
@@ -170,9 +172,17 @@ theorem asOverOp_left (d : ℕ) [NeZero d] :
     (asOverOp d).left = space d :=
   rfl
 
+private theorem base_hom_ext {X : AlgebraicSpace specZ} (f g : X ⟶ base) : f = g := by
+  apply NatTrans.ext
+  funext T
+  apply ConcreteCategory.hom_ext
+  intro x
+  exact Over.mkIdTerminal.hom_ext _ _
+
 /-- The unit section of `asOverOp d`. -/
 def oneOp (d : ℕ) [NeZero d] : 𝟙_ (Over base) ⟶ asOverOp d :=
-  Over.homMk (AlgebraicSpace.ofOverMap (η[groupOver d])) sorry
+  Over.homMk (AlgebraicSpace.ofOverMap (η[groupOver d])) (by
+    apply base_hom_ext)
 
 /-- The underlying algebraic-space map of `oneOp d` is `ofOverMap` of the scheme-level unit. -/
 theorem oneOp_left (d : ℕ) [NeZero d] :
@@ -181,7 +191,8 @@ theorem oneOp_left (d : ℕ) [NeZero d] :
 
 /-- The inverse morphism of `asOverOp d`. -/
 def invOp (d : ℕ) [NeZero d] : asOverOp d ⟶ asOverOp d :=
-  Over.homMk (AlgebraicSpace.ofOverMap (ι[groupOver d])) sorry
+  Over.homMk (AlgebraicSpace.ofOverMap (ι[groupOver d])) (by
+    apply base_hom_ext)
 
 /-- The underlying algebraic-space map of `invOp d` is `ofOverMap` of the scheme-level inverse. -/
 theorem invOp_left (d : ℕ) [NeZero d] :
@@ -193,7 +204,7 @@ def mulOp (d : ℕ) [NeZero d] : asOverOp d ⊗ asOverOp d ⟶ asOverOp d :=
   Over.homMk
     (spaceMul (snd (asOverOp d) (asOverOp d)).left
       (fst (asOverOp d) (asOverOp d)).left)
-    sorry
+    (by apply base_hom_ext)
 
 /-- The underlying algebraic-space map of `mulOp d` multiplies the swapped projections. -/
 theorem mulOp_left (d : ℕ) [NeZero d] :
@@ -229,7 +240,8 @@ def pointsMulEquivOp (d : ℕ) [NeZero d] {T : Over specZ}
     (Over.mk t ⟶ (groupSpaceOp d).X) ≃* (glFixOne Γ(T.left, ⊤) d)ᵐᵒᵖ where
   toFun φ := MulOpposite.op (homEquiv d T (yonedaEquiv φ.left))
   invFun g :=
-    Over.homMk (AlgebraicSpace.ofOverMap ((homEquiv d T).symm g.unop)) sorry
+    Over.homMk (AlgebraicSpace.ofOverMap ((homEquiv d T).symm g.unop)) (by
+      apply base_hom_ext)
   left_inv := sorry
   right_inv := sorry
   map_mul' := sorry
@@ -257,7 +269,7 @@ def actionMap (d : ℕ) [NeZero d] :
   Over.homMk
     (spaceAction (fst (groupSpaceOp d).X (baseSpace d)).left
       ((snd (groupSpaceOp d).X (baseSpace d)).left))
-    sorry
+    (by apply base_hom_ext)
 
 /-- The underlying algebraic-space map of `actionMap` is conjugation of points. -/
 theorem actionMap_left (d : ℕ) [NeZero d] :
@@ -288,8 +300,12 @@ theorem action_apply {d : ℕ} [NeZero d] {E : AlgebraicSpace specZ}
     (p : E.functorOfPoints.obj T) :
     schemeHomEquiv T.unop.left d ((spaceAction g x).app T p).left =
       FreeDimAlgebra.conjugate (homEquiv d T.unop (g.app T p))
-        (schemeHomEquiv T.unop.left d (x.app T p).left) :=
-  sorry
+        (schemeHomEquiv T.unop.left d (x.app T p).left) := by
+  change schemeHomEquiv T.unop.left d
+      ((schemeHomEquiv T.unop.left d).symm
+        (FreeDimAlgebra.conjugate (homEquiv d T.unop (g.app T p))
+          (schemeHomEquiv T.unop.left d (x.app T p).left))) = _
+  rw [Equiv.apply_symm_apply]
 
 /-- The action groupoid of `Gᵐᵒᵖ` on `X` in algebraic spaces. -/
 def actionGroupoidSpace (d : ℕ) [NeZero d] : GroupoidAlgebraicSpace base :=

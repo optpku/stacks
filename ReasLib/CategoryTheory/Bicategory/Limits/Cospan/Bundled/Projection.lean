@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Cospan.Bundled.Projection.Basic
@@ -69,60 +63,71 @@ def sndTransformation :
 /-- The left projection evaluates a bundled cospan at its left endpoint. -/
 @[simp]
 theorem leftProjection.obj (S : Cospan B) :
-    (leftProjection B).obj S = S.left := sorry
+    (leftProjection B).obj S = S.left := by
+  rfl
 
 /-- The right projection evaluates a bundled cospan at its right endpoint. -/
 @[simp]
 theorem rightProjection.obj (S : Cospan B) :
-    (rightProjection B).obj S = S.right := sorry
+    (rightProjection B).obj S = S.right := by
+  rfl
 
 /-- The base projection evaluates a bundled cospan at its common target. -/
 @[simp]
 theorem baseProjection.obj (S : Cospan B) :
-    (baseProjection B).obj S = S.base := sorry
+    (baseProjection B).obj S = S.base := by
+  rfl
 
 /-- On `1`-morphisms, the left projection takes the left component. -/
 @[simp]
 theorem leftProjection.map {S T : Cospan B} (ψ : S ⟶ T) :
-    (leftProjection B).map ψ = Hom.left ψ := sorry
+    (leftProjection B).map ψ = Hom.left ψ := by
+  rfl
 
 /-- On `1`-morphisms, the right projection takes the right component. -/
 @[simp]
 theorem rightProjection.map {S T : Cospan B} (ψ : S ⟶ T) :
-    (rightProjection B).map ψ = Hom.right ψ := sorry
+    (rightProjection B).map ψ = Hom.right ψ := by
+  rfl
 
 /-- On `1`-morphisms, the base projection takes the common-target component. -/
 @[simp]
 theorem baseProjection.map {S T : Cospan B} (ψ : S ⟶ T) :
-    (baseProjection B).map ψ = Hom.base ψ := sorry
+    (baseProjection B).map ψ = Hom.base ψ := by
+  rfl
 
 /-- On `2`-morphisms, the left projection takes the left component. -/
 @[simp]
 theorem leftProjection.map₂
     {S T : Cospan B} {ψ φ : S ⟶ T} (Γ : ψ ⟶ φ) :
-    (leftProjection B).map₂ Γ = Hom₂.left Γ := sorry
+    (leftProjection B).map₂ Γ = Hom₂.left Γ := by
+  rfl
 
 /-- On `2`-morphisms, the right projection takes the right component. -/
 @[simp]
 theorem rightProjection.map₂
     {S T : Cospan B} {ψ φ : S ⟶ T} (Γ : ψ ⟶ φ) :
-    (rightProjection B).map₂ Γ = Hom₂.right Γ := sorry
+    (rightProjection B).map₂ Γ = Hom₂.right Γ := by
+  rfl
 
 /-- On `2`-morphisms, the base projection takes the common-target component. -/
 @[simp]
 theorem baseProjection.map₂
     {S T : Cospan B} {ψ φ : S ⟶ T} (Γ : ψ ⟶ φ) :
-    (baseProjection B).map₂ Γ = Hom₂.base Γ := sorry
+    (baseProjection B).map₂ Γ = Hom₂.base Γ := by
+  rfl
 
 /-- The component of the tautological left leg at a bundled cospan is its left leg. -/
 @[simp]
 theorem fstTransformation.app (S : Cospan B) :
-    (fstTransformation B).app S = S.fst := sorry
+    (fstTransformation B).app S = S.fst := by
+  rfl
 
 /-- The component of the tautological right leg at a bundled cospan is its right leg. -/
 @[simp]
 theorem sndTransformation.app (S : Cospan B) :
-    (sndTransformation B).app S = S.snd := sorry
+    (sndTransformation B).app S = S.snd := by
+  rfl
 
 /-- Naturality of the tautological left leg is the generating left comparison of a
 bundled-cospan morphism. -/
@@ -130,7 +135,8 @@ bundled-cospan morphism. -/
 theorem fstTransformation.naturality
     {S T : Cospan B} (ψ : S ⟶ T) :
     (fstTransformation B).naturality ψ =
-      Hom.leftIso ψ := sorry
+      Hom.leftIso ψ := by
+  rfl
 
 /-- Naturality of the tautological right leg is the generating right comparison of a
 bundled-cospan morphism. -/
@@ -138,7 +144,8 @@ bundled-cospan morphism. -/
 theorem sndTransformation.naturality
     {S T : Cospan B} (ψ : S ⟶ T) :
     (sndTransformation B).naturality ψ =
-      Hom.rightIso ψ := sorry
+      Hom.rightIso ψ := by
+  rfl
 
 /- Data and axiom audit (mathlib 4.32):
 

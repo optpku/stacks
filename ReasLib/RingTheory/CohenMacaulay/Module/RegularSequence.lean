@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Tactic.CrossRefAttribute
@@ -32,12 +26,12 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 variable {M : Type v} [AddCommGroup M] [Module R M]
 
 /-- If a maximal-ideal list has the expected support-dimension drop in a
-Cohen--Macaulay module, it extends to a regular sequence realizing the module
+nonzero Cohen--Macaulay module, it extends to a regular sequence realizing the module
 depth.  The conclusion uses the canonical `moduleDepth` rather than an
 auxiliary natural-number parameter.
 -/
 theorem exists_maximal_regular_extension_of_supportDim_quotient_add_length_eq
-    [Module.CohenMacaulay R M] {gs : List R}
+    [Module.CohenMacaulay R M] [Nontrivial M] {gs : List R}
     (hgs : ∀ g ∈ gs, g ∈ maximalIdeal R)
     (hquot :
       Module.supportDim R (M ⧸ (Ideal.ofList gs • (⊤ : Submodule R M))) + gs.length =
@@ -46,10 +40,10 @@ theorem exists_maximal_regular_extension_of_supportDim_quotient_add_length_eq
       IsRegular M (gs ++ gs') ∧ moduleDepth R M = (gs ++ gs').length := sorry
 
 /-- The expected support-dimension drop already forces the given list to be
-regular in a Cohen--Macaulay module.
+regular in a nonzero Cohen--Macaulay module.
 -/
 theorem isRegular_of_supportDim_quotient_add_length_eq
-    [Module.CohenMacaulay R M] {gs : List R}
+    [Module.CohenMacaulay R M] [Nontrivial M] {gs : List R}
     (hgs : ∀ g ∈ gs, g ∈ maximalIdeal R)
     (hquot :
       Module.supportDim R (M ⧸ (Ideal.ofList gs • (⊤ : Submodule R M))) + gs.length =

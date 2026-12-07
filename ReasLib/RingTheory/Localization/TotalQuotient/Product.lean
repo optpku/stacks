@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Localization.TotalQuotient
@@ -23,9 +17,11 @@ variable (R : Type u) [CommRing R] [IsReduced R]
 /-- The total quotient ring decomposes as the product of the fraction fields of its
 minimal-prime quotients. The inverse uses the fully proved native component decomposition. -/
 def totalQuotientEquivFractionRingPi (hfinite : (minimalPrimes R).Finite) :
-    totalQuotientRing R ≃+* ((q : minimalPrimes R) → FractionRing (R ⧸ q.1)) :=
-  RingEquiv.ofBijective (totalQuotientToFractionRingPi R)
-    (totalQuotientToFractionRingPi_bijective R hfinite)
+    totalQuotientRing R ≃+* ((q : minimalPrimes R) → FractionRing (R ⧸ q.1)) := by
+  let f : FractionRing R ≃+* ((q : minimalPrimes R) → FractionRing (R ⧸ q.1)) :=
+    RingEquiv.ofBijective (totalQuotientToFractionRingPi R)
+      (totalQuotientToFractionRingPi_bijective R hfinite)
+  exact f
 
 /-- The decomposition map is the canonical coordinate localization map. -/
 theorem totalQuotientEquivFractionRingPi_apply (hfinite : (minimalPrimes R).Finite)

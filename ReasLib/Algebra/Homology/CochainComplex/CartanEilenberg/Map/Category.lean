@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.CartanEilenberg.Map.Definition
@@ -69,32 +63,36 @@ def bicomplex (A : Type u) [Category.{v} A] [Abelian A] :
 
 /-- The source functor returns the stored bounded-below complex. -/
 @[simp, stacks 015J "source functor of Cartan-Eilenberg resolutions"]
-theorem source_obj (X : Bundled A) : (source A).obj X = X.base := sorry
+theorem source_obj (X : Bundled A) : (source A).obj X = X.base := rfl
 
 /-- The source functor returns the bundled base map of a resolution morphism. -/
 @[simp, stacks 015J "source functor of Cartan-Eilenberg resolutions"]
 theorem source_map {X Y : Bundled A} (f : X ⟶ Y) :
-    (source A).map f = f.base := sorry
+    (source A).map f = f.base := rfl
 
 /-- The double-complex functor returns the stored resolving double complex. -/
 @[simp, stacks 015J "double-complex functor of Cartan-Eilenberg resolutions"]
 theorem bicomplex_obj (X : Bundled A) :
-    (bicomplex A).obj X = X.resolution.bicomplex := sorry
+    (bicomplex A).obj X = X.resolution.bicomplex := rfl
 
 /-- The double-complex functor returns the stored map of resolving double complexes. -/
 @[simp, stacks 015J "double-complex functor of Cartan-Eilenberg resolutions"]
 theorem bicomplex_map {X Y : Bundled A} (f : X ⟶ Y) :
-    (bicomplex A).map f = f.hom := sorry
+    (bicomplex A).map f = f.hom := rfl
 
 /-- Every morphism of source complexes lifts to a morphism of bundled
 Cartan--Eilenberg resolutions. -/
 @[stacks 015J "full source functor of Cartan-Eilenberg resolutions"]
-noncomputable instance source_full : (source A).Full := sorry
+noncomputable instance source_full : (source A).Full where
+  map_surjective {X Y} f := Map.exists_lift X.resolution Y.resolution f
 
 /-- If the source category has enough injectives, every bounded-below complex is represented
 by a bundled Cartan--Eilenberg resolution. -/
 @[stacks 015I "essentially surjective source functor of Cartan-Eilenberg resolutions"]
-noncomputable instance source_essSurj [EnoughInjectives A] : (source A).EssSurj := sorry
+noncomputable instance source_essSurj [EnoughInjectives A] : (source A).EssSurj where
+  mem_essImage K := by
+    obtain ⟨I⟩ := CartanEilenbergResolution.nonempty K
+    exact ⟨⟨K, I⟩, ⟨Iso.refl K⟩⟩
 
 #synth (source A).Full
 

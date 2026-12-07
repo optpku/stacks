@@ -1,11 +1,6 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
+public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.UpperShriek
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Etale.Derived.LowerShriek.InternalHom
@@ -92,7 +87,7 @@ variable [(etaleModulePushforward
     (Compactification.Of.ι P ≫ Over.hom P.obj.right) Λ).Additive]
 variable [(etaleModulePushforward (Compactification.Of.ι P) Λ ⋙
     etaleModulePushforward (Over.hom P.obj.right) Λ).Additive]
-variable [HasRightDerivedFunctor
+variable [hComp : HasRightDerivedFunctor
   (RightDerived.Cochain.toDerived
     (etaleModulePushforward (Compactification.Of.ι P) Λ ⋙
       etaleModulePushforward (Over.hom P.obj.right) Λ))
@@ -121,7 +116,15 @@ def etaleDerivedSheafyTrace
     (etaleDerivedPushforward X.hom).obj
       ((ihom L).obj ((etaleDerivedUpperShriek X Λ P).obj K)) ⟶
     (ihom ((etaleDerivedLowerShriek X P).obj L)).obj K :=
-  etaleDerivedLowerShriekInternalHom X P L
+  @etaleDerivedLowerShriekInternalHom Λ _ Y X P
+      _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hComp
+      (by
+        letI : IsGrothendieckAbelian.{u}
+            (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)) :=
+          Scheme.isGrothendieckAbelian_sheaf_smallEtaleTopology X.left (ModuleCat.{u} Λ)
+        exact Functor.KInjectiveModel.hasRightDerived
+          (etaleModulePushforward (Compactification.Of.ι P) Λ))
+      _ _ _ _ _ _ _ _ _ L
       ((etaleDerivedUpperShriek X Λ P).obj K) ≫
     (ihom ((etaleDerivedLowerShriek X P).obj L)).map
       ((etaleDerivedLowerShriekAdjunction X Λ P).counit.app K)
@@ -131,7 +134,15 @@ def etaleDerivedSheafyTrace
 theorem etaleDerivedSheafyTrace_eq
     (L : DerivedCategory (Sheaf (smallEtaleTopology X.left) (ModuleCat.{u} Λ))) (K : DerivedCategory (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))) :
     etaleDerivedSheafyTrace X P L K =
-      etaleDerivedLowerShriekInternalHom X P L
+      @etaleDerivedLowerShriekInternalHom Λ _ Y X P
+      _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hComp
+      (by
+        letI : IsGrothendieckAbelian.{u}
+            (Sheaf X.left.smallEtaleTopology (ModuleCat.{u} Λ)) :=
+          Scheme.isGrothendieckAbelian_sheaf_smallEtaleTopology X.left (ModuleCat.{u} Λ)
+        exact Functor.KInjectiveModel.hasRightDerived
+          (etaleModulePushforward (Compactification.Of.ι P) Λ))
+      _ _ _ _ _ _ _ _ _ L
           ((etaleDerivedUpperShriek X Λ P).obj K) ≫
         (ihom ((etaleDerivedLowerShriek X P).obj L)).map
           ((etaleDerivedLowerShriekAdjunction X Λ P).counit.app K) :=

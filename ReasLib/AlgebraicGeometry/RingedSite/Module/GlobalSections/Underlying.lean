@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Underlying
+public import ReasLib.AlgebraicGeometry.RingedSite.Module.Pushforward
 
 /-!
 # Underlying additive sections of module sheaves
@@ -21,7 +16,7 @@ open CategoryTheory Opposite
 
 noncomputable section
 
-universe z u v w
+universe z u v w uX vX uY vY
 
 namespace RingedSite.Hom.ModuleSections
 
@@ -59,6 +54,40 @@ noncomputable def sectionsForgetIso (U : X) :
   Functor.isoWhiskerRight
     (SheafOfModules.toSheafCompSheafToPresheafIso X.structureSheaf)
     ((evaluation X.carrierᵒᵖ AddCommGrpCat.{z}).obj (op U))
+
+/-- Direct image does not change the additive group of sections: over `V` it is
+literally the group of sections over `f.base.obj V`. The structure-ring map
+only restricts scalars, so both arrows here are identities on additive groups. -/
+def pushforwardSectionsIso
+    {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
+    (f : RingedSite.Hom X Y) (V : Y.carrier) :
+    modulePushforward.{z} f ⋙ sections.{z} Y V ≅ sections.{z} X (f.base.obj V) :=
+  Iso.refl _
+
+/-- The section comparison is the identity on the underlying additive group. -/
+@[simp]
+theorem pushforwardSectionsIso_hom_app
+    {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
+    (f : RingedSite.Hom X Y) (V : Y.carrier) (M : ModuleCat.{z} X) :
+    (pushforwardSectionsIso f V).hom.app M = 𝟙 _ := rfl
+
+/-- The inverse is the same identity; no invertibility certificate is selected. -/
+@[simp]
+theorem pushforwardSectionsIso_inv_app
+    {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
+    (f : RingedSite.Hom X Y) (V : Y.carrier) (M : ModuleCat.{z} X) :
+    (pushforwardSectionsIso f V).inv.app M = 𝟙 _ := rfl
+
+/-- The section identity respects restriction along every target-site arrow. -/
+theorem pushforwardSectionsIso_restriction
+    {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
+    (f : RingedSite.Hom X Y) {V W : Y.carrier} (i : V ⟶ W) (M : ModuleCat.{z} X) :
+    ((underlyingAbelianPresheafFunctor Y).obj ((modulePushforward f).obj M)).map i.op ≫
+        (pushforwardSectionsIso f V).hom.app M =
+      (pushforwardSectionsIso f W).hom.app M ≫
+        ((underlyingAbelianPresheafFunctor X).obj M).map (f.base.map i).op := by
+  simp only [pushforwardSectionsIso_hom_app, Category.comp_id, Category.id_comp]
+  rfl
 
 end Underlying
 

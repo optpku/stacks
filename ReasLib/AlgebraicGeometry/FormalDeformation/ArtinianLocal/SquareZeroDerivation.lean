@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Derivation.Basic
@@ -29,7 +23,7 @@ noncomputable section
 
 namespace ArtinianLocalAlgCat
 
-variable {V : Type u} [AddCommGroup V] [Module k V] [Module.Finite k V]
+variable {V : Type u} [AddCommGroup V] [Module k V] [Module kᵐᵒᵖ V] [IsCentralScalar k V] [Module.Finite k V]
   [Module Λ V] [IsScalarTower Λ k V]
 
 /-- A derivation defines the square-zero endomorphism sending `a + v` to

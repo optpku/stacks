@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
@@ -58,21 +52,27 @@ namespace ZeroColumn
 
 /-- The zeroth-column bidegree `(0,n)` has total degree `n`. -/
 theorem totalDegree (n : ℤ) :
-    ComplexShape.π (up ℤ) (up ℤ) (up ℤ) (0, n) = n := sorry
+    ComplexShape.π (up ℤ) (up ℤ) (up ℤ) (0, n) = n := by
+  exact Int.zero_add n
 
 /-- On an antidiagonal, a summand in horizontal degree zero has vertical degree equal to the
 total degree. -/
 theorem index_eq {p q n : ℤ} (hp : p = 0)
-    (h : ComplexShape.π (up ℤ) (up ℤ) (up ℤ) (p, q) = n) : q = n := sorry
+    (h : ComplexShape.π (up ℤ) (up ℤ) (up ℤ) (p, q) = n) : q = n := by
+  subst p
+  simpa using h
 
 namespace ToFlipRow
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The componentwise identity maps commute with the differentials on the zeroth column of `A`
 and the zeroth row of `A.flip`. -/
 theorem comm
     (A : HomologicalComplex₂ C (up ℤ) (up ℤ)) (p q : ℤ) (hpq : (up ℤ).Rel p q) :
     (Iso.refl ((A.zeroColumn).X p)).hom ≫ (A.flip.zeroRow).d p q =
-      (A.zeroColumn).d p q ≫ (Iso.refl ((A.zeroColumn).X q)).hom := sorry
+      (A.zeroColumn).d p q ≫ (Iso.refl ((A.zeroColumn).X q)).hom := by
+  simp only [Iso.refl_hom, Category.id_comp, Category.comp_id]
+  rfl
 
 /-- The zeroth column of `A` is canonically isomorphic to the zeroth row of `A.flip`. -/
 noncomputable def iso
@@ -85,7 +85,8 @@ noncomputable def iso
 @[simp]
 theorem iso_hom_f
     (A : HomologicalComplex₂ C (up ℤ) (up ℤ)) (q : ℤ) :
-    ((ZeroColumn.ToFlipRow.iso C A).hom.f q) = 𝟙 ((A.zeroColumn).X q) := sorry
+    ((ZeroColumn.ToFlipRow.iso C A).hom.f q) = 𝟙 ((A.zeroColumn).X q) := by
+  rfl
 
 end ToFlipRow
 
@@ -95,12 +96,15 @@ namespace ZeroRow
 
 /-- The zeroth-row bidegree `(n,0)` has total degree `n`. -/
 theorem totalDegree (n : ℤ) :
-    ComplexShape.π (up ℤ) (up ℤ) (up ℤ) (n, 0) = n := sorry
+    ComplexShape.π (up ℤ) (up ℤ) (up ℤ) (n, 0) = n := by
+  exact Int.add_zero n
 
 /-- On an antidiagonal, a summand in vertical degree zero has horizontal degree equal to the
 total degree. -/
 theorem index_eq {p q n : ℤ} (hq : q = 0)
-    (h : ComplexShape.π (up ℤ) (up ℤ) (up ℤ) (p, q) = n) : p = n := sorry
+    (h : ComplexShape.π (up ℤ) (up ℤ) (up ℤ) (p, q) = n) : p = n := by
+  subst q
+  simpa using h
 
 end ZeroRow
 
@@ -121,6 +125,7 @@ noncomputable def component
     K.X n ⟶ (A.total (up ℤ)).X n :=
   f.f n ≫ A.ιTotal (up ℤ) n 0 n (Int.add_zero n)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The zeroth-row comparison components commute with the total differential when they land in
 vertical cycles. -/
 theorem comm
@@ -129,7 +134,19 @@ theorem comm
     (hf : ∀ p : ℤ, f.f p ≫ (A.X p).d 0 1 = 0)
     (n n' : ℤ) (hnn' : (up ℤ).Rel n n') :
     component f n ≫ (A.total (up ℤ)).d n n' =
-      K.d n n' ≫ component f n' := sorry
+      K.d n n' ≫ component f n' := by
+  dsimp [component]
+  simp only [total_d, Preadditive.comp_add, Category.assoc, ι_D₁, ι_D₂]
+  rw [A.d₁_eq (up ℤ) hnn' 0 n' (Int.add_zero n'),
+    A.d₂_eq' (up ℤ) n (show (up ℤ).Rel 0 1 from rfl) n']
+  simp only [show ComplexShape.ε₁ (up ℤ) (up ℤ) (up ℤ) (n, 0) = 1 from rfl,
+    one_smul]
+  change f.f n ≫ ((A.d n n').f 0 ≫ _) +
+    f.f n ≫ (n.negOnePow • ((A.X n).d 0 1 ≫ _)) = _
+  simp only [CategoryTheory.Linear.comp_units_smul, ← Category.assoc, hf n,
+    zero_comp, smul_zero, add_zero]
+  exact congrArg (fun k => k ≫ A.ιTotal (up ℤ) n' 0 n' (Int.add_zero n'))
+    (f.comm n n')
 
 /-- A map to the zeroth row whose components are vertical cycles induces a canonical map to the
 total complex. -/
@@ -142,6 +159,7 @@ noncomputable def map
   f := component f
   comm' := comm f hf
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The components of the zeroth-row comparison map are the prescribed maps followed by the
 corresponding total-complex inclusions. -/
 @[simp]
@@ -150,14 +168,16 @@ theorem map_f
     [A.HasTotal (up ℤ)] (f : K ⟶ A.zeroRow)
     (hf : ∀ p : ℤ, f.f p ≫ (A.X p).d 0 1 = 0) (n : ℤ) :
     (map f hf).f n =
-      f.f n ≫ A.ιTotal (up ℤ) n 0 n (Int.add_zero n) := sorry
+      f.f n ≫ A.ιTotal (up ℤ) n 0 n (Int.add_zero n) := by
+  rfl
 
 /-- The zeroth-row comparison map is independent of the proof of its cycle condition. -/
 theorem proof_irrel
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     [A.HasTotal (up ℤ)] (f : K ⟶ A.zeroRow)
     (hf hf' : ∀ p : ℤ, f.f p ≫ (A.X p).d 0 1 = 0) :
-    map f hf = map f hf' := sorry
+    map f hf = map f hf' := by
+  rfl
 
 end ToTotal
 
@@ -171,7 +191,13 @@ theorem comp_d_eq_zero_iff
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : K ⟶ A.zeroColumn) :
     f ≫ A.d 0 1 = 0 ↔
-      ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0 := sorry
+      ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0 := by
+  constructor
+  · intro h q
+    exact congrArg (fun k => k.f q) h
+  · intro h
+    ext q
+    exact h q
 
 namespace ToFlipRow
 
@@ -182,20 +208,27 @@ noncomputable def map
     (f : K ⟶ A.zeroColumn) : K ⟶ A.flip.zeroRow :=
   f ≫ (ZeroColumn.ToFlipRow.iso C A).hom
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Viewing a zeroth-column map as a map to the flipped zeroth row does not change its
 components. -/
 @[simp]
 theorem map_f
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : K ⟶ A.zeroColumn) (q : ℤ) :
-    (map f).f q = f.f q := sorry
+    (map f).f q = f.f q := by
+  dsimp [map]
+  simp only [ZeroColumn.ToFlipRow.iso_hom_f, Category.comp_id]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- A horizontal cycle condition on the zeroth column becomes the vertical cycle condition on the
 zeroth row of the flipped double complex. -/
 theorem cycles
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : K ⟶ A.zeroColumn) (hf : ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0) :
-    ∀ q : ℤ, (map f).f q ≫ (A.flip.X q).d 0 1 = 0 := sorry
+    ∀ q : ℤ, (map f).f q ≫ (A.flip.X q).d 0 1 = 0 := by
+  intro q
+  rw [map_f]
+  exact hf q
 
 end ToFlipRow
 
@@ -208,6 +241,7 @@ noncomputable def component
     K.X n ⟶ (A.total (up ℤ)).X n :=
   f.f n ≫ A.ιTotal (up ℤ) 0 n n (Int.zero_add n)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The zeroth-column comparison components commute with differentials when they land in
 horizontal cycles. -/
 theorem comm
@@ -216,7 +250,19 @@ theorem comm
     (hf : ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0)
     (n n' : ℤ) (hnn' : (up ℤ).Rel n n') :
     component f n ≫ (A.total (up ℤ)).d n n' =
-      K.d n n' ≫ component f n' := sorry
+      K.d n n' ≫ component f n' := by
+  dsimp [component]
+  simp only [total_d, Preadditive.comp_add, Category.assoc, ι_D₁, ι_D₂]
+  rw [A.d₁_eq' (up ℤ) (show (up ℤ).Rel 0 1 from rfl) n n',
+    A.d₂_eq (up ℤ) 0 hnn' n' (Int.zero_add n')]
+  simp only [show ComplexShape.ε₁ (up ℤ) (up ℤ) (up ℤ) (0, n) = 1 from rfl,
+    one_smul]
+  change f.f n ≫ ((A.d 0 1).f n ≫ _) +
+    f.f n ≫ ((0 : ℤ).negOnePow • ((A.X 0).d n n' ≫ _)) = _
+  simp only [Int.negOnePow_zero, one_smul, ← Category.assoc, hf n, zero_comp,
+    zero_add]
+  exact congrArg (fun k => k ≫ A.ιTotal (up ℤ) 0 n' n' (Int.zero_add n'))
+    (f.comm n n')
 
 /-- A map to the zeroth column whose components are horizontal cycles induces a canonical map to
 the total complex. -/
@@ -229,6 +275,7 @@ noncomputable def map
   f := component f
   comm' := comm f hf
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The components of the zeroth-column comparison map are the prescribed maps followed by the
 corresponding total-complex inclusions. -/
 @[simp]
@@ -237,14 +284,16 @@ theorem map_f
     [A.HasTotal (up ℤ)] (f : K ⟶ A.zeroColumn)
     (hf : ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0) (n : ℤ) :
     (map f hf).f n =
-      f.f n ≫ A.ιTotal (up ℤ) 0 n n (Int.zero_add n) := sorry
+      f.f n ≫ A.ιTotal (up ℤ) 0 n n (Int.zero_add n) := by
+  rfl
 
 /-- The zeroth-column comparison map is independent of the proof of its cycle condition. -/
 theorem proof_irrel
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     [A.HasTotal (up ℤ)] (f : K ⟶ A.zeroColumn)
     (hf hf' : ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0) :
-    map f hf = map f hf' := sorry
+    map f hf = map f hf' := by
+  rfl
 
 end ToTotal
 
@@ -266,29 +315,42 @@ namespace ToTotal
 theorem precomp_cycles
     (e : L ⟶ K) (f : K ⟶ A.zeroRow)
     (hf : ∀ p : ℤ, f.f p ≫ (A.X p).d 0 1 = 0) :
-    ∀ p : ℤ, (e ≫ f).f p ≫ (A.X p).d 0 1 = 0 := sorry
+    ∀ p : ℤ, (e ≫ f).f p ≫ (A.X p).d 0 1 = 0 := by
+  intro p
+  simp only [comp_f, Category.assoc, hf p, comp_zero]
 
 /-- The zeroth-row comparison is natural under precomposition of its source complex. -/
 theorem precomp
     [A.HasTotal (up ℤ)] (e : L ⟶ K) (f : K ⟶ A.zeroRow)
     (hf : ∀ p : ℤ, f.f p ≫ (A.X p).d 0 1 = 0) :
     map (e ≫ f) (precomp_cycles e f hf) =
-      e ≫ map f hf := sorry
+      e ≫ map f hf := by
+  ext n
+  simp [Category.assoc]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Postcomposition with a double-complex morphism preserves the vertical cycle condition on the
 zeroth row. -/
 theorem comp_cycles
     (f : K ⟶ A.zeroRow) (hf : ∀ p : ℤ, f.f p ≫ (A.X p).d 0 1 = 0)
     (g : A ⟶ B) :
-    ∀ p : ℤ, (f ≫ (zeroRowFunctor C).map g).f p ≫ (B.X p).d 0 1 = 0 := sorry
+    ∀ p : ℤ, (f ≫ (zeroRowFunctor C).map g).f p ≫ (B.X p).d 0 1 = 0 := by
+  intro p
+  change (f.f p ≫ (g.f p).f 0) ≫ (B.X p).d 0 1 = 0
+  rw [Category.assoc, (g.f p).comm 0 1, ← Category.assoc, hf p, zero_comp]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The zeroth-row comparison is natural in the target double complex. -/
 theorem naturality
     [A.HasTotal (up ℤ)] [B.HasTotal (up ℤ)]
     (f : K ⟶ A.zeroRow) (hf : ∀ p : ℤ, f.f p ≫ (A.X p).d 0 1 = 0)
     (g : A ⟶ B) :
     map (f ≫ (zeroRowFunctor C).map g) (comp_cycles f hf g) =
-      map f hf ≫ HomologicalComplex₂.total.map g (up ℤ) := sorry
+      map f hf ≫ HomologicalComplex₂.total.map g (up ℤ) := by
+  ext n
+  change (f.f n ≫ (g.f n).f 0) ≫ B.ιTotal (up ℤ) n 0 n _ =
+    (f.f n ≫ A.ιTotal (up ℤ) n 0 n _) ≫ (total.map g (up ℤ)).f n
+  simp only [Category.assoc, ιTotal_map]
 
 end ToTotal
 
@@ -302,29 +364,42 @@ namespace ToTotal
 theorem precomp_cycles
     (e : L ⟶ K) (f : K ⟶ A.zeroColumn)
     (hf : ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0) :
-    ∀ q : ℤ, (e ≫ f).f q ≫ (A.d 0 1).f q = 0 := sorry
+    ∀ q : ℤ, (e ≫ f).f q ≫ (A.d 0 1).f q = 0 := by
+  intro q
+  simp only [comp_f, Category.assoc, hf q, comp_zero]
 
 /-- The zeroth-column comparison is natural under precomposition of its source complex. -/
 theorem precomp
     [A.HasTotal (up ℤ)] (e : L ⟶ K) (f : K ⟶ A.zeroColumn)
     (hf : ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0) :
     map (e ≫ f) (precomp_cycles e f hf) =
-      e ≫ map f hf := sorry
+      e ≫ map f hf := by
+  ext n
+  simp [Category.assoc]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Postcomposition with a double-complex morphism preserves the horizontal cycle condition on
 the zeroth column. -/
 theorem comp_cycles
     (f : K ⟶ A.zeroColumn) (hf : ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0)
     (g : A ⟶ B) :
-    ∀ q : ℤ, (f ≫ (zeroColumnFunctor C).map g).f q ≫ (B.d 0 1).f q = 0 := sorry
+    ∀ q : ℤ, (f ≫ (zeroColumnFunctor C).map g).f q ≫ (B.d 0 1).f q = 0 := by
+  intro q
+  change (f.f q ≫ (g.f 0).f q) ≫ (B.d 0 1).f q = 0
+  rw [Category.assoc, HomologicalComplex₂.comm_f, ← Category.assoc, hf q, zero_comp]
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The zeroth-column comparison is natural in the target double complex. -/
 theorem naturality
     [A.HasTotal (up ℤ)] [B.HasTotal (up ℤ)]
     (f : K ⟶ A.zeroColumn) (hf : ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0)
     (g : A ⟶ B) :
     map (f ≫ (zeroColumnFunctor C).map g) (comp_cycles f hf g) =
-      map f hf ≫ HomologicalComplex₂.total.map g (up ℤ) := sorry
+      map f hf ≫ HomologicalComplex₂.total.map g (up ℤ) := by
+  ext n
+  change (f.f n ≫ (g.f 0).f n) ≫ B.ιTotal (up ℤ) 0 n n _ =
+    (f.f n ≫ A.ιTotal (up ℤ) 0 n n _) ≫ (total.map g (up ℤ)).f n
+  simp only [Category.assoc, ιTotal_map]
 
 end ToTotal
 
@@ -347,12 +422,14 @@ noncomputable def map
     K.X p ⟶ (A.X p).cycles 0 :=
   (A.X p).liftCycles' (f.f p) 1 rfl (hf p)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The vertical-cycle lift recovers the original zeroth-row component after inclusion. -/
 @[reassoc (attr := simp)]
 theorem map_iCycles
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : K ⟶ A.zeroRow) (hf : ∀ p : ℤ, f.f p ≫ (A.X p).d 0 1 = 0) (p : ℤ) :
-    map f hf p ≫ (A.X p).iCycles 0 = f.f p := sorry
+    map f hf p ≫ (A.X p).iCycles 0 = f.f p := by
+  exact (A.X p).liftCycles_i (f.f p) 1 ((up ℤ).next_eq' rfl) (hf p)
 
 end Cycles
 
@@ -372,6 +449,7 @@ noncomputable def mapOf
     K.X q ⟶ (A.flip.X q).cycles 0 :=
   (A.flip.X q).liftCycles' (f.f q) 1 rfl (hf q)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The explicit horizontal-cycle lift recovers the prescribed zeroth-column component after
 inclusion. -/
 @[reassoc (attr := simp)]
@@ -379,14 +457,16 @@ theorem mapOf_iCycles
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : K ⟶ A.zeroColumn)
     (hf : ∀ q : ℤ, f.f q ≫ (A.flip.X q).d 0 1 = 0) (q : ℤ) :
-    mapOf f hf q ≫ (A.flip.X q).iCycles 0 = f.f q := sorry
+    mapOf f hf q ≫ (A.flip.X q).iCycles 0 = f.f q := by
+  exact (A.flip.X q).liftCycles_i (f.f q) 1 ((up ℤ).next_eq' rfl) (hf q)
 
 /-- A horizontal cycle condition on a zeroth-column map gives the flipped cycle condition
 required by `mapOf`. -/
 theorem flip_cycles
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : K ⟶ A.zeroColumn) (hf : ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0) :
-    ∀ q : ℤ, f.f q ≫ (A.flip.X q).d 0 1 = 0 := sorry
+    ∀ q : ℤ, f.f q ≫ (A.flip.X q).d 0 1 = 0 := by
+  exact hf
 
 /-- The map to horizontal cycles induced by a cycle-compatible map to the zeroth column. -/
 noncomputable def map
@@ -395,13 +475,16 @@ noncomputable def map
     K.X q ⟶ (A.flip.X q).cycles 0 :=
   mapOf f (flip_cycles f hf) q
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The horizontal-cycle lift recovers the flipped zeroth-row component after inclusion. -/
 @[reassoc (attr := simp)]
 theorem map_iCycles
     {K : CochainComplex C ℤ} {A : HomologicalComplex₂ C (up ℤ) (up ℤ)}
     (f : K ⟶ A.zeroColumn) (hf : ∀ q : ℤ, f.f q ≫ (A.d 0 1).f q = 0) (q : ℤ) :
     map f hf q ≫ (A.flip.X q).iCycles 0 =
-      (ZeroColumn.ToFlipRow.map f).f q := sorry
+      (ZeroColumn.ToFlipRow.map f).f q := by
+  rw [ZeroColumn.ToFlipRow.map_f]
+  exact mapOf_iCycles f (flip_cycles f hf) q
 
 end Cycles
 

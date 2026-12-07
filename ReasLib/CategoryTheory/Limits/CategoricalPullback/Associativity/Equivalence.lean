@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.CategoricalPullback.Associativity.Computations
@@ -54,7 +48,15 @@ namespace Implementation
 private theorem associativityUnitNaturality {X Y : LeftAssociated} (f : X ⟶ Y) :
     (𝟭 (CategoricalPullback ((π₂ F G) ⋙ H) I)).map f ≫ (Iso.refl Y).hom =
       (Iso.refl X).hom ≫
-        (Associator.forward F G H I ⋙ Associator.inverse F G H I).map f := sorry
+        (Associator.forward F G H I ⋙ Associator.inverse F G H I).map f := by
+  apply CategoricalPullback.hom_ext
+  · apply CategoricalPullback.hom_ext
+    · change f.fst.fst ≫ 𝟙 _ = 𝟙 _ ≫ f.fst.fst
+      simp
+    · change f.fst.snd ≫ 𝟙 _ = 𝟙 _ ≫ f.fst.snd
+      simp
+  · change f.snd ≫ 𝟙 _ = 𝟙 _ ≫ f.snd
+    simp
 
 /-- The unit isomorphism for categorical-pullback reassociation. -/
 private def associativityUnitIso :
@@ -67,7 +69,15 @@ private theorem associativityCounitNaturality {X Y : RightAssociated} (f : X ⟶
     (Associator.inverse F G H I ⋙ Associator.forward F G H I).map f ≫
         (Iso.refl Y).hom =
       (Iso.refl X).hom ≫
-        (𝟭 (CategoricalPullback F ((π₁ H I) ⋙ G))).map f := sorry
+        (𝟭 (CategoricalPullback F ((π₁ H I) ⋙ G))).map f := by
+  apply CategoricalPullback.hom_ext
+  · change f.fst ≫ 𝟙 _ = 𝟙 _ ≫ f.fst
+    simp
+  · apply CategoricalPullback.hom_ext
+    · change f.snd.fst ≫ 𝟙 _ = 𝟙 _ ≫ f.snd.fst
+      simp
+    · change f.snd.snd ≫ 𝟙 _ = 𝟙 _ ≫ f.snd.snd
+      simp
 
 /-- The counit isomorphism for categorical-pullback reassociation. -/
 private def associativityCounitIso :
@@ -80,7 +90,15 @@ private theorem associativityTriangle (X : LeftAssociated) :
     (Associator.forward F G H I).map ((associativityUnitIso F G H I).hom.app X) ≫
         (associativityCounitIso F G H I).hom.app
           ((Associator.forward F G H I).obj X) =
-      𝟙 ((Associator.forward F G H I).obj X) := sorry
+      𝟙 ((Associator.forward F G H I).obj X) := by
+  apply CategoricalPullback.hom_ext
+  · change 𝟙 X.fst.fst ≫ 𝟙 X.fst.fst = 𝟙 X.fst.fst
+    simp
+  · apply CategoricalPullback.hom_ext
+    · change 𝟙 X.fst.snd ≫ 𝟙 X.fst.snd = 𝟙 X.fst.snd
+      simp
+    · change 𝟙 X.snd ≫ 𝟙 X.snd = 𝟙 X.snd
+      simp
 
 end Implementation
 
@@ -114,33 +132,33 @@ namespace Associator.equivalence
 functor. -/
 @[simp]
 theorem functor :
-    (associativity F G H I).functor = Associator.forward F G H I := sorry
+    (associativity F G H I).functor = Associator.forward F G H I := rfl
 
 /-- The inverse functor of categorical-pullback associativity is the leftward rebracketing
 functor. -/
 @[simp]
 theorem inverse :
-    (associativity F G H I).inverse = Associator.inverse F G H I := sorry
+    (associativity F G H I).inverse = Associator.inverse F G H I := rfl
 
 /-- The forward component of the reassociation unit is the identity. -/
 @[simp]
 theorem unitIso.hom.app (X : LeftAssociated) :
-    (associativity F G H I).unitIso.hom.app X = 𝟙 X := sorry
+    (associativity F G H I).unitIso.hom.app X = 𝟙 X := rfl
 
 /-- The inverse component of the reassociation unit is the identity. -/
 @[simp]
 theorem unitIso.inv.app (X : LeftAssociated) :
-    (associativity F G H I).unitIso.inv.app X = 𝟙 X := sorry
+    (associativity F G H I).unitIso.inv.app X = 𝟙 X := rfl
 
 /-- The forward component of the reassociation counit is the identity. -/
 @[simp]
 theorem counitIso.hom.app (X : RightAssociated) :
-    (associativity F G H I).counitIso.hom.app X = 𝟙 X := sorry
+    (associativity F G H I).counitIso.hom.app X = 𝟙 X := rfl
 
 /-- The inverse component of the reassociation counit is the identity. -/
 @[simp]
 theorem counitIso.inv.app (X : RightAssociated) :
-    (associativity F G H I).counitIso.inv.app X = 𝟙 X := sorry
+    (associativity F G H I).counitIso.inv.app X = 𝟙 X := rfl
 
 end Associator.equivalence
 
@@ -148,7 +166,8 @@ namespace Associator.forward
 
 /-- The forward categorical-pullback reassociation is an equivalence of categories. -/
 @[instance]
-theorem isEquivalence : (Associator.forward F G H I).IsEquivalence := sorry
+theorem isEquivalence : (Associator.forward F G H I).IsEquivalence := by
+  exact (associativity F G H I).isEquivalence_functor
 
 end Associator.forward
 
@@ -156,7 +175,8 @@ namespace Associator.inverse
 
 /-- The inverse categorical-pullback reassociation is an equivalence of categories. -/
 @[instance]
-theorem isEquivalence : (Associator.inverse F G H I).IsEquivalence := sorry
+theorem isEquivalence : (Associator.inverse F G H I).IsEquivalence := by
+  exact (associativity F G H I).isEquivalence_inverse
 
 end Associator.inverse
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
@@ -72,13 +66,15 @@ theorem fiberMap_fst {S : Scheme.{u}} {Z B : AlgebraicSpace S} (g : Z ⟶ B)
     {T T' : Over S} (φ : T' ⟶ T) (a : ofOver T ⟶ B) :
     fiberMap g φ a ≫ fiberFst g a =
       fiberFst g ((CategoryTheory.yoneda.map φ : ofOver T' ⟶ ofOver T) ≫ a) ≫
-        (CategoryTheory.yoneda.map φ : ofOver T' ⟶ ofOver T) := sorry
+        (CategoryTheory.yoneda.map φ : ofOver T' ⟶ ofOver T) := by
+  exact pullback.lift_fst _ _ _
 
 /-- `fiberMap` commutes with the second projections to `Z`. -/
 theorem fiberMap_snd {S : Scheme.{u}} {Z B : AlgebraicSpace S} (g : Z ⟶ B)
     {T T' : Over S} (φ : T' ⟶ T) (a : ofOver T ⟶ B) :
     fiberMap g φ a ≫ fiberSnd g a =
-      fiberSnd g ((CategoryTheory.yoneda.map φ : ofOver T' ⟶ ofOver T) ≫ a) := sorry
+      fiberSnd g ((CategoryTheory.yoneda.map φ : ofOver T' ⟶ ofOver T) ≫ a) := by
+  exact pullback.lift_snd _ _ _
 
 /-- A pair `(a, b)` consisting of a morphism `a : T ⟶ B` and a morphism
 `b : T ×_{a,B} Z ⟶ X` over `Z`. -/
@@ -123,7 +119,14 @@ theorem ext {S : Scheme.{u}} {X Z B : AlgebraicSpace S} {f : X ⟶ Z} {g : Z ⟶
 theorem precomp_overZ {S : Scheme.{u}} {X Z B : AlgebraicSpace S}
     {f : X ⟶ Z} {g : Z ⟶ B} {T T' : Over S} (φ : T' ⟶ T) (p : Pair f g T) :
     (fiberMap g φ p.base ≫ p.lift) ≫ f =
-      fiberSnd g ((yoneda.map φ : ofOver T' ⟶ ofOver T) ≫ p.base) := sorry
+      fiberSnd g ((yoneda.map φ : ofOver T' ⟶ ofOver T) ≫ p.base) := by
+  calc
+    (fiberMap g φ p.base ≫ p.lift) ≫ f =
+        fiberMap g φ p.base ≫ (p.lift ≫ f) := Category.assoc _ _ _
+    _ = fiberMap g φ p.base ≫ fiberSnd g p.base := by
+      exact congrArg (fun k => fiberMap g φ p.base ≫ k) p.overZ
+    _ = fiberSnd g ((yoneda.map φ : ofOver T' ⟶ ofOver T) ≫ p.base) :=
+      fiberMap_snd g φ p.base
 
 /-- Base change of a pair `(a, b)` along `φ : T' ⟶ T`, sending `a` to
 `yoneda.map φ ≫ a` and `b` to the composite `(φ × id_Z) ≫ b`. -/
@@ -154,12 +157,26 @@ def sigmaEquiv {S : Scheme.{u}} {X Z B : AlgebraicSpace S} {f : X ⟶ Z}
 
 /-- Restriction of a pair along an identity morphism leaves the pair unchanged. -/
 theorem precomp_id {S : Scheme.{u}} {X Z B : AlgebraicSpace S} {f : X ⟶ Z}
-    {g : Z ⟶ B} {T : Over S} (p : Pair f g T) : precomp (𝟙 T) p = p := sorry
+    {g : Z ⟶ B} {T : Over S} (p : Pair f g T) : precomp (𝟙 T) p = p := by
+  have h : (yoneda.map (𝟙 T) : ofOver T ⟶ ofOver T) = 𝟙 (ofOver T) :=
+    yoneda.map_id T
+  change RestrictScalars.Pair.map p (yoneda.map (𝟙 T)) = p
+  rw [h]
+  exact RestrictScalars.Pair.map_id p
 
 /-- Restriction along a composite morphism agrees with successive restriction. -/
 theorem precomp_comp {S : Scheme.{u}} {X Z B : AlgebraicSpace S} {f : X ⟶ Z}
     {g : Z ⟶ B} {T T' T'' : Over S} (φ : T'' ⟶ T') (ψ : T' ⟶ T)
-    (p : Pair f g T) : precomp (φ ≫ ψ) p = precomp φ (precomp ψ p) := sorry
+    (p : Pair f g T) : precomp (φ ≫ ψ) p = precomp φ (precomp ψ p) := by
+  have h : (yoneda.map (φ ≫ ψ) : ofOver T'' ⟶ ofOver T) =
+      (yoneda.map φ : ofOver T'' ⟶ ofOver T') ≫
+        (yoneda.map ψ : ofOver T' ⟶ ofOver T) := yoneda.map_comp φ ψ
+  change RestrictScalars.Pair.map (T' := ofOver T'') p (yoneda.map (φ ≫ ψ)) =
+    RestrictScalars.Pair.map (T' := ofOver T'')
+      (RestrictScalars.Pair.map (T' := ofOver T') p (yoneda.map ψ)) (yoneda.map φ)
+  rw [h]
+  exact RestrictScalars.Pair.map_comp (T' := ofOver T') (T'' := ofOver T'')
+    p (yoneda.map φ) (yoneda.map ψ)
 
 end Pair
 
@@ -207,7 +224,11 @@ theorem toFunctorOfPoints_naturality {S : Scheme.{u}} {X Z B : AlgebraicSpace S}
     (restrictionOfScalars f g).map φ ≫
         TypeCat.ofHom (fun (p : Pair f g T'.unop) ↦ ULift.up (yonedaEquiv p.base)) =
       TypeCat.ofHom (fun (p : Pair f g T.unop) ↦ ULift.up (yonedaEquiv p.base)) ≫
-        (B.functorOfPoints ⋙ uliftFunctor.{u + 1, u}).map φ := sorry
+        (B.functorOfPoints ⋙ uliftFunctor.{u + 1, u}).map φ := by
+  ext p
+  change yonedaEquiv (yoneda.map φ.unop ≫ p.base) =
+    B.functorOfPoints.map φ (yonedaEquiv p.base)
+  exact (yonedaEquiv_naturality' p.base φ).symm
 
 /-- The projection `Res_{Z/B}(X) ⟶ B` sending a pair `(a, b)` to the `B`-point
 `a`. -/
@@ -222,7 +243,7 @@ of the Yoneda equivalent of its base morphism. -/
 theorem toFunctorOfPoints_app {S : Scheme.{u}} {X Z B : AlgebraicSpace S}
     (f : X ⟶ Z) (g : Z ⟶ B) (T : (Over S)ᵒᵖ)
     (p : Pair f g T.unop) :
-    (toFunctorOfPoints f g).app T p = ULift.up (yonedaEquiv p.base) := sorry
+    (toFunctorOfPoints f g).app T p = ULift.up (yonedaEquiv p.base) := rfl
 
 /-- The canonical fibre is the categorical pullback. -/
 def fiberPullbackIso {S : Scheme.{u}} {Z B : AlgebraicSpace S} (g : Z ⟶ B)

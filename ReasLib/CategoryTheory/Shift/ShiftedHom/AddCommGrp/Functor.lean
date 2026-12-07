@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Shift.ShiftedHom.AddCommGrp
@@ -36,8 +30,19 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasShift C ℤ]
 def targetFunctor (X : C) (n : ℤ) : C ⥤ AddCommGrpCat.{v} where
   obj Y := ShiftedHom.addCommGrp X Y n
   map f := ShiftedHom.postcomp X f n
-  map_id := by sorry
-  map_comp := by sorry
+  map_id := by
+    intro Y
+    apply AddCommGrpCat.ext
+    intro α
+    change α ≫ (shiftFunctor C n).map (𝟙 Y) = α
+    simp
+  map_comp := by
+    intro Y Z W f g
+    apply AddCommGrpCat.ext
+    intro α
+    change α ≫ (shiftFunctor C n).map (f ≫ g) =
+      (α ≫ (shiftFunctor C n).map f) ≫ (shiftFunctor C n).map g
+    simp [Category.assoc]
 
 /-- Evaluation of the target-variable shifted Hom functor on objects. -/
 @[simp, stacks 0G1X, stacks 0G1Y, stacks 0G1Z, stacks 0G20]
@@ -52,21 +57,33 @@ theorem targetFunctor_map {X Y Z : C} (n : ℤ) (f : Y ⟶ Z) :
 /-- Identity computation for target-variable shifted Hom groups. -/
 @[simp, stacks 0G1X, stacks 0G1Y, stacks 0G1Z, stacks 0G20]
 theorem targetFunctor_map_id (X Y : C) (n : ℤ) :
-    ShiftedHom.postcomp X (𝟙 Y) n = 𝟙 (ShiftedHom.addCommGrp X Y n) := sorry
+    ShiftedHom.postcomp X (𝟙 Y) n = 𝟙 (ShiftedHom.addCommGrp X Y n) := by
+  exact (targetFunctor X n).map_id Y
 
 /-- Composition computation for target-variable shifted Hom groups. -/
 @[simp, stacks 0G1X, stacks 0G1Y, stacks 0G1Z, stacks 0G20]
 theorem targetFunctor_map_comp {X Y Z W : C} (n : ℤ) (f : Y ⟶ Z) (g : Z ⟶ W) :
     ShiftedHom.postcomp X (f ≫ g) n =
-      ShiftedHom.postcomp X f n ≫ ShiftedHom.postcomp X g n := sorry
+      ShiftedHom.postcomp X f n ≫ ShiftedHom.postcomp X g n := by
+  exact (targetFunctor X n).map_comp f g
 
 /-- The shifted Hom group is contravariant in its source variable. -/
 @[stacks 0G1X, stacks 0G1Z]
 def sourceFunctor (Y : C) (n : ℤ) : Cᵒᵖ ⥤ AddCommGrpCat.{v} where
   obj X := ShiftedHom.addCommGrp X.unop Y n
   map f := ShiftedHom.precomp f.unop Y n
-  map_id := by sorry
-  map_comp := by sorry
+  map_id := by
+    intro X
+    apply AddCommGrpCat.ext
+    intro α
+    change 𝟙 X.unop ≫ α = α
+    simp
+  map_comp := by
+    intro X X' X'' f g
+    apply AddCommGrpCat.ext
+    intro α
+    change (g.unop ≫ f.unop) ≫ α = g.unop ≫ (f.unop ≫ α)
+    exact Category.assoc _ _ _
 
 /-- Evaluation of the source-variable shifted Hom functor on objects. -/
 @[simp, stacks 0G1X, stacks 0G1Z]
@@ -81,13 +98,15 @@ theorem sourceFunctor_map (Y : C) (n : ℤ) {X X' : Cᵒᵖ} (f : X ⟶ X') :
 /-- Identity computation for source-variable shifted Hom groups. -/
 @[simp, stacks 0G1X, stacks 0G1Z]
 theorem sourceFunctor_map_id (X Y : C) (n : ℤ) :
-    ShiftedHom.precomp (𝟙 X) Y n = 𝟙 (ShiftedHom.addCommGrp X Y n) := sorry
+    ShiftedHom.precomp (𝟙 X) Y n = 𝟙 (ShiftedHom.addCommGrp X Y n) := by
+  exact (sourceFunctor Y n).map_id (Opposite.op X)
 
 /-- Composition computation for source-variable shifted Hom groups. -/
 @[simp, stacks 0G1X, stacks 0G1Z]
 theorem sourceFunctor_map_comp {X Y Z : C} (n : ℤ) (f : X ⟶ Y) (g : Y ⟶ Z) :
     ShiftedHom.precomp (f ≫ g) Z n =
-      ShiftedHom.precomp g Z n ≫ ShiftedHom.precomp f Z n := sorry
+      ShiftedHom.precomp g Z n ≫ ShiftedHom.precomp f Z n := by
+  exact (sourceFunctor Z n).map_comp g.op f.op
 
 /-- The shifted Hom bifunctor, with the source variable placed in the opposite category. -/
 @[stacks 0G1X, stacks 0G1Y, stacks 0G1Z, stacks 0G20]
@@ -95,17 +114,23 @@ def bifunctor (n : ℤ) : Cᵒᵖ ⥤ C ⥤ AddCommGrpCat.{v} where
   obj X := targetFunctor X.unop n
   map f := {
     app := fun Y => ShiftedHom.precomp f.unop Y n
-    naturality := by intro Y Z g; sorry }
+    naturality := by
+      intro Y Z g
+      apply AddCommGrpCat.ext
+      intro α
+      change f.unop ≫ (α ≫ (shiftFunctor C n).map g) =
+        (f.unop ≫ α) ≫ (shiftFunctor C n).map g
+      exact (Category.assoc _ _ _).symm }
   map_id := by
     intro X
     apply NatTrans.ext
     funext Y
-    sorry
+    exact sourceFunctor_map_id X.unop Y n
   map_comp := by
     intro X X' X'' f g
     apply NatTrans.ext
     funext Y
-    sorry
+    exact (sourceFunctor Y n).map_comp f g
 
 /-- Object computation for the shifted Hom bifunctor. -/
 @[simp, stacks 0G1X, stacks 0G1Y, stacks 0G1Z, stacks 0G20]
@@ -132,13 +157,19 @@ theorem bifunctor_map_app_source (n : ℤ) {X X' : Cᵒᵖ} (f : X ⟶ X') (Y : 
 theorem bifunctor_map_naturality (n : ℤ) {X X' : Cᵒᵖ} (f : X ⟶ X')
     {Y Z : C} (g : Y ⟶ Z) :
     ((bifunctor n).map f).app Y ≫ (targetFunctor X'.unop n).map g =
-      (targetFunctor X.unop n).map g ≫ ((bifunctor n).map f).app Z := sorry
+      (targetFunctor X.unop n).map g ≫ ((bifunctor n).map f).app Z := by
+  exact (((bifunctor n).map f).naturality g).symm
 
 /-- The elementary mixed square for precomposition and postcomposition. -/
 @[reassoc, stacks 0G1X, stacks 0G1Z]
 theorem precomp_postcomp {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') (n : ℤ) :
     ShiftedHom.precomp f Y n ≫ ShiftedHom.postcomp X g n =
-      ShiftedHom.postcomp X' g n ≫ ShiftedHom.precomp f Y' n := sorry
+      ShiftedHom.postcomp X' g n ≫ ShiftedHom.precomp f Y' n := by
+  apply AddCommGrpCat.ext
+  intro α
+  change (f ≫ α) ≫ (shiftFunctor C n).map g =
+    f ≫ (α ≫ (shiftFunctor C n).map g)
+  exact Category.assoc _ _ _
 
 end CategoryTheory.ShiftedHom.AddCommGrp
 

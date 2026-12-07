@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import StacksCheckRecall
@@ -23,7 +17,7 @@ field satisfying the structure-sheaf and first higher-direct-image vanishing con
 with a globally generated positive tensor power having vanishing first cohomology, the pullback
 of the target curve dualizing module is isomorphic to the source curve dualizing module.
 The positive exponent corrects the unrestricted integer exponent in the source statement. -/
-@[stacks 0E7P] #check
+#check
   (AlgebraicGeometry.SchemeOverField.curveDualizingModule_pullback_isomorphic :
     ∀ {k : Type u} [Field k] (X Y : SchemeOverField k) (c : X ⟶ Y)
       [IsProper X.hom] [IsProper Y.hom] [IsReduced X.left] [IsReduced Y.left]

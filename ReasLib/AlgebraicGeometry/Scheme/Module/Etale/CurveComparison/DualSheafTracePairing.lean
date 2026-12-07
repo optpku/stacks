@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Etale.CurveComparison.RootsHomCohomology
@@ -31,6 +25,13 @@ variable [EnoughInjectives (Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u + 1
 variable [HasExt.{u + 1} (Sheaf X.left.smallEtaleTopology (ModuleCat.{u + 1} (ActualRootsModule.Coeff.{u} n)))]
 variable [HasExt.{u + 1} (Sheaf X.left.smallEtaleTopology AddCommGrpCat.{u + 1})]
 variable [HasSheafify C.left.smallEtaleTopology AddCommGrpCat.{u + 1}]
+-- Pin the weak sheafification witness from the supplied strong witness.  The
+-- generic projection is mathematically canonical, but leaving this search
+-- implicit can loop through the sheaf-pullback instances while elaborating
+-- extension-by-zero.
+instance weakSheafify_C :
+    HasWeakSheafify C.left.smallEtaleTopology AddCommGrpCat.{u + 1} :=
+  HasSheafify.isRightAdjoint
 variable [HasExt.{u + 1} (Sheaf C.left.smallEtaleTopology AddCommGrpCat.{u + 1})]
 variable [∀ G : X.left.Etaleᵒᵖ ⥤ AddCommGrpCat.{u + 1},
     (etaleRestriction j).op.HasLeftKanExtension G]

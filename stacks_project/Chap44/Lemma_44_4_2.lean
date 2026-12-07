@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Picard.Relative.ExactSequence
@@ -18,33 +12,24 @@ noncomputable section
 
 universe u
 
-namespace AlgebraicGeometry.RelativePicard
+namespace StacksProject
 
-/- Lemma 44.4.2 (1): if the structure sheaf of every base scheme is isomorphic to
-   the pushforward of the structure sheaf after base change, then pullback from `T` to
-   `T ⊗ X` is injective on Picard groups. -/
+open AlgebraicGeometry AlgebraicGeometry.RelativePicard
+
+variable (𝒞 : SchAlphaBigSite.{u, u + 1} Scheme.fppfPrecoverage)
+  {S : 𝒞.carrier}
+
+/- The site is the actual `Sch_α` presentation fixed in Tag 0B9L.
+The structure-sheaf premise quantifies only over `Over S` in this carrier.
+The Picard classes, maps, sheafification unit and basepoint are those of
+`RelativePicard.Chosen`, restricted from the shared Picard presheaf. -/
+
 @[stacks 0B9M] #check
-  (AlgebraicGeometry.RelativePicard.picardPullback_injective_of_structureSheafPushforward_iso :
-    {S : Scheme.{u}} → (X : Over S) →
-      (∀ T : Over S,
-        IsIso (RingedSpace.Hom.commRingSheafPushforwardMap
-          (pullback.fst T.hom X.hom).toShHom)) →
-      (T : Over S) →
-      Function.Injective (Scheme.Hom.picardPullback (pullback.fst T.hom X.hom)))
+  (Chosen.picardPullback_injective_of_structureSheafPushforward_iso
+    𝒞.toChosenBigSite (S := S))
 
-/- Lemma 44.4.2 (2): under the same structure-sheaf hypothesis, a Picard class on
-   `T ⊗ X` maps to the base point of `Pic_{X/S}(T)` exactly when it is pulled back
-   from a Picard class on `T`. -/
 @[stacks 0B9M] #check
-  (AlgebraicGeometry.RelativePicard.toSheafify_eq_basepoint_iff_mem_range_picardPullback :
-    {S : Scheme.{u}} → (X : Over S) →
-      (∀ T : Over S,
-        IsIso (RingedSpace.Hom.commRingSheafPushforwardMap
-          (pullback.fst T.hom X.hom).toShHom)) →
-      (T : Over S) → (L : (T ⊗ X).left.PicardGroup) →
-      ((Scheme.fppfTopology.over S).toSheafify (presheaf X)).app (op T) L =
-          ((Scheme.fppfTopology.over S).toSheafify (presheaf X)).app (op T)
-            (0 : (T ⊗ X).left.PicardGroup) ↔
-        L ∈ Set.range (Scheme.Hom.picardPullback (pullback.fst T.hom X.hom)))
+  (Chosen.toSheafify_eq_basepoint_iff_mem_range_picardPullback
+    𝒞.toChosenBigSite (S := S))
 
-end AlgebraicGeometry.RelativePicard
+end StacksProject

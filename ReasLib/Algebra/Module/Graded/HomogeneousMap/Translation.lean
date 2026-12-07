@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.Graded.HomogeneousMap
@@ -37,7 +31,9 @@ variable [Module S P] [SMulCommClass S R P]
 /-- Stacks `09MN`: the composite of two additive degree translations normalizes to their sum. -/
 @[stacks 09MN "degree-translation composition normalization"]
 theorem compDegree (n m : ι) :
-    (fun i ↦ i + m) ∘ (fun i ↦ i + n) = fun i ↦ i + (n + m) := sorry
+    (fun i ↦ i + m) ∘ (fun i ↦ i + n) = fun i ↦ i + (n + m) := by
+  funext i
+  exact add_assoc i n m
 
 /-- Stacks `09MN`: the degree equality used to associate three additive translations. -/
 @[stacks 09MN "degree-association transport"]
@@ -62,7 +58,8 @@ theorem comp_apply
     (g : GradedModule.HomogeneousMap S middle target m)
     (f : GradedModule.HomogeneousMap S source middle n) (x : M) :
     GradedModule.MapsTo.toLinearMap (comp g f) x =
-      GradedModule.MapsTo.toLinearMap g (GradedModule.MapsTo.toLinearMap f x) := sorry
+      GradedModule.MapsTo.toLinearMap g (GradedModule.MapsTo.toLinearMap f x) := by
+  simp only [comp, GradedModule.MapsTo.castDegree_apply, GradedModule.MapsTo.comp_apply]
 
 /-- Stacks `09MN`: additive-translation composition is associative. -/
 @[stacks 09MN "associativity of translated homogeneous composition"]
@@ -118,7 +115,8 @@ variable [Module S P] [SMulCommClass S R P]
 /-- Stacks `09MN`: right addition by zero does not change a translated degree function. -/
 @[stacks 09MN "right-zero degree normalization"]
 theorem addZeroDegree (n : ι) :
-    (fun i ↦ i + (n + 0)) = fun i ↦ i + n := sorry
+    (fun i ↦ i + (n + 0)) = fun i ↦ i + n := by
+  simp only [add_zero]
 
 /-- Stacks `09MN`: left addition by zero does not change a translated degree function. -/
 @[stacks 09MN "left-zero degree normalization"]
@@ -163,7 +161,8 @@ theorem postcompZero_apply
     (g : GradedModule.HomogeneousMap S middle target 0)
     (f : GradedModule.HomogeneousMap S source middle n) (x : M) :
     GradedModule.MapsTo.toLinearMap (postcompZero g f) x =
-      GradedModule.MapsTo.toLinearMap g (GradedModule.MapsTo.toLinearMap f x) := sorry
+      GradedModule.MapsTo.toLinearMap g (GradedModule.MapsTo.toLinearMap f x) := by
+  simp only [postcompZero, GradedModule.MapsTo.castDegree_apply, comp_apply]
 
 /-- Stacks `09MN`: precomposition by a degree-zero homogeneous map preserves the degree. -/
 @[stacks 09MN "degree-zero precomposition of a homogeneous map"]
@@ -210,17 +209,34 @@ theorem compZero_assoc
     (f : GradedModule.HomogeneousMap S source middle 0) :
     compZero (compZero h g) f = compZero h (compZero g f) := sorry
 
-/-- Postcomposition by a fixed degree-zero map is linear on every homogeneous-map component. -/
+/-- Postcomposition by a fixed degree-zero map is linear on every homogeneous-map component
+when its acting scalars are compatible with the base scalars. In Stacks `09MN`, this
+compatibility comes from the scalar towers of modules over the same base algebra. -/
 @[stacks 09MN "linear degree-zero postcomposition"]
-def postcompZeroLinear
+def postcompZeroLinear [LinearMap.CompatibleSMul N P R S]
     {source : ι → Submodule R M} {middle : ι → Submodule R N}
     {target : ι → Submodule R P} {n : ι}
     (g : GradedModule.HomogeneousMap S middle target 0) :
     GradedModule.HomogeneousMap S source middle n →ₗ[R]
       GradedModule.HomogeneousMap S source target n where
   toFun := postcompZero g
-  map_add' := sorry
-  map_smul' := sorry
+  map_add' f h := by
+    apply GradedModule.MapsTo.ext
+    apply LinearMap.ext
+    intro x
+    change GradedModule.MapsTo.toLinearMap (postcompZero g (f + h)) x =
+      GradedModule.MapsTo.toLinearMap (postcompZero g f) x +
+        GradedModule.MapsTo.toLinearMap (postcompZero g h) x
+    simp only [postcompZero_apply]
+    exact map_add (GradedModule.MapsTo.toLinearMap g) _ _
+  map_smul' r f := by
+    apply GradedModule.MapsTo.ext
+    apply LinearMap.ext
+    intro x
+    change GradedModule.MapsTo.toLinearMap (postcompZero g (r • f)) x =
+      r • GradedModule.MapsTo.toLinearMap (postcompZero g f) x
+    simp only [postcompZero_apply]
+    exact map_smul ((GradedModule.MapsTo.toLinearMap g).restrictScalars R) r _
 
 /-- Precomposition by a fixed degree-zero map is linear on every homogeneous-map component. -/
 @[stacks 09MN "linear degree-zero precomposition"]

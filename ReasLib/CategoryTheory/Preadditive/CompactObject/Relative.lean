@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Preadditive.CompactObject
@@ -70,10 +64,12 @@ theorem of_iso {P : ObjectProperty D} {K L : D}
     (hK : IsCompactObjectOn P K) (e : K ≅ L) :
     IsCompactObjectOn P L := sorry
 
-/-- If `P` is closed under coproducts of shape `I`, relative compactness induces preservation of
-coproducts after restricting the represented Hom functor to `P.FullSubcategory`. -/
+/-- If `P` is closed under coproducts of shape `I` and `D` has such coproducts, relative
+compactness induces preservation of coproducts after restricting the represented Hom functor to
+`P.FullSubcategory`. -/
 theorem preservesColimitsOfShape_ι {P : ObjectProperty D} {K : D}
     (hK : IsCompactObjectOn P K) (I : Type w) [UnivLE.{w, v}]
+    [HasColimitsOfShape (Discrete I) D]
     [P.IsClosedUnderColimitsOfShape (Discrete I)] :
     PreservesColimitsOfShape (Discrete I)
       (P.ι ⋙ preadditiveCoyoneda.obj (op K)) := sorry

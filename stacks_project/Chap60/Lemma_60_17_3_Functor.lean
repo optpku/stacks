@@ -1,225 +1,131 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
-public import stacks_project.Chap60.«60_23_2_1_Eval»
-public import stacks_project.Chap60.Lemma_60_15_1
 public import stacks_project.Chap60.Lemma_60_17_3_Pair
+public import ReasLib.AlgebraicGeometry.Crystalline.Completed.EnvelopeConnection
 
 @[expose] public section
 
-open AlgebraicGeometry CategoryTheory Opposite
+noncomputable section
+set_option backward.privateInPublic true
+set_option backward.isDefEq.respectTransparency false
+
+open AlgebraicGeometry CategoryTheory
 open AlgebraicGeometry.Scheme.Crystalline
 open CrystallineModuleSheaf
+open DividedPowerEnvelope.Coordinates
 open CrystallineConnectionPair
-open scoped TensorProduct
 
 universe u
-
-variable {A : Type u} [CommRing A] (p : ℕ) [Fact (Nat.Prime p)]
+variable (p : ℕ) [Fact p.Prime]
+variable {A C ι : Type u} [CommRing A] [CommRing C]
+variable [Algebra A C]
 variable [Algebra (Localization.AtPrime (Ideal.span ({(p : ℤ)} : Set ℤ))) A]
-variable (I : Ideal A) (γ : DividedPowers I)
-variable {C : Type u} [CommRing C] [Algebra A C]
-variable {ι : Type u} (π : MvPolynomial ι A →ₐ[A] C)
-variable (hπ : Function.Surjective π)
-variable (J : Ideal (MvPolynomial ι A))
-variable (hJ : J = RingHom.ker π.toRingHom)
-variable (hIC : Ideal.map (algebraMap A C) I = (⊥ : Ideal C))
-variable (hpnil : IsNilpotent (p : C))
-variable (hIJ : Ideal.map (algebraMap A (MvPolynomial ι A)) I ≤ J)
+variable {I : Ideal A} (γ : DividedPowers I)
+variable (π : MvPolynomial ι A →ₐ[A] C) (hπ : Function.Surjective π)
+variable {J : Ideal (MvPolynomial ι A)} (hJ : J = RingHom.ker π.toRingHom)
+variable (hIC : Ideal.map (algebraMap A C) I = ⊥) (hpnil : IsNilpotent (p : C))
+variable {hIJ : Ideal.map (algebraMap A (MvPolynomial ι A)) I ≤ J}
 variable (E : DividedPowerEnvelope I γ (algebraMap A (MvPolynomial ι A)) J hIJ)
-variable (hE : DividedPowerEnvelope.IsUniversal γ
-  (algebraMap A (MvPolynomial ι A)) hIJ E)
-variable (γbar : DividedPowers
-  (Ideal.map (algebraMap E.D (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE))
-    E.D.ideal))
-variable {S : Scheme.{u}} {IS : S.IdealSheafData}
-variable {γS : ∀ V : S.affineOpens, DividedPowers (IS.ideal V)}
-variable {h_compatible :
-    ∀ (V : S.affineOpens) (f : Γ(S, V)),
-      (γS V).IsDPMorphism (γS (S.affineBasicOpen f))
-        (S.presheaf.map (homOfLE (S.basicOpen_le f)).op).hom}
-variable {X : Scheme.{u}} {x₀ : X ⟶ IS.subscheme}
+variable (hE : DividedPowerEnvelope.IsUniversal γ (algebraMap A (MvPolynomial ι A)) hIJ E)
 
-/-- Inverse-limit carrier of sections of a crystal on an envelope thickening `T`,
-represented as the `p`-adic completion of `Γ(F_T)`. -/
-noncomputable def crystalCarrier
-    (F : CrisModuleSheaf S IS γS h_compatible X x₀)
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)] : Type u :=
-  AdicCompletion (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-    (CrisModuleSheaf.sectionModule F T)
+variable {X : Scheme.{u}} (IS : (Spec (.of A)).IdealSheafData)
+variable (γS : ∀ V : (Spec (.of A)).affineOpens, DividedPowers (IS.ideal V))
+variable (hc : ∀ (V : (Spec (.of A)).affineOpens) (a : Γ(Spec (.of A), V)),
+  (γS V).IsDPMorphism (γS ((Spec (.of A)).affineBasicOpen a))
+    ((Spec (.of A)).presheaf.map (homOfLE ((Spec (.of A)).basicOpen_le a)).op).hom)
+variable (x₀ : X ⟶ IS.subscheme) (eX : Spec (.of C) ≅ X)
+variable (heX : eX.hom ≫ x₀ ≫ IS.subschemeι = Spec.map (CommRingCat.ofHom (algebraMap A C)))
+variable (hI : IS = DividedPowers.affineIdeal (I := I))
+variable (hγ : DividedPowers.IsDPMorphism γ
+  (γS ⟨⊤, isAffineOpen_top (Spec (.of A))⟩) (Scheme.ΓSpecIso (.of A)).inv.hom)
+variable (F : CrisModuleSheaf (Spec (.of A)) IS γS hc X x₀)
 
-/-- The carrier of the evaluation functor is the `p`-adic completion of
-global sections. -/
-theorem crystalCarrier_eq
-    (F : CrisModuleSheaf S IS γS h_compatible X x₀)
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)] :
-    crystalCarrier p I γ π hπ J hJ hIC hpnil hIJ E hE F T =
-      AdicCompletion (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        (CrisModuleSheaf.sectionModule F T) :=
-  sorry
+/-- The carrier is the inverse limit of the actual envelope coefficient modules. -/
+abbrev crystalCarrier := CrisModuleSheaf.Completed.Envelope.coefficientModule p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F
 
-/-- Additive group structure on the inverse-limit carrier. -/
-noncomputable instance crystalCarrier.addCommGroup
-    (F : CrisModuleSheaf S IS γS h_compatible X x₀)
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)] :
-    AddCommGroup (crystalCarrier p I γ π hπ J hJ hIC hpnil hIJ E hE F T) :=
-  inferInstanceAs
-    (AddCommGroup
-      (AdicCompletion (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        (CrisModuleSheaf.sectionModule F T)))
+/-- The carrier is definitionally the actual envelope coefficient limit. -/
+theorem crystalCarrier_eq :
+    crystalCarrier p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F =
+      CrisModuleSheaf.Completed.Envelope.coefficientModule p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F := rfl
 
-/-- Module structure on the inverse-limit carrier. -/
-noncomputable instance crystalCarrier.module
-    (F : CrisModuleSheaf S IS γS h_compatible X x₀)
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)] :
-    Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (crystalCarrier p I γ π hπ J hJ hIC hpnil hIJ E hE F T) :=
-  inferInstanceAs
-    (Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (AdicCompletion (crystallineD.pIdeal p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        (CrisModuleSheaf.sectionModule F T)))
+/-- The connection is induced by the genuine quotient-stage differentials. -/
+abbrev crystalNabla [CrisModuleSheaf.IsCrystal F] [CrisModuleSheaf.IsLocallyQuasiCoherent F] :=
+  CrisModuleSheaf.Completed.Envelope.connection p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F
 
-/-- Algebraic Kähler forms of `Γ(T)/Γ(S)` compared into the completed
-divided-power module `Ω_D`. -/
-noncomputable def algebraicKaehlerToOmegaD
-    (T : smallCrystallineSite S IS γS h_compatible X x₀) :
-    Ω[CrisModuleSheaf.sectionRing T ⁄ Γ(S, ⊤)] →
-      crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-        γbar p :=
-  fun _ ↦ 0
+/-- A crystal morphism acts by its actual section maps at every envelope stage. -/
+abbrev crystalCarrier.map [CrisModuleSheaf.IsCrystal F]
+    [CrisModuleSheaf.IsLocallyQuasiCoherent F] {G : CrisModuleSheaf (Spec (.of A)) IS γS hc X x₀} (φ : F ⟶ G) :=
+  CrisModuleSheaf.Completed.Envelope.coefficientMap p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ
 
-/-- Comparison from the crystal's uncompleted connection values into
-`Γ(F_T) ⊗_D Ω_D`. -/
-noncomputable def crystalConnectionCompare
-    (F : CrisModuleSheaf S IS γS h_compatible X x₀)
-    [CrisModuleSheaf.IsCrystal F]
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)] :
-    CrisModuleSheaf.sectionModule F T ⊗[CrisModuleSheaf.sectionRing T]
-        CrisModuleSheaf.oneForms T →
-      CrisModuleSheaf.sectionModule F T ⊗[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-        crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-          γbar p :=
-  fun _ ↦ 0
+variable [CrisModuleSheaf.IsCrystal F] [CrisModuleSheaf.IsLocallyQuasiCoherent F]
 
-/-- Uncompleted connection of a crystal, evaluated on `T` and compared into
-`Γ(F_T) ⊗_D Ω_D`. -/
-noncomputable def crystalConnectionLinear
-    (F : CrisModuleSheaf S IS γS h_compatible X x₀)
-    [CrisModuleSheaf.IsCrystal F]
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)] :
-    CrisModuleSheaf.sectionModule F T →ₗ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-      CrisModuleSheaf.sectionModule F T ⊗[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE] crystallineOmegaD (crystallineDBaseMap p I γ π hπ J hJ hIC hpnil hIJ E hE)
-          γbar p :=
-  0
+/-- The actual envelope connection is topologically quasi-nilpotent in polynomial coordinates.
+This is the coefficient comparison from the convergent crystalline stratification. -/
+theorem crystalNabla_isTopologicallyQuasiNilpotent :
+    letI := baseAlgebra E
+    Connection.Adic.IsTopologicallyQuasiNilpotent (crystalNabla p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
+      (CrisModuleSheaf.Completed.Envelope.coefficientModule_isAdicComplete p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
+      (DividedPowerEnvelope.Coordinates.completedCoord E hE p) := by
+  exact CrisModuleSheaf.Completed.Envelope.connection_isTopologicallyQuasiNilpotent
+    p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F
 
-/-- Completed connection obtained by evaluating the canonical crystal connection
-on `T` and passing to the `p`-adic completion. -/
-noncomputable def crystalNabla
-    (F : CrisModuleSheaf S IS γS h_compatible X x₀)
-    [CrisModuleSheaf.IsCrystal F]
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)] :
-    crystalCarrier p I γ π hπ J hJ hIC hpnil hIJ E hE F T →+
-      completedTensor p I γ π hπ J hJ hIC hpnil hIJ E hE γbar
-        (crystalCarrier p I γ π hπ J hJ hIC hpnil hIJ E hE F T) :=
-  0
+/-- Evaluate the crystal on its envelope stages, retaining the actual connection. -/
+def crystalToConnectionPair :
+    letI := baseAlgebra E
+    CrystallineConnectionPair p E hE (crystalCarrier p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) :=
+  letI := baseAlgebra E
+  CrystallineConnectionPair.of p E hE _ (crystalNabla p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
+    (CrisModuleSheaf.Completed.Envelope.coefficientModule_isAdicComplete p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
+    (CrisModuleSheaf.Completed.Envelope.connection_leibniz p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
+    (CrisModuleSheaf.Completed.Envelope.connection_isIntegrable p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
+    (crystalNabla_isTopologicallyQuasiNilpotent p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
 
-/-- Evaluation of a crystal in quasi-coherent `𝒪_{X/S}`-modules on `Cris(X/S)`
-to a completed connection pair `(M, ∇)`. -/
-noncomputable def crystalToConnectionPair
-    (F : CrisModuleSheaf S IS γS h_compatible X x₀)
-    [CrisModuleSheaf.IsCrystal F]
-    [CrisModuleSheaf.IsLocallyQuasiCoherent F]
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)] :
-    CrystallineConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar
-      (crystalCarrier p I γ π hπ J hJ hIC hpnil hIJ E hE F T) :=
-  CrystallineConnectionPair.of p I γ π hπ J hJ hIC hpnil hIJ E hE γbar
-    (crystalCarrier p I γ π hπ J hJ hIC hpnil hIJ E hE F T)
-    (crystalNabla p I γ π hπ J hJ hIC hpnil hIJ E hE γbar F T)
+/-- The actual crystal connection has jointly finite polynomial indices and
+positive iteration counts modulo `p`, as in Stacks 07JE. -/
+theorem crystalNabla_finite_positiveIterates
+    (m : crystalCarrier p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) :
+    letI := baseAlgebra E
+    let conn := crystalNabla p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F
+    let hcomplete := CrisModuleSheaf.Completed.Envelope.coefficientModule_isAdicComplete
+      p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F
+    Set.Finite {ik : ι × ℕ | 0 < ik.2 ∧
+      (Connection.Adic.«partial» conn hcomplete (DividedPowerEnvelope.Coordinates.completedCoord E hE p ik.1))^[ik.2] m ∉
+        AdicCompletion.principalIdeal (completedRing E p) p •
+          (⊤ : Submodule (completedRing E p) _)} := by
+  exact CrystallineConnectionPair.isTopologicallyQuasiNilpotent_positiveIterates p E hE
+    (crystalToConnectionPair p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) m
 
-/-- The `D`-linear map on inverse-limit carriers induced by a morphism of
-crystals. -/
-noncomputable def crystalCarrier.map
-    {F G : CrisModuleSheaf S IS γS h_compatible X x₀}
-    (_φ : F ⟶ G)
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule G T)] :
-    crystalCarrier p I γ π hπ J hJ hIC hpnil hIJ E hE F T →ₗ[crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE]
-      crystalCarrier p I γ π hπ J hJ hIC hpnil hIJ E hE G T :=
-  0
+variable {G : CrisModuleSheaf (Spec (.of A)) IS γS hc X x₀}
+variable [CrisModuleSheaf.IsCrystal G] [CrisModuleSheaf.IsLocallyQuasiCoherent G]
 
-/-- The evaluation functor on morphisms of crystals. -/
-noncomputable def crystalToConnectionPair_map
-    {F G : CrisModuleSheaf S IS γS h_compatible X x₀}
-    [CrisModuleSheaf.IsCrystal F] [CrisModuleSheaf.IsCrystal G]
-    [CrisModuleSheaf.IsLocallyQuasiCoherent F]
-    [CrisModuleSheaf.IsLocallyQuasiCoherent G]
-    (φ : F ⟶ G)
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule G T)] :
-    Hom p I γ π hπ J hJ hIC hpnil hIJ E hE γbar
-      (crystalToConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar F T)
-      (crystalToConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar G T) :=
-  Hom.of p I γ π hπ J hJ hIC hpnil hIJ E hE γbar
-    (crystalCarrier.map p I γ π hπ J hJ hIC hpnil hIJ E hE φ T)
+/-- The crystal map is horizontal by naturality of the actual stage connections. -/
+def crystalToConnectionPair_map (φ : F ⟶ G) :
+    Hom p E hE (crystalToConnectionPair p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) (crystalToConnectionPair p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ G) :=
+  Hom.of p E hE (crystalCarrier.map p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ)
+    (by
+      intro m
+      exact CrisModuleSheaf.Completed.Envelope.connection_map_commutes p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ m)
 
-/-- The evaluation functor preserves identity morphisms. -/
-theorem crystalToConnectionPair_map_id
-    (F : CrisModuleSheaf S IS γS h_compatible X x₀)
-    [CrisModuleSheaf.IsCrystal F]
-    [CrisModuleSheaf.IsLocallyQuasiCoherent F]
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)] :
-    crystalToConnectionPair_map p I γ π hπ J hJ hIC hpnil hIJ E hE γbar (𝟙 F) T =
-      Hom.id p I γ π hπ J hJ hIC hpnil hIJ E hE γbar
-        (crystalToConnectionPair p I γ π hπ J hJ hIC hpnil hIJ E hE γbar F T) :=
-  sorry
+/-- Evaluation preserves the identity on the actual coefficient module. -/
+theorem crystalToConnectionPair_map_id :
+    crystalToConnectionPair_map p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F (𝟙 F) =
+      Hom.id p E hE (crystalToConnectionPair p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F) :=
+  by
+    letI := baseAlgebra E
+    apply Connection.Adic.Hom.ext
+    exact congrArg Connection.Adic.Hom.toLinearMap
+      (CrisModuleSheaf.Completed.Envelope.connectionMap_id p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F)
 
-/-- The evaluation functor preserves composition. -/
+/-- Evaluation composes the actual coefficient maps. -/
 theorem crystalToConnectionPair_map_comp
-    {F G H : CrisModuleSheaf S IS γS h_compatible X x₀}
-    [CrisModuleSheaf.IsCrystal F] [CrisModuleSheaf.IsCrystal G]
-    [CrisModuleSheaf.IsCrystal H]
-    [CrisModuleSheaf.IsLocallyQuasiCoherent F]
-    [CrisModuleSheaf.IsLocallyQuasiCoherent G]
-    [CrisModuleSheaf.IsLocallyQuasiCoherent H]
-    (φ : F ⟶ G) (ψ : G ⟶ H)
-    (T : smallCrystallineSite S IS γS h_compatible X x₀)
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule F T)]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule G T)]
-    [Module (crystallineD p I γ π hπ J hJ hIC hpnil hIJ E hE)
-      (CrisModuleSheaf.sectionModule H T)] :
-    crystalToConnectionPair_map p I γ π hπ J hJ hIC hpnil hIJ E hE γbar (φ ≫ ψ) T =
-      Hom.comp p I γ π hπ J hJ hIC hpnil hIJ E hE γbar
-        (crystalToConnectionPair_map p I γ π hπ J hJ hIC hpnil hIJ E hE γbar φ T)
-        (crystalToConnectionPair_map p I γ π hπ J hJ hIC hpnil hIJ E hE γbar ψ T) :=
-  sorry
+    {H : CrisModuleSheaf (Spec (.of A)) IS γS hc X x₀}
+    [CrisModuleSheaf.IsCrystal H] [CrisModuleSheaf.IsLocallyQuasiCoherent H]
+    (φ : F ⟶ G) (ψ : G ⟶ H) :
+    crystalToConnectionPair_map p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F (φ ≫ ψ) =
+      Hom.comp p E hE (crystalToConnectionPair_map p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ)
+        (crystalToConnectionPair_map p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ G ψ) :=
+  by
+    letI := baseAlgebra E
+    apply Connection.Adic.Hom.ext
+    exact congrArg Connection.Adic.Hom.toLinearMap
+      (CrisModuleSheaf.Completed.Envelope.connectionMap_comp p γ π hπ hJ hIC hpnil E hE IS γS hc x₀ eX heX hI hγ F φ ψ)

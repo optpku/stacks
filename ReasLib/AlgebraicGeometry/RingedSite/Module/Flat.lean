@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Limits.ExactFunctor
@@ -35,12 +29,17 @@ section
 variable {X : RingedSite.{uX, vX, w}} {Y : RingedSite.{uY, vY, w}}
 
 /-- A morphism of ringed sites is categorically flat when its
-canonical pullback on module sheaves is exact.  For commutative presentations,
+canonical pullback on module sheaves is exact, in a module universe containing
+the structure rings.  The size certificate is part of this predicate: exactness
+on an arbitrarily smaller universe of modules does not detect flatness.
+For commutative presentations,
 `isFlat_iff_isFlatHom` identifies this with flatness of the inverse-image structure map. -/
 @[stacks 04JB "categorical form"]
 class IsFlat.{zFlat, u₁, v₁, u₂, v₂, wFlat}
     {X : RingedSite.{u₁, v₁, wFlat}} {Y : RingedSite.{u₂, v₂, wFlat}}
     (f : X.Hom Y) [(f.modulePushforward.{zFlat}).IsRightAdjoint] : Prop where
+  /-- The test-module universe contains the structure-ring universe. -/
+  structureRingUniverse : UnivLE.{wFlat, zFlat}
   /-- The canonical pullback on module sheaves is exact. -/
   exact_pullback :
     exactFunctor
@@ -78,7 +77,8 @@ theorem IsFlat.pullback_exact (f : X.Hom Y)
     [(f.modulePushforward.{z}).IsRightAdjoint] [IsFlat.{z} f] :
     exactFunctor
       (ModuleCat.{z} Y) (ModuleCat.{z} X)
-      f.modulePullback.{z} := sorry
+      f.modulePullback.{z} :=
+  (inferInstance : IsFlat.{z} f).exact_pullback
 
 end
 

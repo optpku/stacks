@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -22,7 +16,7 @@ residue field form a finite-dimensional vector space over that field.
 
 @[expose] public section
 
-open scoped Module.CommOpposite
+open scoped Module.CommOpposite ArtinianLocalAlgCat
 
 open CategoryTheory TrivSqZeroExt
 
@@ -40,8 +34,10 @@ instance finiteDimensional_derivation (S : CompleteLocalAlgCat Λ k) :
 
 noncomputable section
 
-/-- A coefficient space has the scalar action of a complete local algebra through its residue map. -/
-instance (priority := 80) instModule_carrier_of_residue (S : CompleteLocalAlgCat Λ k)
+/-- A coefficient space has the scalar action of a complete local algebra through its residue map.
+This choice is scoped to `CompleteLocalAlgCat`, so importing this file does not install
+an action on every coefficient space. -/
+scoped instance (priority := 80) instModule_carrier_of_residue (S : CompleteLocalAlgCat Λ k)
     (V : Type u) [AddCommGroup V] [Module k V] : Module S.carrier V :=
   Module.compHom V (residueFieldHom S).toRingHom
 

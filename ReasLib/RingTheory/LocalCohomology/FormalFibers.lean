@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.LocalCohomology.Gorenstein
@@ -25,7 +19,7 @@ namespace Module.LocalCohomology
 local cohomology of a finite module is finite in every natural degree below its
 possibly infinite cutoff. -/
 theorem cohomology_finite_of_lt_cutoff_of_formalFibers
-    {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
     (I : Ideal A) [AddCommGroup M] [Module A M] [Module.Finite A M]
     (h_formal : ∀ p : PrimeSpectrum A,
       FieldAlgebraProperty.cohenMacaulay.HoldsOnFormalFibers
@@ -39,7 +33,7 @@ theorem cohomology_finite_of_lt_cutoff_of_formalFibers
 /-- For a universally catenary ring whose local formal fibers are Cohen--Macaulay,
 local cohomology of a finite module is not finite at a finite cutoff. -/
 theorem cohomology_not_finite_of_cutoff_of_formalFibers
-    {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
     (I : Ideal A) [AddCommGroup M] [Module A M] [Module.Finite A M]
     (s : ℕ) (hs : cutoff I M = (.some (s : ℕ∞) : WithBot ℕ∞))
     (h_formal : ∀ p : PrimeSpectrum A,
@@ -54,7 +48,7 @@ theorem cohomology_not_finite_of_cutoff_of_formalFibers
 condition `(S_n)`, local cohomology of a finite module is finite in every
 degree at most `n` when `n` is below the cutoff. -/
 theorem cohomology_finite_of_le_cutoff_of_serreFormalFibers
-    {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
     (I : Ideal A) [AddCommGroup M] [Module A M] [Module.Finite A M]
     (n : ℕ) (h_cutoff : (.some (n : ℕ∞) : WithBot ℕ∞) < cutoff I M)
     (h_formal : ∀ p : PrimeSpectrum A,
@@ -70,7 +64,7 @@ theorem cohomology_finite_of_le_cutoff_of_serreFormalFibers
 condition `(S_{s - 1})`, local cohomology of a finite module is not finite in
 degree `s` when the cutoff is the finite value `s`. -/
 theorem cohomology_not_finite_of_cutoff_of_serreFormalFibers
-    {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u, u} A]
+    {A M : Type u} [CommRing A] [UniversallyCatenaryRing.{u} A]
     (I : Ideal A) [AddCommGroup M] [Module A M] [Module.Finite A M]
     (s : ℕ) (hs : cutoff I M = (.some (s : ℕ∞) : WithBot ℕ∞))
     (h_formal : ∀ p : PrimeSpectrum A,

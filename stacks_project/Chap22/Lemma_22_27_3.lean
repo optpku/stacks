@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Category.DifferentialGraded.AdmissibleCone.Functoriality
@@ -19,6 +13,7 @@ variable {R : Type u} [CommRing R]
 variable {A : Type v} [DifferentialGradedCategory.{u, v, w} R A]
 variable [HasShift (Comp R A) ℤ]
 variable {B : CompBoundaryAssignment R A}
+variable [ShiftCompatibility R A] [B.IsCanonical]
 variable [HasShift (K R A) ℤ]
 variable [(Comp.inKFunctor : Comp R A ⥤ K R A).CommShift ℤ]
 variable {x₁ y₁ x₂ y₂ : Comp R A} {f₁ : x₁ ⟶ y₁} {f₂ : x₂ ⟶ y₂}

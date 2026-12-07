@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.AssociatedModule.HigherDirectImage
@@ -24,6 +18,17 @@ open AlgebraicGeometry
 noncomputable section
 
 universe u
+
+/- The canonical comparison, before forgetting its specified morphism. -/
+@[stacks 071N]
+#check
+  (Scheme.AssociatedModule.higherDirectImageComparison_isIso :
+    ∀ (σ : SmallStandardTopology) {T S : Scheme.{u}} (f : T ⟶ S)
+      [QuasiCompact f] [QuasiSeparated f] (F : T.Modules) [F.IsQuasicoherent] (i : ℕ),
+      IsIso (Scheme.AssociatedModule.higherDirectImageComparison σ f F i))
+
+/- In degree zero the displayed coordinate changes recover the B1 map. -/
+#check @Scheme.AssociatedModule.higherDirectImageComparison_zero_eq_b1Comparison
 
 /- Lemma 35.9.5 (1): on the small Zariski site, higher direct image of the associated
 module is isomorphic to the module associated to the usual higher direct image. -/

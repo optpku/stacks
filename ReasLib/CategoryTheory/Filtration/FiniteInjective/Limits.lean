@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Filtration.FiniteInjective
@@ -30,7 +24,7 @@ noncomputable section
 
 namespace CategoryTheory
 
-namespace FilteredObject.Finite.FilteredInjective
+namespace DecreasingFilteredObject.Finite.FilteredInjective
 
 variable {C : Type u} [_root_.CategoryTheory.Category.{v} C] [Abelian C]
 
@@ -55,6 +49,6 @@ noncomputable instance hasBinaryBiproducts :
 
 end category
 
-end FilteredObject.Finite.FilteredInjective
+end DecreasingFilteredObject.Finite.FilteredInjective
 
 end CategoryTheory

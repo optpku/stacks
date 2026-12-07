@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
@@ -88,8 +82,8 @@ theorem alternatingCechToRGamma_comp_injectiveGammaToTotal {U X : AlgebraicSpace
     [HasInjectiveResolution F]
     [HasDerivedCategory AddCommGrpCat.{u + 1}] :
     alternatingCechToRGamma f F ≫ DerivedCategory.Q.map (injectiveGammaToTotal f F) =
-      DerivedCategory.Q.map (alternatingCechToTotal f F) :=
-  sorry
+      DerivedCategory.Q.map (alternatingCechToTotal f F) := by
+  simp [alternatingCechToRGamma, Category.assoc]
 
 /-- Let `S` be a scheme. Let `f : U ⟶ X` be a surjective étale morphism of
 algebraic spaces over `S`. Let `F` be an object of `Ab(X_étale)`. There is a spectral sequence

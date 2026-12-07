@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat
@@ -36,13 +30,17 @@ This flexible form is intended for `Pseudofunctor.mapComp'` when the composite a
 source-facing name rather than being written as `g ≫ f`. -/
 theorem opToLoc_comp_of_eq
     {A B D : C} (f : B ⟶ D) (g : A ⟶ B) (gf : A ⟶ D) (hgf : g ≫ f = gf) :
-    f.op.toLoc ≫ g.op.toLoc = gf.op.toLoc := sorry
+    f.op.toLoc ≫ g.op.toLoc = gf.op.toLoc := by
+  subst gf
+  rfl
 
 /-- An endomorphism identified with the identity becomes the identity in the opposite locally
 discrete bicategory.  This is the identity analogue of `opToLoc_comp_of_eq`. -/
 theorem opToLoc_id_of_eq
     {U : C} (f : U ⟶ U) (hf : f = 𝟙 U) :
-    f.op.toLoc = 𝟙 (LocallyDiscrete.mk (Opposite.op U)) := sorry
+    f.op.toLoc = 𝟙 (LocallyDiscrete.mk (Opposite.op U)) := by
+  subst f
+  rfl
 
 namespace Pseudofunctor
 
@@ -85,7 +83,7 @@ theorem mapIdOp_hom_naturality (U : C)
     {x y : F.obj (LocallyDiscrete.mk (Opposite.op U))} (φ : x ⟶ y) :
     (F.map (𝟙 U).op.toLoc).toFunctor.map φ ≫
         (F.mapIdOp U).hom.toNatTrans.app y =
-      (F.mapIdOp U).hom.toNatTrans.app x ≫ φ := sorry
+      (F.mapIdOp U).hom.toNatTrans.app x ≫ φ := (F.mapIdOp U).hom.toNatTrans.naturality φ
 
 /-- Naturality of the inverse base-facing identity comparison. -/
 @[reassoc]
@@ -93,7 +91,7 @@ theorem mapIdOp_inv_naturality (U : C)
     {x y : F.obj (LocallyDiscrete.mk (Opposite.op U))} (φ : x ⟶ y) :
     (F.mapIdOp U).inv.toNatTrans.app x ≫
         (F.map (𝟙 U).op.toLoc).toFunctor.map φ =
-      φ ≫ (F.mapIdOp U).inv.toNatTrans.app y := sorry
+      φ ≫ (F.mapIdOp U).inv.toNatTrans.app y := ((F.mapIdOp U).inv.toNatTrans.naturality φ).symm
 
 /-- Conjugating identity reindexing to the identity action using the base-facing unit
 comparison. -/
@@ -103,7 +101,7 @@ theorem mapIdOp_naturality_1 (U : C)
     (F.mapIdOp U).inv.toNatTrans.app x ≫
         (F.map (𝟙 U).op.toLoc).toFunctor.map φ ≫
         (F.mapIdOp U).hom.toNatTrans.app y =
-      φ := sorry
+      φ := NatIso.naturality_1 (Cat.Hom.toNatIso (F.mapIdOp U)) φ
 
 /-- Conjugating the identity action to identity reindexing using the base-facing unit
 comparison. -/
@@ -112,7 +110,7 @@ theorem mapIdOp_naturality_2 (U : C)
     {x y : F.obj (LocallyDiscrete.mk (Opposite.op U))} (φ : x ⟶ y) :
     (F.mapIdOp U).hom.toNatTrans.app x ≫
         φ ≫ (F.mapIdOp U).inv.toNatTrans.app y =
-      (F.map (𝟙 U).op.toLoc).toFunctor.map φ := sorry
+      (F.map (𝟙 U).op.toLoc).toFunctor.map φ := NatIso.naturality_2 (Cat.Hom.toNatIso (F.mapIdOp U)) φ
 
 /-- Conjugating standard pseudofunctorial identity reindexing to the identity action. -/
 @[reassoc]
@@ -121,7 +119,7 @@ theorem mapId_naturality_1 (U : C)
     (F.mapId (LocallyDiscrete.mk (Opposite.op U))).inv.toNatTrans.app x ≫
         (F.map (𝟙 (LocallyDiscrete.mk (Opposite.op U)))).toFunctor.map φ ≫
         (F.mapId (LocallyDiscrete.mk (Opposite.op U))).hom.toNatTrans.app y =
-      φ := sorry
+      φ := F.mapIdOp_naturality_1 U φ
 
 /-- Conjugating the identity action to standard pseudofunctorial identity reindexing. -/
 @[reassoc]
@@ -130,7 +128,7 @@ theorem mapId_naturality_2 (U : C)
     (F.mapId (LocallyDiscrete.mk (Opposite.op U))).hom.toNatTrans.app x ≫
         φ ≫
         (F.mapId (LocallyDiscrete.mk (Opposite.op U))).inv.toNatTrans.app y =
-      (F.map (𝟙 (LocallyDiscrete.mk (Opposite.op U)))).toFunctor.map φ := sorry
+      (F.map (𝟙 (LocallyDiscrete.mk (Opposite.op U)))).toFunctor.map φ := F.mapIdOp_naturality_2 U φ
 
 /-- Naturality of the forward base-facing composition comparison. -/
 @[reassoc]
@@ -141,7 +139,7 @@ theorem mapCompOp_hom_naturality
         (F.mapCompOp f g).hom.toNatTrans.app y =
       (F.mapCompOp f g).hom.toNatTrans.app x ≫
         (F.map g.op.toLoc).toFunctor.map
-          ((F.map f.op.toLoc).toFunctor.map φ) := sorry
+          ((F.map f.op.toLoc).toFunctor.map φ) := (F.mapCompOp f g).hom.toNatTrans.naturality φ
 
 /-- Naturality of the inverse base-facing composition comparison. -/
 @[reassoc]
@@ -152,7 +150,7 @@ theorem mapCompOp_inv_naturality
           ((F.map f.op.toLoc).toFunctor.map φ) ≫
         (F.mapCompOp f g).inv.toNatTrans.app y =
       (F.mapCompOp f g).inv.toNatTrans.app x ≫
-        (F.map (g ≫ f).op.toLoc).toFunctor.map φ := sorry
+        (F.map (g ≫ f).op.toLoc).toFunctor.map φ := (F.mapCompOp f g).inv.toNatTrans.naturality φ
 
 /-- Conjugation formula from the composite action to the iterated action for the base-facing
 composition comparison. -/
@@ -164,7 +162,7 @@ theorem mapCompOp_naturality_1
         (F.map (g ≫ f).op.toLoc).toFunctor.map φ ≫
         (F.mapCompOp f g).hom.toNatTrans.app y =
       (F.map g.op.toLoc).toFunctor.map
-        ((F.map f.op.toLoc).toFunctor.map φ) := sorry
+        ((F.map f.op.toLoc).toFunctor.map φ) := NatIso.naturality_1 (Cat.Hom.toNatIso (F.mapCompOp f g)) φ
 
 /-- Conjugation formula from the iterated action to the composite action for the base-facing
 composition comparison. -/
@@ -176,7 +174,7 @@ theorem mapCompOp_naturality_2
         (F.map g.op.toLoc).toFunctor.map
           ((F.map f.op.toLoc).toFunctor.map φ) ≫
         (F.mapCompOp f g).inv.toNatTrans.app y =
-      (F.map (g ≫ f).op.toLoc).toFunctor.map φ := sorry
+      (F.map (g ≫ f).op.toLoc).toFunctor.map φ := NatIso.naturality_2 (Cat.Hom.toNatIso (F.mapCompOp f g)) φ
 
 /-- Naturality of the forward base-facing comparison over a specified composite. -/
 @[reassoc]
@@ -188,7 +186,7 @@ theorem mapCompOp'_hom_naturality
         (F.mapCompOp' f g gf hgf).hom.toNatTrans.app y =
       (F.mapCompOp' f g gf hgf).hom.toNatTrans.app x ≫
         (F.map g.op.toLoc).toFunctor.map
-          ((F.map f.op.toLoc).toFunctor.map φ) := sorry
+          ((F.map f.op.toLoc).toFunctor.map φ) := (F.mapCompOp' f g gf hgf).hom.toNatTrans.naturality φ
 
 /-- Naturality of the inverse base-facing comparison over a specified composite. -/
 @[reassoc]
@@ -200,7 +198,7 @@ theorem mapCompOp'_inv_naturality
           ((F.map f.op.toLoc).toFunctor.map φ) ≫
         (F.mapCompOp' f g gf hgf).inv.toNatTrans.app y =
       (F.mapCompOp' f g gf hgf).inv.toNatTrans.app x ≫
-        (F.map gf.op.toLoc).toFunctor.map φ := sorry
+        (F.map gf.op.toLoc).toFunctor.map φ := (F.mapCompOp' f g gf hgf).inv.toNatTrans.naturality φ
 
 /-- Conjugation from the specified-composite action to the iterated action. -/
 @[reassoc]
@@ -212,7 +210,7 @@ theorem mapCompOp'_naturality_1
         (F.map gf.op.toLoc).toFunctor.map φ ≫
         (F.mapCompOp' f g gf hgf).hom.toNatTrans.app y =
       (F.map g.op.toLoc).toFunctor.map
-        ((F.map f.op.toLoc).toFunctor.map φ) := sorry
+        ((F.map f.op.toLoc).toFunctor.map φ) := NatIso.naturality_1 (Cat.Hom.toNatIso (F.mapCompOp' f g gf hgf)) φ
 
 /-- Conjugation from the iterated action to the specified-composite action. -/
 @[reassoc]
@@ -224,7 +222,7 @@ theorem mapCompOp'_naturality_2
         (F.map g.op.toLoc).toFunctor.map
           ((F.map f.op.toLoc).toFunctor.map φ) ≫
         (F.mapCompOp' f g gf hgf).inv.toNatTrans.app y =
-      (F.map gf.op.toLoc).toFunctor.map φ := sorry
+      (F.map gf.op.toLoc).toFunctor.map φ := NatIso.naturality_2 (Cat.Hom.toNatIso (F.mapCompOp' f g gf hgf)) φ
 
 end Cat
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Sites.Sheafification
@@ -77,12 +71,25 @@ public noncomputable def map (U : Opens X) (ℱ : (space U).Presheaf C)
 
 /-- The restriction maps satisfy the identity law. -/
 public theorem map_id (U : Opens X) (ℱ : (space U).Presheaf C) (V : (Opens X)ᵒᵖ) :
-    map U ℱ (𝟙 V) = 𝟙 (value U ℱ V) := sorry
+    map U ℱ (𝟙 V) = 𝟙 (value U ℱ V) := by
+  classical
+  by_cases hV : unop V ≤ U
+  · simp [map, hV]
+  · simp only [map, hV]
+    let h : value U ℱ V = ⊥_ C := value_eq_of_not_le U ℱ hV
+    apply (cancel_epi (eqToHom h.symm)).1
+    apply initial.hom_ext
 
 /-- The restriction maps satisfy the composition law. -/
 public theorem map_comp (U : Opens X) (ℱ : (space U).Presheaf C)
     {V W Z : (Opens X)ᵒᵖ} (i : V ⟶ W) (j : W ⟶ Z) :
-    map U ℱ (i ≫ j) = map U ℱ i ≫ map U ℱ j := sorry
+    map U ℱ (i ≫ j) = map U ℱ i ≫ map U ℱ j := by
+  classical
+  by_cases hV : unop V ≤ U
+  · have hW : unop W ≤ U := le_trans i.unop.le hV
+    have hZ : unop Z ≤ U := le_trans j.unop.le hW
+    simp [map, hV, hW, hZ, Category.assoc]
+  · simp [map, hV]
 
 /-- The ambient presheaf underlying extension by the initial object. -/
 noncomputable def presheaf (U : Opens X) (ℱ : (space U).Presheaf C) : X.Presheaf C where
@@ -110,14 +117,16 @@ theorem presheaf_map_eq_of_le (U : Opens X) (ℱ : (space U).Presheaf C)
     (presheaf U ℱ).map i =
       eqToHom (presheaf_obj_eq_of_le U ℱ hV) ≫
         ℱ.map ((Opens.map (inclusion U)).map i.unop).op ≫
-          eqToHom (presheaf_obj_eq_of_le U ℱ (le_trans i.unop.le hV)).symm := sorry
+          eqToHom (presheaf_obj_eq_of_le U ℱ (le_trans i.unop.le hV)).symm := by
+  simp [presheaf, map, hV]
 
 /-- Outside `U`, the restriction map is the unique map from the initial object. -/
 theorem presheaf_map_eq_of_not_le (U : Opens X) (ℱ : (space U).Presheaf C)
     {V W : (Opens X)ᵒᵖ} (i : V ⟶ W) (hV : ¬ unop V ≤ U) :
     (presheaf U ℱ).map i =
       eqToHom (presheaf_obj_eq_of_not_le U ℱ hV) ≫
-        initial.to ((presheaf U ℱ).obj W) := sorry
+        initial.to ((presheaf U ℱ).obj W) := by
+  simp [presheaf, map, hV]
 
 end TopCat.Presheaf.ExtensionByInitial
 

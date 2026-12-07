@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.ChernCharacter
@@ -15,8 +9,10 @@ public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.RankDecomposit
 public import ReasLib.AlgebraicGeometry.ChowCohomology.ChernClass.Reanchor
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Representative.LocallyFree
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Basic
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.LinearAlgebra.TensorProduct.Map
+import Mathlib.Data.Int.Interval
 
 @[expose] public section
 
@@ -37,25 +33,71 @@ noncomputable def pullbackComplex {X Y : Scheme.{u}} (g : Y ⟶ X)
 /-- The terms of the pulled-back complex are the pullbacks of the original terms. -/
 theorem pullbackComplex_X {X Y : Scheme.{u}} (g : Y ⟶ X)
     (K : CochainComplex X.Modules ℤ) (n : ℤ) :
-    (pullbackComplex g K).X n = (Scheme.Modules.pullback g).obj (K.X n) := sorry
+    (pullbackComplex g K).X n = (Scheme.Modules.pullback g).obj (K.X n) := by
+  exact (Scheme.Modules.pullback g).mapHomologicalComplex_obj_X (up ℤ) K n
 
 /-- Pullback preserves local boundedness above for complexes of scheme modules. -/
 theorem pullbackComplex_isLocallyBoundedAbove {X Y : Scheme.{u}} (g : Y ⟶ X)
     (K : CochainComplex X.Modules ℤ)
     (hAbove : RingedSpace.CochainComplex.IsLocallyBoundedAbove K) :
-    RingedSpace.CochainComplex.IsLocallyBoundedAbove (pullbackComplex g K) := sorry
+    RingedSpace.CochainComplex.IsLocallyBoundedAbove (pullbackComplex g K) := by
+  intro y
+  obtain ⟨U, hy, n, hn⟩ := hAbove (g y)
+  let V := RingedSpace.preimageOpen g.toShHom U
+  let r := RingedSpace.restrictedMorphismToOpen g.toShHom U
+  have hfac : r ≫ X.toRingedSpace.ofRestrict U.isOpenEmbedding =
+      Y.toRingedSpace.ofRestrict V.isOpenEmbedding ≫ g.toShHom := by
+    apply InducedCategory.hom_ext
+    exact PresheafedSpace.IsOpenImmersion.lift_fac _ _
+      (fun _ ⟨x, hx⟩ ↦ ⟨⟨g.toShHom.hom.base x.1, x.2⟩, hx⟩)
+  refine ⟨V, hy, n, ?_⟩
+  rw [CochainComplex.isStrictlyLE_iff]
+  intro i hi
+  have hz := CochainComplex.isZero_of_isStrictlyLE
+    ((RingedSpace.moduleRestrictionComplexToOpen X.toRingedSpace U).obj K) n i hi
+  let e := ((RingedSpace.Hom.pullbackCompIso
+      (Y.toRingedSpace.ofRestrict V.isOpenEmbedding) g.toShHom).symm ≪≫
+    eqToIso (congrArg RingedSpace.Hom.pullback hfac.symm) ≪≫
+    RingedSpace.Hom.pullbackCompIso r
+      (X.toRingedSpace.ofRestrict U.isOpenEmbedding)).app (K.X i)
+  exact CategoryTheory.Limits.IsZero.of_iso
+    ((RingedSpace.Hom.pullback r).map_isZero hz) e
 
 /-- Pullback preserves local boundedness below for complexes of scheme modules. -/
 theorem pullbackComplex_isLocallyBoundedBelow {X Y : Scheme.{u}} (g : Y ⟶ X)
     (K : CochainComplex X.Modules ℤ)
     (hBelow : RingedSpace.CochainComplex.IsLocallyBoundedBelow K) :
-    RingedSpace.CochainComplex.IsLocallyBoundedBelow (pullbackComplex g K) := sorry
+    RingedSpace.CochainComplex.IsLocallyBoundedBelow (pullbackComplex g K) := by
+  intro y
+  obtain ⟨U, hy, n, hn⟩ := hBelow (g y)
+  let V := RingedSpace.preimageOpen g.toShHom U
+  let r := RingedSpace.restrictedMorphismToOpen g.toShHom U
+  have hfac : r ≫ X.toRingedSpace.ofRestrict U.isOpenEmbedding =
+      Y.toRingedSpace.ofRestrict V.isOpenEmbedding ≫ g.toShHom := by
+    apply InducedCategory.hom_ext
+    exact PresheafedSpace.IsOpenImmersion.lift_fac _ _
+      (fun _ ⟨x, hx⟩ ↦ ⟨⟨g.toShHom.hom.base x.1, x.2⟩, hx⟩)
+  refine ⟨V, hy, n, ?_⟩
+  rw [CochainComplex.isStrictlyGE_iff]
+  intro i hi
+  have hz := CochainComplex.isZero_of_isStrictlyGE
+    ((RingedSpace.moduleRestrictionComplexToOpen X.toRingedSpace U).obj K) n i hi
+  let e := ((RingedSpace.Hom.pullbackCompIso
+      (Y.toRingedSpace.ofRestrict V.isOpenEmbedding) g.toShHom).symm ≪≫
+    eqToIso (congrArg RingedSpace.Hom.pullback hfac.symm) ≪≫
+    RingedSpace.Hom.pullbackCompIso r
+      (X.toRingedSpace.ofRestrict U.isOpenEmbedding)).app (K.X i)
+  exact CategoryTheory.Limits.IsZero.of_iso
+    ((RingedSpace.Hom.pullback r).map_isZero hz) e
 
 /-- Pullback preserves termwise finite local freeness of a complex. -/
 theorem pullbackComplex_isFiniteLocallyFree {X Y : Scheme.{u}} (g : Y ⟶ X)
     (K : CochainComplex X.Modules ℤ)
     (hFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (K.X n)) :
-    ∀ n, Scheme.Modules.IsFiniteLocallyFree ((pullbackComplex g K).X n) := sorry
+    ∀ n, Scheme.Modules.IsFiniteLocallyFree ((pullbackComplex g K).X n) := by
+  intro n
+  rw [pullbackComplex_X]
+  exact @Scheme.Modules.pullback_isFiniteLocallyFree Y X g (K.X n) (hFree n)
 
 /-- The pointwise sequence of fiber ranks of the terms of a complex. -/
 noncomputable def rankProfile {X : Scheme.{u}} (K : CochainComplex X.Modules ℤ)
@@ -65,7 +107,44 @@ noncomputable def rankProfile {X : Scheme.{u}} (K : CochainComplex X.Modules ℤ
 /-- Evaluation of the rank profile is the fiber rank of the corresponding term. -/
 theorem rankProfile_apply {X : Scheme.{u}} (K : CochainComplex X.Modules ℤ)
     (x : X) (n : ℤ) :
-    rankProfile K x n = Scheme.Modules.fiberFinrank (K.X n) x := sorry
+    rankProfile K x n = Scheme.Modules.fiberFinrank (K.X n) x := rfl
+
+/-- A module which vanishes on an open neighborhood has zero fiber rank there. -/
+theorem fiberFinrank_eq_zero_of_restriction_isZero {X : Scheme.{u}} (M : X.Modules) (U : Opens X)
+    (hzero : CategoryTheory.Limits.IsZero ((RingedSpace.moduleRestrictionToOpen X.toRingedSpace U).obj M))
+    (x : U) : Scheme.Modules.fiberFinrank M x.1 = 0 := by
+  have hz : CategoryTheory.Limits.IsZero ((Scheme.Modules.restrictFunctor (Scheme.Opens.ι U)).obj M) :=
+    CategoryTheory.Limits.IsZero.of_iso hzero ((Scheme.Modules.restrictFunctorIsoPullback (Scheme.Opens.ι U)).app M)
+  let F := Scheme.Modules.toPresheaf (Scheme.Opens.toScheme U) ⋙ TopCat.Presheaf.stalkFunctor AddCommGrpCat.{u} x
+  have hs := F.map_isZero hz
+  have hs' := CategoryTheory.Limits.IsZero.of_iso hs ((Scheme.Modules.restrictStalkNatIso (Scheme.Opens.ι U) x).app M).symm
+  letI : Subsingleton (LocallyRingedSpace.Modules.stalk M x.1) :=
+    AddCommGrpCat.subsingleton_of_isZero hs'
+  exact Module.finrank_zero_of_subsingleton
+
+/-- Locally bounded complexes have only finitely many nonzero term ranks on a
+neighborhood of each point. No local freeness assumption is needed. -/
+theorem rankProfile_locally_finite {X : Scheme.{u}} (K : CochainComplex X.Modules ℤ)
+    (hAbove : RingedSpace.CochainComplex.IsLocallyBoundedAbove K)
+    (hBelow : RingedSpace.CochainComplex.IsLocallyBoundedBelow K) (x : X) :
+    ∃ U : Opens X, x ∈ U ∧ ∃ s : Finset ℤ,
+      ∀ y ∈ U, ∀ n ∉ s, rankProfile K y n = 0 := by
+  classical
+  obtain ⟨U, hxU, a, ha⟩ := hAbove x
+  obtain ⟨V, hxV, b, hb⟩ := hBelow x
+  refine ⟨U ⊓ V, ⟨hxU, hxV⟩, Finset.Icc b a, ?_⟩
+  intro y hy n hn
+  have hn' : n < b ∨ a < n := by
+    simpa only [Finset.mem_Icc, not_and_or, not_le] using hn
+  rcases hn' with hn' | hn'
+  · exact fiberFinrank_eq_zero_of_restriction_isZero (K.X n) V
+      (CochainComplex.isZero_of_isStrictlyGE
+        ((RingedSpace.moduleRestrictionComplexToOpen X.toRingedSpace V).obj K) b n hn')
+      ⟨y, hy.2⟩
+  · exact fiberFinrank_eq_zero_of_restriction_isZero (K.X n) U
+      (CochainComplex.isZero_of_isStrictlyLE
+        ((RingedSpace.moduleRestrictionComplexToOpen X.toRingedSpace U).obj K) a n hn')
+      ⟨y, hy.1⟩
 
 /-- For a locally bounded termwise finite locally free complex, each exact rank-profile
 locus is open and closed. -/
@@ -73,7 +152,32 @@ theorem rankProfile_isClopen {X : Scheme.{u}} (K : CochainComplex X.Modules ℤ)
     (hAbove : RingedSpace.CochainComplex.IsLocallyBoundedAbove K)
     (hBelow : RingedSpace.CochainComplex.IsLocallyBoundedBelow K)
     (hFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (K.X n)) (ρ : ℤ →₀ ℕ) :
-    IsClopen {x : X | rankProfile K x = (ρ : ℤ → ℕ)} := sorry
+    IsClopen {x : X | rankProfile K x = (ρ : ℤ → ℕ)} := by
+  classical
+  have hclopen (n : ℤ) : IsClopen {x : X | rankProfile K x n = ρ n} :=
+    @Scheme.Modules.fiberFinrank_isClopen X (K.X n) (hFree n) (ρ n)
+  refine ⟨?_, ?_⟩
+  · have heq : {x : X | rankProfile K x = (ρ : ℤ → ℕ)} =
+        ⋂ n : ℤ, {x : X | rankProfile K x n = ρ n} := by
+      ext x
+      simp only [Set.mem_setOf_eq, Set.mem_iInter, funext_iff]
+    rw [heq]
+    exact isClosed_iInter fun n ↦ (hclopen n).isClosed
+  · apply isOpen_iff_forall_mem_open.mpr
+    intro x hx
+    obtain ⟨U, hxU, s, hs⟩ := rankProfile_locally_finite K hAbove hBelow x
+    refine ⟨(U : Set X) ∩ ⋂ n ∈ s, {y : X | rankProfile K y n = ρ n}, ?_,
+      U.isOpen.inter (isOpen_biInter_finset fun n _ ↦ (hclopen n).isOpen), ?_⟩
+    · intro y hy
+      apply funext
+      intro n
+      by_cases hn : n ∈ s
+      · exact Set.mem_iInter.mp (Set.mem_iInter.mp hy.2 n) hn
+      · exact (hs y hy.1 n hn).trans ((hs x hxU n hn).symm.trans (congrFun hx n))
+    · refine ⟨hxU, ?_⟩
+      simp only [Set.mem_iInter, Set.mem_setOf_eq]
+      intro n hn
+      exact congrFun hx n
 
 /-- The clopen locus on which every term of a complex has the prescribed rank profile. -/
 noncomputable def rankProfileClopen {X : Scheme.{u}} (K : CochainComplex X.Modules ℤ)
@@ -91,14 +195,26 @@ theorem mem_rankProfileClopen {X : Scheme.{u}} (K : CochainComplex X.Modules ℤ
     (hFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (K.X n))
     (ρ : ℤ →₀ ℕ) (x : X) :
     x ∈ rankProfileClopen K hAbove hBelow hFree ρ ↔
-      rankProfile K x = (ρ : ℤ → ℕ) := sorry
+      rankProfile K x = (ρ : ℤ → ℕ) := Iff.rfl
 
 /-- The rank-profile loci cover the scheme. -/
 theorem rankProfileClopen_iSup {X : Scheme.{u}} (K : CochainComplex X.Modules ℤ)
     (hAbove : RingedSpace.CochainComplex.IsLocallyBoundedAbove K)
     (hBelow : RingedSpace.CochainComplex.IsLocallyBoundedBelow K)
     (hFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (K.X n)) :
-    iSup (fun ρ : ℤ →₀ ℕ ↦ (rankProfileClopen K hAbove hBelow hFree ρ).toOpens) = ⊤ := sorry
+    iSup (fun ρ : ℤ →₀ ℕ ↦ (rankProfileClopen K hAbove hBelow hFree ρ).toOpens) = ⊤ := by
+  classical
+  apply top_unique
+  intro x hx
+  apply Opens.mem_iSup.mpr
+  obtain ⟨U, hxU, s, hs⟩ := rankProfile_locally_finite K hAbove hBelow x
+  have hf : ∀ n, rankProfile K x n ≠ 0 → n ∈ s := by
+    intro n hn
+    by_contra hns
+    exact hn (hs x hxU n hns)
+  refine ⟨Finsupp.onFinset s (rankProfile K x) hf, ?_⟩
+  change rankProfile K x = (Finsupp.onFinset s (rankProfile K x) hf : ℤ → ℕ)
+  rfl
 
 /-- Distinct rank-profile loci are disjoint. -/
 theorem rankProfileClopen_pairwiseDisjoint {X : Scheme.{u}}
@@ -108,7 +224,16 @@ theorem rankProfileClopen_pairwiseDisjoint {X : Scheme.{u}}
     (hFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (K.X n)) :
     Pairwise (fun ρ σ : ℤ →₀ ℕ ↦
       Disjoint (rankProfileClopen K hAbove hBelow hFree ρ : Set X)
-        (rankProfileClopen K hAbove hBelow hFree σ : Set X)) := sorry
+        (rankProfileClopen K hAbove hBelow hFree σ : Set X)) := by
+  intro ρ σ hρσ
+  rw [Set.disjoint_left]
+  intro x hxρ hxσ
+  have hρ := (mem_rankProfileClopen K hAbove hBelow hFree ρ x).mp hxρ
+  have hσ := (mem_rankProfileClopen K hAbove hBelow hFree σ x).mp hxσ
+  apply hρσ
+  apply Finsupp.ext
+  intro n
+  exact congrFun (hρ.symm.trans hσ) n
 
 /-- Restriction of the `n`-th term of a complex to one rank-profile locus. -/
 noncomputable def restrictedTerm {S X : Scheme.{u}} (π : X ⟶ S)
@@ -133,7 +258,8 @@ theorem restrictedTerm_def {S X : Scheme.{u}} (π : X ⟶ S)
     restrictedTerm π K hAbove hBelow hFree ρ n =
       (Scheme.Modules.pullback
         (BivariantClass.ComponentRestriction.ι (Over.mk π)
-          (rankProfileClopen K hAbove hBelow hFree ρ).toOpens).left).obj (K.X n) := sorry
+          (rankProfileClopen K hAbove hBelow hFree ρ).toOpens).left).obj (K.X n) := by
+  rfl
 
 /-- The formal total Chern series of one module, with the Chow degree recorded both in
 the coefficient and in the formal variable. -/
@@ -150,7 +276,8 @@ theorem moduleChernSeries_coeff {S X : Scheme.{u}} {δ : S → ℤ} {π : X ⟶ 
     (classes : Theory δ π) (Y : Over S) [LocallyOfFiniteType Y.hom]
     (E : Y.left.Modules) (i : ℕ) :
     PowerSeries.coeff i (moduleChernSeries classes Y E) =
-      ChernClass.homogeneous δ Y.hom i ((classes.reanchor Y).component E i) := sorry
+      ChernClass.homogeneous δ Y.hom i ((classes.reanchor Y).component E i) := by
+  simp [moduleChernSeries]
 
 /-- The finite alternating product of termwise Chern series on one rank-profile locus. -/
 noncomputable def profileTotalSeries {S X : Scheme.{u}} (δ : S → ℤ) (π : X ⟶ S)
@@ -197,7 +324,8 @@ theorem profileTotalSeries_def {S X : Scheme.{u}} (δ : S → ℤ) (π : X ⟶ S
             (moduleChernSeries classes
               (BivariantClass.ComponentRestriction.over (Over.mk π)
                 (rankProfileClopen K hAbove hBelow hFree ρ).toOpens)
-              (restrictedTerm π K hAbove hBelow hFree ρ n)) 1).prod := sorry
+              (restrictedTerm π K hAbove hBelow hFree ρ n)) 1).prod := by
+  rfl
 
 /-- The degree-`p` coefficient of the profilewise alternating total Chern series. -/
 noncomputable def profileTotalClass {S X : Scheme.{u}} (δ : S → ℤ) (π : X ⟶ S)
@@ -231,7 +359,8 @@ theorem profileTotalClass_def {S X : Scheme.{u}} (δ : S → ℤ) (π : X ⟶ S)
           (BivariantClass.ComponentRestriction.over (Over.mk π)
             (rankProfileClopen K hAbove hBelow hFree ρ).toOpens).hom) p
         (PowerSeries.coeff p
-          (profileTotalSeries δ π classes K hAbove hBelow hFree ρ)) := sorry
+          (profileTotalSeries δ π classes K hAbove hBelow hFree ρ)) := by
+  rfl
 
 /-- The integral Newton class of one finite locally free module. -/
 noncomputable def moduleNewtonClass {S X : Scheme.{u}} {δ : S → ℤ} {π : X ⟶ S}
@@ -249,7 +378,8 @@ theorem moduleNewtonClass_def {S X : Scheme.{u}} {δ : S → ℤ} {π : X ⟶ S}
     (E : Y.left.Modules) (hE : Scheme.Modules.IsFiniteLocallyFree E) (p : ℕ) :
     moduleNewtonClass classes Y E hE p =
       @ChernPolynomial.Newton.value S Y.left δ Y.hom _ _ _
-        (classes.reanchor Y) E hE p := sorry
+        (classes.reanchor Y) E hE p := by
+  rfl
 
 /-- The signed finite sum of termwise Newton classes on one rank-profile locus. -/
 noncomputable def profileNewtonClass {S X : Scheme.{u}} (δ : S → ℤ) (π : X ⟶ S)
@@ -289,7 +419,8 @@ theorem profileNewtonClass_def {S X : Scheme.{u}} (δ : S → ℤ) (π : X ⟶ S
         let c := moduleNewtonClass classes Y
           (restrictedTerm π K hAbove hBelow hFree ρ n)
           (@Scheme.Modules.pullback_isFiniteLocallyFree Y.left X g (K.X n) (hFree n)) p
-        if Even n then c else -c := sorry
+        if Even n then c else -c := by
+  rfl
 
 /-- A rank-profile open lies in its inverse image under the identity. -/
 theorem rankProfileClopen_le_identity_preimage {S X : Scheme.{u}} (π : X ⟶ S)
@@ -299,7 +430,9 @@ theorem rankProfileClopen_le_identity_preimage {S X : Scheme.{u}} (π : X ⟶ S)
     (hFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (K.X n)) (ρ : ℤ →₀ ℕ) :
     (rankProfileClopen K hAbove hBelow hFree ρ).toOpens ≤
       (𝟙 (Over.mk π) : Over.mk π ⟶ Over.mk π).left ⁻¹ᵁ
-        (rankProfileClopen K hAbove hBelow hFree ρ).toOpens := sorry
+        (rankProfileClopen K hAbove hBelow hFree ρ).toOpens := by
+  intro x hx
+  simpa using hx
 
 /-- Restriction of the identity morphism to a rank-profile open is its identity morphism. -/
 theorem rankProfileClopen_identity_restriction {S X : Scheme.{u}} (π : X ⟶ S)
@@ -312,7 +445,12 @@ theorem rankProfileClopen_identity_restriction {S X : Scheme.{u}} (π : X ⟶ S)
       (rankProfileClopen K hAbove hBelow hFree ρ).toOpens
       (rankProfileClopen_le_identity_preimage π K hAbove hBelow hFree ρ) =
         𝟙 (BivariantClass.ComponentRestriction.over (Over.mk π)
-          (rankProfileClopen K hAbove hBelow hFree ρ).toOpens) := sorry
+          (rankProfileClopen K hAbove hBelow hFree ρ).toOpens) := by
+  apply Over.OverMorphism.ext
+  simp [BivariantClass.ComponentRestriction.hom, Scheme.Hom.resLE_id]
+  cases BivariantClass.ComponentRestriction.over_left
+    (Over.mk π) (rankProfileClopen K hAbove hBelow hFree ρ).toOpens
+  rfl
 
 /-- The total Chern-class family of a locally bounded termwise finite locally free complex,
 obtained by gluing the alternating termwise products on its rank-profile loci. -/
@@ -369,7 +507,31 @@ theorem totalClass_restrict_rankProfile {S X : Scheme.{u}} (δ : S → ℤ) (π 
       (rankProfileClopen_le_identity_preimage π K hAbove hBelow hFree))
         (totalClass δ π classes K hAbove hBelow hFree p) ρ =
       (rankProfileClopen_identity_restriction π K hAbove hBelow hFree ρ).symm ▸
-        profileTotalClass δ π classes K hAbove hBelow hFree ρ p := sorry
+        profileTotalClass δ π classes K hAbove hBelow hFree ρ p := by
+  letI : ∀ σ : ℤ →₀ ℕ, AddCommGroup
+      (BivariantClass δ
+        (BivariantClass.ComponentRestriction.hom (𝟙 (Over.mk π))
+          (rankProfileClopen K hAbove hBelow hFree σ).toOpens
+          (rankProfileClopen K hAbove hBelow hFree (id σ)).toOpens
+          (rankProfileClopen_le_identity_preimage π K hAbove hBelow hFree σ)) (p : ℤ)) :=
+    fun σ ↦ BivariantClass.pointwiseAddCommGroup δ
+      (BivariantClass.ComponentRestriction.hom (𝟙 (Over.mk π))
+        (rankProfileClopen K hAbove hBelow hFree σ).toOpens
+        (rankProfileClopen K hAbove hBelow hFree (id σ)).toOpens
+        (rankProfileClopen_le_identity_preimage π K hAbove hBelow hFree σ)) (p : ℤ)
+  exact congrFun
+    ((BivariantClass.OpenRestriction.Completion.componentsEquiv δ (𝟙 (Over.mk π)) (p : ℤ)
+      (fun σ : ℤ →₀ ℕ ↦ (rankProfileClopen K hAbove hBelow hFree σ).toOpens)
+      (fun σ : ℤ →₀ ℕ ↦ (rankProfileClopen K hAbove hBelow hFree σ).toOpens) id
+      (rankProfileClopen_iSup K hAbove hBelow hFree)
+      (rankProfileClopen_iSup K hAbove hBelow hFree)
+      (rankProfileClopen_pairwiseDisjoint K hAbove hBelow hFree)
+      (rankProfileClopen_pairwiseDisjoint K hAbove hBelow hFree)
+      (fun σ ↦ (rankProfileClopen K hAbove hBelow hFree σ).isClopen)
+      (fun σ ↦ (rankProfileClopen K hAbove hBelow hFree σ).isClopen)
+      (rankProfileClopen_le_identity_preimage π K hAbove hBelow hFree)).apply_symm_apply
+      (fun σ ↦ (rankProfileClopen_identity_restriction π K hAbove hBelow hFree σ).symm ▸
+        profileTotalClass δ π classes K hAbove hBelow hFree σ p)) ρ
 
 /-- The integral Newton-class family of a locally bounded termwise finite locally free
 complex, obtained by gluing the alternating termwise sums on its rank-profile loci. -/
@@ -426,7 +588,31 @@ theorem newtonClass_restrict_rankProfile {S X : Scheme.{u}} (δ : S → ℤ) (π
       (rankProfileClopen_le_identity_preimage π K hAbove hBelow hFree))
         (newtonClass δ π classes K hAbove hBelow hFree p) ρ =
       (rankProfileClopen_identity_restriction π K hAbove hBelow hFree ρ).symm ▸
-        profileNewtonClass δ π classes K hAbove hBelow hFree ρ p := sorry
+        profileNewtonClass δ π classes K hAbove hBelow hFree ρ p := by
+  letI : ∀ σ : ℤ →₀ ℕ, AddCommGroup
+      (BivariantClass δ
+        (BivariantClass.ComponentRestriction.hom (𝟙 (Over.mk π))
+          (rankProfileClopen K hAbove hBelow hFree σ).toOpens
+          (rankProfileClopen K hAbove hBelow hFree (id σ)).toOpens
+          (rankProfileClopen_le_identity_preimage π K hAbove hBelow hFree σ)) (p : ℤ)) :=
+    fun σ ↦ BivariantClass.pointwiseAddCommGroup δ
+      (BivariantClass.ComponentRestriction.hom (𝟙 (Over.mk π))
+        (rankProfileClopen K hAbove hBelow hFree σ).toOpens
+        (rankProfileClopen K hAbove hBelow hFree (id σ)).toOpens
+        (rankProfileClopen_le_identity_preimage π K hAbove hBelow hFree σ)) (p : ℤ)
+  exact congrFun
+    ((BivariantClass.OpenRestriction.Completion.componentsEquiv δ (𝟙 (Over.mk π)) (p : ℤ)
+      (fun σ : ℤ →₀ ℕ ↦ (rankProfileClopen K hAbove hBelow hFree σ).toOpens)
+      (fun σ : ℤ →₀ ℕ ↦ (rankProfileClopen K hAbove hBelow hFree σ).toOpens) id
+      (rankProfileClopen_iSup K hAbove hBelow hFree)
+      (rankProfileClopen_iSup K hAbove hBelow hFree)
+      (rankProfileClopen_pairwiseDisjoint K hAbove hBelow hFree)
+      (rankProfileClopen_pairwiseDisjoint K hAbove hBelow hFree)
+      (fun σ ↦ (rankProfileClopen K hAbove hBelow hFree σ).isClopen)
+      (fun σ ↦ (rankProfileClopen K hAbove hBelow hFree σ).isClopen)
+      (rankProfileClopen_le_identity_preimage π K hAbove hBelow hFree)).apply_symm_apply
+      (fun σ ↦ (rankProfileClopen_identity_restriction π K hAbove hBelow hFree σ).symm ▸
+        profileNewtonClass δ π classes K hAbove hBelow hFree σ p)) ρ
 
 /-- The Chern-character family of a locally bounded termwise finite locally free complex. -/
 noncomputable def character {S X : Scheme.{u}} (δ : S → ℤ) (π : X ⟶ S)
@@ -448,7 +634,8 @@ theorem character_apply {S X : Scheme.{u}} (δ : S → ℤ) (π : X ⟶ S)
     (hFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (K.X n)) (p : ℕ) :
     character δ π classes K hAbove hBelow hFree p =
       TensorProduct.tmul ℤ (newtonClass δ π classes K hAbove hBelow hFree p)
-        ((p.factorial : ℚ)⁻¹) := sorry
+        ((p.factorial : ℚ)⁻¹) := by
+  rfl
 
 /-- Total Chern classes of complexes commute with pullback along locally finite-type
 morphisms. -/
@@ -503,7 +690,8 @@ theorem characterRestriction_tmul {S X Y : Scheme.{u}} (δ : S → ℤ) (π : X 
     characterRestriction δ π g p (TensorProduct.tmul ℤ c q) =
       TensorProduct.tmul ℤ
         (ChowCohomology.restrictDegree δ
-          (Over.homMk g : Over.mk (g ≫ π) ⟶ Over.mk π) (p : ℤ) c) q := sorry
+          (Over.homMk g : Over.mk (g ≫ π) ⟶ Over.mk π) (p : ℤ) c) q := by
+  exact TensorProduct.map_tmul _ _ _ _
 
 /-- Chern characters of complexes commute with pullback along locally finite-type
 morphisms. -/
@@ -518,7 +706,9 @@ theorem character_pullback {S X Y : Scheme.{u}} (δ : S → ℤ) (π : X ⟶ S)
       character δ (g ≫ π) (classes.reanchor (Over.mk (g ≫ π)))
         (pullbackComplex g K) (pullbackComplex_isLocallyBoundedAbove g K hAbove)
         (pullbackComplex_isLocallyBoundedBelow g K hBelow)
-        (pullbackComplex_isFiniteLocallyFree g K hFree) p := sorry
+        (pullbackComplex_isFiniteLocallyFree g K hFree) p := by
+  rw [character, characterRestriction_tmul, character]
+  rw [newtonClass_pullback]
 
 /-- For a bounded complex with a fixed finite rank profile, the global total Chern
 component is the coefficient of the finite alternating product of its termwise series. -/
@@ -572,24 +762,6 @@ theorem totalClass_eq_of_representatives
     totalClass δ π classes K hKAbove hKBelow hKFree =
       totalClass δ π classes L hLAbove hLBelow hLFree := sorry
 
-/-- The Chern-character families of two locally bounded, termwise finite locally free
-complexes representing the same derived module are equal. -/
-theorem character_eq_of_representatives
-    {S X : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
-    (π : X ⟶ S) [LocallyOfFiniteType π] (classes : ChernClass.Theory δ π)
-    (E : RingedSpace.ModuleDerived X.toRingedSpace)
-    (K L : CochainComplex X.Modules ℤ)
-    (hKAbove : RingedSpace.CochainComplex.IsLocallyBoundedAbove K)
-    (hKBelow : RingedSpace.CochainComplex.IsLocallyBoundedBelow K)
-    (hKFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (K.X n))
-    (hKRep : IsIsomorphic (DerivedCategory.Q.obj K) E)
-    (hLAbove : RingedSpace.CochainComplex.IsLocallyBoundedAbove L)
-    (hLBelow : RingedSpace.CochainComplex.IsLocallyBoundedBelow L)
-    (hLFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (L.X n))
-    (hLRep : IsIsomorphic (DerivedCategory.Q.obj L) E) :
-    character δ π classes K hKAbove hKBelow hKFree =
-      character δ π classes L hLAbove hLBelow hLFree := sorry
-
 /-- The integral degree-`p` Newton classes of two locally bounded, termwise finite locally
 free complexes representing the same derived module are equal. -/
 theorem newtonClass_eq_of_representatives
@@ -607,5 +779,42 @@ theorem newtonClass_eq_of_representatives
     (hLRep : IsIsomorphic (DerivedCategory.Q.obj L) E) (p : ℕ) :
     newtonClass δ π classes K hKAbove hKBelow hKFree p =
       newtonClass δ π classes L hLAbove hLBelow hLFree p := sorry
+
+/-- The Chern-character families of two locally bounded, termwise finite locally free
+complexes representing the same derived module are equal. -/
+theorem character_eq_of_representatives
+    {S X : Scheme.{u}} [UniversallyCatenary S] (δ : S → ℤ) [IsDimensionFunction δ]
+    (π : X ⟶ S) [LocallyOfFiniteType π] (classes : ChernClass.Theory δ π)
+    (E : RingedSpace.ModuleDerived X.toRingedSpace)
+    (K L : CochainComplex X.Modules ℤ)
+    (hKAbove : RingedSpace.CochainComplex.IsLocallyBoundedAbove K)
+    (hKBelow : RingedSpace.CochainComplex.IsLocallyBoundedBelow K)
+    (hKFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (K.X n))
+    (hKRep : IsIsomorphic (DerivedCategory.Q.obj K) E)
+    (hLAbove : RingedSpace.CochainComplex.IsLocallyBoundedAbove L)
+    (hLBelow : RingedSpace.CochainComplex.IsLocallyBoundedBelow L)
+    (hLFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (L.X n))
+    (hLRep : IsIsomorphic (DerivedCategory.Q.obj L) E) :
+    character δ π classes K hKAbove hKBelow hKFree =
+      character δ π classes L hLAbove hLBelow hLFree := by
+  funext p
+  simp only [character, newtonClass_eq_of_representatives δ π classes E K L
+    hKAbove hKBelow hKFree hKRep hLAbove hLBelow hLFree hLRep p]
+
+/-- The termwise pullback of a locally bounded finite locally free representative on
+an envelope represents the iterated derived pullback on the base-changed envelope.
+Only the representative law is asserted here; the complex itself is `pullbackComplex`. -/
+theorem pullbackComplex_represents_baseChange
+    {X Y X' : Scheme.{u}} (f : Y ⟶ X) (h : X' ⟶ X)
+    (E : RingedSpace.ModuleDerived X.toRingedSpace)
+    (K : CochainComplex Y.Modules ℤ)
+    (hRep : IsIsomorphic (DerivedCategory.Q.obj K)
+      ((RingedSpace.modulePullbackDerived f.toShHom).obj E))
+    (hAbove : RingedSpace.CochainComplex.IsLocallyBoundedAbove K)
+    (hBelow : RingedSpace.CochainComplex.IsLocallyBoundedBelow K)
+    (hFree : ∀ n, Scheme.Modules.IsFiniteLocallyFree (K.X n)) :
+    IsIsomorphic (DerivedCategory.Q.obj (pullbackComplex (CategoryTheory.Limits.pullback.fst f h) K))
+      ((RingedSpace.modulePullbackDerived (CategoryTheory.Limits.pullback.snd f h).toShHom).obj
+        ((RingedSpace.modulePullbackDerived h.toShHom).obj E)) := sorry
 
 end AlgebraicGeometry.ChernClass.Complex

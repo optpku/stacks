@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Sites.AbelianSheaf.Universe
@@ -129,17 +123,21 @@ def flatFppfAbelianDerivedGlobalSectionsComparison :
       Cochain.functor (Sheaf.Γ (flatFppfTopology X) AddCommGrpCat.{z}))
     (flatFppfAbelianDerivedGlobalSectionsUnit X)
 
+/- Pin the section functors to the coefficient universe `z` before instance
+search, so original-universe sheafification does not change their elaboration.
+The Grothendieck structures come from `AbelianSheaf.isGrothendieckAbelian_of_univLE`. -/
+
 /-- Exact derived lisse-étale inverse image followed by objectwise derived
 sections is a right-derived functor of the underived composite. -/
 instance lisseEtaleAbelianInverseImageDerived_comp_sections_isRightDerived
     (x : lisseEtaleSite X) :
     ((siteAbelianInverseImageDerived.{u + 1, u, u + 1, u, z}
       (lisseEtaleTopology X) X.etaleTopology (lisseEtaleInclusion X)) ⋙
-        siteAbelianSectionsDerived (lisseEtaleTopology X) x).IsRightDerivedFunctor
+        siteAbelianSectionsDerived.{u + 1, u, z} (lisseEtaleTopology X) x).IsRightDerivedFunctor
       (Cochain.ExactFirst.unit
         (siteAbelianInverseImageExact.{u + 1, u, u + 1, u, z}
           (lisseEtaleTopology X) X.etaleTopology (lisseEtaleInclusion X))
-        (siteAbelianSectionsFunctor (lisseEtaleTopology X) x))
+        (siteAbelianSectionsFunctor.{u + 1, u, z} (lisseEtaleTopology X) x))
       (HomologicalComplex.quasiIso
         (Sheaf X.etaleTopology AddCommGrpCat.{z}) (up ℤ)) :=
   sorry
@@ -150,11 +148,11 @@ instance flatFppfAbelianInverseImageDerived_comp_sections_isRightDerived
     (x : flatFppfSite X) :
     ((siteAbelianInverseImageDerived.{u + 1, u, u + 1, u, z}
       (flatFppfTopology X) (inheritedFppfTopology X) (flatFppfInclusion X)) ⋙
-        siteAbelianSectionsDerived (flatFppfTopology X) x).IsRightDerivedFunctor
+        siteAbelianSectionsDerived.{u + 1, u, z} (flatFppfTopology X) x).IsRightDerivedFunctor
       (Cochain.ExactFirst.unit
         (siteAbelianInverseImageExact.{u + 1, u, u + 1, u, z}
           (flatFppfTopology X) (inheritedFppfTopology X) (flatFppfInclusion X))
-        (siteAbelianSectionsFunctor (flatFppfTopology X) x))
+        (siteAbelianSectionsFunctor.{u + 1, u, z} (flatFppfTopology X) x))
       (HomologicalComplex.quasiIso
         (Sheaf (inheritedFppfTopology X) AddCommGrpCat.{z}) (up ℤ)) :=
   sorry
@@ -165,21 +163,21 @@ site, using `sectionsToDerivedIso` and the exact-first unit. -/
 def lisseEtaleAbelianDerivedSectionsComparison (x : lisseEtaleSite X) :
     (siteAbelianInverseImageDerived.{u + 1, u, u + 1, u, z}
       (lisseEtaleTopology X) X.etaleTopology (lisseEtaleInclusion X)) ⋙
-        siteAbelianSectionsDerived (lisseEtaleTopology X) x ⟶
-      siteAbelianSectionsDerived X.etaleTopology
+        siteAbelianSectionsDerived.{u + 1, u, z} (lisseEtaleTopology X) x ⟶
+      siteAbelianSectionsDerived.{u + 1, u, z} X.etaleTopology
         ((lisseEtaleInclusion X).obj x) :=
   rightDerivedNatTrans
     ((siteAbelianInverseImageDerived.{u + 1, u, u + 1, u, z}
       (lisseEtaleTopology X) X.etaleTopology (lisseEtaleInclusion X)) ⋙
-      siteAbelianSectionsDerived (lisseEtaleTopology X) x)
-    (siteAbelianSectionsDerived X.etaleTopology
+      siteAbelianSectionsDerived.{u + 1, u, z} (lisseEtaleTopology X) x)
+    (siteAbelianSectionsDerived.{u + 1, u, z} X.etaleTopology
       ((lisseEtaleInclusion X).obj x))
     (Cochain.ExactFirst.unit
       (siteAbelianInverseImageExact.{u + 1, u, u + 1, u, z}
         (lisseEtaleTopology X) X.etaleTopology (lisseEtaleInclusion X))
-      (siteAbelianSectionsFunctor (lisseEtaleTopology X) x))
+      (siteAbelianSectionsFunctor.{u + 1, u, z} (lisseEtaleTopology X) x))
     ((Cochain.toDerived
-        (siteAbelianSectionsFunctor X.etaleTopology
+        (siteAbelianSectionsFunctor.{u + 1, u, z} X.etaleTopology
           ((lisseEtaleInclusion X).obj x))).totalRightDerivedUnit
       (DerivedCategory.Q :
         CochainComplex (Sheaf X.etaleTopology AddCommGrpCat.{z}) ℤ ⥤
@@ -197,21 +195,21 @@ using `sectionsToDerivedIso` and the exact-first unit. -/
 def flatFppfAbelianDerivedSectionsComparison (x : flatFppfSite X) :
     (siteAbelianInverseImageDerived.{u + 1, u, u + 1, u, z}
       (flatFppfTopology X) (inheritedFppfTopology X) (flatFppfInclusion X)) ⋙
-        siteAbelianSectionsDerived (flatFppfTopology X) x ⟶
-      siteAbelianSectionsDerived (inheritedFppfTopology X)
+        siteAbelianSectionsDerived.{u + 1, u, z} (flatFppfTopology X) x ⟶
+      siteAbelianSectionsDerived.{u + 1, u, z} (inheritedFppfTopology X)
         ((flatFppfInclusion X).obj x) :=
   rightDerivedNatTrans
     ((siteAbelianInverseImageDerived.{u + 1, u, u + 1, u, z}
       (flatFppfTopology X) (inheritedFppfTopology X) (flatFppfInclusion X)) ⋙
-      siteAbelianSectionsDerived (flatFppfTopology X) x)
-    (siteAbelianSectionsDerived (inheritedFppfTopology X)
+      siteAbelianSectionsDerived.{u + 1, u, z} (flatFppfTopology X) x)
+    (siteAbelianSectionsDerived.{u + 1, u, z} (inheritedFppfTopology X)
       ((flatFppfInclusion X).obj x))
     (Cochain.ExactFirst.unit
       (siteAbelianInverseImageExact.{u + 1, u, u + 1, u, z}
         (flatFppfTopology X) (inheritedFppfTopology X) (flatFppfInclusion X))
-      (siteAbelianSectionsFunctor (flatFppfTopology X) x))
+      (siteAbelianSectionsFunctor.{u + 1, u, z} (flatFppfTopology X) x))
     ((Cochain.toDerived
-        (siteAbelianSectionsFunctor (inheritedFppfTopology X)
+        (siteAbelianSectionsFunctor.{u + 1, u, z} (inheritedFppfTopology X)
           ((flatFppfInclusion X).obj x))).totalRightDerivedUnit
       (DerivedCategory.Q :
         CochainComplex
@@ -287,12 +285,12 @@ lemma lisseEtaleAbelianDerivedSectionsComparison_fac (x : lisseEtaleSite X) :
     (Cochain.ExactFirst.unit
       (siteAbelianInverseImageExact.{u + 1, u, u + 1, u, z}
         (lisseEtaleTopology X) X.etaleTopology (lisseEtaleInclusion X))
-      (siteAbelianSectionsFunctor (lisseEtaleTopology X) x)) ≫
+      (siteAbelianSectionsFunctor.{u + 1, u, z} (lisseEtaleTopology X) x)) ≫
       whiskerLeft (DerivedCategory.Q : CochainComplex (Sheaf X.etaleTopology AddCommGrpCat.{z}) ℤ ⥤ _)
         (lisseEtaleAbelianDerivedSectionsComparison X x) =
     (SiteAbelianSectionsDerived.sectionsToDerivedIso
       (lisseEtaleInclusion X) x).hom ≫ ((Cochain.toDerived
-        (siteAbelianSectionsFunctor X.etaleTopology
+        (siteAbelianSectionsFunctor.{u + 1, u, z} X.etaleTopology
           ((lisseEtaleInclusion X).obj x))).totalRightDerivedUnit
       (DerivedCategory.Q :
         CochainComplex (Sheaf X.etaleTopology AddCommGrpCat.{z}) ℤ ⥤
@@ -302,15 +300,15 @@ lemma lisseEtaleAbelianDerivedSectionsComparison_fac (x : lisseEtaleSite X) :
   exact Functor.rightDerivedNatTrans_fac
     ((siteAbelianInverseImageDerived.{u + 1, u, u + 1, u, z}
       (lisseEtaleTopology X) X.etaleTopology (lisseEtaleInclusion X)) ⋙
-      siteAbelianSectionsDerived (lisseEtaleTopology X) x)
-    (siteAbelianSectionsDerived X.etaleTopology
+      siteAbelianSectionsDerived.{u + 1, u, z} (lisseEtaleTopology X) x)
+    (siteAbelianSectionsDerived.{u + 1, u, z} X.etaleTopology
       ((lisseEtaleInclusion X).obj x))
     (Cochain.ExactFirst.unit
       (siteAbelianInverseImageExact.{u + 1, u, u + 1, u, z}
         (lisseEtaleTopology X) X.etaleTopology (lisseEtaleInclusion X))
-      (siteAbelianSectionsFunctor (lisseEtaleTopology X) x))
+      (siteAbelianSectionsFunctor.{u + 1, u, z} (lisseEtaleTopology X) x))
     ((Cochain.toDerived
-        (siteAbelianSectionsFunctor X.etaleTopology
+        (siteAbelianSectionsFunctor.{u + 1, u, z} X.etaleTopology
           ((lisseEtaleInclusion X).obj x))).totalRightDerivedUnit
       (DerivedCategory.Q :
         CochainComplex (Sheaf X.etaleTopology AddCommGrpCat.{z}) ℤ ⥤
@@ -327,12 +325,12 @@ lemma flatFppfAbelianDerivedSectionsComparison_fac (x : flatFppfSite X) :
     (Cochain.ExactFirst.unit
       (siteAbelianInverseImageExact.{u + 1, u, u + 1, u, z}
         (flatFppfTopology X) (inheritedFppfTopology X) (flatFppfInclusion X))
-      (siteAbelianSectionsFunctor (flatFppfTopology X) x)) ≫
+      (siteAbelianSectionsFunctor.{u + 1, u, z} (flatFppfTopology X) x)) ≫
       whiskerLeft (DerivedCategory.Q : CochainComplex (Sheaf (inheritedFppfTopology X) AddCommGrpCat.{z}) ℤ ⥤ _)
         (flatFppfAbelianDerivedSectionsComparison X x) =
     (SiteAbelianSectionsDerived.sectionsToDerivedIso
       (flatFppfInclusion X) x).hom ≫ ((Cochain.toDerived
-        (siteAbelianSectionsFunctor (inheritedFppfTopology X)
+        (siteAbelianSectionsFunctor.{u + 1, u, z} (inheritedFppfTopology X)
           ((flatFppfInclusion X).obj x))).totalRightDerivedUnit
       (DerivedCategory.Q :
         CochainComplex
@@ -344,15 +342,15 @@ lemma flatFppfAbelianDerivedSectionsComparison_fac (x : flatFppfSite X) :
   exact Functor.rightDerivedNatTrans_fac
     ((siteAbelianInverseImageDerived.{u + 1, u, u + 1, u, z}
       (flatFppfTopology X) (inheritedFppfTopology X) (flatFppfInclusion X)) ⋙
-      siteAbelianSectionsDerived (flatFppfTopology X) x)
-    (siteAbelianSectionsDerived (inheritedFppfTopology X)
+      siteAbelianSectionsDerived.{u + 1, u, z} (flatFppfTopology X) x)
+    (siteAbelianSectionsDerived.{u + 1, u, z} (inheritedFppfTopology X)
       ((flatFppfInclusion X).obj x))
     (Cochain.ExactFirst.unit
       (siteAbelianInverseImageExact.{u + 1, u, u + 1, u, z}
         (flatFppfTopology X) (inheritedFppfTopology X) (flatFppfInclusion X))
-      (siteAbelianSectionsFunctor (flatFppfTopology X) x))
+      (siteAbelianSectionsFunctor.{u + 1, u, z} (flatFppfTopology X) x))
     ((Cochain.toDerived
-        (siteAbelianSectionsFunctor (inheritedFppfTopology X)
+        (siteAbelianSectionsFunctor.{u + 1, u, z} (inheritedFppfTopology X)
           ((flatFppfInclusion X).obj x))).totalRightDerivedUnit
       (DerivedCategory.Q :
         CochainComplex

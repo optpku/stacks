@@ -1,13 +1,10 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
 public import Mathlib.CategoryTheory.Limits.Final
+public import Mathlib.CategoryTheory.Filtered.Connected
+public import Mathlib.CategoryTheory.Filtered.Final
+public import Mathlib.CategoryTheory.Functor.Flat
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Functor.KanExtension.Adjunction
 @[expose] public section
@@ -33,6 +30,190 @@ def overKanForget :
   map_comp a b := by
     apply CostructuredArrow.hom_ext
     rfl
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The functor on slices is final without a flatness assumption: each comma
+category has the terminal chart given by the identity of the base object. -/
+theorem overPostFinal : (Over.post (X := V) F).Final where
+  out U := by
+    let t : StructuredArrow U (Over.post (X := V) F) :=
+      StructuredArrow.mk (Y := Over.mk (𝟙 V))
+        (Over.homMk U.hom (by simp [Over.post]))
+    have ht : IsTerminal t := IsTerminal.ofUniqueHom
+      (fun A ↦ StructuredArrow.homMk (Over.homMk A.right.hom (by
+        change A.right.hom ≫ 𝟙 V = A.right.hom
+        exact Category.comp_id _)) (by
+        apply Over.OverMorphism.ext
+        change A.hom.left ≫ F.map A.right.hom = U.hom
+        exact Over.w A.hom))
+      (fun A h ↦ StructuredArrow.hom_ext _ _ (Over.mkIdTerminal.hom_ext _ _))
+    letI := IsFiltered.of_isTerminal _ ht
+    exact IsFiltered.isConnected _
+
+/-- The fixed neighbourhood of the slice base, in the ordinary Kan index. -/
+def overKanBase : CostructuredArrow F.op (op U.left) :=
+  CostructuredArrow.mk U.hom.op
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Slice neighbourhoods are exactly ordinary neighbourhoods under the base
+neighbourhood. Both directions retain the specified arrows. -/
+def overKanUnderEquivalence :
+    CostructuredArrow (Over.post F).op (op U) ≌ Under (overKanBase F V U) where
+  functor :=
+    { obj := fun a ↦ Under.mk (CostructuredArrow.homMk a.left.unop.hom.op (by
+        apply Quiver.Hom.unop_inj
+        exact Over.w a.hom.unop))
+      map := fun f ↦ Under.homMk ((overKanForget F V U).map f) (by
+        apply CostructuredArrow.hom_ext
+        apply Quiver.Hom.unop_inj
+        exact Over.w f.left.unop)
+      map_id := by intro a; rfl
+      map_comp := by intro a b c f g; rfl }
+  inverse :=
+    { obj := fun a ↦ CostructuredArrow.mk
+        (Y := op (Over.mk a.hom.left.unop))
+        (Over.homMk a.right.hom.unop (by
+          exact congrArg Quiver.Hom.unop (CostructuredArrow.w a.hom))).op
+      map := fun f ↦ CostructuredArrow.homMk
+        (Over.homMk f.right.left.unop (by
+          exact congrArg (fun k ↦ k.left.unop) (Under.w f))).op (by
+          apply Quiver.Hom.unop_inj
+          apply Over.OverMorphism.ext
+          exact congrArg Quiver.Hom.unop (CostructuredArrow.w f.right))
+      map_id := by intro a; rfl
+      map_comp := by intro a b c f g; rfl }
+  unitIso := NatIso.ofComponents (fun _ ↦ Iso.refl _)
+  counitIso := NatIso.ofComponents (fun _ ↦ Iso.refl _)
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- Under representable flatness the slice forgetful Kan index is final,
+without products in either category. -/
+theorem overKanForget_final_of_representablyFlat [RepresentablyFlat F] :
+    (overKanForget F V U).Final := by
+  letI : IsFiltered (CostructuredArrow F.op (op U.left)) :=
+    RepresentablyCoflat.filtered (F := F.op) _
+  let e := overKanUnderEquivalence F V U
+  haveI : (e.functor ⋙ Under.forget (overKanBase F V U)).Final := inferInstance
+  exact final_of_natIso (show e.functor ⋙ Under.forget (overKanBase F V U) ≅
+    overKanForget F V U from NatIso.ofComponents (fun _ ↦ Iso.refl _))
+
+/-- The same forgetful index in the opposite structured-arrow convention
+used by the pointwise scalar-extension diagrams for module presheaves. -/
+def overStructuredIndex :
+    (StructuredArrow U (Over.post F))ᵒᵖ ⥤ (StructuredArrow U.left F)ᵒᵖ :=
+  (structuredArrowOpEquivalence (Over.post F) U).functor ⋙
+    overKanForget F V U ⋙ (structuredArrowOpEquivalence F U.left).inverse
+
+/-- The module neighbourhood index is final under representable flatness.
+The equivalences only change the comma-category convention. -/
+theorem overStructuredIndex_final [RepresentablyFlat F] :
+    (overStructuredIndex F V U).Final := by
+  letI := overKanForget_final_of_representablyFlat F V U
+  dsimp only [overStructuredIndex]
+  infer_instance
+
+section FinalComparison
+
+variable [(overKanForget F V U).Final]
+variable {A : Type*} [Category* A] (P : Cᵒᵖ ⥤ A)
+variable [F.op.HasLeftKanExtension P] [F.op.HasPointwiseLeftKanExtension P]
+variable [(Over.post F).op.HasLeftKanExtension ((Over.forget V).op ⋙ P)]
+variable [(Over.post F).op.HasPointwiseLeftKanExtension ((Over.forget V).op ⋙ P)]
+
+/-- The slice Kan extension uses the same colimit, through the actual final forgetful index. -/
+def overKanObjIsoOfFinal :
+    ((Over.post F).op.leftKanExtension ((Over.forget V).op ⋙ P)).obj (op U) ≅
+      (F.op.leftKanExtension P).obj (op U.left) :=
+  ((Over.post F).op.leftKanExtensionObjIsoColimit ((Over.forget V).op ⋙ P) (op U)) ≪≫
+    (Final.colimitIso (overKanForget F V U)
+      (CostructuredArrow.proj F.op (op U.left) ⋙ P)) ≪≫
+    (F.op.leftKanExtensionObjIsoColimit P (op U.left)).symm
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+/-- The comparison sends each slice Kan chart to its underlying Kan chart. -/
+@[reassoc]
+lemma overKanObjIsoOfFinal_hom_fac (a : CostructuredArrow (Over.post F).op (op U)) :
+    ((Over.post F).op.leftKanExtensionUnit ((Over.forget V).op ⋙ P)).app a.left ≫
+      ((Over.post F).op.leftKanExtension ((Over.forget V).op ⋙ P)).map a.hom ≫
+      (overKanObjIsoOfFinal F V U P).hom =
+    (F.op.leftKanExtensionUnit P).app (op a.left.unop.left) ≫
+      (F.op.leftKanExtension P).map a.hom.unop.left.op := by
+  simp only [overKanObjIsoOfFinal, Iso.trans_hom, Iso.symm_hom]
+  rw [ι_leftKanExtensionObjIsoColimit_hom_assoc (Over.post F).op
+    ((Over.forget V).op ⋙ P) (op U) a]
+  calc
+    _ = colimit.ι (CostructuredArrow.proj F.op (op U.left) ⋙ P)
+        ((overKanForget F V U).obj a) ≫
+        (F.op.leftKanExtensionObjIsoColimit P (op U.left)).inv :=
+      Final.ι_colimitIso_hom_assoc (overKanForget F V U)
+        (CostructuredArrow.proj F.op (op U.left) ⋙ P) a _
+    _ = _ := ι_leftKanExtensionObjIsoColimit_inv F.op P (op U.left)
+      ((overKanForget F V U).obj a)
+
+variable [∀ U : Over (F.obj V), (overKanForget F V U).Final]
+
+set_option backward.defeqAttrib.useBackward true in
+set_option backward.isDefEq.respectTransparency false in
+
+/-- The actual pointwise colimit comparisons form the slice Kan comparison. -/
+def overKanIsoOfFinal :
+    (Over.post F).op.leftKanExtension ((Over.forget V).op ⋙ P) ≅
+      (Over.forget (F.obj V)).op ⋙ F.op.leftKanExtension P :=
+  NatIso.ofComponents (fun U ↦ overKanObjIsoOfFinal F V U.unop P) (by
+    intro X Y f
+    apply (isPointwiseLeftKanExtensionLeftKanExtensionUnit (Over.post F).op
+      ((Over.forget V).op ⋙ P) X).hom_ext'
+    intro W φ
+    change ((Over.post F).op.leftKanExtensionUnit ((Over.forget V).op ⋙ P)).app W ≫
+        ((Over.post F).op.leftKanExtension ((Over.forget V).op ⋙ P)).map φ ≫
+        (((Over.post F).op.leftKanExtension ((Over.forget V).op ⋙ P)).map f ≫
+          (overKanObjIsoOfFinal F V Y.unop P).hom) =
+      ((Over.post F).op.leftKanExtensionUnit ((Over.forget V).op ⋙ P)).app W ≫
+        ((Over.post F).op.leftKanExtension ((Over.forget V).op ⋙ P)).map φ ≫
+        ((overKanObjIsoOfFinal F V X.unop P).hom ≫
+          (F.op.leftKanExtension P).map f.unop.left.op)
+    calc
+      _ = ((Over.post F).op.leftKanExtensionUnit ((Over.forget V).op ⋙ P)).app W ≫
+          ((Over.post F).op.leftKanExtension ((Over.forget V).op ⋙ P)).map (φ ≫ f) ≫
+          (overKanObjIsoOfFinal F V Y.unop P).hom := by
+        simp only [map_comp, Category.assoc]
+      _ = (F.op.leftKanExtensionUnit P).app (op W.unop.left) ≫
+          (F.op.leftKanExtension P).map (φ ≫ f).unop.left.op :=
+        overKanObjIsoOfFinal_hom_fac F V Y.unop P (CostructuredArrow.mk (φ ≫ f))
+      _ = ((F.op.leftKanExtensionUnit P).app (op W.unop.left) ≫
+          (F.op.leftKanExtension P).map φ.unop.left.op) ≫
+          (F.op.leftKanExtension P).map f.unop.left.op := by
+        simp only [unop_comp, Over.comp_left, op_comp, map_comp, Category.assoc]
+      _ = _ := by
+        simpa only [CostructuredArrow.mk_left, CostructuredArrow.mk_hom_eq_self,
+          Category.assoc] using
+          congrArg (fun k ↦ k ≫ (F.op.leftKanExtension P).map f.unop.left.op)
+            (overKanObjIsoOfFinal_hom_fac F V X.unop P (CostructuredArrow.mk φ)).symm)
+
+
+end FinalComparison
+
+section FlatComparison
+
+variable [RepresentablyFlat F] {A : Type*} [Category* A] (P : Cᵒᵖ ⥤ A)
+variable [F.op.HasLeftKanExtension P] [F.op.HasPointwiseLeftKanExtension P]
+variable [(Over.post F).op.HasLeftKanExtension ((Over.forget V).op ⋙ P)]
+variable [(Over.post F).op.HasPointwiseLeftKanExtension ((Over.forget V).op ⋙ P)]
+
+/-- The slice Kan comparison under representable flatness, with finality
+proved internally and no product assumptions. -/
+def overKanIsoOfRepresentablyFlat :
+    (Over.post F).op.leftKanExtension ((Over.forget V).op ⋙ P) ≅
+      (Over.forget (F.obj V)).op ⋙ F.op.leftKanExtension P := by
+  letI : ∀ U : Over (F.obj V), (overKanForget F V U).Final :=
+    fun U ↦ overKanForget_final_of_representablyFlat F V U
+  exact overKanIsoOfFinal F V P
+
+end FlatComparison
 
 variable [HasBinaryProducts C] [HasBinaryProducts D]
 variable [PreservesLimitsOfShape (Discrete WalkingPair) F]

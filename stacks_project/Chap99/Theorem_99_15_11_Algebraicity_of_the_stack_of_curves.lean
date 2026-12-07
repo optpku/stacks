@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Curve.Algebraic
@@ -33,3 +27,16 @@ their base scheme to `B` is algebraic. -/
     AlgebraicGeometry.AlgebraicSpace.CohStack.AlgebraicStack
       (AlgebraicGeometry.AlgebraicSpace.Spaces.CurvesGroupoidsOver.toGroupoids B))
 
+/- The same two assertions in the shared 026O algebraic-stack class, on the
+specified small-Hom presentations of these very family categories. -/
+@[stacks 0D5A] #check
+  (AlgebraicGeometry.AlgebraicSpace.Spaces.Curves.instSmallAlgebraicStack :
+    ∀ (S : AlgebraicGeometry.Scheme.{u}),
+      AlgebraicGeometry.AlgebraicStack
+        (AlgebraicGeometry.AlgebraicSpace.Spaces.Curves.smallGroupoids S))
+
+@[stacks 0D5A] #check
+  (AlgebraicGeometry.AlgebraicSpace.Spaces.CurvesGroupoidsOver.instSmallAlgebraicStack :
+    ∀ {S : AlgebraicGeometry.Scheme.{u}} (B : AlgebraicGeometry.AlgebraicSpace S),
+      AlgebraicGeometry.AlgebraicStack
+        (AlgebraicGeometry.AlgebraicSpace.Spaces.CurvesGroupoidsOver.smallGroupoids B))

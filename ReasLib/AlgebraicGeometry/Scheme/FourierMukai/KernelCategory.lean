@@ -1,18 +1,15 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Perfect.Pullback
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Perfect.Tensor
 public import ReasLib.AlgebraicGeometry.Scheme.FourierMukai.Composition
+public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Pushforward.Perfect.FlatCoefficients
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.RelativeDiagonal
 public import ReasLib.CategoryTheory.Functor.IsomorphismClasses
+public import ReasLib.CategoryTheory.DerivedCategory.Monoidal.Tensor.Right.KFlat
 
 @[expose] public section
 
@@ -54,7 +51,8 @@ def FourierMukaiObject.proper {S : Scheme.{u}} (X : FourierMukaiObject S) :
 
 /-- The structure morphism of an object over a base is smooth and proper. -/
 theorem FourierMukaiObject.spec {S : Scheme.{u}} (X : FourierMukaiObject S) :
-    Smooth X.hom ∧ IsProper X.hom := sorry
+    Smooth X.hom ∧ IsProper X.hom :=
+  ⟨X.smooth, X.proper⟩
 
 /-- Isomorphism classes of perfect derived kernels on the fibre product of two objects. -/
 abbrev fourierMukaiHom {S : Scheme.{u}} (X Y : FourierMukaiObject S) : Type _ :=
@@ -67,7 +65,7 @@ theorem fourierMukaiHom_eq {S : Scheme.{u}} (X Y : FourierMukaiObject S) :
     fourierMukaiHom X Y =
       isomorphismClasses.obj (Cat.of
         (@RingedSpace.ModuleDerived.Perfect
-          (Limits.pullback X.hom Y.hom).toRingedSpace)) := sorry
+          (Limits.pullback X.hom Y.hom).toRingedSpace)) := rfl
 
 /-- The relative diagonal kernel of a smooth proper object is perfect. -/
 theorem FourierMukaiObject.diagonalKernel_isPerfect
@@ -87,7 +85,7 @@ noncomputable def FourierMukaiObject.diagonalKernel
 theorem FourierMukaiObject.diagonalKernel_obj
     {S : Scheme.{u}} (X : FourierMukaiObject S) :
     (FourierMukaiObject.diagonalKernel X).obj =
-      Scheme.FourierMukai.relativeDiagonalKernel X.hom := sorry
+      Scheme.FourierMukai.relativeDiagonalKernel X.hom := rfl
 
 /-- The identity morphism represented by the canonical relative diagonal kernel. -/
 noncomputable def FourierMukaiObject.diagonalKernelClass
@@ -119,14 +117,17 @@ theorem FourierMukaiObject.tripleProduct_condition
     {S : Scheme.{u}} (X Y Z : FourierMukaiObject S) :
     FourierMukaiObject.convolutionP12 X Y Z ≫
         (Limits.pullback.fst X.hom Y.hom ≫ X.hom) =
-      FourierMukaiObject.convolutionP3 X Y Z ≫ Z.hom := sorry
+      FourierMukaiObject.convolutionP3 X Y Z ≫ Z.hom :=
+  Limits.pullback.condition
 
 /-- The two legs used to define the projection to `Y ×_S Z` are compatible. -/
 theorem FourierMukaiObject.convolutionP23_condition
     {S : Scheme.{u}} (X Y Z : FourierMukaiObject S) :
     (FourierMukaiObject.convolutionP12 X Y Z ≫
       Limits.pullback.snd X.hom Y.hom) ≫ Y.hom =
-      FourierMukaiObject.convolutionP3 X Y Z ≫ Z.hom := sorry
+      FourierMukaiObject.convolutionP3 X Y Z ≫ Z.hom := by
+  rw [Category.assoc, ← Limits.pullback.condition, ← Category.assoc]
+  exact FourierMukaiObject.tripleProduct_condition X Y Z
 
 /-- The canonical projection from the triple product to `Y ×_S Z`. -/
 noncomputable def FourierMukaiObject.convolutionP23
@@ -144,14 +145,17 @@ theorem FourierMukaiObject.convolutionP23_fst
     FourierMukaiObject.convolutionP23 X Y Z ≫
         Limits.pullback.fst Y.hom Z.hom =
       FourierMukaiObject.convolutionP12 X Y Z ≫
-        Limits.pullback.snd X.hom Y.hom := sorry
+        Limits.pullback.snd X.hom Y.hom := by
+  apply Limits.pullback.lift_fst
 
 /-- The two legs used to define the projection to `X ×_S Z` are compatible. -/
 theorem FourierMukaiObject.convolutionP13_condition
     {S : Scheme.{u}} (X Y Z : FourierMukaiObject S) :
     (FourierMukaiObject.convolutionP12 X Y Z ≫
       Limits.pullback.fst X.hom Y.hom) ≫ X.hom =
-      FourierMukaiObject.convolutionP3 X Y Z ≫ Z.hom := sorry
+      FourierMukaiObject.convolutionP3 X Y Z ≫ Z.hom := by
+  rw [Category.assoc]
+  exact FourierMukaiObject.tripleProduct_condition X Y Z
 
 /-- The canonical projection from the triple product to `X ×_S Z`. -/
 noncomputable def FourierMukaiObject.convolutionP13
@@ -169,7 +173,47 @@ theorem FourierMukaiObject.convolutionP13_fst
     FourierMukaiObject.convolutionP13 X Y Z ≫
         Limits.pullback.fst X.hom Z.hom =
       FourierMukaiObject.convolutionP12 X Y Z ≫
-        Limits.pullback.fst X.hom Y.hom := sorry
+        Limits.pullback.fst X.hom Y.hom := by
+  apply Limits.pullback.lift_fst
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Forgetting the middle factor of the triple product is a base change of `Y ⟶ S`. -/
+theorem FourierMukaiObject.convolutionP13_isPullback
+    {S : Scheme.{u}} (X Y Z : FourierMukaiObject S) :
+    IsPullback
+      (FourierMukaiObject.convolutionP12 X Y Z ≫ Limits.pullback.snd X.hom Y.hom)
+      (FourierMukaiObject.convolutionP13 X Y Z)
+      Y.hom (Limits.pullback.fst X.hom Z.hom ≫ X.hom) := by
+  refine IsPullback.mk' ?_ ?_ ?_
+  · rw [Category.assoc, ← Limits.pullback.condition, ← Category.assoc,
+      ← FourierMukaiObject.convolutionP13_fst, Category.assoc]
+  · intro T φ φ' h₂ h₁
+    apply Limits.pullback.hom_ext
+    · apply Limits.pullback.hom_ext
+      · have h := congrArg (fun m => m ≫ Limits.pullback.fst X.hom Z.hom) h₁
+        simpa only [Category.assoc, FourierMukaiObject.convolutionP13_fst,
+          FourierMukaiObject.convolutionP12] using h
+      · simpa only [Category.assoc, FourierMukaiObject.convolutionP12] using h₂
+    · have h := congrArg (fun m => m ≫ Limits.pullback.snd X.hom Z.hom) h₁
+      simpa only [FourierMukaiObject.convolutionP13, Category.assoc,
+        Limits.pullback.lift_snd, FourierMukaiObject.convolutionP3] using h
+  · intro T a b h
+    let c : T ⟶ Limits.pullback X.hom Y.hom :=
+      Limits.pullback.lift (b ≫ Limits.pullback.fst X.hom Z.hom) a
+        (by simpa only [Category.assoc] using h.symm)
+    let l : T ⟶ FourierMukaiObject.tripleProduct X Y Z :=
+      Limits.pullback.lift c (b ≫ Limits.pullback.snd X.hom Z.hom) (by
+        dsimp [c]
+        rw [← Category.assoc, Limits.pullback.lift_fst, Category.assoc,
+          Limits.pullback.condition, ← Category.assoc])
+    refine ⟨l, ?_, ?_⟩
+    · simp only [l, c, FourierMukaiObject.convolutionP12,
+        Limits.pullback.lift_fst_assoc, Limits.pullback.lift_snd]
+    · apply Limits.pullback.hom_ext <;>
+        simp only [l, c, FourierMukaiObject.convolutionP13,
+          FourierMukaiObject.convolutionP12, FourierMukaiObject.convolutionP3, Category.assoc,
+          Limits.pullback.lift_fst_assoc,
+          Limits.pullback.lift_fst, Limits.pullback.lift_snd]
 
 /-- The explicit derived pullback--tensor--pushforward convolution of two perfect kernels. -/
 noncomputable def FourierMukaiObject.convolutionKernelUnderlying
@@ -192,7 +236,18 @@ theorem FourierMukaiObject.convolutionKernelUnderlying_isPerfect
     (L : @RingedSpace.ModuleDerived.Perfect
       (Limits.pullback Y.hom Z.hom).toRingedSpace) :
     RingedSpace.ModuleDerived.IsPerfect
-      (FourierMukaiObject.convolutionKernelUnderlying X Y Z K L) := sorry
+      (FourierMukaiObject.convolutionKernelUnderlying X Y Z K L) := by
+  letI : Smooth (FourierMukaiObject.convolutionP13 X Y Z) :=
+    MorphismProperty.of_isPullback (FourierMukaiObject.convolutionP13_isPullback X Y Z)
+      Y.smooth
+  letI : IsProper (FourierMukaiObject.convolutionP13 X Y Z) :=
+    MorphismProperty.of_isPullback (FourierMukaiObject.convolutionP13_isPullback X Y Z)
+      Y.proper
+  exact Scheme.ModuleDerived.pushforward_isPerfect_of_isPerfect
+    (FourierMukaiObject.convolutionP13 X Y Z) _
+    (RingedSpace.ModuleDerived.IsPerfect.tensor
+      (RingedSpace.modulePullbackDerived_isPerfect _ K.obj K.property)
+      (RingedSpace.modulePullbackDerived_isPerfect _ L.obj L.property))
 
 /-- The canonical convolution as a perfect derived kernel. -/
 noncomputable def FourierMukaiObject.convolutionKernel
@@ -214,7 +269,7 @@ theorem FourierMukaiObject.convolutionKernel_obj
     (L : @RingedSpace.ModuleDerived.Perfect
       (Limits.pullback Y.hom Z.hom).toRingedSpace) :
     (FourierMukaiObject.convolutionKernel X Y Z K L).obj =
-      FourierMukaiObject.convolutionKernelUnderlying X Y Z K L := sorry
+      FourierMukaiObject.convolutionKernelUnderlying X Y Z K L := rfl
 
 /-- Convolution carries isomorphic pairs of kernels to isomorphic kernels. -/
 theorem FourierMukaiObject.convolutionKernel_respects
@@ -227,7 +282,27 @@ theorem FourierMukaiObject.convolutionKernel_respects
     (hL : CategoryTheory.IsIsomorphic L L') :
     CategoryTheory.IsIsomorphic
       (FourierMukaiObject.convolutionKernel X Y Z K L)
-      (FourierMukaiObject.convolutionKernel X Y Z K' L') := sorry
+      (FourierMukaiObject.convolutionKernel X Y Z K' L') := by
+  obtain ⟨eK⟩ := hK
+  obtain ⟨eL⟩ := hL
+  let p12 := RingedSpace.modulePullbackDerived
+    (FourierMukaiObject.convolutionP12 X Y Z).toLRSHom.toShHom
+  let p23 := RingedSpace.modulePullbackDerived
+    (FourierMukaiObject.convolutionP23 X Y Z).toLRSHom.toShHom
+  let p13 := RingedSpace.moduleDerivedPushforward
+    (FourierMukaiObject.convolutionP13 X Y Z).toShHom
+  letI := RingedSpace.ModuleDerived.modulesHasKFlatResolutions
+    (FourierMukaiObject.tripleProduct X Y Z).toRingedSpace
+  obtain ⟨e, _⟩ :=
+    DerivedCategory.DerivedTensor.Right.KFlat.exists_functorIsoTensorRight (p23.obj L.obj)
+  obtain ⟨e', _⟩ :=
+    DerivedCategory.DerivedTensor.Right.KFlat.exists_functorIsoTensorRight (p23.obj L'.obj)
+  exact ⟨ObjectProperty.isoMk _ (p13.mapIso
+    (e.app (p12.obj K.obj) ≪≫
+      MonoidalCategory.tensorIso
+        (p12.mapIso (RingedSpace.ModuleDerived.Perfect.ι.mapIso eK))
+        (p23.mapIso (RingedSpace.ModuleDerived.Perfect.ι.mapIso eL)) ≪≫
+      (e'.app (p12.obj K'.obj)).symm))⟩
 
 /-- Composition of Fourier--Mukai morphisms, induced by canonical derived convolution. -/
 noncomputable def FourierMukaiObject.derivedConvolution
@@ -244,7 +319,7 @@ theorem FourierMukaiObject.derivedConvolution_mk
     (L : @RingedSpace.ModuleDerived.Perfect
       (Limits.pullback Y.hom Z.hom).toRingedSpace) :
     FourierMukaiObject.derivedConvolution (Quotient.mk'' K) (Quotient.mk'' L) =
-      Quotient.mk'' (FourierMukaiObject.convolutionKernel X Y Z K L) := sorry
+      Quotient.mk'' (FourierMukaiObject.convolutionKernel X Y Z K L) := rfl
 
 /-- Derived convolution is left-unital for the canonical diagonal kernel. -/
 theorem FourierMukaiObject.diagonalKernelClass_comp
@@ -283,17 +358,19 @@ noncomputable instance fourierMukaiObjectCategory (S : Scheme.{u}) :
 /-- The categorical identity is represented by the canonical relative diagonal kernel. -/
 theorem fourierMukaiObject_id {S : Scheme.{u}} (X : FourierMukaiObject S) :
     𝟙 X =
-      FourierMukaiObject.diagonalKernelClass X := sorry
+      FourierMukaiObject.diagonalKernelClass X := rfl
 
 /-- Smoothness of the canonical pullback object. -/
 theorem FourierMukaiObject.baseChange_smooth
     {S S' : Scheme.{u}} (g : S' ⟶ S) (X : FourierMukaiObject S) :
-    Smooth (Limits.pullback.fst g X.hom) := sorry
+    Smooth (Limits.pullback.fst g X.hom) :=
+  MorphismProperty.pullback_fst g X.hom X.smooth
 
 /-- Properness of the canonical pullback object. -/
 theorem FourierMukaiObject.baseChange_proper
     {S S' : Scheme.{u}} (g : S' ⟶ S) (X : FourierMukaiObject S) :
-    IsProper (Limits.pullback.fst g X.hom) := sorry
+    IsProper (Limits.pullback.fst g X.hom) :=
+  MorphismProperty.pullback_fst g X.hom X.proper
 
 /-- The canonical base-changed smooth proper scheme. -/
 @[reducible]
@@ -313,7 +390,8 @@ noncomputable def FourierMukaiObject.baseChangeArrow
 theorem FourierMukaiObject.baseChange_isPullback
     {S S' : Scheme.{u}} (g : S' ⟶ S) (X : FourierMukaiObject S) :
     IsPullback (FourierMukaiObject.baseChangeArrow g X)
-      (FourierMukaiObject.baseChange g X).hom X.hom g := sorry
+      (FourierMukaiObject.baseChange g X).hom X.hom g :=
+  (IsPullback.of_hasPullback g X.hom).flip
 
 /-- The two legs of the product comparison satisfy the pullback compatibility equation. -/
 theorem FourierMukaiObject.productComparison_condition
@@ -324,7 +402,22 @@ theorem FourierMukaiObject.productComparison_condition
         FourierMukaiObject.baseChangeArrow g X) ≫ X.hom =
         (Limits.pullback.snd (FourierMukaiObject.baseChange g X).hom
           (FourierMukaiObject.baseChange g Y).hom ≫
-            FourierMukaiObject.baseChangeArrow g Y) ≫ Y.hom := sorry
+            FourierMukaiObject.baseChangeArrow g Y) ≫ Y.hom := by
+  calc
+    _ = (Limits.pullback.fst (FourierMukaiObject.baseChange g X).hom
+        (FourierMukaiObject.baseChange g Y).hom ≫
+          (FourierMukaiObject.baseChange g X).hom) ≫ g := by
+      change (_ ≫ Limits.pullback.snd g X.hom) ≫ X.hom = _
+      rw [Category.assoc, ← Limits.pullback.condition, ← Category.assoc]
+      rfl
+    _ = (Limits.pullback.snd (FourierMukaiObject.baseChange g X).hom
+        (FourierMukaiObject.baseChange g Y).hom ≫
+          (FourierMukaiObject.baseChange g Y).hom) ≫ g :=
+      congrArg (fun f => f ≫ g) Limits.pullback.condition
+    _ = _ := by
+      change (_ ≫ Limits.pullback.fst g Y.hom) ≫ g = _
+      rw [Category.assoc, Limits.pullback.condition, ← Category.assoc]
+      rfl
 
 /-- The product comparison map is the pullback lift induced by the two base-change projections. -/
 noncomputable def FourierMukaiObject.productComparison
@@ -395,4 +488,4 @@ theorem fourierMukaiKernelBaseChange_obj
     {S S' : Scheme.{u}} (g : S' ⟶ S)
     (X : FourierMukaiObject S) :
     (fourierMukaiKernelBaseChange g).obj X =
-      FourierMukaiObject.baseChange g X := sorry
+      FourierMukaiObject.baseChange g X := rfl

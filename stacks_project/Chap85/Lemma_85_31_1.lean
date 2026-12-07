@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.SimplicialScheme.RelatedPoints
@@ -37,13 +31,13 @@ simplicial schemes, then for points `y`, `y'` of `Y _⦋0⦌` a nonempty interse
 @[stacks 024G] #check (AlgebraicGeometry.relatedPoints_eq_of_inter_nonempty :
   ∀ {X S : Scheme.{u}} (f : X ⟶ S)
     (Y : SimplicialObject Scheme.{u}) (π : Y ⟶ f.simplicialScheme)
-    [SimplicialObject.IsCartesian π] (y y' : Y _⦋0⦌),
+    (hπ : SimplicialObject.IsCartesian π) (y y' : Y _⦋0⦌),
     (relatedPoints y ∩ relatedPoints y').Nonempty → relatedPoints y = relatedPoints y')
 
 #check (AlgebraicGeometry.relatedPoints_equivalence :
   ∀ {X S : Scheme.{u}} (f : X ⟶ S)
     (Y : SimplicialObject Scheme.{u}) (π : Y ⟶ f.simplicialScheme)
-    [SimplicialObject.IsCartesian π],
+    (hπ : SimplicialObject.IsCartesian π),
     Equivalence (fun y y' : Y _⦋0⦌ ↦ y' ∈ relatedPoints y))
 
 end AlgebraicGeometry

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
@@ -254,8 +248,8 @@ private theorem moduleDepth_eq_zero_of_annihilator {R : Type u} [CommRing R]
   have htop : IsLocalRing.maximalIdeal R • (⊤ : Submodule R R) ≠ ⊤ := by
     simpa only [Ideal.smul_eq_mul, Ideal.mul_top] using
       (inferInstance : (IsLocalRing.maximalIdeal R).IsMaximal).ne_top
-  change (IsLocalRing.maximalIdeal R).depth R = 0
-  rw [Ideal.depth, if_neg htop]
+  change (IsLocalRing.maximalIdeal R).regularSequenceDepth R = 0
+  rw [Ideal.regularSequenceDepth, if_neg htop]
   apply le_antisymm (sSup_le ?_) zero_le
   rintro n ⟨rs, hreg, hle, rfl⟩
   cases rs with
@@ -324,8 +318,8 @@ theorem moduleDepth_ge_one (k : Type u) [Field k] :
     RingTheory.Sequence.IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal S
       (by simpa using hzmax)
       ((RingTheory.Sequence.isWeaklyRegular_singleton_iff S z).mpr hreg)
-  change (1 : ℕ∞) ≤ (IsLocalRing.maximalIdeal S).depth S
-  rw [Ideal.depth]
+  change (1 : ℕ∞) ≤ (IsLocalRing.maximalIdeal S).regularSequenceDepth S
+  rw [Ideal.regularSequenceDepth]
   split_ifs
   · exact le_top
   · apply le_sSup

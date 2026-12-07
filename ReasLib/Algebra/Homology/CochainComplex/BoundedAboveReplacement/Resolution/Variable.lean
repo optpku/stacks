@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Bounded.Termwise.Minus.Localization
@@ -87,17 +81,21 @@ instance : CoeOut (QuasiIsoFrom P K) (CochainComplex A ℤ) where
   coe R := R.complex
 
 /-- The resolving complex is bounded above. -/
-theorem minus (R : QuasiIsoFrom P K) : CochainComplex.minus A R.complex := sorry
+theorem minus (R : QuasiIsoFrom P K) : CochainComplex.minus A R.complex := by
+  exact R.model.obj.property
 
 /-- The resolving complex vanishes in all sufficiently positive degrees. -/
 theorem exists_isStrictlyLE (R : QuasiIsoFrom P K) :
-    ∃ a : ℤ, R.complex.IsStrictlyLE a := sorry
+    ∃ a : ℤ, R.complex.IsStrictlyLE a := by
+  exact R.model.obj.property
 
 /-- Every term of the resolving complex satisfies the chosen object property. -/
-theorem term_mem (R : QuasiIsoFrom P K) (n : ℤ) : P (R.complex.X n) := sorry
+theorem term_mem (R : QuasiIsoFrom P K) (n : ℤ) : P (R.complex.X n) := by
+  exact R.model.property n
 
 /-- The comparison from a bounded-above left model is a quasi-isomorphism. -/
-instance comparison_quasiIso (R : QuasiIsoFrom P K) : QuasiIso R.comparison := sorry
+instance comparison_quasiIso (R : QuasiIsoFrom P K) : QuasiIso R.comparison := by
+  exact R.hw
 
 /-- The morphism of bundled models underlying a morphism of left resolutions. -/
 abbrev modelHom {R S : QuasiIsoFrom P K} (f : R ⟶ S) : R.model ⟶ S.model :=
@@ -107,7 +105,8 @@ abbrev modelHom {R S : QuasiIsoFrom P K} (f : R ⟶ S) : R.model ⟶ S.model :=
 bundled models. -/
 @[ext]
 theorem hom_ext {R S : QuasiIsoFrom P K} {f g : R ⟶ S}
-    (h : modelHom f = modelHom g) : f = g := sorry
+    (h : modelHom f = modelHom g) : f = g := by
+  exact LocalizerMorphism.LeftResolution.hom_ext h
 
 /-- The cochain map underlying a morphism of bounded-above left resolutions. -/
 abbrev hom {R S : QuasiIsoFrom P K} (f : R ⟶ S) : R.complex ⟶ S.complex :=
@@ -117,30 +116,33 @@ abbrev hom {R S : QuasiIsoFrom P K} (f : R ⟶ S) : R.complex ⟶ S.complex :=
 morphism. -/
 @[simp]
 theorem hom_eq_map_modelHom {R S : QuasiIsoFrom P K} (f : R ⟶ S) :
-    hom f = (Minus.TermsIn.ι P).map (modelHom f) := sorry
+    hom f = (Minus.TermsIn.ι P).map (modelHom f) := rfl
 
 /-- The identity left-resolution morphism has identity bundled model morphism. -/
 @[simp]
-theorem id_modelHom (R : QuasiIsoFrom P K) : modelHom (𝟙 R) = 𝟙 R.model := sorry
+theorem id_modelHom (R : QuasiIsoFrom P K) : modelHom (𝟙 R) = 𝟙 R.model := rfl
 
 /-- Bundled model morphisms preserve composition of left-resolution morphisms. -/
 @[simp]
 theorem comp_modelHom {R S T : QuasiIsoFrom P K} (f : R ⟶ S) (g : S ⟶ T) :
-    modelHom (f ≫ g) = modelHom f ≫ modelHom g := sorry
+    modelHom (f ≫ g) = modelHom f ≫ modelHom g := rfl
 
 /-- The identity left-resolution morphism induces the identity cochain map. -/
 @[simp]
-theorem id_hom (R : QuasiIsoFrom P K) : hom (𝟙 R) = 𝟙 R.complex := sorry
+theorem id_hom (R : QuasiIsoFrom P K) : hom (𝟙 R) = 𝟙 R.complex := by
+  exact (Minus.TermsIn.ι P).map_id R.model
 
 /-- Underlying cochain maps preserve composition of left-resolution morphisms. -/
 @[simp]
 theorem comp_hom {R S T : QuasiIsoFrom P K} (f : R ⟶ S) (g : S ⟶ T) :
-    hom (f ≫ g) = hom f ≫ hom g := sorry
+    hom (f ≫ g) = hom f ≫ hom g := by
+  exact (Minus.TermsIn.ι P).map_comp (modelHom f) (modelHom g)
 
 /-- A morphism of bounded-above left resolutions commutes with the comparisons. -/
 @[reassoc]
 theorem comparison_naturality {R S : QuasiIsoFrom P K} (f : R ⟶ S) :
-    hom f ≫ S.comparison = R.comparison := sorry
+    hom f ≫ S.comparison = R.comparison := by
+  exact f.comm
 
 /-- The functor selecting the bundled bounded-above model of a left resolution. -/
 abbrev modelFunctor (P : ObjectProperty A) (K : CochainComplex A ℤ) :
@@ -149,12 +151,12 @@ abbrev modelFunctor (P : ObjectProperty A) (K : CochainComplex A ℤ) :
 
 /-- The variable-upper-bound model functor returns the bundled resolving model. -/
 @[simp]
-theorem modelFunctor_obj (R : QuasiIsoFrom P K) : (modelFunctor P K).obj R = R.model := sorry
+theorem modelFunctor_obj (R : QuasiIsoFrom P K) : (modelFunctor P K).obj R = R.model := rfl
 
 /-- The variable-upper-bound model functor retains the bundled model morphism. -/
 @[simp]
 theorem modelFunctor_map {R S : QuasiIsoFrom P K} (f : R ⟶ S) :
-    (modelFunctor P K).map f = modelHom f := sorry
+    (modelFunctor P K).map f = modelHom f := rfl
 
 /-- The functor selecting the underlying cochain complex of a left resolution. -/
 abbrev complexFunctor (P : ObjectProperty A) (K : CochainComplex A ℤ) :
@@ -164,16 +166,16 @@ abbrev complexFunctor (P : ObjectProperty A) (K : CochainComplex A ℤ) :
 /-- The underlying-complex functor returns the resolving cochain complex. -/
 @[simp]
 theorem complexFunctor_obj (R : QuasiIsoFrom P K) :
-    (complexFunctor P K).obj R = R.complex := sorry
+    (complexFunctor P K).obj R = R.complex := rfl
 
 /-- The underlying-complex functor retains the cochain map of a resolution morphism. -/
 @[simp]
 theorem complexFunctor_map {R S : QuasiIsoFrom P K} (f : R ⟶ S) :
-    (complexFunctor P K).map f = hom f := sorry
+    (complexFunctor P K).map f = hom f := rfl
 
 /-- Forgetting the bundled termwise models identifies the model and complex functors. -/
 theorem modelFunctor_comp_ι (P : ObjectProperty A) (K : CochainComplex A ℤ) :
-    modelFunctor P K ⋙ Minus.TermsIn.ι P = complexFunctor P K := sorry
+    modelFunctor P K ⋙ Minus.TermsIn.ι P = complexFunctor P K := rfl
 
 /-- The comparisons from bounded-above models form a natural transformation. -/
 abbrev comparisonNatTrans (P : ObjectProperty A) (K : CochainComplex A ℤ) :
@@ -183,24 +185,29 @@ abbrev comparisonNatTrans (P : ObjectProperty A) (K : CochainComplex A ℤ) :
 /-- Evaluating the comparison transformation gives the left-resolution comparison. -/
 @[simp]
 theorem comparisonNatTrans_app (R : QuasiIsoFrom P K) :
-    (comparisonNatTrans P K).app R = R.comparison := sorry
+    (comparisonNatTrans P K).app R = R.comparison := rfl
 
 /-- Variable-bound left resolutions are nonempty exactly when explicit model data exist. -/
 theorem nonempty_iff :
     Nonempty (QuasiIsoFrom P K) ↔
-      ∃ (M : Minus.TermsIn P) (f : (M : CochainComplex A ℤ) ⟶ K), QuasiIso f := sorry
+      ∃ (M : Minus.TermsIn P) (f : (M : CochainComplex A ℤ) ⟶ K), QuasiIso f := by
+  constructor
+  · rintro ⟨R⟩
+    exact ⟨R.model, R.comparison, R.hw⟩
+  · rintro ⟨M, f, hf⟩
+    exact ⟨mk M f hf⟩
 
 /-- The named constructor retains the supplied bundled model. -/
 @[simp]
 theorem mk_model (M : Minus.TermsIn P) (f : (M : CochainComplex A ℤ) ⟶ K)
     (hf : QuasiIso f) :
-    (mk M f hf).model = M := sorry
+    (mk M f hf).model = M := rfl
 
 /-- The named constructor retains the supplied comparison. -/
 @[simp]
 theorem mk_comparison (M : Minus.TermsIn P) (f : (M : CochainComplex A ℤ) ⟶ K)
     (hf : QuasiIso f) :
-    (mk M f hf).comparison = f := sorry
+    (mk M f hf).comparison = f := rfl
 
 end QuasiIsoFrom
 

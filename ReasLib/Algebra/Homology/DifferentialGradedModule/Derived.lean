@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Localization.Predicate
@@ -73,11 +67,60 @@ end Homotopy
 
 namespace QuasiIso
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Lemma 22.22.1 (09KW): quasi-isomorphisms are exactly the morphisms whose triangulated cone
 is acyclic. -/
 @[stacks 09KW]
 theorem eq_trW (A : CochainDGAlgebra R) :
-    quasiIso.{u, v} A = (Homotopy.acyclic A).trW := sorry
+    quasiIso.{u, v} A = (Homotopy.acyclic A).trW := by
+  ext X Y f
+  obtain ⟨X⟩ := X
+  obtain ⟨Y⟩ := Y
+  obtain ⟨f, rfl⟩ := (toK A).map_surjective f
+  have htr := (Homotopy.acyclic A).trW_iff_of_distinguished
+    (MappingCone.triangleK f) (Homotopy.mappingCone_triangleK_distinguished A f)
+  change (Homotopy.acyclic A).trW ((toK A).map f) ↔
+    ∀ n : ℤ, IsZero ((mappingCone f).toCochainComplex.homology n) at htr
+  refine Iff.trans ?_ htr.symm
+  change HomotopyCategory.quasiIso (ModuleCat.{v} R) (ComplexShape.up ℤ)
+      ((Homotopy.forget A).map ((toK A).map f)) ↔
+    ∀ n : ℤ, IsZero ((mappingCone f).toCochainComplex.homology n)
+  have hf : (Homotopy.forget A).map ((toK A).map f) =
+      (HomotopyCategory.quotient (ModuleCat.{v} R) (ComplexShape.up ℤ)).map
+        f.toCochainMap := by
+    change (HomotopyCategory.quotient (ModuleCat.{v} R) (ComplexShape.up ℤ)).map
+      (compHomToHom (homToCompHom f)).toCochainMap = _
+    congr 1
+    apply HomologicalComplex.Hom.ext
+    funext n
+    have hc {P Q Q' : ModuleCat.{v} R} (e : Q = Q') (g : P →ₗ[R] Q) :
+        ModuleCat.castLinearMap e.symm (ModuleCat.castLinearMap e g) = g := by
+      cases e
+      rfl
+    change ModuleCat.ofHom (ModuleCat.castLinearMap (congrArg Y.X (add_zero n))
+      (ModuleCat.castLinearMap (congrArg Y.X (add_zero n).symm) (f.hom n))) =
+        ModuleCat.ofHom (f.hom n)
+    exact congrArg ModuleCat.ofHom (hc (congrArg Y.X (add_zero n).symm) (f.hom n))
+  rw [hf, HomotopyCategory.quasiIso_eq_trW_subcategoryAcyclic]
+  have hcone := (HomotopyCategory.subcategoryAcyclic (ModuleCat.{v} R)).trW_iff_of_distinguished
+    (CochainComplex.mappingCone.triangleh f.toCochainMap)
+    (HomotopyCategory.mappingCone_triangleh_distinguished f.toCochainMap)
+  change (HomotopyCategory.subcategoryAcyclic (ModuleCat.{v} R)).trW
+      ((HomotopyCategory.quotient (ModuleCat.{v} R) (ComplexShape.up ℤ)).map
+        f.toCochainMap) ↔
+    HomotopyCategory.subcategoryAcyclic (ModuleCat.{v} R)
+      ((HomotopyCategory.quotient (ModuleCat.{v} R) (ComplexShape.up ℤ)).obj
+        (CochainComplex.mappingCone f.toCochainMap)) at hcone
+  refine hcone.trans ?_
+  change HomotopyCategory.subcategoryAcyclic (ModuleCat.{v} R)
+      ((HomotopyCategory.quotient (ModuleCat.{v} R) (ComplexShape.up ℤ)).obj
+        (CochainComplex.mappingCone f.toCochainMap)) ↔ _
+  rw [HomotopyCategory.quotient_obj_mem_subcategoryAcyclic_iff_exactAt]
+  simp only [HomologicalComplex.exactAt_iff_isZero_homology]
+  apply forall_congr'
+  intro n
+  exact ((HomologicalComplex.homologyFunctor (ModuleCat.{v} R)
+    (ComplexShape.up ℤ) n).mapIso (mappingConeToCochainMappingCone f)).isZero_iff.symm
 
 /-- Quasi-isomorphisms are compatible with every integer shift. -/
 @[stacks 09KW "shift compatibility of DG quasi-isomorphisms"]

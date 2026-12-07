@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 import Mathlib.Tactic.CrossRefAttribute
@@ -58,7 +52,9 @@ theorem mapAdj.modification.naturality
         (hθ.mapAdj.naturality f).hom =
       (hη.mapAdj.naturality f).hom ≫
         mapAdj.modification.component hη hθ Γ a ▷
-          G.mapAdj.map f := sorry
+          G.mapAdj.map f := by
+  apply Bicategory.Adj.hom₂_ext
+  exact Γ.naturality f.l
 
 /-- Map a modification between pointwise-adjoint strong transformations to a modification
 between their induced actions on adjunctions. -/
@@ -78,7 +74,7 @@ theorem mapAdj.modification.app
     (hθ : PointwiseAdjunction θ)
     (Γ : StrongTrans.Modification η θ) (a : Bicategory.Adj B) :
     (mapAdj.modification hη hθ Γ).app a =
-      mapAdj.modification.component hη hθ Γ a := sorry
+      mapAdj.modification.component hη hθ Γ a := by rfl
 
 /-- The left-adjoint component of a mapped modification is the original component. -/
 @[simp]
@@ -87,7 +83,7 @@ theorem mapAdj.modification.app.τl
     (hθ : PointwiseAdjunction θ)
     (Γ : StrongTrans.Modification η θ) (a : Bicategory.Adj B) :
     ((mapAdj.modification hη hθ Γ).app a).τl =
-      Γ.app a.obj := sorry
+      Γ.app a.obj := by rfl
 
 /-- The right-adjoint component of a mapped modification is the conjugate mate of the
 original component. -/
@@ -99,14 +95,18 @@ theorem mapAdj.modification.app.τr
     ((mapAdj.modification hη hθ Γ).app a).τr =
       Bicategory.conjugateEquiv
         (hθ.app a.obj).adj (hη.app a.obj).adj
-        (Γ.app a.obj) := sorry
+        (Γ.app a.obj) := by rfl
 
 /-- Mapping pointwise-adjoint modifications preserves identity modifications. -/
 @[simp]
 theorem mapAdj.modification.id
     {η : F ⟶ G} (h : PointwiseAdjunction η) :
     mapAdj.modification h h (StrongTrans.Modification.id η) =
-      StrongTrans.Modification.id h.mapAdj := sorry
+      StrongTrans.Modification.id h.mapAdj := by
+  apply StrongTrans.Modification.ext
+  funext a
+  apply Bicategory.Adj.hom₂_ext
+  rfl
 
 /-- Mapping pointwise-adjoint modifications preserves vertical composition. -/
 @[simp]
@@ -119,7 +119,11 @@ theorem mapAdj.modification.vcomp
         (StrongTrans.Modification.vcomp Γ Δ) =
       StrongTrans.Modification.vcomp
         (mapAdj.modification hη hθ Γ)
-        (mapAdj.modification hθ hι Δ) := sorry
+        (mapAdj.modification hθ hι Δ) := by
+  apply StrongTrans.Modification.ext
+  funext a
+  apply Bicategory.Adj.hom₂_ext
+  rfl
 
 /-- Map a functor-bicategory `2`-morphism between pointwise-adjoint strong transformations. -/
 @[stacks 0040 "2-morphism action between pointwise adjunctions"]
@@ -135,7 +139,7 @@ theorem mapAdj.map₂.as
     {η θ : F ⟶ G} (hη : PointwiseAdjunction η)
     (hθ : PointwiseAdjunction θ) (Γ : η ⟶ θ) :
     (mapAdj.map₂ hη hθ Γ).as =
-      mapAdj.modification hη hθ Γ.as := sorry
+      mapAdj.modification hη hθ Γ.as := by rfl
 
 /-- The left-adjoint component of a mapped functor-bicategory `2`-morphism. -/
 @[simp]
@@ -144,7 +148,7 @@ theorem mapAdj.map₂.app.τl
     (hθ : PointwiseAdjunction θ) (Γ : η ⟶ θ)
     (a : Bicategory.Adj B) :
     ((mapAdj.map₂ hη hθ Γ).as.app a).τl =
-      Γ.as.app a.obj := sorry
+      Γ.as.app a.obj := by rfl
 
 /-- The right-adjoint component of a mapped functor-bicategory `2`-morphism is the
 conjugate mate of its original component. -/
@@ -156,13 +160,15 @@ theorem mapAdj.map₂.app.τr
     ((mapAdj.map₂ hη hθ Γ).as.app a).τr =
       Bicategory.conjugateEquiv
         (hθ.app a.obj).adj (hη.app a.obj).adj
-        (Γ.as.app a.obj) := sorry
+        (Γ.as.app a.obj) := by rfl
 
 /-- Mapping functor-bicategory `2`-morphisms preserves identities. -/
 @[simp]
 theorem mapAdj.map₂.id
     {η : F ⟶ G} (h : PointwiseAdjunction η) :
-    mapAdj.map₂ h h (𝟙 η) = 𝟙 h.mapAdj := sorry
+    mapAdj.map₂ h h (𝟙 η) = 𝟙 h.mapAdj := by
+  apply CategoryTheory.Pseudofunctor.StrongTrans.Hom.ext
+  exact mapAdj.modification.id h
 
 /-- Mapping functor-bicategory `2`-morphisms preserves vertical composition. -/
 @[simp]
@@ -171,14 +177,19 @@ theorem mapAdj.map₂.comp
     (hθ : PointwiseAdjunction θ) (hι : PointwiseAdjunction ι)
     (Γ : η ⟶ θ) (Δ : θ ⟶ ι) :
     mapAdj.map₂ hη hι (Γ ≫ Δ) =
-      mapAdj.map₂ hη hθ Γ ≫ mapAdj.map₂ hθ hι Δ := sorry
+      mapAdj.map₂ hη hθ Γ ≫ mapAdj.map₂ hθ hι Δ := by
+  apply CategoryTheory.Pseudofunctor.StrongTrans.Hom.ext
+  exact mapAdj.modification.vcomp hη hθ hι Γ.as Δ.as
 
 /-- The two mapped directions of an invertible `2`-cell cancel. -/
 private theorem Implementation.mapIso.hom_inv_id
     {η θ : F ⟶ G} (hη : PointwiseAdjunction η)
     (hθ : PointwiseAdjunction θ) (Γ : η ≅ θ) :
     mapAdj.map₂ hη hθ Γ.hom ≫ mapAdj.map₂ hθ hη Γ.inv =
-      𝟙 hη.mapAdj := sorry
+      𝟙 hη.mapAdj := by
+  rw [← mapAdj.map₂.id hη]
+  rw [← mapAdj.map₂.comp hη hθ hη Γ.hom Γ.inv]
+  simpa using Γ.hom_inv_id
 
 /-- The two mapped directions of an invertible `2`-cell cancel in the reverse
 order. -/
@@ -186,7 +197,10 @@ private theorem Implementation.mapIso.inv_hom_id
     {η θ : F ⟶ G} (hη : PointwiseAdjunction η)
     (hθ : PointwiseAdjunction θ) (Γ : η ≅ θ) :
     mapAdj.map₂ hθ hη Γ.inv ≫ mapAdj.map₂ hη hθ Γ.hom =
-      𝟙 hθ.mapAdj := sorry
+      𝟙 hθ.mapAdj := by
+  rw [← mapAdj.map₂.id hθ]
+  rw [← mapAdj.map₂.comp hθ hη hθ Γ.inv Γ.hom]
+  simpa using Γ.inv_hom_id
 
 /-- Map an invertible `2`-cell between pointwise-adjoint strong
 transformations to an isomorphism between their induced adjunction actions.
@@ -209,7 +223,7 @@ theorem mapAdj.mapIso.hom
     {η θ : F ⟶ G} (hη : PointwiseAdjunction η)
     (hθ : PointwiseAdjunction θ) (Γ : η ≅ θ) :
     (mapAdj.mapIso hη hθ Γ).hom =
-      mapAdj.map₂ hη hθ Γ.hom := sorry
+      mapAdj.map₂ hη hθ Γ.hom := by rfl
 
 /-- The inverse morphism of `mapAdj.mapIso` is the mapped inverse cell. -/
 @[simp]
@@ -217,7 +231,7 @@ theorem mapAdj.mapIso.inv
     {η θ : F ⟶ G} (hη : PointwiseAdjunction η)
     (hθ : PointwiseAdjunction θ) (Γ : η ≅ θ) :
     (mapAdj.mapIso hη hθ Γ).inv =
-      mapAdj.map₂ hθ hη Γ.inv := sorry
+      mapAdj.map₂ hθ hη Γ.inv := by rfl
 
 /- Data audit (mathlib 4.32): `mapAdj.modification.component` uses
 `Bicategory.conjugateEquiv` for its explicit right-adjoint component.

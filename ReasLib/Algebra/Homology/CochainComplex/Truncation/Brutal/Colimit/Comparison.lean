@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.CochainComplex.Truncation.Brutal.Trunc.Colimit
@@ -56,7 +50,8 @@ the canonical brutal-truncation cocone. -/
 @[stacks 0D8Z]
 theorem comparison_eq_desc (K : CochainComplex A ℤ)
     [HasColimit (Trunc.diagram K)] :
-    comparison K = Limits.colimit.desc (Trunc.diagram K) (Trunc.cocone K) := sorry
+    comparison K = Limits.colimit.desc (Trunc.diagram K) (Trunc.cocone K) := by
+  rfl
 
 /-- The inverse comparison is the map induced by the canonical brutal
 colimit universal property. -/
@@ -64,7 +59,8 @@ colimit universal property. -/
 theorem comparisonInv_eq_desc (K : CochainComplex A ℤ)
     [HasColimit (Trunc.diagram K)] :
     comparisonInv K =
-      (Trunc.isColimit K).desc (Limits.colimit.cocone (Trunc.diagram K)) := sorry
+      (Trunc.isColimit K).desc (Limits.colimit.cocone (Trunc.diagram K)) := by
+  rfl
 
 /-- The comparison is invertible because it is the forward map of the
 canonical comparison isomorphism. -/
@@ -78,7 +74,8 @@ corresponding brutal-stage inclusion. -/
 @[reassoc (attr := simp), stacks 0D8Z]
 theorem ι_comp_comparison (K : CochainComplex A ℤ)
     [HasColimit (Trunc.diagram K)] (n : ℕ) :
-    Limits.colimit.ι (Trunc.diagram K) n ≫ comparison K = Trunc.ι K n := sorry
+    Limits.colimit.ι (Trunc.diagram K) n ≫ comparison K = Trunc.ι K n := by
+  exact Limits.colimit.isoColimitCocone_ι_hom (Trunc.colimitCocone K) n
 
 /-- A brutal-stage inclusion followed by the inverse comparison is the
 chosen-colimit inclusion. -/
@@ -86,7 +83,8 @@ chosen-colimit inclusion. -/
 theorem ι_comp_comparisonInv (K : CochainComplex A ℤ)
     [HasColimit (Trunc.diagram K)] (n : ℕ) :
     Trunc.ι K n ≫ comparisonInv K =
-      Limits.colimit.ι (Trunc.diagram K) n := sorry
+      Limits.colimit.ι (Trunc.diagram K) n := by
+  exact Limits.colimit.isoColimitCocone_ι_inv (Trunc.colimitCocone K) n
 
 section Functorial
 
@@ -101,12 +99,12 @@ noncomputable def functor : CochainComplex A ℤ ⥤ CochainComplex A ℤ :=
 corresponding diagram. -/
 @[simp, stacks 0D8Z]
 theorem functor_obj (K : CochainComplex A ℤ) :
-    (functor (A := A)).obj K = colimit (Trunc.diagram K) := sorry
+    (functor (A := A)).obj K = colimit (Trunc.diagram K) := rfl
 
 /-- The brutal-colimit functor maps a cochain map by the induced colimit map. -/
 @[simp, stacks 0D8Z]
 theorem functor_map {K L : CochainComplex A ℤ} (f : K ⟶ L) :
-    (functor (A := A)).map f = colimMap (Trunc.map f) := sorry
+    (functor (A := A)).map f = colimMap (Trunc.map f) := rfl
 
 namespace Comparison
 
@@ -114,12 +112,21 @@ namespace Comparison
 @[stacks 0D8Z]
 theorem naturality {K L : CochainComplex A ℤ} (f : K ⟶ L) :
     (functor (A := A)).map f ≫ comparison L =
-      comparison K ≫ (𝟭 (CochainComplex A ℤ)).map f := sorry
+      comparison K ≫ (𝟭 (CochainComplex A ℤ)).map f := by
+  apply Limits.colimit.hom_ext
+  intro n
+  change Limits.colimit.ι (Trunc.diagram K) n ≫
+      (colimMap (Trunc.map f) ≫ comparison L) =
+    Limits.colimit.ι (Trunc.diagram K) n ≫ (comparison K ≫ f)
+  rw [← Category.assoc, ι_colimMap, Category.assoc, ι_comp_comparison,
+    ← Category.assoc, ι_comp_comparison]
+  exact Trunc.map_app_comp_ι f n
 
 /-- Naturality after simplifying the identity-functor map. -/
 @[reassoc, stacks 0D8Z]
 theorem naturality_hom {K L : CochainComplex A ℤ} (f : K ⟶ L) :
-    (functor (A := A)).map f ≫ comparison L = comparison K ≫ f := sorry
+    (functor (A := A)).map f ≫ comparison L = comparison K ≫ f := by
+  exact naturality f
 
 /-- The chosen-colimit comparisons form a natural transformation to the
 identity functor. -/
@@ -131,7 +138,7 @@ noncomputable def natTrans : functor (A := A) ⟶ 𝟭 (CochainComplex A ℤ) wh
 /-- A component of `natTrans` is the canonical colimit comparison. -/
 @[simp, stacks 0D8Z]
 theorem natTrans_app (K : CochainComplex A ℤ) :
-    (natTrans (A := A)).app K = comparison K := sorry
+    (natTrans (A := A)).app K = comparison K := rfl
 
 /-- The brutal-colimit functor is canonically naturally isomorphic to the
 identity functor. -/
@@ -143,12 +150,12 @@ noncomputable def natIso : functor (A := A) ≅ 𝟭 (CochainComplex A ℤ) :=
 /-- The forward component of `natIso` is the canonical comparison. -/
 @[simp, stacks 0D8Z]
 theorem natIso_hom_app (K : CochainComplex A ℤ) :
-    (natIso (A := A)).hom.app K = comparison K := sorry
+    (natIso (A := A)).hom.app K = comparison K := rfl
 
 /-- The inverse component of `natIso` is the canonical inverse comparison. -/
 @[simp, stacks 0D8Z]
 theorem natIso_inv_app (K : CochainComplex A ℤ) :
-    (natIso (A := A)).inv.app K = comparisonInv K := sorry
+    (natIso (A := A)).inv.app K = comparisonInv K := rfl
 
 end Comparison
 

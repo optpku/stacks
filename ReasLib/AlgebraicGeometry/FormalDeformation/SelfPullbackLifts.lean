@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.ArtinianLocal.SelfPullbackComparison
@@ -18,6 +12,8 @@ with lift classes over the corresponding square-zero pullback.
 -/
 
 @[expose] public section
+
+open scoped Module.CommOpposite
 
 open CategoryTheory ArtinianLocalAlgCat Functor IsLocalRing
 
@@ -58,7 +54,7 @@ theorem liftsSelfPullbackIsoEquiv_apply [IsDeformationCategory p]
     (hI : maximalIdeal A'.carrier * RingHom.ker f.hom.toRingHom = ⊥)
     {x : p.Fiber A} (a : ObjectLift p (selfPullbackToBase f) x) :
     liftsSelfPullbackIsoEquiv f hf hI x (Quotient.mk'' a) =
-      Quotient.mk'' (ObjectLift.alongBaseIso (selfPullbackIso f hI)
+      Quotient.mk'' (ObjectLift.alongBaseIso (Cleavage.ofIsFibered p.op) (selfPullbackIso f hI)
         (selfPullbackIso_comp_toA f hI) a) := sorry
 
 end CategoryTheory.Functor

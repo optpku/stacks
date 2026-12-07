@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.Transport.PseudoCone.Postcompose.Pseudofunctor.Modification.Pseudofunctor
@@ -48,7 +42,7 @@ theorem obj
     (α : (Pseudofunctor.StrongTrans E F)ᵒᵖ) :
     (postcomposeModificationPseudofunctor E F).obj
         (LocallyDiscrete.mk α) =
-      postcompose α.unop := sorry
+      postcompose α.unop := rfl
 
 /-- The morphism action of modification postcomposition is the contravariant
 strong transformation induced by the underlying diagram modification. -/
@@ -57,7 +51,7 @@ theorem map
     {E F : Pseudofunctor J B}
     {α β : (Pseudofunctor.StrongTrans E F)ᵒᵖ} (Γ : α ⟶ β) :
     (postcomposeModificationPseudofunctor E F).map Γ.toLoc =
-      postcomposeModificationStrongTrans Γ.unop := sorry
+      postcomposeModificationStrongTrans Γ.unop := rfl
 
 /-- The identity comparison of modification postcomposition is the explicit
 diagram-modification identity comparison. -/
@@ -68,7 +62,7 @@ theorem mapId
     (postcomposeModificationPseudofunctor E F).mapId
         (LocallyDiscrete.mk α) =
       ColaxCostructuredArrow.postcompose.cellMapId
-        (Pseudofunctor.constDiagram J B) α.unop := sorry
+        (Pseudofunctor.constDiagram J B) α.unop := rfl
 
 /-- The composition comparison of modification postcomposition is the explicit
 comparison with the underlying modifications in reversed order. -/
@@ -79,7 +73,7 @@ theorem mapComp
     (Γ : α ⟶ β) (Δ : β ⟶ γ) :
     (postcomposeModificationPseudofunctor E F).mapComp Γ.toLoc Δ.toLoc =
       ColaxCostructuredArrow.postcompose.cellMapComp
-        (Pseudofunctor.constDiagram J B) Δ.unop Γ.unop := sorry
+        (Pseudofunctor.constDiagram J B) Δ.unop Γ.unop := rfl
 
 /-! Base-facing formulas for the opposite locally discrete domain. -/
 
@@ -93,7 +87,7 @@ theorem obj
     (α : Pseudofunctor.StrongTrans E F) :
     (postcomposeModificationPseudofunctor E F).obj
         (LocallyDiscrete.mk (Opposite.op α)) =
-      postcompose α := sorry
+      postcompose α := rfl
 
 /-- The morphism action, written for an underlying diagram modification. -/
 @[simp]
@@ -101,7 +95,7 @@ theorem map
     {E F : Pseudofunctor J B}
     {α β : Pseudofunctor.StrongTrans E F} (Γ : α ⟶ β) :
     (postcomposeModificationPseudofunctor E F).map Γ.op.toLoc =
-      postcomposeModificationStrongTrans Γ := sorry
+      postcomposeModificationStrongTrans Γ := rfl
 
 /-- The base-facing identity comparison is the explicit diagram-modification
 identity comparison. -/
@@ -111,7 +105,7 @@ theorem mapId
     (α : Pseudofunctor.StrongTrans E F) :
     (postcomposeModificationPseudofunctor E F).mapIdOp α =
       ColaxCostructuredArrow.postcompose.cellMapId
-        (Pseudofunctor.constDiagram J B) α := sorry
+        (Pseudofunctor.constDiagram J B) α := rfl
 
 /-- The base-facing composition comparison is the explicit comparison for the
 reversed modification action. -/
@@ -122,7 +116,7 @@ theorem mapComp
     (Γ : α ⟶ β) (Δ : β ⟶ γ) :
     (postcomposeModificationPseudofunctor E F).mapCompOp Δ Γ =
       ColaxCostructuredArrow.postcompose.cellMapComp
-        (Pseudofunctor.constDiagram J B) Γ Δ := sorry
+        (Pseudofunctor.constDiagram J B) Γ Δ := rfl
 
 /-! Component and apex-cell formulas for the base-facing action. -/
 
@@ -133,7 +127,7 @@ theorem map.app
     {α β : Pseudofunctor.StrongTrans E F}
     (Γ : α ⟶ β) (S : PseudoCone E) :
     ((postcomposeModificationPseudofunctor E F).map Γ.op.toLoc).app S =
-      postcomposeModificationMap Γ S := sorry
+      postcomposeModificationMap Γ S := rfl
 
 /-- The strong naturality of the base-facing modification action is the
 explicit pseudocone naturality isomorphism. -/
@@ -143,7 +137,7 @@ theorem map.naturality
     (Γ : α ⟶ β) {S T : PseudoCone E} (u : S ⟶ T) :
     ((postcomposeModificationPseudofunctor E F).map
       Γ.op.toLoc).naturality u =
-      postcomposeModificationNaturality Γ u := sorry
+      postcomposeModificationNaturality Γ u := rfl
 
 /-- The forward component of the base-facing identity comparison is the
 explicit pointwise identity comparison. -/
@@ -153,7 +147,7 @@ theorem mapId.hom.app
     ((postcomposeModificationPseudofunctor E F).mapIdOp α).hom.as.app S =
       (ColaxCostructuredArrow.postcompose.cellMapId.app
         (K := Pseudofunctor.constDiagram J B)
-        (X := E) (Y := F) α S).hom := sorry
+        (X := E) (Y := F) α S).hom := rfl
 
 /-- The inverse component of the base-facing identity comparison is the
 inverse explicit pointwise identity comparison. -/
@@ -163,7 +157,7 @@ theorem mapId.inv.app
     ((postcomposeModificationPseudofunctor E F).mapIdOp α).inv.as.app S =
       (ColaxCostructuredArrow.postcompose.cellMapId.app
         (K := Pseudofunctor.constDiagram J B)
-        (X := E) (Y := F) α S).inv := sorry
+        (X := E) (Y := F) α S).inv := rfl
 
 /-- The apex cell of a forward base-facing identity-comparison component is
 the identity cell. -/
@@ -172,7 +166,7 @@ theorem mapId.hom.app.map₂
     (α : Pseudofunctor.StrongTrans E F) (S : PseudoCone E) :
     PseudoCone.map₂
         (((postcomposeModificationPseudofunctor E F).mapIdOp α).hom.as.app S) =
-      𝟙 (𝟙 S.pt) := sorry
+      𝟙 (𝟙 S.pt) := rfl
 
 /-- The apex cell of an inverse base-facing identity-comparison component is
 the identity cell. -/
@@ -181,7 +175,7 @@ theorem mapId.inv.app.map₂
     (α : Pseudofunctor.StrongTrans E F) (S : PseudoCone E) :
     PseudoCone.map₂
         (((postcomposeModificationPseudofunctor E F).mapIdOp α).inv.as.app S) =
-      𝟙 (𝟙 S.pt) := sorry
+      𝟙 (𝟙 S.pt) := rfl
 
 /-- The forward component of the base-facing composition comparison is the
 explicit pointwise composition comparison. -/
@@ -192,7 +186,7 @@ theorem mapComp.hom.app
     ((postcomposeModificationPseudofunctor E F).mapCompOp Δ Γ).hom.as.app S =
       (ColaxCostructuredArrow.postcompose.cellMapComp.app
         (K := Pseudofunctor.constDiagram J B)
-        (X := E) (Y := F) Γ Δ S).hom := sorry
+        (X := E) (Y := F) Γ Δ S).hom := rfl
 
 /-- The inverse component of the base-facing composition comparison is the
 inverse explicit pointwise composition comparison. -/
@@ -203,7 +197,7 @@ theorem mapComp.inv.app
     ((postcomposeModificationPseudofunctor E F).mapCompOp Δ Γ).inv.as.app S =
       (ColaxCostructuredArrow.postcompose.cellMapComp.app
         (K := Pseudofunctor.constDiagram J B)
-        (X := E) (Y := F) Γ Δ S).inv := sorry
+        (X := E) (Y := F) Γ Δ S).inv := rfl
 
 /-- The apex cell of a forward base-facing composition-comparison component is
 the inverse right-unitor cell on the unchanged identity apex map. -/
@@ -213,7 +207,7 @@ theorem mapComp.hom.app.map₂
     (Γ : α ⟶ β) (Δ : β ⟶ γ) (S : PseudoCone E) :
     PseudoCone.map₂
         (((postcomposeModificationPseudofunctor E F).mapCompOp Δ Γ).hom.as.app S) =
-      (ρ_ (𝟙 S.pt)).inv := sorry
+      (ρ_ (𝟙 S.pt)).inv := rfl
 
 /-- The apex cell of an inverse base-facing composition-comparison component
 is the right-unitor cell inverse to the chosen forward comparison. -/
@@ -223,7 +217,7 @@ theorem mapComp.inv.app.map₂
     (Γ : α ⟶ β) (Δ : β ⟶ γ) (S : PseudoCone E) :
     PseudoCone.map₂
         (((postcomposeModificationPseudofunctor E F).mapCompOp Δ Γ).inv.as.app S) =
-      (ρ_ (𝟙 S.pt)).hom := sorry
+      (ρ_ (𝟙 S.pt)).hom := rfl
 
 /- Data and axiom audit (mathlib 4.32):
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
@@ -57,11 +51,115 @@ def compMap {X X' Y Y' : A} (f : CompHom X' X) (g : CompHom Y Y') :
     homComplex X Y ⟶ homComplex X' Y' :=
   HomComplex.precomp f ≫ HomComplex.postcomp g
 
+private theorem castHom_sub {β : ℤ → Type _} [∀ n, AddGroup (β n)]
+    {i j : ℤ} (h : i = j) (f g : β i) :
+    castHom h (f - g) = castHom h f - castHom h g := by
+  cases h
+  rfl
+
+private theorem homComplex_d_apply {X Y : A} (i j : ℤ) (hij : i + 1 = j)
+    (t : homComponent X Y i) :
+    (homComplex X Y).d i j t =
+      @castHom ℤ (fun k : ℤ ↦ X ⟶[k] Y) (i + 1) j hij (DA.d i t) := by
+  subst j
+  simp only [homComplex, CochainComplex.of_d]
+  rfl
+
+private def postHomotopyComponent {X Y Y' : A} (h : Y ⟶[-1] Y')
+    (i j : ℤ) (hij : j + 1 = i) :
+    homComponent X Y i →ₗ[R] homComponent X Y' j where
+  toFun t := @castHom ℤ (fun k : ℤ ↦ X ⟶[k] Y') (i + (-1)) j
+    (show i + (-1) = j by omega) (DA.comp h t)
+  map_add' t u := by rw [DA.comp_add_right, castHom_add]
+  map_smul' r t := by
+    rw [DA.comp_smul_right, castHom_smul]
+    rfl
+
+private theorem postcomp_eq_of_homotopic {X Y Y' : A}
+    {g g' : CompHom Y Y'} (hg : Homotopic Y Y' g g') :
+    DerivedCategory.Q.map (HomComplex.postcomp (X := X) g) =
+      DerivedCategory.Q.map (HomComplex.postcomp (X := X) g') := by
+  obtain ⟨h, hh⟩ := hg
+  let S : ∀ i j, (ComplexShape.up ℤ).Rel j i →
+      ((homComplex X Y).X i ⟶ (homComplex X Y').X j) :=
+    fun i j hij ↦ ModuleCat.ofHom (postHomotopyComponent (X := X) h i j hij)
+  have heq : HomComplex.postcomp (X := X) g - HomComplex.postcomp (X := X) g' =
+      Homotopy.nullHomotopicMap' S := by
+    ext n t
+    rw [HomologicalComplex.sub_f_apply,
+      Homotopy.nullHomotopicMap'_f (show (ComplexShape.up ℤ).Rel (n - 1) n by simp)
+        (show (ComplexShape.up ℤ).Rel n (n + 1) by simp)]
+    simp only [ModuleCat.hom_sub, LinearMap.sub_apply, ModuleCat.hom_add,
+      LinearMap.add_apply, ModuleCat.hom_comp, LinearMap.comp_apply]
+    rw [homComplex_d_apply n (n + 1) rfl,
+      homComplex_d_apply (n - 1) n (by omega)]
+    change castHom (add_zero n) (DA.comp g.val t) -
+        castHom (add_zero n) (DA.comp g'.val t) =
+      castHom (show (n + 1) + (-1) = n by omega) (DA.comp h (DA.d n t)) +
+        @castHom ℤ (fun k : ℤ ↦ X ⟶[k] Y') (n - 1 + 1) n (by omega)
+          (DA.d (n - 1) (@castHom ℤ (fun k : ℤ ↦ X ⟶[k] Y')
+            (n + (-1)) (n - 1) (by omega) (DA.comp h t)))
+    rw [← castHom_sub, ← comp_sub_left, hh, d_castHom, DA.d_comp]
+    simp only [castHom_add, castHom_smul, castHom_trans]
+    simp [Int.negOnePow_neg, sub_eq_add_neg, castHom_trans]
+  apply sub_eq_zero.mp
+  rw [← Functor.map_sub, heq]
+  simpa using DerivedCategory.Q_map_eq_of_homotopy (ModuleCat.{h} R) (Homotopy.nullHomotopy' S)
+
+private def preHomotopyComponent {X X' Y : A} (h : X' ⟶[-1] X)
+    (i j : ℤ) (hij : j + 1 = i) :
+    homComponent X Y i →ₗ[R] homComponent X' Y j where
+  toFun t := (i.negOnePow : R) •
+    @castHom ℤ (fun k : ℤ ↦ X' ⟶[k] Y) ((-1) + i) j
+      (show (-1) + i = j by omega) (DA.comp t h)
+  map_add' t u := by rw [DA.comp_add_left, castHom_add, smul_add]
+  map_smul' r t := by
+    rw [DA.comp_smul_left, castHom_smul]
+    exact smul_comm _ _ _
+
+private theorem precomp_eq_of_homotopic {X X' Y : A}
+    {f f' : CompHom X' X} (hf : Homotopic X' X f f') :
+    DerivedCategory.Q.map (HomComplex.precomp (Y := Y) f) =
+      DerivedCategory.Q.map (HomComplex.precomp (Y := Y) f') := by
+  obtain ⟨h, hh⟩ := hf
+  let S : ∀ i j, (ComplexShape.up ℤ).Rel j i →
+      ((homComplex X Y).X i ⟶ (homComplex X' Y).X j) :=
+    fun i j hij ↦ ModuleCat.ofHom (preHomotopyComponent (Y := Y) h i j hij)
+  have heq : HomComplex.precomp (Y := Y) f - HomComplex.precomp (Y := Y) f' =
+      Homotopy.nullHomotopicMap' S := by
+    ext n t
+    rw [HomologicalComplex.sub_f_apply,
+      Homotopy.nullHomotopicMap'_f (show (ComplexShape.up ℤ).Rel (n - 1) n by simp)
+        (show (ComplexShape.up ℤ).Rel n (n + 1) by simp)]
+    simp only [ModuleCat.hom_sub, LinearMap.sub_apply, ModuleCat.hom_add,
+      LinearMap.add_apply, ModuleCat.hom_comp, LinearMap.comp_apply]
+    rw [homComplex_d_apply n (n + 1) rfl,
+      homComplex_d_apply (n - 1) n (by omega)]
+    change castHom (zero_add n) (DA.comp t f.val) -
+        castHom (zero_add n) (DA.comp t f'.val) =
+      ((n + 1).negOnePow : R) •
+          castHom (show (-1) + (n + 1) = n by omega) (DA.comp (DA.d n t) h) +
+        @castHom ℤ (fun k : ℤ ↦ X' ⟶[k] Y) (n - 1 + 1) n (by omega)
+          (DA.d (n - 1) ((n.negOnePow : R) •
+            @castHom ℤ (fun k : ℤ ↦ X' ⟶[k] Y) ((-1) + n) (n - 1)
+              (by omega) (DA.comp t h)))
+    rw [← castHom_sub, ← comp_sub_right, hh, DA.d_smul, d_castHom, DA.d_comp]
+    simp only [castHom_add, castHom_smul, castHom_trans, smul_add, smul_smul,
+      Int.negOnePow_succ]
+    rcases Int.even_or_odd n with hn | hn
+    · simp [Int.negOnePow_even n hn, castHom_trans]
+    · simp [Int.negOnePow_odd n hn, castHom_trans]
+  apply sub_eq_zero.mp
+  rw [← Functor.map_sub, heq]
+  simpa using DerivedCategory.Q_map_eq_of_homotopy (ModuleCat.{h} R) (Homotopy.nullHomotopy' S)
+
 /-- Homotopic choices in either variable induce the same morphism of Hom objects in `D(R)`. -/
 theorem compMap_eq_of_homotopic {X X' Y Y' : A}
     {f f' : CompHom X' X} {g g' : CompHom Y Y'}
     (hf : Homotopic X' X f f') (hg : Homotopic Y Y' g g') :
-    DerivedCategory.Q.map (compMap f g) = DerivedCategory.Q.map (compMap f' g') := sorry
+    DerivedCategory.Q.map (compMap f g) = DerivedCategory.Q.map (compMap f' g') := by
+  simp only [compMap, Functor.map_comp]
+  rw [precomp_eq_of_homotopic hf, postcomp_eq_of_homotopic hg]
 
 /-- The morphism between Hom objects in `D(R)` induced by two morphisms in the DG homotopy
 category. -/
@@ -79,18 +177,44 @@ precomposition and postcomposition. -/
 @[simp]
 theorem mapHomotopy_mk {X X' Y Y' : A} (f : CompHom X' X) (g : CompHom Y Y') :
     mapHomotopy f.toHomotopyClass g.toHomotopyClass =
-      DerivedCategory.Q.map (compMap f g) := sorry
+      DerivedCategory.Q.map (compMap f g) := rfl
 
 /-- Simultaneous Hom action sends the identity of a pair of homotopy objects to the identity. -/
 theorem mapHomotopy_id (X : (K R A)ᵒᵖ × K R A) :
     mapHomotopy (𝟙 X.1.unop) (𝟙 X.2) =
-      𝟙 (DerivedCategory.Q.obj (homComplex X.1.unop.obj X.2.obj)) := sorry
+      𝟙 (DerivedCategory.Q.obj (homComplex X.1.unop.obj X.2.obj)) := by
+  change DerivedCategory.Q.map
+    (HomComplex.precomp (CompHom.id X.1.unop.obj) ≫
+      HomComplex.postcomp (CompHom.id X.2.obj)) = _
+  simp
 
 /-- Simultaneous Hom action respects composition of pairs of homotopy morphisms. -/
 theorem mapHomotopy_comp {X Y Z : (K R A)ᵒᵖ × K R A}
     (f : X ⟶ Y) (g : Y ⟶ Z) :
     mapHomotopy (f ≫ g).1.unop (f ≫ g).2 =
-      mapHomotopy f.1.unop f.2 ≫ mapHomotopy g.1.unop g.2 := sorry
+      mapHomotopy f.1.unop f.2 ≫ mapHomotopy g.1.unop g.2 := by
+  rcases f with ⟨f₁, f₂⟩
+  rcases g with ⟨g₁, g₂⟩
+  change mapHomotopy (g₁.unop ≫ f₁.unop) (f₂ ≫ g₂) =
+    mapHomotopy f₁.unop f₂ ≫ mapHomotopy g₁.unop g₂
+  induction f₁.unop using Quotient.inductionOn with
+  | _ f₁ =>
+    induction f₂ using Quotient.inductionOn with
+    | _ f₂ =>
+      induction g₁.unop using Quotient.inductionOn with
+      | _ g₁ =>
+        induction g₂ using Quotient.inductionOn with
+        | _ g₂ =>
+          change DerivedCategory.Q.map (compMap (CompHom.comp g₁ f₁)
+            (CompHom.comp f₂ g₂)) =
+            DerivedCategory.Q.map (compMap f₁ f₂) ≫ DerivedCategory.Q.map (compMap g₁ g₂)
+          rw [← Functor.map_comp]
+          congr 1
+          simp only [compMap, HomComplex.precomp_comp, HomComplex.postcomp_comp,
+            Category.assoc]
+          rw [← Category.assoc (HomComplex.precomp g₁) (HomComplex.postcomp f₂),
+            HomComplex.precomp_postcomp, Category.assoc]
+
 
 /-- The enriched Hom bifunctor on the DG homotopy category, valued in `D(R)`. -/
 @[stacks 0CS6 "derived-category-valued Hom bifunctor of a DG category"]

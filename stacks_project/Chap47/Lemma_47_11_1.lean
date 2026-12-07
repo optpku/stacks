@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.Depth.IdealExt
@@ -22,7 +16,7 @@ is nontrivial. -/
       [AddCommGroup M] [Module A M] [Module.Finite A M]
       (I : Ideal A),
       I • (⊤ : Submodule A M) ≠ ⊤ →
-      ∃ d : ℕ, I.depth M = (d : ℕ∞) ∧
+      ∃ d : ℕ, I.regularSequenceDepth M = (d : ℕ∞) ∧
         IsLeast
           {i : ℕ | Nontrivial
             (CategoryTheory.Abelian.Ext (ModuleCat.of A (A ⧸ I))
@@ -37,7 +31,7 @@ is nontrivial. -/
       [AddCommGroup M] [Module A M] [Module.Finite A M]
       (I : Ideal A),
       I • (⊤ : Submodule A M) ≠ ⊤ →
-      ∃ d : ℕ, I.depth M = (d : ℕ∞) ∧
+      ∃ d : ℕ, I.regularSequenceDepth M = (d : ℕ∞) ∧
         IsLeast
           {i : ℕ | ¬ CategoryTheory.Limits.IsZero
             ((localCohomology I i).obj (ModuleCat.of A M))}
@@ -54,7 +48,7 @@ subsingleton for every finite `N` annihilated by a power of `I`. -/
       I • (⊤ : Submodule A M) ≠ ⊤ →
       ∀ {N : Type u} [AddCommGroup N] [Module A N] [Module.Finite A N],
         Module.IsAnnihilatedByPower I N → ∀ {i : ℕ},
-          (i : ℕ∞) < I.depth M →
+          (i : ℕ∞) < I.regularSequenceDepth M →
           Subsingleton
             (CategoryTheory.Abelian.Ext (ModuleCat.of A N)
               (ModuleCat.of A M) i))

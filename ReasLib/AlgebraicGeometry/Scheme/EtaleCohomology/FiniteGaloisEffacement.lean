@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
@@ -20,6 +14,11 @@ open CategoryTheory.PreGaloisCategory
 open AlgebraicGeometry AlgebraicGeometry.Scheme
 
 noncomputable section
+
+-- Keep the Abelian-induced additive structures aligned with the derived
+-- functors used by étale cohomology and its restriction map.
+attribute [local instance 1001] CategoryTheory.Abelian.toPreadditive
+  CategoryTheory.Preadditive.preadditiveHasZeroMorphisms
 
 universe u
 

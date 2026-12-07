@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Basic
@@ -24,10 +18,12 @@ and the comparison-map category `QC` give presentations of derived modules with
 quasi-coherent cohomology.
 
 The enlarged ambient categories use module universe `u + 1` and coefficient
-rings in `CommRingCat.{u + 1}`. Each presentation requires every cohomology
+rings in `CommRingCat.{u + 1}`. The original small-coefficient presentations require every cohomology
 module sheaf to have `u`-small sections on every object of its site. Thus all
 presentations have the same effective module universe `u` as the native category
 `DerivedQCoh X`; the lifted small étale presentation permits comparison between them.
+`WithLargeCoefficients` and `UnrestrictedAffineQC` retain all modules at
+coefficient universe `u + 1` for comparisons with unrestricted groupoid `QC`.
 -/
 
 @[expose] public section
@@ -152,13 +148,35 @@ noncomputable def affineTopologyRingedSiteHom {S : Scheme.{u}} (X : AlgebraicSpa
   base := 𝟭 _
   structureSheafMap := 𝟙 _
 
+/-- Quasi-coherent cohomology on the genuine small étale site with module
+coefficients in `u + 1`. There is no sectionwise `u`-smallness condition. -/
+abbrev largeCoefficientProperty {S : Scheme.{u}} (X : AlgebraicSpace S) : ObjectProperty
+    (RingedSite.Hom.ModuleDerived.{u + 1} (commRingedSiteLift X)) :=
+  @DerivedCategory.cohomologyIn _ _ _
+    (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1} (commRingedSiteLift X))
+    (SheafOfModules.isQuasicoherent.{u + 1, u, u + 1}
+      (ringSheaf.{u + 1, u, u + 1} (smallEtaleTopology X) (commStructureSheafLift X)))
+
+/-- `D_QCoh(𝒪_X)` with the same coefficient universe as `GroupoidsOver.QC`.
+This is a cohomology subcategory of the derived category of actual module
+sheaves on `X_étale`, not a Verdier quotient or a smallness restriction. -/
+abbrev WithLargeCoefficients {S : Scheme.{u}} (X : AlgebraicSpace S) :=
+  (largeCoefficientProperty X).FullSubcategory
+
+/-- Quasi-coherent cohomology is closed under shifts and triangles also at
+coefficient universe `u + 1`. -/
+instance largeCoefficientProperty_isTriangulated {S : Scheme.{u}}
+    (X : AlgebraicSpace S) : (largeCoefficientProperty X).IsTriangulated := sorry
+
+/-- The affine comparison-map category at coefficient universe `u + 1`,
+without the extra smallness condition of `AffineQC`. -/
+abbrev UnrestrictedAffineQC {S : Scheme.{u}} (X : AlgebraicSpace S) :=
+  ModulesOnCategory.Chaotic.QC.{u + 1, u, u} (affineChaoticStructureSheaf X)
+
 /-- Quasi-coherent cohomology with `u`-small sections on the lifted small étale site. -/
 abbrev liftedProperty {S : Scheme.{u}} (X : AlgebraicSpace S) : ObjectProperty
     (RingedSite.Hom.ModuleDerived.{u + 1} (commRingedSiteLift X)) :=
-  fun K ↦ (@DerivedCategory.cohomologyIn _ _ _
-    (RingedSite.Hom.moduleCat_hasDerivedCategory.{u + 1} (commRingedSiteLift X))
-    (SheafOfModules.isQuasicoherent.{u + 1, u, u + 1}
-      (ringSheaf.{u + 1, u, u + 1} (smallEtaleTopology X) (commStructureSheafLift X))) K) ∧
+  fun K ↦ largeCoefficientProperty X K ∧
     ∀ (n : ℤ) (U : (smallEtaleSite X)ᵒᵖ),
       Small.{u} (((@DerivedCategory.homologyFunctor
         (RingedSite.ModuleCat.{u + 1} (commRingedSiteLift X)) _ _

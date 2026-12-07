@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.InjectiveAmplitude
@@ -24,6 +18,17 @@ noncomputable section
 universe u
 
 namespace CategoryTheory.DerivedCategory
+
+/-- Same-universe module categories admit canonical `RHom`, using Mathlib's Grothendieck
+module-category structure. -/
+theorem hasCanonicalModuleRHom (A : Type u) [CommRing A] :
+    CochainComplex.Enriched.Over.RHom.Has (R := A) (C := ModuleCat.{u} A) := by
+  letI : IsGrothendieckAbelian.{u} (ModuleCat.{u} A) :=
+    instIsGrothendieckAbelianModuleCat A
+  exact CochainComplex.Enriched.Over.RHom.hasRightDerivedFunctor
+    (R := A) (C := ModuleCat.{u} A)
+
+attribute [local instance] hasCanonicalModuleRHom
 
 /-- A closed presentation of the derived category together with the comparison data identifying
 the canonical module `RHom` and its regular degree-zero unit with that presentation.  The

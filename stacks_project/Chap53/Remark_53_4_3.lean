@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Morphism.ProperDualizingComplex.PerfectPairing
@@ -23,13 +17,29 @@ noncomputable section
 
 universe u
 
+local instance remark5343CanonicalMonoidal {X : AlgebraicGeometry.Scheme.{u}}
+    [hX₀ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] :
+    MonoidalCategory (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace) :=
+  @AlgebraicGeometry.RingedSpace.ModuleDerived.monoidalCategory X.toRingedSpace hX₀ hX₁ hX₂
+
+local instance remark5343CanonicalSymmetric {X : AlgebraicGeometry.Scheme.{u}}
+    [hX₀ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.toRingedSpace]
+    [hX₁ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.TensorDescends X.toRingedSpace]
+    [hX₂ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.IsLocalization X.toRingedSpace] :
+    SymmetricCategory (AlgebraicGeometry.RingedSpace.ModuleDerived X.toRingedSpace) :=
+  @AlgebraicGeometry.RingedSpace.ModuleDerived.symmetricCategory X.toRingedSpace hX₀ hX₁ hX₂
+
 section
 
 variable {k : Type u} [Field k] (X : SchemeOverField k) [IsProper X.hom]
 variable (h_dimension : topologicalKrullDim X.left ≤ 1)
-variable [MonoidalCategory (RingedSpace.ModuleDerived X.left.toRingedSpace)]
-  [BraidedCategory (RingedSpace.ModuleDerived X.left.toRingedSpace)]
-  [MonoidalClosed (RingedSpace.ModuleDerived X.left.toRingedSpace)]
+variable [hX₀ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.left.toRingedSpace]
+  [hX₁ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.TensorDescends X.left.toRingedSpace]
+  [hX₂ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.IsLocalization X.left.toRingedSpace]
+  [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.left.toRingedSpace) _
+    (@RingedSpace.ModuleDerived.monoidalCategory X.left.toRingedSpace hX₀ hX₁ hX₂)]
 variable (e : fieldObject k ≅ ModuleCat.of k k)
 variable (E : ObjectProperty.FullSubcategory
   (SheafOfModules.IsFiniteLocallyFree : ObjectProperty X.left.Modules))
@@ -52,9 +62,11 @@ section
 
 variable {k : Type u} [Field k] (X : SchemeOverField k) [IsProper X.hom]
 variable [Scheme.CohenMacaulay X.left] [EquidimensionalSpace X.left]
-variable [MonoidalCategory (RingedSpace.ModuleDerived X.left.toRingedSpace)]
-  [BraidedCategory (RingedSpace.ModuleDerived X.left.toRingedSpace)]
-  [MonoidalClosed (RingedSpace.ModuleDerived X.left.toRingedSpace)]
+variable [hX₀ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends X.left.toRingedSpace]
+  [hX₁ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.TensorDescends X.left.toRingedSpace]
+  [hX₂ : AlgebraicGeometry.RingedSpace.ModuleDerived.KFlat.IsLocalization X.left.toRingedSpace]
+  [HX : @MonoidalClosed (RingedSpace.ModuleDerived X.left.toRingedSpace) _
+    (@RingedSpace.ModuleDerived.monoidalCategory X.left.toRingedSpace hX₀ hX₁ hX₂)]
 variable (h_dimension : topologicalKrullDim X.left = 1)
 variable (e : fieldObject k ≅ ModuleCat.of k k)
 variable (E : ObjectProperty.FullSubcategory

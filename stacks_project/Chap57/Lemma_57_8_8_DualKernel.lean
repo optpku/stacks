@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Quasicoherent.FourierMukai.LeftAdjoint
@@ -25,8 +19,12 @@ its quasicoherence certificate, and its underlying-object computation. -/
     ∀ {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g]
-    [MonoidalCategory
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace)]
+    [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends
+      (Limits.pullback f g).toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.TensorDescends
+      (Limits.pullback f g).toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.IsLocalization
+      (Limits.pullback f g).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : Scheme.DerivedQCoh (Limits.pullback f g))
@@ -39,8 +37,12 @@ its quasicoherence certificate, and its underlying-object computation. -/
     ∀ {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g]
-    [MonoidalCategory
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace)]
+    [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends
+      (Limits.pullback f g).toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.TensorDescends
+      (Limits.pullback f g).toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.IsLocalization
+      (Limits.pullback f g).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : Scheme.DerivedQCoh (Limits.pullback f g))
@@ -55,8 +57,12 @@ its quasicoherence certificate, and its underlying-object computation. -/
     ∀ {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g]
-    [MonoidalCategory
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace)]
+    [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends
+      (Limits.pullback f g).toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.TensorDescends
+      (Limits.pullback f g).toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.IsLocalization
+      (Limits.pullback f g).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : Scheme.DerivedQCoh (Limits.pullback f g))
@@ -70,8 +76,12 @@ its quasicoherence certificate, and its underlying-object computation. -/
     ∀ {S X Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
     [QuasiCompact f] [QuasiSeparated f]
     [QuasiCompact g] [QuasiSeparated g]
-    [MonoidalCategory
-      (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace)]
+    [RingedSpace.ModuleDerived.KFlat.HomotopyTensorDescends
+      (Limits.pullback f g).toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.TensorDescends
+      (Limits.pullback f g).toRingedSpace]
+    [RingedSpace.ModuleDerived.KFlat.IsLocalization
+      (Limits.pullback f g).toRingedSpace]
     (H : MonoidalClosed
       (RingedSpace.ModuleDerived (Limits.pullback f g).toRingedSpace))
     (K : Scheme.DerivedQCoh (Limits.pullback f g))

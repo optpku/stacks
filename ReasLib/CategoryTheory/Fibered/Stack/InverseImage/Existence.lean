@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.Stack.InverseImage
@@ -54,6 +48,25 @@ noncomputable def ofProjection
   isStackification := Functor.StackificationConstruction.canonicalIsStackification K
     (StackOver.inverseImageSource u S hS).p
 
+/-- Stackify using the supplied lifts themselves. This keeps the target's object data
+independent of the proposition asserting that the source is fibred. -/
+noncomputable def ofCleavage
+    (u : C ⥤ D)
+    {S : StackOver.{uC, vC, uS, vS} J}
+    (hS : FiberedCategoryOver.Pushforward.ProjectionChoice u S.toFiberedCategoryOver)
+    (χ : (StackOver.inverseImageSource u S hS).p.Cleavage) :
+    StackOver.InverseImage K u S where
+  sourceChoice := hS
+  target := Functor.StackificationConstruction.targetStack K
+    (StackOver.inverseImageSource u S hS).p χ
+  comparison := Functor.StackificationConstruction.comparison K
+    (StackOver.inverseImageSource u S hS).p χ
+  isStackification :=
+    { isLocalEquivalence := Functor.StackificationConstruction.comparisonIsLocalEquivalence K
+        (StackOver.inverseImageSource u S hS).p χ
+      isStack := Functor.StackificationConstruction.targetIsStack K
+        (StackOver.inverseImageSource u S hS).p χ }
+
 /-- Definition 8.12.9 (tag 04WJ), existence: an inverse-image stack exists once a fibred
 pushforward projection is fixed. The source stack may live in arbitrary total-category
 universes; only the newly constructed target is placed in the common universe bound required by
@@ -90,8 +103,8 @@ theorem nonemptyCanonical
 
 /-!
 The existence theorems above remain proposition-valued. The following convenience value uses
-the same concrete stackification as `ofProjection`, with the standard pushforward certification.
-It does not eliminate an admitted inverse-image existence theorem to obtain its data.
+`ofCleavage` with the explicit precomposition lifts of the pushforward projection.
+It does not select source lifts from the fibredness certification.
 -/
 
 /-- The inverse-image stack formed by concrete stackification of the finite-limit pushforward.
@@ -104,8 +117,10 @@ noncomputable def canonical
     [PreservesLimitsOfShape WalkingParallelPair u]
     {S : StackOver.{uC, vC, uS, vS} J} :
     StackOver.InverseImage K u S :=
-  ofProjection u (FiberedCategoryOver.Pushforward.ProjectionChoice.canonical u
+  ofCleavage u (FiberedCategoryOver.Pushforward.ProjectionChoice.canonical u
     S.toFiberedCategoryOver)
+      (Functor.Pushforward.projection.cleavage u S.p
+        (Functor.Pushforward.sourceProjection.invertsFractions u S.p))
 
 /-- The canonical choice satisfies the defining stackification specification of an inverse-image
 stack.  Downstream code should use this named readout instead of unfolding `canonical`. -/
@@ -340,7 +355,7 @@ noncomputable def comparisonChoice
     {S : StackOver.{uC, vC, uS, vS} J}
     (I : StackOver.InverseImage.{uC, uD, vC, vD, uS, vS, uT1, vT1} K u S) :
     ComparisonChoice (canonical (K := K) (S := S) u) I :=
-  ComparisonChoice.ofExists (comparison u I)
+  StackOver.InverseImage.comparisonChoice (canonical (K := K) (S := S) u) I
 
 end canonical
 
@@ -372,12 +387,12 @@ theorem existsComparisonHomEquivalence
 
 end Comparison
 
-/- Data audit: `ofProjection` and `canonical` use the concrete stackification target and
-comparison. The standard pushforward fibredness certification still has proof debt; its use by
-the construction's chosen cleavage must be audited separately. `ComparisonChoice.ofExists`
+/- Data audit: `canonical` uses `ofCleavage` and the pushforward's explicit precomposition
+lifts. `ofProjection` retains the generic chosen-cleavage convenience construction for callers
+who supply a fibredness certification. The finite-limit right-calculus theorem proves
+cartesianness of the explicit lifts without admitted existence. `ComparisonChoice.ofExists`
 and `LiftChoice.ofExists` select data satisfying caller-supplied comparison equations.
-`comparisonChoice` and `canonical.comparisonChoice` use the proved comparison existence
-projection of the explicit stackification lift; any remaining debt in its descent construction
+`comparisonChoice` and `canonical.comparisonChoice` use the explicit stackification lift; any remaining debt in its descent construction
 is inherited rather than a fresh admitted inverse-image comparison existence theorem. -/
 
 end StackOver.InverseImage

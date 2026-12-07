@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Bicategory.Limits.PseudoPullback.Hom.Construction
@@ -36,11 +30,37 @@ namespace FiberedCategoryOver.Groupoids.Diagonal
 set_option backward.privateInPublic true
 set_option backward.privateInPublic.warn false
 
+/-- The diagonal cone carries the identity comparison after transport back to the base. -/
+private theorem comparisonTarget_diagonal_iso_hom
+    (X : FiberedCategoryOver.Groupoids.{u, v, max w (max u v), v} C) (x : X.total) :
+    ((PseudoPullbackComparison.target.{w, v, u}
+      (PseudoPullbackCone.diagonal X.baseProjection)).obj x).iso.hom = 𝟙 _ := by
+  rw [PseudoPullbackComparison.target.obj.iso.hom.{w, v, u, w, w}]
+  change ((𝟙 _ ≫ 𝟙 _) ≫ 𝟙 _) ≫
+    (FiberedCategoryOver.Groupoids.base.{u, v, w} C).p.map (𝟙 _) ≫
+    𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = 𝟙 _
+  simp only [Functor.map_id, Category.comp_id]
+
 /-- The categorical-pullback functor attached to the generic diagonal cone is the ordinary
 categorical diagonal. -/
 theorem comparisonTarget.eq
     (X : FiberedCategoryOver.Groupoids C) :
-    PseudoPullbackComparison.target (PseudoPullbackCone.diagonal X.baseProjection) = Δₚ X.p := sorry
+    PseudoPullbackComparison.target (PseudoPullbackCone.diagonal X.baseProjection) = Δₚ X.p := by
+  apply Functor.ext
+  case h_obj =>
+    intro x
+    apply congrArg (fun i ↦ CategoricalPullback.mk x x i)
+    apply Iso.ext
+    exact comparisonTarget_diagonal_iso_hom X x
+  case h_map =>
+    intro x y f
+    apply CategoricalPullback.hom_ext
+    · simp only [← π₁_map, Functor.map_comp, eqToHom_map]
+      change f = 𝟙 x ≫ f ≫ 𝟙 y
+      simp only [Category.id_comp, Category.comp_id]
+    · simp only [← π₂_map, Functor.map_comp, eqToHom_map]
+      change f = 𝟙 x ≫ f ≫ 𝟙 y
+      simp only [Category.id_comp, Category.comp_id]
 /- Proof strategy: unfold `PseudoPullbackComparison.target`, `PseudoPullbackCone.diagonal`, and `Δₚ`;
 both functors have identical object and morphism data. -/
 
@@ -53,7 +73,10 @@ private theorem comparisonTargetIsoApp_w
     X.p.map (𝟙 x) ≫ ((Δₚ X.p).obj x).iso.hom =
       (PseudoPullbackComparison.target
           (PseudoPullbackCone.diagonal X.baseProjection) |>.obj x).iso.hom ≫
-        X.p.map (𝟙 x) := sorry
+        X.p.map (𝟙 x) := by
+  rw [comparisonTarget_diagonal_iso_hom X x]
+  change X.p.map (𝟙 x) ≫ 𝟙 _ = 𝟙 _ ≫ X.p.map (𝟙 x)
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- The objectwise comparison from the categorical-pullback target of the diagonal cone to the
 ordinary diagonal. Its two non-Prop leg components are identities. -/
@@ -74,7 +97,12 @@ theorem comparisonTargetIsoApp_naturality
         (PseudoPullbackCone.diagonal X.baseProjection)).map f ≫
         (comparisonTargetIsoApp X y).hom =
       (comparisonTargetIsoApp X x).hom ≫
-        (Δₚ X.p).map f := sorry
+        (Δₚ X.p).map f := by
+  apply CategoricalPullback.hom_ext
+  · change f ≫ 𝟙 y = 𝟙 x ≫ f
+    simp only [Category.comp_id, Category.id_comp]
+  · change f ≫ 𝟙 y = 𝟙 x ≫ f
+    simp only [Category.comp_id, Category.id_comp]
 
 end Implementation
 
@@ -95,25 +123,25 @@ noncomputable def comparisonTargetIso
 @[simp]
 theorem comparisonTargetIso.hom.app.fst
     (X : FiberedCategoryOver.Groupoids C) (x : X.total) :
-    ((comparisonTargetIso X).hom.app x).fst = 𝟙 x := sorry
+    ((comparisonTargetIso X).hom.app x).fst = 𝟙 x := rfl
 
 /-- The second component of the forward diagonal-target comparison is the identity. -/
 @[simp]
 theorem comparisonTargetIso.hom.app.snd
     (X : FiberedCategoryOver.Groupoids C) (x : X.total) :
-    ((comparisonTargetIso X).hom.app x).snd = 𝟙 x := sorry
+    ((comparisonTargetIso X).hom.app x).snd = 𝟙 x := rfl
 
 /-- The first component of the inverse diagonal-target comparison is the identity. -/
 @[simp]
 theorem comparisonTargetIso.inv.app.fst
     (X : FiberedCategoryOver.Groupoids C) (x : X.total) :
-    ((comparisonTargetIso X).inv.app x).fst = 𝟙 x := sorry
+    ((comparisonTargetIso X).inv.app x).fst = 𝟙 x := rfl
 
 /-- The second component of the inverse diagonal-target comparison is the identity. -/
 @[simp]
 theorem comparisonTargetIso.inv.app.snd
     (X : FiberedCategoryOver.Groupoids C) (x : X.total) :
-    ((comparisonTargetIso X).inv.app x).snd = 𝟙 x := sorry
+    ((comparisonTargetIso X).inv.app x).snd = 𝟙 x := rfl
 
 /-- The morphism from the diagonal cone to the two-fibre-product cone whose apex map is the
 canonical diagonal itself. Its comparison uses the same identity components as that diagonal. -/
@@ -126,6 +154,17 @@ noncomputable def coneComparison
     (FiberedCategoryOver.Groupoids.diagonal X)
     (Hom.diagonal.comparisonIso X.baseProjection).hom
 
+/-- The canonical diagonal retains its identity comparison under the explicit comparison map. -/
+private theorem map_diagonal_iso_hom
+    (X : FiberedCategoryOver.Groupoids.{u, v, max w (max u v), v} C) (x : X.total) :
+    ((PseudoPullbackComparison.map.{w, v, u}
+      (FiberedCategoryOver.Groupoids.diagonal X)).obj x).iso.hom = 𝟙 _ := by
+  rw [PseudoPullbackComparison.map.obj.iso.hom.{w, v, u, w, w}]
+  change ((𝟙 _ ≫ 𝟙 _) ≫ 𝟙 _) ≫
+    (FiberedCategoryOver.Groupoids.base.{u, v, w} C).p.map (𝟙 _) ≫
+    𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = 𝟙 _
+  simp only [Functor.map_id, Category.comp_id]
+
 namespace Implementation
 
 /-- The actual diagonal has the identity comparison on its two equal entries. -/
@@ -133,7 +172,10 @@ private theorem toCategoricalPullbackIsoApp_w
     (X : FiberedCategoryOver.Groupoids C) (x : X.total) :
     X.p.map (𝟙 x) ≫ ((Δₚ X.p).obj x).iso.hom =
       ((PseudoPullbackComparison.map (FiberedCategoryOver.Groupoids.diagonal X)).obj x).iso.hom ≫
-        X.p.map (𝟙 x) := sorry
+        X.p.map (𝟙 x) := by
+  rw [map_diagonal_iso_hom X x]
+  change X.p.map (𝟙 x) ≫ 𝟙 _ = 𝟙 _ ≫ X.p.map (𝟙 x)
+  simp only [Category.id_comp, Category.comp_id]
 
 /-- Both legs of the diagonal comparison are actual identity isomorphisms. -/
 private noncomputable def toCategoricalPullbackIsoApp
@@ -150,7 +192,12 @@ theorem toCategoricalPullbackIsoApp_naturality
     {x y : X.total} (f : x ⟶ y) :
     (PseudoPullbackComparison.map (FiberedCategoryOver.Groupoids.diagonal X)).map f ≫
         (toCategoricalPullbackIsoApp X y).hom =
-      (toCategoricalPullbackIsoApp X x).hom ≫ (Δₚ X.p).map f := sorry
+      (toCategoricalPullbackIsoApp X x).hom ≫ (Δₚ X.p).map f := by
+  apply CategoricalPullback.hom_ext
+  · change f ≫ 𝟙 y = 𝟙 x ≫ f
+    simp only [Category.comp_id, Category.id_comp]
+  · change f ≫ 𝟙 y = 𝟙 x ≫ f
+    simp only [Category.comp_id, Category.id_comp]
 
 end Implementation
 
@@ -172,25 +219,25 @@ noncomputable def toCategoricalPullbackIso
 @[simp]
 theorem toCategoricalPullbackIso.hom.app.fst
     (X : FiberedCategoryOver.Groupoids C) (x : X.total) :
-    ((toCategoricalPullbackIso X).hom.app x).fst = 𝟙 x := sorry
+    ((toCategoricalPullbackIso X).hom.app x).fst = 𝟙 x := rfl
 
 /-- The second forward component of the relative-diagonal comparison is the identity. -/
 @[simp]
 theorem toCategoricalPullbackIso.hom.app.snd
     (X : FiberedCategoryOver.Groupoids C) (x : X.total) :
-    ((toCategoricalPullbackIso X).hom.app x).snd = 𝟙 x := sorry
+    ((toCategoricalPullbackIso X).hom.app x).snd = 𝟙 x := rfl
 
 /-- The first inverse component of the relative-diagonal comparison is the identity. -/
 @[simp]
 theorem toCategoricalPullbackIso.inv.app.fst
     (X : FiberedCategoryOver.Groupoids C) (x : X.total) :
-    ((toCategoricalPullbackIso X).inv.app x).fst = 𝟙 x := sorry
+    ((toCategoricalPullbackIso X).inv.app x).fst = 𝟙 x := rfl
 
 /-- The second inverse component of the relative-diagonal comparison is the identity. -/
 @[simp]
 theorem toCategoricalPullbackIso.inv.app.snd
     (X : FiberedCategoryOver.Groupoids C) (x : X.total) :
-    ((toCategoricalPullbackIso X).inv.app x).snd = 𝟙 x := sorry
+    ((toCategoricalPullbackIso X).inv.app x).snd = 𝟙 x := rfl
 end FiberedCategoryOver.Groupoids.Diagonal
 
 end CategoryTheory

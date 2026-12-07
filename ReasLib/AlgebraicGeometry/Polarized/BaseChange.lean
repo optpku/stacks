@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
@@ -65,23 +59,23 @@ def restrictObj (x : Obj) {S : Scheme.{u}} (u : S ⟶ x.S) : Obj :=
 /-- The source of `restrictObj x u` is the fibre product of `x.hom` along `u`. -/
 theorem restrictObj_X (x : Obj) {S : Scheme.{u}} (u : S ⟶ x.S) :
     (restrictObj x u).X = pullback x.hom u :=
-  sorry
+  rfl
 
 /-- The base of `restrictObj x u` is the source of `u`. -/
 theorem restrictObj_S (x : Obj) {S : Scheme.{u}} (u : S ⟶ x.S) :
     (restrictObj x u).S = S :=
-  sorry
+  rfl
 
 /-- The structure morphism of `restrictObj x u` is the projection `pullback.snd`. -/
 theorem restrictObj_hom (x : Obj) {S : Scheme.{u}} (u : S ⟶ x.S) :
     (restrictObj x u).hom = pullback.snd x.hom u :=
-  sorry
+  rfl
 
 /-- The line bundle of `restrictObj x u` is the pullback of `x.line` along `pullback.fst`. -/
 theorem restrictObj_line (x : Obj) {S : Scheme.{u}} (u : S ⟶ x.S) :
     (restrictObj x u).line =
       (Scheme.Modules.pullback (pullback.fst x.hom u)).obj x.line :=
-  sorry
+  rfl
 
 /-- Restriction of polarized objects along equal base morphisms is isomorphic. -/
 def restrictObjCongr (x : Obj) {S : Scheme.{u}} {u v : S ⟶ x.S} (huv : u = v) :
@@ -115,7 +109,20 @@ def restrictMap_src_fst {x y : Obj} (φ : x ⟶ y) {S : Scheme.{u}} (u : S ⟶ x
 /-- Base change of a cartesian polarized morphism gives a cartesian square over the new base. -/
 theorem restrictMap_isPullback {x y : Obj} (φ : x ⟶ y) {S : Scheme.{u}} (u : S ⟶ x.S) :
     IsPullback (restrictMap_src φ u) (restrictObj x u).hom
-      (restrictObj y (u ≫ φ.base)).hom (𝟙 S) := sorry
+      (restrictObj y (u ≫ φ.base)).hom (𝟙 S) := by
+  change IsPullback (restrictMap_src φ u) (pullback.snd x.hom u)
+    (pullback.snd y.hom (u ≫ φ.base)) (𝟙 S)
+  apply IsPullback.paste_twist_right φ.isPullback
+    (IsPullback.of_hasPullback y.hom (u ≫ φ.base)) u (𝟙 S)
+    (by simp)
+    (pullback.fst x.hom u) (pullback.snd x.hom u)
+    (IsPullback.of_hasPullback x.hom u)
+    (restrictMap_src_fst φ u) (by
+      change restrictMap_src φ u ≫ pullback.snd y.hom (u ≫ φ.base) =
+        pullback.snd x.hom u ≫ 𝟙 S
+      rw [Category.comp_id]
+      exact pullback.lift_snd (pullback.fst x.hom u ≫ φ.map)
+        (pullback.snd x.hom u) (restrictMap_w φ u))
 
 /-- Base change of a polarized morphism along a map into the source base. -/
 def restrictMap {x y : Obj} (φ : x ⟶ y) {S : Scheme.{u}} (u : S ⟶ x.S) :
@@ -130,12 +137,12 @@ def restrictMap {x y : Obj} (φ : x ⟶ y) {S : Scheme.{u}} (u : S ⟶ x.S) :
 /-- The source map of `restrictMap` is `restrictMap_src`. -/
 theorem restrictMap_map {x y : Obj} (φ : x ⟶ y) {S : Scheme.{u}} (u : S ⟶ x.S) :
     (restrictMap φ u).map = restrictMap_src φ u :=
-  sorry
+  rfl
 
 /-- The base of `restrictMap` is the identity of the new base. -/
 theorem restrictMap_base {x y : Obj} (φ : x ⟶ y) {S : Scheme.{u}} (u : S ⟶ x.S) :
     (restrictMap φ u).base = 𝟙 S :=
-  sorry
+  rfl
 
 /-- The source map of iterated restriction, as the canonical pasting isomorphism
 `(X ×_{x.S} S') ×_{S'} S ≅ X ×_{x.S} S`. -/
@@ -163,13 +170,31 @@ def restrictObj_comp_hom_iso (x : Obj) {S S' : Scheme.{u}} (u : S' ⟶ x.S) (v :
 theorem restrictObj_comp_hom_isPullback (x : Obj) {S S' : Scheme.{u}}
     (u : S' ⟶ x.S) (v : S ⟶ S') :
     IsPullback (restrictObj_comp_hom_map x u v) (restrictObj (restrictObj x u) v).hom
-      (restrictObj x (v ≫ u)).hom (𝟙 S) := sorry
+      (restrictObj x (v ≫ u)).hom (𝟙 S) := by
+  change IsPullback (pullbackLeftPullbackSndIso x.hom u v).hom
+    (pullback.snd (pullback.snd x.hom u) v) (pullback.snd x.hom (v ≫ u)) (𝟙 S)
+  letI : IsIso (pullbackLeftPullbackSndIso x.hom u v).hom := inferInstance
+  letI : IsIso (𝟙 S) := ⟨⟨𝟙 S, by simp, by simp⟩⟩
+  exact IsPullback.of_horiz_isIso
+    (fst := (pullbackLeftPullbackSndIso x.hom u v).hom)
+    (snd := pullback.snd (pullback.snd x.hom u) v)
+    (f := pullback.snd x.hom (v ≫ u)) (g := 𝟙 S)
+    (by simp [pullbackLeftPullbackSndIso_hom_fst, pullbackLeftPullbackSndIso_hom_snd])
 
 /-- The inverse iterated-pullback comparison is cartesian over the identity of the base. -/
 theorem restrictObj_comp_inv_isPullback (x : Obj) {S S' : Scheme.{u}}
     (u : S' ⟶ x.S) (v : S ⟶ S') :
     IsPullback (restrictObj_comp_inv_map x u v) (restrictObj x (v ≫ u)).hom
-      (restrictObj (restrictObj x u) v).hom (𝟙 S) := sorry
+      (restrictObj (restrictObj x u) v).hom (𝟙 S) := by
+  change IsPullback (pullbackLeftPullbackSndIso x.hom u v).inv
+    (pullback.snd x.hom (v ≫ u)) (pullback.snd (pullback.snd x.hom u) v) (𝟙 S)
+  letI : IsIso (pullbackLeftPullbackSndIso x.hom u v).inv := inferInstance
+  letI : IsIso (𝟙 S) := ⟨⟨𝟙 S, by simp, by simp⟩⟩
+  exact IsPullback.of_horiz_isIso
+    (fst := (pullbackLeftPullbackSndIso x.hom u v).inv)
+    (snd := pullback.snd x.hom (v ≫ u))
+    (f := pullback.snd (pullback.snd x.hom u) v) (g := 𝟙 S)
+    (by simp [pullbackLeftPullbackSndIso_inv_fst, pullbackLeftPullbackSndIso_inv_snd_snd])
 
 /-- The polarized morphism of iterated restriction along `v` then `u` versus restriction
 along `v ≫ u`. -/
@@ -256,7 +281,7 @@ def restrict {S S' : Scheme.{u}} (h : S ⟶ S') : p.Fiber S' ⥤ p.Fiber S where
 /-- The underlying polarized object of `restrict h` is `restrictObj` of `fiberBase h`. -/
 theorem restrict_obj {S S' : Scheme.{u}} (h : S ⟶ S') (x : p.Fiber S') :
     ((restrict h).obj x).1 = restrictObj x.1 (fiberBase h x) :=
-  sorry
+  rfl
 
 /-- The underlying polarized morphism of `restrict h` is `restrictMap` transported along
 `fiberBase_comp`. -/
@@ -264,7 +289,7 @@ theorem restrict_map {S S' : Scheme.{u}} (h : S ⟶ S') {x y : p.Fiber S'} (φ :
     ((restrict h).map φ).1 =
       restrictMap φ.1 (fiberBase h x) ≫
         (restrictObjCongr y.1 (fiberBase_comp h φ)).hom :=
-  sorry
+  rfl
 
 /-- The forward comparison of single and successive restriction is vertical over the base. -/
 theorem restrictCompAppHom_mem {S S' S'' : Scheme.{u}}

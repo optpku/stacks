@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Conormal.Algebra
+public import ReasLib.CategoryTheory.Sites.Topos.InternalCommRing
 
 /-!
 # Canonical commutative-ring adjunction for conormal comparisons
@@ -46,22 +41,7 @@ noncomputable def internalCommRingPushforwardUnderlyingIso {X Y : AlgebraicSpace
     (f : X ⟶ Y) :
     internalCommRingSheafPushforward f ⋙ commRingUnderlying Y ≅
       commRingUnderlying X ⋙ typePushforward f :=
-  NatIso.ofComponents
-    (fun R ↦
-      CategoryTheory.Sheaf.InternalCommRing.fromInternalForgetIso.{u + 1, u, u}.app
-          ((internalCommRingPushforward f).obj
-            (CategoryTheory.Sheaf.InternalCommRing.toInternal.{u + 1, u, u}.obj R)) ≪≫
-        (@Functor.mapCommRingOfFiniteProductsForgetIso
-          (Sheaf (smallEtaleTopology X) (Type u)) _ _
-            (CategoryTheory.Sheaf.InternalRing.sheafBraidedCategory (smallEtaleTopology X))
-          (Sheaf (smallEtaleTopology Y) (Type u)) _ _
-            (CategoryTheory.Sheaf.InternalRing.sheafBraidedCategory (smallEtaleTopology Y))
-          (morphismOfTopoi f).pushforward
-            (LeftExactAdjunction.pushforwardPreservesFiniteProducts (morphismOfTopoi f))).app
-              (CategoryTheory.Sheaf.InternalCommRing.toInternal.{u + 1, u, u}.obj R) ≪≫
-        (typePushforward f).mapIso
-          (CategoryTheory.Sheaf.InternalCommRing.toInternalForgetIso.{u + 1, u, u}.app R))
-    sorry
+  CategoryTheory.MorphismOfTopoiIn.commRingDirectImageForgetIso (morphismOfTopoi f)
 
 /-- Concrete section maps identify the internal-ring and canonical direct images. -/
 noncomputable def internalCommRingPushforwardIso {X Y : AlgebraicSpace S} (f : X ⟶ Y) :
@@ -72,9 +52,31 @@ noncomputable def internalCommRingPushforwardIso {X Y : AlgebraicSpace S} (f : X
     (fun R ↦
       { hom := commRingHomOfUnderlying (e.hom.app R) sorry sorry sorry sorry
         inv := commRingHomOfUnderlying (e.inv.app R) sorry sorry sorry sorry
-        hom_inv_id := sorry
-        inv_hom_id := sorry })
-    sorry
+        hom_inv_id := by
+          apply Sheaf.hom_ext
+          apply NatTrans.ext
+          funext U
+          apply CommRingCat.hom_ext
+          apply RingHom.ext
+          intro r
+          exact congrArg (fun k ↦ k.hom.app U r) ((e.app R).hom_inv_id)
+        inv_hom_id := by
+          apply Sheaf.hom_ext
+          apply NatTrans.ext
+          funext U
+          apply CommRingCat.hom_ext
+          apply RingHom.ext
+          intro r
+          exact congrArg (fun k ↦ k.hom.app U r) ((e.app R).inv_hom_id) })
+    (by
+      intro R T α
+      apply Sheaf.hom_ext
+      apply NatTrans.ext
+      funext U
+      apply CommRingCat.hom_ext
+      apply RingHom.ext
+      intro r
+      exact congrArg (fun k ↦ k.hom.app U r) (e.hom.naturality α))
 
 /-- The original geometric unit and counit act on internal commutative rings. -/
 noncomputable def internalCommRingPullbackAdjunction {X Y : AlgebraicSpace S} (f : X ⟶ Y) :

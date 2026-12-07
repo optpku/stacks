@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Divisor.ComplexChart.GlobalRankLocus
@@ -14,7 +8,8 @@ public import ReasLib.AlgebraicGeometry.Scheme.IdealSubobject
 /-!
 # The actual global Q from the original perfect representative
 
-Start from the representative and isomorphism that already belong to hE.
+Start from the underlying complex and identity comparison of the standard
+localization model; perfectness is not used to select either datum.
 Construct the explicit cell replacement on X, pull its actual complex along
 b followed by p, and apply the underived sheaf eta kernel construction.
 No derived-eta localization, resolution-existence selector or newly chosen Q
@@ -33,7 +28,7 @@ variable {X Y : Scheme.{u}} (E : RingedSpace.ModuleDerived X.toRingedSpace)
   (hE : RingedSpace.ModuleDerived.IsPerfect E) (p : Y ⟶ X) (D : Y.IdealSheafData)
   [IsEffectiveCartierDivisor D.subschemeι]
 
-/-- The displayed cell replacement of the representative in the original hE. -/
+/-- The displayed cell replacement of the standard localization representative. -/
 def originalCellModel : CochainComplex X.toRingedSpace.Modules ℤ :=
   RingedSpace.CellReplacement.model (representative E hE)
 
@@ -43,7 +38,7 @@ def originalCellAugmentation : originalCellModel E hE ⟶ representative E hE :=
 instance originalCellAugmentation_quasiIso : QuasiIso (originalCellAugmentation E hE) :=
   RingedSpace.CellReplacement.augmentation_quasiIso (representative E hE)
 
-/-- This comparison retains the original representationIso and the actual
+/-- This comparison retains the identity representationIso and the actual
 cell augmentation. Only the image of that fixed quasi-isomorphism is inverted. -/
 def originalCellComparison : (DerivedCategory.Q (C := X.toRingedSpace.Modules)).obj
     (originalCellModel E hE) ≅ E :=

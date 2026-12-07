@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalDeformation.TangentSpace.SquareZeroDerivation
@@ -18,6 +12,8 @@ If `F` is a predeformation category whose associated isomorphism-class functor
 -/
 
 @[expose] public section
+
+open scoped Module.CommOpposite
 
 open CategoryTheory ArtinianLocalAlgCat Functor
 

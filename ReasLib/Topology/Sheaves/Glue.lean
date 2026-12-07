@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
@@ -70,13 +64,24 @@ noncomputable def glueOfCompatibleFamily (F : TopCat.Sheaf C X) {ι : Type*}
   let glued := t.lift (Types.coneOfSection compatibleSection.property) PUnit.unit
   F.obj.map (eqToHom (le_antisymm hcover (iSup_le fun i ↦ (iUV i).le))).op glued
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Restricting a chosen gluing to a member of the cover recovers its prescribed local section. -/
 @[stacks 0A3F "restriction of a chosen compatible gluing"]
 theorem glueOfCompatibleFamily_spec (F : TopCat.Sheaf C X) {ι : Type*}
     (U : ι → Opens X) (V : Opens X) (iUV : ∀ i, U i ⟶ V) (hcover : V ≤ iSup U)
     (s : ∀ i, ToType (F.obj.obj (Opposite.op (U i))))
     (hs : TopCat.Presheaf.IsCompatible F.obj U s) (i : ι) :
-    F.obj.map (iUV i).op (F.glueOfCompatibleFamily U V iUV hcover s hs) = s i := sorry
+    F.obj.map (iUV i).op (F.glueOfCompatibleFamily U V iUV hcover s hs) = s i := by
+  let P := F.obj ⋙ CategoryTheory.forget C
+  have hP : TopCat.Presheaf.IsSheaf P :=
+    (TopCat.Presheaf.isSheaf_iff_isSheaf_comp' (CategoryTheory.forget C) F.obj).mp F.property
+  let t := (hP.isSheafPairwiseIntersections U).some
+  let compatibleSection := TopCat.Presheaf.IsCompatible.sectionPairwise (F := P) hs
+  have h := ConcreteCategory.congr_hom (t.fac (Types.coneOfSection compatibleSection.property)
+    (op (CategoryTheory.Pairwise.single i))) PUnit.unit
+  unfold TopCat.Sheaf.glueOfCompatibleFamily
+  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp]
+  exact h
 
 /-- A section over `V` agreeing with the prescribed family on the cover is the chosen gluing. -/
 @[stacks 0A3F "uniqueness of a chosen compatible gluing"]

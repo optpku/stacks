@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Coproduct
@@ -23,7 +17,6 @@ set_option backward.privateInPublic true
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite
-open AlgebraicGeometry.AlgebraicSpace.ReasLibPullback
 
 universe u v
 
@@ -34,24 +27,24 @@ variable {I : Type v} [Small.{u} I] {S : Scheme.{u}}
 /-- Fibre products of a map `Z ⟶ P` with each summand of a family mapping to `P`. -/
 abbrev pullbackSummands {P Z : AlgebraicSpace S} {G : I → AlgebraicSpace S}
     (h : ∀ i, G i ⟶ P) (g : Z ⟶ P) : I → AlgebraicSpace S :=
-  fun i ↦ pullbackOver (h i) g P.isSheaf P.representableDiagonal
+  fun i ↦ AlgebraicGeometry.AlgebraicSpace.pullbackOver (h i) g P.isSheaf P.representableDiagonal
 
 /-- The coproduct-inclusion triangle for a fibre product with a summand. -/
 private theorem pullbackSummand_fac {P Z : AlgebraicSpace S} {G : I → AlgebraicSpace S}
     (h : ∀ i, G i ⟶ P) (g : Z ⟶ P) (i : I) :
-    pullbackOverFst (h i) g P.isSheaf P.representableDiagonal ≫ coproductι G i ≫ coproductDesc h =
-      pullbackOverSnd (h i) g P.isSheaf P.representableDiagonal ≫ g := sorry
+    AlgebraicGeometry.AlgebraicSpace.pullbackOverFst (h i) g P.isSheaf P.representableDiagonal ≫ coproductι G i ≫ coproductDesc h =
+      AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd (h i) g P.isSheaf P.representableDiagonal ≫ g := sorry
 
 /-- The comparison from the coproduct of fibre products with the summands to the fibre product
 with the coproduct. -/
 noncomputable def pullbackCoproductHom {P Z : AlgebraicSpace S} {G : I → AlgebraicSpace S}
     (h : ∀ i, G i ⟶ P) (g : Z ⟶ P) :
     coproduct (pullbackSummands h g) ⟶
-      pullbackOver (coproductDesc h) g P.isSheaf P.representableDiagonal :=
+      AlgebraicGeometry.AlgebraicSpace.pullbackOver (coproductDesc h) g P.isSheaf P.representableDiagonal :=
   coproductDesc fun i ↦
-    pullbackLift (coproductDesc h) g
-      (pullbackOverFst (h i) g P.isSheaf P.representableDiagonal ≫ coproductι G i)
-      (pullbackOverSnd (h i) g P.isSheaf P.representableDiagonal)
+    AlgebraicGeometry.AlgebraicSpace.pullbackLift (coproductDesc h) g
+      (AlgebraicGeometry.AlgebraicSpace.pullbackOverFst (h i) g P.isSheaf P.representableDiagonal ≫ coproductι G i)
+      (AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd (h i) g P.isSheaf P.representableDiagonal)
       (pullbackSummand_fac h g i)
 
 /-- Sections with equal images in the base have compatible restrictions on every clopen piece. -/
@@ -70,7 +63,7 @@ private noncomputable def pullbackCoproductInvSummand {P Z : AlgebraicSpace S}
     {T : Over S} (v : CoproductSection G T) (z : Z.functorOfPoints.obj (op T))
     (compatible : yonedaEquiv.symm v ≫ coproductDesc h = yonedaEquiv.symm z ≫ g)
     (i : Shrink.{u} I) :
-    (pullbackOver (h ((equivShrink.{u} I).symm i)) g
+    (AlgebraicGeometry.AlgebraicSpace.pullbackOver (h ((equivShrink.{u} I).symm i)) g
         P.isSheaf P.representableDiagonal).functorOfPoints.obj
       (op (Over.mk ((v.piece i).ι ≫ T.hom))) :=
   yonedaEquiv
@@ -84,32 +77,32 @@ coproduct. -/
 private noncomputable def pullbackCoproductInvSection {P Z : AlgebraicSpace S}
     {G : I → AlgebraicSpace S} (h : ∀ i, G i ⟶ P) (g : Z ⟶ P)
     (T : (Over S)ᵒᵖ)
-    (s : (pullbackOver (coproductDesc h) g
+    (s : (AlgebraicGeometry.AlgebraicSpace.pullbackOver (coproductDesc h) g
         P.isSheaf P.representableDiagonal).functorOfPoints.obj T) :
     CoproductSection (pullbackSummands h g) (unop T) where
   piece :=
-    (pullbackOverFst (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s).piece
+    (AlgebraicGeometry.AlgebraicSpace.pullbackOverFst (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s).piece
   isClopen :=
-    (pullbackOverFst (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s).isClopen
+    (AlgebraicGeometry.AlgebraicSpace.pullbackOverFst (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s).isClopen
   pairwiseDisjoint :=
-    (pullbackOverFst (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s).pairwiseDisjoint
+    (AlgebraicGeometry.AlgebraicSpace.pullbackOverFst (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s).pairwiseDisjoint
   iSup_eq_top :=
-    (pullbackOverFst (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s).iSup_eq_top
+    (AlgebraicGeometry.AlgebraicSpace.pullbackOverFst (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s).iSup_eq_top
   summandSection :=
     pullbackCoproductInvSummand h g
-      (pullbackOverFst (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s)
-      (pullbackOverSnd (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s)
+      (AlgebraicGeometry.AlgebraicSpace.pullbackOverFst (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s)
+      (AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd (coproductDesc h) g P.isSheaf P.representableDiagonal |>.app T s)
       (by
         rw [← yonedaEquiv_symm_naturality_right,
           ← yonedaEquiv_symm_naturality_right, Category.assoc, Category.assoc]
         exact congrArg (fun t ↦ yonedaEquiv.symm s ≫ t)
-          (ReasLibPullback.isPullback (coproductDesc h) g).w)
+          (AlgebraicGeometry.AlgebraicSpace.isPullback (coproductDesc h) g).w)
 
 /-- The comparison from a fibre product with a coproduct to the coproduct of the fibre products
 with the summands. -/
 noncomputable def pullbackCoproductInv {P Z : AlgebraicSpace S} {G : I → AlgebraicSpace S}
     (h : ∀ i, G i ⟶ P) (g : Z ⟶ P) :
-    pullbackOver (coproductDesc h) g P.isSheaf P.representableDiagonal ⟶
+    AlgebraicGeometry.AlgebraicSpace.pullbackOver (coproductDesc h) g P.isSheaf P.representableDiagonal ⟶
       coproduct (pullbackSummands h g) where
   app T := ↾fun s ↦ pullbackCoproductInvSection h g T s
   naturality := sorry
@@ -118,9 +111,9 @@ noncomputable def pullbackCoproductInv {P Z : AlgebraicSpace S} {G : I → Algeb
 theorem pullbackCoproductHom_ι {P Z : AlgebraicSpace S} {G : I → AlgebraicSpace S}
     (h : ∀ i, G i ⟶ P) (g : Z ⟶ P) (i : I) :
     coproductι (pullbackSummands h g) i ≫ pullbackCoproductHom h g =
-      pullbackLift (coproductDesc h) g
-        (pullbackOverFst (h i) g P.isSheaf P.representableDiagonal ≫ coproductι G i)
-        (pullbackOverSnd (h i) g P.isSheaf P.representableDiagonal)
+      AlgebraicGeometry.AlgebraicSpace.pullbackLift (coproductDesc h) g
+        (AlgebraicGeometry.AlgebraicSpace.pullbackOverFst (h i) g P.isSheaf P.representableDiagonal ≫ coproductι G i)
+        (AlgebraicGeometry.AlgebraicSpace.pullbackOverSnd (h i) g P.isSheaf P.representableDiagonal)
         (pullbackSummand_fac h g i) := sorry
 
 /-- The forward pullback–coproduct comparison followed by its inverse is the identity. -/
@@ -133,13 +126,13 @@ theorem pullbackCoproduct_hom_inv_id {P Z : AlgebraicSpace S} {G : I → Algebra
 theorem pullbackCoproduct_inv_hom_id {P Z : AlgebraicSpace S} {G : I → AlgebraicSpace S}
     (h : ∀ i, G i ⟶ P) (g : Z ⟶ P) :
     pullbackCoproductInv h g ≫ pullbackCoproductHom h g =
-      𝟙 (pullbackOver (coproductDesc h) g P.isSheaf P.representableDiagonal) := sorry
+      𝟙 (AlgebraicGeometry.AlgebraicSpace.pullbackOver (coproductDesc h) g P.isSheaf P.representableDiagonal) := sorry
 
 /-- Pullback commutes with small coproducts of algebraic spaces. -/
 noncomputable def pullbackCoproductIso {P Z : AlgebraicSpace S} {G : I → AlgebraicSpace S}
     (h : ∀ i, G i ⟶ P) (g : Z ⟶ P) :
     coproduct (pullbackSummands h g) ≅
-      pullbackOver (coproductDesc h) g P.isSheaf P.representableDiagonal where
+      AlgebraicGeometry.AlgebraicSpace.pullbackOver (coproductDesc h) g P.isSheaf P.representableDiagonal where
   hom := pullbackCoproductHom h g
   inv := pullbackCoproductInv h g
   hom_inv_id := pullbackCoproduct_hom_inv_id h g

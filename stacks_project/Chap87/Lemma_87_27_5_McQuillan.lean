@@ -1,25 +1,22 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.McQuillan
-public import stacks_project.Chap88.Definition_88_21_1_Formal
+public import ReasLib.AlgebraicGeometry.FormalAlgebraicSpace.ChosenFppf.McQuillan.Reconstruction
 
 /-!
 # McQuillan affine formal algebraic spaces, functor of points
 
-The McQuillan predicate and its directed affine thickening characterization
-are provided by the shared formal algebraic space API.
+The auxiliary McQuillan predicate and its directed affine thickening
+characterization are retained for the functor-of-points facade. The canonical
+chosen-site predicate is faithfully compared to it by the ULift transport
+criterion checked below; the section condition is specialized via `Over.forget`.
 -/
 
 @[expose] public section
 
 open CategoryTheory AlgebraicGeometry
 open AlgebraicGeometry.FormalAlgebraicSpace
+open AlgebraicGeometry.ChosenBigFppfSite.DirectedComparison
 
 universe u
 
@@ -30,10 +27,7 @@ universe u
     ∀ {S : Scheme.{u}} (X : (Over S)ᵒᵖ ⥤ Type u) [IsMcQuillanAffine X],
     ∃ (Λ : Type u) (_ : Preorder Λ) (_ : IsDirected Λ (· ≤ ·)) (D : Λ ⥤ Over S),
       IsDirectedAffineThickeningColimit D X ∧
-        ∀ (i : Λ) (x : (Γ((D.obj i).left, ⊤) : Type u)),
-          ∃ s : (j : Λ) → (Γ((D.obj j).left, ⊤) : Type u),
-            (∀ {j k : Λ} (f : j ⟶ k), (D.map f).left.appTop (s k) = s j) ∧
-              s i = x)
+        Scheme.GlobalSections.IsSurjectiveLimit (D ⋙ Over.forget S))
 
 #check (AlgebraicGeometry.FormalAlgebraicSpace.IsMcQuillanAffine.iff :
     ∀ {S : Scheme.{u}} (X : (Over S)ᵒᵖ ⥤ Type u),
@@ -41,11 +35,23 @@ universe u
       IsFormalAlgebraicSpace X ∧
       ∃ (Λ : Type u) (_ : Preorder Λ) (_ : IsDirected Λ (· ≤ ·)) (D : Λ ⥤ Over S),
         IsDirectedAffineThickeningColimit D X ∧
-          ∀ (i : Λ) (x : (Γ((D.obj i).left, ⊤) : Type u)),
-            ∃ s : (j : Λ) → (Γ((D.obj j).left, ⊤) : Type u),
-              (∀ {j k : Λ} (f : j ⟶ k), (D.map f).left.appTop (s k) = s j) ∧
-                s i = x)
+          Scheme.GlobalSections.IsSurjectiveLimit (D ⋙ Over.forget S))
 
 #check (AlgebraicGeometry.FormalAlgebraicSpace.IsMcQuillanAffine.instYoneda :
     ∀ {S : Scheme.{u}} (U : Over S) [IsAffine U.left],
       IsMcQuillanAffine (yoneda.obj U))
+
+
+/- The canonical chosen-site owner and the auxiliary functor presentation are
+faithfully transported by the comparison theorem. -/
+#check (AlgebraicGeometry.ChosenBigFppfSite.DirectedComparison.isMcQuillan_fullUlift_iff :
+    ∀ {S : Scheme.{u}} (F : Sheaf (Scheme.fppfTopology.over S) (Type u)),
+      AlgebraicGeometry.IsMcQuillan (𝒮 := AlgebraicGeometry.ChosenBigFppfSite.full.{u})
+          ((AlgebraicGeometry.ChosenBigFppfSite.fullUliftSheafFunctor S).obj F) ↔
+        AlgebraicGeometry.FormalAlgebraicSpace.IsMcQuillanAffine F.obj)
+
+example {S : Scheme.{u}} (F : Sheaf (Scheme.fppfTopology.over S) (Type u)) :
+    AlgebraicGeometry.IsMcQuillan (𝒮 := AlgebraicGeometry.ChosenBigFppfSite.full.{u})
+        ((AlgebraicGeometry.ChosenBigFppfSite.fullUliftSheafFunctor S).obj F) ↔
+      AlgebraicGeometry.FormalAlgebraicSpace.IsMcQuillanAffine F.obj :=
+  AlgebraicGeometry.ChosenBigFppfSite.DirectedComparison.isMcQuillan_fullUlift_iff F

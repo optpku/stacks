@@ -1,14 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.MayerVietoris.Pushforward
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.EtaleBaseChange
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Pushforward.Shift
+public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.Derived.Restriction.Composition
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.Module.MayerVietoris
 public import ReasLib.CategoryTheory.DerivedCategory.Functor.TotalRightDerived.Homotopy.Exact
 
@@ -100,6 +95,124 @@ instance isIso_mayerVietorisRelativePushforward_unit_app
     IsIso ((Functor.RightDerived.KInjective.unit.{u} (pushforward f)).app K) :=
   sorry
 
+/-- The derived counit of extension by zero and restriction, obtained by localizing
+its actual cochain counit. No invertibility certificate is used. -/
+def relativePushforwardRestrictionCounit {U X : AlgebraicSpace S}
+    (j : U ⟶ X) [Etale j] :
+    restrictFunctorDerived j ⋙ (lowerShriek j).mapDerivedCategory ⟶ 𝟭 (ModuleDerived X) := by
+  let R := restrictFunctor j
+  let L := lowerShriek j
+  let Rc := R.mapHomologicalComplex (up ℤ)
+  let Lc := L.mapHomologicalComplex (up ℤ)
+  let Q := (DerivedCategory.Q : CochainComplex X.Modules ℤ ⥤ ModuleDerived X)
+  let ε : Rc ⋙ Lc ⟶ 𝟭 (CochainComplex X.Modules ℤ) :=
+    (Functor.mapHomologicalComplexCompIso (Iso.refl (R ⋙ L)) (up ℤ)).hom ≫
+      NatTrans.mapHomologicalComplex (lowerShriekAdjunction j).counit (up ℤ) ≫
+      (Functor.mapHomologicalComplexIdIso X.Modules (up ℤ)).hom
+  let β : Q ⋙ (R.mapDerivedCategory ⋙ L.mapDerivedCategory) ⟶ Q :=
+    (Functor.associator Q R.mapDerivedCategory L.mapDerivedCategory).inv ≫
+      Functor.whiskerRight R.mapDerivedCategoryFactors.hom L.mapDerivedCategory ≫
+      (Functor.associator Rc DerivedCategory.Q L.mapDerivedCategory).hom ≫
+      Functor.whiskerLeft Rc L.mapDerivedCategoryFactors.hom ≫
+      (Functor.associator Rc Lc Q).inv ≫
+      Functor.whiskerRight ε Q ≫ (Functor.leftUnitor Q).hom
+  letI : Localization.Lifting Q (HomologicalComplex.quasiIso X.Modules (up ℤ))
+      (Q ⋙ (R.mapDerivedCategory ⋙ L.mapDerivedCategory))
+      (R.mapDerivedCategory ⋙ L.mapDerivedCategory) := ⟨Iso.refl _⟩
+  exact Localization.liftNatTrans Q (HomologicalComplex.quasiIso X.Modules (up ℤ))
+    (Q ⋙ (R.mapDerivedCategory ⋙ L.mapDerivedCategory)) Q
+    (R.mapDerivedCategory ⋙ L.mapDerivedCategory) (𝟭 _) β
+
+/-- The cochain unit of `j_! ⊣ j^*`, followed by the cochain-to-derived unit
+of restriction followed by pushforward. -/
+def relativePushforwardRestrictionMateCochain {U X Y : AlgebraicSpace S}
+    (j : U ⟶ X) [Etale j] (f' : U ⟶ Y) :
+    (pushforward f').mapHomologicalComplex (up ℤ) ⋙ DerivedCategory.Q ⟶
+      DerivedCategory.Q ⋙ ((lowerShriek j).mapDerivedCategory ⋙
+        modulesHomotopyFunctor (restrictFunctor j ⋙ pushforward f')) := by
+  let R := restrictFunctor j
+  let L := lowerShriek j
+  let F := pushforward f'
+  let Rc := R.mapHomologicalComplex (up ℤ)
+  let Lc := L.mapHomologicalComplex (up ℤ)
+  let Fc := F.mapHomologicalComplex (up ℤ)
+  let QU := (DerivedCategory.Q : CochainComplex U.Modules ℤ ⥤ ModuleDerived U)
+  let QX := (DerivedCategory.Q : CochainComplex X.Modules ℤ ⥤ ModuleDerived X)
+  let QY := (DerivedCategory.Q : CochainComplex Y.Modules ℤ ⥤ ModuleDerived Y)
+  let H := modulesHomotopyFunctor (R ⋙ F)
+  let η : 𝟭 (CochainComplex U.Modules ℤ) ⟶ Lc ⋙ Rc :=
+    (Functor.mapHomologicalComplexIdIso U.Modules (up ℤ)).inv ≫
+      NatTrans.mapHomologicalComplex (lowerShriekAdjunction j).unit (up ℤ) ≫
+      (Functor.mapHomologicalComplexCompIso (Iso.refl (L ⋙ R)) (up ℤ)).inv
+  let β : Fc ⋙ QY ⟶ QU ⋙ (L.mapDerivedCategory ⋙ H) :=
+    (Functor.leftUnitor (Fc ⋙ QY)).inv ≫
+      Functor.whiskerRight η (Fc ⋙ QY) ≫
+      (Functor.associator Lc Rc (Fc ⋙ QY)).hom ≫
+      Functor.whiskerLeft Lc
+        ((Functor.associator Rc Fc QY).inv ≫
+          (Functor.isoWhiskerRight
+            (Functor.mapHomologicalComplexCompIso (Iso.refl (R ⋙ F)) (up ℤ)) QY).hom ≫
+          Functor.RightDerived.KInjective.unit.{u} (R ⋙ F)) ≫
+      (Functor.associator Lc QX H).inv ≫
+      Functor.whiskerRight L.mapDerivedCategoryFactors.inv H ≫
+      (Functor.associator QU L.mapDerivedCategory H).hom
+  exact β
+
+/-- Extend the cochain unit of `j_! ⊣ j^*` through the right-derived universal
+property of `f'_*`. This is the mate used for the reverse restriction comparison. -/
+def relativePushforwardRestrictionMate {U X Y : AlgebraicSpace S}
+    (j : U ⟶ X) [Etale j] (f' : U ⟶ Y) :
+    moduleDerivedPushforward f' ⟶
+      (lowerShriek j).mapDerivedCategory ⋙
+        modulesHomotopyFunctor (restrictFunctor j ⋙ pushforward f') :=
+  Functor.RightDerived.Homotopy.cochainExtensionDesc (pushforward f')
+    ((lowerShriek j).mapDerivedCategory ⋙
+      modulesHomotopyFunctor (restrictFunctor j ⋙ pushforward f'))
+    (relativePushforwardRestrictionMateCochain j f')
+
+/-- The mate retains the displayed cochain unit under the right-derived unit. -/
+theorem relativePushforwardRestrictionMate_fac {U X Y : AlgebraicSpace S}
+    (j : U ⟶ X) [Etale j] (f' : U ⟶ Y) :
+    moduleDerivedPushforward.unit f' ≫
+      Functor.whiskerLeft DerivedCategory.Q (relativePushforwardRestrictionMate j f') =
+        relativePushforwardRestrictionMateCochain j f' :=
+  Functor.RightDerived.Homotopy.cochainExtensionDesc_fac (pushforward f') _ _
+
+/-- The reverse restriction/pushforward comparison is the mate of the localized
+extension-by-zero unit, followed by the localized counit. Its maps are constructed
+without selecting the inverse of `derivedRestrictPushforwardComparison`; this is the
+canonical restriction comparison used by the relative connecting morphism. -/
+def relativePushforwardRestrictionReverse {U X Y : AlgebraicSpace S}
+    (j : U ⟶ X) [Etale j] (f' : U ⟶ Y) :
+    restrictFunctorDerived j ⋙ moduleDerivedPushforward f' ⟶
+      modulesHomotopyFunctor (restrictFunctor j ⋙ pushforward f') :=
+  Functor.whiskerLeft (restrictFunctorDerived j)
+      (relativePushforwardRestrictionMate j f') ≫
+    (Functor.associator (restrictFunctorDerived j) (lowerShriek j).mapDerivedCategory
+      (modulesHomotopyFunctor (restrictFunctor j ⋙ pushforward f'))).inv ≫
+    Functor.whiskerRight (relativePushforwardRestrictionCounit j)
+      (modulesHomotopyFunctor (restrictFunctor j ⋙ pushforward f')) ≫
+    (Functor.leftUnitor (modulesHomotopyFunctor (restrictFunctor j ⋙ pushforward f'))).hom
+
+/-- The canonical reverse restriction comparison is a left inverse to the derived
+restriction/pushforward comparison.  This records the compatibility of the mate
+construction above with the comparison used by the Mayer--Vietoris maps. -/
+theorem relativePushforwardRestrictionReverse_hom_inv_id {U X Y : AlgebraicSpace S}
+    (j : U ⟶ X) [Etale j] (f' : U ⟶ Y) :
+    derivedRestrictPushforwardComparison (h := j) (f' := f') ≫
+        relativePushforwardRestrictionReverse j f' =
+      𝟙 (modulesHomotopyFunctor (restrictFunctor j ⋙ pushforward f')) := by
+  sorry
+
+/-- The canonical reverse restriction comparison is a right inverse to the derived
+restriction/pushforward comparison. -/
+theorem relativePushforwardRestrictionReverse_inv_hom_id {U X Y : AlgebraicSpace S}
+    (j : U ⟶ X) [Etale j] (f' : U ⟶ Y) :
+    relativePushforwardRestrictionReverse j f' ≫
+        derivedRestrictPushforwardComparison (h := j) (f' := f') =
+      𝟙 (restrictFunctorDerived j ⋙ moduleDerivedPushforward f') := by
+  sorry
+
 variable {U V X Y : AlgebraicSpace S} (f : X ⟶ Y) (j : U ⟶ X) [Etale j]
   (g : V ⟶ X) [Etale g]
 
@@ -135,25 +248,40 @@ def mayerVietorisRelativePushforwardι (E : ModuleDerived X) :
   biprod.lift (mayerVietorisRelativePushforwardιU f j E)
     (mayerVietorisRelativePushforwardιV f g E)
 
-/-- Derived `U`-leg overlap restriction `Ra_*(E|_U) ⟶ Rc_*(E|_W)`. -/
+/-- Derived `U`-leg overlap restriction `Ra_*(E|_U) ⟶ Rc_*(E|_W)`, obtained
+from the restriction unit on `U` and the composition of exact restrictions. -/
 def mayerVietorisRelativePushforwardπU (E : ModuleDerived X) :
     (moduleDerivedPushforward (j ≫ f)).obj ((restrictFunctorDerived j).obj E) ⟶
       (moduleDerivedPushforward (fiberHom j g ≫ f)).obj
         ((restrictFunctorDerived (fiberHom j g)).obj E) :=
-  (asIso (derivedRestrictPushforwardComparison (h := j) (f' := j ≫ f))).inv.app E ≫
-    (Functor.RightDerived.Homotopy.mapNatTrans
-      (alongRestriction f j (Limits.pullback.fst j g))).app E ≫
-    (asIso (derivedRestrictPushforwardComparison (h := fiberHom j g) (f' := fiberHom j g ≫ f))).hom.app E
+  let p := Limits.pullback.fst j g
+  (Functor.RightDerived.Homotopy.mapNatTrans (alongUnit (j ≫ f) p)).app
+      ((restrictFunctorDerived j).obj E) ≫
+    (derivedRestrictPushforwardComparison (h := p) (f' := p ≫ (j ≫ f))).app
+      ((restrictFunctorDerived j).obj E) ≫
+    (moduleDerivedPushforward (p ≫ (j ≫ f))).map
+      ((restrictFunctorDerivedCompIso j p).hom.app E) ≫
+    eqToHom (congrArg (fun q ↦ (moduleDerivedPushforward q).obj
+      ((restrictFunctorDerived (fiberHom j g)).obj E)) (Category.assoc p j f).symm)
 
-/-- Derived `V`-leg overlap restriction `Rb_*(E|_V) ⟶ Rc_*(E|_W)`. -/
+/-- Derived `V`-leg overlap restriction `Rb_*(E|_V) ⟶ Rc_*(E|_W)`, obtained
+from the restriction unit on `V` and the composition of exact restrictions. -/
 def mayerVietorisRelativePushforwardπV (E : ModuleDerived X) :
     (moduleDerivedPushforward (g ≫ f)).obj ((restrictFunctorDerived g).obj E) ⟶
       (moduleDerivedPushforward (fiberHom j g ≫ f)).obj
         ((restrictFunctorDerived (fiberHom j g)).obj E) :=
-  (asIso (derivedRestrictPushforwardComparison (h := g) (f' := g ≫ f))).inv.app E ≫
-    (Functor.RightDerived.Homotopy.mapNatTrans
-      (alongRestriction_fiberHom f j g)).app E ≫
-    (asIso (derivedRestrictPushforwardComparison (h := fiberHom j g) (f' := fiberHom j g ≫ f))).hom.app E
+  let p := Limits.pullback.snd j g
+  (Functor.RightDerived.Homotopy.mapNatTrans (alongUnit (g ≫ f) p)).app
+      ((restrictFunctorDerived g).obj E) ≫
+    (derivedRestrictPushforwardComparison (h := p) (f' := p ≫ (g ≫ f))).app
+      ((restrictFunctorDerived g).obj E) ≫
+    (moduleDerivedPushforward (p ≫ (g ≫ f))).map
+      ((restrictFunctorDerivedCompIso g p).hom.app E ≫
+        (restrictFunctorDerived_eqToIso (fiberHom_eq j g).symm).hom.app E) ≫
+    eqToHom (congrArg (fun q ↦ (moduleDerivedPushforward q).obj
+      ((restrictFunctorDerived (fiberHom j g)).obj E))
+        ((Category.assoc p g f).symm.trans
+          (congrArg (fun q ↦ q ≫ f) (fiberHom_eq j g).symm)))
 
 /-- The second relative Mayer–Vietoris arrow
 `Ra_*(E|_U) ⊞ Rb_*(E|_V) ⟶ Rc_*(E|_W)`, with a sign on the `V`-leg. -/
@@ -286,7 +414,7 @@ def mayerVietorisRelativePushforwardδ (E : ModuleDerived X) :
     (moduleDerivedPushforward (fiberHom j g ≫ f)).obj
       ((restrictFunctorDerived (fiberHom j g)).obj E) ⟶
       ((moduleDerivedPushforward f).obj E)⟦(1 : ℤ)⟧ :=
-  (asIso (derivedRestrictPushforwardComparison (h := fiberHom j g) (f' := fiberHom j g ≫ f))).inv.app E ≫
+  (relativePushforwardRestrictionReverse (fiberHom j g) (fiberHom j g ≫ f)).app E ≫
     (mayerVietorisRelativePushforwardδNatTrans f j g).app E ≫
     (moduleDerivedPushforward_commShiftIso1 f).hom.app E
 

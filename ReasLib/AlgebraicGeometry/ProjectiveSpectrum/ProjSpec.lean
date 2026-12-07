@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.ProjectiveSpectrum.Map.Basic
@@ -64,6 +58,182 @@ def fullProjMap {A B : Scheme.Hom.AbsoluteProjModel}
       inferInstance A.gradeSetLike A.gradeAddSubgroupClass
       inferInstance B.gradeSetLike B.gradeAddSubgroupClass
       A.grading B.grading A.grading_inst B.grading_inst ψ
+
+/-- Algebraic input for the Proj--Spec construction. The tail identifications and the
+three algebra maps are specified before any geometric comparison is asserted. -/
+structure RawInput where
+  /-- The original nonnegatively graded ring model. -/
+  A : Scheme.Hom.AbsoluteProjModel
+  /-- The tail algebra `B = ⊕ (d : ℕ), A_{≥ d}` with its nonnegative grading. -/
+  B : Scheme.Hom.AbsoluteProjModel
+  /-- The degree-`d` piece of `B` is the additive tail `A_{≥ d}`. -/
+  tailPieceIso : ∀ d : ℕ,
+    Submodule.span ℤ (@SetLike.coe B.grade B.ring B.gradeSetLike (B.grading d)) ≃+
+      tail A d
+  /-- The degreewise tail identifications preserve multiplication in the tail algebra. -/
+  tailPieceIso_mul : ∀ (d e : ℕ) (x y : B.ring)
+      (hx : x ∈ Submodule.span ℤ
+        (@SetLike.coe B.grade B.ring B.gradeSetLike (B.grading d)))
+      (hy : y ∈ Submodule.span ℤ
+        (@SetLike.coe B.grade B.ring B.gradeSetLike (B.grading e)))
+      (hxy : x * y ∈ Submodule.span ℤ
+        (@SetLike.coe B.grade B.ring B.gradeSetLike (B.grading (d + e)))),
+    (tailPieceIso (d + e) ⟨x * y, hxy⟩).1 =
+      (tailPieceIso d ⟨x, hx⟩).1 * (tailPieceIso e ⟨y, hy⟩).1
+  /-- The map `σ : A ⟶ B`, whose image is the degree-zero part of `B`. -/
+  σ : A.ring ⟶ B.ring
+  /-- The image of `σ` lies in the degree-zero part of the tail algebra. -/
+  σ_mem_zero : ∀ a : A.ring,
+    σ a ∈ @SetLike.coe B.grade B.ring B.gradeSetLike (B.grading 0)
+  /-- Under `B₀ ≃ A_{≥ 0}`, the map `σ` is the canonical copy of `A` in degree zero. -/
+  tailPieceIso_σ : ∀ a : A.ring,
+    (tailPieceIso 0 ⟨σ a, Submodule.subset_span (σ_mem_zero a)⟩).1 = a
+  /-- The graded map `ψ : A ⟶ B`. -/
+  ψ : @GradedRingHom ℕ A.ring B.ring A.grade B.grade inferInstance inferInstance
+    A.gradeSetLike B.gradeSetLike A.grading B.grading
+  /-- On a homogeneous element, `ψ` is the canonical inclusion into the corresponding
+  tail piece. -/
+  tailPieceIso_ψ : ∀ (d : ℕ) (a : A.ring)
+      (ha : a ∈ @SetLike.coe A.grade A.ring A.gradeSetLike (A.grading d)),
+    (tailPieceIso d
+      ⟨ψ a, Submodule.subset_span
+        (@GradedRingHom.map_mem ℕ A.ring B.ring A.grade B.grade
+          inferInstance inferInstance A.gradeSetLike B.gradeSetLike
+          A.grading B.grading ψ d a ha)⟩).1 = a
+  /-- The graded quotient map `τ : B ⟶ A`. -/
+  τ : @GradedRingHom ℕ B.ring A.ring B.grade A.grade inferInstance inferInstance
+    B.gradeSetLike A.gradeSetLike B.grading A.grading
+  /-- On the degree-`d` tail, `τ` takes the degree-`d` component in `A`. -/
+  tailPieceIso_τ : ∀ (d : ℕ) (b : B.ring)
+      (hb : b ∈ @SetLike.coe B.grade B.ring B.gradeSetLike (B.grading d)),
+    τ b =
+      @GradedRing.proj ℕ A.ring A.grade inferInstance inferInstance
+        inferInstance A.gradeSetLike
+        A.gradeAddSubgroupClass.toAddSubmonoidClass A.grading A.grading_inst d
+        (tailPieceIso d ⟨b, Submodule.subset_span hb⟩).1
+
+namespace RawInput
+
+/-- Certification of the specified canonical Serre data. -/
+theorem canonical_isQuasicoherent (A : Scheme.Hom.AbsoluteProjModel.{u}) :
+    letI := A.gradeSetLike
+    letI := A.gradeAddSubgroupClass
+    letI := A.grading_inst
+    forall d : Int, ((AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.algebraOfGradedRing A.grading) d).IsQuasicoherent := sorry
+
+/-- Certification of the specified canonical Serre data. -/
+theorem canonical_twist_zero_one (A : Scheme.Hom.AbsoluteProjModel.{u}) :
+    letI := A.gradeSetLike
+    letI := A.gradeAddSubgroupClass
+    letI := A.grading_inst
+    ∀ U : (Proj A.grading).Opensᵒᵖ,
+    (((AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.unitIsoOfGradedRing A.grading).symm.hom.val.app U).hom) ((AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.algebraOfGradedRing A.grading).one U) =
+      ((SheafOfModules.unit (Proj A.grading).ringCatSheaf).unitHomEquiv (𝟙 _)).1 U := by
+  letI := A.gradeSetLike
+  letI := A.gradeAddSubgroupClass
+  letI := A.grading_inst
+  intro U
+  apply Subtype.ext
+  funext x
+  apply HomogeneousLocalization.val_injective
+  change (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.zeroLocalizationOfGradedRing
+    A.grading _ _).val = _
+  rw [AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.zeroLocalizationOfGradedRing_val]
+  exact HomogeneousLocalization.val_one.symm
+
+/-- Certification of the specified canonical Serre data. -/
+theorem canonical_sectionMap_one (A : Scheme.Hom.AbsoluteProjModel.{u}) :
+    letI := A.gradeSetLike
+    letI := A.gradeAddSubgroupClass
+    letI := A.grading_inst
+    ((fun d ↦ AddCommGrpCat.ofHom (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.degreeSection A.grading d)) 0).hom
+        (@GradedMonoid.GOne.one Nat (fun n : Nat => A.grading n) _ _) =
+      (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.algebraOfGradedRing A.grading).one (Opposite.op ⊤) := by
+  letI := A.gradeSetLike
+  letI := A.gradeAddSubgroupClass
+  letI := A.grading_inst
+  apply Subtype.ext
+  funext x
+  apply Subtype.ext
+  change LocalizedModule.mk (1 : A.ring) 1 = 1
+  simp [LocalizedModule.mk, OreLocalization.one_def]
+
+/-- Certification of the specified canonical Serre data. -/
+theorem canonical_sectionMap_zero (A : Scheme.Hom.AbsoluteProjModel.{u}) :
+    letI := A.gradeSetLike
+    letI := A.gradeAddSubgroupClass
+    letI := A.grading_inst
+    ∀ a : A.grading 0,
+    ((fun d ↦ AddCommGrpCat.ofHom (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.degreeSection A.grading d)) 0).hom a =
+      (((Scheme.ΓSpecIso (CommRingCat.of (A.grading 0))).inv ≫
+        (AlgebraicGeometry.Proj.toSpecZero A.grading).appTop).hom a) • (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.algebraOfGradedRing A.grading).one (Opposite.op ⊤) := sorry
+
+/-- Certification of the specified canonical Serre data. -/
+theorem canonical_sectionMap_mul (A : Scheme.Hom.AbsoluteProjModel.{u}) :
+    letI := A.gradeSetLike
+    letI := A.gradeAddSubgroupClass
+    letI := A.grading_inst
+    ∀ (m n : Nat) (a : A.grading m) (b : A.grading n),
+    ((fun d ↦ AddCommGrpCat.ofHom (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.degreeSection A.grading d)) (m + n)).hom ((SetLike.gMul A.grading).mul a b) =
+      (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.algebraOfGradedRing A.grading).mul (Opposite.op ⊤) (m : Int) (n : Int)
+        (((fun d ↦ AddCommGrpCat.ofHom (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.degreeSection A.grading d)) m).hom a) (((fun d ↦ AddCommGrpCat.ofHom (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.degreeSection A.grading d)) n).hom b) := by
+  letI := A.gradeSetLike
+  letI := A.gradeAddSubgroupClass
+  letI := A.grading_inst
+  intro m n a b
+  apply Subtype.ext
+  funext x
+  apply Subtype.ext
+  change LocalizedModule.mk ((a : A.ring) * (b : A.ring)) 1 =
+    LocalizedModule.mk (a : A.ring) 1 * LocalizedModule.mk (b : A.ring) 1
+  rw (config := { transparency := .all }) [LocalizedModule.mk_mul_mk, one_mul] <;> rfl
+
+/-- Certification of the specified canonical Serre data. -/
+theorem canonical_sectionMap_localizes (A : Scheme.Hom.AbsoluteProjModel.{u}) :
+    letI := A.gradeSetLike
+    letI := A.gradeAddSubgroupClass
+    letI := A.grading_inst
+    AlgebraicGeometry.projTwistSectionMapLocalizes (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.algebraOfGradedRing A.grading) (fun d ↦ AddCommGrpCat.ofHom (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.degreeSection A.grading d)) := sorry
+
+/-- Package the existing canonical associated-module data as the Serre twist model.
+The ringed-site graded algebra, unit isomorphism and section maps are specified data;
+only their certification is supplied by the named propositions above. -/
+noncomputable def twists (R : RawInput) :
+    @ProjTwistAlgebra R.A.ring R.A.grade R.A.ring.commRing R.A.gradeSetLike
+      R.A.gradeAddSubgroupClass R.A.grading R.A.grading_inst := by
+  letI := R.A.gradeSetLike
+  letI := R.A.gradeAddSubgroupClass
+  letI := R.A.grading_inst
+  exact
+    {
+      algebra := AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.algebraOfGradedRing R.A.grading
+      isQuasicoherent := canonical_isQuasicoherent R.A
+      twist_zero := (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.unitIsoOfGradedRing R.A.grading).symm
+      twist_zero_one := canonical_twist_zero_one R.A
+      sectionMap := fun d ↦ AddCommGrpCat.ofHom
+        (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.degreeSection R.A.grading d)
+      algebra_eq_serre := rfl
+      sectionMap_eq_serre := fun _ ↦ HEq.rfl
+      sectionMap_one := canonical_sectionMap_one R.A
+      sectionMap_zero := canonical_sectionMap_zero R.A
+      sectionMap_mul := canonical_sectionMap_mul R.A
+      sectionMap_localizes := canonical_sectionMap_localizes R.A
+      pullbackAlgebra := fun r ↦ Scheme.Modules.GradedAlgebra.pullback r
+        (AlgebraicGeometry.Proj.AssociatedModule.CanonicalAlgebra.algebraOfGradedRing R.A.grading)
+      pullbackData := fun r ↦
+        { degreeIso := fun _ ↦ Iso.refl _
+          pullbackOne := Scheme.Modules.GradedAlgebra.pullbackOne r _
+          pullbackMul := Scheme.Modules.GradedAlgebra.pullbackMul r _
+          map_one := fun _ ↦ rfl
+          map_mul := fun _ _ _ _ _ ↦ rfl }
+      pullbackData_isCanonical := fun _ ↦ ⟨rfl, rfl⟩ }
+
+
+/-- Both totals and their inclusion are constructed from the original ring's Serre twists. -/
+noncomputable def totals (R : RawInput) : TwistTotals R.A R.twists :=
+  TwistTotals.canonical R.A R.twists
+
+end RawInput
 
 /-- Explicit input data for the Proj--Spec diagram associated to a graded ring `A` and its
 tail algebra `B`, with `B_d ≃ A_{≥ d}`. -/
@@ -208,6 +378,21 @@ structure Construction where
         Scheme.relativeSpectrumPair totals.nonnegative B.proj)
 
 namespace Construction
+
+/-- Forget the geometric conclusions, retaining only the original algebraic input. -/
+def toRawInput (C : Construction) : RawInput where
+  A := C.A
+  B := C.B
+  tailPieceIso := C.tailPieceIso
+  tailPieceIso_mul := C.tailPieceIso_mul
+  σ := C.σ
+  σ_mem_zero := C.σ_mem_zero
+  tailPieceIso_σ := C.tailPieceIso_σ
+  ψ := C.ψ
+  tailPieceIso_ψ := C.tailPieceIso_ψ
+  τ := C.τ
+  tailPieceIso_τ := C.tailPieceIso_τ
+
 
 /-- Construct the explicit input to the Proj--Spec diagram from the two graded models, their
 ring maps, total twist algebras, relative spectra, and comparison morphisms. -/

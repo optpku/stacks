@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Group.Idempotent
@@ -35,18 +29,18 @@ def idempotentMap (f : M →ₙ* N) :
 multiplicative homomorphism. -/
 @[simp]
 theorem idempotentMap_apply (f : M →ₙ* N) (e : {e : M // IsIdempotentElem e}) :
-    ((f.idempotentMap e : {e : N // IsIdempotentElem e}) : N) = f e := sorry
+    ((f.idempotentMap e : {e : N // IsIdempotentElem e}) : N) = f e := rfl
 
 /-- The identity multiplicative homomorphism acts identically on idempotent elements. -/
 @[simp]
 theorem idempotentMap_id_apply (e : {e : M // IsIdempotentElem e}) :
-    (MulHom.id M).idempotentMap e = e := sorry
+    (MulHom.id M).idempotentMap e = e := rfl
 
 /-- Maps of idempotent elements respect composition of multiplicative homomorphisms. -/
 @[simp]
 theorem idempotentMap_comp_apply (g : N →ₙ* P) (f : M →ₙ* N)
     (e : {e : M // IsIdempotentElem e}) :
-    (g.comp f).idempotentMap e = g.idempotentMap (f.idempotentMap e) := sorry
+    (g.comp f).idempotentMap e = g.idempotentMap (f.idempotentMap e) := rfl
 
 end MulHom
 
@@ -58,12 +52,18 @@ variable [Mul M] [Mul N]
 /-- The canonical idempotent map induced by a multiplicative equivalence has the inverse
 map induced by the inverse equivalence as a left inverse. -/
 theorem idempotentMap_leftInverse (e : M ≃* N) :
-    Function.LeftInverse e.symm.toMulHom.idempotentMap e.toMulHom.idempotentMap := sorry
+    Function.LeftInverse e.symm.toMulHom.idempotentMap e.toMulHom.idempotentMap := by
+  intro x
+  apply Subtype.ext
+  exact e.symm_apply_apply x
 
 /-- The canonical idempotent map induced by a multiplicative equivalence has the inverse
 map induced by the inverse equivalence as a right inverse. -/
 theorem idempotentMap_rightInverse (e : M ≃* N) :
-    Function.RightInverse e.symm.toMulHom.idempotentMap e.toMulHom.idempotentMap := sorry
+    Function.RightInverse e.symm.toMulHom.idempotentMap e.toMulHom.idempotentMap := by
+  intro x
+  apply Subtype.ext
+  exact e.apply_symm_apply x
 
 /-- A multiplicative equivalence restricts to an equivalence between idempotent elements. -/
 def idempotentEquiv (e : M ≃* N) :
@@ -76,17 +76,17 @@ def idempotentEquiv (e : M ≃* N) :
 /-- The forward map of `MulEquiv.idempotentEquiv` is the canonical idempotent map. -/
 @[simp]
 theorem idempotentEquiv_apply (e : M ≃* N) (x : {x : M // IsIdempotentElem x}) :
-    e.idempotentEquiv x = e.toMulHom.idempotentMap x := sorry
+    e.idempotentEquiv x = e.toMulHom.idempotentMap x := rfl
 
 /-- The inverse map of `MulEquiv.idempotentEquiv` is induced by the inverse multiplicative
 equivalence. -/
 @[simp]
 theorem idempotentEquiv_symm_apply (e : M ≃* N) (x : {x : N // IsIdempotentElem x}) :
-    e.idempotentEquiv.symm x = e.symm.toMulHom.idempotentMap x := sorry
+    e.idempotentEquiv.symm x = e.symm.toMulHom.idempotentMap x := rfl
 
 /-- A multiplicative equivalence induces a bijection on idempotent elements. -/
 theorem idempotentMap_bijective (e : M ≃* N) :
-    Function.Bijective e.toMulHom.idempotentMap := sorry
+    Function.Bijective e.toMulHom.idempotentMap := e.idempotentEquiv.bijective
 
 end MulEquiv
 
@@ -104,18 +104,18 @@ def idempotentMap (f : R →+* S) :
 ring-homomorphic image. -/
 @[simp]
 theorem idempotentMap_apply (f : R →+* S) (e : {e : R // IsIdempotentElem e}) :
-    ((f.idempotentMap e : {e : S // IsIdempotentElem e}) : S) = f e := sorry
+    ((f.idempotentMap e : {e : S // IsIdempotentElem e}) : S) = f e := rfl
 
 /-- The identity ring homomorphism acts identically on idempotent elements. -/
 @[simp]
 theorem idempotentMap_id_apply (e : {e : R // IsIdempotentElem e}) :
-    (RingHom.id R).idempotentMap e = e := sorry
+    (RingHom.id R).idempotentMap e = e := rfl
 
 /-- Maps of idempotent elements respect composition of ring homomorphisms. -/
 @[simp]
 theorem idempotentMap_comp_apply (g : S →+* T) (f : R →+* S)
     (e : {e : R // IsIdempotentElem e}) :
-    (g.comp f).idempotentMap e = g.idempotentMap (f.idempotentMap e) := sorry
+    (g.comp f).idempotentMap e = g.idempotentMap (f.idempotentMap e) := rfl
 
 end RingHom
 
@@ -133,16 +133,16 @@ def idempotentEquiv (e : R ≃+* S) :
 /-- The forward map of `RingEquiv.idempotentEquiv` is the canonical idempotent map. -/
 @[simp]
 theorem idempotentEquiv_apply (e : R ≃+* S) (x : {x : R // IsIdempotentElem x}) :
-    e.idempotentEquiv x = e.toRingHom.idempotentMap x := sorry
+    e.idempotentEquiv x = e.toRingHom.idempotentMap x := rfl
 
 /-- The inverse map of `RingEquiv.idempotentEquiv` is induced by the inverse ring
 equivalence. -/
 @[simp]
 theorem idempotentEquiv_symm_apply (e : R ≃+* S) (x : {x : S // IsIdempotentElem x}) :
-    e.idempotentEquiv.symm x = e.symm.toRingHom.idempotentMap x := sorry
+    e.idempotentEquiv.symm x = e.symm.toRingHom.idempotentMap x := rfl
 
 /-- A ring equivalence induces a bijection on idempotent elements. -/
 theorem idempotentMap_bijective (e : R ≃+* S) :
-    Function.Bijective e.toRingHom.idempotentMap := sorry
+    Function.Bijective e.toRingHom.idempotentMap := e.idempotentEquiv.bijective
 
 end RingEquiv

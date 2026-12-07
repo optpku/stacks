@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
@@ -36,7 +30,27 @@ variable {A : C}
 /-- A comparable pair `X ≤ Y` is a cover exactly when the canonical subquotient `Y / X` is
 simple. -/
 theorem covBy_iff_simple_subobjectSubquotient {X Y : Subobject A} (hXY : X ≤ Y) :
-    X ⋖ Y ↔ Simple (subobjectSubquotient hXY) := sorry
+    X ⋖ Y ↔ Simple (subobjectSubquotient hXY) := by
+  have hKernel (Z : Subobject A) : kernelSubobject (cokernel.π Z.arrow) = Z := by
+    calc
+      kernelSubobject (cokernel.π Z.arrow) = imageSubobject Z.arrow :=
+        ((ShortComplex.exact_iff_image_eq_kernel
+          (ShortComplex.mk Z.arrow (cokernel.π Z.arrow) (cokernel.condition Z.arrow))).mp
+          (ShortComplex.exact_cokernel Z.arrow)).symm
+      _ = Z := by simpa using imageSubobject_mono Z.arrow
+  have hPullback :
+      (Subobject.pullback (cokernel.π X.arrow)).obj
+        (subobjectSubquotientSubobject hXY) = Y := by
+    change (Subobject.pullback (cokernel.π X.arrow)).obj
+      (kernelSubobject (subobjectQuotientMap hXY)) = Y
+    rw [← kernelSubobject_comp_eq_pullback, subobjectQuotientMap_π, hKernel Y]
+  -- The quotient correspondence sends `Y / X` to `Y` in the interval above `X`.
+  let e := Subobject.epiPullbackOrderIso (cokernel.π X.arrow)
+  change X ⋖ Y ↔ Simple (subobjectSubquotientSubobject hXY : C)
+  rw [subobject_simple_iff_isAtom, ← e.isAtom_iff, Set.Ici.isAtom_iff]
+  change X ⋖ Y ↔ kernelSubobject (cokernel.π X.arrow) ⋖
+    (Subobject.pullback (cokernel.π X.arrow)).obj (subobjectSubquotientSubobject hXY)
+  rw [hKernel X, hPullback]
 
 /-- The inclusion `X ⊓ Y ⊆ Y ⊆ X ⊔ Y` followed by the quotient map `X ⊔ Y ⟶ (X ⊔ Y) / X`
 annihilates `X ⊓ Y`. -/
@@ -181,22 +195,39 @@ theorem subquotientSecondIso_inv (X Y : Subobject A) :
 canonical subquotients. -/
 noncomputable instance instJordanHolderLattice : JordanHolderLattice (Subobject A) where
   IsMaximal := fun X Y ↦ X ⋖ Y
-  lt_of_isMaximal := sorry
-  sup_eq_of_isMaximal := sorry
-  isMaximal_inf_left_of_isMaximal_sup := sorry
+  lt_of_isMaximal := fun h ↦ h.lt
+  sup_eq_of_isMaximal := fun hx hy hne ↦ hx.wcovBy.sup_eq hy.wcovBy hne
+  isMaximal_inf_left_of_isMaximal_sup := by
+    intro X Y hx hy
+    apply (covBy_iff_simple_subobjectSubquotient _root_.inf_le_left).mpr
+    haveI := (covBy_iff_simple_subobjectSubquotient _root_.le_sup_right).mp hy
+    apply Simple.of_iso
+      (show subobjectSubquotient (_root_.inf_le_left : X ⊓ Y ≤ X) ≅
+        subobjectSubquotient (_root_.le_sup_right : Y ≤ X ⊔ Y) from ?_)
+    simpa only [inf_comm Y X, sup_comm Y X] using (subquotientSecondIso Y X).symm
   Iso X Y := Nonempty
     (subobjectSubquotient (_root_.inf_le_right : X.1 ⊓ X.2 ≤ X.2) ≅
       subobjectSubquotient (_root_.inf_le_right : Y.1 ⊓ Y.2 ≤ Y.2))
-  iso_symm := sorry
-  iso_trans := sorry
-  second_iso := sorry
+  iso_symm := fun ⟨e⟩ ↦ ⟨e.symm⟩
+  iso_trans := fun ⟨e⟩ ⟨f⟩ ↦ ⟨e.trans f⟩
+  second_iso := by
+    intro X Y h
+    change Nonempty (subobjectSubquotient
+      (_root_.inf_le_right : X ⊓ (X ⊔ Y) ≤ X ⊔ Y) ≅
+        subobjectSubquotient (_root_.inf_le_right : (X ⊓ Y) ⊓ Y ≤ Y))
+    simpa only [inf_eq_left.mpr (_root_.le_sup_left : X ≤ X ⊔ Y),
+      inf_eq_left.mpr (_root_.inf_le_right : X ⊓ Y ≤ Y)]
+      using Nonempty.intro (subquotientSecondIso X Y)
 
 /-- For comparable pairs, the Jordan-Hölder `Iso` relation is exactly isomorphism of the
 corresponding canonical subquotients. -/
 theorem iso_iff_nonempty_subobjectSubquotient_iso {X₁ X₂ Y₁ Y₂ : Subobject A}
     (hX : X₁ ≤ X₂) (hY : Y₁ ≤ Y₂) :
     JordanHolderLattice.Iso (X₁, X₂) (Y₁, Y₂) ↔
-      Nonempty (subobjectSubquotient hX ≅ subobjectSubquotient hY) := sorry
+      Nonempty (subobjectSubquotient hX ≅ subobjectSubquotient hY) := by
+  change Nonempty (subobjectSubquotient (_root_.inf_le_right : X₁ ⊓ X₂ ≤ X₂) ≅
+    subobjectSubquotient (_root_.inf_le_right : Y₁ ⊓ Y₂ ≤ Y₂)) ↔ _
+  simp only [inf_eq_left.mpr hX, inf_eq_left.mpr hY]
 
 end Subobject
 
@@ -219,14 +250,19 @@ noncomputable abbrev factor
 /-- Every canonical factor of a composition series of subobjects is simple. -/
 @[stacks 0FCK "simple composition-series factor"]
 theorem factorSimple (s : CompositionSeries (Subobject A)) (i : Fin s.length) :
-    Simple (s.factor i) := sorry
+    Simple (s.factor i) := by
+  exact (Subobject.covBy_iff_simple_subobjectSubquotient (s.step i).le).mp (s.step i)
 
 /-- Factorwise Jordan-Hölder for two composition series with the same endpoints. -/
 theorem jordanHolderFactorsOfEndpoints
     (F G : CompositionSeries (Subobject A))
     (hhead : F.head = G.head) (hlast : F.last = G.last) :
     ∃ σ : Fin F.length ≃ Fin G.length,
-      ∀ i : Fin F.length, Nonempty (F.factor i ≅ G.factor (σ i)) := sorry
+      ∀ i : Fin F.length, Nonempty (F.factor i ≅ G.factor (σ i)) := by
+  obtain ⟨σ, hσ⟩ := jordan_holder F G hhead hlast
+  exact ⟨σ, fun i ↦
+    (Subobject.iso_iff_nonempty_subobjectSubquotient_iso
+      (F.step i).le (G.step (σ i)).le).mp (hσ i)⟩
 
 /-- Lemma 12.9.7 (Tag 0FCK): two composition series from `0` to an object have isomorphic
 factors up to a permutation. -/
@@ -236,7 +272,8 @@ theorem jordanHolderFactors
     (hF₀ : F.head = ⊥) (hF₁ : F.last = ⊤)
     (hG₀ : G.head = ⊥) (hG₁ : G.last = ⊤) :
     ∃ σ : Fin F.length ≃ Fin G.length,
-      ∀ i : Fin F.length, Nonempty (F.factor i ≅ G.factor (σ i)) := sorry
+      ∀ i : Fin F.length, Nonempty (F.factor i ≅ G.factor (σ i)) := by
+  exact jordanHolderFactorsOfEndpoints F G (hF₀.trans hG₀.symm) (hF₁.trans hG₁.symm)
 
 end CompositionSeries
 
@@ -247,7 +284,13 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 /-- A finite-length object admits a composition series from the zero subobject to the whole
 object. -/
 theorem existsCompositionSeries (A : C) [IsFiniteLengthObject A] :
-    ∃ s : CompositionSeries (Subobject A), s.head = ⊥ ∧ s.last = ⊤ := sorry
+    ∃ s : CompositionSeries (Subobject A), s.head = ⊥ ∧ s.last = ⊤ := by
+  letI : WellFoundedLT (Subobject A) := (isFiniteLengthObject.prop_of_is A).1
+  letI : WellFoundedGT (Subobject A) := (isFiniteLengthObject.prop_of_is A).2
+  obtain ⟨s, i, hi, hhead, hlast⟩ :=
+    LTSeries.exists_relSeries_covBy_and_head_eq_bot_and_last_eq_bot
+      (RelSeries.singleton _ ⊥ : LTSeries (Subobject A))
+  exact ⟨s, hhead, hlast⟩
 
 /-- Lemma 12.9.6 (Tag 0FCJ), in its canonical formulation: finite length is equivalent to the
 existence of a composition series of subobjects from `0` to the whole object.  Combined with
@@ -256,6 +299,101 @@ objects. -/
 @[stacks 0FCJ]
 theorem isFiniteLengthObject_iff_existsCompositionSeries (A : C) :
     IsFiniteLengthObject A ↔
-      ∃ s : CompositionSeries (Subobject A), s.head = ⊥ ∧ s.last = ⊤ := sorry
+      ∃ s : CompositionSeries (Subobject A), s.head = ⊥ ∧ s.last = ⊤ := by
+  constructor
+  · intro h
+    letI := h
+    exact existsCompositionSeries A
+  · rintro ⟨s, hshead, hslast⟩
+    have hSimpleFinite : ∀ (X : C), Simple X → IsFiniteLengthObject X := by
+      intro X hX
+      letI := hX
+      have hS : IsSimpleOrder (Subobject X) := by infer_instance
+      have hArt : IsArtinianObject X := by
+        rw [isArtinianObject_iff_antitone_chain_condition]
+        intro f
+        let g : ℕ → Subobject X := fun n => OrderDual.ofDual (f n)
+        by_cases hex : ∃ n, g n = ⊥
+        · obtain ⟨n, hn⟩ := hex
+          refine ⟨n, fun m hnm => ?_⟩
+          have hm : g m = ⊥ := by
+            apply le_antisymm
+            · rw [← hn]
+              exact (OrderDual.ofDual_le_ofDual).mpr (f.monotone hnm)
+            · exact bot_le
+          exact hn.trans hm.symm
+        · refine ⟨0, fun m hm => ?_⟩
+          have htop0 : g 0 = ⊤ := (hS.eq_bot_or_eq_top (g 0)).resolve_left
+            (fun h => hex ⟨0, h⟩)
+          have htopm : g m = ⊤ := (hS.eq_bot_or_eq_top (g m)).resolve_left
+            (fun h => hex ⟨m, h⟩)
+          exact htop0.trans htopm.symm
+      have hNoe : IsNoetherianObject X := by
+        rw [isNoetherianObject_iff_monotone_chain_condition]
+        intro f
+        by_cases hex : ∃ n, f n = ⊤
+        · obtain ⟨n, hn⟩ := hex
+          refine ⟨n, fun m hnm => ?_⟩
+          have hm : f m = ⊤ := by
+            have hnm' := f.monotone hnm
+            rw [hn] at hnm'
+            exact top_unique hnm'
+          exact hn.trans hm.symm
+        · refine ⟨0, fun m hm => ?_⟩
+          have hbot0 : f 0 = ⊥ := (hS.eq_bot_or_eq_top (f 0)).resolve_right
+            (fun h => hex ⟨0, h⟩)
+          have hbotm : f m = ⊥ := (hS.eq_bot_or_eq_top (f m)).resolve_right
+            (fun h => hex ⟨m, h⟩)
+          exact hbot0.trans hbotm.symm
+      exact ⟨⟨hArt.prop, hNoe.prop⟩⟩
+    let hSeries : ∀ (n : ℕ) (t : CompositionSeries (Subobject A)),
+        t.length = n → t.head = ⊥ → IsFiniteLengthObject (t.last : C) := by
+      intro n
+      induction n using Nat.strong_induction_on with
+      | h n ih =>
+        intro t ht hhead
+        by_cases hn : n = 0
+        · have hlasthead : t.last = t.head := by
+            simp [RelSeries.last, RelSeries.head, ht, hn]
+          have hlastbot : t.last = (⊥ : Subobject A) := hlasthead.trans hhead
+          have hzero : IsZero (t.last : C) := by
+            rw [hlastbot]
+            exact (isZero_zero C).of_iso (Subobject.botCoeIsoZero)
+          exact ⟨⟨(isArtinianObject_of_isZero hzero).prop,
+            (isNoetherianObject_of_isZero hzero).prop⟩⟩
+        · have hnpos : 0 < n := Nat.pos_of_ne_zero hn
+          let u := t.eraseLast
+          have hu : u.length < n := by
+            dsimp [u]
+            rw [RelSeries.eraseLast_length, ht]
+            omega
+          have huhead : u.head = ⊥ := by
+            simpa [u, RelSeries.head, hhead]
+          have huFinite : IsFiniteLengthObject (u.last : C) :=
+            ih u.length hu u rfl huhead
+          let i : Fin t.length := ⟨t.length - 1, by omega⟩
+          have hfactor : Simple (t.factor i) := CompositionSeries.factorSimple t i
+          have hfirst : (t (Fin.castSucc i) : C) = (u.last : C) := by
+            rfl
+          letI : IsFiniteLengthObject (t (Fin.castSucc i) : C) := hfirst ▸ huFinite
+          letI := hSimpleFinite (t.factor i) hfactor
+          have hshort := subobjectToSubquotient_shortExact (t.step i).le
+          have hi : Fin.succ i = Fin.last t.length := by
+            apply Fin.ext
+            simp [i]
+            omega
+          have hlastFinite : IsFiniteLengthObject (t.last : C) := by
+            change IsFiniteLengthObject (t (Fin.last t.length) : C)
+            rw [← hi]
+            exact (ShortComplex.isFiniteLengthObject_iff_of_shortExact hshort).2
+              ⟨inferInstance, inferInstance⟩
+          exact hlastFinite
+    have hA : IsFiniteLengthObject (s.last : C) :=
+      hSeries s.length s rfl hshead
+    rw [hslast] at hA
+    let e : ((⊤ : Subobject A) : C) ≅ A := by
+      rw [Subobject.top_eq_id]
+      exact Subobject.underlyingIso (𝟙 A)
+    exact ⟨isFiniteLengthObject.prop_of_epi e.hom hA.prop⟩
 
 end CategoryTheory

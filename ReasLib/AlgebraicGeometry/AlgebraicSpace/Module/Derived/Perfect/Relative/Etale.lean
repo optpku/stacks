@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.Data.List.TFAE
 public import ReasLib.Algebra.Homology.DerivedCategory.PseudoCoherent.Relative.Perfect
 public import ReasLib.AlgebraicGeometry.AlgebraicSpace.EtaleSite.Square
@@ -113,6 +108,7 @@ def affineSectionsRelative {X Y : AlgebraicSpace S} {f : X ⟶ Y}
   @DerivedCategory.IsPerfectOver (Scheme.globalSectionsRing sq.right.left.left) _
     (Scheme.globalSectionsRing sq.left.left.left) _
     (Scheme.Hom.appTop sq.map.left).hom.toAlgebra
+    sq.map.left.flat_appTop sq.map.left.finitePresentation_appTop
     ((RingedSpace.moduleDerivedGlobalSections
         sq.left.left.left.toRingedSpace).obj
       ((DerivedQCoh.SchemeRestriction.derived sq.left.left).obj
@@ -130,6 +126,7 @@ theorem affineSectionsRelative_iff {X Y : AlgebraicSpace S}
       @DerivedCategory.IsPerfectOver (Scheme.globalSectionsRing sq.right.left.left) _
         (Scheme.globalSectionsRing sq.left.left.left) _
         (Scheme.Hom.appTop sq.map.left).hom.toAlgebra
+        sq.map.left.flat_appTop sq.map.left.finitePresentation_appTop
         ((RingedSpace.moduleDerivedGlobalSections
             sq.left.left.left.toRingedSpace).obj
           ((DerivedQCoh.SchemeRestriction.derived sq.left.left).obj

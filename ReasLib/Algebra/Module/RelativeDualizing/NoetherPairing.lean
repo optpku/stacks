@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Module.RelativeDualizing
@@ -25,7 +19,20 @@ noncomputable def contractLeft (A : Type u) (B : Type v)
     B ⊗[A] B →ₗ[A] B :=
   _root_.TensorProduct.lift
     (LinearMap.mk₂ A (fun b₁ b₂ ↦ algebraMap A B (f b₁) * b₂)
-      sorry sorry sorry sorry)
+      (by
+        intro x y z
+        simp [map_add, add_mul])
+      (by
+        intro a x y
+        change algebraMap A B (f (a • x)) * y = _
+        rw [map_smul]
+        simp [Algebra.smul_def, mul_assoc])
+      (by
+        intro x y z
+        simp [mul_add])
+      (by
+        intro a x y
+        simp [Algebra.smul_def, mul_assoc, mul_comm, mul_left_comm]))
 
 /-- The finite-algebra pairing between the dual module and the annihilator of the
 diagonal ideal, obtained by contraction in the first tensor factor. -/
@@ -35,9 +42,23 @@ noncomputable def finiteNoetherPairing (A : Type u) (B : Type v)
       ((KaehlerDifferential.ideal A B).annihilator →ₗ[B] B) where
   toFun f :=
     { toFun := fun ξ ↦ contractLeft A B f ξ
-      map_add' := sorry
+      map_add' := by
+        intro ξ η
+        exact (contractLeft A B f).map_add ξ η
       map_smul' := sorry }
-  map_add' := sorry
+  map_add' := by
+    intro f g
+    ext ξ
+    change contractLeft A B (f + g) ξ.1 =
+      contractLeft A B f ξ.1 + contractLeft A B g ξ.1
+    refine TensorProduct.induction_on ξ.1 ?_ ?_ ?_
+    · simp [contractLeft]
+    · intro x y
+      simp [contractLeft, add_mul]
+    · intro x y hx hy
+      rw [map_add, hx, hy]
+      simp [contractLeft]
+      abel
   map_smul' := sorry
 
 /-- Extend the finite-algebra pairing along `B' → B` in both arguments. -/
@@ -106,7 +127,15 @@ theorem descendedNoetherPairing_apply
     (η : (KaehlerDifferential.ideal A B').annihilator ⊗[B'] B) :
     descendedNoetherPairing A B' B h_open ω
         (KaehlerDifferential.annihilatorBaseChange A B' B h_open η) =
-      scalarExtensionNoetherPairing A B' B ω η := sorry
+      scalarExtensionNoetherPairing A B' B ω η := by
+  change
+    (LinearMap.ker (KaehlerDifferential.annihilatorBaseChange A B' B h_open)).liftQ
+        (scalarExtensionNoetherPairing A B' B ω)
+        (annihilatorBaseChange_ker_le A B' B h_open ω)
+        ((KaehlerDifferential.annihilatorBaseChangeEquiv A B' B h_open).symm
+          (KaehlerDifferential.annihilatorBaseChange A B' B h_open η)) = _
+  rw [KaehlerDifferential.annihilatorBaseChangeEquiv_symm_apply]
+  exact Submodule.liftQ_apply _ _ _
 
 /-- The canonical pairing from a chosen-factorization relative dualizing module and
 the annihilator of the diagonal ideal to the target algebra. -/
@@ -136,7 +165,11 @@ theorem noetherPairing_tmul
     (ξ : (KaehlerDifferential.ideal A B').annihilator) :
     noetherPairing A B' B h_quasiFinite h_open (f ⊗ₜ[B'] b)
         (KaehlerDifferential.annihilatorBaseChange A B' B h_open (ξ ⊗ₜ[B'] c)) =
-      algebraMap B' B (finiteNoetherPairing A B' f ξ) * b * c := sorry
+      algebraMap B' B (finiteNoetherPairing A B' f ξ) * b * c := by
+  change descendedNoetherPairing A B' B h_open (f ⊗ₜ[B'] b)
+      (KaehlerDifferential.annihilatorBaseChange A B' B h_open (ξ ⊗ₜ[B'] c)) = _
+  rw [descendedNoetherPairing_apply]
+  simp [scalarExtensionNoetherPairing]
 
 /-- Agreement with the pure-tensor contraction formula uniquely determines the
 canonical pairing. -/

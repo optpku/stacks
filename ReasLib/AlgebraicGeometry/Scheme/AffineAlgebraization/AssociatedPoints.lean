@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Dualizing.CanonicalExistence
@@ -14,6 +8,7 @@ public import ReasLib.AlgebraicGeometry.Scheme.CoherentFormalModule.Completion.N
 public import ReasLib.AlgebraicGeometry.Scheme.Module.AssociatedPoints
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Coherent.Restriction
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Coherent.Serre
+public import ReasLib.Topology.Specialization.Dimension
 public import Mathlib.Order.WithBotTop
 public import Mathlib.RingTheory.AdicCompletion.Basic
 
@@ -35,8 +30,8 @@ variable {A : Type u} [CommRing A] [IsNoetherianRing A]
 /-- For nested ideals in a Noetherian ring complete along the smaller ideal and admitting a
 canonical dualizing complex, a coherent module on the complement of the larger ideal has
 bijective formal-section comparison if its associated-point closures satisfy the strict local
-dimension bound and either its restriction off the smaller ideal satisfies `(S₁)` or the larger
-ideal has quotient ring of Krull dimension at most two. -/
+dimension bound and either its restriction off the smaller ideal satisfies `(S₁)` or some
+dimension function on `Spec A` has spread at most two on the larger ideal's vanishing locus. -/
 theorem neighborhoodComparison_bijective_of_associatedPointDimension
     (S : AffineAlgebraizationSetup A)
     (h_dualizing : DerivedCategory.HasCanonicalDualizingComplex A)
@@ -57,7 +52,9 @@ theorem neighborhoodComparison_bijective_of_associatedPointDimension
       coherentSatisfiesSerreConditionS
         ((coherentRestrictFunctor
           (idealOnOpen S).openComplement.ι).obj F) 1 ∨
-        ringKrullDim (A ⧸ S.a) ≤ 2) :
+        (∃ δ : PrimeSpectrum A → ℤ, IsDimensionFunction δ ∧
+          ∀ p ∈ PrimeSpectrum.zeroLocus (S.a : Set A),
+            ∀ q ∈ PrimeSpectrum.zeroLocus (S.a : Set A), δ p - δ q ≤ 2)) :
     Function.Bijective (globalNeighborhoodComparison S F.obj) := sorry
 
 /-- For nested ideals in a Noetherian ring complete along the smaller ideal and admitting a

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSite.Module.Derived.Adjunction
@@ -17,6 +11,10 @@ public import ReasLib.CategoryTheory.Adjunction.BaseChange
 This module specializes the categorical mate construction to the canonical total-derived
 pullback-pushforward adjunctions on ringed sites. The square of derived pullbacks remains explicit;
 the resulting base-change morphism and its characterization are canonical.
+The continuous/cocontinuous site criterion of Stacks 0FN7 is owned by
+`RingedSite.ToposHom.ContinuousSquare` in `Topos.Module.Derived.BaseChange`;
+its canonicality equation is essential, since an arbitrary square of derived pullbacks
+need not have an invertible mate.
 -/
 
 open CategoryTheory
@@ -95,7 +93,9 @@ abbrev IsMapNatTrans (η : source f g ⟶ target g' f') : Prop :=
 /-- The canonical ringed-site base-change natural transformation satisfies its mate specification. -/
 @[stacks 0FN7 "unbounded derived ringed-site base-change specification"]
 theorem mapNatTrans_isMap :
-    IsMapNatTrans g' f' f g squareIso (mapNatTrans g' f' f g squareIso) := sorry
+    IsMapNatTrans g' f' f g squareIso (mapNatTrans g' f' f g squareIso) :=
+  CategoryTheory.DerivedBaseChange.map_isMap
+    (moduleDerivedAdjunction.{z} f) (moduleDerivedAdjunction.{z} f') squareIso
 
 /-- A morphism is the derived base-change map for a square of ringed-site morphisms when it
 satisfies the defining adjunction-mate equation. -/
@@ -130,12 +130,14 @@ noncomputable abbrev map :
 /-- The functor-level transformation and the existing objectwise map are the same mate. -/
 @[stacks 0FN7 "unbounded derived ringed-site base-change component bridge"]
 theorem mapNatTrans_app_eq_map :
-    mapNatTrans_app g' f' f g squareIso K = map g' f' f g squareIso K := sorry
+    mapNatTrans_app g' f' f g squareIso K = map g' f' f g squareIso K := rfl
 
 /-- The canonical derived base-change morphism satisfies its defining mate equation. -/
 @[stacks 07A7 "unbounded derived base-change morphism specification"]
 theorem map_isMap :
-    IsMap g' f' f g squareIso K (map g' f' f g squareIso K) := sorry
+    IsMap g' f' f g squareIso K (map g' f' f g squareIso K) :=
+  CategoryTheory.DerivedBaseChange.map_isMapAt
+    (moduleDerivedAdjunction.{z} f) (moduleDerivedAdjunction.{z} f') squareIso K
 
 /-- Transposing the canonical derived base-change morphism recovers the square comparison
 followed by the pullback of the counit. -/
@@ -147,7 +149,9 @@ theorem map_spec :
         (map g' f' f g squareIso K) =
       squareIso.hom.app ((modulePushforwardDerived.{z} f).obj K) ≫
         (modulePullbackDerived.{z} g').map
-          ((moduleDerivedAdjunction.{z} f).counit.app K) := sorry
+          ((moduleDerivedAdjunction.{z} f).counit.app K) :=
+  CategoryTheory.DerivedBaseChange.map_spec
+    (moduleDerivedAdjunction.{z} f) (moduleDerivedAdjunction.{z} f') squareIso K
 
 /-- A morphism satisfying the derived base-change mate equation equals the canonical map. -/
 theorem IsMap.eq_map

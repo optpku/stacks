@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.FilteredColimit
@@ -67,12 +61,10 @@ variable {F : I ⥤ Type u} {T : Type u} (D : HomDiagram F T)
 noncomputable abbrev cocone : Cocone F :=
   mkCocone F _ D.ι D.natural
 
-/-- Add the colimit certificate to obtain the shared filtered Hom comparison owner. -/
+/-- Pair the standard cocone maps with their colimit certificate. -/
 @[stacks 0DHX "concrete filtered Hom comparison"]
 noncomputable def comparison (h : IsColimit D.cocone) : HomComparison F T :=
-  { ι := D.ι
-    natural := D.natural
-    isColimit := h }
+  HomComparison.mk D.ι D.natural h
 
 section
 
@@ -81,13 +73,16 @@ variable [IsFilteredOrEmpty I]
 /-- Every target element is represented by one explicit stage map. -/
 @[stacks 0DHX "concrete filtered Hom factorization"]
 theorem factor (h : IsColimit D.cocone) (x : T) :
-    ∃ (i : I) (y : F.obj i), x = D.ι i y := sorry
+    ∃ (i : I) (y : F.obj i), x = D.ι i y := by
+  obtain ⟨i, y, hy⟩ := Types.jointly_surjective_of_isColimit h x
+  exact ⟨i, y, hy.symm⟩
 
 /-- Equality of two stage representatives is eventually witnessed in the diagram. -/
 @[stacks 0DHX "concrete filtered Hom eventual equality"]
 theorem eventually_eq (h : IsColimit D.cocone) {i : I}
     (x y : F.obj i) (hxy : D.ι i x = D.ι i y) :
-    ∃ (j : I) (f : i ⟶ j), F.map f x = F.map f y := sorry
+    ∃ (j : I) (f : i ⟶ j), F.map f x = F.map f y :=
+  (Types.FilteredColimit.isColimit_eq_iff' h x y).mp hxy
 
 /-- A property-preserving filtered representation of a target element. -/
 @[stacks 0DHX "filtered descent of a designated property"]
@@ -96,7 +91,9 @@ theorem exists_stage_of_property
     (Pstage : ∀ i, F.obj i → Prop) (Ptarget : T → Prop)
     (hmap : ∀ (i : I) (y : F.obj i), Ptarget (D.ι i y) → Pstage i y)
     {x : T} (hx : Ptarget x) :
-    ∃ (i : I) (y : F.obj i), Pstage i y ∧ x = D.ι i y := sorry
+    ∃ (i : I) (y : F.obj i), Pstage i y ∧ x = D.ι i y := by
+  obtain ⟨i, y, hy⟩ := D.factor h x
+  exact ⟨i, y, hmap i y (hy ▸ hx), hy⟩
 
 end
 

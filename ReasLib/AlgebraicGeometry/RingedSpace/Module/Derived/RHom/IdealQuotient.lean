@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.Functoriality
@@ -36,7 +30,8 @@ noncomputable def idealQuotientDerived {Y : RingedSpace.{u}}
 /-- `idealQuotientDerived I` is the degree-zero derived object attached to `𝒪_Y / I`. -/
 theorem idealQuotientDerived_def {Y : RingedSpace.{u}} (I : IdealSubobject Y) :
     idealQuotientDerived I =
-      (singleFunctor Y.Modules 0).obj (quotientStructureModule I) := sorry
+      (singleFunctor Y.Modules 0).obj (quotientStructureModule I) := by
+  rfl
 
 /-- The selected derived endomorphism object `RHom(𝒪_Y / I, 𝒪_Y / I)`. -/
 noncomputable def derivedQuotientEndomorphism
@@ -51,7 +46,8 @@ theorem derivedQuotientEndomorphism_def
     [KFlat.TensorDescends Y] [KFlat.IsLocalization Y]
     (H : MonoidalClosed (ModuleDerived Y)) (I : IdealSubobject Y) :
     derivedQuotientEndomorphism H I =
-      (ihomOf H (idealQuotientDerived I)).obj (idealQuotientDerived I) := sorry
+      (ihomOf H (idealQuotientDerived I)).obj (idealQuotientDerived I) := by
+  rfl
 
 /-- The sheaf `Extⁱ(𝒪_Y / I, 𝒪_Y / I)` computed from the selected derived internal Hom. -/
 noncomputable def quotientSelfExt
@@ -66,7 +62,8 @@ theorem quotientSelfExt_def
     {Y : RingedSpace.{u}} [KFlat.HomotopyTensorDescends Y]
     [KFlat.TensorDescends Y] [KFlat.IsLocalization Y]
     (H : MonoidalClosed (ModuleDerived Y)) (I : IdealSubobject Y) (i : ℤ) :
-    quotientSelfExt H I i = cohomologySheaf (derivedQuotientEndomorphism H I) i := sorry
+    quotientSelfExt H I i = cohomologySheaf (derivedQuotientEndomorphism H I) i := by
+  rfl
 
 /-- The canonical product on the self-`Ext` sheaves of `𝒪_Y / I`, obtained from the K-flat
 cohomology product followed by composition in the selected derived internal Hom. -/
@@ -93,7 +90,8 @@ theorem quotientSelfExtProduct_def
           (derivedQuotientEndomorphism H I) p q ≫
         cohomologySheafMap
           (MonoidalClosed.compOf H (idealQuotientDerived I)
-            (idealQuotientDerived I) (idealQuotientDerived I)) (p + q) := sorry
+            (idealQuotientDerived I) (idealQuotientDerived I)) (p + q) := by
+  rfl
 
 /-- The unit of the canonical composition algebra on the self-`Ext` sheaves of `𝒪_Y / I`. -/
 noncomputable def quotientSelfExtUnit
@@ -113,7 +111,20 @@ theorem quotientSelfExtUnit_def
     quotientSelfExtUnit H I =
       RingedSpace.unitModuleToTensorUnit Y ≫
         (ModuleDerived.derivedTensorUnitCohomologyIso Y).inv ≫
-          cohomologySheafMap (MonoidalClosed.id (idealQuotientDerived I)) 0 := sorry
+          cohomologySheafMap (MonoidalClosed.id (idealQuotientDerived I)) 0 := by
+  rfl
+
+/-- In degree zero, self-`Ext` is the quotient structure module, with the scalar unit
+factoring through the quotient projection. This does not require Koszul regularity.
+The isomorphism is stated as a property; no data is selected from this existence theorem. -/
+theorem quotientSelfExt_zero
+    {Y : RingedSpace.{u}} [KFlat.HomotopyTensorDescends Y]
+    [KFlat.TensorDescends Y] [KFlat.IsLocalization Y]
+    (H : MonoidalClosed (ModuleDerived Y)) (I : IdealSubobject Y) :
+    ∃ e : quotientStructureModule I ≅ quotientSelfExt H I 0,
+      quotientSelfExtUnit H I =
+        IdealSheaf.PowerQuotientModule.projection I
+          (SheafOfModules.unit Y.ringCatSheaf) 1 ≫ e.hom := sorry
 
 /-- The canonical iterated product on `Ext¹(𝒪_Y / I, 𝒪_Y / I)`, formed from the K-flat
 cohomology product and composition on the selected derived internal Hom. -/
@@ -134,7 +145,8 @@ theorem compositionTensorPowerMap_zero
     {Y : RingedSpace.{u}} [KFlat.HomotopyTensorDescends Y]
     [KFlat.TensorDescends Y] [KFlat.IsLocalization Y]
     (H : MonoidalClosed (ModuleDerived Y)) (I : IdealSubobject Y) :
-    compositionTensorPowerMap H I 0 = quotientSelfExtUnit H I := sorry
+    compositionTensorPowerMap H I 0 = quotientSelfExtUnit H I := by
+  rfl
 
 /-- Successive canonical tensor-power products are obtained from the preceding product and
 composition on self-`Ext`. -/
@@ -145,7 +157,8 @@ theorem compositionTensorPowerMap_succ
     compositionTensorPowerMap H I (i + 1) =
       (𝟙 (quotientSelfExt H I 1) ⊗ₘ compositionTensorPowerMap H I i) ≫
         (β_ (quotientSelfExt H I 1) (quotientSelfExt H I i)).hom ≫
-          quotientSelfExtProduct H I i 1 := sorry
+          quotientSelfExtProduct H I i 1 := by
+  rfl
 
 /-- The canonical iterated composition product is constant on the relations defining the
 exterior power. -/
@@ -184,16 +197,25 @@ theorem compositionExteriorPowerMap_factorization
     (H : MonoidalClosed (ModuleDerived Y)) (I : IdealSubobject Y)
     [IsKoszulRegularIdealSheaf I] (i : ℕ) :
     TensorPower.toExterior Y.sheaf (quotientSelfExt H I 1) i ≫
-        compositionExteriorPowerMap H I i = compositionTensorPowerMap H I i := sorry
+        compositionExteriorPowerMap H I i = compositionTensorPowerMap H I i := by
+  dsimp [compositionExteriorPowerMap]
+  exact @EffectiveEpi.fac _ _ _ _ _
+    (TensorPower.toExterior Y.sheaf (quotientSelfExt H I 1) i)
+    (RegularEpi.effectiveEpi (regularEpiOfEpi
+      (TensorPower.toExterior Y.sheaf (quotientSelfExt H I 1) i)))
+    (compositionTensorPowerMap H I i)
+    (compositionTensorPowerMap_respectsExterior H I i)
 
 /-- If `I ⊆ 𝒪_Y` is Koszul-regular and `Q = 𝒪_Y / I`, then composition on `RHom(Q, Q)`
-induces an isomorphism from the `i`-th exterior power of `Ext¹(Q, Q)` to `Extⁱ(Q, Q)`
-for every `i : ℕ`. -/
+induces an isomorphism from the positive `i`-th exterior power over `𝒪_Y` of `Ext¹(Q, Q)`
+to `Extⁱ(Q, Q)`. In degree zero the exterior power over `𝒪_Y` is `𝒪_Y`, so its map
+is only the scalar unit; the correct quotient-coefficient statement is `quotientSelfExt_zero`.
+Stacks 0BQY uses exterior powers over `Q`, whose zero-th power is `Q`. -/
 noncomputable instance compositionExteriorPowerMap_isIso
     {Y : RingedSpace.{u}} [KFlat.HomotopyTensorDescends Y]
     [KFlat.TensorDescends Y] [KFlat.IsLocalization Y]
     (H : MonoidalClosed (ModuleDerived Y)) (I : IdealSubobject Y)
-    [IsKoszulRegularIdealSheaf I] (i : ℕ) :
+    [IsKoszulRegularIdealSheaf I] (i : ℕ) [NeZero i] :
     IsIso (compositionExteriorPowerMap H I i) := sorry
 
 end AlgebraicGeometry.RingedSpace.IdealSubobject

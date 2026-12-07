@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.PseudoPullback.Functoriality.Map
@@ -59,6 +53,7 @@ variable {F₁ : X₁ ⥤ᵇ S₁} {G₁ : Y₁ ⥤ᵇ S₁}
 variable {F₂ : X₂ ⥤ᵇ S₂} {G₂ : Y₂ ⥤ᵇ S₂}
 variable {F₃ : X₃ ⥤ᵇ S₃} {G₃ : Y₃ ⥤ᵇ S₃}
 
+set_option backward.isDefEq.respectTransparency false in
 /-- The identity component maps respect the two differently parenthesized comparison pastings
 associated to a composite of cospan transformations. -/
 theorem mapComp.component.comm
@@ -71,7 +66,27 @@ theorem mapComp.component.comm
       (comparison ((map (ψ.comp φ)).obj P))
       (comparison (((map ψ) ⋙ map φ).obj P))
       (G₃.toFunctor.map
-        (𝟙 (sndObj (((map ψ) ⋙ map φ).obj P)))) := sorry
+        (𝟙 (sndObj (((map ψ) ⋙ map φ).obj P)))) := by
+  constructor
+  change F₃.map (𝟙 _) ≫
+      (φ.leftIso.hom.toNatTrans.app (ψ.left.obj (fstObj P)) ≫
+        φ.base.map (ψ.leftIso.hom.toNatTrans.app (fstObj P) ≫
+          ψ.base.map (comparison P) ≫ ψ.rightIso.inv.toNatTrans.app (sndObj P)) ≫
+        φ.rightIso.inv.toNatTrans.app (ψ.right.obj (sndObj P))) =
+    ((φ.leftIso.hom.toNatTrans.app (ψ.left.obj (fstObj P)) ≫
+        φ.base.map (ψ.leftIso.hom.toNatTrans.app (fstObj P))) ≫
+      φ.base.map (ψ.base.map (comparison P)) ≫
+      (φ.base.map (ψ.rightIso.inv.toNatTrans.app (sndObj P)) ≫
+        φ.rightIso.inv.toNatTrans.app (ψ.right.obj (sndObj P)))) ≫ G₃.map (𝟙 _)
+  simp only [Functor.map_id, Functor.map_comp]
+  simp only [Category.id_comp, Category.assoc]
+  exact congrArg
+    (fun k ↦ φ.leftIso.hom.toNatTrans.app (ψ.left.obj (fstObj P)) ≫
+      φ.base.map (ψ.leftIso.hom.toNatTrans.app (fstObj P)) ≫
+      φ.base.map (ψ.base.map (comparison P)) ≫
+      φ.base.map (ψ.rightIso.inv.toNatTrans.app (sndObj P)) ≫ k)
+    (Category.comp_id
+      (φ.rightIso.inv.toNatTrans.app (ψ.right.obj (sndObj P)))).symm
 
 /-- The identity first-component map for composition coherence lies over the identity
 common-base map. -/
@@ -81,7 +96,9 @@ theorem mapComp.component.fst.isHomLift
     (P : (PseudoPullback F₁ G₁).obj) :
     X₃.p.IsHomLift
       (𝟙 (baseObj (((map ψ) ⋙ map φ).obj P)))
-      (𝟙 (fstObj (((map ψ) ⋙ map φ).obj P))) := sorry
+      (𝟙 (fstObj (((map ψ) ⋙ map φ).obj P))) := by
+  rw [← (fiberObj (((map ψ) ⋙ map φ).obj P)).fst.2]
+  infer_instance
 
 /-- The identity second-component map for composition coherence lies over the identity
 common-base map. -/
@@ -91,7 +108,9 @@ theorem mapComp.component.snd.isHomLift
     (P : (PseudoPullback F₁ G₁).obj) :
     Y₃.p.IsHomLift
       (𝟙 (baseObj (((map ψ) ⋙ map φ).obj P)))
-      (𝟙 (sndObj (((map ψ) ⋙ map φ).obj P))) := sorry
+      (𝟙 (sndObj (((map ψ) ⋙ map φ).obj P))) := by
+  rw [← (fiberObj (((map ψ) ⋙ map φ).obj P)).snd.2]
+  infer_instance
 
 /-- The objectwise composition-comparison isomorphism for the explicit pseudo-pullback action.
 Its base and endpoint maps are identities between the two canonical comparison pastings. -/
@@ -112,7 +131,7 @@ theorem mapComp.component.hom.base
     (φ : BasedCospanTransform F₂ G₂ F₃ G₃)
     (P : (PseudoPullback F₁ G₁).obj) :
     baseMap (mapComp.component ψ φ P).hom =
-      𝟙 (baseObj (((map ψ) ⋙ map φ).obj P)) := sorry
+      𝟙 (baseObj (((map ψ) ⋙ map φ).obj P)) := rfl
 
 /-- The first component of the forward composition comparison is the identity. -/
 @[simp]
@@ -121,7 +140,7 @@ theorem mapComp.component.hom.fst
     (φ : BasedCospanTransform F₂ G₂ F₃ G₃)
     (P : (PseudoPullback F₁ G₁).obj) :
     fstMap (mapComp.component ψ φ P).hom =
-      𝟙 (fstObj (((map ψ) ⋙ map φ).obj P)) := sorry
+      𝟙 (fstObj (((map ψ) ⋙ map φ).obj P)) := rfl
 
 /-- The second component of the forward composition comparison is the identity. -/
 @[simp]
@@ -130,7 +149,7 @@ theorem mapComp.component.hom.snd
     (φ : BasedCospanTransform F₂ G₂ F₃ G₃)
     (P : (PseudoPullback F₁ G₁).obj) :
     sndMap (mapComp.component ψ φ P).hom =
-      𝟙 (sndObj (((map ψ) ⋙ map φ).obj P)) := sorry
+      𝟙 (sndObj (((map ψ) ⋙ map φ).obj P)) := rfl
 
 /-- The base component of the inverse composition comparison is the identity. -/
 @[simp]
@@ -139,7 +158,7 @@ theorem mapComp.component.inv.base
     (φ : BasedCospanTransform F₂ G₂ F₃ G₃)
     (P : (PseudoPullback F₁ G₁).obj) :
     baseMap (mapComp.component ψ φ P).inv =
-      𝟙 (baseObj (((map ψ) ⋙ map φ).obj P)) := sorry
+      𝟙 (baseObj (((map ψ) ⋙ map φ).obj P)) := rfl
 
 /-- The first component of the inverse composition comparison is the identity. -/
 @[simp]
@@ -148,7 +167,7 @@ theorem mapComp.component.inv.fst
     (φ : BasedCospanTransform F₂ G₂ F₃ G₃)
     (P : (PseudoPullback F₁ G₁).obj) :
     fstMap (mapComp.component ψ φ P).inv =
-      𝟙 (fstObj (((map ψ) ⋙ map φ).obj P)) := sorry
+      𝟙 (fstObj (((map ψ) ⋙ map φ).obj P)) := rfl
 
 /-- The second component of the inverse composition comparison is the identity. -/
 @[simp]
@@ -157,7 +176,7 @@ theorem mapComp.component.inv.snd
     (φ : BasedCospanTransform F₂ G₂ F₃ G₃)
     (P : (PseudoPullback F₁ G₁).obj) :
     sndMap (mapComp.component ψ φ P).inv =
-      𝟙 (sndObj (((map ψ) ⋙ map φ).obj P)) := sorry
+      𝟙 (sndObj (((map ψ) ⋙ map φ).obj P)) := rfl
 
 /-- The explicit composition-comparison components are natural in pseudo-pullback morphisms. -/
 theorem mapComp.component.naturality
@@ -165,7 +184,14 @@ theorem mapComp.component.naturality
     (φ : BasedCospanTransform F₂ G₂ F₃ G₃)
     {P Q : (PseudoPullback F₁ G₁).obj} (χ : P ⟶ Q) :
     (map (ψ.comp φ)).map χ ≫ (mapComp.component ψ φ Q).hom =
-      (mapComp.component ψ φ P).hom ≫ ((map ψ) ⋙ map φ).map χ := sorry
+      (mapComp.component ψ φ P).hom ≫ ((map ψ) ⋙ map φ).map χ := by
+  apply hom_ext
+  · change φ.left.map (ψ.left.map (fstMap χ)) ≫ 𝟙 _ =
+      𝟙 _ ≫ φ.left.map (ψ.left.map (fstMap χ))
+    simp only [Category.comp_id, Category.id_comp]
+  · change φ.right.map (ψ.right.map (sndMap χ)) ≫ 𝟙 _ =
+      𝟙 _ ≫ φ.right.map (ψ.right.map (sndMap χ))
+    simp only [Category.comp_id, Category.id_comp]
 
 /-- Every forward composition-comparison component is vertical over the identity of its common
 base object. -/
@@ -175,7 +201,10 @@ theorem mapComp.component.isHomLift
     (P : (PseudoPullback F₁ G₁).obj) :
     (PseudoPullback F₃ G₃).p.IsHomLift
       (𝟙 ((PseudoPullback F₁ G₁).p.obj P))
-      (mapComp.component ψ φ P).hom := sorry
+      (mapComp.component ψ φ P).hom := by
+  change (PseudoPullback F₃ G₃).p.IsHomLift
+    ((PseudoPullback F₃ G₃).p.map (mapComp.component ψ φ P).hom) _
+  infer_instance
 
 /-- Every inverse composition-comparison component is vertical over the identity of its common
 base object. -/
@@ -185,7 +214,10 @@ theorem mapComp.component.inv.isHomLift
     (P : (PseudoPullback F₁ G₁).obj) :
     (PseudoPullback F₃ G₃).p.IsHomLift
       (𝟙 ((PseudoPullback F₁ G₁).p.obj P))
-      (mapComp.component ψ φ P).inv := sorry
+      (mapComp.component ψ φ P).inv := by
+  change (PseudoPullback F₃ G₃).p.IsHomLift
+    ((PseudoPullback F₃ G₃).p.map (mapComp.component ψ φ P).inv) _
+  infer_instance
 
 /-- Canonical componentwise based isomorphism witnessing composition preservation by the
 explicit pseudo-pullback action. -/
@@ -207,7 +239,8 @@ theorem map.compIso.hom.app.isHomLift
     (P : (PseudoPullback F₁ G₁).obj) :
     (PseudoPullback F₃ G₃).p.IsHomLift
       (𝟙 ((PseudoPullback F₁ G₁).p.obj P))
-      ((map.compIso ψ φ).hom.toNatTrans.app P) := sorry
+      ((map.compIso ψ φ).hom.toNatTrans.app P) := by
+  exact mapComp.component.isHomLift ψ φ P
 
 /-- Every inverse packaged composition-comparison component is vertical over the identity of the
 common base object. -/
@@ -217,7 +250,8 @@ theorem map.compIso.inv.app.isHomLift
     (P : (PseudoPullback F₁ G₁).obj) :
     (PseudoPullback F₃ G₃).p.IsHomLift
       (𝟙 ((PseudoPullback F₁ G₁).p.obj P))
-      ((map.compIso ψ φ).inv.toNatTrans.app P) := sorry
+      ((map.compIso ψ φ).inv.toNatTrans.app P) := by
+  exact mapComp.component.inv.isHomLift ψ φ P
 
 end
 

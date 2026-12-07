@@ -1,12 +1,7 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
+public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pullback.Monoidal
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Pushforward.Composition
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.Tensor
 public import ReasLib.CategoryTheory.Adjunction.RelativeCupProduct
@@ -124,6 +119,13 @@ noncomputable def map
     (R(a.toLRSHom.toShHom)_*).obj K ⊗ (R(b.toLRSHom.toShHom)_*).obj M ⟶
       (R((Limits.pullback.fst a b ≫ a).toLRSHom.toShHom)_*).obj
         (externalTensorProduct a b K M) :=
+  -- Keep the source-facing implicit parameter while pinning the actual comparison
+  -- to the canonical opens-site structure below.
+  let _ambientOplax := (inferInstance :
+    (RingedSpace.modulePullbackDerived
+      (Limits.pullback.fst a b ≫ a).toLRSHom.toShHom).OplaxMonoidal)
+  letI := (RingedSpace.modulePullbackDerived.opensSiteMonoidal
+    (Limits.pullback.fst a b ≫ a).toLRSHom.toShHom).toOplaxMonoidal
   (leftLeg a b K ⊗ₘ rightLeg a b M) ≫
     (RingedSpace.modulePullbackDerivedPushforwardAdjunction
       (Limits.pullback.fst a b ≫ a).toLRSHom.toShHom).relativeDerivedCupProduct
@@ -135,12 +137,14 @@ noncomputable def map
       ((L((Limits.pullback.snd a b).toLRSHom.toShHom)^*).obj M)
 
 /-- The Künneth morphism is the tensor of its two unit/composition legs followed by the
-relative derived cup product. -/
+relative derived cup product, using the canonical opens-site oplax comparison. -/
 theorem map_eq
     (K : RingedSpace.ModuleDerived X.toRingedSpace)
     (M : RingedSpace.ModuleDerived Y.toRingedSpace) :
     map a b K M =
-      (leftLeg a b K ⊗ₘ rightLeg a b M) ≫
+      (letI := (RingedSpace.modulePullbackDerived.opensSiteMonoidal
+        (Limits.pullback.fst a b ≫ a).toLRSHom.toShHom).toOplaxMonoidal
+       (leftLeg a b K ⊗ₘ rightLeg a b M) ≫
         (RingedSpace.modulePullbackDerivedPushforwardAdjunction
           (Limits.pullback.fst a b ≫ a).toLRSHom.toShHom).relativeDerivedCupProduct
           (curriedTensor (RingedSpace.ModuleDerived S.toRingedSpace))
@@ -148,7 +152,8 @@ theorem map_eq
           (Functor.OplaxMonoidal.δ
             (L((Limits.pullback.fst a b ≫ a).toLRSHom.toShHom)^*))
           ((L((Limits.pullback.fst a b).toLRSHom.toShHom)^*).obj K)
-          ((L((Limits.pullback.snd a b).toLRSHom.toShHom)^*).obj M) := sorry
+          ((L((Limits.pullback.snd a b).toLRSHom.toShHom)^*).obj M)) := by
+  rfl
 
 /-- The derived Künneth morphism is natural in both derived module arguments. -/
 theorem map_naturality

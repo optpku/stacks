@@ -1,13 +1,8 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 -- The local section calculations use the concrete units-sheaf representation.
 import all ReasLib.Algebra.Category.Ring.Sheaf.Units
+import all ReasLib.Algebra.Category.Ring.Sheaf.Units.Map
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
@@ -237,19 +232,11 @@ theorem dualNumberDlog_mul {k : Type u} [Field k]
 
 private theorem squishingUnitsSection_eq {X : TopCat.{u}} (A : X.Sheaf CommRingCat.{u})
     {V : (Opens X)ᵒᵖ} (g : (A.1.obj V)ˣ) :
-    CategoryTheory.Sheaf.unitsAddSheafSection A g = Additive.ofMul g := by
-  change Function.invFun
-    (fun s : Additive (A.1.obj V)ˣ => (Additive.toMul s).val) g.val = _
-  exact Function.leftInverse_invFun (fun _ _ h => Units.ext h) (Additive.ofMul g)
+    CategoryTheory.Sheaf.unitsAddSheafSection A g = Additive.ofMul g := rfl
 
 private theorem squishingUnitsUnit_eq {X : TopCat.{u}} (A : X.Sheaf CommRingCat.{u})
     {V : (Opens X)ᵒᵖ} (g : (CategoryTheory.Sheaf.unitsAddSheaf A).1.obj V) :
-    CategoryTheory.Sheaf.unitsAddSheafUnit A g = Additive.toMul g := by
-  have hs : CategoryTheory.Sheaf.unitsAddSheafSection A =
-      (Additive.ofMul : (A.1.obj V)ˣ → Additive (A.1.obj V)ˣ) := funext (squishingUnitsSection_eq A)
-  change Function.invFun (CategoryTheory.Sheaf.unitsAddSheafSection A) g = _
-  rw [hs]
-  exact Function.leftInverse_invFun Function.injective_id (Additive.toMul g)
+    CategoryTheory.Sheaf.unitsAddSheafUnit A g = Additive.toMul g := rfl
 
 private theorem squishingUnitsMap_apply {X : TopCat.{u}} {A B : X.Sheaf CommRingCat.{u}}
     (f : A ⟶ B) (V : (Opens X)ᵒᵖ) (g : (CategoryTheory.Sheaf.unitsAddSheaf A).1.obj V) :

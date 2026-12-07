@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.RingTheory.KrullDimension.Artinian
@@ -23,7 +17,7 @@ open IsLocalRing
 /- Exercise 111.64.2 (Theorems) (1): a commutative ring is Artinian iff it is Noetherian of
 Krull dimension at most 0. -/
 @[stacks 0GRU] #check
-  (Ring.KrullDimension.isArtinianRing_iff_isNoetherianRing_krullDimLE_zero :
+  (_root_.isArtinianRing_iff_isNoetherianRing_krullDimLE_zero :
     ∀ {R : Type u} [CommRing R],
       IsArtinianRing R ↔ IsNoetherianRing R ∧ Ring.KrullDimLE 0 R)
 
@@ -47,7 +41,7 @@ domains over a universally catenary Noetherian ring. -/
 @[stacks 0GRU] #check
   (PrimeSpectrum.height_add_residueFieldTrdeg_eq_of_universallyCatenary :
     ∀ {R : Type u} {S : Type v} [CommRing R] [CommRing S] [IsDomain R] [IsDomain S]
-      [Algebra R S] [Algebra.FiniteType R S] [UniversallyCatenaryRing.{u, v} R]
+      [Algebra R S] [Algebra.FiniteType R S] [UniversallyCatenaryRing.{u} R]
       (hinj : Function.Injective (algebraMap R S)) (q : PrimeSpectrum S),
       ENat.toNat (Ideal.height q.asIdeal) +
           Cardinal.toNat (Ideal.ResidueField.trdeg (q.asIdeal.under R) q.asIdeal) =

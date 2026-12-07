@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.AlgebraicStack.Module.Quasicoherent.Sites
@@ -62,3 +56,12 @@ universe u
 #check (AlgebraicGeometry.AlgebraicStack.flatFppfQCoh.inclusion :
   ∀ {S : Scheme.{u}} (X : GroupoidsOver S) [AlgebraicStack X],
     flatFppfQCoh X ⥤ SheafOfModules.{u} (flatFppfStructureSheaf X))
+
+/- The independent-section model and its inclusion retain explicit slice
+sheafification assumptions; the same-universe facade above is unchanged. -/
+#check @AlgebraicGeometry.AlgebraicStack.etaleNativeQuasiCoherent
+#check @AlgebraicGeometry.AlgebraicStack.etaleNativeQCoh.inclusion
+#check @AlgebraicGeometry.AlgebraicStack.lisseEtaleNativeQuasiCoherent
+#check @AlgebraicGeometry.AlgebraicStack.lisseEtaleNativeQCoh.inclusion
+#check @AlgebraicGeometry.AlgebraicStack.flatFppfNativeQuasiCoherent
+#check @AlgebraicGeometry.AlgebraicStack.flatFppfNativeQCoh.inclusion

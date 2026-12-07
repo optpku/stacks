@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Fibered.BasedCategory.Fiber
@@ -55,33 +49,33 @@ abbrev comm (F : X ⟶ Y) : toFunctor F ⋙ Y.p = X.p :=
 identity functor. -/
 @[simp]
 theorem toFunctor.id (X : FiberedCategoryOver C) :
-    toFunctor (𝟙 X) = 𝟭 X.total := sorry
+    toFunctor (𝟙 X) = 𝟭 X.total := rfl
 
 /-- Passing to total-category functors preserves composition of morphisms of fibred
 categories. -/
 @[simp]
 theorem toFunctor.comp
     {Z : FiberedCategoryOver C} (F : X ⟶ Y) (G : Y ⟶ Z) :
-    toFunctor (F ≫ G) = toFunctor F ⋙ toFunctor G := sorry
+    toFunctor (F ≫ G) = toFunctor F ⋙ toFunctor G := rfl
 
 /-- The underlying total-category object of a fiber-functor image is the image under the
 underlying morphism of fibred categories. -/
 @[simp]
 theorem fiberFunctor.obj.val (F : X ⟶ Y) (U : C) (x : X.p.Fiber U) :
-    ((fiberFunctor F U).obj x).1 = (toFunctor F).obj x.1 := sorry
+    ((fiberFunctor F U).obj x).1 = (toFunctor F).obj x.1 := rfl
 
 /-- The underlying total-category morphism of a fiber-functor image is the image under the
 underlying morphism of fibred categories. -/
 @[simp]
 theorem fiberFunctor.map.val (F : X ⟶ Y) (U : C)
     {x y : X.p.Fiber U} (φ : x ⟶ y) :
-    ((fiberFunctor F U).map φ).1 = (toFunctor F).map φ.1 := sorry
+    ((fiberFunctor F U).map φ).1 = (toFunctor F).map φ.1 := rfl
 
 /-- The identity morphism of a fibred category restricts to the identity on every standard
 fiber. -/
 @[simp]
 theorem fiberFunctor.id (X : FiberedCategoryOver.{u, v, w, vS} C) (U : C) :
-    fiberFunctor (𝟙 X) U = 𝟭 (X.p.Fiber U) := sorry
+    fiberFunctor (𝟙 X) U = 𝟭 (X.p.Fiber U) := rfl
 
 /-- A composite of morphisms of fibred categories restricts to the composite of their standard
 fiber functors. -/
@@ -89,7 +83,7 @@ fiber functors. -/
 theorem fiberFunctor.comp
     {Z : FiberedCategoryOver.{u, v, w, vS} C}
     (F : X ⟶ Y) (G : Y ⟶ Z) (U : C) :
-    fiberFunctor (F ≫ G) U = fiberFunctor F U ⋙ fiberFunctor G U := sorry
+    fiberFunctor (F ≫ G) U = fiberFunctor F U ⋙ fiberFunctor G U := rfl
 
 /-- A `2`-morphism of fibred-category morphisms restricts to a natural transformation on every
 standard fiber. This construction depends only on the standard fibers, not on a choice of
@@ -103,14 +97,14 @@ underlying based natural transformation. -/
 @[simp]
 theorem fiberNatTrans.app {F G : X ⟶ Y} (τ : F ⟶ G) (U : C)
     (x : X.p.Fiber U) :
-    (fiberNatTrans τ U).app x = BasedNatTrans.fiberApp τ.hom U x := sorry
+    (fiberNatTrans τ U).app x = BasedNatTrans.fiberApp τ.hom U x := rfl
 
 /-- Forgetting a restricted owner `2`-morphism to the total category recovers its original
 component. -/
 @[simp]
 theorem fiberNatTrans.app.val {F G : X ⟶ Y} (τ : F ⟶ G) (U : C)
     (x : X.p.Fiber U) :
-    ((fiberNatTrans τ U).app x).1 = τ.hom.toNatTrans.app x.1 := sorry
+    ((fiberNatTrans τ U).app x).1 = τ.hom.toNatTrans.app x.1 := rfl
 
 /-- Naturality of an owner `2`-morphism after restriction to a standard fiber. -/
 @[reassoc]
@@ -118,7 +112,8 @@ theorem fiberNatTrans.naturality
     {F G : X ⟶ Y} (τ : F ⟶ G) (U : C)
     {x y : X.p.Fiber U} (φ : x ⟶ y) :
     (fiberFunctor F U).map φ ≫ (fiberNatTrans τ U).app y =
-      (fiberNatTrans τ U).app x ≫ (fiberFunctor G U).map φ := sorry
+      (fiberNatTrans τ U).app x ≫ (fiberFunctor G U).map φ :=
+  (fiberNatTrans τ U).naturality φ
 
 /-- A restricted owner `2`-morphism component transports by conjugation along an isomorphism
 in the source fiber. -/
@@ -128,20 +123,22 @@ theorem fiberNatTrans.app.transport
     (fiberNatTrans τ U).app y =
       (fiberFunctor F U).map e.inv ≫
         (fiberNatTrans τ U).app x ≫
-        (fiberFunctor G U).map e.hom := sorry
+        (fiberFunctor G U).map e.hom := by
+  rw [← (fiberNatTrans τ U).naturality e.hom, ← Category.assoc, ← Functor.map_comp]
+  simp
 
 /-- Restriction of the identity owner `2`-morphism to a standard fiber is the identity natural
 transformation. -/
 @[simp]
 theorem fiberNatTrans.id (F : X ⟶ Y) (U : C) :
-    fiberNatTrans (𝟙 F) U = 𝟙 (fiberFunctor F U) := sorry
+    fiberNatTrans (𝟙 F) U = 𝟙 (fiberFunctor F U) := rfl
 
 /-- Restriction to a standard fiber preserves vertical composition of owner `2`-morphisms. -/
 @[simp]
 theorem fiberNatTrans.comp
     {F G H : X ⟶ Y} (τ : F ⟶ G) (σ : G ⟶ H) (U : C) :
     fiberNatTrans (τ ≫ σ) U =
-      fiberNatTrans τ U ≫ fiberNatTrans σ U := sorry
+      fiberNatTrans τ U ≫ fiberNatTrans σ U := rfl
 
 /-- Evaluation on the standard fiber over `U`, functorial in morphisms and `2`-morphisms of
 fibred categories. This is the hom-category-level owner of fiber restriction. -/
@@ -158,7 +155,7 @@ standard fiber. -/
 @[simp]
 theorem fiberHomFunctor.obj
     {X Y : FiberedCategoryOver.{u, v, w, vS} C} (U : C) (F : X ⟶ Y) :
-    (fiberHomFunctor X Y U).obj F = fiberFunctor F U := sorry
+    (fiberHomFunctor X Y U).obj F = fiberFunctor F U := rfl
 
 /-- The morphism map of `fiberHomFunctor` is restriction of an owner `2`-morphism to the
 standard fiber. -/
@@ -166,7 +163,7 @@ standard fiber. -/
 theorem fiberHomFunctor.map
     {X Y : FiberedCategoryOver.{u, v, w, vS} C} (U : C)
     {F G : X ⟶ Y} (τ : F ⟶ G) :
-    (fiberHomFunctor X Y U).map τ = fiberNatTrans τ U := sorry
+    (fiberHomFunctor X Y U).map τ = fiberNatTrans τ U := rfl
 
 end FiberedCategoryOver
 

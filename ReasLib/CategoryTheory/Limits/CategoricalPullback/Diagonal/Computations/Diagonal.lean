@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Limits.CategoricalPullback.Diagonal.Basic
@@ -31,45 +25,52 @@ variable {D : Type uD} [Category.{vD} D]
 
 /-- The first endpoint of `Δₚ H` is the input object itself. -/
 @[simp] theorem obj.fst (H : C ⥤ D) (X : C) :
-    ((Δₚ H).obj X).fst = X := sorry
+    ((Δₚ H).obj X).fst = X := rfl
 
 /-- The second endpoint of `Δₚ H` is the input object itself. -/
 @[simp] theorem obj.snd (H : C ⥤ D) (X : C) :
-    ((Δₚ H).obj X).snd = X := sorry
+    ((Δₚ H).obj X).snd = X := rfl
 
 /-- The two endpoint images of the comparison carried by `Δₚ H` are equal. -/
 theorem obj.fstImage_eq_sndImage (H : C ⥤ D) (X : C) :
-    H.obj ((Δₚ H).obj X).fst = H.obj ((Δₚ H).obj X).snd := sorry
+    H.obj ((Δₚ H).obj X).fst = H.obj ((Δₚ H).obj X).snd := by rw [obj.fst, obj.snd]
 
 /-- The comparison isomorphism carried by an object of `Δₚ H` is the equality isomorphism. -/
 @[simp] theorem obj.iso (H : C ⥤ D) (X : C) :
-    ((Δₚ H).obj X).iso = eqToIso (obj.fstImage_eq_sndImage H X) := sorry
+    ((Δₚ H).obj X).iso = eqToIso (obj.fstImage_eq_sndImage H X) := by
+  rfl
 
 /-- The forward comparison map carried by an object of `Δₚ H`. -/
 @[simp] theorem obj.iso.hom (H : C ⥤ D) (X : C) :
-    ((Δₚ H).obj X).iso.hom = eqToHom (obj.fstImage_eq_sndImage H X) := sorry
+    ((Δₚ H).obj X).iso.hom = eqToHom (obj.fstImage_eq_sndImage H X) := by
+  rw [obj.iso]
+  rfl
 
 /-- The inverse comparison map carried by an object of `Δₚ H`. -/
 @[simp] theorem obj.iso.inv (H : C ⥤ D) (X : C) :
-    ((Δₚ H).obj X).iso.inv = eqToHom (obj.fstImage_eq_sndImage H X).symm := sorry
+    ((Δₚ H).obj X).iso.inv = eqToHom (obj.fstImage_eq_sndImage H X).symm := by
+  rw [obj.iso]
+  rfl
 
 /-- The first morphism component of `Δₚ H` is the supplied morphism. -/
 @[simp] theorem map.fst (H : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
-    ((Δₚ H).map f).fst = f := sorry
+    ((Δₚ H).map f).fst = f := rfl
 
 /-- The second morphism component of `Δₚ H` is the supplied morphism. -/
 @[simp] theorem map.snd (H : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
-    ((Δₚ H).map f).snd = f := sorry
+    ((Δₚ H).map f).snd = f := rfl
 
 /-- Naturality of the structural comparison of `Δₚ H` in the forward direction. -/
 @[reassoc] theorem map.naturality (H : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
     H.map ((Δₚ H).map f).fst ≫ ((Δₚ H).obj Y).iso.hom =
-      ((Δₚ H).obj X).iso.hom ≫ H.map ((Δₚ H).map f).snd := sorry
+      ((Δₚ H).obj X).iso.hom ≫ H.map ((Δₚ H).map f).snd := by
+  simp
 
 /-- Naturality of the structural comparison of `Δₚ H` in the inverse direction. -/
 @[reassoc] theorem map.invNaturality (H : C ⥤ D) {X Y : C} (f : X ⟶ Y) :
     H.map ((Δₚ H).map f).snd ≫ ((Δₚ H).obj Y).iso.inv =
-      ((Δₚ H).obj X).iso.inv ≫ H.map ((Δₚ H).map f).fst := sorry
+      ((Δₚ H).obj X).iso.inv ≫ H.map ((Δₚ H).map f).fst := by
+  simp
 
 /-- The first projection of `Δₚ H` is canonically the identity functor. -/
 def fstIso (H : C ⥤ D) : Δₚ H ⋙ π₁ H H ≅ 𝟭 C := Iso.refl _
@@ -79,18 +80,18 @@ def sndIso (H : C ⥤ D) : Δₚ H ⋙ π₂ H H ≅ 𝟭 C := Iso.refl _
 
 /-- The forward component of the first projection comparison. -/
 @[simp] theorem fstIso.hom.app (H : C ⥤ D) (X : C) :
-    (fstIso H).hom.app X = 𝟙 X := sorry
+    (fstIso H).hom.app X = 𝟙 X := rfl
 
 /-- The inverse component of the first projection comparison. -/
 @[simp] theorem fstIso.inv.app (H : C ⥤ D) (X : C) :
-    (fstIso H).inv.app X = 𝟙 X := sorry
+    (fstIso H).inv.app X = 𝟙 X := rfl
 
 /-- The forward component of the second projection comparison. -/
 @[simp] theorem sndIso.hom.app (H : C ⥤ D) (X : C) :
-    (sndIso H).hom.app X = 𝟙 X := sorry
+    (sndIso H).hom.app X = 𝟙 X := rfl
 
 /-- The inverse component of the second projection comparison. -/
 @[simp] theorem sndIso.inv.app (H : C ⥤ D) (X : C) :
-    (sndIso H).inv.app X = 𝟙 X := sorry
+    (sndIso H).inv.app X = 𝟙 X := rfl
 
 end CategoryTheory.Limits.CategoricalPullback.diagonal

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Sites.Restriction
@@ -57,7 +51,24 @@ private theorem ringedBaseIdIso_laws (S : Scheme.{u}) :
         ringedBaseIdInv S W ≫ ringedBaseIdHom S W = 𝟙 _) ∧
       (∀ {W V : S.Etale} (a : W ⟶ V),
         (Scheme.smallEtalePullback (𝟙 S)).map a ≫ ringedBaseIdHom S V =
-          ringedBaseIdHom S W ≫ a) := sorry
+          ringedBaseIdHom S W ≫ a) := by
+  constructor
+  · intro W
+    constructor
+    · apply MorphismProperty.Over.Hom.ext
+      change pullback.fst W.hom (𝟙 S) ≫
+          pullback.lift (𝟙 W.left) W.hom _ = 𝟙 _
+      apply pullback.hom_ext
+      · rw [Category.assoc, pullback.lift_fst]
+        exact (Category.comp_id _).trans (Category.id_comp _).symm
+      · rw [Category.assoc, pullback.lift_snd]
+        exact ((pullback.condition (f := W.hom) (g := 𝟙 S)).trans
+          (Category.comp_id _)).trans (Category.id_comp _).symm
+    · apply MorphismProperty.Over.Hom.ext
+      exact pullback.lift_fst _ _ _
+  · intro W V a
+    apply MorphismProperty.Over.Hom.ext
+    exact pullback.lift_fst _ _ _
 
 /-- Base change along the identity scheme morphism is naturally isomorphic to
 the identity on the small étale site, through the fibre-product projection. -/
@@ -76,7 +87,13 @@ theorem ringedId_coefficients (S : Scheme.{u}) :
     (RingedSite.Hom.id (ringedSite S)).structureSheafMap ≫
         (Functor.sheafPushforwardContinuousNatTrans (ringedBaseIdIso S).hom
           RingCat.{u} S.smallEtaleTopology S.smallEtaleTopology).app (structureSheaf S) =
-      (ringedHom (𝟙 S)).structureSheafMap := sorry
+      (ringedHom (𝟙 S)).structureSheafMap := by
+  apply InducedCategory.hom_ext
+  apply NatTrans.ext
+  funext W
+  change 𝟙 _ ≫ _ = _
+  rw [Category.id_comp]
+  rfl
 
 /-- The iterated fibre-product structure map, transported by the canonical
 base comparison, is the structure map for the composite scheme morphism. -/
@@ -91,7 +108,21 @@ theorem ringedComp_coefficients {R S T : Scheme.{u}} (f : R ⟶ S) (g : S ⟶ T)
           (Scheme.smallEtalePullback_isContinuous (f ≫ g))
           (RingedSite.Hom.base_isContinuous
             (RingedSite.Hom.comp (ringedHom f) (ringedHom g)))).app (structureSheaf R) =
-      (ringedHom (f ≫ g)).structureSheafMap := sorry
+      (ringedHom (f ≫ g)).structureSheafMap := by
+  apply InducedCategory.hom_ext
+  apply NatTrans.ext
+  funext W
+  let F := Scheme.Γ ⋙ forget₂ CommRingCat RingCat
+  change (F.map (pullback.fst W.unop.hom g).op ≫
+      F.map (pullback.fst (pullback.snd W.unop.hom g) f).op) ≫
+      F.map (((MorphismProperty.Over.pullbackComp
+        (P := @AlgebraicGeometry.Etale) (Q := ⊤) f g).hom.app W.unop).left).op =
+    F.map (pullback.fst W.unop.hom (f ≫ g)).op
+  simp only [← Functor.map_comp, ← op_comp]
+  congr 1
+  exact congrArg Quiver.Hom.op
+    (MorphismProperty.Over.pullbackComp_left_fst_fst
+      (P := @AlgebraicGeometry.Etale) (Q := ⊤) f g W.unop)
 
 /-- Module direct image along the identity scheme morphism is naturally
 isomorphic to the identity functor. -/
@@ -153,7 +184,8 @@ theorem modulePushforwardIdIso_app (S : Scheme.{u})
     (M : RingedSite.ModuleCat.{u} (ringedSite S)) (W : S.Etaleᵒᵖ)
     (s : ((ringedHom (𝟙 S)).modulePushforward.{u}.obj M).val.obj W) :
     (((modulePushforwardIdIso S).hom.app M).val.app W) s =
-      M.val.map ((ringedBaseIdIso S).inv.app W.unop).op s := sorry
+      M.val.map ((ringedBaseIdIso S).inv.app W.unop).op s := by
+  rfl
 
 /-- On sections, the composite direct-image comparison restricts along the
 canonical map from the single fibre product to the iterated fibre product. -/
@@ -163,7 +195,8 @@ theorem modulePushforwardCompIso_app {R S T : Scheme.{u}} (f : R ⟶ S) (g : S �
       (ringedHom g).modulePushforward.{u}).obj M).val.obj W) :
     (((modulePushforwardCompIso f g).hom.app M).val.app W) s =
       M.val.map ((MorphismProperty.Over.pullbackComp
-        (P := @AlgebraicGeometry.Etale) (Q := ⊤) f g).hom.app W.unop).op s := sorry
+        (P := @AlgebraicGeometry.Etale) (Q := ⊤) f g).hom.app W.unop).op s := by
+  rfl
 
 /-- The direct-image composition comparisons satisfy associativity, including
 the functor associator and transport along scheme-morphism associativity. -/

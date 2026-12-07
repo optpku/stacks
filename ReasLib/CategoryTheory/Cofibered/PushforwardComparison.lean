@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.Cofibered.Fiber
@@ -55,19 +49,41 @@ noncomputable def pushforwardFiberCompInv (p : F ⥤ C) (χ : p.op.Cleavage)
   fromOpFiberHom p ((Cleavage.Reindex.compIso χ f.op g.op).inv.app xOp) ≫
     (eqToIso (congrArg (fun z ↦ fromOpFiber p ((χ.reindex g.op).obj z)) hRound)).inv
 
+/-- The intermediate opposite-fibre round trip induces the identity transport. -/
+private theorem pushforwardComparison_roundtripIso (p : F ⥤ C) (χ : p.op.Cleavage)
+    {V W : C} (g : V ⟶ W) (z : p.op.Fiber (op V)) :
+    eqToIso (congrArg (fun t ↦ fromOpFiber p ((χ.reindex g.op).obj t))
+      (toOpFiber_fromOpFiber p z)) =
+        Iso.refl (fromOpFiber p ((χ.reindex g.op).obj z)) := by
+  rfl
+
 /-- The forward composition comparison followed by its inverse is the identity on the
 successive pushforward. -/
 theorem pushforwardFiberCompHom_inv_id (p : F ⥤ C) (χ : p.op.Cleavage)
     {U V W : C} (f : U ⟶ V) (g : V ⟶ W) (x : p.Fiber U) :
     pushforwardFiberCompHom p χ f g x ≫ pushforwardFiberCompInv p χ f g x =
-      𝟙 ((pushforwardFiberFunctor p χ f ⋙ pushforwardFiberFunctor p χ g).obj x) := sorry
+      𝟙 ((pushforwardFiberFunctor p χ f ⋙ pushforwardFiberFunctor p χ g).obj x) := by
+  let e := (Cleavage.Reindex.compIso χ f.op g.op).app (toOpFiber p x)
+  simp only [pushforwardFiberCompHom, pushforwardFiberCompInv,
+    pushforwardComparison_roundtripIso, Iso.refl_hom, Iso.refl_inv]
+  apply Subtype.ext
+  change (𝟙 _ ≫ e.hom.val.unop) ≫ e.inv.val.unop ≫ 𝟙 _ = 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
+  exact congrArg (fun φ ↦ φ.val.unop) e.inv_hom_id
 
 /-- The inverse composition comparison followed by the forward comparison is the identity
 on the pushforward along the composite. -/
 theorem pushforwardFiberCompInv_hom_id (p : F ⥤ C) (χ : p.op.Cleavage)
     {U V W : C} (f : U ⟶ V) (g : V ⟶ W) (x : p.Fiber U) :
     pushforwardFiberCompInv p χ f g x ≫ pushforwardFiberCompHom p χ f g x =
-      𝟙 ((pushforwardFiberFunctor p χ (f ≫ g)).obj x) := sorry
+      𝟙 ((pushforwardFiberFunctor p χ (f ≫ g)).obj x) := by
+  let e := (Cleavage.Reindex.compIso χ f.op g.op).app (toOpFiber p x)
+  simp only [pushforwardFiberCompHom, pushforwardFiberCompInv,
+    pushforwardComparison_roundtripIso, Iso.refl_hom, Iso.refl_inv]
+  apply Subtype.ext
+  change (e.inv.val.unop ≫ 𝟙 _) ≫ 𝟙 _ ≫ e.hom.val.unop = 𝟙 _
+  simp only [Category.id_comp, Category.comp_id]
+  exact congrArg (fun φ ↦ φ.val.unop) e.hom_inv_id
 
 /-- Successive pushforwards of a fibre object are canonically isomorphic to its pushforward
 along the composite. -/
@@ -86,7 +102,19 @@ theorem pushforwardFiberCompIsoApp_naturality (p : F ⥤ C) (χ : p.op.Cleavage)
     (pushforwardFiberFunctor p χ f ⋙ pushforwardFiberFunctor p χ g).map φ ≫
         (pushforwardFiberCompIsoApp p χ f g y).hom =
       (pushforwardFiberCompIsoApp p χ f g x).hom ≫
-        (pushforwardFiberFunctor p χ (f ≫ g)).map φ := sorry
+        (pushforwardFiberFunctor p χ (f ≫ g)).map φ := by
+  simp only [pushforwardFiberCompIsoApp, pushforwardFiberCompHom,
+    pushforwardComparison_roundtripIso, Iso.refl_hom]
+  apply Subtype.ext
+  change
+    ((χ.reindex g.op).map ((χ.reindex f.op).map (toOpFiberHom p φ))).val.unop ≫
+        (𝟙 _ ≫ ((Cleavage.Reindex.compIso χ f.op g.op).hom.app (toOpFiber p y)).val.unop) =
+      (𝟙 _ ≫ ((Cleavage.Reindex.compIso χ f.op g.op).hom.app (toOpFiber p x)).val.unop) ≫
+        ((χ.reindex (f ≫ g).op).map (toOpFiberHom p φ)).val.unop
+  simp only [Category.id_comp]
+  exact (congrArg (fun ψ ↦ ψ.val.unop)
+    ((Cleavage.Reindex.compIso χ f.op g.op).hom.naturality
+      (toOpFiberHom p φ))).symm
 
 /-- Successive pushforwards along `f` then `g` are naturally isomorphic to the pushforward along
 `f ≫ g`. -/
@@ -117,13 +145,19 @@ noncomputable def pushforwardFiberCongrInv (p : F ⥤ C) (χ : p.op.Cleavage)
 theorem pushforwardFiberCongrHom_inv_id (p : F ⥤ C) (χ : p.op.Cleavage)
     {U V : C} {f g : U ⟶ V} (h : f = g) (x : p.Fiber U) :
     pushforwardFiberCongrHom p χ h x ≫ pushforwardFiberCongrInv p χ h x =
-      𝟙 ((pushforwardFiberFunctor p χ f).obj x) := sorry
+      𝟙 ((pushforwardFiberFunctor p χ f).obj x) := by
+  let e := (Cleavage.Reindex.congrIso χ (congrArg Opposite.op h)).app (toOpFiber p x)
+  apply Subtype.ext
+  exact congrArg (fun φ ↦ φ.val.unop) e.hom_inv_id
 
 /-- Inverse pushforward transport followed by forward transport is the identity. -/
 theorem pushforwardFiberCongrInv_hom_id (p : F ⥤ C) (χ : p.op.Cleavage)
     {U V : C} {f g : U ⟶ V} (h : f = g) (x : p.Fiber U) :
     pushforwardFiberCongrInv p χ h x ≫ pushforwardFiberCongrHom p χ h x =
-      𝟙 ((pushforwardFiberFunctor p χ g).obj x) := sorry
+      𝟙 ((pushforwardFiberFunctor p χ g).obj x) := by
+  let e := (Cleavage.Reindex.congrIso χ (congrArg Opposite.op h)).app (toOpFiber p x)
+  apply Subtype.ext
+  exact congrArg (fun φ ↦ φ.val.unop) e.inv_hom_id
 
 /-- Equal base arrows give canonically isomorphic pushforwards of each fibre object. -/
 noncomputable def pushforwardFiberCongrIsoApp (p : F ⥤ C) (χ : p.op.Cleavage)
@@ -139,7 +173,11 @@ theorem pushforwardFiberCongrIsoApp_naturality (p : F ⥤ C) (χ : p.op.Cleavage
     {U V : C} {f g : U ⟶ V} (h : f = g) {x y : p.Fiber U} (φ : x ⟶ y) :
     (pushforwardFiberFunctor p χ f).map φ ≫ (pushforwardFiberCongrIsoApp p χ h y).hom =
       (pushforwardFiberCongrIsoApp p χ h x).hom ≫
-        (pushforwardFiberFunctor p χ g).map φ := sorry
+        (pushforwardFiberFunctor p χ g).map φ := by
+  apply Subtype.ext
+  exact (congrArg (fun ψ ↦ ψ.val.unop)
+    ((Cleavage.Reindex.congrIso χ (congrArg Opposite.op h)).inv.naturality
+      (toOpFiberHom p φ))).symm
 
 /-- Equal base arrows induce naturally isomorphic pushforward fibre functors. -/
 noncomputable def pushforwardFiberCongrIso (p : F ⥤ C) (χ : p.op.Cleavage)
@@ -166,14 +204,14 @@ noncomputable def fiberPushforwardSquare (p : F ⥤ C) (χ : p.op.Cleavage)
 theorem fiberPushforwardSquare_fst (p : F ⥤ C) (χ : p.op.Cleavage)
     {A A1 A2 P : C} {f1 : A1 ⟶ A} {f2 : A2 ⟶ A} {π1 : P ⟶ A1} {π2 : P ⟶ A2}
     (hw : π1 ≫ f1 = π2 ≫ f2) :
-    (fiberPushforwardSquare p χ hw).fst = pushforwardFiberFunctor p χ π1 := sorry
+    (fiberPushforwardSquare p χ hw).fst = pushforwardFiberFunctor p χ π1 := by rfl
 
 /-- The second leg of the pushforward square is pushforward along its second base projection. -/
 @[simp]
 theorem fiberPushforwardSquare_snd (p : F ⥤ C) (χ : p.op.Cleavage)
     {A A1 A2 P : C} {f1 : A1 ⟶ A} {f2 : A2 ⟶ A} {π1 : P ⟶ A1} {π2 : P ⟶ A2}
     (hw : π1 ≫ f1 = π2 ≫ f2) :
-    (fiberPushforwardSquare p χ hw).snd = pushforwardFiberFunctor p χ π2 := sorry
+    (fiberPushforwardSquare p χ hw).snd = pushforwardFiberFunctor p χ π2 := by rfl
 
 /-- The comparison functor from the fibre over the apex into the 2-fibre product of the
 pushforwards along the two base arrows. -/
@@ -190,7 +228,7 @@ projection. -/
 theorem fiberComparison_obj_fst (p : F ⥤ C) (χ : p.op.Cleavage)
     {A A1 A2 P : C} {f1 : A1 ⟶ A} {f2 : A2 ⟶ A} {π1 : P ⟶ A1} {π2 : P ⟶ A2}
     (hw : π1 ≫ f1 = π2 ≫ f2) (y : p.Fiber P) :
-    ((fiberComparison p χ hw).obj y).fst = (pushforwardFiberFunctor p χ π1).obj y := sorry
+    ((fiberComparison p χ hw).obj y).fst = (pushforwardFiberFunctor p χ π1).obj y := by rfl
 
 /-- The second object projection of the comparison is pushforward along the second base
 projection. -/
@@ -198,7 +236,7 @@ projection. -/
 theorem fiberComparison_obj_snd (p : F ⥤ C) (χ : p.op.Cleavage)
     {A A1 A2 P : C} {f1 : A1 ⟶ A} {f2 : A2 ⟶ A} {π1 : P ⟶ A1} {π2 : P ⟶ A2}
     (hw : π1 ≫ f1 = π2 ≫ f2) (y : p.Fiber P) :
-    ((fiberComparison p χ hw).obj y).snd = (pushforwardFiberFunctor p χ π2).obj y := sorry
+    ((fiberComparison p χ hw).obj y).snd = (pushforwardFiberFunctor p χ π2).obj y := by rfl
 
 /-- The comparison object's structural isomorphism is the component of the pushforward
 square's 2-cell. -/
@@ -207,7 +245,7 @@ theorem fiberComparison_obj_iso (p : F ⥤ C) (χ : p.op.Cleavage)
     {A A1 A2 P : C} {f1 : A1 ⟶ A} {f2 : A2 ⟶ A} {π1 : P ⟶ A1} {π2 : P ⟶ A2}
     (hw : π1 ≫ f1 = π2 ≫ f2) (y : p.Fiber P) :
     ((fiberComparison p χ hw).obj y).iso =
-      (fiberPushforwardSquare p χ hw).iso.app y := sorry
+      (fiberPushforwardSquare p χ hw).iso.app y := by rfl
 
 /-- Comparison objects record the two pushforwards and the structural 2-cell of the
 pushforward square. -/
@@ -217,6 +255,9 @@ theorem fiberComparison_spec (p : F ⥤ C) (χ : p.op.Cleavage)
     ((fiberComparison p χ hw).obj y).fst = (pushforwardFiberFunctor p χ π1).obj y ∧
       ((fiberComparison p χ hw).obj y).snd = (pushforwardFiberFunctor p χ π2).obj y ∧
       ((fiberComparison p χ hw).obj y).iso =
-        (fiberPushforwardSquare p χ hw).iso.app y := sorry
+        (fiberPushforwardSquare p χ hw).iso.app y := by
+  exact ⟨fiberComparison_obj_fst p χ hw y,
+    fiberComparison_obj_snd p χ hw y,
+    fiberComparison_obj_iso p χ hw y⟩
 
 end CategoryTheory.Functor

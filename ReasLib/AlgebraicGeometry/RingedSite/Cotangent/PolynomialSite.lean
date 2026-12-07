@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Ring.ULift
@@ -12,6 +6,7 @@ public import Mathlib.CategoryTheory.PUnit
 public import Mathlib.CategoryTheory.Sites.Sheaf
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import ReasLib.AlgebraicGeometry.RingedSite.Basic
 public import ReasLib.AlgebraicGeometry.RingedSite.Topos.HomOfCocontinuous
 public import ReasLib.CategoryTheory.Sites.Chaotic
@@ -55,7 +50,7 @@ def algebraOfComp (α : A ⟶ B) (φ : B ⟶ B') : Algebra A B' :=
 /-- Unfolding `algebraOfComp` recovers the algebra of the composite ring homomorphism. -/
 theorem algebraOfComp_eq (α : A ⟶ B) (φ : B ⟶ B') :
     algebraOfComp α φ = RingHom.toAlgebra (φ.hom.comp α.hom) :=
-  sorry
+  rfl
 
 /-- The full subcategory of algebra maps to `B` whose sources are polynomial over `A`. -/
 abbrev PolynomialOver (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] :=
@@ -191,7 +186,11 @@ def mapObjHomWith [Algebra A B] [Algebra A A'] [Algebra A' B'] [Algebra A B']
     (P : PolynomialOver A B) : P.obj.left ⊗[A] A' →ₐ[A'] B' :=
   { toRingHom :=
       c.toRingHom.comp (Algebra.TensorProduct.map P.obj.hom.hom (AlgHom.id A A')).toRingHom
-    commutes' := sorry }
+    commutes' := by
+      intro a'
+      change c (Algebra.TensorProduct.map P.obj.hom.hom (AlgHom.id A A')
+        (1 ⊗ₜ[A] a')) = algebraMap A' B' a'
+      simpa using hc a' }
 
 /-- Tensor extension along `A ⟶ A'` carries a polynomial presentation to a polynomial
 presentation over `A'`, using a right-factor-compatible comparison to `B'`. -/
@@ -200,7 +199,11 @@ def mapObjWith [Algebra A B] [Algebra A A'] [Algebra A' B'] [Algebra A B']
     (hc : ∀ a' : A', c (1 ⊗ₜ[A] a') = algebraMap A' B' a')
     (P : PolynomialOver A B) : PolynomialOver A' B' :=
   { obj := Over.mk (CommAlgCat.ofHom (mapObjHomWith c hc P))
-    property := sorry }
+    property := by
+      obtain ⟨σ, ⟨e⟩⟩ := P.property
+      exact ⟨σ, ⟨((Algebra.TensorProduct.commRight A A' P.obj.left).symm.trans
+        (Algebra.TensorProduct.congr (AlgEquiv.refl : A' ≃ₐ[A'] A') e)).trans
+          (MvPolynomial.algebraTensorAlgEquiv A A')⟩⟩ }
 
 -- Local declaration justification (metaprogramming implementation): expose the private tensor-map body to its public morphism construction under Lean's module system.
 set_option backward.privateInPublic true in
@@ -209,7 +212,10 @@ set_option backward.privateInPublic true in
 private def tensorMapRight [Algebra A A'] {P Q : CommAlgCat.{u} A}
     (f : P →ₐ[A] Q) : P ⊗[A] A' →ₐ[A'] Q ⊗[A] A' :=
   { toRingHom := (Algebra.TensorProduct.map f (AlgHom.id A A')).toRingHom
-    commutes' := sorry }
+    commutes' := by
+      intro a'
+      change Algebra.TensorProduct.map f (AlgHom.id A A') (1 ⊗ₜ[A] a') = 1 ⊗ₜ[A] a'
+      simp }
 
 -- Local declaration justification (metaprogramming implementation): the public morphism construction uses the private tensor-map implementation without publishing a second map API.
 set_option backward.privateInPublic true in
@@ -221,7 +227,20 @@ def mapHomWith [Algebra A B] [Algebra A A'] [Algebra A' B'] [Algebra A B']
     {P Q : PolynomialOver A B} (f : P ⟶ Q) :
     mapObjWith c hc P ⟶ mapObjWith c hc Q :=
   ObjectProperty.homMk
-    (Over.homMk (CommAlgCat.ofHom (tensorMapRight f.hom.left.hom)) sorry)
+    (Over.homMk (CommAlgCat.ofHom (tensorMapRight f.hom.left.hom)) (by
+      apply CommAlgCat.hom_ext
+      apply AlgHom.ext
+      intro x
+      change c (Algebra.TensorProduct.map Q.obj.hom.hom (AlgHom.id A A')
+        (Algebra.TensorProduct.map f.hom.left.hom (AlgHom.id A A') x)) =
+          c (Algebra.TensorProduct.map P.obj.hom.hom (AlgHom.id A A') x)
+      have hw : Q.obj.hom.hom.comp f.hom.left.hom = P.obj.hom.hom :=
+        congrArg CommAlgCat.Hom.hom f.hom.w
+      have ht := DFunLike.congr_fun
+        (Algebra.TensorProduct.map_comp Q.obj.hom.hom f.hom.left.hom
+          (AlgHom.id A A') (AlgHom.id A A')) x
+      rw [hw] at ht
+      exact congrArg c ht.symm))
 
 variable {α : A ⟶ B} {ρ : A ⟶ A'} {β : A' ⟶ B'} {φ : B ⟶ B'}
 
@@ -229,13 +248,17 @@ variable {α : A ⟶ B} {ρ : A ⟶ A'} {β : A' ⟶ B'} {φ : B ⟶ B'}
 algebra structure. -/
 def rightAlgHom (sq : CommSq ρ α β φ) :
     @AlgHom A B B' _ _ _ (algebraOfHom α) (algebraOfComp α φ) :=
-  @AlgHom.mk A B B' _ _ _ (algebraOfHom α) (algebraOfComp α φ) φ.hom sorry
+  @AlgHom.mk A B B' _ _ _ (algebraOfHom α) (algebraOfComp α φ) φ.hom (by
+    intro a
+    rfl)
 
 /-- The bottom map of a commutative square is an algebra map from the left-induced algebra
 to the composite target algebra. -/
 def bottomAlgHom (sq : CommSq ρ α β φ) :
     @AlgHom A A' B' _ _ _ (algebraOfHom ρ) (algebraOfComp α φ) :=
-  @AlgHom.mk A A' B' _ _ _ (algebraOfHom ρ) (algebraOfComp α φ) β.hom sorry
+  @AlgHom.mk A A' B' _ _ _ (algebraOfHom ρ) (algebraOfComp α φ) β.hom (by
+    intro a
+    exact congrArg (fun f : A ⟶ B' => f.hom a) sq.w)
 
 /-- The tensor comparison of a commutative square multiplies the images of its right
 and bottom ring maps. -/
@@ -249,7 +272,9 @@ theorem tensorCompare_includeRight (sq : CommSq ρ α β φ) (a' : A') :
     tensorCompare sq
         (@TensorProduct.tmul A _ B A' _ _
           (algebraOfHom α).toModule (algebraOfHom ρ).toModule 1 a') =
-      @algebraMap A' B' _ _ (algebraOfHom β) a' := sorry
+      @algebraMap A' B' _ _ (algebraOfHom β) a' := by
+  change (rightAlgHom sq) 1 * (bottomAlgHom sq) a' = β.hom a'
+  simp [bottomAlgHom]
 
 /-- The structure map of a base-changed polynomial presentation is the tensor comparison
 composed with the tensor extension of its original structure map. -/
@@ -273,14 +298,39 @@ def mapHom (sq : CommSq ρ α β φ) {P Q : polynomialOver α} (f : P ⟶ Q) :
 set_option backward.privateInPublic true in
 /-- Base change of polynomial presentation morphisms preserves identities. -/
 private theorem map_id (sq : CommSq ρ α β φ) (P : polynomialOver α) :
-    mapHom sq (𝟙 P) = 𝟙 (mapObj sq P) := sorry
+    mapHom sq (𝟙 P) = 𝟙 (mapObj sq P) := by
+  letI := algebraOfHom ρ
+  apply ObjectProperty.hom_ext
+  apply Over.OverMorphism.ext
+  apply CommAlgCat.hom_ext
+  apply AlgHom.ext
+  intro x
+  change Algebra.TensorProduct.map (AlgHom.id A P.obj.left) (AlgHom.id A A') x = x
+  induction x using TensorProduct.induction_on with
+  | zero => simp
+  | tmul p a' => rfl
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 -- Local declaration justification (metaprogramming implementation): make the private composition law accessible to the public functor's proof field under Lean's module system.
 set_option backward.privateInPublic true in
 /-- Base change of polynomial presentation morphisms preserves composition. -/
 private theorem map_comp (sq : CommSq ρ α β φ) {P Q R : polynomialOver α}
     (first : P ⟶ Q) (second : Q ⟶ R) :
-    mapHom sq (first ≫ second) = mapHom sq first ≫ mapHom sq second := sorry
+    mapHom sq (first ≫ second) = mapHom sq first ≫ mapHom sq second := by
+  letI := algebraOfHom ρ
+  apply ObjectProperty.hom_ext
+  apply Over.OverMorphism.ext
+  apply CommAlgCat.hom_ext
+  apply AlgHom.ext
+  intro x
+  change Algebra.TensorProduct.map (second.hom.left.hom.comp first.hom.left.hom)
+    (AlgHom.id A A') x =
+      Algebra.TensorProduct.map second.hom.left.hom (AlgHom.id A A')
+        (Algebra.TensorProduct.map first.hom.left.hom (AlgHom.id A A') x)
+  induction x using TensorProduct.induction_on with
+  | zero => simp
+  | tmul p a' => rfl
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 -- Local declaration justification (metaprogramming implementation): the public functor uses its two private law declarations without exporting proof-only API.
 set_option backward.privateInPublic true in
@@ -294,7 +344,7 @@ def map (sq : CommSq ρ α β φ) : polynomialOver α ⥤ polynomialOver β wher
 
 /-- The object function of polynomial base change is the tensor presentation construction. -/
 theorem map_obj (sq : CommSq ρ α β φ) (P : polynomialOver α) :
-    (map sq).obj P = mapObj sq P := sorry
+    (map sq).obj P = mapObj sq P := rfl
 
 /-- Polynomial base change induces the opposite functor on polynomial sites. -/
 def mapOp (sq : CommSq ρ α β φ) : polynomialSite α ⥤ polynomialSite β :=
@@ -302,7 +352,7 @@ def mapOp (sq : CommSq ρ α β φ) : polynomialSite α ⥤ polynomialSite β :=
 
 /-- The polynomial site functor is the opposite of polynomial base change. -/
 theorem mapOp_eq (sq : CommSq ρ α β φ) :
-    mapOp sq = (map sq).op := sorry
+    mapOp sq = (map sq).op := rfl
 
 end Functoriality
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.Scheme.Module.Derived.Dualizing.Relative
@@ -42,10 +36,7 @@ noncomputable def baseChangeSource
     (sq : IsPullback g' δ' δ w) :
     (RingedSpace.modulePullbackDerived w.toShHom).obj (diagonalAlgebra δ).X ⟶
       (diagonalAlgebra δ').X :=
-  (@Hom.DerivedBaseChange.map _ _ _ _ g' δ' δ w _ _
-      (RingedSpace.modulePullbackDerived.compComparison_isIso δ'.toShHom w.toShHom)
-      (RingedSpace.modulePullbackDerived.compComparison_isIso g'.toShHom δ.toShHom)
-      sq.toCommSq).app (𝟙_ (RingedSpace.ModuleDerived X.toRingedSpace)) ≫
+  (Hom.DerivedBaseChange.map sq.toCommSq).app (𝟙_ (RingedSpace.ModuleDerived X.toRingedSpace)) ≫
     (RingedSpace.moduleDerivedPushforward δ'.toShHom).map
       (Functor.Monoidal.εIso (RingedSpace.modulePullbackDerived g'.toShHom)).inv
 
@@ -65,10 +56,7 @@ theorem baseChangeSource_spec
     [Functor.Monoidal (RingedSpace.modulePullbackDerived g'.toShHom)]
     (sq : IsPullback g' δ' δ w) :
     baseChangeSource g' δ' δ w sq =
-      (@Hom.DerivedBaseChange.map _ _ _ _ g' δ' δ w _ _
-          (RingedSpace.modulePullbackDerived.compComparison_isIso δ'.toShHom w.toShHom)
-          (RingedSpace.modulePullbackDerived.compComparison_isIso g'.toShHom δ.toShHom)
-          sq.toCommSq).app (𝟙_ (RingedSpace.ModuleDerived X.toRingedSpace)) ≫
+      (Hom.DerivedBaseChange.map sq.toCommSq).app (𝟙_ (RingedSpace.ModuleDerived X.toRingedSpace)) ≫
         (RingedSpace.moduleDerivedPushforward δ'.toShHom).map
           (Functor.Monoidal.εIso (RingedSpace.modulePullbackDerived g'.toShHom)).inv := sorry
 

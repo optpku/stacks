@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Order.WithBotTop
@@ -65,6 +59,7 @@ noncomputable def derivedCompletionComparison
           (PrimeSpectrum.zeroLocus_anti_mono_ideal hJ') K))
       h_iso
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Composing the canonical support-completion comparison with the completed
 support map recovers the completion unit on the `V(J')`-supported object. -/
 theorem derivedCompletionComparison_comp
@@ -83,9 +78,14 @@ theorem derivedCompletionComparison_comp
         ((ModuleCat.SupportedOn.derivedInclusion
           (PrimeSpectrum.zeroLocus (J' : Set A))).obj
           ((ModuleCat.SupportedOn.derivedSections
-            (PrimeSpectrum.zeroLocus (J' : Set A))).obj K)) := sorry
+            (PrimeSpectrum.zeroLocus (J' : Set A))).obj K)) := by
+  letI := h_iso
+  simp only [derivedCompletionComparison, Category.assoc, IsIso.inv_hom_id,
+    Category.comp_id]
 
-/-- Under the Noetherian, finite-module, dualizing-complex, and
+/-- The dualizing-complex hypothesis uses a canonical closed presentation, identifying
+the unit with `A[0]` and the internal Hom with module `RHom`.
+Under the Noetherian, finite-module, dualizing-complex, and
 `I`-adic completeness hypotheses, together with the stated cohomological-dimension,
 depth, support-dimension, and dimension-function alternatives, there is an ideal
 `J₀ ≤ J` with the same intersection with `V(I)` as `J`. Every `J' ≤ J₀` with the
@@ -95,12 +95,12 @@ degree `s`. -/
 theorem exists_stabilizingIdeal_derivedCompletion
     {A : Type u} [CommRing A] [IsNoetherianRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I J : Ideal A) [IsAdicComplete I A]
     (M : Type u) [AddCommGroup M] [Module A M] [Module.Finite A M]
-    (s d : ℤ)
+    (s d : ℤ) (hd : 0 ≤ d)
     (δ : PrimeSpectrum A → ℤ) [IsDimensionFunction δ]
     (δmax δmin : ℤ)
     (hδmax : IsGreatest
@@ -179,12 +179,12 @@ isomorphism on homology in every degree `i ≤ s`. -/
 theorem exists_stabilizingIdeal_of_localRing_derivedCompletion
     {A : Type u} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
     [MonoidalCategory (DerivedCategory (ModuleCat.{u} A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat.{u} A)))
+    (C : CategoryTheory.DerivedCategory.CanonicalClosedPresentation (A := A))
     (h_dualizing :
-      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsDualizingComplex H)
+      ∃ K : DerivedCategory (ModuleCat.{u} A), K.IsCanonicalDualizingComplex C)
     (I : Ideal A) (hI : I ≠ ⊤) [IsAdicComplete I A] (M : Type u)
     [AddCommGroup M] [Module A M] [Module.Finite A M]
-    (s d : ℤ) (h_cd : HasDimensionLE I d)
+    (s d : ℤ) (hd : 0 ≤ d) (h_cd : HasDimensionLE I d)
     (h_depth : ∀ p : PrimeSpectrum A,
       p ∉ PrimeSpectrum.zeroLocus (I : Set A) →
         PrimeSpectrum.zeroLocus (p.asIdeal : Set A) ∩

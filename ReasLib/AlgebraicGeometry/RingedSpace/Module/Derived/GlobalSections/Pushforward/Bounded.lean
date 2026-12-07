@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.RingedSpace.Module.Derived.GlobalSections.Pushforward
@@ -21,15 +15,80 @@ retains module linearity and makes the variance in the textbook map explicit.
 
 @[expose] public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory CategoryTheory.Limits TopologicalSpace
 
 noncomputable section
 
-universe u
+universe u r t m
 
 namespace AlgebraicGeometry.RingedSpace.Module.Derived.GlobalSections.Bounded
 
 variable {X Y : RingedSpace.{u}}
+
+attribute [local instance] AlgebraicGeometry.RingedSpace.moduleDerivedPushforwardPlus_enoughInjectives
+attribute [local instance] AlgebraicGeometry.RingedSpace.moduleDerivedPushforwardPlus_additive
+attribute [local instance] AlgebraicGeometry.RingedSpace.moduleDerivedPushforwardPlus_hasDerived
+
+local instance globalSections_additive (Z : RingedSpace.{u}) :
+    (moduleGlobalSectionsFunctor Z).Additive := moduleSectionsEvaluation_additive Z ⊤
+
+local instance globalSections_hasDerived (Z : RingedSpace.{u}) :
+    (moduleGlobalSectionsFunctor Z).toBoundedBelowDerived.HasRightDerivedFunctor
+      (HomotopyCategory.Plus.quasiIso Z.Modules) := by
+  exact @Functor.hasRightDerivedFunctor_of_hasPointwiseRightDerivedFunctor _ _ _ _
+    (moduleGlobalSectionsFunctor Z).toBoundedBelowDerived _
+    ((HomotopyCategory.Plus.localizerMorphism_derives
+      (moduleGlobalSectionsFunctor Z).toBoundedBelowDerived).hasPointwiseRightDerivedFunctor)
+
+-- Preserve the independent ring, space, and module-carrier universes of `restriction`.
+local instance restriction_additive {X Y : RingedSpace.{r, t}} (f : X ⟶ Y) :
+    (moduleSectionsRestrictionFunctor f ⊤ :
+      ModuleCat.{m} (globalSectionsRing X) ⥤ ModuleCat.{m} (globalSectionsRing Y)).Additive :=
+  inferInstanceAs (ModuleCat.restrictScalars (sectionsMapOnOpen f ⊤).hom).Additive
+
+set_option backward.isDefEq.respectTransparency false in
+/-- Exact scalar restriction has a right derived functor without a size condition on the ring.
+We prove existence via its actual localization, rather than selecting an acyclic resolution. -/
+local instance restriction_hasDerived {X Y : RingedSpace.{r, t}} (f : X ⟶ Y) :
+    (moduleSectionsRestrictionFunctor f ⊤ :
+      ModuleCat.{m} (globalSectionsRing X) ⥤
+        ModuleCat.{m} (globalSectionsRing Y)).toBoundedBelowDerived.HasRightDerivedFunctor
+      (HomotopyCategory.Plus.quasiIso (ModuleCat.{m} (globalSectionsRing X))) := by
+  let G : ModuleCat.{m} (globalSectionsRing X) ⥤ ModuleCat.{m} (globalSectionsRing Y) :=
+    moduleSectionsRestrictionFunctor f ⊤
+  letI : Limits.PreservesFiniteLimits G :=
+    ModuleCat.restrictScalars_preservesFiniteLimits (sectionsMapOnOpen f ⊤).hom
+  letI : Limits.PreservesFiniteColimits G :=
+    ModuleCat.restrictScalars_preservesFiniteColimits (sectionsMapOnOpen f ⊤).hom
+  let S := HomotopyCategory.Plus.quasiIso (ModuleCat.{m} (globalSectionsRing X))
+  have hG : S.IsInvertedBy G.toBoundedBelowDerived := by
+    intro K L g hg
+    haveI : IsIso (DerivedCategory.Plus.ι.map (G.toBoundedBelowDerived.map g)) := by
+      change IsIso ((Functor.Homotopy.toDerived G).map g.hom)
+      exact (Functor.RightDerived.Exact.isInvertedBy G) _ hg
+    exact isIso_of_reflects_iso _ DerivedCategory.Plus.ι
+  let RF := Localization.lift G.toBoundedBelowDerived hG S.Q
+  let e := Localization.fac G.toBoundedBelowDerived hG S.Q
+  let ff := Localization.fullyFaithfulWhiskeringLeft S.Q S
+    (DerivedCategory.Plus (ModuleCat.{m} (globalSectionsRing Y)))
+  have universal : (Functor.LeftExtension.mk RF e.inv).IsUniversal :=
+    IsInitial.ofUniqueHom
+      (fun E ↦ StructuredArrow.homMk (ff.preimage (e.hom ≫ E.hom)) (by
+        change e.inv ≫ ((Functor.whiskeringLeft _ _ _).obj S.Q).map
+          (ff.preimage (e.hom ≫ E.hom)) = E.hom
+        rw [ff.map_preimage]
+        simp))
+      (fun E φ ↦ by
+        apply StructuredArrow.hom_ext
+        apply ff.map_injective
+        change Functor.whiskerLeft S.Q φ.right =
+          ((Functor.whiskeringLeft _ _ _).obj S.Q).map (ff.preimage (e.hom ≫ E.hom))
+        rw [ff.map_preimage]
+        apply (cancel_epi e.inv).1
+        simpa only [Iso.inv_hom_id_assoc, Functor.whiskeringLeft, Functor.LeftExtension.mk,
+          StructuredArrow.mk] using StructuredArrow.w φ)
+  have : RF.IsRightDerivedFunctor e.inv S := ⟨⟨⟨universal⟩⟩⟩
+  exact Functor.HasRightDerivedFunctor.mk' (RF := RF) (α := e.inv)
 
 /-- The bounded-below total right-derived global-sections functor. -/
 abbrev functor (X : RingedSpace.{u}) :=
@@ -37,7 +96,8 @@ abbrev functor (X : RingedSpace.{u}) :=
 
 /-- The bounded-below right-derived restriction of scalars on global-section modules. -/
 abbrev restriction (f : X ⟶ Y) :=
-  Functor.RightDerived.Bounded.functor (moduleSectionsRestrictionFunctor f ⊤)
+  @Functor.RightDerived.Bounded.functor _ _ _ _ _ _ _ _
+    (moduleSectionsRestrictionFunctor f ⊤) (restriction_additive f) (restriction_hasDerived f)
 
 /-- Bounded-below derived sections on `X`, restricted to modules over `Γ(Y, 𝒪_Y)`. -/
 abbrev restricted (f : X ⟶ Y) :=
@@ -80,7 +140,7 @@ theorem mapOfFMap_eq_mapOfPushforward
     (f : X ⟶ Y) {G : Y.Modules} {F : X.Modules}
     (φ : G ⟶ (RingedSpace.Hom.pushforward f).obj F) :
     mapOfFMap f φ =
-      mapOfPushforward f (moduleDerivedPushforwardPlus.comparison f φ) := sorry
+      mapOfPushforward f (moduleDerivedPushforwardPlus.comparison f φ) := rfl
 
 /-- The bounded change-of-space construction is natural in a square of morphisms into derived
 pushforward. -/

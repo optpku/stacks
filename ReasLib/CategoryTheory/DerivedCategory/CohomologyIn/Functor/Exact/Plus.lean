@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.CategoryTheory.DerivedCategory.CohomologyIn.Bounded
@@ -37,19 +31,24 @@ variable {B : Type u₂} [Category.{v₂} B] [Abelian B]
   [HasDerivedCategory.{w₂} B]
 
 /-- An exact functor carries the bounded-below cohomology-in property along a
-coefficient-level inclusion. -/
+coefficient-level inclusion when the target property is closed under isomorphisms.
+No isomorphism-closure assumption on the source property is needed. -/
 @[stacks 015F "exact functor maps bounded-below cohomology-in objects"]
 theorem mapsTo (F : A ⥤ₑ B) (P : ObjectProperty A) (Q : ObjectProperty B)
+    [Q.IsClosedUnderIsomorphisms]
     (hPQ : P ≤ Q.inverseImage F.obj) :
     DerivedCategory.Plus.cohomologyIn P ≤
       (DerivedCategory.Plus.cohomologyIn Q).inverseImage
-        (ExactFunctor.Derived.Plus.functor F) := sorry
+        (ExactFunctor.Derived.Plus.functor F) := by
+  intro X hX n
+  exact Q.prop_of_iso (F.homologyIso X.obj n).symm (hPQ _ (hX n))
 
 /-- The bounded-below derived restriction of an exact functor to
 cohomology-in full subcategories. -/
 @[stacks 015F "bounded-below exact cohomology-in restriction"]
 noncomputable abbrev functor (F : A ⥤ₑ B) (P : ObjectProperty A)
-    (Q : ObjectProperty B) (hPQ : P ≤ Q.inverseImage F.obj) :
+    (Q : ObjectProperty B) [Q.IsClosedUnderIsomorphisms]
+    (hPQ : P ≤ Q.inverseImage F.obj) :
     DerivedCategory.Plus.CohomologyIn P ⥤
       DerivedCategory.Plus.CohomologyIn Q :=
   ObjectProperty.FullSubcategory.restrict
@@ -60,7 +59,8 @@ noncomputable abbrev functor (F : A ⥤ₑ B) (P : ObjectProperty A)
 restriction. -/
 @[stacks 015F "bounded-below exact cohomology-in inclusion comparison"]
 noncomputable abbrev compιIso (F : A ⥤ₑ B) (P : ObjectProperty A)
-    (Q : ObjectProperty B) (hPQ : P ≤ Q.inverseImage F.obj) :
+    (Q : ObjectProperty B) [Q.IsClosedUnderIsomorphisms]
+    (hPQ : P ≤ Q.inverseImage F.obj) :
     functor F P Q hPQ ⋙ (DerivedCategory.Plus.cohomologyIn Q).ι ≅
       (DerivedCategory.Plus.cohomologyIn P).ι ⋙
         ExactFunctor.Derived.Plus.functor F :=

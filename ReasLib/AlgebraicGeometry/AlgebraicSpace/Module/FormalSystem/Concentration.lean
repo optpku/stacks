@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
@@ -54,7 +48,7 @@ theorem restrictCohomology_eq (S : ProperFlatFormalSystem)
       (Modules.pullback W.ι).obj
         ((DerivedCategory.homologyFunctor (Modules S.space) j).obj
           (homotopyLimitCoherator S F Klim)) :=
-  sorry
+  rfl
 
 /-- The sheaf `ℱ = H^0(K)|_W` on an open subspace of the limit space. -/
 def restrictDegreeZero (S : ProperFlatFormalSystem)
@@ -69,7 +63,7 @@ theorem restrictDegreeZero_eq (S : ProperFlatFormalSystem)
     (F : SequentialInverseSystem (QCoh S.space)) (Klim : ModuleDerived S.space)
     (W : OpenSubspace S.space) :
     restrictDegreeZero S F Klim W = restrictCohomology S F Klim W 0 :=
-  sorry
+  rfl
 
 /-- The canonical map `H^0(K) ⟶ i_{n*} ℱ n` on the limit space, obtained by
 taking degree-zero homology of the comparison from the coherator through the
@@ -114,7 +108,7 @@ theorem cohomologyToStagePushforward_eq (S : ProperFlatFormalSystem)
               (stageIso n).hom) ≫
         (DerivedCategory.singleFunctorCompHomologyFunctorIso (Modules S.space) 0).hom.app
           (S.pushforwardModule n) :=
-  sorry
+  rfl
 
 /-- The canonical comparison `i_n^* H^0(K) ⟶ ℱ n`, the adjunct of
 `cohomologyToStagePushforward`. This is the meaning of
@@ -157,7 +151,7 @@ theorem cohomologyToStage_eq (S : ProperFlatFormalSystem)
             (homotopyLimitCoherator S F Klim))
           (S.moduleSheaf n)).symm
         (cohomologyToStagePushforward S F stageIso Klim P n) :=
-  sorry
+  rfl
 
 /-- An open subspace of the limit space on which the coherator homotopy limit is
 concentrated in degree zero, with finitely presented degree-zero cohomology, and
@@ -222,7 +216,13 @@ theorem IsConcentratedFinitePresentationOpen_iff (S : ProperFlatFormalSystem)
         (∀ j : ℤ, j ≠ 0 → IsZero (restrictCohomology S F Klim W j)) ∧
           (restrictDegreeZero S F Klim W).IsFinitePresentation ∧
             ∀ n, IsIso (cohomologyToStage S F stageIso Klim P n) :=
-  sorry
+  by
+    constructor
+    · intro hW
+      exact ⟨hW.containsSpecialFiber, hW.vanishing, hW.finitePresentation,
+        hW.isIso_cohomologyToStage⟩
+    · rintro ⟨hcontains, hvanishing, hfinite, hisIso⟩
+      exact ⟨hcontains, hvanishing, hfinite, hisIso⟩
 
 /-- On an open subspace satisfying `IsConcentratedFinitePresentationOpen`, the sheaf
 `H^0(K)|_W` is of finite presentation. -/
@@ -238,7 +238,7 @@ theorem restrictDegreeZero_isFinitePresentation (S : ProperFlatFormalSystem)
     (W : OpenSubspace S.space)
     (hW : IsConcentratedFinitePresentationOpen S F stageIso Klim P W) :
     (restrictDegreeZero S F Klim W).IsFinitePresentation :=
-  sorry
+  hW.finitePresentation
 
 /-- For a proper flat formal system and a compatibly identified tower of pushed
 stage sheaves, the quasi-coherent coreflection of a presented homotopy limit is

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
@@ -37,6 +31,16 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 namespace PullbackTilde
 
+/-- The canonical affine tilde section associated to a module element, restricted to an open.
+This uses the canonical tilde/global-sections isomorphism, without any choice of algebra model. -/
+def affineSection
+    {A : Type u} [CommRing A] (M : ModuleCat A)
+    (U : ((Spec (CommRingCat.of A)).Opens)ᵒᵖ) (b : M) :
+    ((tilde.functor (CommRingCat.of A)).obj M).val.obj U :=
+  (RingedSpace.sectionFromTop
+    ((tilde.functor (CommRingCat.of A)).obj M)
+    ((tilde.isoTop (R := CommRingCat.of A) M).hom b)).1 U
+
 /-- Comparison data between the degreewise pullback of the affine tilde algebra associated to a
 graded algebra and a graded algebra sheaf on the source scheme.  Its homogeneous sections are the
 canonical affine sections transported through the two comparisons. -/
@@ -52,6 +56,22 @@ structure Comparison
   /-- The degreewise affine-tilde identifications. -/
   degreeIso : ∀ n : ℕ,
     ((tilde.functor (CommRingCat.of A)).obj (ModuleCat.of A (𝒜 n))) ≅ tildeB.obj (n : ℤ)
+  /-- The affine identifications preserve the canonical unit on every base open. -/
+  degreeIso_one : ∀ U : ((Spec (CommRingCat.of A)).Opens)ᵒᵖ,
+    ((degreeIso 0).hom.val.app U).hom
+        (affineSection (ModuleCat.of A (𝒜 0)) U
+          (@GradedMonoid.GOne.one ℕ (fun n ↦ 𝒜 n) _ _)) = tildeB.one U
+  /-- The affine identifications preserve products of canonical homogeneous sections on every
+  base open. Since the tilde pieces are generated locally by these sections and multiplication
+  is bilinear, this anchors the algebra structure, not just its underlying graded modules. -/
+  degreeIso_mul : ∀ (U : ((Spec (CommRingCat.of A)).Opens)ᵒᵖ)
+    (m n : ℕ) (a : 𝒜 m) (b : 𝒜 n),
+    HEq (((degreeIso (m + n)).hom.val.app U).hom
+        (affineSection (ModuleCat.of A (𝒜 (m + n))) U
+          (@GradedMonoid.GMul.mul ℕ (fun n ↦ 𝒜 n) _ _ m n a b)))
+      (tildeB.mul U (m : ℤ) (n : ℤ)
+        (((degreeIso m).hom.val.app U).hom (affineSection (ModuleCat.of A (𝒜 m)) U a))
+        (((degreeIso n).hom.val.app U).hom (affineSection (ModuleCat.of A (𝒜 n)) U b)))
   /-- Every negative-degree piece of the integer-graded affine model is zero. -/
   negativeDegreeIsZero : ∀ n : ℤ, n < 0 → IsZero (tildeB.obj n)
   /-- The degreewise identification of the chosen algebra sheaf with the pullback of the affine
@@ -97,6 +117,18 @@ def ofComponents
     (tildeB : GradedAlgebraSheaf.{u, u} (Spec (CommRingCat.of A)).sheaf)
     (degreeIso : ∀ n : ℕ,
       ((tilde.functor (CommRingCat.of A)).obj (ModuleCat.of A (𝒜 n))) ≅ tildeB.obj (n : ℤ))
+    (degreeIso_one : ∀ U : ((Spec (CommRingCat.of A)).Opens)ᵒᵖ,
+      ((degreeIso 0).hom.val.app U).hom
+          (affineSection (ModuleCat.of A (𝒜 0)) U
+            (@GradedMonoid.GOne.one ℕ (fun n ↦ 𝒜 n) _ _)) = tildeB.one U)
+    (degreeIso_mul : ∀ (U : ((Spec (CommRingCat.of A)).Opens)ᵒᵖ)
+      (m n : ℕ) (a : 𝒜 m) (b : 𝒜 n),
+      HEq (((degreeIso (m + n)).hom.val.app U).hom
+          (affineSection (ModuleCat.of A (𝒜 (m + n))) U
+            (@GradedMonoid.GMul.mul ℕ (fun n ↦ 𝒜 n) _ _ m n a b)))
+        (tildeB.mul U (m : ℤ) (n : ℤ)
+          (((degreeIso m).hom.val.app U).hom (affineSection (ModuleCat.of A (𝒜 m)) U a))
+          (((degreeIso n).hom.val.app U).hom (affineSection (ModuleCat.of A (𝒜 n)) U b))))
     (pullbackIso : Scheme.RelativeProjGradedPullback f tildeB pullbackTildeB)
     (homogeneousSection : ∀ n : ℕ,
       𝒜 n →+ (pullbackTildeB.obj (n : ℤ)).val.obj (Opposite.op ⊤))
@@ -123,6 +155,8 @@ def ofComponents
     Comparison 𝒜 f pullbackTildeB :=
   { tildeB := tildeB
     degreeIso := degreeIso
+    degreeIso_one := degreeIso_one
+    degreeIso_mul := degreeIso_mul
     negativeDegreeIsZero := negativeDegreeIsZero
     pullbackIso := pullbackIso
     homogeneousSection := homogeneousSection
@@ -184,7 +218,10 @@ theorem spec
             (pullbackData.pullbackIso.pullbackMul U n m a b) =
           pullbackTildeB.mul U n m
             (pullbackData.pullbackIso.degreeMap n U a)
-            (pullbackData.pullbackIso.degreeMap m U b))) := sorry
+            (pullbackData.pullbackIso.degreeMap m U b))) := by
+  exact ⟨pullbackData.negativeDegreeIsZero, pullbackData.homogeneousSection_eq,
+    pullbackData.homogeneousSection_one, pullbackData.homogeneousSection_mul,
+    pullbackData.pullbackIso.spec⟩
 
 end Comparison
 

@@ -1,9 +1,3 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.AlgebraicGeometry.BivariantClass.VirtualNormalBundle.NormalSheaf
@@ -73,7 +67,7 @@ def immersionClassDegree
     (overHom X.hom (i.left.coborderRange.ι ≫ P.hom)
       i.left.liftCoborder (by rw [← Category.assoc, i.left.liftCoborder_ι]; exact Over.w i))
     (overHom (i.left.coborderRange.ι ≫ P.hom) P.hom i.left.coborderRange.ι rfl)
-    (globalClassOfRank δ X.hom (i.left.coborderRange.ι ≫ P.hom)
+    (globalClassOfRankWithDeformation δ X.hom (i.left.coborderRange.ι ≫ P.hom)
       i.left.liftCoborder
       (by rw [← Category.assoc, i.left.liftCoborder_ι]; exact Over.w i)
       (normalBundle i.left e).toCoborder D r)
@@ -121,7 +115,7 @@ theorem immersionClassDegree_component
           (ComponentRestriction.hom
             (overHom (i.left.coborderRange.ι ≫ P.hom) P.hom i.left.coborderRange.ι rfl)
             ⊤ ⊤ (by simp))
-          (closedClassOfRank δ X.hom (i.left.coborderRange.ι ≫ P.hom)
+          (closedClassOfRankWithDeformation δ X.hom (i.left.coborderRange.ι ≫ P.hom)
             i.left.liftCoborder
       (by rw [← Category.assoc, i.left.liftCoborder_ι]; exact Over.w i)
       (normalBundle i.left e).toCoborder D r)
@@ -217,7 +211,7 @@ noncomputable def gysinSection
     (restrict δ (overMkIso X).inv s (overMkIso P).inv
       (sectionCoborder_conj_isPullback s) ((r : ℤ) + (-(0 : ℤ)))
       (comp δ (sectionCoborderClosed s) (sectionCoborderOpen s)
-        (globalClassOfRank δ X.hom (s.left.coborderRange.ι ≫ P.hom)
+        (globalClassOfRankWithDeformation δ X.hom (s.left.coborderRange.ι ≫ P.hom)
           s.left.liftCoborder
           (factorization_over X.hom P.hom s.left s.w
             s.left.liftCoborder s.left.coborderRange.ι s.left.liftCoborder_ι)
@@ -244,7 +238,7 @@ theorem gysinSection_def
         (restrict δ (overMkIso X).inv s (overMkIso P).inv
           (sectionCoborder_conj_isPullback s) ((r : ℤ) + (-(0 : ℤ)))
           (comp δ (sectionCoborderClosed s) (sectionCoborderOpen s)
-            (globalClassOfRank δ X.hom (s.left.coborderRange.ι ≫ P.hom)
+            (globalClassOfRankWithDeformation δ X.hom (s.left.coborderRange.ι ≫ P.hom)
               s.left.liftCoborder
               (factorization_over X.hom P.hom s.left s.w
                 s.left.liftCoborder s.left.coborderRange.ι s.left.liftCoborder_ι)
@@ -278,7 +272,7 @@ def normalCompletedClassOfRankLoci
     CompletedClass δ X.hom P.hom s.left s.w (ofNormalSheafOfRankLoci s.left) :=
   composeClasses δ X.hom P.hom s.left s.w s.left.liftCoborder
     s.left.coborderRange.ι s.left.liftCoborder_ι (ofNormalSheafOfRankLoci s.left)
-    (closedClass δ X.hom (s.left.coborderRange.ι ≫ P.hom) s.left.liftCoborder
+    (closedClassWithDeformation δ X.hom (s.left.coborderRange.ι ≫ P.hom) s.left.liftCoborder
       (factorization_over X.hom P.hom s.left s.w
         s.left.liftCoborder s.left.coborderRange.ι s.left.liftCoborder_ι)
       (ofNormalSheafOfRankLoci s.left).toCoborder D)

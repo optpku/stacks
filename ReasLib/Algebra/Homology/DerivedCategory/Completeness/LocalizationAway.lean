@@ -1,13 +1,9 @@
-/-
-Copyright (c) 2026 Zichen Wang, Zaiwen Wen. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Zichen Wang, Zaiwen Wen
--/
-
 module
 
 public import ReasLib.Algebra.Homology.DerivedCategory.Completeness
 public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.Functoriality
+public import ReasLib.Algebra.Homology.DerivedCategory.InternalHom.Model.RHom.Closed
+public import ReasLib.Algebra.Homology.DerivedCategory.ModuleCat.RHom
 public import ReasLib.CategoryTheory.DerivedCategory.Limit.Compatibility
 import Mathlib.Tactic.CrossRefAttribute
 
@@ -71,20 +67,18 @@ property for the multiplication-by-`f` tower. -/
 @[stacks 091P "the homotopy-limit presentation of T(K, f)"]
 theorem localizationAwayT_isHomotopyLimit
     [BraidedCategory (DerivedCategory (ModuleCat A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat A)))
-    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat A))
+    (M : InternalHom.RHom.ClosedComparison (A := A))
     (f : A) (K : DerivedCategory (ModuleCat A)) :
-    HomotopyLimit.IsOf (localizationAwayTower f K) (localizationAwayT H f K) := sorry
+    HomotopyLimit.IsOf (localizationAwayTower f K) (localizationAwayT M.closed f K) := sorry
 
 /-- Lemma 15.92.1 (Stacks `091P`): `T(K, f)` vanishes exactly when every derived morphism from
 an `A_f`-complex to `K` vanishes after restriction of scalars. -/
 @[stacks 091P "vanishing of the localization-away object"]
 theorem localizationAwayT_isZero_iff
     [BraidedCategory (DerivedCategory (ModuleCat A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat A)))
-    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat A))
+    (M : InternalHom.RHom.ClosedComparison (A := A))
     (f : A) (K : DerivedCategory (ModuleCat A)) :
-    IsZero (localizationAwayT H f K) ↔
+    IsZero (localizationAwayT M.closed f K) ↔
       _root_.DerivedCategory.localizationAwayDerivedHomVanishingCondition f K := sorry
 
 /-- Lemma 15.92.1 (Stacks `091P`): the localization-away derived-Hom condition rewritten as
@@ -92,11 +86,10 @@ vanishing of `T(K, f)`. -/
 @[stacks 091P "the derived localization vanishing criterion"]
 theorem localizationAwayDerivedHomVanishingCondition_iff
     [BraidedCategory (DerivedCategory (ModuleCat A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat A)))
-    (T : DerivedTensor.Right.Monoidal.Model (C := ModuleCat A))
+    (M : InternalHom.RHom.ClosedComparison (A := A))
     (f : A) (K : DerivedCategory (ModuleCat A)) :
     _root_.DerivedCategory.localizationAwayDerivedHomVanishingCondition f K ↔
-      IsZero (localizationAwayT H f K) := sorry
+      IsZero (localizationAwayT M.closed f K) := sorry
 
 end Closed
 
@@ -122,11 +115,10 @@ degree-zero specialization of `T(K, f)`. -/
 @[stacks 091P "the module localization-away vanishing criterion"]
 theorem moduleLocalizationAwayTVanishing_iff
     [BraidedCategory (DerivedCategory (ModuleCat A))]
-    (H : MonoidalClosed (DerivedCategory (ModuleCat A)))
-    (T : CategoryTheory.DerivedCategory.DerivedTensor.Right.Monoidal.Model (C := ModuleCat A))
+    (C : CategoryTheory.DerivedCategory.InternalHom.RHom.ClosedComparison (A := A))
     (M : ModuleCat A) (f : A) :
     moduleLocalizationAwayTVanishing M f ↔
-      IsZero (CategoryTheory.DerivedCategory.localizationAwayT H f
+      IsZero (CategoryTheory.DerivedCategory.localizationAwayT C.closed f
         ((DerivedCategory.singleFunctor (ModuleCat A) (0 : ℤ)).obj M)) := sorry
 
 end Closed
